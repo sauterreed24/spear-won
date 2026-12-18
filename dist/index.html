@@ -119,6 +119,8 @@ input[type=text]{font:700 16px var(--bd);color:var(--cream);background:var(--gla
 #actRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:min(520px,50vw)}
 #actRow .btn{min-height:46px}
 #endT{min-width:150px;min-height:52px;font:400 19px var(--hd)}
+body.cine #endT.hurry{visibility:visible}
+#endT.hurry[disabled]{opacity:.75}
 #fc{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);width:min(560px,96vw);padding:16px 14px 10px;display:none;z-index:2}
 #fc .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
 #fc .side b{font:400 17px var(--hd);display:block}
@@ -2148,12 +2150,12 @@ function tween(dur, fn) { return new Promise(res => TWEENS.push({ t: 0, dur: Mat
 function updTweens(dt) { for (let i = TWEENS.length - 1; i >= 0; i--) { const w = TWEENS[i]; w.t += dt * SPEED; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { TWEENS.splice(i, 1); w.res(); } } }
 const wait = s => tween(s, () => {});
 async function animMove(u, path) {
-  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1);
+  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1) * (u.__pace || 1);
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1], b = path[i]; const ang = Math.atan2(b.x - a.x, b.z - a.z); u.vrot = ang; u.faceA = ang;
     const d = Math.hypot(b.x - a.x, b.z - a.z); const x0 = u.vx, z0 = u.vz;
     await tween(d / u.mvSpeed * (GS.quick ? 0.6 : 1), k => { u.vx = lerp(x0, b.x, k); u.vz = lerp(z0, b.z, k); u.hy = GY(u.vx, u.vz); });
-    if (GS.follow) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
+    if (GS.follow && !u.__still) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
   }
   u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
 }
@@ -2669,7 +2671,7 @@ async function doAttack(a, d, opts = {}) {
     if (crit) { POST.comp.uniforms.uFlash.value = 0.25; }
     if (!alive(y)) { CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
     if (opts.fire && x === a) igniteHex(hexOf(y));
-    await wait(crit ? 0.55 : 0.35);
+    await wait((crit ? 0.55 : 0.35) * (GS.phase === 'player' || PACE.classic ? 1 : 0.6));
   };
   if (fc.vantage && canCounter(d, a, aHex)) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
   else { await strikeOnce(a, d, false); if (alive(d) && canCounter(d, a, aHex)) await strikeOnce(d, a, true); }
@@ -2841,7 +2843,7 @@ function nearestDist(h, list) { let m = 99; for (const f of list) m = Math.min(m
 async function moveUnit(u, h, rg) {
   rg = rg || moveRange(u); const p = pathTo(rg, h); if (!p) return; const start = hexOf(u); placeUnit(u, h);
   u.movedNow = p.length > 1; if (u.d.charge && p.length >= 4) u.charged = true;
-  if (GS.follow && (u.side !== 'A' || GS.phase === 'drill')) { CAM.tx = lerp(CAM.tx, u.vx, 0.6); CAM.tz = lerp(CAM.tz, u.vz, 0.6); }
+  if (GS.follow && !u.__still && (u.side !== 'A' || GS.phase === 'drill')) { CAM.tx = lerp(CAM.tx, u.vx, 0.6); CAM.tz = lerp(CAM.tz, u.vz, 0.6); }
   await animMove(u, p); u.facing = p.length > 1 ? dirTo(p[p.length - 2], p[p.length - 1]) : u.facing; u.vrot = DIRANG[u.facing];
   if (GS.war) warOnMove(u, h);
   if (GS.battle && GS.battle.onMove) await GS.battle.onMove(u, h);
@@ -3408,6 +3410,75 @@ function worldSig(except) {
   renderActs = function () { _ra(); if (UI.noUndo || (GS.sel && GS.sel.pitch)) { const b = $('actRow').querySelector('[data-a="undo"]'); if (b) b.remove(); } };
   const _da = doAct;
   doAct = async function (k) { if (k === 'undo' && (UI.noUndo || (GS.sel && GS.sel.pitch))) return; return _da(k); };
+}
+
+// ===== pace: Hurry during the enemy's turn, and quicker marches =====
+// While the enemy (or your own companies on standing orders) move, End turn becomes Hurry. Pressing it runs the
+// game clock three times faster for the rest of that turn and skips the battle-scene close-ups. Only the show
+// speeds up: every roll, move and blow is the same, and the chronicle records all of it.
+// PACE.classic (tests only) turns all of this off, to prove the new pacing ends every turn exactly as the old one did
+const PACE = { on: false, gen: -1, K: 3, classic: false, k() { return this.on ? this.K : 1; } };
+const canHurry = () => !GS.auto && !!GS.battle && !GS.over && (GS.phase === 'enemy' || GS.phase === 'drill');
+PACE.hurry = function () { if (PACE.on || !canHurry()) return; PACE.on = true; PACE.gen = GS.gen; uiDirty = true; };
+// the clock: one multiply per frame. Hurry ends by itself when your turn starts, the battle ends, or you quit.
+{
+  const _tick = tick;
+  tick = function (dt, render) {
+    if (PACE.on && (GS.gen !== PACE.gen || !canHurry())) { PACE.on = false; uiDirty = true; }
+    return _tick(PACE.on ? dt * PACE.K : dt, render);
+  };
+}
+// End turn and Enter press Hurry while the enemy moves; Space too, unless someone is talking
+{
+  const _e = endPlayerTurn;
+  endPlayerTurn = async function () { if (canHurry()) { PACE.hurry(); return; } return _e(); };
+  addEventListener('keydown', e => {
+    if (e.key !== ' ' || DLG || !canHurry() || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+    e.preventDefault(); if (!PACE.on) sfx('order'); PACE.hurry();
+  });
+}
+// no close-ups once you have asked to hurry
+{ const _ci = cineIn; cineIn = async function (a, b) { if (PACE.on) return false; return _ci(a, b); }; }
+// the button says what it will do
+{
+  const _rt = renderTop;
+  renderTop = function () {
+    _rt(); const b = $('endT'), h = canHurry(), t = h ? (PACE.on ? 'Hurrying' : 'Hurry') : 'End turn';
+    if (h) b.disabled = PACE.on; if (b.textContent !== t) b.textContent = t; if (b.classList.contains('hurry') !== h) b.classList.toggle('hurry', h);
+  };
+}
+// While the computer moves (the enemy's turn, or your companies on standing orders) companies walk quicker: 1.4x
+// to close with someone, 2x on a plain march. A plain march (nobody to strike at the end of it) also does not hold
+// up the next company: its hex is taken the moment it is chosen, as before, so every later decision sees the same
+// board, and only the walking overlaps. Everyone has arrived before the next phase begins. The camera does not
+// chase overlapping marches. To keep the rules exactly as before: a marching company faces its new way the moment
+// its march is chosen (flanks read facing), anyone who fights it waits until it has arrived, and a march that ends
+// on a town or meets a battle's own move trigger never overlaps.
+PACE.walking = new Set();
+const computerMoving = () => !PACE.classic && (GS.phase === 'enemy' || GS.phase === 'drill');
+async function joinWalks() { while (PACE.walking.size) await Promise.allSettled([...PACE.walking]); }
+{
+  const _pick = aiPick;
+  aiPick = function (u, beh, mvOv) {
+    const P = _pick(u, beh, mvOv);
+    if (computerMoving()) u.__march = !(P && P.best);
+    return P;
+  };
+  const _mv = moveUnit;
+  moveUnit = async function (u, h, rg) {
+    const comp = computerMoving(), march = comp && !!u.__march && !(GS.war && h.t === 'town') && !(GS.battle && GS.battle.onMove); u.__march = false;
+    u.__pace = march ? 2 : comp ? 1.4 : 1; u.__still = march;
+    if (march) { rg = rg || moveRange(u); const p = pathTo(rg, h); if (p && p.length > 1) u.facing = dirTo(p[p.length - 2], p[p.length - 1]); }
+    const go = _mv(u, h, rg).finally(() => { u.__pace = 1; u.__still = false; u.__walk = null; });
+    if (!march) return go;
+    u.__walk = go; PACE.walking.add(go); go.finally(() => PACE.walking.delete(go)).catch(() => {});
+  };
+  const _atk = doAttack;
+  doAttack = async function (a, d, opts) { if (a && a.__walk) await a.__walk; if (d && d.__walk) await d.__walk; return _atk(a, d, opts); };
+  const _start = startTurn;
+  startTurn = async function (side) { await joinWalks(); return _start(side); };
+  const _end = onBattleEnd;
+  onBattleEnd = async function (win, text) { await joinWalks(); return _end(win, text); };
 }
 
 // ===== modes: story campaign, camp, campaign map, war =====
@@ -4308,7 +4379,8 @@ function choose(c, prompt, opts) {
 }
 // ---- banners, modal ----
 let bannerT = 0;
-function turnBanner(t, s, cls = '') { const b = $('banner'); b.className = 'on ' + cls; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; sfx('turn'); clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 1100 / Math.max(1, SPEED)); return wait(GS.quick ? 0.5 : 1.0); }
+function turnBanner(t, s, cls = '') { const b = $('banner'); b.className = 'on ' + cls; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; sfx('turn'); clearTimeout(bannerT); const short = !PACE.classic && (t === 'Enemy phase' || t === 'Standing orders'); // "Your orders" keeps its full second: it is the cue that you are back
+  bannerT = setTimeout(() => b.className = '', (short ? 700 : 1100) / Math.max(1, SPEED * PACE.k())); return wait(GS.quick ? 0.5 : short ? 0.6 : 1.0); }
 function bigBanner(t, cls) { const b = $('banner'); b.className = 'on ' + (cls || ''); b.querySelector('b').textContent = t; b.querySelector('span').textContent = ''; clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 1400); }
 function modal(html, buttons) {
   if (GS.auto) { GS.autoLog && GS.autoLog.push('MODAL ' + html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 140)); return Promise.resolve(GS.autoModal != null ? GS.autoModal : buttons.length - 1); }

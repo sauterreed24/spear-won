@@ -140,12 +140,12 @@ function tween(dur, fn) { return new Promise(res => TWEENS.push({ t: 0, dur: Mat
 function updTweens(dt) { for (let i = TWEENS.length - 1; i >= 0; i--) { const w = TWEENS[i]; w.t += dt * SPEED; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { TWEENS.splice(i, 1); w.res(); } } }
 const wait = s => tween(s, () => {});
 async function animMove(u, path) {
-  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1);
+  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1) * (u.__pace || 1);
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1], b = path[i]; const ang = Math.atan2(b.x - a.x, b.z - a.z); u.vrot = ang; u.faceA = ang;
     const d = Math.hypot(b.x - a.x, b.z - a.z); const x0 = u.vx, z0 = u.vz;
     await tween(d / u.mvSpeed * (GS.quick ? 0.6 : 1), k => { u.vx = lerp(x0, b.x, k); u.vz = lerp(z0, b.z, k); u.hy = GY(u.vx, u.vz); });
-    if (GS.follow) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
+    if (GS.follow && !u.__still) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
   }
   u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
 }

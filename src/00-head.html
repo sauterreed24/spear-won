@@ -119,6 +119,8 @@ input[type=text]{font:700 16px var(--bd);color:var(--cream);background:var(--gla
 #actRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:min(520px,50vw)}
 #actRow .btn{min-height:46px}
 #endT{min-width:150px;min-height:52px;font:400 19px var(--hd)}
+body.cine #endT.hurry{visibility:visible}
+#endT.hurry[disabled]{opacity:.75}
 #fc{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);width:min(560px,96vw);padding:16px 14px 10px;display:none;z-index:2}
 #fc .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
 #fc .side b{font:400 17px var(--hd);display:block}

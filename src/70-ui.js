@@ -72,7 +72,8 @@ function choose(c, prompt, opts) {
 }
 // ---- banners, modal ----
 let bannerT = 0;
-function turnBanner(t, s, cls = '') { const b = $('banner'); b.className = 'on ' + cls; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; sfx('turn'); clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 1100 / Math.max(1, SPEED)); return wait(GS.quick ? 0.5 : 1.0); }
+function turnBanner(t, s, cls = '') { const b = $('banner'); b.className = 'on ' + cls; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; sfx('turn'); clearTimeout(bannerT); const short = !PACE.classic && (t === 'Enemy phase' || t === 'Standing orders'); // "Your orders" keeps its full second: it is the cue that you are back
+  bannerT = setTimeout(() => b.className = '', (short ? 700 : 1100) / Math.max(1, SPEED * PACE.k())); return wait(GS.quick ? 0.5 : short ? 0.6 : 1.0); }
 function bigBanner(t, cls) { const b = $('banner'); b.className = 'on ' + (cls || ''); b.querySelector('b').textContent = t; b.querySelector('span').textContent = ''; clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 1400); }
 function modal(html, buttons) {
   if (GS.auto) { GS.autoLog && GS.autoLog.push('MODAL ' + html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 140)); return Promise.resolve(GS.autoModal != null ? GS.autoModal : buttons.length - 1); }

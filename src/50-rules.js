@@ -159,7 +159,7 @@ async function doAttack(a, d, opts = {}) {
     if (crit) { POST.comp.uniforms.uFlash.value = 0.25; }
     if (!alive(y)) { CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
     if (opts.fire && x === a) igniteHex(hexOf(y));
-    await wait(crit ? 0.55 : 0.35);
+    await wait((crit ? 0.55 : 0.35) * (GS.phase === 'player' || PACE.classic ? 1 : 0.6));
   };
   if (fc.vantage && canCounter(d, a, aHex)) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
   else { await strikeOnce(a, d, false); if (alive(d) && canCounter(d, a, aHex)) await strikeOnce(d, a, true); }
@@ -331,7 +331,7 @@ function nearestDist(h, list) { let m = 99; for (const f of list) m = Math.min(m
 async function moveUnit(u, h, rg) {
   rg = rg || moveRange(u); const p = pathTo(rg, h); if (!p) return; const start = hexOf(u); placeUnit(u, h);
   u.movedNow = p.length > 1; if (u.d.charge && p.length >= 4) u.charged = true;
-  if (GS.follow && (u.side !== 'A' || GS.phase === 'drill')) { CAM.tx = lerp(CAM.tx, u.vx, 0.6); CAM.tz = lerp(CAM.tz, u.vz, 0.6); }
+  if (GS.follow && !u.__still && (u.side !== 'A' || GS.phase === 'drill')) { CAM.tx = lerp(CAM.tx, u.vx, 0.6); CAM.tz = lerp(CAM.tz, u.vz, 0.6); }
   await animMove(u, p); u.facing = p.length > 1 ? dirTo(p[p.length - 2], p[p.length - 1]) : u.facing; u.vrot = DIRANG[u.facing];
   if (GS.war) warOnMove(u, h);
   if (GS.battle && GS.battle.onMove) await GS.battle.onMove(u, h);
