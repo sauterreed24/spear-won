@@ -42,7 +42,19 @@
     try {
       const mine = sideUnits('A').filter(u => canOrder(u) && !u.ally);
       if (r < 0.06 || !mine.length) { tag = 'end'; GS.auto = true; await endPlayerTurn(); await settle(60000); }
-      else if (r < 0.09) { tag = 'toggles'; toggleChron(); toggleIntent(); toggleDanger(); toggleChron(false); computeIntent(true); renderCard(); renderActs(); }
+      else if (r < 0.085 && typeof PACE !== 'undefined') { // end the turn and press Hurry while the enemy moves, as a player would (button or Space)
+        tag = 'end+hurry'; GS.auto = true; const go = endPlayerTurn(); const t0 = performance.now();
+        while (GS.phase !== 'enemy' && GS.phase !== 'drill' && !GS.over && performance.now() - t0 < 20000) await realSleep(10);
+        GS.auto = false; uiDirty = true; await realSleep(40);
+        if (rnd() < 0.5) $('endT').click(); else dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+        if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && !PACE.on) bad('Hurry did not switch on');
+        while ((GS.busy || GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && performance.now() - t0 < 60000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
+        GS.auto = true; let done = false; go.then(() => done = true, () => done = true); // a message left open while we watched gets the tap a player would give it
+        while (!done && !GS.over && performance.now() - t0 < 90000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
+        if (!done && !GS.over) bad('turn never finished after Hurry: phase ' + GS.phase + ', busy ' + GS.busy + ', modal ' + $('modal').style.display + ' ' + ($('modalIn').textContent || '').slice(0, 80));
+        await settle(60000); if (PACE.on) bad('Hurry still on in the player turn');
+      }
+      else if (r < 0.115) { tag = 'toggles'; toggleChron(); toggleIntent(); toggleDanger(); toggleChron(false); computeIntent(true); renderCard(); renderActs(); }
       else {
         const u = pk(mine); selectUnit(u); tag = 'sel';
         const p = rnd();

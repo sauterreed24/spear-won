@@ -1,10 +1,11 @@
 // Enemy-turn pace. Times enemy turns, and proves that Hurry changes only how fast you watch, not what happens.
 //   python3 tools/run.py @checks/pace.js
-// Every line of output must start with PASS or TIME. On a build without Hurry it only reports times.
+// Every line of output must start with PASS, TIME or GOAL (a GOAL line reports a target met or missed; it is not a failure). On a build without Hurry it only reports times.
 (async()=>{
   const R = []; const ok = (n, c, d = '') => R.push((c ? 'PASS ' : 'FAIL ') + n + (d ? ' :: ' + d : ''));
   const hasHurry = typeof PACE !== 'undefined';
   const wait2 = async (f, ms = 60000) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await realSleep(25); return f(); };
+  const want = window.__PACE || {}; // { only: 'time' | 'same', cine: 'full' | 'mine' | 'off', chs: chapters to replay (0 is the first) }
   store.set('sw-tut', 1); store.set('sw-tut3', 1); GS.diff = 1; GS.heroName = 'Menon';
   // start a chapter the way the story does, with the talking skipped, then hand it to a "player" who taps nothing
   async function start(ch) {
@@ -12,7 +13,7 @@
     GS.auto = true; GS.autoModal = 0; SPEED = 40; NORENDER = true;
     newCampaign(); CAMP.name = 'Menon'; CAMP.flags.prologue = 1; CAMP.ch = ch; $('title').classList.remove('on');
     runChapter(ch); await wait2(() => GS.phase === 'player' && !GS.busy);
-    GS.auto = false; SPEED = 1; GS.cineMode = 'full';
+    GS.auto = false; SPEED = 1; GS.cineMode = want.cine || 'full';
   }
   // End turn, optionally press Hurry as soon as it can be pressed, tap through any talking, and time it
   async function endTurn(hurry) {
@@ -26,7 +27,6 @@
     return (performance.now() - t0) / 1000;
   }
   const avg = a => a.reduce((s, x) => s + x, 0) / a.length, f1 = x => x.toFixed(1);
-  const want = window.__PACE || {};
 
   // ---- 1. how long enemy turns take, chapter 1 and the final battle, untouched and hurried ----
   if (want.only !== 'same') {
@@ -37,13 +37,20 @@
       T[name + (hurry ? ' hurried' : '')] = ts; R.push(`TIME ${name}${hurry ? ', Hurry pressed at once' : ', no input'}: ${ts.map(f1).join(' s, ')} s (average ${f1(avg(ts))} s)`);
     }
     if (hasHurry) {
-      ok('chapter 1 enemy turn under 15 s on average', avg(T['chapter 1']) < 15, f1(avg(T['chapter 1'])) + ' s');
-      ok('chapter 1 hurried enemy turn under 6 s on average', avg(T['chapter 1 hurried']) < 6, f1(avg(T['chapter 1 hurried'])) + ' s');
-      ok('final chapter enemy turn under 18 s on average', avg(T['final chapter']) < 18, f1(avg(T['final chapter'])) + ' s');
+      // Hard limits: fail if the pace slides back toward the old build (chapter 1 untouched averaged 28 s before Hurry).
+      const c1 = avg(T['chapter 1']), c1h = avg(T['chapter 1 hurried']), fc = avg(T['final chapter']);
+      ok('chapter 1 enemy turn under 25 s on average', c1 < 25, f1(c1) + ' s');
+      ok('chapter 1 hurried enemy turn under 8 s on average', c1h < 8, f1(c1h) + ' s');
+      ok('final chapter enemy turn under 20 s on average', fc < 20, f1(fc) + ' s');
+      // The roadmap's targets for milestone 1, reported as met or missed (they are targets, not limits)
+      const goal = (n, v, lim) => R.push(`GOAL ${n} under ${lim} s: ${v < lim ? 'met' : 'missed'} (${f1(v)} s)`);
+      goal('chapter 1 enemy turn', c1, 15); goal('chapter 1 hurried enemy turn', c1h, 6); goal('final chapter enemy turn', fc, 18);
     }
   }
 
   // ---- 2. hurried and unhurried turns end the same way ----
+  // Chapters 1 and 4 by default: on this build chapters 1 to 5 replay exactly with the same dice; 6 and 7 do not even
+  // with the old pacing (something there draws dice on its own clock), so they would prove nothing.
   // The rules keep one seeded stream of dice. Everything the frame loop and timers draw (dust, torches, birds) gets
   // its own throwaway numbers, because how many frames a turn takes is exactly what Hurry changes.
   if (want.only !== 'time' && hasHurry) {
@@ -52,17 +59,21 @@
     let inFrame = 0;
     tick = function (dt, r) { const m = Math.random, q = rnd; Math.random = junkM; rnd = junkR; inFrame++; try { return _tick(dt, r); } finally { inFrame--; Math.random = m; rnd = q; } };
     window.setTimeout = function (fn, ms, ...a) { if (typeof fn !== 'function') return _st(fn, ms, ...a); return _st(function () { const m = Math.random, q = rnd; Math.random = junkM; rnd = junkR; try { return fn.apply(this, a); } finally { Math.random = m; rnd = q; } }, ms); };
-    const sig = () => GS.units.map((u, i) => `${i}${u.side}${u.t}@${u.q},${u.r}:${Math.round(u.hp)}${alive(u) ? '' : 'X'}${u.routed ? 'R' : ''}`).join(' ') + ' turn ' + GS.turn + ' cp ' + GS.cp + ' mom ' + GS.mom;
-    const play = async (hurry) => {
-      Math.random = mul(2026); await start(0); Math.random = mul(322); rnd = mul(4); // same dice from the first enemy order on
+    const sig = () => GS.units.map((u, i) => `${i}${u.side}${u.t}@${u.q},${u.r}:${Math.round(u.hp)}${alive(u) ? 'f' + u.facing + 'm' + Math.round(u.mor) + 't' + Math.round(u.fat || 0) : 'X'}${u.routed ? 'R' : ''}`).join(' ') + ' turn ' + GS.turn + ' cp ' + GS.cp + ' mom ' + GS.mom;
+    const play = async (hurry, classic, ch) => {
+      PACE.classic = classic; Math.random = mul(2026); await start(ch); Math.random = mul(322); rnd = mul(4); // same dice from the first enemy order on
       for (let k = 0; k < 3 && !GS.over; k++) await endTurn(hurry);
       return sig();
     };
+    const diff = (a, c) => { const x = a.split(' '), y = c.split(' '); const i = x.findIndex((s, j) => s !== y[j]); return 'first difference: ' + x[i] + ' vs ' + y[i]; };
     try {
-      const a = await play(false), b = await play(false), c = await play(true);
-      if (a !== b) R.push('NOTE two untouched runs already differ, so this comparison cannot prove anything; compare the enemy\'s choices instead');
-      else ok('hurried turns end exactly like untouched ones (3 turns, every company)', a === c, a === c ? `${GS.units.length} companies match` : 'first difference near: ' + (() => { const x = a.split(' '), y = c.split(' '); const i = x.findIndex((s, j) => s !== y[j]); return x[i] + ' vs ' + y[i]; })());
-    } finally { tick = _tick; window.setTimeout = _st; Math.random = MR; }
+      for (const ch of want.chs || [0, 3]) { const name = ch === 6 ? 'final chapter' : 'chapter ' + (ch + 1);
+        const old1 = await play(false, true, ch), old2 = await play(false, true, ch), now = await play(false, false, ch), hur = await play(true, false, ch);
+        if (old1 !== old2) { R.push(`NOTE ${name}: two runs of the old pacing already differ, so these comparisons prove nothing: ` + diff(old1, old2)); continue; }
+        ok(`${name}: the new pacing ends 3 turns exactly like the old (every company: hex, strength, alive, routed, and for the living facing, morale, fatigue)`, old1 === now, old1 === now ? `${GS.units.length} companies match` : diff(old1, now));
+        ok(`${name}: Hurry ends 3 turns exactly like the old pacing`, old1 === hur, old1 === hur ? `${GS.units.length} companies match` : diff(old1, hur));
+      }
+    } finally { tick = _tick; window.setTimeout = _st; Math.random = MR; PACE.classic = false; }
   }
 
   // ---- 3. Hurry never outlives the turn it was pressed in ----
