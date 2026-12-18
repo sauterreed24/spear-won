@@ -1,0 +1,94 @@
+# Spear-Won: Sons of Opis Tactics
+
+A turn-based tactics game set in an alternate 323 BC. Alexander lives, turns west, and lands on Sicily. You command his file leader, Menon, through a seven-chapter story (Act I in Sicily, Act II in Africa), or fight a sandbox War for Sicily against Carthage, Rome or Syracuse. A Library of about fifty entries covers the real and alternate history behind it.
+
+The whole game is one HTML page built with three.js. Music and sound effects are separate mp3 files next to it.
+
+## Playing it
+
+Open `dist/index.html` through any web server, for example:
+
+```
+cd dist && python3 -m http.server 8000
+```
+
+then visit http://localhost:8000. It runs on desktop and phone browsers. Opening the file straight from disk (`file://`) works but plays silently, because browsers block audio fetches from `file://` (see Known issues).
+
+## Building
+
+```
+tools/build.sh
+```
+
+`build.py` joins every `src/*.js` file in name order into one script, wraps it in `src/00-head.html`, and writes:
+
+- `dist/index.html`: the game, loading three.js r128 from cdnjs.
+- `dist/test.html`: the same game plus `test/*.js` (the bot) and a `window.__T` hook, loading three.js from `node_modules`. Not committed.
+
+`build.sh` also syntax-checks both pages. There is no bundler and no framework.
+
+## Testing
+
+Needs Python 3, Playwright (`pip install playwright` then `playwright install chromium`) and Node (run `npm install` once; the test page loads three.js from `node_modules`). Set `CHROME=/path/to/chrome` to use a real Chrome instead of Playwright's Chromium.
+
+| Command | What it does |
+|---|---|
+| `python3 tools/run.py @checks/adv.js` | 10 adversarial rule checks (hiding AI, supplies, kill odds, saves, sieges, envoys, rain, quitting mid-turn, undo) |
+| `python3 tools/run.py @checks/fuzz.js` | Random actions with invariant checks; must end with 0 errors |
+| `tools/campaign.sh 1 0000000 vet-a` | Bot plays the full story (DIFF 0.8 Recruit, 1 Veteran, 1.25 Companion; one digit per story choice) |
+| `tools/war.sh carthage normal 1` | Bot plays one War game |
+| `python3 tools/shot.py 1280 720 mouse "js:..." "shot:/tmp/a.png"` | Scripted screenshots at any size, mouse or touch |
+
+The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts belong in `checks/`, never in `test/`, because everything in `test/` is bundled into the test page.
+
+## Source map
+
+| File | Contents |
+|---|---|
+| `00-head.html` | Page shell, CSS, HUD markup, title screen |
+| `05-lib.js` | Geometry helpers and building models |
+| `10-core.js` | Math, hex grid, unit and terrain data, saves |
+| `20-gfx.js` | Renderer, post-processing, sky, battlefield |
+| `21-world.js` | Real geography beyond the battlefield |
+| `22-mat.js` | Materials, emblem atlas, lighting |
+| `23-arch.js` | Period architecture on hexes |
+| `24-veg.js` | Sicilian vegetation |
+| `25-sea.js` | Ships offshore |
+| `30-figs.js` | Soldiers, horses and elephants: anatomy and kit per unit |
+| `40-view.js` | Animation, projectiles, camera |
+| `41-particles.js` | Particles |
+| `42-combat.js` | Combat feel: hit-stop, shake, duel lines |
+| `43-weather.js` | Mist, rain and storms |
+| `44-cull.js` | Scenery culling |
+| `50-rules.js` | Units, movement, combat, morale, XP, AI, turns |
+| `55-depth.js` | Kill odds, fatigue, doctrines, supplies, relief, enemy intent, chronicle |
+| `56-terrain.js` | What each kind of soldier can do on each kind of ground |
+| `60-modes.js` | Story campaign, camp, campaign map, menus |
+| `65-war.js` | War mode |
+| `66-wardepth.js` | Sieges, supply, envoys, unrest |
+| `70-ui.js` | HUD, dialogue, portraits, forecast, overlays |
+| `71-info.js` | Unit and building encyclopaedia |
+| `72-lore.js` | The Library |
+| `74-act2.js` | Act II: Africa |
+| `80-input.js` | Taps, orders, duels, camera, keys |
+| `85-audio.js` | Audio engine and synthesized effects |
+| `86-tracks.js` | Recorded score with seamless loops |
+| `87-ambience.js` | Wind, surf, insects, birds |
+| `90-main.js` | Boot, title diorama, main loop |
+
+`audio-src/` holds the Python scripts that rendered the score (`music/`) and effects (`sfx/`) from sample libraries. They have hard-coded paths and need the libraries downloaded first; they are kept for reference and re-rendering.
+
+## Known issues
+
+- **No sound from `file://`.** The game fetches `music/*.mp3` and `sfx/*.mp3`, which Chromium blocks on `file://`. A desktop build (Electron, Tauri) has to serve them over a custom protocol or inline them.
+- **Network needed on first load.** three.js comes from cdnjs and the two fonts from Google Fonts. A store build should vendor both.
+- **One sample library needs replacing before a paid release.** See `CREDITS.md`.
+
+## Branches
+
+- `main`: the version played and tested in December 2026.
+- `unfinished-pass`: a half-done pass (keyboard controls, storage wrapper, war pacing, onboarding tips, volume mixer, performance overlay). Not verified. Kept for reference; take ideas from it, don't merge it.
+
+## License
+
+All rights reserved. This repository is private and not open source.
