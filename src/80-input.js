@@ -36,7 +36,13 @@ function planAttack(u, t) {
   if (!best) return;
   UI.plan = { dest: best, t, path: best !== cur ? pathTo(UI.range, best) : [cur] }; UI.mode = 'target'; refreshFlags();
   const opts = UI.opts || {};
-  showForecast(u, t, best, { label: opts.rush ? 'Shield rush' : opts.fire ? 'Loose fire arrows' : opts.wedge ? 'Wedge charge' : opts.volley ? 'Javelin storm' : opts.trample ? 'Trample' : 'Strike', go: async () => {
+  // the company's special order, when it can strike this target, is one tap away inside the forecast
+  const ab = u.d.ab, cur0 = hexOf(u), adj = hdist(cur0, t) === 1, inReach = targetsFrom(u, cur0).includes(t);
+  const can = ab && ab !== 'brace' && !u.cd[ab] && !GS.busy && (['rush', 'wedge', 'trample'].includes(ab) ? adj : ['fire', 'volley'].includes(ab) && inReach);
+  const plain = !UI.opts || !Object.keys(UI.opts).length;
+  const alt = can && plain ? { label: AB_NAME[ab], go: () => { UI.opts = { [ab]: true }; if (ab === 'wedge') u.wedgeNow = true; if (ab === 'trample') u.trampleNow = true; planAttack(u, t); } }
+    : !plain && UI.opts[ab] ? { label: 'Plain strike', go: () => { UI.opts = null; u.wedgeNow = u.trampleNow = false; planAttack(u, t); } } : null;
+  showForecast(u, t, best, { alt, label: opts.rush ? 'Shield rush' : opts.fire ? 'Loose fire arrows' : opts.wedge ? 'Wedge charge' : opts.volley ? 'Javelin storm' : opts.trample ? 'Trample' : 'Strike', go: async () => {
     if (!pay(u)) return; GS.busy = true; clearFlags(0); flagTex.needsUpdate = true;
     if (best !== hexOf(u)) await moveUnit(u, best, UI.range);
     if (opts.rush) u.cd.rush = 2; if (opts.fire) u.cd.fire = 3; if (opts.wedge) u.cd.wedge = 3; if (opts.volley) u.cd.volley = 3; if (opts.trample) u.cd.trample = 3;
