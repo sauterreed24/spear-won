@@ -36,6 +36,9 @@
   { const t0 = performance.now(); while (!(GS.battle && GS.phase === 'player' && !GS.busy) && performance.now() - t0 < 30000) await realSleep(50); }
   if (MODE.tank) { const h = heroOf('A'); if (h) { h.maxhp = h.hp = 5000; h.def += 30; } }
   check('start');
+  // a duel waits for the player to choose a stance; choose one at random, as a player would
+  let duelWatch = true;
+  (async () => { while (duelWatch) { await realSleep(40); const el = $('duel'); if (el.style.display !== 'flex') continue; const bs = [...el.querySelectorAll('[data-s]')].filter(b => b.onclick); if (bs.length) { bs[Math.floor(Math.random() * bs.length)].click(); did('duel round'); } } })();
   for (let step = 0; step < MODE.steps && !GS.over; step++) {
     if (GS.phase !== 'player' || GS.busy) { await settle(); if (GS.over) break; continue; }
     const r = rnd(); let tag = '';
@@ -46,8 +49,9 @@
         tag = 'end+hurry'; GS.auto = true; const go = endPlayerTurn(); const t0 = performance.now();
         while (GS.phase !== 'enemy' && GS.phase !== 'drill' && !GS.over && performance.now() - t0 < 20000) await realSleep(10);
         GS.auto = false; uiDirty = true; await realSleep(40);
-        if (rnd() < 0.5) $('endT').click(); else dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
-        if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && !PACE.on) bad('Hurry did not switch on');
+        const space = rnd() >= 0.5, talking = !!DLG || $('modal').style.display === 'flex' || $('duel').style.display === 'flex'; // Space advances talk instead, by design
+        if (space) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); else $('endT').click();
+        if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && !PACE.on && !(space && talking)) bad(`Hurry did not switch on (${space ? 'Space' : 'button'}, talking ${talking}, button "${$('endT').textContent}" disabled ${$('endT').disabled})`);
         while ((GS.busy || GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && performance.now() - t0 < 60000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
         GS.auto = true; let done = false; go.then(() => done = true, () => done = true); // a message left open while we watched gets the tap a player would give it
         while (!done && !GS.over && performance.now() - t0 < 90000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
@@ -74,5 +78,6 @@
     } catch (e) { bad(`exception in ${tag}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
     did(tag || 'none'); check(tag);
   }
+  duelWatch = false;
   return JSON.stringify({ mode: MODE, turn: GS.turn, over: GS.over, units: sideUnits('A').length + '/' + sideUnits('B').length, counts, errs });
 })()
