@@ -34,7 +34,7 @@ function sideMarks() {
 // shrink to saplings. The shrinking is written into the instance matrices that culling already packs
 // (so shadows follow and the shaders do no extra work), and only when something changes.
 // Four slots: selection, forecast target, attacker, defender.
-const FOC = { u: [null, null, null, null], k: [0, 0, 0, 0], x: [0, 0, 0, 0], z: [0, 0, 0, 0], tgt: null, fight: [null, null], R: 3.0, any: false, was: false };
+const FOC = { u: [null, null, null, null], k: [0, 0, 0, 0], x: [0, 0, 0, 0], z: [0, 0, 0, 0], tgt: null, fight: [null, null], live: false, hold: 0, R: 3.0, any: false, was: false };
 const TH = { list: [], cx: 0, cz: 0 };
 function thinRegister() {
   TH.list.length = 0; if (!TREEG) return;
@@ -75,6 +75,7 @@ function thinTrees() {
   }
 }
 function focusUpdate(dt) {
+  if (FOC.fight[0] && !FOC.live && (FOC.hold -= dt) <= 0) { FOC.fight[0] = null; FOC.fight[1] = null; } // the clearing stays a moment after the blow, while the result shows
   const want = FOC.u, title = MARK.title && MARK.title.classList.contains('on');
   const W0 = title ? null : GS.sel, W1 = title ? null : FOC.tgt, W2 = title ? null : FOC.fight[0], W3 = title ? null : FOC.fight[1];
   const ease = 1 - Math.exp(-dt * 9); let any = false;
@@ -95,16 +96,16 @@ function focusUpdate(dt) {
 {
   const _atk = doAttack;
   doAttack = async function (a, d, ...rest) {
-    FOC.fight[0] = a; FOC.fight[1] = d && d.figs ? d : null;
+    FOC.fight[0] = a; FOC.fight[1] = d && d.figs ? d : null; FOC.live = true;
     try { return await _atk(a, d, ...rest); }
-    finally { if (FOC.fight[0] === a) { FOC.fight[0] = null; FOC.fight[1] = null; } }
+    finally { if (FOC.fight[0] === a) { FOC.live = false; FOC.hold = 1.4; } }
   };
 }
 {
   const _sd = startDuel;
   startDuel = async function (h, b, ...rest) {
-    FOC.fight[0] = h; FOC.fight[1] = b;
+    FOC.fight[0] = h; FOC.fight[1] = b; FOC.live = true;
     try { return await _sd(h, b, ...rest); }
-    finally { if (FOC.fight[0] === h) { FOC.fight[0] = null; FOC.fight[1] = null; } }
+    finally { if (FOC.fight[0] === h) { FOC.live = false; FOC.hold = 1.4; } }
   };
 }

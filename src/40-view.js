@@ -171,8 +171,30 @@ function updProjs(dt) {
 }
 // ---- floating numbers & banners in world space ----
 const FLO = [];
-function floatTxt(x, y, z, txt, cls) { if (!FXL) return; { let k = 0; for (const f of FLO) if (f.t < 0.9 && Math.abs(f.x - x) < 1.6 && Math.abs(f.z - z) < 1.6 && Math.abs(f.y - y - k * 1.15) < 1.1) k++; y += k * 1.15; } const el = document.createElement('div'); el.className = 'flo ' + (cls || ''); el.textContent = txt; FXL.appendChild(el); FLO.push({ el, x, y, z, t: 0, life: cls === 'big' ? 1.8 : 1.3 }); }
-function updFloats(dt) { for (let i = FLO.length - 1; i >= 0; i--) { const f = FLO[i]; f.t += dt; if (f.t > f.life) { f.el.remove(); FLO.splice(i, 1); continue; } const s = toScreen(f.x, f.y + f.t * 1.6, f.z); if (!s) { f.el.style.display = 'none'; continue; } f.el.style.display = ''; if (f.w == null) f.w = f.el.offsetWidth; const hw = f.w / 2 + 8; s[0] = Math.max(hw, Math.min(innerWidth - hw, s[0])); f.el.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-50%) scale(${f.t < 0.12 ? 0.6 + f.t * 4 : 1})`; f.el.style.opacity = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1; } }
+function floatTxt(x, y, z, txt, cls) { if (!FXL) return; { let k = 0; for (const f of FLO) if (f.t < 0.9 && Math.abs(f.x - x) < 1.6 && Math.abs(f.z - z) < 1.6 && Math.abs(f.y - y - k * 1.15) < 1.1) k++; y += k * 1.15; } const el = document.createElement('div'); el.className = 'flo ' + (cls || ''); el.textContent = txt; FXL.appendChild(el); FLO.push({ el, x, y, z, t: 0, life: cls === 'big' || cls === 'flank' || cls === 'kill' || cls === 'killA' || cls === 'rout' ? 1.8 : 1.3 }); }
+const FLOTOP = { y: 0, t: 0, ids: ['topL', 'topC', 'topR', 'boss'] }; // floating text stays below the top panels
+function floTop(dt) { if ((FLOTOP.t -= dt) > 0) return FLOTOP.y; FLOTOP.t = 0.5; let y = 0; for (const id of FLOTOP.ids) { const e = document.getElementById(id); if (!e || !e.offsetParent || getComputedStyle(e).visibility === 'hidden') continue; const b = e.getBoundingClientRect().bottom; if (b > y && b < innerHeight * 0.4) y = b; } return (FLOTOP.y = y); }
+function floFits(f, i, sx, y, top) { if (top && y - f.h / 2 < top) return false; for (let j = 0; j < i; j++) { const g = FLO[j]; if (g.on && Math.abs(sx - g.sx) < (f.w + g.w) / 2 && Math.abs(y - g.sy) < (f.h + g.h) / 2) return false; } return true; }
+function updFloats(dt) {
+  const top = FLO.length ? floTop(dt) : 0;
+  for (let i = FLO.length - 1; i >= 0; i--) { const f = FLO[i]; f.t += dt; if (f.t > f.life) { f.el.remove(); FLO.splice(i, 1); } }
+  // place each in the order it appeared; a later one never lands on an earlier one or under the top panels
+  for (let i = 0; i < FLO.length; i++) {
+    const f = FLO[i], s = toScreen(f.x, f.y + f.t * 1.6, f.z); f.on = !!s; if (!s) continue;
+    if (f.w == null) { f.el.style.display = ''; f.w = f.el.offsetWidth; f.h = f.el.offsetHeight; }
+    const hw = f.w / 2 + 8; const sx = Math.max(hw, Math.min(innerWidth - hw, s[0])); let sy = top ? Math.max(top + f.h / 2 + 4, s[1]) : s[1];
+    if (!floFits(f, i, sx, sy, top)) { // the free spot nearest where it wants to be, just above or below an earlier one
+      let best = sy, bd = Infinity;
+      for (let j = 0; j < i; j++) { const g = FLO[j]; if (!g.on) continue; for (let k = 0; k < 2; k++) { const c = k ? g.sy + (f.h + g.h) / 2 + 2 : g.sy - (f.h + g.h) / 2 - 2, d = Math.abs(c - sy) + (c > sy ? 1 : 0); if (d < bd && floFits(f, i, sx, c, top)) { bd = d; best = c; } } }
+      sy = best;
+    }
+    f.sx = sx; f.sy = sy;
+  }
+  for (let i = 0; i < FLO.length; i++) {
+    const f = FLO[i]; if (!f.on) { f.el.style.display = 'none'; continue; } f.el.style.display = '';
+    f.el.style.transform = `translate(${f.sx}px,${f.sy}px) translate(-50%,-50%) scale(${f.t < 0.12 ? 0.6 + f.t * 4 : 1})`; f.el.style.opacity = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1;
+  }
+}
 const _pp = new THREE.Vector3();
 function toScreen(x, y, z) { _pp.set(x, y, z).project(camera); if (_pp.z > 1) return null; return [(_pp.x + 1) / 2 * innerWidth, (1 - _pp.y) / 2 * innerHeight]; }
 // ---- camera ----
