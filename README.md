@@ -41,6 +41,10 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 |---|---|
 | `python3 tools/run.py @checks/adv.js` | 10 adversarial rule checks (hiding AI, supplies, kill odds, saves, sieges, envoys, rain, quitting mid-turn, undo) |
 | `python3 tools/run.py @checks/fuzz.js` | Random actions with invariant checks; must end with 0 errors |
+| `python3 tools/run.py @checks/pace.js` | Times enemy turns, with and without Hurry, and checks that quicker pacing leaves battles unchanged |
+| `python3 tools/run.py @checks/firstrun.js` | A new player's first run: taps and words before the first order, the opening view, the field prompts. Needs a fresh browser |
+| `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/overlap.js"` | Text that overlaps or spills inside a panel, on whatever screen the steps reach |
+| `python3 tools/shot.py 844 390 touch "js:..." "js:@checks/hudclash.js"` | Battle panels that cover each other (card, forecast, prompts, the commander's bar) |
 | `tools/campaign.sh 1 0000000 vet-a` | Bot plays the full story (DIFF 0.8 Recruit, 1 Veteran, 1.25 Companion; one digit per story choice) |
 | `tools/war.sh carthage normal 1` | Bot plays one War game |
 | `python3 tools/shot.py 1280 720 mouse "js:..." "shot:/tmp/a.png"` | Scripted screenshots at any size, mouse or touch |
