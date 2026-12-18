@@ -213,7 +213,7 @@ function cineYaw(a, b, R) {
   return best;
 }
 async function cineIn(a, b) {
-  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A' && b.side !== 'A')) return false;
+  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A')) return false; // 'mine': only when one of yours strikes
   const mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, dist = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
   CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: 0.36, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
   document.body.classList.add('cine'); await wait(0.5); return true;
