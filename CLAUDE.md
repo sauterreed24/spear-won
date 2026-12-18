@@ -13,7 +13,7 @@ A finished, playable turn-based tactics game in one HTML page (three.js r128, pl
 3. **Rebuild and commit `dist/index.html` with every source change**, so `main` is always playable. Never commit `dist/test.html`.
 4. **Prove it before you call it done.** Run `tools/build.sh`, `checks/adv.js` (all PASS), `checks/fuzz.js` (0 errors, story and war), and look at real screenshots of anything visual at both 390x844 touch and 1600x900 mouse. For balance or AI changes, run `tools/campaign.sh` on Veteran and Companion with both story paths and a few `tools/war.sh` games. Say what you ran and what it showed; if something was not tested, say so.
 5. **New tests go in `checks/`.** Anything in `test/` is bundled into `dist/test.html`.
-6. **Reed plays from the Play link in README.md.** It points to a hosted copy that does not update itself. When a milestone merges, tell him plainly that the link still shows the older build until it is updated, and which commit to update it from.
+6. **Reed plays at https://spear-won.vercel.app** (private, Vercel sign-in). Vercel redeploys it on every push to `main`, and every other pushed branch gets a preview link. When a milestone is ready for him to try, push its branch and tell him where to find its preview; after merging, tell him main is live. Commit `dist/index.html` rebuilt, because Vercel serves `dist/` as committed and does not run the build.
 
 ## Code conventions
 

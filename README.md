@@ -6,7 +6,9 @@ The whole game is one HTML page built with three.js. Music and sound effects are
 
 ## Play it
 
-**[Play Spear-Won](https://claude.ai/artifact/HmuMbdVKRGCZykCc7HX6K2)** in any browser, phone or desktop. The link is private: it opens only when you're signed in to Claude. It runs the same build as `dist/index.html` on `main` as of December 18, 2026.
+**[Play Spear-Won](https://spear-won.vercel.app)** in any browser, phone or desktop. It updates itself a minute or two after every push to `main`. The site is private: sign in to Vercel as sauterreed24 when it asks.
+
+Every other branch pushed to GitHub gets its own preview link too, listed under Deployments in the Vercel project, so a change can be played before it reaches `main`.
 
 ## Running it locally
 
