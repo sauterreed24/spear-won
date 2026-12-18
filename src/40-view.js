@@ -140,12 +140,12 @@ function tween(dur, fn) { return new Promise(res => TWEENS.push({ t: 0, dur: Mat
 function updTweens(dt) { for (let i = TWEENS.length - 1; i >= 0; i--) { const w = TWEENS[i]; w.t += dt * SPEED; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { TWEENS.splice(i, 1); w.res(); } } }
 const wait = s => tween(s, () => {});
 async function animMove(u, path) {
-  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1);
+  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1) * (u.__pace || 1);
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1], b = path[i]; const ang = Math.atan2(b.x - a.x, b.z - a.z); u.vrot = ang; u.faceA = ang;
     const d = Math.hypot(b.x - a.x, b.z - a.z); const x0 = u.vx, z0 = u.vz;
     await tween(d / u.mvSpeed * (GS.quick ? 0.6 : 1), k => { u.vx = lerp(x0, b.x, k); u.vz = lerp(z0, b.z, k); u.hy = GY(u.vx, u.vz); });
-    if (GS.follow) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
+    if (GS.follow && !u.__still) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
   }
   u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
 }
@@ -213,7 +213,7 @@ function cineYaw(a, b, R) {
   return best;
 }
 async function cineIn(a, b) {
-  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A' && b.side !== 'A')) return false;
+  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A')) return false; // 'mine': only when one of yours strikes
   const mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, dist = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
   CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: 0.36, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
   document.body.classList.add('cine'); await wait(0.5); return true;
