@@ -1,0 +1,86 @@
+// Enemy-turn pace. Times enemy turns, and proves that Hurry changes only how fast you watch, not what happens.
+//   python3 tools/run.py @checks/pace.js
+// Every line of output must start with PASS or TIME. On a build without Hurry it only reports times.
+(async()=>{
+  const R = []; const ok = (n, c, d = '') => R.push((c ? 'PASS ' : 'FAIL ') + n + (d ? ' :: ' + d : ''));
+  const hasHurry = typeof PACE !== 'undefined';
+  const wait2 = async (f, ms = 60000) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await realSleep(25); return f(); };
+  store.set('sw-tut', 1); store.set('sw-tut3', 1); GS.diff = 1; GS.heroName = 'Menon';
+  // start a chapter the way the story does, with the talking skipped, then hand it to a "player" who taps nothing
+  async function start(ch) {
+    GS.over = true; GS.gen++; GS.busy = false; GS.phase = 'idle'; GS.battle = null; GS.war = null; await realSleep(50); GS.over = false;
+    GS.auto = true; GS.autoModal = 0; SPEED = 40; NORENDER = true;
+    newCampaign(); CAMP.name = 'Menon'; CAMP.flags.prologue = 1; CAMP.ch = ch; $('title').classList.remove('on');
+    runChapter(ch); await wait2(() => GS.phase === 'player' && !GS.busy);
+    GS.auto = false; SPEED = 1; GS.cineMode = 'full';
+  }
+  // End turn, optionally press Hurry as soon as it can be pressed, tap through any talking, and time it
+  async function endTurn(hurry) {
+    const t0 = performance.now(); let pressed = false; endPlayerTurn();
+    while (!(GS.phase === 'player' && !GS.busy) && !GS.over && performance.now() - t0 < 120000) {
+      await realSleep(25);
+      if ($('modal').style.display === 'flex') { $('modalIn').querySelector('.mbtn').click(); continue; }
+      if ($('dlg').style.display === 'flex') { $('dlg').click(); continue; }
+      if (hurry && !pressed && (GS.phase === 'drill' || GS.phase === 'enemy')) { uiDirty = true; await realSleep(20); $('endT').click(); pressed = hasHurry && PACE.on; }
+    }
+    return (performance.now() - t0) / 1000;
+  }
+  const avg = a => a.reduce((s, x) => s + x, 0) / a.length, f1 = x => x.toFixed(1);
+  const want = window.__PACE || {};
+
+  // ---- 1. how long enemy turns take, chapter 1 and the final battle, untouched and hurried ----
+  if (want.only !== 'same') {
+    const T = {};
+    for (const [ch, name] of [[0, 'chapter 1'], [6, 'final chapter']]) for (const hurry of [false, true]) {
+      if (hurry && !hasHurry) continue;
+      await start(ch); const ts = []; for (let k = 0; k < 3 && !GS.over; k++) ts.push(await endTurn(hurry));
+      T[name + (hurry ? ' hurried' : '')] = ts; R.push(`TIME ${name}${hurry ? ', Hurry pressed at once' : ', no input'}: ${ts.map(f1).join(' s, ')} s (average ${f1(avg(ts))} s)`);
+    }
+    if (hasHurry) {
+      ok('chapter 1 enemy turn under 15 s on average', avg(T['chapter 1']) < 15, f1(avg(T['chapter 1'])) + ' s');
+      ok('chapter 1 hurried enemy turn under 6 s on average', avg(T['chapter 1 hurried']) < 6, f1(avg(T['chapter 1 hurried'])) + ' s');
+      ok('final chapter enemy turn under 18 s on average', avg(T['final chapter']) < 18, f1(avg(T['final chapter'])) + ' s');
+    }
+  }
+
+  // ---- 2. hurried and unhurried turns end the same way ----
+  // The rules keep one seeded stream of dice. Everything the frame loop and timers draw (dust, torches, birds) gets
+  // its own throwaway numbers, because how many frames a turn takes is exactly what Hurry changes.
+  if (want.only !== 'time' && hasHurry) {
+    const mul = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const MR = Math.random, junkM = mul(99), junkR = mul(77), _tick = tick, _st = window.setTimeout;
+    let inFrame = 0;
+    tick = function (dt, r) { const m = Math.random, q = rnd; Math.random = junkM; rnd = junkR; inFrame++; try { return _tick(dt, r); } finally { inFrame--; Math.random = m; rnd = q; } };
+    window.setTimeout = function (fn, ms, ...a) { if (typeof fn !== 'function') return _st(fn, ms, ...a); return _st(function () { const m = Math.random, q = rnd; Math.random = junkM; rnd = junkR; try { return fn.apply(this, a); } finally { Math.random = m; rnd = q; } }, ms); };
+    const sig = () => GS.units.map((u, i) => `${i}${u.side}${u.t}@${u.q},${u.r}:${Math.round(u.hp)}${alive(u) ? '' : 'X'}${u.routed ? 'R' : ''}`).join(' ') + ' turn ' + GS.turn + ' cp ' + GS.cp + ' mom ' + GS.mom;
+    const play = async (hurry) => {
+      Math.random = mul(2026); await start(0); Math.random = mul(322); rnd = mul(4); // same dice from the first enemy order on
+      for (let k = 0; k < 3 && !GS.over; k++) await endTurn(hurry);
+      return sig();
+    };
+    try {
+      const a = await play(false), b = await play(false), c = await play(true);
+      if (a !== b) R.push('NOTE two untouched runs already differ, so this comparison cannot prove anything; compare the enemy\'s choices instead');
+      else ok('hurried turns end exactly like untouched ones (3 turns, every company)', a === c, a === c ? `${GS.units.length} companies match` : 'first difference near: ' + (() => { const x = a.split(' '), y = c.split(' '); const i = x.findIndex((s, j) => s !== y[j]); return x[i] + ' vs ' + y[i]; })());
+    } finally { tick = _tick; window.setTimeout = _st; Math.random = MR; }
+  }
+
+  // ---- 3. Hurry never outlives the turn it was pressed in ----
+  if (want.only !== 'time' && want.only !== 'same' && hasHurry) {
+    await start(0); const t0 = performance.now(); endPlayerTurn();
+    await wait2(() => GS.phase === 'drill' || GS.phase === 'enemy', 20000); uiDirty = true; await realSleep(60); $('endT').click();
+    const was = PACE.on; await wait2(() => GS.phase === 'player' && !GS.busy, 60000); await realSleep(100);
+    ok('Hurry switches off when your turn starts', was && !PACE.on && PACE.k() === 1 && $('endT').textContent.trim() === 'End turn', `pressed ${was}, now ${PACE.on}, button "${$('endT').textContent.trim()}"`);
+    // quit to the title in the middle of a hurried enemy turn, exactly as the menu does, then start a new battle
+    endPlayerTurn(); await wait2(() => GS.phase === 'drill' || GS.phase === 'enemy', 20000); uiDirty = true; await realSleep(60); $('endT').click(); const was2 = PACE.on; await realSleep(150);
+    GS.over = true; GS.gen = (GS.gen || 0) + 1; GS.busy = false; GS.phase = 'idle'; GS.battle = null; GS.war = null; $('hud').classList.remove('on'); showScreen(null); $('title').classList.add('on');
+    await realSleep(100); const off = !PACE.on && PACE.k() === 1;
+    await start(1); await realSleep(200);
+    ok('quitting mid-Hurry leaves the pace normal', was2 && off && !PACE.on && PACE.k() === 1 && GS.phase === 'player', `pressed ${was2}, after quit ${off}, next battle ${PACE.on ? 'hurried' : 'normal'}`);
+    // the bot never hurries, and Hurry cannot be pressed on your own turn
+    PACE.hurry(); await realSleep(50);
+    ok('Hurry cannot be switched on during your own turn', !PACE.on && $('endT').textContent.trim() === 'End turn', `phase ${GS.phase}, hurried ${PACE.on}`);
+    GS.over = true; GS.gen++; GS.busy = false; GS.phase = 'idle'; GS.battle = null;
+  }
+  return R.join('\n');
+})()
