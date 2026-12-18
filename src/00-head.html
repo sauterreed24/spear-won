@@ -171,6 +171,10 @@ body.cine #endT.hurry{visibility:visible}
 #hint p{margin:4px 0 8px;font-size:14px;line-height:1.38;color:var(--cream)}
 #hint .btn{min-height:38px;padding:4px 14px;font-size:14px}
 body.cine #hint,body.talking #hint{visibility:hidden}
+body #esum{top:calc(86px + var(--st))}
+@media (min-width:1200px){#fc{left:max(50%,696px)}}
+@media (max-width:1199px){body.fcopen #card{display:none}}
+@media (min-width:601px) and (max-width:1271px) and (min-height:541px){body.bossup #hint,body.bossup #esum{top:calc(152px + var(--st))}}
 /* compact layouts */
 @media (max-height:540px),(max-width:820px){
  #topL{padding:11px 9px 5px;max-width:34vw}#topL b{font-size:15px}#topL span{font-size:12px}
@@ -179,22 +183,25 @@ body.cine #hint,body.talking #hint{visibility:hidden}
  #card{width:min(330px,46vw);padding:13px 10px 7px;gap:3px}#card h2{font-size:16px}#card h2 svg{width:32px;height:32px}.st{font-size:12.5px;gap:0 8px}#card .desc{display:none}
  #actRow{max-width:52vw}#actRow .btn{min-height:42px;padding:4px 10px;font-size:13.5px}#endT{min-width:110px;min-height:46px;font-size:16px}
  #dlg .pt{width:80px;height:80px}#dlg .box{min-height:90px;padding:14px 12px 10px}#dlg .tx{font-size:15.5px}
- #boss{top:calc(58px + var(--st));padding:11px 10px 7px}#boss .nm b{font-size:15px}
+ #boss{top:calc(74px + var(--st));padding:11px 10px 7px}#boss .nm b{font-size:15px}
  #fc{padding:12px 10px 6px}#fc .big{font-size:24px}
  #duel .dbtns button{min-height:58px;font-size:17px}
- #hint{top:calc(66px + var(--st));padding:10px 10px 8px}#hint b{font-size:15px}#hint p{font-size:13px}
+ #hint{top:calc(74px + var(--st));padding:10px 10px 8px}#hint b{font-size:15px}#hint p{font-size:13px}
+ body #esum{top:calc(74px + var(--st))}
 }
 @media (max-height:540px){
- #boss{width:min(400px,48vw);top:calc(56px + var(--st));padding:8px 10px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}#boss .bar{height:8px;margin-top:3px}
+ #boss{width:min(400px,36vw);top:calc(72px + var(--st));padding:8px 10px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}#boss .bar{height:8px;margin-top:3px}
  #duel .dbox{padding:10px 12px 8px;width:min(620px,100%)}#duel .res{font-size:22px;min-height:26px}#duel .tell{font-size:16px;margin:2px 0 8px;min-height:22px}#duel .hp{font-size:12.5px}
  #duel .dbtns button{min-height:48px;font-size:16px}#duel .dbtns button small{font-size:11px}
  body.cine #topL,body.cine #topC,body.cine #topR{opacity:0;pointer-events:none}
- #hint{top:calc(104px + var(--st));width:min(340px,38vw)}
+ #hint,body #esum{left:auto;right:calc(8px + var(--sr));top:calc(74px + var(--st));width:min(300px,30vw);max-width:none;max-height:calc(100vh - 186px - var(--st) - var(--sb));overflow-y:auto}#fc{left:calc(8px + var(--sl));transform:none;width:min(560px,calc(70vw - 32px))}
 }
 @media (max-width:600px) and (orientation:portrait){#card{width:calc(100vw - 16px);bottom:calc(120px + var(--sb))}#actRow{max-width:96vw}#topL{max-width:calc(100vw - 130px)}
- #topC{top:calc(62px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
+ #topC{top:calc(70px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
  body.fcopen #card{display:none}
- #hint{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;top:calc(116px + var(--st))}}
+ #hint,body #esum{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;max-width:none;top:calc(124px + var(--st))}
+ body.inwar #boss{top:calc(136px + var(--st));left:calc(8px + var(--sl));width:auto}
+ body.inwar #hint,body.inwar #esum{top:calc(136px + var(--st))}body.inwar.bossup #hint,body.inwar.bossup #esum{top:calc(190px + var(--st))}}
 </style>
 <div id="hud">
  <div id="topL" class="panel"><b id="turnT">Turn 1</b><span id="objT"></span></div>

@@ -171,6 +171,10 @@ body.cine #endT.hurry{visibility:visible}
 #hint p{margin:4px 0 8px;font-size:14px;line-height:1.38;color:var(--cream)}
 #hint .btn{min-height:38px;padding:4px 14px;font-size:14px}
 body.cine #hint,body.talking #hint{visibility:hidden}
+body #esum{top:calc(86px + var(--st))}
+@media (min-width:1200px){#fc{left:max(50%,696px)}}
+@media (max-width:1199px){body.fcopen #card{display:none}}
+@media (min-width:601px) and (max-width:1271px) and (min-height:541px){body.bossup #hint,body.bossup #esum{top:calc(152px + var(--st))}}
 /* compact layouts */
 @media (max-height:540px),(max-width:820px){
  #topL{padding:11px 9px 5px;max-width:34vw}#topL b{font-size:15px}#topL span{font-size:12px}
@@ -179,22 +183,25 @@ body.cine #hint,body.talking #hint{visibility:hidden}
  #card{width:min(330px,46vw);padding:13px 10px 7px;gap:3px}#card h2{font-size:16px}#card h2 svg{width:32px;height:32px}.st{font-size:12.5px;gap:0 8px}#card .desc{display:none}
  #actRow{max-width:52vw}#actRow .btn{min-height:42px;padding:4px 10px;font-size:13.5px}#endT{min-width:110px;min-height:46px;font-size:16px}
  #dlg .pt{width:80px;height:80px}#dlg .box{min-height:90px;padding:14px 12px 10px}#dlg .tx{font-size:15.5px}
- #boss{top:calc(58px + var(--st));padding:11px 10px 7px}#boss .nm b{font-size:15px}
+ #boss{top:calc(74px + var(--st));padding:11px 10px 7px}#boss .nm b{font-size:15px}
  #fc{padding:12px 10px 6px}#fc .big{font-size:24px}
  #duel .dbtns button{min-height:58px;font-size:17px}
- #hint{top:calc(66px + var(--st));padding:10px 10px 8px}#hint b{font-size:15px}#hint p{font-size:13px}
+ #hint{top:calc(74px + var(--st));padding:10px 10px 8px}#hint b{font-size:15px}#hint p{font-size:13px}
+ body #esum{top:calc(74px + var(--st))}
 }
 @media (max-height:540px){
- #boss{width:min(400px,48vw);top:calc(56px + var(--st));padding:8px 10px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}#boss .bar{height:8px;margin-top:3px}
+ #boss{width:min(400px,36vw);top:calc(72px + var(--st));padding:8px 10px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}#boss .bar{height:8px;margin-top:3px}
  #duel .dbox{padding:10px 12px 8px;width:min(620px,100%)}#duel .res{font-size:22px;min-height:26px}#duel .tell{font-size:16px;margin:2px 0 8px;min-height:22px}#duel .hp{font-size:12.5px}
  #duel .dbtns button{min-height:48px;font-size:16px}#duel .dbtns button small{font-size:11px}
  body.cine #topL,body.cine #topC,body.cine #topR{opacity:0;pointer-events:none}
- #hint{top:calc(104px + var(--st));width:min(340px,38vw)}
+ #hint,body #esum{left:auto;right:calc(8px + var(--sr));top:calc(74px + var(--st));width:min(300px,30vw);max-width:none;max-height:calc(100vh - 186px - var(--st) - var(--sb));overflow-y:auto}#fc{left:calc(8px + var(--sl));transform:none;width:min(560px,calc(70vw - 32px))}
 }
 @media (max-width:600px) and (orientation:portrait){#card{width:calc(100vw - 16px);bottom:calc(120px + var(--sb))}#actRow{max-width:96vw}#topL{max-width:calc(100vw - 130px)}
- #topC{top:calc(62px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
+ #topC{top:calc(70px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
  body.fcopen #card{display:none}
- #hint{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;top:calc(116px + var(--st))}}
+ #hint,body #esum{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;max-width:none;top:calc(124px + var(--st))}
+ body.inwar #boss{top:calc(136px + var(--st));left:calc(8px + var(--sl));width:auto}
+ body.inwar #hint,body.inwar #esum{top:calc(136px + var(--st))}body.inwar.bossup #hint,body.inwar.bossup #esum{top:calc(190px + var(--st))}}
 </style>
 <div id="hud">
  <div id="topL" class="panel"><b id="turnT">Turn 1</b><span id="objT"></span></div>
@@ -4436,8 +4443,10 @@ function renderTop() {
   $('objT').textContent = typeof B.obj === 'function' ? B.obj() : B.obj || '';
   $('cpP').innerHTML = Array.from({ length: GS.cpMax }, (_, i) => `<i class="${i < GS.cp ? 'on' : ''}"></i>`).join('');
   $('momP').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < GS.mom ? 'on' : ''}"></i>`).join('');
+  document.body.classList.toggle('inwar', !!GS.war);
   $('goldW').style.display = GS.war ? '' : 'none'; if (GS.war) { const n = netIncome('A'); $('goldT').innerHTML = `${COIN}${DR(GS.war.gold.A)} <small style="font-size:12px;color:${n >= 0 ? 'var(--ok)' : 'var(--bad)'}">${n >= 0 ? '+' : ''}${DR(n)}</small>`; }
   const boss = GS.units.find(u => u.boss && alive(u) && (u.seen || hdist(u, heroOf('A') || u) < 99));
+  document.body.classList.toggle('bossup', !!boss);
   if (boss) { $('boss').style.display = 'block'; $('bossN').textContent = boss.name; $('bossT').textContent = `${boss.title} · ${Math.ceil(boss.hp)}/${boss.maxhp}`; $('bossB').style.width = (boss.hp / boss.maxhp * 100) + '%'; } else $('boss').style.display = 'none';
   $('endT').disabled = GS.phase !== 'player' || GS.busy;
 }
@@ -5380,15 +5389,27 @@ function hint(k) {
   if (HINTS.off() || HINTS.seen()[k] || HINTS.cur === k || HINTS.q.includes(k) || !HINTS.find(k)) return;
   HINTS.q.push(k); hintNext();
 }
+// the "While you waited" report sits in the same spot, so a prompt waits until it closes
+const esumUp = () => { const e = $('esum'); return !!(e && e.classList.contains('on')); };
+function hintLater() { if (HINTS.wait) return; HINTS.wait = setTimeout(() => { HINTS.wait = 0; hintNext(); }, 500); }
 function hintNext() {
   if (HINTS.cur || !HINTS.q.length || GS.phase !== 'player' && GS.phase !== 'drill') return;
+  if (esumUp()) return hintLater();
   const k = HINTS.q.shift(), h = HINTS.find(k); if (!h) return hintNext();
-  const s = HINTS.seen(); s[k] = 1; store.set('sw-hints', s); HINTS.cur = k;
+  const s = HINTS.seen(); s[k] = 1; store.set('sw-hints', s); HINTS.cur = k; HINTS.n = (HINTS.n || 0) + 1;
   const el = $('hint'); el.innerHTML = `<b>${h[1]}</b><p>${h[2]()}</p><button class="btn" id="hintOk">Got it</button>`; el.classList.add('on');
   $('hintOk').onclick = e => { e.stopPropagation(); sfx('click'); hintClose(); hintNext(); };
 }
 function hintClose() { HINTS.cur = null; const el = $('hint'); if (el) el.classList.remove('on'); }
-function hintsReset() { hintClose(); HINTS.q.length = 0; }
+function hintsReset() { hintClose(); HINTS.q.length = 0; clearTimeout(HINTS.wait); HINTS.wait = 0; }
+{
+  const _es = enemySummary;
+  enemySummary = function (from) {
+    const r = _es(from);
+    if (HINTS.cur && esumUp()) { HINTS.q.unshift(HINTS.cur); hintClose(); hintLater(); }
+    return r;
+  };
+}
 // ---- when each one first matters ----
 {
   const _sel = selectUnit;
@@ -5420,9 +5441,12 @@ function hintsReset() { hintClose(); HINTS.q.length = 0; }
   };
   const _start = startTurn;
   startTurn = async function (side) {
+    const old = HINTS.cur ? HINTS.n : -1; // the prompt showing before this turn began
     const r = await _start(side);
     if (side === 'A' && !HINTS.off() && GS.phase === 'player') {
-      hintClose(); // whatever was showing belonged to the turn that just ended
+      // whatever was showing belonged to the turn that just ended; a prompt shown since
+      // (you can select a company before the turn has quite finished starting) stays
+      if (HINTS.cur && HINTS.n === old) hintClose();
       if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); }
       else {
         if (GS.turn >= 2) hint('intent');

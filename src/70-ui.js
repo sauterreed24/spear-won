@@ -94,8 +94,10 @@ function renderTop() {
   $('objT').textContent = typeof B.obj === 'function' ? B.obj() : B.obj || '';
   $('cpP').innerHTML = Array.from({ length: GS.cpMax }, (_, i) => `<i class="${i < GS.cp ? 'on' : ''}"></i>`).join('');
   $('momP').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < GS.mom ? 'on' : ''}"></i>`).join('');
+  document.body.classList.toggle('inwar', !!GS.war);
   $('goldW').style.display = GS.war ? '' : 'none'; if (GS.war) { const n = netIncome('A'); $('goldT').innerHTML = `${COIN}${DR(GS.war.gold.A)} <small style="font-size:12px;color:${n >= 0 ? 'var(--ok)' : 'var(--bad)'}">${n >= 0 ? '+' : ''}${DR(n)}</small>`; }
   const boss = GS.units.find(u => u.boss && alive(u) && (u.seen || hdist(u, heroOf('A') || u) < 99));
+  document.body.classList.toggle('bossup', !!boss);
   if (boss) { $('boss').style.display = 'block'; $('bossN').textContent = boss.name; $('bossT').textContent = `${boss.title} · ${Math.ceil(boss.hp)}/${boss.maxhp}`; $('bossB').style.width = (boss.hp / boss.maxhp * 100) + '%'; } else $('boss').style.display = 'none';
   $('endT').disabled = GS.phase !== 'player' || GS.busy;
 }
