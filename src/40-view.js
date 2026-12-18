@@ -1,0 +1,222 @@
+// ===== view: soldiers, animation, projectiles, camera =====
+const FR = {}; const _dm = new THREE.Object3D(), _col = new THREE.Color(), _col2 = new THREE.Color(), _v3 = new THREE.Vector3(), _q3 = new THREE.Quaternion(), _fz = new THREE.Vector3(0, 0, 1);
+let RING, PROJR = {}, SPEED = 1, FXL;
+let BLOB;
+function initView() {
+  for (const k in FIGM) {
+    if (!FIGM[k].b) continue; const cap = /^(phalangite|asthetairoi|hypaspist|libyan|sacred|hoplite|militia|hastatus|princeps|triarius|iberian|celt|std|stdCar|agrianian|archer|slinger|elymian|velite|campanian)$/.test(k) ? 260 : k === 'crew' ? 48 : 96;
+    const mk4 = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
+    const aA = mk4(), aB = mk4(), aC = mk4();
+    const mk = geo => { geo.setAttribute('aA', aA); geo.setAttribute('aB', aB); geo.setAttribute('aC', aC); const m = new THREE.InstancedMesh(geo, MAT.fig, cap); m.customDepthMaterial = MAT.figDepth; for (let i = 0; i < cap; i++) m.setColorAt(i, _col.setRGB(1, 1, 1)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); return m; };
+    FR[k] = { b: mk(FIGM[k].b), t: mk(FIGM[k].t), aA, aB, aC, cap, n: 0 };
+  }
+  RING = new THREE.InstancedMesh(FIGM.ring, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false }), 120);
+  for (let i = 0; i < 120; i++) RING.setColorAt(i, _col.setRGB(1, 1, 1)); RING.frustumCulled = false; RING.renderOrder = 3; RING.count = 0; scene.add(RING);
+  // soft contact shadows under every figure
+  const bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d'), gr = bx.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = gr; bx.fillRect(0, 0, 64, 64);
+  const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2);
+  BLOB = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 1400); BLOB.frustumCulled = false; BLOB.renderOrder = 1; BLOB.count = 0; scene.add(BLOB);
+  for (const k in FIGM.proj) { const m = new THREE.InstancedMesh(FIGM.proj[k], MAT.bld, 260); m.frustumCulled = false; m.count = 0; for (let i = 0; i < 260; i++) m.setColorAt(i, _col.setRGB(1, 1, 1)); scene.add(m); PROJR[k] = m; }
+  PS.n = new PSys(false); PS.a = new PSys(true); FXL = $('fx');
+}
+// ---- formations: drilled blocks for heavy foot, loose screens for skirmishers, a wedge for the Companions ----
+function grid(cols, rows, dx, dz, jitter = 0.06) { const o = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) o.push([(c - (cols - 1) / 2) * dx + rr(-jitter, jitter), ((rows - 1) / 2 - r) * dz + rr(-jitter, jitter), r]); return o; }
+function loose(n, rad) { const o = []; for (let i = 0; i < n; i++) { const a = i * 2.399 + rr(-0.3, 0.3), d = Math.sqrt((i + 0.6) / n) * rad; o.push([Math.cos(a) * d, Math.sin(a) * d * 0.85, Math.floor(i / 4)]); } return o; }
+function formation(u) {
+  const c = u.cls, k = u.m;
+  if (u.hero && !u.mounted) return { pts: [[0, 0.55, 0], [-0.95, -0.35, 1], [0.95, -0.35, 1], [0, -1.15, 2]], std: 3 };
+  if (u.hero) return { pts: [[0, 0.7, 0], [-1.25, -1.2, 1], [1.25, -1.2, 1]] };
+  if (u.boss && c !== 'ele' && c !== 'chariot' && !u.mounted) return { pts: [[0, 0.7, 0], ...grid(3, 2, 0.95, 0.9).map(([x, z, r]) => [x, z - 0.6, r + 1])] };
+  if (c === 'pike') return { pts: grid(4, 4, 0.84, 0.78), std: 13 };
+  if (c === 'heavy' || c === 'spear') return { pts: grid(4, 3, 0.9, 0.85), std: 9 };
+  if (c === 'skirm' || c === 'missile') return { pts: (u.m === 'archer' ? grid(4, 2, 1.0, 1.1, 0.12) : loose(8, 1.85)) };
+  if (c === 'cav') return { pts: u.m === 'companion' || u.m === 'royalile' ? [[0, 1.5, 0], [-1.05, -0.2, 1], [1.05, -0.2, 1], [0, -1.6, 2]] : [[-0.6, 0.9, 0], [0.75, 0.6, 0], [-0.7, -1.1, 1], [0.8, -1.3, 1]] };
+  if (c === 'lcav') return { pts: [[-0.4, 1.3, 0], [1.1, 0.5, 0], [-1.3, 0.1, 0], [0.4, -1.0, 1], [-0.9, -1.6, 1]] };
+  if (c === 'ele') return { pts: u.boss ? [[0, 0, 0]] : [[0, 0, 0]] };
+  if (c === 'chariot') return { pts: [[-0.75, 0.2, 0], [0.75, -0.2, 0]].slice(0, u.boss ? 1 : 2) };
+  if (c === 'siege') return { pts: [[0, 0.2, 0]], crew: [[-1.2, -0.6], [1.15, -0.4]] };
+  return { pts: loose(6, 1.6) };
+}
+function makeFigs(u) {
+  const F = formation(u); u.figs = []; u.fscale = (u.mounted ? 0.86 : u.cls === 'ele' ? 0.82 : u.cls === 'chariot' ? 0.82 : 0.86);
+  F.pts.forEach(([ox, oz, rank], i) => {
+    const std = F.std === i && !u.boss, m = std ? (u.fac === 'car' || u.side === 'B' && u.fac !== 'rom' ? 'stdCar' : 'std') : u.m;
+    u.figs.push({ m, ox, oz, x: u.vx + ox, z: u.vz + oz, rot: u.vrot, alive: true, dead: 0, ph: rr(0, TAU), wk: 0, at: 0, atOn: false, ty: FIGM[m] ? FIGM[m].ty : u.a, hit: 0, cheer: 0, delay: 0, br: rr(0.92, 1.04), lead: i === 0 && (u.boss || u.hero), rank: rank / 3, seed: Math.random(), var: (u.hero || u.boss) && i === 0 ? -0.5 : Math.random(), lvl: 0, guard: 0, gait: 0, lean: 0, dustT: rr(0, 0.3), fallDir: 1, std });
+  });
+  if (F.crew) for (const [ox, oz] of F.crew) u.figs.push({ m: 'crew', ox, oz, x: u.vx + ox, z: u.vz + oz, rot: u.vrot, alive: true, dead: 0, ph: rr(0, TAU), wk: 0, at: 0, atOn: false, ty: 6, hit: 0, cheer: 0, delay: 0, br: 1, crew: true, rank: 0, seed: Math.random(), var: Math.random(), lvl: 0, guard: 0, gait: 0, lean: 0, dustT: 0, fallDir: 1 });
+  u.N = u.figs.filter(f => !f.crew).length;
+}
+function aliveFigsTarget(u) { if (u.hp <= 0) return 0; return Math.max(1, Math.ceil(u.hp / u.maxhp * u.N - 0.001)); }
+function killFigs(u, n) {
+  const al = u.figs.filter(f => f.alive && !f.lead && !f.crew && !f.std); if (!al.length) al.push(...u.figs.filter(f => f.alive && !f.lead && !f.crew));
+  // the front rank goes down first
+  al.sort((a, b) => a.rank - b.rank + rr(-0.4, 0.4));
+  for (let i = 0; i < n && al.length; i++) { const f = al.shift(); f.alive = false; f.dead = 0.001; f.fallDir = Math.random() < 0.6 ? 1 : -1; f.fallSide = rr(-0.5, 0.5); f.knock = rr(0.3, 0.9); f.dvar = Math.random(); CORPSES.push([u, f]); if (Math.random() < 0.75) groundMark(f.x, f.z, FIGM[u.m] && FIGM[u.m].mounted ? rr(0.5, 0.8) : rr(0.28, 0.5), Math.random() < 0.6 ? 0x4e160e : 0x3e3226); }
+  if (u.hp <= 0) for (const f of u.figs) if (f.alive) { f.alive = false; f.dead = 0.001; f.fallDir = Math.random() < 0.6 ? 1 : -1; f.fallSide = rr(-0.5, 0.5); f.knock = rr(0.2, 0.6); f.dvar = Math.random(); CORPSES.push([u, f]); }
+  while (CORPSES.length > 220) { const [, f] = CORPSES.shift(); f.gone = true; }
+}
+const CORPSES = [];
+function syncFigs(u) { const want = aliveFigsTarget(u), have = u.figs.filter(f => f.alive && !f.crew).length; if (have > want) killFigs(u, have - want); else if (have < want) { for (const f of u.figs) if (!f.alive && !f.crew && have < want && !f.gone) { f.alive = true; f.dead = 0; f.x = u.vx; f.z = u.vz; } } }
+let RN = 0, BN = 0;
+function ringAt(x, z, r, hex, y) { if (RN >= 120) return; _dm.position.set(x, (y ?? GY(x, z)) + 0.1, z); _dm.rotation.set(0, 0, 0); _dm.scale.set(r, 1, r); _dm.updateMatrix(); RING.setMatrixAt(RN, _dm.matrix); RING.setColorAt(RN, _col.setHex(hex)); RN++; }
+function blobAt(x, z, s, sz) { if (BN >= 1400) return; _dm.position.set(x, GY(x, z) + 0.04, z); _dm.rotation.set(0, 0, 0); _dm.scale.set(s, 1, sz || s); _dm.updateMatrix(); BLOB.setMatrixAt(BN++, _dm.matrix); }
+function engaged(u) { const t = U_TIME.value; if (u._et !== undefined && Math.abs(t - u._et) < 0.2) return u._ev; u._et = t; u._ev = engagedNow(u); return u._ev; }
+function engagedNow(u) { const h = hexOf(u); if (!h) return 0; for (const n of neighbors(h)) { const o = unitAt(n); if (o && o.side !== u.side && alive(o)) return 1; } return 0; }
+const _fru = new THREE.Frustum(), _fpm = new THREE.Matrix4(), _fbs = new THREE.Sphere();
+function renderFigs(dt) {
+  for (const k in FR) FR[k].n = 0; RN = 0; BN = 0; const sdt = dt * SPEED;
+  camera.updateMatrixWorld(); _fpm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fru.setFromProjectionMatrix(_fpm);
+  for (const u of GS.units) {
+    if (!u.figs) continue;
+    // companies off screen still move and animate, but are not drawn (a margin keeps their shadows)
+    _fbs.center.set(u.vx, (u.hy || 0) + 1.5, u.vz); _fbs.radius = u.cls === "ele" || u.mounted ? 11 : 9; const onScr = _fru.intersectsSphere(_fbs);
+    const c = Math.cos(u.vrot), s = Math.sin(u.vrot), lx = u.lunge || 0, ldx = Math.sin(u.lungeA || 0) * lx, ldz = Math.cos(u.lungeA || 0) * lx;
+    const dim = u.side === GS.turnSide && u.acted && GS.phase === 'player' ? 0.62 : 1, rout = u.routed ? 0.6 : 1;
+    const inMelee = alive(u) && !u.routed && u.d.r[0] === 1 && u.cls !== 'siege' && engaged(u) && GS.battle, fwx = Math.sin(u.vrot), fwz = Math.cos(u.vrot);
+    // where two lines touch, the front ranks keep fighting between turns: jabs, parries, sparks
+    if (inMelee && Math.random() < dt * 0.7) { const o = neighbors(hexOf(u)).map(unitAt).find(e => e && alive(e) && e.side !== u.side); if (o) { const mx = (u.vx + o.vx) / 2 + rr(-1.2, 1.2), mz = (u.vz + o.vz) / 2 + rr(-1.2, 1.2); fxBurst(mx, GY(mx, mz) + rr(0.9, 1.6), mz, 3, 0xffd890, 'spark'); if (Math.random() < 0.12) sfx(pick(['clash', 'shield']), mx, mz); } }
+    if (alive(u) && GS.battle) { const bad = ['pike', 'spear', 'cav', 'ele'].includes(u.cls) && groundScore(u, hexOf(u)) < -0.2; u.dis = lerp(u.dis || 0, bad ? 1 : 0, 1 - Math.exp(-dt * 1.6)); }
+    const dis = u.dis || 0;
+    const eng = alive(u) ? Math.max(engaged(u), u.braced ? 1 : 0, u.cls === 'pike' && GS.battle && GS.phase !== 'idle' ? 0.35 * (1 - dis) : 0) : 0, big = u.mounted || u.cls === 'ele' || u.cls === 'chariot';
+    for (const f of u.figs) {
+      if (f.gone) continue; const R = FR[f.m]; if (!R) continue;
+      if (f.kbx) { f.kbx *= Math.exp(-dt * 3.2); f.kbz *= Math.exp(-dt * 3.2); if (Math.abs(f.kbx) + Math.abs(f.kbz) < 0.003) f.kbx = f.kbz = 0; }
+      const press = inMelee && f.alive && !f.crew ? (f.rank < 0.34 ? 0.75 + Math.sin(U_TIME.value * 1.7 + f.seed * 9) * 0.2 : f.rank < 0.67 ? 0.45 : 0.2) : 0;
+      const jx = dis ? Math.sin(f.seed * 37.1) * 0.42 * dis : 0, jz = dis ? Math.cos(f.seed * 53.7) * 0.38 * dis : 0, ox = f.ox + jx, oz = f.oz + jz;
+      const tx = u.vx + ox * c + oz * s + (f.crew ? 0 : ldx) + (f.kbx || 0) + fwx * press, tz = u.vz - ox * s + oz * c + (f.crew ? 0 : ldz) + (f.kbz || 0) + fwz * press;
+      let mvAmt = 0;
+      if (f.alive) {
+        const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), sp = (u.mvSpeed || 7) * (1.05 + (f.br - 0.96)) * SPEED;
+        const step = Math.min(d, sp * dt * 1.15); if (d > 0.001) { f.x += dx / d * step; f.z += dz / d * step; }
+        mvAmt = d > 0.06 ? 1 : 0; f.wk = lerp(f.wk, mvAmt, 1 - Math.exp(-dt * 10)); f.gait = lerp(f.gait, mvAmt && (u.mounted && (u.mvSpeed || 7) > 7 || u.charged) ? 1 : 0, 1 - Math.exp(-dt * 4));
+        f.ph += dt * (u.mounted ? 8.5 + 3 * f.gait : u.cls === 'ele' ? 4.5 : 7.5 + 3 * f.gait) * (0.3 + f.wk) * SPEED;
+        const ta = mvAmt && d > 0.25 ? Math.atan2(dx, dz) : (u.faceA ?? u.vrot); let da = ta - f.rot; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; f.rot += clamp(da, -dt * 6 * SPEED, dt * 6 * SPEED);
+        if (f.atOn) { if (f.delay > 0) f.delay -= sdt; else { f.at += sdt / (u.atkDur || 0.6); if (f.at >= 1) { f.at = 0; f.atOn = false; } } }
+        if (inMelee && !f.crew && f.rank < 0.34 && !f.atOn && !GS.busy) { if (Math.random() < dt * 0.5) { f.atOn = true; f.at = 0; f.delay = 0; } else if (Math.random() < dt * 0.4) f.guard = Math.max(f.guard, 0.75); }
+        f.hit = Math.max(0, f.hit - sdt * 2.6); f.cheer = Math.max(0, f.cheer - dt * 0.8); f.guard = Math.max(0, f.guard - sdt * 0.9);
+        f.lvl = lerp(f.lvl, f.crew ? 0 : Math.max(eng, f.atOn ? 1 : 0), 1 - Math.exp(-dt * 3.5)); f.lean = lerp(f.lean, u.charged && mvAmt ? 1 : 0, 1 - Math.exp(-dt * 5));
+        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? 0.06 : 0.22; stepFX(f.x, f.z, big, u); }
+      } else if (f.dead < 30) f.dead += sdt;
+      if (!onScr || R.n >= R.cap) continue; const i = R.n++;
+      let y = wadeY(f.x, f.z, u), pitch = -f.hit * 0.12, roll = 0, yaw = f.rot + (dis ? Math.sin(f.seed * 19.3) * 0.35 * dis : 0);
+      if (u.mounted) { pitch += Math.sin(f.ph * 0.9) * 0.04 * f.wk * (1 + f.gait); y += Math.abs(Math.sin(f.ph * 0.9)) * (0.08 + 0.14 * f.gait) * f.wk; }
+      else if (u.cls !== 'ele' && u.cls !== 'siege' && u.cls !== 'chariot') y += Math.abs(Math.sin(f.ph)) * 0.06 * f.wk;
+      if (u.routed && f.alive) pitch -= 0.15;
+      if (!f.alive) {
+        // topple: a quick fall with a small bounce, then lie still
+        // some men sink to their knees before they fall; others twist as they go down
+        const kn = (f.dvar || 0) < 0.3, t0 = kn ? 0.4 : 0, dd = Math.max(0, f.dead - t0), k = Math.min(1, dd / 0.42), e = k < 1 ? k * k : 1 - Math.sin(Math.min(1, (dd - 0.42) / 0.25) * Math.PI) * 0.06;
+        if (kn && !big) { const kk = Math.min(1, f.dead / 0.2); y -= kk * 0.34 * (1 - k * 0.6); pitch += kk * 0.22 * (1 - k); }
+        yaw += (f.fallSide || 0) * e * 0.8;
+        if (big) { roll = e * 1.35 * f.fallDir; y -= e * 0.15; }
+        else { pitch = e * 1.48 * f.fallDir; roll = f.fallSide * e; y += e * 0.08; const back = Math.min(1, f.dead / 0.4) * f.knock; f.x -= Math.sin(f.rot) * back * sdt * (f.fallDir < 0 ? -1.5 : 1.5) * (f.dead < 0.4 ? 1 : 0); f.z -= Math.cos(f.rot) * back * sdt * (f.fallDir < 0 ? -1.5 : 1.5) * (f.dead < 0.4 ? 1 : 0); }
+      }
+      const sc = u.fscale * (u.boss && f.lead ? 1.22 : u.hero && f.lead ? 1.1 : 1);
+      _dm.position.set(f.x, y, f.z); _dm.rotation.set(pitch, yaw, roll, 'YXZ'); _dm.scale.set(sc, sc, sc); _dm.updateMatrix();
+      R.b.setMatrixAt(i, _dm.matrix); R.t.setMatrixAt(i, _dm.matrix);
+      const fl = G_FLASH.get(u) || 0, br = (f.alive ? f.br * dim * rout : 0.78) * (1 + fl);
+      const sd = f.seed || 0; R.b.setColorAt(i, _col.setRGB(br * (1 + 0.06 * Math.sin(sd * 41)), br * (1 + 0.04 * Math.sin(sd * 73)), br * (1 + 0.06 * Math.sin(sd * 29)))); R.t.setColorAt(i, _col.setHex(FAC[u.tint || u.fac].col).multiplyScalar((f.alive ? dim * (u.routed ? 0.55 : 1) : 0.6) * (1 + fl)));
+      const A = R.aA.array, Bb = R.aB.array, Cc = R.aC.array, j = i * 4;
+      A[j] = f.ph; A[j + 1] = f.wk; A[j + 2] = atkPose(f.at); A[j + 3] = f.ty + clamp(f.lean, 0, 1) * 0.9;
+      Bb[j] = f.hit; Bb[j + 1] = f.cheer; Bb[j + 2] = f.alive ? 0 : f.dead + 0.001; Bb[j + 3] = f.var;
+      Cc[j] = f.gait; Cc[j + 1] = f.lvl; Cc[j + 2] = Math.round(f.rank * 3) + f.seed * 0.999; Cc[j + 3] = f.guard;
+      if (f.alive) blobAt(f.x, f.z, big ? (u.cls === 'ele' ? 3.6 : 2.0) * sc : 0.8 * sc, big ? (u.cls === 'ele' ? 4.6 : 3.2) * sc : 0.8 * sc);
+    }
+    if (u.hp > 0) {
+      if (u === GS.sel) ringAt(u.vx, u.vz, HR * 0.86, 0xfff4d6, u.hy);
+      else if (u.boss) ringAt(u.vx, u.vz, HR * 0.8, 0xe0474f, u.hy);
+      if (u.hero && u.side === 'A') ringAt(u.vx, u.vz, HR * 0.72, 0xe9b93c, u.hy);
+    }
+  }
+  for (const k in FR) { const R = FR[k]; for (const m of [R.b, R.t]) { m.count = R.n; m.visible = R.n > 0; if (R.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } if (R.n) { R.aA.needsUpdate = true; R.aB.needsUpdate = true; R.aC.needsUpdate = true; } }
+  RING.count = RN; RING.instanceMatrix.needsUpdate = true; if (RING.instanceColor) RING.instanceColor.needsUpdate = true;
+  BLOB.count = BN; BLOB.instanceMatrix.needsUpdate = true;
+  for (const [u, v] of G_FLASH) { const nv = v - dt * 4; if (nv <= 0) G_FLASH.delete(u); else G_FLASH.set(u, nv); }
+}
+const G_FLASH = new Map();
+// ---- tweens ----
+const TWEENS = [];
+function tween(dur, fn) { return new Promise(res => TWEENS.push({ t: 0, dur: Math.max(0.001, dur), fn, res })); }
+function updTweens(dt) { for (let i = TWEENS.length - 1; i >= 0; i--) { const w = TWEENS[i]; w.t += dt * SPEED; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { TWEENS.splice(i, 1); w.res(); } } }
+const wait = s => tween(s, () => {});
+async function animMove(u, path) {
+  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1);
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i]; const ang = Math.atan2(b.x - a.x, b.z - a.z); u.vrot = ang; u.faceA = ang;
+    const d = Math.hypot(b.x - a.x, b.z - a.z); const x0 = u.vx, z0 = u.vz;
+    await tween(d / u.mvSpeed * (GS.quick ? 0.6 : 1), k => { u.vx = lerp(x0, b.x, k); u.vz = lerp(z0, b.z, k); u.hy = GY(u.vx, u.vz); });
+    if (GS.follow) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
+  }
+  u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
+}
+function figAttack(u, ty, spread = 0.35, dur = 0.6) { u.atkDur = dur; for (const f of u.figs) if (f.alive && !f.crew) { f.atOn = true; f.at = 0; f.delay = Math.random() * spread * (0.4 + f.rank); } }
+function figHit(u, k = 1) { for (const f of u.figs) if (f.alive) { const blk = Math.random() < 0.4; f.hit = Math.min(1, f.hit + k * (blk ? 0.25 : 0.4 + Math.random() * 0.6) * (1.2 - f.rank * 0.6)); if (blk) f.guard = 1; } G_FLASH.set(u, 0.3); }
+function figGuard(u) { for (const f of u.figs) if (f.alive) f.guard = 1; }
+function cheer(u) { for (const f of u.figs) if (f.alive) f.cheer = 1; }
+// ---- projectiles ----
+const PROJS = [];
+function shoot(kind, from, to, dur, onHit) { PROJS.push({ kind, x0: from[0], y0: from[1], z0: from[2], x1: to[0], y1: to[1], z1: to[2], t: 0, dur, arc: Math.hypot(to[0] - from[0], to[2] - from[2]) * (kind === 'arrow' ? 0.28 : kind === 'stone' ? 0.4 : kind === 'sling' ? 0.1 : 0.2), onHit, px: from[0], py: from[1], pz: from[2], x: from[0], y: from[1], z: from[2] }); }
+function updProjs(dt) {
+  const cnt = {}; for (const k in PROJR) cnt[k] = 0;
+  for (let i = PROJS.length - 1; i >= 0; i--) {
+    const p = PROJS[i]; p.t += dt * SPEED / p.dur; const t = Math.min(1, p.t); p.px = p.x; p.py = p.y; p.pz = p.z;
+    p.x = lerp(p.x0, p.x1, t); p.z = lerp(p.z0, p.z1, t); p.y = lerp(p.y0, p.y1, t) + p.arc * 4 * t * (1 - t);
+    if (p.t >= 1) { PROJS.splice(i, 1); if ((p.kind === 'arrow' || p.kind === 'jav') && Math.random() < 0.55) stickMissile(p.kind, p.x1 + rr(-0.5, 0.5), p.z1 + rr(-0.5, 0.5), p.x - p.px, p.y - p.py, p.z - p.pz); else if (p.kind === 'stone') groundMark(p.x1, p.z1, 0.8, 0x3a3024); p.onHit && p.onHit(); continue; }
+    const m = PROJR[p.kind]; if (!m || cnt[p.kind] >= 200) continue;
+    _v3.set(p.x - p.px, p.y - p.py, p.z - p.pz); if (_v3.lengthSq() < 1e-7) _v3.set(0, 0, 1); _v3.normalize(); _q3.setFromUnitVectors(_fz, _v3);
+    _dm.position.set(p.x, p.y, p.z); _dm.quaternion.copy(_q3); _dm.scale.set(1, 1, 1); _dm.updateMatrix(); m.setMatrixAt(cnt[p.kind]++, _dm.matrix);
+  }
+  for (const k in PROJR) { PROJR[k].count = cnt[k]; PROJR[k].instanceMatrix.needsUpdate = true; }
+  _dm.rotation.set(0, 0, 0); _dm.quaternion.identity();
+}
+// ---- floating numbers & banners in world space ----
+const FLO = [];
+function floatTxt(x, y, z, txt, cls) { if (!FXL) return; { let k = 0; for (const f of FLO) if (f.t < 0.9 && Math.abs(f.x - x) < 1.6 && Math.abs(f.z - z) < 1.6 && Math.abs(f.y - y - k * 1.15) < 1.1) k++; y += k * 1.15; } const el = document.createElement('div'); el.className = 'flo ' + (cls || ''); el.textContent = txt; FXL.appendChild(el); FLO.push({ el, x, y, z, t: 0, life: cls === 'big' ? 1.8 : 1.3 }); }
+function updFloats(dt) { for (let i = FLO.length - 1; i >= 0; i--) { const f = FLO[i]; f.t += dt; if (f.t > f.life) { f.el.remove(); FLO.splice(i, 1); continue; } const s = toScreen(f.x, f.y + f.t * 1.6, f.z); if (!s) { f.el.style.display = 'none'; continue; } f.el.style.display = ''; if (f.w == null) f.w = f.el.offsetWidth; const hw = f.w / 2 + 8; s[0] = Math.max(hw, Math.min(innerWidth - hw, s[0])); f.el.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-50%) scale(${f.t < 0.12 ? 0.6 + f.t * 4 : 1})`; f.el.style.opacity = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1; } }
+const _pp = new THREE.Vector3();
+function toScreen(x, y, z) { _pp.set(x, y, z).project(camera); if (_pp.z > 1) return null; return [(_pp.x + 1) / 2 * innerWidth, (1 - _pp.y) / 2 * innerHeight]; }
+// ---- camera ----
+const CAM = { tx: 0, tz: 0, yaw: 0.25, pitch: 0.92, dist: 38, tdist: 38, cine: null, shake: 0, orbit: 0 };
+function updateCamera(dt) {
+  let tx = CAM.tx, tz = CAM.tz, yaw = CAM.yaw, pitch = CAM.pitch, dist = CAM.dist;
+  CAM.dist = lerp(CAM.dist, CAM.tdist, 1 - Math.exp(-dt * 9));
+  if (CAM.orbit) CAM.yaw += dt * CAM.orbit;
+  if (BOUNDS) { CAM.tx = clamp(CAM.tx, BOUNDS.x0 - 6, BOUNDS.x1 + 6); CAM.tz = clamp(CAM.tz, BOUNDS.z0 - 6, BOUNDS.z1 + 6); }
+  const cn = CAM.cine; if (cn) { cn.k = clamp(cn.k + dt * (cn.dir) / cn.dur, 0, 1); const e = ease(cn.k); tx = lerp(CAM.tx, cn.tx, e); tz = lerp(CAM.tz, cn.tz, e); yaw = lerpAng(CAM.yaw, cn.yaw, e); pitch = lerp(CAM.pitch, cn.pitch, e); dist = lerp(CAM.dist, cn.dist, e); if (cn.k <= 0 && cn.dir < 0) CAM.cine = null; POST.comp.uniforms.uBars.value = 0.09 * e; POST.comp.uniforms.uFocus.value = lerp(0.52, 0.5, e); }
+  else POST.comp.uniforms.uBars.value = 0;
+  POST.comp.uniforms.uTilt.value = cn ? 0.32 : 0.08 + 0.42 * smoothstep(18, 60, dist);
+  if (!cn) pitch = lerp(pitch * 0.55, pitch, smoothstep(9, 30, dist)); // zoomed right in, the camera tilts down into the battle
+  const ty = Math.max(0, GY(tx, tz)) * 0.8 + (cn && cn.ly ? cn.ly * ease(cn.k) : 0), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  let sx = 0, sy = 0; if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.5); sx = (Math.random() - 0.5) * CAM.shake; sy = (Math.random() - 0.5) * CAM.shake; }
+  camera.position.set(tx + Math.sin(yaw) * cp * dist + sx, ty + sp * dist + sy, tz + Math.cos(yaw) * cp * dist);
+  camera.lookAt(tx, ty, tz);
+  // the shadow box follows the view, snapped to whole shadow texels so shadow edges never crawl as the camera moves
+  const t = CUR_TOD, L = 90, half = Math.round(clamp(dist * 0.95, 14, 70)), sc = sun.shadow.camera; if (sc.right !== half) { sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.updateProjectionMatrix(); }
+  _sd.set(t.sun[0], t.sun[1], t.sun[2]).normalize(); _sr.crossVectors(_up, _sd).normalize(); _su.crossVectors(_sd, _sr); const tex = 2 * half / sun.shadow.mapSize.x;
+  const pr = tx * _sr.x + ty * _sr.y + tz * _sr.z, pu = tx * _su.x + ty * _su.y + tz * _su.z, dr = Math.round(pr / tex) * tex - pr, du = Math.round(pu / tex) * tex - pu;
+  const sx0 = tx + _sr.x * dr + _su.x * du, sy0 = ty + _sr.y * dr + _su.y * du, sz0 = tz + _sr.z * dr + _su.z * du;
+  sun.position.set(sx0 + _sd.x * L, sy0 + _sd.y * L, sz0 + _sd.z * L); sun.target.position.set(sx0, sy0, sz0); sun.target.updateMatrixWorld();
+  sky.position.copy(camera.position);
+}
+const _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * t; }
+function panCam(dx, dz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); CAM.tx += dx * c + dz * s; CAM.tz += -dx * s + dz * c; }
+function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, L = vx * vx + vz * vz || 1, t = clamp(((px - ax) * vx + (pz - az) * vz) / L, 0, 1); return Math.hypot(px - ax - vx * t, pz - az - vz * t); }
+function cineYaw(a, b, R) {
+  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2; let best = ang + 1.3, bs = 1e9;
+  for (const off of [1.3, -1.3, 0.95, -0.95, 1.75, -1.75, 2.3, -2.3]) {
+    const y = ang + off, cx = mx + Math.sin(y) * R, cz = mz + Math.cos(y) * R; let sc = Math.abs(Math.abs(off) - 1.3) * 0.8;
+    for (const u of GS.units) { if (!alive(u) || u === a || u === b) continue; const d = segDist(u.vx, u.vz, cx, cz, mx, mz); if (d < 3.2) sc += (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3); }
+    for (let k = 0.2; k < 0.9; k += 0.15) { const [q, r] = wAx(lerp(mx, cx, k), lerp(mz, cz, k)), h = hexAt(q, r); if (h && (h.t === 'forest' || h.t === 'town' || h.t === 'wall' || h.big)) sc += 2.2; }
+    if (sc < bs) { bs = sc; best = y; }
+  }
+  return best;
+}
+async function cineIn(a, b) {
+  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A' && b.side !== 'A')) return false;
+  const mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, dist = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
+  CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: 0.36, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
+  document.body.classList.add('cine'); await wait(0.5); return true;
+}
+async function cineOut() { document.body.classList.remove('cine'); if (!CAM.cine) return; CAM.cine.dir = -1; CAM.cine.dur = 0.5; await wait(0.35); }
+function focusOn(x, z, d) { CAM.tx = x; CAM.tz = z; if (d) CAM.tdist = d; }

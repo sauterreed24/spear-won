@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Spear-Won: Sons of Opis Tactics</title>
+<meta name="claude:search" content="Spear-Won is a turn-based tactics war game set in an alternate history where Alexander the Great survives and invades Carthaginian Sicily. You play Menon, a junior officer who levels up, unlocks a skill tree and commands squads of phalanxes, cavalry and archers on a 3D hex battlefield, with story choices that change the world, boss generals and duels. Soldiers are animated individually in period uniforms; the maps rebuild real Sicilian places (Lilybaeum, Eryx, the Halycus) with Doric temples, Punic houses and ashlar walls; and the soundtrack is an orchestral score with ancient lyre, aulos and frame drums. It also has a War mode sandbox like Civilization or Great Conqueror, where Macedon fights Carthage, Rome or Syracuse, each with its own strengths, buildings and commander, and you found cities and manage a treasury in drachmae. A built-in Library explains the real history of Alexander, Carthage, Agathocles, Syracuse and early Rome, and where the alternate timeline departs from it. Plays by touch or mouse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glaze:#1b1411;--glaze2:#2a201a;--glaze3:#3a2c22;--terra:#d47b3f;--terra2:#ec9a5c;--cream:#f6ead0;--dim:#c4b296;--gold:#eabd45;--mac:#9a74ff;--car:#e0475a;--ok:#86c95c;--bad:#ef5a45;--sky:#58c3e8;
+--key:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M0 9H16M12 9V1H4V6H8V4' fill='none' stroke='%23d47b3f' stroke-width='1.3'/%3E%3C/svg%3E");
+--hd:'Marcellus SC',Georgia,serif;--bd:'Alegreya Sans',system-ui,sans-serif;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0a08;color:var(--cream);font:16px/1.45 var(--bd);user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.panel{background:rgba(27,20,17,.93);border:1px solid rgba(212,123,63,.5);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.4);position:relative}
+.panel::before{content:"";position:absolute;left:8px;right:8px;top:4px;height:10px;background:var(--key) repeat-x;opacity:.7;pointer-events:none}
+.num{font-variant-numeric:tabular-nums}
+.btn{min-height:44px;padding:8px 16px;border-radius:5px;border:1px solid #6a4a33;background:linear-gradient(#3a2c22,#2a201a);font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--terra2)}
+.btn.gold{background:var(--gold);color:#1b1411;border-color:#b78d22;box-shadow:0 3px 0 #8e6b14}
+.btn.red{background:#b8333f;border-color:#e0475a;color:#fff}
+.btn[disabled]{opacity:.4;cursor:default}
+.h{font-family:var(--hd);font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.cine #card,body.cine #acts,body.cine #endT,body.cine #tip,body.talking #card,body.talking #fc,body.talking #acts,body.talking #tip{visibility:hidden}
+</style>
+</head>
+<body>
+<style>
+#gl,#ov{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ov{pointer-events:none;z-index:1}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.flo{position:absolute;left:0;top:0;max-width:calc(100vw - 20px);font:800 22px/1 var(--bd);color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.8);white-space:nowrap;will-change:transform}
+.flo.quote{white-space:normal;width:max-content;text-align:center;font:italic 600 19px var(--bd);color:#fff3d6;background:rgba(18,12,8,.72);padding:4px 10px;border-radius:12px;border:1px solid #6a5030}.flo.hurt{color:#ffd9a0}.flo.hurtA{color:#ff8a7a}.flo.crit{color:var(--gold);font-size:32px}.flo.heal{color:#9ff07a;font-size:17px}.flo.warn{color:#ffb35c;font:400 19px var(--hd)}.flo.big{font:400 30px var(--hd);color:var(--gold)}.flo.lv{color:var(--gold);font:400 24px var(--hd)}
+.scr{position:fixed;inset:0;z-index:20;display:none}
+.scr.on{display:flex}
+#title{background:linear-gradient(90deg,rgba(15,10,8,.92) 0,rgba(15,10,8,.7) 40%,rgba(15,10,8,0) 72%);align-items:stretch}
+#title .card{width:min(560px,100%);padding:calc(26px + var(--st)) 30px calc(22px + var(--sb)) calc(34px + var(--sl));display:flex;flex-direction:column;gap:14px;overflow:auto;touch-action:pan-y}
+#title h1{font:400 clamp(46px,7.5vw,84px)/.95 var(--hd);margin:0}
+#title h1 span{color:var(--gold)}
+#title .sub{font:400 20px/1.3 var(--hd);color:var(--terra2);margin:0}
+#title p{margin:0;color:var(--dim);font-size:16.5px;max-width:60ch}
+#title .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{text-align:left;padding:14px 16px 12px;border-radius:6px;border:1px solid #6a4a33;background:linear-gradient(#33271f,#221a15);display:flex;flex-direction:column;gap:4px}
+.mode b{font:400 22px var(--hd);color:var(--cream)}
+.mode span{font-size:14px;color:var(--dim)}
+.mode:hover,.mode:focus-visible{border-color:var(--gold)}
+.mode.main{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.mode.lib{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:14px;padding:10px 16px}.mode.lib b{font-size:19px;flex:none;white-space:nowrap}.mode.lib span{flex:1;min-width:0}
+@media (max-width:560px){.mode.lib{flex-direction:column;gap:4px}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:42px;padding:6px 14px;border-radius:4px;background:transparent;border:1px solid rgba(212,123,63,.6);color:var(--dim);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--terra);border-color:var(--terra);color:#1b1411}
+.small{font-size:13px;color:#a8977c}
+input[type=text]{font:700 16px var(--bd);color:var(--cream);background:var(--glaze2);border:1px solid #6a4a33;border-radius:4px;padding:8px 10px;min-height:42px;width:160px}
+@media (max-width:760px),(max-height:520px){#title{background:rgba(15,10,8,.84)}#title .card{width:100%;padding:14px calc(16px + var(--sr)) 14px calc(16px + var(--sl));gap:10px}#title h1{font-size:44px}#title p{font-size:14.5px}.mode b{font-size:18px}}
+</style>
+<div id="title" class="scr on">
+ <div class="card">
+  <h1>Spear<span>-</span>Won</h1>
+  <p class="sub">Sons of Opis · Tactics</p>
+  <p>Sicily, 322 BC. Alexander lived, and his Last Plans sail west. You are <b style="color:var(--cream)">Menon</b>, a file leader of the hypaspists with five companies behind you and a king watching. Rise from lochagos to strategos. The choices you make decide who stands with you later.</p>
+  <div class="row"><label class="small" for="hname">Your officer</label><input type="text" id="hname" value="Menon" maxlength="16" autocomplete="off"></div>
+  <div class="modes">
+   <button class="mode main" id="mStory"><b>Story</b><span id="storySub">Seven battles from the beaches of Sicily to the walls of Carthage, with boss duels and choices that follow you all the way.</span></button>
+   <button class="mode" id="mWar"><b>War</b><span>Start with one city and take the whole island however you see fit.</span></button>
+   <button class="mode lib" id="mLib"><b>Library</b><span>What really happened to the people, leaders and battles in the game, and where the story goes its own way.</span></button>
+  </div>
+  <div class="row"><span class="small">Difficulty</span><div class="seg" id="diff"><button data-d="0.8" aria-pressed="false">Recruit</button><button data-d="1" aria-pressed="true">Veteran</button><button data-d="1.25" aria-pressed="false">Companion</button></div></div>
+  <div id="loadmsg" class="small">Loading the engine…</div>
+  <div class="small">Progress saves automatically.</div>
+ </div>
+</div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+#hud.on{display:block}
+#hud .panel,#hud button{pointer-events:auto}
+#topL{position:absolute;left:calc(8px + var(--sl));top:calc(8px + var(--st));padding:14px 12px 8px;max-width:min(380px,44vw)}
+#topL b{font:400 18px var(--hd);display:block}
+#topL span{font-size:13.5px;color:var(--dim)}
+#topC{position:absolute;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);padding:14px 14px 8px;display:flex;gap:16px;align-items:center}
+.pips{display:flex;gap:4px;align-items:center}
+.pips i{width:14px;height:14px;border:1.5px solid var(--gold);transform:rotate(45deg);border-radius:2px}
+.pips i.on{background:var(--gold)}
+.pips.mom i{border-color:var(--terra2);border-radius:50%;transform:none}
+.pips.mom i.on{background:radial-gradient(circle at 50% 70%,#ffd27a,#e0602a)}
+.lab{font-size:11.5px;color:var(--dim);text-transform:none;display:block;text-align:center;margin-bottom:2px}
+#topR{position:absolute;right:calc(8px + var(--sr));top:calc(8px + var(--st));display:flex;gap:6px}
+.ib{min-width:46px;min-height:44px;border-radius:5px;border:1px solid rgba(212,123,63,.55);background:rgba(27,20,17,.92);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:14px;padding:4px 10px}
+.ib svg{width:22px;height:22px}
+.ib[aria-pressed=true]{background:var(--terra);color:#1b1411}
+#boss{position:absolute;left:50%;top:calc(76px + var(--st));transform:translateX(-50%);width:min(520px,70vw);padding:14px 14px 10px;display:none}
+#boss .nm{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#boss .nm b{font:400 19px var(--hd);color:#ffb0a0}
+#boss .nm span{font-size:13px;color:var(--dim)}
+#boss .bar{height:12px;background:#3c2420;border-radius:6px;overflow:hidden;margin-top:5px;position:relative}
+#boss .bar i{display:block;height:100%;background:linear-gradient(90deg,#b8243a,#ff6a4a);transition:width .4s}
+#boss .bar s{position:absolute;top:0;bottom:0;width:2px;background:#1b1411}
+#card{position:absolute;left:calc(8px + var(--sl));bottom:calc(8px + var(--sb));width:min(400px,48vw);padding:16px 14px 10px;display:none;flex-direction:column;gap:5px}
+#card.on{display:flex}
+#card h2{margin:0;font:400 20px/1.1 var(--hd);display:flex;align-items:center;gap:8px}
+#card h2 svg{width:40px;height:40px;flex:none;border-radius:50%}
+#card h2 small{font:700 13px var(--bd);color:var(--gold)}
+#card .who{font-size:13px;color:var(--dim)}
+.bar2{height:8px;border-radius:4px;background:#3c2d22;overflow:hidden}
+.bar2 i{display:block;height:100%}
+.st{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--dim)}
+.st b{color:var(--cream)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chips button{min-height:34px;padding:3px 10px;border-radius:999px;border:1px solid #6a4a33;background:var(--glaze2);font-size:13px;font-weight:700;color:var(--dim)}
+.chips button[aria-pressed=true]{background:var(--mac);border-color:var(--mac);color:#fff}
+#acts{position:absolute;right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#actRow{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:min(520px,50vw)}
+#actRow .btn{min-height:46px}
+#endT{min-width:150px;min-height:52px;font:400 19px var(--hd)}
+#fc{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);width:min(560px,96vw);padding:16px 14px 10px;display:none;z-index:2}
+#fc .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+#fc .side b{font:400 17px var(--hd);display:block}
+#fc .side.r{text-align:right}
+#fc .big{font:800 30px/1 var(--bd)}
+#fc .mid{font:400 15px var(--hd);color:var(--dim);text-align:center}
+#fc .mods{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin:6px 0}
+#fc .mods span{color:var(--dim)}#fc .mods .up{color:var(--ok)}#fc .mods .dn{color:var(--bad)}
+#tip{position:absolute;right:calc(8px + var(--sr));top:calc(62px + var(--st));padding:12px 10px 6px;font-size:13px;color:var(--dim);display:none;max-width:220px}
+#tip b{color:var(--cream);font:400 15px var(--hd)}
+#banner{position:fixed;left:0;right:0;top:34%;z-index:8;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
+#banner.on{opacity:1}
+#banner b{display:inline-block;font:400 clamp(34px,6vw,64px)/1 var(--hd);color:var(--cream);text-shadow:0 3px 0 #000,0 0 28px rgba(0,0,0,.7);padding:10px 40px;background:linear-gradient(90deg,transparent,rgba(27,20,17,.85) 20%,rgba(27,20,17,.85) 80%,transparent)}
+#banner span{display:block;font:700 17px var(--bd);color:var(--gold);margin-top:6px;text-shadow:0 2px 0 #000}
+#banner.red b{color:#ffb0a0}#banner.gold b{color:var(--gold)}
+#dlg{position:fixed;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);width:min(860px,96vw);z-index:12;display:none;align-items:flex-end;gap:12px;pointer-events:auto;cursor:pointer}
+#dlg .pt{width:128px;height:128px;flex:none;border-radius:50%;border:3px solid var(--terra);background:#1b1411;overflow:hidden}
+#dlg .pt svg{width:100%;height:100%}
+#dlg.right{flex-direction:row-reverse}
+#dlg .box{flex:1;padding:18px 18px 14px;min-height:118px}
+#dlg .nm{font:400 20px var(--hd);color:var(--gold)}
+#dlg .nm small{font:500 13px var(--bd);color:var(--dim);margin-left:8px}
+#dlg .tx{font-size:18px;line-height:1.45;margin-top:4px;min-height:52px}
+#dlg .hint{position:absolute;right:14px;bottom:6px;font-size:12px;color:var(--dim)}
+#dlg .ch{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+#dlg .ch button{text-align:left;min-height:48px;padding:8px 14px;border-radius:5px;border:1px solid var(--terra);background:var(--glaze2);font-size:15.5px}
+#dlg .ch button small{display:block;color:var(--gold);font-size:13px;font-weight:700}
+#dlg .ch button:hover{background:var(--glaze3)}
+#modal{position:fixed;inset:0;z-index:30;background:rgba(10,7,5,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#modalIn{width:min(560px,100%);max-height:90vh;overflow:auto;padding:24px 20px 16px;touch-action:pan-y}
+#modalIn h3{margin:0 0 6px;font:400 26px var(--hd);color:var(--gold)}
+#modalIn p{color:var(--dim);margin:6px 0 12px}
+.gains{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.gains div{background:var(--glaze2);border-radius:5px;padding:8px 10px;text-align:center}
+.gains b{display:block;font-size:24px;color:var(--ok)}
+.gains span{font-size:13px;color:var(--dim)}
+#duel{position:fixed;inset:0;z-index:14;display:none;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 12px calc(16px + var(--sb));pointer-events:auto}
+#duel .dbox{width:min(700px,100%);padding:18px 16px 14px;text-align:center}
+#duel .tell{font:400 21px var(--hd);color:var(--cream);margin:6px 0 12px;min-height:30px}
+#duel .hp{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;font-size:14px;color:var(--dim)}
+#duel .dbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#duel .dbtns button{min-height:68px;font:400 20px var(--hd);border-radius:6px;border:1px solid var(--terra);background:var(--glaze2)}
+#duel .dbtns button small{display:block;font:600 12px var(--bd);color:var(--dim)}
+#duel .res{font:400 34px var(--hd);color:var(--gold);min-height:40px}
+/* compact layouts */
+@media (max-height:540px),(max-width:820px){
+ #topL{padding:11px 9px 5px;max-width:34vw}#topL b{font-size:15px}#topL span{font-size:12px}
+ #topC{padding:11px 10px 5px;gap:10px}.pips i{width:11px;height:11px}
+ .ib{min-width:42px;min-height:40px;padding:2px 7px}.ib .lbl{display:none}
+ #card{width:min(330px,46vw);padding:13px 10px 7px;gap:3px}#card h2{font-size:16px}#card h2 svg{width:32px;height:32px}.st{font-size:12.5px;gap:0 8px}#card .desc{display:none}
+ #actRow{max-width:52vw}#actRow .btn{min-height:42px;padding:4px 10px;font-size:13.5px}#endT{min-width:110px;min-height:46px;font-size:16px}
+ #dlg .pt{width:80px;height:80px}#dlg .box{min-height:90px;padding:14px 12px 10px}#dlg .tx{font-size:15.5px}
+ #boss{top:calc(58px + var(--st));padding:11px 10px 7px}#boss .nm b{font-size:15px}
+ #fc{padding:12px 10px 6px}#fc .big{font-size:24px}
+ #duel .dbtns button{min-height:58px;font-size:17px}
+}
+@media (max-height:540px){
+ #boss{width:min(400px,48vw);top:calc(56px + var(--st));padding:8px 10px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}#boss .bar{height:8px;margin-top:3px}
+ #duel .dbox{padding:10px 12px 8px;width:min(620px,100%)}#duel .res{font-size:22px;min-height:26px}#duel .tell{font-size:16px;margin:2px 0 8px;min-height:22px}#duel .hp{font-size:12.5px}
+ #duel .dbtns button{min-height:48px;font-size:16px}#duel .dbtns button small{font-size:11px}
+ body.cine #topL,body.cine #topC,body.cine #topR{opacity:0;pointer-events:none}
+}
+@media (max-width:600px) and (orientation:portrait){#card{width:calc(100vw - 16px);bottom:calc(120px + var(--sb))}#actRow{max-width:96vw}#topL{max-width:calc(100vw - 130px)}
+ #topC{top:calc(62px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
+ body.fcopen #card{display:none}}
+</style>
+<div id="hud">
+ <div id="topL" class="panel"><b id="turnT">Turn 1</b><span id="objT"></span></div>
+ <div id="topC" class="panel"><div><span class="lab">Command</span><div class="pips" id="cpP"></div></div><div><span class="lab">Momentum</span><div class="pips mom" id="momP"></div></div><div id="goldW" style="display:none"><span class="lab">Drachmae</span><b class="num" id="goldT">0</b></div></div>
+ <div id="topR"><button class="ib" id="bDanger" aria-pressed="false" title="Show enemy reach (D)"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span class="lbl">Danger</span></button><button class="ib" id="bMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"/></svg></button></div>
+ <div id="boss" class="panel"><div class="nm"><b id="bossN"></b><span id="bossT"></span></div><div class="bar"><i id="bossB"></i><s style="left:60%"></s><s style="left:35%"></s></div></div>
+ <div id="tip" class="panel"></div>
+ <section id="card" class="panel" aria-live="polite"></section>
+ <div id="acts"><div id="actRow"></div><button class="btn gold" id="endT">End turn</button></div>
+ <div id="fc" class="panel"></div>
+</div>
+<div id="banner"><b></b><span></span></div>
+<div id="dlg"><div class="pt"></div><div class="box panel"><div class="nm"></div><div class="tx"></div><div class="ch"></div><div class="hint">tap to continue</div></div></div>
+<div id="duel"><div class="dbox panel"><div class="hp"><span id="duA"></span><span class="h" style="color:var(--gold)">Duel</span><span id="duB"></span></div><div class="res" id="duRes"></div><div class="tell" id="duTell"></div><div class="dbtns"><button data-s="strike">Strike<small>beats a feint</small></button><button data-s="feint">Feint<small>beats a guard</small></button><button data-s="guard">Guard<small>beats a strike</small></button></div></div></div>
+<div id="modal"><div class="panel" id="modalIn"></div></div>
+<div id="fx"></div>
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
