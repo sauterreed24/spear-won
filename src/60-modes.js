@@ -274,15 +274,35 @@ async function chapterChoice() {
   showScreen(null); setTOD('day'); await say([{ c: 'akestes', sub: 'Priest of the Lady of Eryx', t: CAMP.flags.bostarExecuted ? 'We heard what you did to Bostar, Macedonian. Well. Ailymas the Numidian is riding through our olive terraces, telling every Elymian to swear to Carthage by sunset.' : 'They say you let Bostar live. Perhaps Macedonians keep faith after all. Ailymas the Numidian is riding through our olive terraces, telling every Elymian to swear to Carthage by sunset.' }, { c: 'akestes', t: 'Our grandfathers said we came here from Troy, and we have outlived bigger armies than his. Stand with us, and Eryx will stand with you.' }, { c: 'ptolemy', t: 'Or we take the mountain ourselves. Kings and sea captains have been leaving gold in that sanctuary for three hundred years, {H}, and a subject pays better than a friend.' }]);
   return choose('menon', 'Eryx, or its gold?', [{ t: 'Ride to defend Eryx', s: 'Allies: Elymian javelinmen and goodwill. A cavalry boss.' }, { t: 'Storm Eryx', s: 'A siege of the mountain town. Tribute, and resentment.' }]);
 }
-// before the first turn, the camera looks over the enemy commander, then sweeps back to your own officer
+// the view that holds your army and the enemy commander together, at the usual angle: tries distances until both fit
+const _fv = new THREE.Vector3();
+function openingView(h, b) {
+  const mine = sideUnits('A'), cx = mine.reduce((s, u) => s + u.vx, 0) / mine.length, cz = mine.reduce((s, u) => s + u.vz, 0) / mine.length;
+  const save = { tx: CAM.tx, tz: CAM.tz, yaw: CAM.yaw, pitch: CAM.pitch, dist: CAM.dist, tdist: CAM.tdist }, d0 = COARSE ? 42 : 40, dMax = camera.aspect < 1 ? 96 : 78;
+  // nothing is selected yet, so only the End turn button sits at the bottom; on a phone the top panels take the top seventh
+  const top = camera.aspect < 1 ? 0.68 : 0.8, fit = (u, m) => { _fv.set(u.vx, u.hy || 0, u.vz).project(camera); return Math.abs(_fv.x) < m && _fv.y < Math.min(m, top) && _fv.y > -0.8; };
+  const tryView = (yaw, w) => { const v = { tx: lerp(b.vx, cx, w), tz: lerp(b.vz, cz, w), yaw, pitch: 0.92, d: 999 };
+    for (let d = d0; d <= dMax; d += 3) {
+      Object.assign(CAM, { tx: v.tx, tz: v.tz, yaw, pitch: v.pitch, dist: d, tdist: d }); updateCamera(0); camera.updateMatrixWorld();
+      if (fit(b, 0.85) && fit(h, 0.85) && mine.filter(u => fit(u, 0.92)).length >= Math.ceil(mine.length * 0.6)) { v.d = d; break; }
+    }
+    return v; };
+  // the usual angle first; on a narrow screen, also the angle that puts the enemy straight up the screen from your army
+  const cands = [];
+  for (const w of [0.5, 0.6, 0.7]) { cands.push(tryView(0.2, w)); if (camera.aspect < 1) { const c = tryView(Math.atan2(cx - b.vx, cz - b.vz), w); c.d += 6; cands.push(c); } }
+  let best = cands.reduce((a, c) => c.d < a.d ? c : a);
+  if (best.d > 900) best = Object.assign(tryView(0.2, 0.5), { d: dMax }); else if (best.yaw !== 0.2) best.d -= 6;
+  Object.assign(CAM, save); return best;
+}
+// before the first turn, the camera looks over the enemy commander, then sweeps back to take in both armies
 async function flyover() {
   const B = GS.battle, b = B && B.boss, h = heroOf('A'); if (GS.auto || !b || !h) return;
   let skip = false; const sk = () => { skip = true; }; addEventListener('pointerdown', sk, { once: true });
   const y0 = CAM.yaw; CAM.tx = b.vx; CAM.tz = b.vz + 3; CAM.pitch = 0.48; CAM.dist = CAM.tdist = 24;
   await tween(2.0, k => { if (!skip) CAM.yaw = y0 + 0.7 - k * 0.5; });
-  const p = { tx: CAM.tx, tz: CAM.tz, yaw: CAM.yaw, pitch: CAM.pitch, d: CAM.dist };
-  if (!skip) await tween(1.5, k => { const e = k * k * (3 - 2 * k); CAM.tx = lerp(p.tx, h.vx, e); CAM.tz = lerp(p.tz, h.vz - 6, e); CAM.yaw = lerp(p.yaw, 0.2, e); CAM.pitch = lerp(p.pitch, 0.92, e); CAM.tdist = CAM.dist = lerp(p.d, COARSE ? 42 : 40, e); });
-  CAM.tx = h.vx; CAM.tz = h.vz - 6; CAM.yaw = 0.2; CAM.pitch = 0.92; CAM.tdist = CAM.dist = COARSE ? 42 : 40; removeEventListener('pointerdown', sk);
+  const p = { tx: CAM.tx, tz: CAM.tz, yaw: CAM.yaw, pitch: CAM.pitch, d: CAM.dist }, V = openingView(h, b);
+  if (!skip) await tween(1.5, k => { const e = k * k * (3 - 2 * k); CAM.tx = lerp(p.tx, V.tx, e); CAM.tz = lerp(p.tz, V.tz, e); CAM.yaw = lerp(p.yaw, V.yaw, e); CAM.pitch = lerp(p.pitch, V.pitch, e); CAM.tdist = CAM.dist = lerp(p.d, V.d, e); });
+  CAM.tx = V.tx; CAM.tz = V.tz; CAM.yaw = V.yaw; CAM.pitch = V.pitch; CAM.tdist = CAM.dist = V.d; removeEventListener('pointerdown', sk);
 }
 async function enterBattle(build, tod, ch) {
   showScreen(null); $('title').classList.remove('on'); await beginBattle(); GS.busy = false; deselect();
