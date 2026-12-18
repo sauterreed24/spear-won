@@ -202,20 +202,36 @@ const _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vect
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * t; }
 function panCam(dx, dz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); CAM.tx += dx * c + dz * s; CAM.tz += -dx * s + dz * c; }
 function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, L = vx * vx + vz * vz || 1, t = clamp(((px - ax) * vx + (pz - az) * vz) / L, 0, 1); return Math.hypot(px - ax - vx * t, pz - az - vz * t); }
-function cineYaw(a, b, R) {
-  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2; let best = ang + 1.3, bs = 1e9;
-  for (const off of [1.3, -1.3, 0.95, -0.95, 1.75, -1.75, 2.3, -2.3]) {
-    const y = ang + off, cx = mx + Math.sin(y) * R, cz = mz + Math.cos(y) * R; let sc = Math.abs(Math.abs(off) - 1.3) * 0.8;
-    for (const u of GS.units) { if (!alive(u) || u === a || u === b) continue; const d = segDist(u.vx, u.vz, cx, cz, mx, mz); if (d < 3.2) sc += (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3); }
-    for (let k = 0.2; k < 0.9; k += 0.15) { const [q, r] = wAx(lerp(mx, cx, k), lerp(mz, cz, k)), h = hexAt(q, r); if (h && (h.t === 'forest' || h.t === 'town' || h.t === 'wall' || h.big)) sc += 2.2; }
-    if (sc < bs) { bs = sc; best = y; }
+// the battle-scene camera tries angles (and, if every low one is blocked, a higher one) around the pair and
+// keeps the clearest: other companies, trees, buildings and the ground itself in the line of sight count against it
+const CINE = { pitch: 0.36 };
+const SIGHT_H = { forest: 4.5, town: 3.5, fort: 5.5, temple: 4.5, camp: 1.6, wall: 3.5, gate: 4.5, ruin: 1.8 };
+function cineBlock(a, b, mx, mz, yaw, R, pitch) {
+  const cp = Math.cos(pitch), cx = mx + Math.sin(yaw) * cp * R, cz = mz + Math.cos(yaw) * cp * R;
+  const my = Math.max(0, GY(mx, mz)) * 0.8 + 1.2, cy = my + Math.sin(pitch) * R; let sc = 0;
+  for (const u of GS.units) { if (!alive(u) || u === a || u === b) continue; const d = segDist(u.vx, u.vz, cx, cz, mx, mz); if (d < 3.2) sc += (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3); }
+  for (let k = 0.12; k < 0.95; k += 0.08) {
+    const px = lerp(mx, cx, k), pz = lerp(mz, cz, k), [q, r] = wAx(px, pz), h = hexAt(q, r);
+    const top = GY(px, pz) + (h ? (h.big ? 6 : SIGHT_H[h.t] || 0) : 0);
+    if (top > lerp(my, cy, k) - 0.4) sc += k < 0.5 ? 2.6 : 1.6; // close to the fighters a block hides more of them
   }
-  return best;
+  return sc;
+}
+function cineYaw(a, b, R) {
+  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2; let best = ang + 1.3, bs = 1e9, bp = 0.36;
+  for (const pitch of [0.36, 0.62]) {
+    for (const off of [1.3, -1.3, 0.95, -0.95, 1.75, -1.75, 2.3, -2.3]) {
+      const y = ang + off, sc = Math.abs(Math.abs(off) - 1.3) * 0.8 + (pitch > 0.4 ? 2.5 : 0) + cineBlock(a, b, mx, mz, y, R, pitch);
+      if (sc < bs) { bs = sc; best = y; bp = pitch; }
+    }
+    if (bs < 1.5) break; // a clear low view: no need to look over the top
+  }
+  CINE.pitch = bp; CINE.score = bs; return best;
 }
 async function cineIn(a, b) {
   if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A')) return false; // 'mine': only when one of yours strikes
   const mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, dist = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
-  CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: 0.36, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
+  CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: CINE.pitch, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
   document.body.classList.add('cine'); await wait(0.5); return true;
 }
 async function cineOut() { document.body.classList.remove('cine'); if (!CAM.cine) return; CAM.cine.dir = -1; CAM.cine.dur = 0.5; await wait(0.35); }

@@ -11,7 +11,7 @@ function sideMarks() {
   if (!MARK.cur || MARK.cur.length !== n) { MARK.cur = new Uint8Array(n); MARK.prev = new Uint8Array(n); MARK.title = $('title'); }
   if (MARK.fd !== flagData) { MARK.fd = flagData; MARK.prev.fill(0); } // a new field starts unmarked
   const cur = MARK.cur; cur.fill(0);
-  if (MARK.on && !(MARK.title && MARK.title.classList.contains('on'))) {
+  if (MARK.on && !CAM.cine && !(MARK.title && MARK.title.classList.contains('on'))) { // battle scenes show the fighters, not the markings
     for (const u of GS.units) {
       if (!alive(u) || !u.figs) continue; const h = hexOf(u); if (!h) continue;
       const dx = u.vx - h.x, dz = u.vz - h.z; if (dx * dx + dz * dz > 0.12) continue; // still on the way
@@ -51,9 +51,9 @@ function thinAt(x, z) {
   let th = 0;
   for (let i = 0; i < 4; i++) {
     const w = FOC.k[i]; if (w <= 0.001) continue;
-    const rx = x - FOC.x[i], rz = z - FOC.z[i], R = FOC.R; if (rx * rx + rz * rz > R * R * 7.3) continue;
+    const rx = x - FOC.x[i], rz = z - FOC.z[i], R = FOC.R, L = CAM.cine ? R * 3.4 : R * 1.7; if (rx * rx + rz * rz > (L + R) * (L + R)) continue; // battle scenes look from further off
     let dx = TH.cx - FOC.x[i], dz = TH.cz - FOC.z[i]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-    const al = clamp(rx * dx + rz * dz, 0, R * 1.7), ex = rx - dx * al, ez = rz - dz * al, d = Math.sqrt(ex * ex + ez * ez);
+    const al = clamp(rx * dx + rz * dz, 0, L), ex = rx - dx * al, ez = rz - dz * al, d = Math.sqrt(ex * ex + ez * ez);
     const t = clamp((d - R * 0.75) / (R * 0.25), 0, 1), f = w * (1 - t * t * (3 - 2 * t)); if (f > th) th = f;
   }
   return th;
@@ -98,5 +98,13 @@ function focusUpdate(dt) {
     FOC.fight[0] = a; FOC.fight[1] = d && d.figs ? d : null;
     try { return await _atk(a, d, ...rest); }
     finally { if (FOC.fight[0] === a) { FOC.fight[0] = null; FOC.fight[1] = null; } }
+  };
+}
+{
+  const _sd = startDuel;
+  startDuel = async function (h, b, ...rest) {
+    FOC.fight[0] = h; FOC.fight[1] = b;
+    try { return await _sd(h, b, ...rest); }
+    finally { if (FOC.fight[0] === h) { FOC.fight[0] = null; FOC.fight[1] = null; } }
   };
 }
