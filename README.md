@@ -4,7 +4,11 @@ A turn-based tactics game set in an alternate 323 BC. Alexander lives, turns wes
 
 The whole game is one HTML page built with three.js. Music and sound effects are separate mp3 files next to it.
 
-## Playing it
+## Play it
+
+**[Play Spear-Won](https://claude.ai/artifact/HmuMbdVKRGCZykCc7HX6K2)** in any browser, phone or desktop. The link is private: it opens only when you're signed in to Claude. It runs the same build as `dist/index.html` on `main` as of December 18, 2026.
+
+## Running it locally
 
 Open `dist/index.html` through any web server, for example:
 
@@ -83,11 +87,6 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 - **No sound from `file://`.** The game fetches `music/*.mp3` and `sfx/*.mp3`, which Chromium blocks on `file://`. A desktop build (Electron, Tauri) has to serve them over a custom protocol or inline them.
 - **Network needed on first load.** three.js comes from cdnjs and the two fonts from Google Fonts. A store build should vendor both.
 - **One sample library needs replacing before a paid release.** See `CREDITS.md`.
-
-## Branches
-
-- `main`: the version played and tested in December 2026.
-- `unfinished-pass`: a half-done pass (keyboard controls, storage wrapper, war pacing, onboarding tips, volume mixer, performance overlay). Not verified. Kept for reference; take ideas from it, don't merge it.
 
 ## License
 
