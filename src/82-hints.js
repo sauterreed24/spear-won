@@ -42,15 +42,27 @@ function hint(k) {
   if (HINTS.off() || HINTS.seen()[k] || HINTS.cur === k || HINTS.q.includes(k) || !HINTS.find(k)) return;
   HINTS.q.push(k); hintNext();
 }
+// the "While you waited" report sits in the same spot, so a prompt waits until it closes
+const esumUp = () => { const e = $('esum'); return !!(e && e.classList.contains('on')); };
+function hintLater() { if (HINTS.wait) return; HINTS.wait = setTimeout(() => { HINTS.wait = 0; hintNext(); }, 500); }
 function hintNext() {
   if (HINTS.cur || !HINTS.q.length || GS.phase !== 'player' && GS.phase !== 'drill') return;
+  if (esumUp()) return hintLater();
   const k = HINTS.q.shift(), h = HINTS.find(k); if (!h) return hintNext();
-  const s = HINTS.seen(); s[k] = 1; store.set('sw-hints', s); HINTS.cur = k;
+  const s = HINTS.seen(); s[k] = 1; store.set('sw-hints', s); HINTS.cur = k; HINTS.n = (HINTS.n || 0) + 1;
   const el = $('hint'); el.innerHTML = `<b>${h[1]}</b><p>${h[2]()}</p><button class="btn" id="hintOk">Got it</button>`; el.classList.add('on');
   $('hintOk').onclick = e => { e.stopPropagation(); sfx('click'); hintClose(); hintNext(); };
 }
 function hintClose() { HINTS.cur = null; const el = $('hint'); if (el) el.classList.remove('on'); }
-function hintsReset() { hintClose(); HINTS.q.length = 0; }
+function hintsReset() { hintClose(); HINTS.q.length = 0; clearTimeout(HINTS.wait); HINTS.wait = 0; }
+{
+  const _es = enemySummary;
+  enemySummary = function (from) {
+    const r = _es(from);
+    if (HINTS.cur && esumUp()) { HINTS.q.unshift(HINTS.cur); hintClose(); hintLater(); }
+    return r;
+  };
+}
 // ---- when each one first matters ----
 {
   const _sel = selectUnit;
@@ -82,9 +94,12 @@ function hintsReset() { hintClose(); HINTS.q.length = 0; }
   };
   const _start = startTurn;
   startTurn = async function (side) {
+    const old = HINTS.cur ? HINTS.n : -1; // the prompt showing before this turn began
     const r = await _start(side);
     if (side === 'A' && !HINTS.off() && GS.phase === 'player') {
-      hintClose(); // whatever was showing belonged to the turn that just ended
+      // whatever was showing belonged to the turn that just ended; a prompt shown since
+      // (you can select a company before the turn has quite finished starting) stays
+      if (HINTS.cur && HINTS.n === old) hintClose();
       if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); }
       else {
         if (GS.turn >= 2) hint('intent');
