@@ -40,7 +40,12 @@
     ok('ending the turn with companies unordered explains standing orders, without stopping the turn', during === 'standing' && GS.phase !== 'player', `${GS.phase}: ${during}`);
     for (let i = 0; i < 1500 && !(GS.phase === 'player' && !GS.busy); i++) { await sl(40); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); if ($('dlg').style.display === 'flex') $('dlg').click(); }
     await sl(800); // the prompts for a new turn come once its banner has gone
-    ok('turn 2 explains the red arrows', HINTS.cur === 'intent', `turn ${GS.turn}: showing ${HINTS.cur}, waiting ${HINTS.q.join(' ')}`);
+    // the "While you waited" report uses the same spot, so the prompt waits for it to close
+    // (the turn may still be starting on a slow machine, so watch for up to 15 s)
+    const rep = () => $('esum').classList.contains('on'); let hadRep = false, both = false;
+    for (let i = 0; i < 150 && (rep() || HINTS.cur !== 'intent'); i++) { await sl(100); hadRep = hadRep || rep(); both = both || rep() && $('hint').classList.contains('on'); }
+    ok('the enemy report and a prompt never show at once', !both, `report seen ${hadRep}`);
+    ok('turn 2 explains the red arrows' + (hadRep ? ' once the report closes' : ''), HINTS.cur === 'intent', `turn ${GS.turn}: showing ${HINTS.cur}, waiting ${HINTS.q.join(' ')}, report ${rep()}`);
     // someone who read the old rules screens in an earlier build sees no prompts
     hintsReset(); store.set('sw-hints', {}); store.set('sw-tut', 1); hint('select'); const vet = HINTS.cur; store.set('sw-tut', null);
     ok('players who saw the old rules screens get no prompts', !vet, `showing ${vet}`);
