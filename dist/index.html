@@ -165,6 +165,12 @@ body.cine #endT.hurry{visibility:visible}
 #duel .dbtns button{min-height:68px;font:400 20px var(--hd);border-radius:6px;border:1px solid var(--terra);background:var(--glaze2)}
 #duel .dbtns button small{display:block;font:600 12px var(--bd);color:var(--dim)}
 #duel .res{font:400 34px var(--hd);color:var(--gold);min-height:40px}
+#hint{position:absolute;left:calc(8px + var(--sl));top:calc(86px + var(--st));width:min(360px,40vw);padding:12px 12px 10px;display:none;pointer-events:auto}
+#hint.on{display:block}
+#hint b{font:400 17px var(--hd);color:var(--gold);display:block}
+#hint p{margin:4px 0 8px;font-size:14px;line-height:1.38;color:var(--cream)}
+#hint .btn{min-height:38px;padding:4px 14px;font-size:14px}
+body.cine #hint,body.talking #hint{visibility:hidden}
 /* compact layouts */
 @media (max-height:540px),(max-width:820px){
  #topL{padding:11px 9px 5px;max-width:34vw}#topL b{font-size:15px}#topL span{font-size:12px}
@@ -176,16 +182,19 @@ body.cine #endT.hurry{visibility:visible}
  #boss{top:calc(58px + var(--st));padding:11px 10px 7px}#boss .nm b{font-size:15px}
  #fc{padding:12px 10px 6px}#fc .big{font-size:24px}
  #duel .dbtns button{min-height:58px;font-size:17px}
+ #hint{top:calc(66px + var(--st));padding:10px 10px 8px}#hint b{font-size:15px}#hint p{font-size:13px}
 }
 @media (max-height:540px){
  #boss{width:min(400px,48vw);top:calc(56px + var(--st));padding:8px 10px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}#boss .bar{height:8px;margin-top:3px}
  #duel .dbox{padding:10px 12px 8px;width:min(620px,100%)}#duel .res{font-size:22px;min-height:26px}#duel .tell{font-size:16px;margin:2px 0 8px;min-height:22px}#duel .hp{font-size:12.5px}
  #duel .dbtns button{min-height:48px;font-size:16px}#duel .dbtns button small{font-size:11px}
  body.cine #topL,body.cine #topC,body.cine #topR{opacity:0;pointer-events:none}
+ #hint{top:calc(104px + var(--st));width:min(340px,38vw)}
 }
 @media (max-width:600px) and (orientation:portrait){#card{width:calc(100vw - 16px);bottom:calc(120px + var(--sb))}#actRow{max-width:96vw}#topL{max-width:calc(100vw - 130px)}
  #topC{top:calc(62px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
- body.fcopen #card{display:none}}
+ body.fcopen #card{display:none}
+ #hint{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;top:calc(116px + var(--st))}}
 </style>
 <div id="hud">
  <div id="topL" class="panel"><b id="turnT">Turn 1</b><span id="objT"></span></div>
@@ -193,6 +202,7 @@ body.cine #endT.hurry{visibility:visible}
  <div id="topR"><button class="ib" id="bDanger" aria-pressed="false" title="Show enemy reach (D)"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span class="lbl">Danger</span></button><button class="ib" id="bMenu" title="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"/></svg></button></div>
  <div id="boss" class="panel"><div class="nm"><b id="bossN"></b><span id="bossT"></span></div><div class="bar"><i id="bossB"></i><s style="left:60%"></s><s style="left:35%"></s></div></div>
  <div id="tip" class="panel"></div>
+ <div id="hint" class="panel" aria-live="polite"></div>
  <section id="card" class="panel" aria-live="polite"></section>
  <div id="acts"><div id="actRow"></div><button class="btn gold" id="endT">End turn</button></div>
  <div id="fc" class="panel"></div>
@@ -3127,8 +3137,7 @@ function toggleIntent() { INTENT.on = !INTENT.on; store.set('sw-intent', INTENT.
   };
   const _start = startTurn;
   startTurn = async function (side) {
-    if (side === 'A' && GS.turn === 2 && GS.mode === 'story' && !GS.auto && !store.get('sw-tut3')) { store.set('sw-tut3', 1); GS.__tut3 = true; }
-    if (side !== 'B') { const r = await _start(side); if (GS.__tut3 && GS.phase === 'player') { GS.__tut3 = false; await modal(`<h3>Reading the field</h3><p><b style="color:var(--cream)">Red arrows</b> show what each enemy company means to do next turn and roughly how hard it will hit. They change as you move, so you can step out of a blow or bait one. If ${esc(GS.heroName)} can be killed, the game tells you before you end the turn.</p><p><b style="color:var(--cream)">The forecast is honest.</b> Damage rolls a little either way, so it shows a range and the chance of a kill. A strike that says 64% will sometimes fail.</p><p><b style="color:var(--cream)">Fatigue.</b> Every fight tires a company; tired men hit and defend worse. Companies out of contact get their breath back. A fresh company can <b style="color:var(--cream)">relieve</b> a tired one beside it: they swap places, the tired men fall back to the second line.</p><p><b style="color:var(--cream)">Ground.</b> Every company has ground it likes and ground it hates. Select one and the hexes it can reach are marked with a green or red arrow. A phalanx in woods or water is a shadow of itself; cavalry want open plains; skirmishers love woods and hills, and foot soldiers hidden in a forest can't be seen from more than two hexes away.</p><p><b style="color:var(--cream)">Supplies.</b> Surgeon's kits, wine and pitch are bought in camp and used in place of an attack. <b style="color:var(--cream)">Chronicle</b>, top right, keeps a full account of the battle.</p>`, [{ t: 'Understood', c: 'gold' }]); } return r; }
+    if (side !== 'B') { const r = await _start(side); return r; }
     const mark = CHRON.length; const r = await _start(side);
     if (!GS.over) enemySummary(mark);
     return r;
@@ -3547,8 +3556,7 @@ const BATTLES = {
         { c: 'ptolemy', t: 'Save the wit for supper. You have five companies. Don\u2019t spend them all in one place.' },
         { c: 'alexander', sub: 'King of Macedon, Lord of Asia', t: 'Ten years ago, at Tyre, I found Carthage\u2019s envoys hiding in the temple of Melqart. I let them go home and told them I would follow. I keep my promises.' },
         { c: 'alexander', t: 'Take me that fort, file leader, and you eat at my table tonight.' },
-        { c: 'menon', t: 'Then keep a place for me, Basileus. I\u2019ll be hungry.' }]);
-        if (!store.get('sw-tut')) { store.set('sw-tut', 1); await modal(`<h3>How to command</h3><p><b style="color:var(--cream)">Tap a company, then a blue hex</b> to march${COARSE ? ' (tap the hex twice on a phone)' : ''}. Tap a red-marked enemy to see the forecast, then Strike.</p><p><b style="color:var(--cream)">Command points</b> (gold diamonds) limit your orders. An order costs 1 inside the purple circle around ${esc(GS.heroName)}, and 2 outside it. ${esc(GS.heroName)} himself is free.</p><p><b style="color:var(--cream)">Standing orders.</b> Companies you don't order act on their own when you end the turn: Follow, Advance, Hold or Skirmish. Set them on each company's card.</p><p><b style="color:var(--cream)">Facing matters.</b> Hit the flank for +25%, the rear for +50%. A phalanx is a wall from the front and helpless from the side. Companies with friends beside them defend better, so keep your line closed. Woods screen missiles: archers and javelins can't shoot through a forest hex unless they stand on high ground. Unused command becomes momentum for ${esc(GS.heroName)}'s skills.</p><p><b style="color:var(--cream)">Abilities and weather.</b> Many companies have a special order on their card: hypaspists rush, archers loose fire arrows, cavalry charge in a wedge, javelinmen throw a storm of javelins, elephants trample. Mist and rain weaken missiles, and nothing burns in the rain.</p>`, [{ t: 'To battle', c: 'gold' }]); } },
+        { c: 'menon', t: 'Then keep a place for me, Basileus. I\u2019ll be hungry.' }]); },
       async onTurn(t, side) { if (t === 3 && side === 'B' && !this.numi) { this.numi = 1; await say([{ c: 'scout', t: 'Horsemen on the left, out of the dunes! Numidians. No bridles, no saddles, and every one of them carries a fistful of javelins.' }]); await reinforce([['numidian', 0, 6, 'B', { lvl: Lv(1) }]].concat(GS.diff > 1.1 ? [['numidian', 0, 8, 'B', { lvl: Lv(1) }]] : [])); } },
       async onBossPhase(b, ph) { if (ph === 1) await say([{ c: 'bostar', t: 'Sacred Band! Lock shields. Carthage is watching us.' }]); if (ph === 2) await say([{ c: 'bostar', t: 'Signal the ships. Every oar, every marine, ashore!' }]); },
       async reserves(b) { await reinforce([['libyan', 1, 9, 'B', { lvl: Lv(1) }], ['libyan', 2, 10, 'B', { lvl: Lv(1) }]]); },
@@ -3745,6 +3753,12 @@ const INTERLUDE = {
 };
 async function prologue() {
   showScreen(null); setTOD('dawn'); const P = t => `<p class="pro">${t}</p>`;
+  const k = await modal(`<h3>Summer, 322 BC</h3>${P('In the world we know, Alexander of Macedon died in Babylon in June of 323 BC, after a fever of eleven days. <b>In this game the fever breaks on the eleventh night, and Alexander lives.</b>')}${P('His Last Plans called for a thousand warships and a war against Carthage. Now the fleet has crossed from Epirus, and the army is landing below Lilybaeum, the strongest fortress Carthage holds in Sicily.')}${P(`Among the hypaspists who wade ashore is a file leader named <b>${esc(GS.heroName || 'Menon')}</b>. Nobody important knows his name yet.`)}`, [{ t: 'The full history' }, { t: 'To the beach', c: 'gold' }]);
+  if (k === 0) await prologueFull();
+}
+// the original two screens, for anyone who wants the whole background before landing
+async function prologueFull() {
+  const P = t => `<p class="pro">${t}</p>`;
   await modal(`<h3>Babylon, the month of Daisios, 323 BC</h3>${P('In the world we know, Alexander of Macedon died in the palace of Nebuchadnezzar in June of 323 BC, after a fever of eleven days. He was thirty-two. His generals divided the empire between them and spent the next forty years at war over the pieces.')}${P('<b>In this game the fever breaks on the eleventh night, and Alexander lives.</b>')}${P('Among the king\u2019s papers his secretaries kept a set of memoranda that the historian Diodorus would later call the Last Plans: a thousand warships larger than triremes, to be built in Phoenicia, Syria, Cilicia and Cyprus for a war against Carthage and the coasts of Libya, Iberia and Sicily, and a road along the shore of Africa as far as the Pillars of Heracles.')}`, [{ t: 'Go on', c: 'gold' }]);
   await modal(`<h3>Summer, 322 BC</h3>${P('Carthage is the daughter of Tyre. Ten years ago Alexander took Tyre after a seven-month siege, and found Carthaginian envoys sheltering in the temple of Melqart. He sent them home alive. The Roman historian Curtius says he declared war on their city that day, and put it off for later.')}${P('Now the bill has come due. The fleet has crossed from Epirus on the summer wind, and the army is landing on the beaches below Lilybaeum, the strongest fortress Carthage holds in Sicily.')}${P(`Among the hypaspists who wade ashore is a file leader named <b>${esc(GS.heroName || 'Menon')}</b>. Nobody important knows his name yet.`)}<p class="pro" style="color:var(--dim);font-size:13px">If you want to know what really happened, the Library on the title screen covers every people, leader and battle in the game.</p>`, [{ t: 'To the beach', c: 'gold' }]);
 }
@@ -3914,8 +3928,9 @@ function skillTree(own, sp) {
 // ---- menu ----
 let MENU_BTNS = [];
 async function openMenu() {
-  const i = await modal(`<h3>Menu</h3><p>Battle scenes</p><div class="seg" id="mCine">${[['full', 'Every attack'], ['mine', 'My attacks'], ['off', 'Off']].map(([k, n]) => `<button data-c="${k}" aria-pressed="${GS.cineMode === k}">${n}</button>`).join('')}</div><p>Pace</p><div class="seg" id="mPace">${[['1', 'Normal'], ['1.8', 'Fast']].map(([k, n]) => `<button data-p="${k}" aria-pressed="${String(SPEED) === k}">${n}</button>`).join('')}</div><p>Graphics</p><div class="seg" id="mQ">${[['ultra', 'Ultra'], ['high', 'High'], ['fast', 'Fast']].map(([k, n]) => `<button data-q="${k}" aria-pressed="${QUALITY === k}">${n}</button>`).join('')}</div><p>Sound</p><div class="seg" id="mS"><button data-s="fx" aria-pressed="${AU.on}">Sound</button><button data-s="mu" aria-pressed="${AU.musicOn}">Music</button></div>${GS.war ? `<p>${esc(GS.heroName)} has <b style="color:var(--gold)">${GS.sp || 0}</b> skill points.</p>` : ''}`, MENU_BTNS = [{ t: 'Controls' }, ...(GS.war ? [{ t: 'Skills' }] : []), { t: 'Library' }, { t: 'Quit to title' }, { t: 'Resume', c: 'gold' }]); const lab = (MENU_BTNS[i] || {}).t;
+  const i = await modal(`<h3>Menu</h3><p>Battle scenes</p><div class="seg" id="mCine">${[['full', 'Every attack'], ['mine', 'My attacks'], ['off', 'Off']].map(([k, n]) => `<button data-c="${k}" aria-pressed="${GS.cineMode === k}">${n}</button>`).join('')}</div><p>Pace</p><div class="seg" id="mPace">${[['1', 'Normal'], ['1.8', 'Fast']].map(([k, n]) => `<button data-p="${k}" aria-pressed="${String(SPEED) === k}">${n}</button>`).join('')}</div><p>Graphics</p><div class="seg" id="mQ">${[['ultra', 'Ultra'], ['high', 'High'], ['fast', 'Fast']].map(([k, n]) => `<button data-q="${k}" aria-pressed="${QUALITY === k}">${n}</button>`).join('')}</div><p>Sound</p><div class="seg" id="mS"><button data-s="fx" aria-pressed="${AU.on}">Sound</button><button data-s="mu" aria-pressed="${AU.musicOn}">Music</button></div>${GS.war ? `<p>${esc(GS.heroName)} has <b style="color:var(--gold)">${GS.sp || 0}</b> skill points.</p>` : ''}`, MENU_BTNS = [{ t: 'Controls' }, { t: 'Field manual' }, ...(GS.war ? [{ t: 'Skills' }] : []), { t: 'Library' }, { t: 'Quit to title' }, { t: 'Resume', c: 'gold' }]); const lab = (MENU_BTNS[i] || {}).t;
   if (lab === 'Controls') { await modal(`<h3>Controls</h3><p><b style="color:var(--cream)">Touch.</b> Tap a company to select it, tap a blue hex twice to march, tap a marked enemy to see the forecast. Drag to pan, pinch to zoom, twist two fingers to turn the view.</p><p><b style="color:var(--cream)">Mouse.</b> Click to select and march. Drag to pan, right-drag to turn, wheel to zoom. Trackpads pan with two fingers and zoom with a pinch.</p><p><b style="color:var(--cream)">Keys.</b> Tab next company · A attack · W wait · Z undo · D danger zone · Q and E turn · arrows pan · Enter end turn · Space advances dialogue.</p>`, [{ t: 'Back', c: 'gold' }]); return openMenu(); }
+  if (lab === 'Field manual') { await fieldManual(); return openMenu(); }
   if (lab === 'Skills') return warSkills();
   if (lab === 'Library') return openLibrary();
   if (lab === 'Quit to title') { GS.over = true; GS.gen = (GS.gen || 0) + 1; GS.busy = false; GS.phase = 'idle'; GS.battle = null; GS.war = null; $('hud').classList.remove('on'); showScreen(null); $('title').classList.add('on'); music('menu'); setupTitleScene(); }
@@ -4037,7 +4052,7 @@ function startWar(foe, size) {
   GS.battle = { obj: () => `Take ${g.capB.name}. Hold ${g.capA.name}.`, enemyName: FAC[foe].n + ' moves', check() { if (g.capB.side === 'A') return 'win'; if (g.capA.side === 'B') return 'lose'; return null; }, loseText: 'Your capital has fallen.', ch: { n: 'War' } };
   const hero = heroOf('A'); CAM.tx = hero.vx + 8; CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
   $('hud').classList.add('on'); AU.bossLock = false; music('battle'); uiDirty = true;
-  (async () => { await turnBanner('War for Sicily', `Heraclea against ${g.capB.name}`, 'gold'); if (!store.get('sw-wtut2')) { store.set('sw-wtut2', 1); await modal(`<h3>Running a war</h3><p><b style="color:var(--cream)">Money.</b> Every town pays drachmae each turn; every company costs pay. Watch the number beside your treasury: it is what you keep after wages. If the chest runs dry, morale falls.</p><p><b style="color:var(--cream)">Towns.</b> Tap a town of yours to build and recruit. The council house raises a village to a town and a town to a city, and lets the other buildings rise higher.</p><p><b style="color:var(--cream)">New cities.</b> Stand ${esc(GS.heroName)} on open ground at least three hexes from any town and choose Found a city.</p><p><b style="color:var(--cream)">${esc(GS.heroName)}.</b> He starts at level 4 with 3 skill points. Tap Skills on his card. Statecraft skills make the treasury work harder.</p><p><b style="color:var(--cream)">Walls and sieges.</b> A town without walls falls when you march in. A walled town has to be held: stand a company on it and keep it there for as many turns as the walls have levels, one more for a capital. Siege engines within two hexes shorten the wait. Captured towns stay restless for a few turns, pay half, and may throw you out if no company is in or beside them.</p><p><b style="color:var(--cream)">Supply.</b> A company more than six hexes from any of your towns goes hungry and loses strength every turn. Founding a city pushes the line forward.</p><p><b style="color:var(--cream)">Envoys.</b> With ${esc(GS.heroName)} within three hexes of a free town you can send gifts instead of soldiers. At 100 goodwill the town joins you with its militia. The enemy courts them too, and attacking a town you are courting undoes the work.</p>`, [{ t: 'To war', c: 'gold' }]); } await startTurn('A'); })();
+  (async () => { await turnBanner('War for Sicily', `Heraclea against ${g.capB.name}`, 'gold'); await startTurn('A'); })();
 }
 function warTurnStart(side) {
   const W = GS.war; if (side === 'N') return; const fac = side === 'A' ? W.pfac : W.foe; if (side === 'A') wxWarTurn();
@@ -5299,6 +5314,115 @@ function toggleDanger() { UI.danger = !UI.danger; $('bDanger').setAttribute('ari
 function hoverAt(x, y) {
   if (!MAP || !GS.battle) return; const h = pickHex(x, y); if (h === UI.hover) return; if (UI.hover) setFlag(UI.hover, 3, 0); UI.hover = h; if (h) setFlag(h, 3, 255);
   const u = GS.sel; if (u && UI.mode === 'move' && h && UI.range && UI.range.has(h.i) && !unitAt(h) && !UI.plan?.t) { UI.plan = { dest: h, path: pathTo(UI.range, h) }; refreshFlags(); } else flagTex.needsUpdate = true;
+}
+
+// ===== field prompts: each rule is explained once, on the field, when it first matters =====
+// They replace the two long rules screens of chapter 1 (How to command, Reading the field) and War's opening screen.
+// A prompt never blocks: it sits under the turn panel until you tap Got it, or until your turn ends, and the next one
+// waits its turn. Every prompt can be read again from the menu (Field manual). Players who saw the old rules screens
+// (sw-tut / sw-wtut2 set by an older build) are not shown them again, and nothing shows while the bot plays.
+const HINTS = {
+  story: [
+    ['select', 'Marching', () => `Tap a blue hex to march${COARSE ? ' (tap it twice on a phone)' : ''}. An enemy marked in red is in reach: tap it to see the forecast, then Strike.`],
+    ['command', 'Command', () => `Every order costs command, the gold diamonds at the top: 1 inside the purple circle around ${esc(GS.heroName)}, 2 outside it. ${esc(GS.heroName)} himself is free. Command you don't use becomes momentum for his skills.`],
+    ['forecast', 'The forecast', () => `It shows the damage each side can deal and the chance of a kill. Damage rolls a little either way, so a strike that says 64% will sometimes fail.`],
+    ['flank', 'Flanks', () => `Hit the flank for +25%, the rear for +50%. A phalanx is a wall from the front and helpless from the side. Companies with friends beside them defend better, so keep your line closed.`],
+    ['standing', 'Standing orders', () => `Companies you didn't order act on their own when the turn ends: Follow, Advance, Hold or Skirmish. Set each one on its card.`],
+    ['ability', 'Special orders', () => `Many companies have a special order on their card: hypaspists rush, archers loose fire arrows, cavalry charge in a wedge, javelinmen throw a storm of javelins, elephants trample.`],
+    ['woods', 'Woods', () => `Woods screen missiles: archers and javelins can't shoot through a forest hex unless they stand on high ground. Foot soldiers in a forest can't be seen from more than two hexes away.`],
+    ['intent', 'Red arrows', () => `Each red arrow shows what an enemy company means to do next turn and roughly how hard it will hit. They change as you move, so you can step out of a blow or bait one. If ${esc(GS.heroName)} can be killed, you are warned before the turn ends.`],
+    ['ground', 'Ground', () => `Every company has ground it likes and ground it hates. The hexes it can reach are marked with a green or red arrow. A phalanx in woods or water is a shadow of itself; cavalry want open plains; skirmishers love woods and hills.`],
+    ['fatigue', 'Fatigue', () => `Every fight tires a company, and tired men hit and defend worse. Companies out of contact get their breath back. A fresh company beside a tired one can relieve it: they swap places and the tired men fall back.`],
+    ['supplies', 'Supplies', () => `Surgeon's kits, wine and pitch are bought in camp and used in place of an attack.`],
+    ['weather', 'Weather', () => `Mist and rain weaken missiles, and nothing burns in the rain.`],
+    ['chronicle', 'Chronicle', () => `The Chronicle button, top right, keeps a full account of the battle.`],
+  ],
+  war: [
+    ['money', 'Money', () => `Every town pays drachmae each turn and every company costs pay. The number beside your treasury is what you keep after wages. If the chest runs dry, morale falls.`],
+    ['towns', 'Towns', () => `Tap a town of yours to build and recruit. The council house raises a village to a town and a town to a city, and lets the other buildings rise higher.`],
+    ['found', 'New cities', () => `Stand ${esc(GS.heroName)} on open ground at least three hexes from any town and choose Found a city. Founding a city also pushes your supply line forward.`],
+    ['skills', 'Skills', () => `${esc(GS.heroName)} starts at level 4 with 3 skill points. Tap Skills on his card. Statecraft skills make the treasury work harder.`],
+    ['siege', 'Walls and sieges', () => `A town without walls falls when you march in. A walled town has to be held: keep a company on it for as many turns as the walls have levels, one more for a capital. Siege engines within two hexes shorten the wait.`],
+    ['supply', 'Supply', () => `A company more than six hexes from any of your towns goes hungry and loses strength every turn.`],
+    ['envoys', 'Envoys', () => `With ${esc(GS.heroName)} within three hexes of a free town you can send gifts instead of soldiers. At 100 goodwill the town joins you with its militia. The enemy courts them too.`],
+    ['unrest', 'Captured towns', () => `A captured town stays restless for a few turns, pays half, and may throw you out if no company is in or beside it.`],
+  ],
+  cur: null, q: [],
+};
+HINTS.seen = () => store.get('sw-hints') || {};
+HINTS.mode = () => GS.war ? 'war' : 'story';
+// an older build already showed the full rules screen for this mode
+HINTS.veteran = () => !!store.get(GS.war ? 'sw-wtut2' : 'sw-tut');
+HINTS.off = () => GS.auto || !GS.battle || HINTS.veteran();
+HINTS.find = k => HINTS[HINTS.mode()].find(h => h[0] === k);
+// ask for a prompt; it shows now if nothing else is showing, otherwise it waits
+function hint(k) {
+  if (HINTS.off() || HINTS.seen()[k] || HINTS.cur === k || HINTS.q.includes(k) || !HINTS.find(k)) return;
+  HINTS.q.push(k); hintNext();
+}
+function hintNext() {
+  if (HINTS.cur || !HINTS.q.length || GS.phase !== 'player' && GS.phase !== 'drill') return;
+  const k = HINTS.q.shift(), h = HINTS.find(k); if (!h) return hintNext();
+  const s = HINTS.seen(); s[k] = 1; store.set('sw-hints', s); HINTS.cur = k;
+  const el = $('hint'); el.innerHTML = `<b>${h[1]}</b><p>${h[2]()}</p><button class="btn" id="hintOk">Got it</button>`; el.classList.add('on');
+  $('hintOk').onclick = e => { e.stopPropagation(); sfx('click'); hintClose(); hintNext(); };
+}
+function hintClose() { HINTS.cur = null; const el = $('hint'); if (el) el.classList.remove('on'); }
+function hintsReset() { hintClose(); HINTS.q.length = 0; }
+// ---- when each one first matters ----
+{
+  const _sel = selectUnit;
+  selectUnit = function (u) {
+    const r = _sel(u); if (HINTS.off() || GS.phase !== 'player' || !u || u.side !== 'A') return r;
+    if (GS.war) { hint('money'); if (u.hero) hint('found'); if (u.hero && GS.sp > 0) hint('skills'); return r; }
+    hint('select');
+    if (GS.turn >= 2) hint('ground');
+    if (u.cls === 'missile' || u.cls === 'skirm') hint('woods');
+    if (u.d.ab && !u.hero) hint('ability');
+    if (GS.turn >= 2 && Object.values(supStore()).some(n => n > 0)) hint('supplies');
+    return r;
+  };
+  const _pay = pay;
+  pay = function (u) { const r = _pay(u); if (r && u.paid > 0 && !GS.war) hint('command'); return r; };
+  const _fc = showForecast;
+  showForecast = function (a, d, h, opts) {
+    const r = _fc(a, d, h, opts); if (HINTS.off() || a.side !== 'A') return r;
+    hint('forecast'); const f = forecast(a, d, h); if (f.a.mods.some(([n]) => n === 'Flank attack' || n === 'Attack from the rear')) hint('flank');
+    return r;
+  };
+  const _end = endPlayerTurn;
+  endPlayerTurn = async function () {
+    if (!HINTS.off() && GS.phase === 'player' && !GS.busy) {
+      hintClose(); // a prompt you didn't dismiss goes away with the turn
+      if (sideUnits('A').some(u => !u.acted && !u.hero && !u.routed && u.paid == null)) hint('standing');
+    }
+    return _end();
+  };
+  const _start = startTurn;
+  startTurn = async function (side) {
+    const r = await _start(side);
+    if (side === 'A' && !HINTS.off() && GS.phase === 'player') {
+      hintClose(); // whatever was showing belonged to the turn that just ended
+      if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); }
+      else {
+        if (GS.turn >= 2) hint('intent');
+        if (sideUnits('A').some(u => (u.fat || 0) >= 25)) hint('fatigue');
+        if (WX.k !== 'clear') hint('weather');
+        if (GS.turn >= 3) hint('chronicle');
+      }
+      hintNext();
+    }
+    return r;
+  };
+  const _bb = beginBattle;
+  beginBattle = async function (...a) { hintsReset(); return _bb(...a); };
+}
+// War: a town falling to you is the moment to explain unrest
+{ const _ac = afterCapture; afterCapture = function (h, prev) { const r = _ac(h, prev); if (h.side === 'A' && prev !== 'A') hint('unrest'); return r; }; }
+// ---- the Field manual: every prompt, any time, from the menu ----
+async function fieldManual() {
+  const sec = (n, list) => `<h4 style="margin:12px 0 4px;color:var(--terra2)">${n}</h4>` + list.map(h => `<p><b style="color:var(--cream)">${h[1]}.</b> ${h[2]()}</p>`).join('');
+  await modal(`<h3>Field manual</h3>${sec('Battle', HINTS.story)}${sec('War', HINTS.war)}`, [{ t: 'Back', c: 'gold' }]);
 }
 
 // ===== audio: generative score with moods, synthesized effects =====
