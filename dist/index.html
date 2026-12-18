@@ -35,7 +35,7 @@ body.cine #card,body.cine #acts,body.cine #endT,body.cine #tip,body.talking #car
 #ov{pointer-events:none;z-index:1}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
 .flo{position:absolute;left:0;top:0;max-width:calc(100vw - 20px);font:800 22px/1 var(--bd);color:#fff;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.8);white-space:nowrap;will-change:transform}
-.flo.quote{white-space:normal;width:max-content;text-align:center;font:italic 600 19px var(--bd);color:#fff3d6;background:rgba(18,12,8,.72);padding:4px 10px;border-radius:12px;border:1px solid #6a5030}.flo.hurt{color:#ffd9a0}.flo.hurtA{color:#ff8a7a}.flo.crit{color:var(--gold);font-size:32px}.flo.heal{color:#9ff07a;font-size:17px}.flo.warn{color:#ffb35c;font:400 19px var(--hd)}.flo.big{font:400 30px var(--hd);color:var(--gold)}.flo.lv{color:var(--gold);font:400 24px var(--hd)}
+.flo.quote{white-space:normal;width:max-content;text-align:center;font:italic 600 19px var(--bd);color:#fff3d6;background:rgba(18,12,8,.72);padding:4px 10px;border-radius:12px;border:1px solid #6a5030}.flo.hurt{color:#ffd9a0}.flo.hurtA{color:#ff8a7a}.flo.crit{color:var(--gold);font-size:32px}.flo.heal{color:#9ff07a;font-size:17px}.flo.warn{color:#ffb35c;font:400 19px var(--hd)}.flo.big{font:400 30px var(--hd);color:var(--gold)}.flo.flank{font:400 20px var(--hd);color:#ffb35c}.flo.kill{font:400 30px var(--hd);color:var(--gold)}.flo.killA{font:400 30px var(--hd);color:#ff7a66}.flo.rout{font:400 26px var(--hd);color:#ffb35c}.flo.lv{color:var(--gold);font:400 24px var(--hd)}
 .scr{position:fixed;inset:0;z-index:20;display:none}
 .scr.on{display:flex}
 #title{background:linear-gradient(90deg,rgba(15,10,8,.92) 0,rgba(15,10,8,.7) 40%,rgba(15,10,8,0) 72%);align-items:stretch}
@@ -2776,7 +2776,7 @@ function applyDamage(d, dmg, src, flank) {
   d.mor -= (dmg * 0.45 + (flank === 1 ? 8 : flank === 2 ? 16 : 0) + (src && src.d.shock && !src.shocked ? 15 : 0)) * (hasTr(d, 'steady') ? 0.65 : 1);
   if (src && src.d.shock) src.shocked = true;
   if (d.hp <= 0) return die(d, src);
-  if (d.mor <= 0 && !d.routed && !d.boss && !d.hero) { d.routed = true; d.mor = 0; floatTxt(d.vx, d.hy + 3.2, d.vz, 'ROUTED', 'warn'); chron(`${d.name} broke and ran`, d.side === 'A' ? 'bad' : 'good'); for (const n of neighbors(hexOf(d))) { const o = unitAt(n); if (o && o.side === d.side && !o.routed) o.mor -= 12; } }
+  if (d.mor <= 0 && !d.routed && !d.boss && !d.hero) { d.routed = true; d.mor = 0; floatTxt(d.vx, d.hy + 3.2, d.vz, 'ROUTED', 'rout'); chron(`${d.name} broke and ran`, d.side === 'A' ? 'bad' : 'good'); for (const n of neighbors(hexOf(d))) { const o = unitAt(n); if (o && o.side === d.side && !o.routed) o.mor -= 12; } }
   syncFigs(d);
 }
 function die(d, src) {
@@ -2806,7 +2806,10 @@ function levelUp(u) {
 const QUEUE_LV = [];
 // ---- strike resolution (animated) ----
 async function doAttack(a, d, opts = {}) {
-  const aHex = hexOf(a), ranged = hdist(aHex, hexOf(d)) > 1; a.facing = dirTo(aHex, hexOf(d)); a.vrot = DIRANG[a.facing]; if (!ranged) { d.facing = dirTo(hexOf(d), aHex); }
+  const aHex = hexOf(a), ranged = hdist(aHex, hexOf(d)) > 1; a.facing = dirTo(aHex, hexOf(d)); a.vrot = DIRANG[a.facing];
+  // the defender turns to meet the attacker only once the attacker's blow has landed, so a flank or rear
+  // attack gets the bonus the forecast promised (turning first used to cancel it)
+  const dTurn = ranged ? null : dirTo(hexOf(d), aHex);
   const fc = forecast(a, d);
   const cine = await cineIn(a, d); await bossMeet(a, d);
   if (opts.rush) a.rushNow = true; if (opts.wedge) a.wedgeNow = true; if (opts.trample) a.trampleNow = true;
@@ -2814,15 +2817,18 @@ async function doAttack(a, d, opts = {}) {
     if (!alive(x) || !alive(y)) return;
     const r = calc(x, y, hexOf(x), ranged, isCounter); let dmg = Math.round(r.dmg * rr(0.92, 1.08)); const crit = Math.random() * 100 < r.crit; if (crit) dmg = Math.round(dmg * 1.6);
     await animStrike(x, y, ranged, crit, dmg);
-    if (x === a && !isCounter) a.lastDmg = dmg; applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
+    if (x === a && !isCounter) { a.lastDmg = dmg; if (dTurn != null) d.facing = dTurn; } applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
     figHit(y, crit ? 1.4 : 1); floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 0.5, y.vz, (crit ? 'CRIT ' : '') + '-' + dmg, crit ? 'crit' : y.side === 'A' ? 'hurtA' : 'hurt');
+    // a blow to the side or back lands harder, and should feel it: a label, a deeper drum and a jolt of the camera
+    if (r.flank) { floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 1.7, y.vz, r.flank === 2 ? 'REAR' : 'FLANK', 'flank'); sfx(r.flank === 2 ? 'rear' : 'flank', y.vx, y.vz); CAM.shake = Math.max(CAM.shake || 0, r.flank === 2 ? 0.38 : 0.22); }
     if (crit) { POST.comp.uniforms.uFlash.value = 0.25; }
-    if (!alive(y)) { CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
+    if (!alive(y)) { floatTxt(y.vx, y.hy + 3.6, y.vz, 'DESTROYED', y.side === 'A' ? 'killA' : 'kill'); CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
     if (opts.fire && x === a) igniteHex(hexOf(y));
     await wait((crit ? 0.55 : 0.35) * (GS.phase === 'player' || PACE.classic ? 1 : 0.6));
   };
   if (fc.vantage && canCounter(d, a, aHex)) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
   else { await strikeOnce(a, d, false); if (alive(d) && canCounter(d, a, aHex)) await strikeOnce(d, a, true); }
+  if (dTurn != null && alive(d)) d.facing = dTurn; // facing the attacker afterwards, as before
   a.rushNow = false; a.wedgeNow = false; a.trampleNow = false; if (opts.rush) d.mor -= 10; if (opts.wedge) d.mor -= 15;
   // splash abilities: the javelin storm falls around the target, the elephant tramples everything beside it
   if ((opts.volley || opts.trample) && alive(a)) {
@@ -5682,6 +5688,8 @@ function sfx(name, x, z) {
     case 'charge': nz(t, 'lowpass', 400, 0.8, 0.45, 0.2 * v, F); tn('sine', 80, 50, 0.3, 0.2 * v); break;
     case 'bow': for (let i = 0; i < 3; i++) { tn('triangle', 320 + i * 20, 150, 0.12, 0.08 * v, i * 0.05); nz(t + 0.1 + i * 0.05, 'highpass', 2500, 1, 0.25, 0.05 * v, F); } break;
     case 'throw': nz(t, 'bandpass', 800, 1.5, 0.3, 0.16 * v, F); break;
+    case 'flank': tn('sine', 150, 48, 0.42, 0.34 * v); nz(t, 'lowpass', 900, 1, 0.35, 0.3 * v, F); break; // a drum-like blow from the side
+    case 'rear': tn('sine', 120, 36, 0.55, 0.42 * v); tn('sine', 150, 44, 0.4, 0.3 * v, 0.09); nz(t, 'lowpass', 700, 1, 0.5, 0.36 * v, F); break;
     case 'thud': tn('sine', 75, 35, 0.35, 0.4 * v); nz(t, 'lowpass', 600, 1, 0.3, 0.3 * v, F); break;
     case 'crit': tn('sawtooth', 120, 40, 0.5, 0.18); nz(t, 'lowpass', 1200, 0.8, 0.6, 0.35, F); break;
     case 'critHit': for (let i = 0; i < 4; i++) nz(t + i * 0.03, 'bandpass', 3200 + Math.random() * 2000, 5, 0.18, 0.4, F); tn('sine', 60, 30, 0.6, 0.45); break;
