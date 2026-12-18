@@ -116,7 +116,7 @@ function applyDamage(d, dmg, src, flank) {
   d.mor -= (dmg * 0.45 + (flank === 1 ? 8 : flank === 2 ? 16 : 0) + (src && src.d.shock && !src.shocked ? 15 : 0)) * (hasTr(d, 'steady') ? 0.65 : 1);
   if (src && src.d.shock) src.shocked = true;
   if (d.hp <= 0) return die(d, src);
-  if (d.mor <= 0 && !d.routed && !d.boss && !d.hero) { d.routed = true; d.mor = 0; floatTxt(d.vx, d.hy + 3.2, d.vz, 'ROUTED', 'warn'); chron(`${d.name} broke and ran`, d.side === 'A' ? 'bad' : 'good'); for (const n of neighbors(hexOf(d))) { const o = unitAt(n); if (o && o.side === d.side && !o.routed) o.mor -= 12; } }
+  if (d.mor <= 0 && !d.routed && !d.boss && !d.hero) { d.routed = true; d.mor = 0; floatTxt(d.vx, d.hy + 3.2, d.vz, 'ROUTED', 'rout'); chron(`${d.name} broke and ran`, d.side === 'A' ? 'bad' : 'good'); for (const n of neighbors(hexOf(d))) { const o = unitAt(n); if (o && o.side === d.side && !o.routed) o.mor -= 12; } }
   syncFigs(d);
 }
 function die(d, src) {
@@ -146,7 +146,10 @@ function levelUp(u) {
 const QUEUE_LV = [];
 // ---- strike resolution (animated) ----
 async function doAttack(a, d, opts = {}) {
-  const aHex = hexOf(a), ranged = hdist(aHex, hexOf(d)) > 1; a.facing = dirTo(aHex, hexOf(d)); a.vrot = DIRANG[a.facing]; if (!ranged) { d.facing = dirTo(hexOf(d), aHex); }
+  const aHex = hexOf(a), ranged = hdist(aHex, hexOf(d)) > 1; a.facing = dirTo(aHex, hexOf(d)); a.vrot = DIRANG[a.facing];
+  // the defender turns to meet the attacker only once the attacker's blow has landed, so a flank or rear
+  // attack gets the bonus the forecast promised (turning first used to cancel it)
+  const dTurn = ranged ? null : dirTo(hexOf(d), aHex);
   const fc = forecast(a, d);
   const cine = await cineIn(a, d); await bossMeet(a, d);
   if (opts.rush) a.rushNow = true; if (opts.wedge) a.wedgeNow = true; if (opts.trample) a.trampleNow = true;
@@ -154,15 +157,18 @@ async function doAttack(a, d, opts = {}) {
     if (!alive(x) || !alive(y)) return;
     const r = calc(x, y, hexOf(x), ranged, isCounter); let dmg = Math.round(r.dmg * rr(0.92, 1.08)); const crit = Math.random() * 100 < r.crit; if (crit) dmg = Math.round(dmg * 1.6);
     await animStrike(x, y, ranged, crit, dmg);
-    if (x === a && !isCounter) a.lastDmg = dmg; applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
+    if (x === a && !isCounter) { a.lastDmg = dmg; if (dTurn != null) d.facing = dTurn; } applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
     figHit(y, crit ? 1.4 : 1); floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 0.5, y.vz, (crit ? 'CRIT ' : '') + '-' + dmg, crit ? 'crit' : y.side === 'A' ? 'hurtA' : 'hurt');
+    // a blow to the side or back lands harder, and should feel it: a label, a deeper drum and a jolt of the camera
+    if (r.flank) { floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 1.7, y.vz, r.flank === 2 ? 'REAR' : 'FLANK', 'flank'); sfx(r.flank === 2 ? 'rear' : 'flank', y.vx, y.vz); CAM.shake = Math.max(CAM.shake || 0, r.flank === 2 ? 0.38 : 0.22); }
     if (crit) { POST.comp.uniforms.uFlash.value = 0.25; }
-    if (!alive(y)) { CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
+    if (!alive(y)) { floatTxt(y.vx, y.hy + 3.6, y.vz, 'DESTROYED', y.side === 'A' ? 'killA' : 'kill'); CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
     if (opts.fire && x === a) igniteHex(hexOf(y));
     await wait((crit ? 0.55 : 0.35) * (GS.phase === 'player' || PACE.classic ? 1 : 0.6));
   };
   if (fc.vantage && canCounter(d, a, aHex)) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
   else { await strikeOnce(a, d, false); if (alive(d) && canCounter(d, a, aHex)) await strikeOnce(d, a, true); }
+  if (dTurn != null && alive(d)) d.facing = dTurn; // facing the attacker afterwards, as before
   a.rushNow = false; a.wedgeNow = false; a.trampleNow = false; if (opts.rush) d.mor -= 10; if (opts.wedge) d.mor -= 15;
   // splash abilities: the javelin storm falls around the target, the elephant tramples everything beside it
   if ((opts.volley || opts.trample) && alive(a)) {
