@@ -69,7 +69,7 @@ function buildBirds() {
 const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3();
 function flyBirds(dt, t) {
   if (!BIRDS) return;
-  BIRDS.b.forEach((b, i) => { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.7, y = b.y + Math.sin(t * 0.3 + b.ph) * 2;
+  BIRDS.b.forEach((b, i) => { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.7, y = Math.max(b.y + Math.sin(t * 0.3 + b.ph) * 2, GY(x, z) + 4); // never through a hillside
     const glide = b.fl ? 0.2 : Math.max(0, Math.sin(t * 0.25 + b.ph)), flap = Math.sin(t * (b.fl ? 16 : 7) + b.ph * 3) * (1 - glide * 0.85);
     const head = Math.atan2(-Math.sin(b.a) * Math.sign(b.sp), Math.cos(b.a) * Math.sign(b.sp) * 0.7);
     _be.set(0, head, -Math.sign(b.sp) * 0.35); _bq.setFromEuler(_be); _bm.compose(_bv.set(x, y, z), _bq, _bs.set(b.s, b.s * (0.2 + flap * 0.7), b.s)); BIRDS.m.setMatrixAt(i, _bm); });
