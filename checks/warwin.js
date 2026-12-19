@@ -27,6 +27,7 @@
   // ---- 3. holding three quarters of the towns: won at the start of the third turn running, not before ----
   { const W = await start('syr', 'rom', 'm'); const need = warNeed();
     for (const u of sideUnits('B')) if (!u.boss) kill(u); const boss = sideUnits('B')[0]; boss.ai = 'hold';
+    W.gold.B = -1e6; // an empty treasury: the enemy cannot raise a new army and retake a town, so only the counter is tested
     for (const t of W.towns.filter(t => t.side === 'N').slice(0, need - 1)) { const o = unitAt(t); if (o) kill(o); t.side = 'A'; t.own = 'rom'; }
     const held = warHeld('A'), seen = [];
     for (let k = 0; k < 4 && !GS.over; k++) { await endPlayerTurn(); await wait2(() => ready() || GS.over); seen.push(GS.over ? 'over' : W.hold.A); }
