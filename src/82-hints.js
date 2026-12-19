@@ -27,6 +27,7 @@ const HINTS = {
     ['siege', 'Walls and sieges', () => `A town without walls falls when you march in. A walled town has to be held: keep a company on it for as many turns as the walls have levels, one more for a capital. Siege engines within two hexes shorten the wait.`],
     ['supply', 'Supply', () => `A company more than six hexes from any of your towns goes hungry and loses strength every turn.`],
     ['envoys', 'Envoys', () => `With ${esc(GS.heroName)} within three hexes of a free town you can send gifts instead of soldiers. At 100 goodwill the town joins you with its militia. The enemy courts them too.`],
+    ['spend', 'Spend the chest', () => `You have ${DR(GS.war.gold.A)} drachmae sitting in the chest. Tap one of your towns to raise more companies or put up buildings. ${esc(FAC[GS.war.foe].n)} spends everything it gets.`],
     ['unrest', 'Captured towns', () => `A captured town stays restless for a few turns, pays half, and may throw you out if no company is in or beside it.`],
   ],
   cur: null, q: [],
@@ -100,7 +101,7 @@ function hintsReset() { hintClose(); HINTS.q.length = 0; clearTimeout(HINTS.wait
       // whatever was showing belonged to the turn that just ended; a prompt shown since
       // (you can select a company before the turn has quite finished starting) stays
       if (HINTS.cur && HINTS.n === old) hintClose();
-      if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); }
+      if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); if (GS.turn >= 3 && GS.war.gold.A >= 150) hint('spend'); }
       else {
         if (GS.turn >= 2) hint('intent');
         if (sideUnits('A').some(u => (u.fat || 0) >= 25)) hint('fatigue');
