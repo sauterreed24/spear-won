@@ -3185,7 +3185,7 @@ function depthTurn(u) {
     chron(t + '.', !alive(d) ? (d.side === 'A' ? 'bad' : 'good') : !alive(a) ? (a.side === 'A' ? 'bad' : 'good') : own ? '' : 'foe');
   };
   const _die = die;
-  die = function (d, src) { if (d.hero && d.side === 'A') chron(`${d.name} has fallen.`, 'bad'); else if (d.boss) chron(`${d.name} has fallen.`, 'gold'); return _die(d, src); };
+  die = function (d, src) { if (d.hero && d.side === 'A') chron(GS.war ? `${d.name} is carried from the field. He will be back in three turns.` : `${d.name} has fallen.`, 'bad'); else if (d.boss) chron(`${d.name} has fallen.`, 'gold'); return _die(d, src); };
   const _levelUp = levelUp;
   levelUp = function (u) { _levelUp(u); chron(`${u.name} reached level ${u.lvl}.`, 'gold'); if (u.side === 'A' && !u.hero && TRAIT_LV.includes(u.lvl)) QUEUE_LV.push({ u, trait: true }); };
   const _flush = flushLevelUps;
@@ -5706,6 +5706,84 @@ async function fieldManual() {
   await modal(`<h3>Field manual</h3>${sec('Battle', HINTS.story)}${sec('War', HINTS.war)}`, [{ t: 'Back', c: 'gold' }]);
 }
 
+// ===== phone in portrait: give the map back =====
+// Reed's December recordings (iPhone, Safari, War mode) showed the battlefield squeezed to a strip
+// between the top panels, a field prompt and a tall unit card. On a portrait phone:
+//  - the unit card folds to its essentials (name, health, stats, standing orders). Tap its name to unfold;
+//    the choice is remembered (sw-cardmini). The order cost and supply sit in the header so they show folded.
+//  - field prompts are shorter, with Got it beside the title, and they step aside once you give an order.
+//  - the War boss bar is a thin strip.
+//  - "Tap again to march" stops appearing once you have seen it a few times.
+const PHONE = matchMedia('(max-width:600px) and (orientation:portrait), (max-height:540px)'); // folds by default here
+const cardMini = () => { const v = store.get('sw-cardmini'); return v == null ? PHONE.matches : !!v; };
+// appended to the body so it comes after the page's own styles in the body and wins ties
+document.body.insertAdjacentHTML('beforeend', `<style>
+#card h2 .ccost{margin-left:auto;font:700 12px var(--bd);font-style:normal;color:var(--gold);border:1px solid #6b5240;border-radius:999px;padding:2px 8px;white-space:nowrap}
+#card h2 .ccost.short{color:#ffb0a0;border-color:#a0503c}
+#card h2 .nosup{font:700 12px var(--bd);font-style:normal;color:var(--bad);white-space:nowrap}
+#card h2 .fold{flex:none;width:34px;height:30px;margin:-4px -4px -4px 0;border:0;background:none;color:var(--dim);font-size:16px;line-height:1;cursor:pointer;border-radius:4px}
+#card h2 .ccost~.fold,#card h2 .nosup~.fold{margin-left:0}#card h2 .fold:only-of-type{margin-left:auto}
+#card h2 .fold span{display:inline-block;transition:transform .2s}#card.mini h2 .fold span{transform:rotate(-90deg)}
+#card.mini .who:not(.lead):not(.warn),#card.mini .trs,#card.mini .desc{display:none}
+@media (max-width:600px) and (orientation:portrait){
+ #hint{padding:9px 10px 8px}#hint b{font-size:14px;padding-right:76px;line-height:30px}#hint p{font-size:12.5px;line-height:1.32;margin:3px 0 0}
+ #hint .btn{position:absolute;top:7px;right:7px;min-height:30px;padding:2px 12px;font-size:13px}
+ body.inwar #boss{padding:7px 9px 6px;align-items:center;gap:9px}body.inwar.bossup #boss{display:flex!important}
+ body.inwar #boss::before{display:none}body.inwar #boss .nm b{font-size:13px}body.inwar #boss .bar{flex:1;height:7px;margin:0}
+ body.inwar.bossup #hint,body.inwar.bossup #esum{top:calc(170px + var(--st))}
+ body.inwar #tip{top:calc(170px + var(--st))}
+ #banner b{font-size:28px;padding:8px 28px}
+}
+</style>`);
+{
+  const _rc = renderCard;
+  renderCard = function () {
+    _rc(); const el = $('card'), u = UI.info || GS.sel;
+    if (!u || !alive(u) || !el.classList.contains('on')) return;
+    const h2 = el.querySelector('h2'); if (!h2) return;
+    const lead = el.querySelector('.who'); if (lead) lead.classList.add('lead');
+    for (const w of el.querySelectorAll('.who')) if (/means to strike here|^Means to/.test(w.textContent)) w.classList.add('warn');
+    let tags = '';
+    if (u.side === 'A' && !u.ally && !u.hero && GS.phase === 'player' && u.paid == null && !u.acted && !u.routed) { const c = cost(u); tags += `<em class="ccost${GS.cp < c ? ' short' : ''}" title="Command this order costs">${c} command</em>`; }
+    if (u.oos) tags += '<em class="nosup">No supply</em>';
+    const mini = cardMini();
+    h2.insertAdjacentHTML('beforeend', `${tags}<button class="fold" aria-expanded="${!mini}" aria-label="${mini ? 'Show' : 'Hide'} details" title="${mini ? 'Show' : 'Hide'} details"><span>\u25be</span></button>`);
+    el.classList.toggle('mini', mini);
+  };
+}
+function toggleCardMini() { store.set('sw-cardmini', !cardMini()); sfx('click'); renderCard(); }
+{
+  const _bind = bindInput;
+  bindInput = function () {
+    const r = _bind();
+    $('card').addEventListener('click', e => { if (e.target.closest('h2')) { e.stopPropagation(); toggleCardMini(); } });
+    PHONE.addEventListener && PHONE.addEventListener('change', () => { uiDirty = true; });
+    return r;
+  };
+}
+// a field prompt has done its job once you act: it steps aside after your next order (it stays in the Field manual)
+{
+  const _pay = pay;
+  pay = function (u) {
+    const shownFor = HINTS.cur ? performance.now() - (HINTS.at || 0) : 0, r = _pay(u);
+    if (r && HINTS.cur && shownFor > 2500) hintClose();
+    return r;
+  };
+  const _hn = hintNext;
+  hintNext = function () { const was = HINTS.cur, r = _hn(); if (HINTS.cur && HINTS.cur !== was) HINTS.at = performance.now(); return r; };
+  // the whole prompt is a button on a phone: a tap anywhere on it dismisses it
+  const _bind = bindInput;
+  bindInput = function () { const r = _bind(); $('hint').addEventListener('click', e => { if (!HINTS.cur || e.target.closest('#hintOk')) return; e.stopPropagation(); sfx('click'); hintClose(); }); return r; };
+}
+// "Tap again to march" is for learning the two-tap march; after a few times the drawn path says it
+{
+  const _bb = bigBanner;
+  bigBanner = function (t, cls) {
+    if (t === 'Tap again to march') { const n = store.get('sw-tapagain') || 0; if (n >= 4) return; store.set('sw-tapagain', n + 1); }
+    return _bb(t, cls);
+  };
+}
+
 // ===== audio: generative score with moods, synthesized effects =====
 const AU = { ctx: null, on: true, musicOn: true, mood: null, step: 0, next: 0, last: {} };
 function audioInit() {
@@ -5979,13 +6057,19 @@ function tick(dt, render) {
   if (GS.battle) { drawOverlay(); updFloats(dt); topT -= dt; if (uiDirty || topT <= 0) { topT = 0.3; renderTop(); if (uiDirty) { renderCard(); renderActs(); uiDirty = false; } } }
   else { OX.setTransform(1, 0, 0, 1, 0, 0); OX.clearRect(0, 0, OV.width, OV.height); updFloats(dt); }
 }
+// battery: while nothing is moving and nobody has touched the game for a few seconds (reading a card,
+// thinking over a move), draw at half rate. Battle scenes, the enemy phase and any touch bring back full rate.
+let ACT_T = performance.now();
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart', 'touchmove']) addEventListener(ev, () => { ACT_T = performance.now(); }, { passive: true, capture: true });
+const idleNow = now => !NORENDER && !GS.auto && !GS.busy && GS.phase !== 'enemy' && GS.phase !== 'drill' && !document.body.classList.contains('cine') && now - ACT_T > 2500;
 function frame(now) {
   requestAnimationFrame(frame);
+  const slow = idleNow(now); if (slow && now - lastT < 30) return;
   const raw = (now - lastT) / 1000, dt = Math.min(0.05, raw); lastT = now; if (PAUSED) return;
   tick(dt, !NORENDER);
   // dynamic resolution: keep the frame rate up on weaker hardware
   // dynamic resolution: watch the slow frames (not the average) and trade pixels for smoothness, aiming at a steady 60
-  if (!NORENDER && raw < 0.5 && !document.hidden) { PERF.f.push(raw); if (PERF.f.length >= 45) { const s = PERF.f.sort((a, b) => a - b), p90 = s[Math.floor(s.length * 0.9)], med = s[s.length >> 1]; PERF.f.length = 0;
+  if (!NORENDER && !slow && raw < 0.5 && !document.hidden) { PERF.f.push(raw); if (PERF.f.length >= 45) { const s = PERF.f.sort((a, b) => a - b), p90 = s[Math.floor(s.length * 0.9)], med = s[s.length >> 1]; PERF.f.length = 0;
       const pr = renderer.getPixelRatio(), max = prMax(), min = Math.min(max, COARSE ? 0.6 : 0.7);
       if (p90 > 1 / 48 && pr > min) { renderer.setPixelRatio(Math.max(min, pr * clamp(Math.sqrt((1 / 58) / p90), 0.8, 0.95))); onResize(); }
       else if (med < 1 / 75 && p90 < 1 / 58 && pr < max && (PERF.up = (PERF.up || 0) + 1) >= 3) { PERF.up = 0; renderer.setPixelRatio(Math.min(max, pr + 0.08)); onResize(); } } }
