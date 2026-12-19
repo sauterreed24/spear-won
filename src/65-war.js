@@ -151,7 +151,7 @@ function startWar(foe, size, pfac = 'mac') {
   if (pfac === foe) foe = ['car', 'mac', 'rom', 'syr'].find(k => k !== pfac);
   GS.mode = 'war'; warNameBack(); GS.heroName = GS.heroName || 'Menon'; showScreen(null); $('title').classList.remove('on');
   beginBattle(); deselect(); const g = genWarMap(foe, size, pfac); buildBattlefield(); wxSet('clear'); setTOD(pick(['day', 'day', 'dawn', 'dusk']));
-  GS.war = { foe, pfac, lead: WLEAD[pfac], gold: { A: Math.round(220 * (WFAC[pfac].chest || 1)), B: Math.round(330 * GS.diff * (WFAC[foe].chest || 1)) }, bld: {}, towns: g.towns, capA: g.capA, capB: g.capB, heroDown: 0, founded: 0, namesUsed: 0, hold: { A: 0, B: 0 }, why: null, hero: { lvl: 4, xp: 0, hp: 124, atk: 31, def: 21 }, log: [] };
+  GS.war = { foe, pfac, size, lead: WLEAD[pfac], gold: { A: Math.round(220 * (WFAC[pfac].chest || 1)), B: Math.round(330 * GS.diff * (WFAC[foe].chest || 1)) }, bld: {}, towns: g.towns, capA: g.capA, capB: g.capB, heroDown: 0, founded: 0, namesUsed: 0, hold: { A: 0, B: 0 }, why: null, hero: { lvl: 4, xp: 0, hp: 124, atk: 31, def: 21 }, log: [] };
   if (GS.war.lead) { WNAME.home = GS.heroName; GS.heroName = BOSS[GS.war.lead].n; }
   for (const t of g.towns) GS.war.bld[t.i] = { hall: t.cap ? 2 : 1 + (Math.random() < 0.35 ? 1 : 0), barracks: t.side === 'N' ? 0 : 1, stables: 0, workshop: 0, walls: t.cap ? 1 : 0, market: 0, temple: 0 };
   GS.skills = []; GS.sp = 3;
@@ -294,7 +294,7 @@ async function warEnd(win) {
   const head = win ? 'Sicily is yours' : why === 'towns' ? `${foe} holds Sicily` : why === 'army' ? 'Your army is gone' : `${W.capA.name} has fallen`;
   const body = win ? (why === 'towns' ? `${held} of ${W.towns.length} towns have been yours for three turns. ${foe} asks for terms.` : why === 'army' ? `The last company of ${foe} was broken on turn ${GS.turn}. There is no one left to hold ${W.capB.name}.` : `${GS.heroName} rides into ${W.capB.name} on turn ${GS.turn}.`)
     : why === 'towns' ? `${foe} has held three quarters of the island’s towns for three turns. The war is lost.` : why === 'army' ? 'No company of yours is left in the field. The war is lost.' : 'The war is lost.';
-  await modal(`<h3>${esc(head)}</h3><p>${esc(body)}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>${W.lead ? 'General\u2019s level' : 'Officer level'}</span></div></div>${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
+  await modal(`<h3>${esc(head)}</h3><p>${esc(body)}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>${W.lead ? 'General\u2019s level' : 'Officer level'}</span></div></div>${deedsWar(win)}${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
   GS.battle = null; GS.war = null; warNameBack(); $('hud').classList.remove('on'); $('title').classList.add('on'); music('menu'); setupTitleScene();
 }
 

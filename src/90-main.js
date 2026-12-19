@@ -94,5 +94,6 @@ function boot() {
     saveCamp(); $('title').classList.remove('on'); openCampaign(); };
   $('mWar').onclick = () => { readTitle(); sfx('order'); openWarSetup(); };
   $('mLib').onclick = () => { sfx('order'); openLibrary(); };
+  $('mDeeds').onclick = async () => { sfx('order'); await openDeeds(); deedsTitle(); }; deedsTitle();
 }
 try { if (!window.THREE) throw new Error('3D engine did not load'); boot(); } catch (e) { const m = document.getElementById('loadmsg'); if (m) m.textContent = 'Could not start: ' + e.message; throw e; }
