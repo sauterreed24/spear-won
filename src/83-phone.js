@@ -6,7 +6,7 @@
 //  - field prompts are shorter, with Got it beside the title, and they step aside once you give an order.
 //  - the War boss bar is a thin strip.
 //  - "Tap again to march" stops appearing once you have seen it a few times.
-const PHONE = matchMedia('(max-width:600px) and (orientation:portrait), (max-height:540px)'); // folds by default here
+const PORTRAIT = matchMedia('(max-width:600px) and (orientation:portrait)'), PHONE = matchMedia('(max-width:600px) and (orientation:portrait), (max-height:540px)'); // folds by default here
 const cardMini = () => { const v = store.get('sw-cardmini'); return v == null ? PHONE.matches : !!v; };
 // appended to the body so it comes after the page's own styles in the body and wins ties
 document.body.insertAdjacentHTML('beforeend', `<style>
@@ -119,14 +119,17 @@ function fitCard() {
   const b = Math.max(70, Math.round(innerHeight - top + 8)) + 'px'; if (c.style.bottom !== b) c.style.bottom = b;
 }
 { const _rc = renderCard; renderCard = function () { _rc(); fitCard(); }; addEventListener('resize', () => requestAnimationFrame(fitCard)); }
-// the turn title gives way to the buttons beside it: first "Your orders" goes (End turn says whose turn it is),
+// the turn title gives way to the buttons beside it, and never wraps: first "Your orders" goes (End turn says whose turn it is),
 // then "Enemy phase" shortens to "Enemy"
 {
-  const _rt = renderTop;
+  const _rt = renderTop; let TLX = 0;
   renderTop = function () {
     _rt(); const L = $('topL'), R = $('topR'), t = $('turnT'); if (!L || !R || !t || !PHONE.matches) return;
-    const clash = () => L.getBoundingClientRect().right > R.getBoundingClientRect().left - 4;
+    const clash = () => L.getBoundingClientRect().right > R.getBoundingClientRect().left - 4 || t.offsetHeight > 1.7 * parseFloat(getComputedStyle(t).fontSize); // hits the buttons, or wraps
     if (clash()) t.textContent = t.textContent.replace(' · Your orders', '');
     if (clash()) t.textContent = t.textContent.replace('Enemy phase', 'Enemy');
+    // beside the buttons the objective has to wrap: the panels stacked under it on the left move down to make room
+    const ex = PORTRAIT.matches ? Math.max(0, Math.round(L.getBoundingClientRect().bottom - R.getBoundingClientRect().bottom - 22)) : 0;
+    if (ex !== TLX) { TLX = ex; document.documentElement.style.setProperty('--tlx', ex + 'px'); }
   };
 }

@@ -198,12 +198,12 @@ body #esum{top:calc(86px + var(--st))}
  body.cine #topL,body.cine #topC,body.cine #topR{opacity:0;pointer-events:none}
  #hint,body #esum{left:auto;right:calc(8px + var(--sr));top:calc(74px + var(--st));width:min(300px,30vw);max-width:none;max-height:calc(100vh - 186px - var(--st) - var(--sb));overflow-y:auto}#fc{left:calc(8px + var(--sl));transform:none;width:min(560px,calc(70vw - 32px))}
 }
-@media (max-width:600px) and (orientation:portrait){#card{width:calc(100vw - 16px);bottom:calc(120px + var(--sb))}#actRow{max-width:96vw}#topL{max-width:calc(100vw - 130px)}
- #topC{top:calc(70px + var(--st));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
+@media (max-width:600px) and (orientation:portrait){#card{width:calc(100vw - 16px);bottom:calc(120px + var(--sb))}#actRow{max-width:96vw}#topL{max-width:calc(100vw - 208px - var(--sl) - var(--sr))}#topL span{display:block;line-height:1.3;margin-top:3px}
+ #topC{top:calc(70px + var(--st) + var(--tlx,0px));left:calc(8px + var(--sl));transform:none}#boss{top:calc(62px + var(--st));left:auto;right:calc(8px + var(--sr));transform:none;width:calc(100vw - 210px);padding:8px 9px 5px}#boss .nm span{display:none}#boss .nm b{font-size:14px}
  body.fcopen #card{display:none}
- #hint,body #esum{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;max-width:none;top:calc(124px + var(--st))}
- body.inwar #boss{top:calc(136px + var(--st));left:calc(8px + var(--sl));width:auto}
- body.inwar #hint,body.inwar #esum{top:calc(136px + var(--st))}body.inwar.bossup #hint,body.inwar.bossup #esum{top:calc(190px + var(--st))}}
+ #hint,body #esum{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;max-width:none;top:calc(124px + var(--st) + var(--tlx,0px))}
+ body.inwar #boss{top:calc(136px + var(--st) + var(--tlx,0px));left:calc(8px + var(--sl));width:auto}
+ body.inwar #hint,body.inwar #esum{top:calc(136px + var(--st) + var(--tlx,0px))}body.inwar.bossup #hint,body.inwar.bossup #esum{top:calc(190px + var(--st) + var(--tlx,0px))}}
 </style>
 <div id="hud">
  <div id="topL" class="panel"><b id="turnT">Turn 1</b><span id="objT"></span></div>
@@ -723,7 +723,9 @@ function buildWater() {
         float foam = clamp(shore * smoothstep(0.25, 0.65, nz + shore * 0.5) + band * smoothstep(0.35, 0.7, nz) * 0.8, 0.0, 1.0);
         float crest = smoothstep(0.72, 0.9, nz) * 0.18 * smoothstep(2.5, 8.0, depth);
         col = mix(col, vec3(0.97,0.96,0.92) * uLit, max(foam * 0.85, crest));
-        gl_FragColor = vec4(col, max(mix(0.5, 0.94, smoothstep(0.0, 2.2, depth)), foam * 0.9));
+        // the visible edge follows the smooth depth map, not the jagged line where the water plane cuts the ground mesh
+        float edge = smoothstep(0.03, 0.2, depth + 0.04*sin(uT*1.8 + vW.x*0.7 + vW.z*0.5));
+        gl_FragColor = vec4(col, max(mix(0.5, 0.94, smoothstep(0.0, 2.2, depth)), foam * 0.9) * edge);
         #include <fog_fragment>
       }`, transparent: true, fog: true });
   waterMat.uniforms.uH = { value: ht }; waterMat.uniforms.uT = U_TIME;
@@ -906,7 +908,7 @@ function makeTerrMat(M) {
           float inPlay = step(128.0, f.g);
           float k = f.r; vec3 g = gl_FragColor.rgb;
           g = mix(g, g * 0.72, inPlay * smoothstep(0.93, 0.985, ed) * 0.55);
-          if (f.b > 128.0) g = mix(g, vec3(0.62, 0.45, 1.0), 0.1 + 0.22 * smoothstep(0.8, 1.0, ed));
+          if (f.b > 128.0) { vec3 pc = vec3(0.62, 0.45, 1.0) * min(1.0, 0.3 + 2.0 * dot(g, vec3(0.3, 0.59, 0.11))); g = mix(g, pc, 0.1 + 0.22 * smoothstep(0.8, 1.0, ed)); } // command radius: full colour by day, dimmed in low light so it never glows at night
           if (k > 0.5) { float pulse = (k > 7.5 || (k > 3.5 && k < 4.5)) ? 0.5 + 0.5 * sin(uT * 6.0) : 0.0; vec3 pc = PAL(k); g = mix(g, pc, 0.26 + 0.12 * pulse + 0.5 * smoothstep(0.82, 0.98, ed)); }
           if (f.g > 128.0 && f.g < 250.0) { float rd = length(lp) / ${(HW / 2).toFixed(4)}; float band = smoothstep(${COARSE ? '0.72, 0.77' : '0.79, 0.83'}, rd) * (1.0 - smoothstep(0.94, 0.98, rd));
             vec3 sc = f.g < 176.0 ? vec3(0.28, 0.64, 1.0) : f.g < 208.0 ? vec3(0.95, 0.22, 0.16) : vec3(0.86, 0.84, 0.76); g = mix(g, sc, band * 0.9); }
@@ -1528,17 +1530,20 @@ let BIRDS = null;
 function buildBirds() {
   const g = new THREE.BufferGeometry(); const v = [0, 0, 0.35, 0, 0.04, -0.3, -1, 0.3, -0.12, 0, 0, 0.35, 1, 0.3, -0.12, 0, 0.04, -0.3, -1, 0.3, -0.12, -0.55, 0.12, 0.05, 0, 0, 0.35, 1, 0.3, -0.12, 0, 0, 0.35, 0.55, 0.12, 0.05];
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-  const N = 22, m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x2b2724, side: THREE.DoubleSide, fog: true }), N); m.frustumCulled = false; WORLD.add(m);
+  // dark wingtips, pale body: tinted per bird, so gulls read white and swifts dark instead of as black shards from above
+  const vc = []; for (let i = 0; i < v.length; i += 3) { const k = Math.abs(v[i]) > 0.9 ? 0.35 : Math.abs(v[i]) > 0.4 ? 0.8 : 1; vc.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3));
+  const N = 22, m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, fog: true }), N); m.frustumCulled = false; WORLD.add(m);
   const R = mulberry32(9), G = geoOf(); const coast = (G.sea && G.sea.length) || G.seaY < -10;
-  BIRDS = { m, b: [] }; for (let i = 0; i < N; i++) { const fl = i < N / 2 ? 0 : 1; BIRDS.b.push({ fl, a: R() * TAU, r: (fl ? 34 : 52) + R() * 14, y: (fl ? 17 : 24) + R() * 6, sp: (0.07 + R() * 0.05) * (R() < 0.5 ? 1 : -1) * (fl ? 1.6 : 1), ph: R() * 10, s: fl ? 0.42 : (coast ? 0.75 : 0.55), cx: MCX + (fl ? 20 : -15), cz: MCZ + (fl ? -10 : 12) }); }
+  BIRDS = { m, b: [] }; for (let i = 0; i < N; i++) { const fl = i < N / 2 ? 0 : 1; BIRDS.b.push({ fl, a: R() * TAU, r: (fl ? 34 : 52) + R() * 14, y: (fl ? 8 : 11) + R() * 4, sp: (0.07 + R() * 0.05) * (R() < 0.5 ? 1 : -1) * (fl ? 1.6 : 1), ph: R() * 10, s: fl ? 0.3 : (coast ? 0.5 : 0.4), cx: MCX + (fl ? 20 : -15), cz: MCZ + (fl ? -10 : 12) }); }
+  { const c = new THREE.Color(); BIRDS.b.forEach((b, i) => m.setColorAt(i, c.setHex(b.fl ? 0x3b342d : 0xf1eee6))); m.instanceColor.needsUpdate = true; }
 }
 const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3();
 function flyBirds(dt, t) {
   if (!BIRDS) return;
-  BIRDS.b.forEach((b, i) => { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.7, y = b.y + Math.sin(t * 0.3 + b.ph) * 2;
+  BIRDS.b.forEach((b, i) => { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.7, y = Math.max(b.y + Math.sin(t * 0.3 + b.ph) * 2, GY(x, z) + 4); // never through a hillside
     const glide = b.fl ? 0.2 : Math.max(0, Math.sin(t * 0.25 + b.ph)), flap = Math.sin(t * (b.fl ? 16 : 7) + b.ph * 3) * (1 - glide * 0.85);
     const head = Math.atan2(-Math.sin(b.a) * Math.sign(b.sp), Math.cos(b.a) * Math.sign(b.sp) * 0.7);
-    _be.set(0, head, -Math.sign(b.sp) * 0.35); _bq.setFromEuler(_be); _bm.compose(_bv.set(x, y, z), _bq, _bs.set(b.s, b.s * (0.25 + flap * 1.1), b.s)); BIRDS.m.setMatrixAt(i, _bm); });
+    _be.set(0, head, -Math.sign(b.sp) * 0.35); _bq.setFromEuler(_be); _bm.compose(_bv.set(x, y, z), _bq, _bs.set(b.s, b.s * (0.2 + flap * 0.7), b.s)); BIRDS.m.setMatrixAt(i, _bm); });
   BIRDS.m.instanceMatrix.needsUpdate = true;
 }
 function wheatTuft() { const R = mulberry32(19), L = []; for (let i = 0; i < 11; i++) { const x = (R() - 0.5) * 0.5, z = (R() - 0.5) * 0.5, h = 0.55 + R() * 0.25, lx = (R() - 0.5) * 0.3, lz = (R() - 0.5) * 0.3; L.push(P(cyl(0.008, 0.012, 3), 0xc9ad5a, [x, h / 2, z], [lx, 0, lz], [1, h, 1])); L.push(P(GEO.sph, i % 3 ? 0xd9bd68 : 0xcaa850, [x + lz * h * 0.5, h, z - lx * h * 0.5], [lx, 0, lz], [0.025, 0.09, 0.025])); } return merge(L); }
@@ -4305,7 +4310,8 @@ function startWar(foe, size, pfac = 'mac') {
   WARMY[foe].forEach((t, i) => { const h = nB[i]; if (h) mkUnit(t, 'B', h.q, h.r, { lvl: 2, fac: foe }); });
   for (const t of g.towns) if (t.side === 'N') mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 });
   GS.battle = { obj: warObj, enemyName: FAC[foe].n + ' moves', check: warCheck, loseText: 'Your capital has fallen.', ch: { n: 'War' } };
-  const hero = heroOf('A'); CAM.tx = hero.vx + (A.col < MAP.cols / 2 ? 8 : -8); CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
+  // look toward the enemy, less on a narrow phone so the army stays on screen
+  const hero = heroOf('A'); CAM.tx = hero.vx + (A.col < MAP.cols / 2 ? 1 : -1) * 8 * Math.min(1, innerWidth / innerHeight / 1.4); CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
   $('hud').classList.add('on'); AU.bossLock = false; music('battle'); uiDirty = true;
   (async () => { await turnBanner('War for Sicily', `${g.capA.name} against ${g.capB.name}`, 'gold'); await startTurn('A'); })();
 }
@@ -5804,7 +5810,7 @@ async function fieldManual() {
 //  - field prompts are shorter, with Got it beside the title, and they step aside once you give an order.
 //  - the War boss bar is a thin strip.
 //  - "Tap again to march" stops appearing once you have seen it a few times.
-const PHONE = matchMedia('(max-width:600px) and (orientation:portrait), (max-height:540px)'); // folds by default here
+const PORTRAIT = matchMedia('(max-width:600px) and (orientation:portrait)'), PHONE = matchMedia('(max-width:600px) and (orientation:portrait), (max-height:540px)'); // folds by default here
 const cardMini = () => { const v = store.get('sw-cardmini'); return v == null ? PHONE.matches : !!v; };
 // appended to the body so it comes after the page's own styles in the body and wins ties
 document.body.insertAdjacentHTML('beforeend', `<style>
@@ -5917,15 +5923,18 @@ function fitCard() {
   const b = Math.max(70, Math.round(innerHeight - top + 8)) + 'px'; if (c.style.bottom !== b) c.style.bottom = b;
 }
 { const _rc = renderCard; renderCard = function () { _rc(); fitCard(); }; addEventListener('resize', () => requestAnimationFrame(fitCard)); }
-// the turn title gives way to the buttons beside it: first "Your orders" goes (End turn says whose turn it is),
+// the turn title gives way to the buttons beside it, and never wraps: first "Your orders" goes (End turn says whose turn it is),
 // then "Enemy phase" shortens to "Enemy"
 {
-  const _rt = renderTop;
+  const _rt = renderTop; let TLX = 0;
   renderTop = function () {
     _rt(); const L = $('topL'), R = $('topR'), t = $('turnT'); if (!L || !R || !t || !PHONE.matches) return;
-    const clash = () => L.getBoundingClientRect().right > R.getBoundingClientRect().left - 4;
+    const clash = () => L.getBoundingClientRect().right > R.getBoundingClientRect().left - 4 || t.offsetHeight > 1.7 * parseFloat(getComputedStyle(t).fontSize); // hits the buttons, or wraps
     if (clash()) t.textContent = t.textContent.replace(' · Your orders', '');
     if (clash()) t.textContent = t.textContent.replace('Enemy phase', 'Enemy');
+    // beside the buttons the objective has to wrap: the panels stacked under it on the left move down to make room
+    const ex = PORTRAIT.matches ? Math.max(0, Math.round(L.getBoundingClientRect().bottom - R.getBoundingClientRect().bottom - 22)) : 0;
+    if (ex !== TLX) { TLX = ex; document.documentElement.style.setProperty('--tlx', ex + 'px'); }
   };
 }
 
