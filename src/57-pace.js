@@ -1,23 +1,28 @@
 // ===== pace: Hurry during the enemy's turn, and quicker marches =====
 // While the enemy (or your own companies on standing orders) move, End turn becomes Hurry. Pressing it runs the
-// game clock three times faster for the rest of that turn and skips the battle-scene close-ups. Only the show
+// game clock three times faster, skips the battle-scene close-ups, and stays on for later enemy turns of that battle. Only the show
 // speeds up: every roll, move and blow is the same, and the chronicle records all of it.
 // PACE.classic (tests only) turns all of this off, to prove the new pacing ends every turn exactly as the old one did
-const PACE = { on: false, gen: -1, K: 3, classic: false, k() { return this.on ? this.K : 1; } };
+// Hurry sticks: once pressed it carries into every later enemy turn of the same battle, until you tap Hurrying to
+// watch at normal speed again. A new battle starts at normal speed.
+const PACE = { on: false, stick: false, gen: -1, K: 3, classic: false, k() { return this.on ? this.K : 1; } };
 const canHurry = () => !GS.auto && !!GS.battle && !GS.over && (GS.phase === 'enemy' || GS.phase === 'drill');
-PACE.hurry = function () { if (PACE.on || !canHurry()) return; PACE.on = true; PACE.gen = GS.gen; uiDirty = true; };
-// the clock: one multiply per frame. Hurry ends by itself when your turn starts, the battle ends, or you quit.
+PACE.hurry = function () { if (PACE.on || !canHurry()) return; PACE.on = true; PACE.stick = true; PACE.gen = GS.gen; uiDirty = true; };
+PACE.normal = function () { PACE.on = false; PACE.stick = false; uiDirty = true; };
+// the clock: one multiply per frame. Hurry pauses on your turn and picks up again on the next enemy turn; a new battle or quitting ends it.
 {
   const _tick = tick;
   tick = function (dt, render) {
+    if (PACE.stick && GS.gen !== PACE.gen) PACE.stick = false;
     if (PACE.on && (GS.gen !== PACE.gen || !canHurry())) { PACE.on = false; uiDirty = true; }
+    else if (!PACE.on && PACE.stick && canHurry()) { PACE.on = true; uiDirty = true; }
     return _tick(PACE.on ? dt * PACE.K : dt, render);
   };
 }
 // End turn and Enter press Hurry while the enemy moves; Space too, unless someone is talking
 {
   const _e = endPlayerTurn;
-  endPlayerTurn = async function () { if (canHurry()) { PACE.hurry(); return; } return _e(); };
+  endPlayerTurn = async function () { if (canHurry()) { if (PACE.on) PACE.normal(); else PACE.hurry(); return; } return _e(); };
   addEventListener('keydown', e => {
     if (e.key !== ' ' || DLG || !canHurry() || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
     e.preventDefault(); if (!PACE.on) sfx('order'); PACE.hurry();
@@ -30,7 +35,7 @@ PACE.hurry = function () { if (PACE.on || !canHurry()) return; PACE.on = true; P
   const _rt = renderTop;
   renderTop = function () {
     _rt(); const b = $('endT'), h = canHurry(), t = h ? (PACE.on ? 'Hurrying' : 'Hurry') : 'End turn';
-    if (h) b.disabled = PACE.on; if (b.textContent !== t) b.textContent = t; if (b.classList.contains('hurry') !== h) b.classList.toggle('hurry', h);
+    if (h) { b.disabled = false; b.title = PACE.on ? 'Tap to watch at normal speed' : 'Speed up the enemy turn, for the rest of this battle'; } if (b.textContent !== t) b.textContent = t; if (b.classList.contains('hurry') !== h) b.classList.toggle('hurry', h);
   };
 }
 // While the computer moves (the enemy's turn, or your companies on standing orders) companies walk quicker: 1.4x
