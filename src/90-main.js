@@ -49,13 +49,19 @@ function tick(dt, render) {
   if (GS.battle) { drawOverlay(); updFloats(dt); topT -= dt; if (uiDirty || topT <= 0) { topT = 0.3; renderTop(); if (uiDirty) { renderCard(); renderActs(); uiDirty = false; } } }
   else { OX.setTransform(1, 0, 0, 1, 0, 0); OX.clearRect(0, 0, OV.width, OV.height); updFloats(dt); }
 }
+// battery: while nothing is moving and nobody has touched the game for a few seconds (reading a card,
+// thinking over a move), draw at half rate. Battle scenes, the enemy phase and any touch bring back full rate.
+let ACT_T = performance.now();
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart', 'touchmove']) addEventListener(ev, () => { ACT_T = performance.now(); }, { passive: true, capture: true });
+const idleNow = now => !NORENDER && !GS.auto && !GS.busy && GS.phase !== 'enemy' && GS.phase !== 'drill' && !document.body.classList.contains('cine') && now - ACT_T > 2500;
 function frame(now) {
   requestAnimationFrame(frame);
+  const slow = idleNow(now); if (slow && now - lastT < 30) return;
   const raw = (now - lastT) / 1000, dt = Math.min(0.05, raw); lastT = now; if (PAUSED) return;
   tick(dt, !NORENDER);
   // dynamic resolution: keep the frame rate up on weaker hardware
   // dynamic resolution: watch the slow frames (not the average) and trade pixels for smoothness, aiming at a steady 60
-  if (!NORENDER && raw < 0.5 && !document.hidden) { PERF.f.push(raw); if (PERF.f.length >= 45) { const s = PERF.f.sort((a, b) => a - b), p90 = s[Math.floor(s.length * 0.9)], med = s[s.length >> 1]; PERF.f.length = 0;
+  if (!NORENDER && !slow && raw < 0.5 && !document.hidden) { PERF.f.push(raw); if (PERF.f.length >= 45) { const s = PERF.f.sort((a, b) => a - b), p90 = s[Math.floor(s.length * 0.9)], med = s[s.length >> 1]; PERF.f.length = 0;
       const pr = renderer.getPixelRatio(), max = prMax(), min = Math.min(max, COARSE ? 0.6 : 0.7);
       if (p90 > 1 / 48 && pr > min) { renderer.setPixelRatio(Math.max(min, pr * clamp(Math.sqrt((1 / 58) / p90), 0.8, 0.95))); onResize(); }
       else if (med < 1 / 75 && p90 < 1 / 58 && pr < max && (PERF.up = (PERF.up || 0) + 1) >= 3) { PERF.up = 0; renderer.setPixelRatio(Math.min(max, pr + 0.08)); onResize(); } } }

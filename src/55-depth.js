@@ -105,7 +105,7 @@ function depthTurn(u) {
     chron(t + '.', !alive(d) ? (d.side === 'A' ? 'bad' : 'good') : !alive(a) ? (a.side === 'A' ? 'bad' : 'good') : own ? '' : 'foe');
   };
   const _die = die;
-  die = function (d, src) { if (d.hero && d.side === 'A') chron(`${d.name} has fallen.`, 'bad'); else if (d.boss) chron(`${d.name} has fallen.`, 'gold'); return _die(d, src); };
+  die = function (d, src) { if (d.hero && d.side === 'A') chron(GS.war ? `${d.name} is carried from the field. He will be back in three turns.` : `${d.name} has fallen.`, 'bad'); else if (d.boss) chron(`${d.name} has fallen.`, 'gold'); return _die(d, src); };
   const _levelUp = levelUp;
   levelUp = function (u) { _levelUp(u); chron(`${u.name} reached level ${u.lvl}.`, 'gold'); if (u.side === 'A' && !u.hero && TRAIT_LV.includes(u.lvl)) QUEUE_LV.push({ u, trait: true }); };
   const _flush = flushLevelUps;
