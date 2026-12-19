@@ -25,6 +25,12 @@ document.body.insertAdjacentHTML('beforeend', `<style>
  body.inwar.bossup #hint,body.inwar.bossup #esum{top:calc(170px + var(--st))}
  body.inwar #tip{top:calc(170px + var(--st))}
  #banner b{font-size:28px;padding:8px 28px}
+ .town .opts{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.town .opt{padding:6px 7px 6px 30px;min-height:44px}.town .opt b{font-size:13.5px;line-height:1.2;display:block}
+ .town .opt small{font-size:11.5px;line-height:1.25;display:block}.town .opt .oi{left:6px}
+}
+@media (max-width:760px){
+ .town.sel .tinfo{position:sticky;bottom:0;top:auto;order:2;max-height:42vh;overflow:auto;z-index:2;box-shadow:0 -10px 24px rgba(0,0,0,.6);border-color:#8a6a46}
+ .town.sel .tgrid{display:flex;flex-direction:column}
 }
 </style>`);
 {
@@ -75,3 +81,7 @@ function toggleCardMini() { store.set('sw-cardmini', !cardMini()); sfx('click');
     return _bb(t, cls);
   };
 }
+// town screen on a phone: the first tap on a company or building used to fill the details box at the top of the
+// screen, out of sight of whatever you tapped near the bottom. Now the details sit at the foot of the screen,
+// right by your thumb, with the buy button in reach.
+{ const _th = townHTML; townHTML = function (h) { const r = _th(h); return TSEL.k ? r.replace('<div class="town">', '<div class="town sel">') : r; }; }

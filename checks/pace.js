@@ -76,14 +76,18 @@
     } finally { tick = _tick; window.setTimeout = _st; Math.random = MR; PACE.classic = false; }
   }
 
-  // ---- 3. Hurry never outlives the turn it was pressed in ----
+  // ---- 3. Hurry pauses on your turn, sticks for the battle, and never outlives it ----
   if (want.only !== 'time' && want.only !== 'same' && hasHurry) {
     await start(0); const t0 = performance.now(); endPlayerTurn();
     await wait2(() => GS.phase === 'drill' || GS.phase === 'enemy', 20000); uiDirty = true; await realSleep(60); $('endT').click();
     const was = PACE.on; await wait2(() => GS.phase === 'player' && !GS.busy, 60000); await realSleep(100);
     ok('Hurry switches off when your turn starts', was && !PACE.on && PACE.k() === 1 && $('endT').textContent.trim() === 'End turn', `pressed ${was}, now ${PACE.on}, button "${$('endT').textContent.trim()}"`);
     // quit to the title in the middle of a hurried enemy turn, exactly as the menu does, then start a new battle
-    endPlayerTurn(); await wait2(() => GS.phase === 'drill' || GS.phase === 'enemy', 20000); uiDirty = true; await realSleep(60); $('endT').click(); const was2 = PACE.on; await realSleep(150);
+    // Hurry sticks for the rest of the battle: the next enemy turn starts hurried with no tap, and a tap goes back to normal
+    endPlayerTurn(); await wait2(() => GS.phase === 'drill' || GS.phase === 'enemy', 20000); await realSleep(120);
+    const stuck = PACE.on; uiDirty = true; await realSleep(60); $('endT').click(); await realSleep(60); const back = !PACE.on && !PACE.stick && PACE.k() === 1;
+    ok('Hurry carries into the next enemy turn, and a tap on Hurrying goes back to normal', stuck && back, `next turn hurried ${stuck}, back to normal ${back}`);
+    uiDirty = true; await realSleep(60); $('endT').click(); const was2 = PACE.on; await realSleep(150);
     GS.over = true; GS.gen = (GS.gen || 0) + 1; GS.busy = false; GS.phase = 'idle'; GS.battle = null; GS.war = null; $('hud').classList.remove('on'); showScreen(null); $('title').classList.add('on');
     await realSleep(100); const off = !PACE.on && PACE.k() === 1;
     await start(1); await realSleep(200);
