@@ -162,7 +162,8 @@ function startWar(foe, size, pfac = 'mac') {
   WARMY[foe].forEach((t, i) => { const h = nB[i]; if (h) mkUnit(t, 'B', h.q, h.r, { lvl: 2, fac: foe }); });
   for (const t of g.towns) if (t.side === 'N') mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 });
   GS.battle = { obj: warObj, enemyName: FAC[foe].n + ' moves', check: warCheck, loseText: 'Your capital has fallen.', ch: { n: 'War' } };
-  const hero = heroOf('A'); CAM.tx = hero.vx + (A.col < MAP.cols / 2 ? 8 : -8); CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
+  // look toward the enemy, less on a narrow phone so the army stays on screen
+  const hero = heroOf('A'); CAM.tx = hero.vx + (A.col < MAP.cols / 2 ? 1 : -1) * 8 * Math.min(1, innerWidth / innerHeight / 1.4); CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
   $('hud').classList.add('on'); AU.bossLock = false; music('battle'); uiDirty = true;
   (async () => { await turnBanner('War for Sicily', `${g.capA.name} against ${g.capB.name}`, 'gold'); await startTurn('A'); })();
 }
