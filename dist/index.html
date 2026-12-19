@@ -5616,6 +5616,7 @@ const HINTS = {
     ['siege', 'Walls and sieges', () => `A town without walls falls when you march in. A walled town has to be held: keep a company on it for as many turns as the walls have levels, one more for a capital. Siege engines within two hexes shorten the wait.`],
     ['supply', 'Supply', () => `A company more than six hexes from any of your towns goes hungry and loses strength every turn.`],
     ['envoys', 'Envoys', () => `With ${esc(GS.heroName)} within three hexes of a free town you can send gifts instead of soldiers. At 100 goodwill the town joins you with its militia. The enemy courts them too.`],
+    ['spend', 'Spend the chest', () => `You have ${DR(GS.war.gold.A)} drachmae sitting in the chest. Tap one of your towns to raise more companies or put up buildings. ${esc(FAC[GS.war.foe].n)} spends everything it gets.`],
     ['unrest', 'Captured towns', () => `A captured town stays restless for a few turns, pays half, and may throw you out if no company is in or beside it.`],
   ],
   cur: null, q: [],
@@ -5689,7 +5690,7 @@ function hintsReset() { hintClose(); HINTS.q.length = 0; clearTimeout(HINTS.wait
       // whatever was showing belonged to the turn that just ended; a prompt shown since
       // (you can select a company before the turn has quite finished starting) stays
       if (HINTS.cur && HINTS.n === old) hintClose();
-      if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); }
+      if (GS.war) { hint('money'); if (GS.turn >= 2) hint('towns'); if (GS.turn >= 3) hint('siege'); if (GS.turn >= 4) hint('supply'); if (GS.turn >= 5) hint('envoys'); if (GS.turn >= 3 && GS.war.gold.A >= 150) hint('spend'); }
       else {
         if (GS.turn >= 2) hint('intent');
         if (sideUnits('A').some(u => (u.fat || 0) >= 25)) hint('fatigue');
@@ -5798,6 +5799,51 @@ function toggleCardMini() { store.set('sw-cardmini', !cardMini()); sfx('click');
 // screen, out of sight of whatever you tapped near the bottom. Now the details sit at the foot of the screen,
 // right by your thumb, with the buy button in reach.
 { const _th = townHTML; townHTML = function (h) { const r = _th(h); return TSEL.k ? r.replace('<div class="town">', '<div class="town sel">') : r; }; }
+// Menon's action row: with two or more free towns in reach, one Envoys button opens the list instead of a button
+// per town. In the recordings the row ran to three lines and covered his card.
+{
+  const _ra = renderActs;
+  renderActs = function () {
+    _ra(); const row = $('actRow'), env = [...row.querySelectorAll('[data-a^="env:"]')];
+    if (env.length >= 2) {
+      const can = env.some(b => !b.disabled);
+      env[0].insertAdjacentHTML('beforebegin', `<button class="btn gold" data-a="envs" ${can ? '' : 'disabled'} title="Gifts and promises to a free town nearby">Envoys (${env.length} towns)</button>`);
+      for (const b of env) b.remove();
+    }
+    fitCard();
+  };
+  const _da = doAct;
+  doAct = async function (k) {
+    if (k !== 'envs') return _da(k);
+    const u = GS.sel, ts = envoyTowns(u); if (!ts.length) return; sfx('click');
+    const btns = ts.map(t => ({ t: `${t.name} · ${DR(envoyCost(t))}`, c: GS.war.gold.A >= envoyCost(t) ? 'gold' : '' })).concat([{ t: 'Back' }]);
+    const list = ts.map(t => `<p><b style="color:var(--cream)">${esc(t.name)}</b>: goodwill ${Math.min(100, (t.fav && t.fav.A) || 0)} of 100${t.fav && t.fav.B ? `, rival ${Math.min(100, t.fav.B)}` : ''}</p>`).join('');
+    const i = await modal(`<h3>Send envoys</h3><p>Gifts and promises. At 100 goodwill a town joins you with its militia. You have ${DR(GS.war.gold.A)} drachmae.</p>${list}`, btns);
+    const t = ts[i]; if (!t || GS.sel !== u || GS.phase !== 'player') { uiDirty = true; return; }
+    if (GS.war.gold.A < envoyCost(t)) { bigBanner('Not enough drachmae', 'red'); uiDirty = true; return; }
+    return _da('env:' + t.i);
+  };
+}
+// On a portrait phone the card spans the screen above the action buttons. Its foot follows the top of the
+// buttons, however many rows they take, so the two never overlap.
+function fitCard() {
+  const c = $('card'), a = $('acts'); if (!c || !a) return;
+  if (!matchMedia('(max-width:600px) and (orientation:portrait)').matches) { if (c.style.bottom) c.style.bottom = ''; return; }
+  const top = a.getBoundingClientRect().top; if (!(top > 0)) return;
+  const b = Math.max(70, Math.round(innerHeight - top + 8)) + 'px'; if (c.style.bottom !== b) c.style.bottom = b;
+}
+{ const _rc = renderCard; renderCard = function () { _rc(); fitCard(); }; addEventListener('resize', () => requestAnimationFrame(fitCard)); }
+// the turn title gives way to the buttons beside it: first "Your orders" goes (End turn says whose turn it is),
+// then "Enemy phase" shortens to "Enemy"
+{
+  const _rt = renderTop;
+  renderTop = function () {
+    _rt(); const L = $('topL'), R = $('topR'), t = $('turnT'); if (!L || !R || !t || !PHONE.matches) return;
+    const clash = () => L.getBoundingClientRect().right > R.getBoundingClientRect().left - 4;
+    if (clash()) t.textContent = t.textContent.replace(' · Your orders', '');
+    if (clash()) t.textContent = t.textContent.replace('Enemy phase', 'Enemy');
+  };
+}
 
 // ===== audio: generative score with moods, synthesized effects =====
 const AU = { ctx: null, on: true, musicOn: true, mood: null, step: 0, next: 0, last: {} };

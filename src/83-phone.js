@@ -85,3 +85,48 @@ function toggleCardMini() { store.set('sw-cardmini', !cardMini()); sfx('click');
 // screen, out of sight of whatever you tapped near the bottom. Now the details sit at the foot of the screen,
 // right by your thumb, with the buy button in reach.
 { const _th = townHTML; townHTML = function (h) { const r = _th(h); return TSEL.k ? r.replace('<div class="town">', '<div class="town sel">') : r; }; }
+// Menon's action row: with two or more free towns in reach, one Envoys button opens the list instead of a button
+// per town. In the recordings the row ran to three lines and covered his card.
+{
+  const _ra = renderActs;
+  renderActs = function () {
+    _ra(); const row = $('actRow'), env = [...row.querySelectorAll('[data-a^="env:"]')];
+    if (env.length >= 2) {
+      const can = env.some(b => !b.disabled);
+      env[0].insertAdjacentHTML('beforebegin', `<button class="btn gold" data-a="envs" ${can ? '' : 'disabled'} title="Gifts and promises to a free town nearby">Envoys (${env.length} towns)</button>`);
+      for (const b of env) b.remove();
+    }
+    fitCard();
+  };
+  const _da = doAct;
+  doAct = async function (k) {
+    if (k !== 'envs') return _da(k);
+    const u = GS.sel, ts = envoyTowns(u); if (!ts.length) return; sfx('click');
+    const btns = ts.map(t => ({ t: `${t.name} · ${DR(envoyCost(t))}`, c: GS.war.gold.A >= envoyCost(t) ? 'gold' : '' })).concat([{ t: 'Back' }]);
+    const list = ts.map(t => `<p><b style="color:var(--cream)">${esc(t.name)}</b>: goodwill ${Math.min(100, (t.fav && t.fav.A) || 0)} of 100${t.fav && t.fav.B ? `, rival ${Math.min(100, t.fav.B)}` : ''}</p>`).join('');
+    const i = await modal(`<h3>Send envoys</h3><p>Gifts and promises. At 100 goodwill a town joins you with its militia. You have ${DR(GS.war.gold.A)} drachmae.</p>${list}`, btns);
+    const t = ts[i]; if (!t || GS.sel !== u || GS.phase !== 'player') { uiDirty = true; return; }
+    if (GS.war.gold.A < envoyCost(t)) { bigBanner('Not enough drachmae', 'red'); uiDirty = true; return; }
+    return _da('env:' + t.i);
+  };
+}
+// On a portrait phone the card spans the screen above the action buttons. Its foot follows the top of the
+// buttons, however many rows they take, so the two never overlap.
+function fitCard() {
+  const c = $('card'), a = $('acts'); if (!c || !a) return;
+  if (!matchMedia('(max-width:600px) and (orientation:portrait)').matches) { if (c.style.bottom) c.style.bottom = ''; return; }
+  const top = a.getBoundingClientRect().top; if (!(top > 0)) return;
+  const b = Math.max(70, Math.round(innerHeight - top + 8)) + 'px'; if (c.style.bottom !== b) c.style.bottom = b;
+}
+{ const _rc = renderCard; renderCard = function () { _rc(); fitCard(); }; addEventListener('resize', () => requestAnimationFrame(fitCard)); }
+// the turn title gives way to the buttons beside it: first "Your orders" goes (End turn says whose turn it is),
+// then "Enemy phase" shortens to "Enemy"
+{
+  const _rt = renderTop;
+  renderTop = function () {
+    _rt(); const L = $('topL'), R = $('topR'), t = $('turnT'); if (!L || !R || !t || !PHONE.matches) return;
+    const clash = () => L.getBoundingClientRect().right > R.getBoundingClientRect().left - 4;
+    if (clash()) t.textContent = t.textContent.replace(' · Your orders', '');
+    if (clash()) t.textContent = t.textContent.replace('Enemy phase', 'Enemy');
+  };
+}

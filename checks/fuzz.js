@@ -50,8 +50,10 @@
         while (GS.phase !== 'enemy' && GS.phase !== 'drill' && !GS.over && performance.now() - t0 < 20000) await realSleep(10);
         GS.auto = false; uiDirty = true; await realSleep(40);
         const space = rnd() >= 0.5, talking = !!DLG || $('modal').style.display === 'flex' || $('duel').style.display === 'flex'; // Space advances talk instead, by design
+        const pre = PACE.on; // Hurry sticks for the battle, so it may already be on; then the button turns it off and Space leaves it on
         if (space) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); else $('endT').click();
-        if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && !PACE.on && !(space && talking)) bad(`Hurry did not switch on (${space ? 'Space' : 'button'}, talking ${talking}, button "${$('endT').textContent}" disabled ${$('endT').disabled})`);
+        if (pre && !space) { if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && PACE.on) bad(`Hurrying did not go back to normal speed (button "${$('endT').textContent}")`); }
+        else if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && !PACE.on && !(space && talking)) bad(`Hurry did not switch on (${space ? 'Space' : 'button'}, talking ${talking}, button "${$('endT').textContent}" disabled ${$('endT').disabled})`);
         while ((GS.busy || GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && performance.now() - t0 < 60000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
         GS.auto = true; let done = false; go.then(() => done = true, () => done = true); // a message left open while we watched gets the tap a player would give it
         while (!done && !GS.over && performance.now() - t0 < 90000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
