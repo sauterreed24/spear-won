@@ -50,7 +50,7 @@ function say(lines) {
     const box = $('dlg'); let i = 0, typing = null;
     const show = () => {
       if (i >= lines.length) { box.style.display = 'none'; box.onclick = null; DLG = null; document.body.classList.remove('talking'); res(); return; }
-      const L = lines[i], side = ['menon', 'alexander', 'ptolemy', 'agathocles', 'akestes', 'scout', 'syr'].includes(L.c) && !L.r ? 'left' : 'right';
+      const L = lines[i], side = (GS.war ? L.c === heroPort() : ['menon', 'alexander', 'ptolemy', 'agathocles', 'akestes', 'scout', 'syr'].includes(L.c)) && !L.r ? 'left' : 'right';
       box.className = side === 'right' ? 'right' : ''; box.style.display = 'flex';
       box.querySelector('.pt').innerHTML = portrait(L.c); box.querySelector('.pt').style.borderColor = (CHARS[L.c] || {}).crest || 'var(--terra)';
       box.querySelector('.nm').innerHTML = esc(charName(L.c)) + (L.sub ? `<small>${esc(L.sub)}</small>` : '');
@@ -82,6 +82,7 @@ function modal(html, buttons) {
 async function flushLevelUps() {
   while (QUEUE_LV.length) {
     const q = QUEUE_LV.shift(), u = q.u;
+    if (q.rank && GS.war && GS.war.lead) { await modal(`<h3>${esc(u.name)} \u00b7 more authority</h3><p>Command ${q.rank.cp} points a turn, radius ${q.rank.rad} hexes.</p>`, [{ t: 'Continue', c: 'gold' }]); continue; }
     if (q.rank) { await modal(`<h3>${esc(u.name)} is promoted</h3><p style="font:400 22px var(--hd);color:var(--cream)">${q.rank.n}</p><p>${q.rank.d}. Command ${q.rank.cp} points a turn, radius ${q.rank.rad} hexes${q.rank.mounted ? ', and a horse' : ''}.</p>`, [{ t: 'For the king', c: 'gold' }]); if (q.rank.mounted && u.m !== 'heroM') { u.m = 'heroM'; u.mv = 12; u.mounted = true; makeFigs(u); } continue; }
     const g = q.gains; floatTxt(u.vx, u.hy + 4, u.vz, 'LEVEL ' + u.lvl, 'lv');
     await modal(`<h3>${esc(u.name)} · Level ${u.lvl}</h3><div class="gains"><div><b>+${g.hp}</b><span>Strength</span></div><div><b>+${g.atk}</b><span>Attack</span></div><div><b>+${g.def}</b><span>Defence</span></div></div>${u.hero ? '<p>+1 skill point. Spend it in camp.</p>' : q.promo && u.lvl === 5 ? '<p>Ready for promotion. Choose a new class in camp.</p>' : ''}`, [{ t: 'Continue', c: 'gold' }]);
@@ -102,7 +103,7 @@ function renderTop() {
   $('endT').disabled = GS.phase !== 'player' || GS.busy;
 }
 // ---- unit card ----
-const clsIcon = u => (u.hero || u.boss) ? portrait(u.hero ? (u.t === 'agathocles' ? 'agathocles' : 'menon') : BOSS[u.boss].port) : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a201a"/><text x="20" y="26" text-anchor="middle" font-size="16" font-family="Marcellus SC" fill="${FAC[u.fac].css}">${u.name[0]}</text></svg>`;
+const clsIcon = u => (u.hero || u.boss) ? portrait(u.hero ? (u.t === 'agathocles' ? 'agathocles' : u.side === 'A' ? heroPort() : 'menon') : BOSS[u.boss].port) : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a201a"/><text x="20" y="26" text-anchor="middle" font-size="16" font-family="Marcellus SC" fill="${FAC[u.fac].css}">${u.name[0]}</text></svg>`;
 function renderCard() {
   const el = $('card'), u = UI.info || GS.sel;
   if (!u || !alive(u)) { el.classList.remove('on'); return; }
@@ -116,7 +117,7 @@ function renderCard() {
   html += `<div class="st"><span>Str <b class="num">${Math.ceil(u.hp)}/${u.maxhp}</b></span><span>Atk <b>${u.atk}</b></span><span>Def <b>${u.def}</b></span><span>Move <b>${Math.floor((u.mv + (u.mvBuff || 0)) / 2)}</b></span><span>Range <b>${mn === mx ? mx : mn + '\u2013' + mx}</b></span><span>Morale <b>${Math.max(0, Math.round(u.mor))}</b></span></div>`;
   html += `<div class="who">${TER[h.t].n}${TER[h.t].def ? ` · defence ${TER[h.t].def > 0 ? '+' : ''}${Math.round(TER[h.t].def * 100)}%` : ''}${own && !u.hero ? ` · order costs ${inRadius(u) ? 1 : 2} command` : ''}</div>`;
   if (u.boss) html += `<div class="who desc" style="color:#ffb0a0">${BOSS[u.boss].abil.map(a => ABIL_TXT[a]).filter(Boolean).join(' ')}</div>`;
-  else html += `<div class="who desc">${esc(u.d.desc || '')}</div>`;
+  else html += `<div class="who desc">${esc(u.desc || u.d.desc || '')}</div>`;
   if (own && !u.hero) html += `<div class="chips" id="ordC">${Object.keys(ORDERS).map(k => `<button data-o="${k}" aria-pressed="${u.order === k}" title="${ORDERS[k].d}">${ORDERS[k].n}</button>`).join('')}</div>`;
   el.innerHTML = html;
 }
@@ -186,5 +187,5 @@ function drawOverlay() {
     if (u.routed) { OX.textAlign = 'center'; OX.fillStyle = '#ffb35c'; OX.fillText('ROUTED', s[0], y - 4); }
     else if (u.side === 'A' && GS.phase === 'player' && !u.acted && !u.hero && !u.ally) { OX.textAlign = 'left'; OX.fillStyle = '#c4b296'; OX.fillText(ORDERS[u.order].n[0], x + w + 3, y + 6); }
   }
-  if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.own === 'A' ? '#9a74ff' : h.own === 'B' ? FAC[GS.war.foe].css : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
+  if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.side === 'A' ? '#6fb6ff' : h.side === 'B' ? '#ff7a66' : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
 }

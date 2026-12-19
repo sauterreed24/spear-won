@@ -461,7 +461,7 @@ async function openMenu() {
   if (lab === 'Field manual') { await fieldManual(); return openMenu(); }
   if (lab === 'Skills') return warSkills();
   if (lab === 'Library') return openLibrary();
-  if (lab === 'Quit to title') { GS.over = true; GS.gen = (GS.gen || 0) + 1; GS.busy = false; GS.phase = 'idle'; GS.battle = null; GS.war = null; $('hud').classList.remove('on'); showScreen(null); $('title').classList.add('on'); music('menu'); setupTitleScene(); }
+  if (lab === 'Quit to title') { GS.over = true; GS.gen = (GS.gen || 0) + 1; GS.busy = false; GS.phase = 'idle'; GS.battle = null; GS.war = null; warNameBack(); $('hud').classList.remove('on'); showScreen(null); $('title').classList.add('on'); music('menu'); setupTitleScene(); }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#mCine [data-c],#mPace [data-p],#mQ [data-q],#mS [data-s]'); if (!b) return;

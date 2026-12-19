@@ -61,7 +61,7 @@ function afterCapture(t, prev) {
     _ai(); const W = GS.war, P = PERS[W.foe] || PERS.car;
     for (const u of sideUnits('B')) { const h = hexOf(u); if (h.t === 'town' && h.siege && h.siege.side === 'B') { u.ai = 'hold'; u.sieging = true; } else if (u.sieging) { u.ai = null; u.sieging = false; } }
     // the enemy courts the neutral towns too; a merchant city does it most
-    const court = { car: 0.55, rom: 0.3, syr: 0.35 }[W.foe] || 0.3, neu = W.towns.filter(t => t.side === 'N');
+    const court = { car: 0.55, rom: 0.3, syr: 0.35, mac: 0.4 }[W.foe] || 0.3, neu = W.towns.filter(t => t.side === 'N');
     if (neu.length && Math.random() < court) { const t = neu.sort((a, b) => hdist(a, W.capB) - hdist(b, W.capB))[0], c = 50 + 20 * ((t.env && t.env.B) || 0); if (W.gold.B > c + warUpkeep('B') * 2 + 80) { W.gold.B -= c; t.fav = t.fav || { A: 0, B: 0 }; t.env = t.env || { A: 0, B: 0 }; t.env.B++; t.fav.B += 30; t.fav.A = Math.max(0, t.fav.A - 10); chron(`Envoys from ${FAC[W.foe].n} brought gifts to ${t.name}.`, 'foe'); if (t.fav.B >= 100) joinTown(t, 'B'); } }
   };
 }

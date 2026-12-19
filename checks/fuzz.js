@@ -1,4 +1,4 @@
-// Random-action fuzzer with invariant checks. Set window.__FZ = { kind: "story"|"war", ch, steps, seed, diff } first to change the run.
+// Random-action fuzzer with invariant checks. Set window.__FZ = { kind: "story"|"war", ch, steps, seed, diff, foe, pfac, size } first to change the run.
 (async()=>{
   const MODE = window.__FZ || { kind: 'story', ch: 0, steps: 400, seed: 1 };
   let seed = MODE.seed || 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; const pk = a => a[Math.floor(rnd() * a.length)];
@@ -32,7 +32,7 @@
     for (const r of CAMP.roster) { r.lvl = Math.max(r.lvl, 1 + MODE.ch); } CAMP.hero.lvl = 1 + MODE.ch * 2; CAMP.sup = { kit: 3, wine: 2, pitch: 2 };
     const slots = CHAPTERS[MODE.ch].slots; CAMP.roster.forEach((r, i) => r.dep = i < slots);
     runChapter(MODE.ch);
-  } else { startWar(MODE.foe || 'car', MODE.size || 's'); }
+  } else { startWar(MODE.foe || 'car', MODE.size || 's', MODE.pfac || 'mac'); }
   { const t0 = performance.now(); while (!(GS.battle && GS.phase === 'player' && !GS.busy) && performance.now() - t0 < 30000) await realSleep(50); }
   if (MODE.tank) { const h = heroOf('A'); if (h) { h.maxhp = h.hp = 5000; h.def += 30; } }
   check('start');

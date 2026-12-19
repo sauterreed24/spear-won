@@ -65,7 +65,7 @@ function infoHTML(key) {
     const req = GS.war ? (WAR_UNITS[GS.war.pfac].find(([x]) => x === k) || [])[1] : null, have = req && UI.townHex ? reqMet(req, GS.war.bld[UI.townHex.i]) : true;
     return `<div class="uinfo"><h4><span class="oi big">${clsGlyph(d.cls)}</span>${d.n}<small style="color:${fac.css}">${fac.n} \u00b7 ${I.role || CLS[d.cls]}</small></h4>
       <div class="ist"><span>Str <b>${d.hp}</b></span><span>Atk <b>${d.atk}</b></span><span>Def <b>${d.def}</b></span><span>Move <b>${Math.floor(d.mv / 2)}</b></span><span>Range <b>${d.r[0] === d.r[1] ? d.r[1] : d.r[0] + '\u2013' + d.r[1]}</b></span><span>Men <b>${d.N}</b></span></div>
-      ${cost ? `<p class="icost">${COIN}${DR(cost)} to raise${GS.war ? ` \u00b7 ${DR(Math.ceil(cost * 0.06 * (GS.war.pfac === 'car' && MERCS.has(k) ? 1.4 : 1)))} a turn in wages` : ''}</p>` : ''}
+      ${cost ? `<p class="icost">${COIN}${DR(cost)} to raise${GS.war ? ` \u00b7 ${DR(wageOf(k, GS.war.pfac, 'A'))} a turn in wages` : ''}</p>` : ''}
       ${(I.plus || []).map(x => `<p class="up">+ ${x}</p>`).join('')}${(I.minus || []).map(x => `<p class="dn">\u2212 ${x}</p>`).join('')}
       ${m.beats.length ? `<p class="small"><b>Strong against</b> ${m.beats.join(', ')}</p>` : ''}${m.weak.length ? `<p class="small"><b>Beware</b> ${m.weak.join(', ')}</p>` : ''}
       ${req && !have ? `<p class="dn">Needs ${reqText(req, GS.war.pfac)}</p>` : ''}

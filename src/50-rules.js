@@ -22,7 +22,7 @@ function mkUnit(t, side, q, r, o = {}) {
   else { const L = u.lvl - 1; u.maxhp = Math.round(d.hp + L * (4 + d.gr[0] / 25)); u.atk = Math.round(d.atk + L * (0.6 + d.gr[1] / 100)); u.def = Math.round(d.def + L * (0.4 + d.gr[2] / 120)); }
   if (o.scale) { u.maxhp = Math.round(u.maxhp * o.scale); u.atk = Math.round(u.atk * (0.5 + o.scale / 2)); }
   u.hp = o.hp ? Math.min(o.hp, u.maxhp) : u.maxhp; u.mv = B ? B.mv : d.mv; u.rng = (B && B.r) || d.r;
-  if (u.hero && side === 'A') { const rk = heroRank(u.lvl); if (rk.mounted) { u.m = 'heroM'; u.mv = 12; } if (hasSkill('v1')) u.def += 3; }
+  if (u.hero && side === 'A') { const rk = heroRank(u.lvl); if (rk.mounted && !(GS.war && GS.war.lead)) { u.m = 'heroM'; u.mv = 12; } if (hasSkill('v1')) u.def += 3; }
   u.mounted = !!FIGM[u.m] && FIGM[u.m].mounted;
   const h = hexAt(q, r); u.vx = h.x; u.vz = h.z; u.hy = h.y; u.vrot = DIRANG[u.facing];
   makeFigs(u); GS.units.push(u); occ.set(h.i, u); return u;
