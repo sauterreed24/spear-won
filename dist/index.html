@@ -70,6 +70,7 @@ input[type=text]{font:700 16px var(--bd);color:var(--cream);background:var(--gla
   <div class="modes">
    <button class="mode main" id="mStory"><b>Story</b><span id="storySub">Seven battles from the beaches of Sicily to the walls of Carthage, with boss duels and choices that follow you all the way.</span></button>
    <button class="mode" id="mWar"><b>War</b><span>Start with one city and take the whole island however you see fit.</span></button>
+   <button class="mode lib" id="mDeeds"><b>Deeds</b><span id="deedsSub">Goals that stay with you from one game to the next.</span></button>
    <button class="mode lib" id="mLib"><b>Library</b><span>What really happened to the people, leaders and battles in the game, and where the story goes its own way.</span></button>
   </div>
   <div class="row"><span class="small">Difficulty</span><div class="seg" id="diff"><button data-d="0.8" aria-pressed="false">Recruit</button><button data-d="1" aria-pressed="true">Veteran</button><button data-d="1.25" aria-pressed="false">Companion</button></div></div>
@@ -4006,7 +4007,7 @@ async function onBattleEnd(win, text) {
   CAMP.talents += bonus; CAMP.stars = CAMP.stars || {}; CAMP.stars[ch.id] = Math.max(CAMP.stars[ch.id] || 0, (swift ? 1 : 0) + (whole ? 1 : 0));
   const hon = `<div class="honours"><p class="${swift ? 'up' : 'dn'}">${swift ? '\u25c6' : '\u25c7'} Swift victory: won by turn ${ch.par}${swift ? ` <b>+${DR(50)}</b>` : ` (took ${GS.turn})`}</p><p class="${whole ? 'up' : 'dn'}">${whole ? '\u25c6' : '\u25c7'} Every company came home${whole ? ` <b>+${DR(50)}</b>` : ''}</p></div>`;
   $('hud').classList.remove('on');
-  await modal(`<h3>${esc(GS.battle.ch.n)} · won</h3><p>${esc(res.log)}.</p>${hon}<div class="gains"><div><b>+${DR(res.talents)}</b><span>Drachmae</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${GS.lost || 0}</b><span>Companies lost</span></div></div>${(res.unlock || []).length ? `<p>Unlocked for recruiting: ${res.unlock.map(k => UT[k].n).join(', ')}.</p>` : ''}${spoil.length ? `<p>Taken from the enemy baggage: ${spoil.join(' and ')}.</p>` : ''}`, [{ t: res.final ? 'Epilogue' : 'To camp', c: 'gold' }]);
+  await modal(`<h3>${esc(GS.battle.ch.n)} · won</h3><p>${esc(res.log)}.</p>${hon}${deedsStory(swift, whole, res.final)}<div class="gains"><div><b>+${DR(res.talents)}</b><span>Drachmae</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${GS.lost || 0}</b><span>Companies lost</span></div></div>${(res.unlock || []).length ? `<p>Unlocked for recruiting: ${res.unlock.map(k => UT[k].n).join(', ')}.</p>` : ''}${spoil.length ? `<p>Taken from the enemy baggage: ${spoil.join(' and ')}.</p>` : ''}`, [{ t: res.final ? 'Epilogue' : 'To camp', c: 'gold' }]);
   CAMP.ch++; saveCamp(); GS.battle = null;
   if (res.final) return epilogue2();
   if (res.actEnd) return epilogue();
@@ -4293,7 +4294,7 @@ function startWar(foe, size, pfac = 'mac') {
   if (pfac === foe) foe = ['car', 'mac', 'rom', 'syr'].find(k => k !== pfac);
   GS.mode = 'war'; warNameBack(); GS.heroName = GS.heroName || 'Menon'; showScreen(null); $('title').classList.remove('on');
   beginBattle(); deselect(); const g = genWarMap(foe, size, pfac); buildBattlefield(); wxSet('clear'); setTOD(pick(['day', 'day', 'dawn', 'dusk']));
-  GS.war = { foe, pfac, lead: WLEAD[pfac], gold: { A: Math.round(220 * (WFAC[pfac].chest || 1)), B: Math.round(330 * GS.diff * (WFAC[foe].chest || 1)) }, bld: {}, towns: g.towns, capA: g.capA, capB: g.capB, heroDown: 0, founded: 0, namesUsed: 0, hold: { A: 0, B: 0 }, why: null, hero: { lvl: 4, xp: 0, hp: 124, atk: 31, def: 21 }, log: [] };
+  GS.war = { foe, pfac, size, lead: WLEAD[pfac], gold: { A: Math.round(220 * (WFAC[pfac].chest || 1)), B: Math.round(330 * GS.diff * (WFAC[foe].chest || 1)) }, bld: {}, towns: g.towns, capA: g.capA, capB: g.capB, heroDown: 0, founded: 0, namesUsed: 0, hold: { A: 0, B: 0 }, why: null, hero: { lvl: 4, xp: 0, hp: 124, atk: 31, def: 21 }, log: [] };
   if (GS.war.lead) { WNAME.home = GS.heroName; GS.heroName = BOSS[GS.war.lead].n; }
   for (const t of g.towns) GS.war.bld[t.i] = { hall: t.cap ? 2 : 1 + (Math.random() < 0.35 ? 1 : 0), barracks: t.side === 'N' ? 0 : 1, stables: 0, workshop: 0, walls: t.cap ? 1 : 0, market: 0, temple: 0 };
   GS.skills = []; GS.sp = 3;
@@ -4436,7 +4437,7 @@ async function warEnd(win) {
   const head = win ? 'Sicily is yours' : why === 'towns' ? `${foe} holds Sicily` : why === 'army' ? 'Your army is gone' : `${W.capA.name} has fallen`;
   const body = win ? (why === 'towns' ? `${held} of ${W.towns.length} towns have been yours for three turns. ${foe} asks for terms.` : why === 'army' ? `The last company of ${foe} was broken on turn ${GS.turn}. There is no one left to hold ${W.capB.name}.` : `${GS.heroName} rides into ${W.capB.name} on turn ${GS.turn}.`)
     : why === 'towns' ? `${foe} has held three quarters of the island’s towns for three turns. The war is lost.` : why === 'army' ? 'No company of yours is left in the field. The war is lost.' : 'The war is lost.';
-  await modal(`<h3>${esc(head)}</h3><p>${esc(body)}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>${W.lead ? 'General\u2019s level' : 'Officer level'}</span></div></div>${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
+  await modal(`<h3>${esc(head)}</h3><p>${esc(body)}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>${W.lead ? 'General\u2019s level' : 'Officer level'}</span></div></div>${deedsWar(win)}${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
   GS.battle = null; GS.war = null; warNameBack(); $('hud').classList.remove('on'); $('title').classList.add('on'); music('menu'); setupTitleScene();
 }
 
@@ -4585,6 +4586,84 @@ async function sendEnvoys(u, t) {
     return _atk(a, d, opts);
   };
 }
+
+// ===== DEEDS: goals that carry from one game to the next =====
+// Saved apart from the campaign under 'sw-deeds' as { got: { id: time }, best: { power: fewest turns to win a war } }.
+// Each deed is checked at the end of a story battle or a war; deedGain() is the one place a deed is earned (a Steam achievement can hook in there).
+const DEEDS = [
+  { id: 'first', g: 'Story', n: 'Blooded', d: 'Win your first battle of the story.' },
+  { id: 'swift', g: 'Story', n: 'Swift as the king', d: 'Win a story battle by its target turn.' },
+  { id: 'whole', g: 'Story', n: 'Every man home', d: 'Win a story battle without losing a company.' },
+  { id: 'story', g: 'Story', n: 'Sons of Opis', d: 'Finish the story.' },
+  { id: 'spare', g: 'Story', n: 'The city stands', d: 'Finish the story with Carthage spared.' },
+  { id: 'burn', g: 'Story', n: 'Fire on the Byrsa', d: 'Finish the story with Carthage burned.' },
+  { id: 'laurels', g: 'Story', n: 'Full honours', d: 'Finish the story with both honours in every battle.' },
+  { id: 'comp', g: 'Story', n: 'Companion of the King', d: 'Finish the story on Companion.' },
+  { id: 'w_win', g: 'War', n: 'Spear-won', d: 'Win a war.' },
+  { id: 'w_mac', g: 'War', n: 'For Macedon', d: 'Win a war as Macedon.' },
+  { id: 'w_car', g: 'War', n: 'For Carthage', d: 'Win a war as Carthage.' },
+  { id: 'w_rom', g: 'War', n: 'For Rome', d: 'Win a war as Rome.' },
+  { id: 'w_syr', g: 'War', n: 'For Syracuse', d: 'Win a war as Syracuse.' },
+  { id: 'w_four', g: 'War', n: 'Lord of Sicily', d: 'Win a war as each of the four powers.' },
+  { id: 'w_cap', g: 'War', n: 'The gates are open', d: 'Win a war by taking the enemy capital.' },
+  { id: 'w_towns', g: 'War', n: 'Three quarters', d: 'Win a war by holding the towns for three turns.' },
+  { id: 'w_army', g: 'War', n: 'To the last company', d: 'Win a war by destroying the enemy army.' },
+  { id: 'w_fast', g: 'War', n: 'A short war', d: 'Win a war in 15 turns or fewer.' },
+  { id: 'w_large', g: 'War', n: 'The whole island', d: 'Win a war on a large island.' },
+  { id: 'w_comp', g: 'War', n: 'Against the odds', d: 'Win a war on Companion.' },
+  { id: 'w_found', g: 'War', n: 'Founder of cities', d: 'Found two cities in one war.' },
+  { id: 'w_gen', g: 'War', n: 'Old soldier', d: 'Bring your commander to level 10 in a war.' },
+];
+const DEED_BY = Object.fromEntries(DEEDS.map(x => [x.id, x]));
+function deedData() { const s = store.get('sw-deeds'); return { got: (s && s.got) || {}, best: (s && s.best) || {} }; }
+function deedSave(D) { store.set('sw-deeds', D); }
+function deedCount() { const D = deedData(); return DEEDS.filter(x => D.got[x.id]).length; }
+// earns every id in the list that is not yet earned; returns the newly earned ones
+function deedGain(ids) { const D = deedData(), now = []; for (const id of ids) if (DEED_BY[id] && !D.got[id]) { D.got[id] = Date.now(); now.push(id); } if (now.length) deedSave(D); return now; }
+// the next goal to suggest: the first one not yet earned in the group just played, else in the other
+function deedNext(g) { const D = deedData(); return DEEDS.find(x => x.g === g && !D.got[x.id]) || DEEDS.find(x => !D.got[x.id]) || null; }
+function deedBlock(now, g) {
+  const nx = deedNext(g), rows = now.map(id => `<p class="up">\u25c6 <b>${DEED_BY[id].n}</b> \u00b7 ${DEED_BY[id].d}</p>`).join('');
+  if (!rows && !nx) return '';
+  return `<div class="honours deeds"><p class="dh">${now.length ? (now.length > 1 ? 'Deeds done' : 'Deed done') : 'Deeds'} \u00b7 ${deedCount()} of ${DEEDS.length}</p>${rows}${nx ? `<p class="dn">\u25c7 Next: <b>${nx.n}</b> \u00b7 ${nx.d}</p>` : ''}</div>`;
+}
+// ---- the end of a story battle ----
+function deedsStory(swift, whole, final) {
+  const ids = ['first']; if (swift) ids.push('swift'); if (whole) ids.push('whole');
+  if (final) { const f = CAMP.flags || {}, st = CAMP.stars || {}; ids.push('story'); if (f.carthSpared) ids.push('spare'); if (f.carthBurned) ids.push('burn'); if (CHAPTERS.every(c => (st[c.id] || 0) >= 2)) ids.push('laurels'); if ((GS.diff || 1) > 1.1) ids.push('comp'); }
+  return deedBlock(deedGain(ids), 'Story');
+}
+// ---- the end of a war, won or lost ----
+function deedsWar(win) {
+  const W = GS.war, ids = [], h = heroOf('A'), lvl = h ? h.lvl : W.hero.lvl;
+  if (W.founded >= 2) ids.push('w_found'); if (lvl >= 10) ids.push('w_gen');
+  if (win) {
+    ids.push('w_win', 'w_' + W.pfac); const why = W.why || 'cap'; ids.push(why === 'towns' ? 'w_towns' : why === 'army' ? 'w_army' : 'w_cap');
+    if (GS.turn <= 15) ids.push('w_fast'); if (W.size === 'l') ids.push('w_large'); if ((GS.diff || 1) > 1.1) ids.push('w_comp');
+    const D = deedData(); D.best[W.pfac] = Math.min(D.best[W.pfac] || 999, GS.turn); deedSave(D);
+    if (['mac', 'car', 'rom', 'syr'].every(k => k === W.pfac || D.got['w_' + k])) ids.push('w_four');
+  }
+  return deedBlock(deedGain(ids), 'War');
+}
+// ---- the Deeds page ----
+function openDeeds() {
+  const D = deedData(), row = x => `<li class="${D.got[x.id] ? 'up' : 'dn'}"><i>${D.got[x.id] ? '\u25c6' : '\u25c7'}</i><b>${x.n}</b><span>${x.d}</span></li>`;
+  const best = ['mac', 'car', 'rom', 'syr'].filter(k => D.best[k]).map(k => `${WFAC[k].n} in ${D.best[k]} turns`).join(', ');
+  return modal(`<h3>Deeds</h3><p>${deedCount()} of ${DEEDS.length} done. They stay with you from one game to the next.</p>${['Story', 'War'].map(g => `<h4 class="dg">${g}</h4><ul class="deedl">${DEEDS.filter(x => x.g === g).map(row).join('')}</ul>`).join('')}${best ? `<p class="small">Fastest victories: ${best}.</p>` : ''}`, [{ t: 'Close', c: 'gold' }]);
+}
+function deedsTitle() { const s = $('deedsSub'); if (s) s.textContent = `${deedCount()} of ${DEEDS.length} done. Goals that stay with you from one game to the next.`; }
+document.head.insertAdjacentHTML('beforeend', `<style>
+.honours.deeds .dh{color:var(--cream);font-weight:700}
+h4.dg{font:400 18px var(--hd);color:var(--gold);margin:12px 0 4px}
+ul.deedl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ul.deedl li{display:grid;grid-template-columns:18px minmax(0,11em) minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 8px;border-radius:6px;background:#1f1812;border:1px solid #3a2c20}
+ul.deedl li i{font-style:normal;color:var(--dim)}ul.deedl li.up i{color:var(--gold)}
+ul.deedl li b{color:var(--cream);font-weight:700}ul.deedl li.dn b{color:var(--dim)}
+ul.deedl li span{color:var(--dim);font-size:14px}
+@media (max-width:560px){ul.deedl li{grid-template-columns:18px minmax(0,1fr);row-gap:1px}ul.deedl li span{grid-column:2}}
+</style>`);
+// the title card shows how many deeds are done whenever the title comes back
+{ const _sts = setupTitleScene; setupTitleScene = function (...a) { deedsTitle(); return _sts.apply(this, a); }; }
 
 // ===== HUD, dialogue, portraits, forecast, overlays =====
 const $ = id => document.getElementById(id);
@@ -6168,6 +6247,7 @@ function boot() {
     saveCamp(); $('title').classList.remove('on'); openCampaign(); };
   $('mWar').onclick = () => { readTitle(); sfx('order'); openWarSetup(); };
   $('mLib').onclick = () => { sfx('order'); openLibrary(); };
+  $('mDeeds').onclick = async () => { sfx('order'); await openDeeds(); deedsTitle(); }; deedsTitle();
 }
 try { if (!window.THREE) throw new Error('3D engine did not load'); boot(); } catch (e) { const m = document.getElementById('loadmsg'); if (m) m.textContent = 'Could not start: ' + e.message; throw e; }
 
