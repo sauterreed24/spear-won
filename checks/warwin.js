@@ -45,5 +45,19 @@
   // ---- 6. when you are not Macedon, nothing calls you Macedonian ----
   { await start('mac', 'car'); const hero = heroOf('A'), boss = sideUnits('B').find(u => u.boss); const lines = [meetLine(boss.boss), heroPort(), WAR_EVENTS.find(e => e.id === 'omen').b(GS.war)];
     ok('Carthage fights Ptolemy without being called Macedonian', boss.boss === 'ptolemy' && !/Macedonian|Aristander/.test(lines.join(' ')) && lines[1] === 'hamilcar', lines.join(' | ')); }
+  // ---- 7. another power's general keeps his own figure when he rises, and is not promoted like a Macedonian ----
+  { const hero = heroOf('A'), seen = [], _m = modal; modal = async (h, b) => { seen.push(h + ' [' + (b || []).map(x => x.t).join() + ']'); return 0; };
+    try { gainXP(hero, 260); await flushLevelUps(); } finally { modal = _m; }
+    const W = GS.war; W.hero.lvl = 7; const back = warHero(freeNear(W.capA));
+    ok('a level 6 general keeps his own figure and gets no Macedonian rank', hero.lvl >= 6 && hero.m === 'hamilcar' && back.m === 'hamilcar' && !/For the king|Chiliarch|horse/i.test(seen.join(' ')) && seen.some(x => /more authority/.test(x)), `lvl ${hero.lvl} ${hero.m}/${back.m}; ${seen.map(x => x.replace(/<[^>]+>/g, ' ').slice(0, 60)).join(' | ')}`);
+    removeUnit(back); back.hp = 0; }
+  // ---- 8. a general carried off is still an army; with him gone for good, it is over ----
+  { const W = GS.war, mine = sideUnits('A').slice(); for (const u of mine) u.hp = 0; W.heroDown = 3; const a = warCheck(); W.heroDown = 0; const b = warCheck(); for (const u of mine) u.hp = u.maxhp;
+    ok('no war is lost while the general is coming back', a === null && b === 'lose', `${a} / ${b}`); }
+  // ---- 9. the words follow the power you play ----
+  { const W = GS.war, t = W.capA; UI.townHex = t; W.bld[t.i].mercs = 1; const html = townHTML(t); const want = DR(wageOf('slinger', 'car', 'A'));
+    WSET.pfac = 'syr'; const intro = warSetupIntro(); WSET.pfac = 'mac';
+    ok('wages, skill names and the setup text fit the power', new RegExp('Balearic[^<]*</b><small>[^<]*pay ' + want).test(html.replace(/<i class="coin"><\/i>/g, '')) && want === DR(Math.ceil(UT.slinger.cost * 0.06) * 1.4) && SKILLS.t5.n === 'Friend of the Council' && SKILLS.v1.d.startsWith('Hamilcar') && /^You hold Syracuse\./.test(intro), `slinger pay ${want}; t5 ${SKILLS.t5.n}; v1 ${SKILLS.v1.d}; ${intro.slice(0, 40)}`);
+    UI.townHex = null; }
   return R.join('\n');
 })()

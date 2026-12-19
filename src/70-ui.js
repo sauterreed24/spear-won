@@ -82,6 +82,7 @@ function modal(html, buttons) {
 async function flushLevelUps() {
   while (QUEUE_LV.length) {
     const q = QUEUE_LV.shift(), u = q.u;
+    if (q.rank && GS.war && GS.war.lead) { await modal(`<h3>${esc(u.name)} \u00b7 more authority</h3><p>Command ${q.rank.cp} points a turn, radius ${q.rank.rad} hexes.</p>`, [{ t: 'Continue', c: 'gold' }]); continue; }
     if (q.rank) { await modal(`<h3>${esc(u.name)} is promoted</h3><p style="font:400 22px var(--hd);color:var(--cream)">${q.rank.n}</p><p>${q.rank.d}. Command ${q.rank.cp} points a turn, radius ${q.rank.rad} hexes${q.rank.mounted ? ', and a horse' : ''}.</p>`, [{ t: 'For the king', c: 'gold' }]); if (q.rank.mounted && u.m !== 'heroM') { u.m = 'heroM'; u.mv = 12; u.mounted = true; makeFigs(u); } continue; }
     const g = q.gains; floatTxt(u.vx, u.hy + 4, u.vz, 'LEVEL ' + u.lvl, 'lv');
     await modal(`<h3>${esc(u.name)} · Level ${u.lvl}</h3><div class="gains"><div><b>+${g.hp}</b><span>Strength</span></div><div><b>+${g.atk}</b><span>Attack</span></div><div><b>+${g.def}</b><span>Defence</span></div></div>${u.hero ? '<p>+1 skill point. Spend it in camp.</p>' : q.promo && u.lvl === 5 ? '<p>Ready for promotion. Choose a new class in camp.</p>' : ''}`, [{ t: 'Continue', c: 'gold' }]);
@@ -186,5 +187,5 @@ function drawOverlay() {
     if (u.routed) { OX.textAlign = 'center'; OX.fillStyle = '#ffb35c'; OX.fillText('ROUTED', s[0], y - 4); }
     else if (u.side === 'A' && GS.phase === 'player' && !u.acted && !u.hero && !u.ally) { OX.textAlign = 'left'; OX.fillStyle = '#c4b296'; OX.fillText(ORDERS[u.order].n[0], x + w + 3, y + 6); }
   }
-  if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.own === 'A' ? '#9a74ff' : h.own === 'B' ? FAC[GS.war.foe].css : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
+  if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.side === 'A' ? '#6fb6ff' : h.side === 'B' ? '#ff7a66' : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
 }
