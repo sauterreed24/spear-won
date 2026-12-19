@@ -43,6 +43,7 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 | `python3 tools/run.py @checks/fuzz.js` | Random actions with invariant checks; must end with 0 errors |
 | `python3 tools/run.py @checks/pace.js` | Times enemy turns, with and without Hurry, and checks that quicker pacing leaves battles unchanged |
 | `python3 tools/run.py @checks/deeds.js` | Deeds: what a story battle or a war earns, the end-screen list, the Deeds page, and old or broken deed data |
+| `python3 tools/run.py @checks/duels.js` | Duels: each general's habit, learning it by fighting him, Read him with Momentum, pressing the attack, and broken duel records |
 | `python3 tools/run.py @checks/firstrun.js` | A new player's first run: taps and words before the first order, the opening view, the field prompts. Needs a fresh browser |
 | `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/overlap.js"` | Text that overlaps or spills inside a panel, on whatever screen the steps reach |
 | `python3 tools/shot.py 844 390 touch "js:..." "js:@checks/hudclash.js"` | Battle panels that cover each other (card, forecast, prompts, the commander's bar) |
