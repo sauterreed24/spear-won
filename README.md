@@ -42,6 +42,7 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 | `python3 tools/run.py @checks/adv.js` | 10 adversarial rule checks (hiding AI, supplies, kill odds, saves, sieges, envoys, rain, quitting mid-turn, undo) |
 | `python3 tools/run.py @checks/fuzz.js` | Random actions with invariant checks; must end with 0 errors |
 | `python3 tools/run.py @checks/pace.js` | Times enemy turns, with and without Hurry, and checks that quicker pacing leaves battles unchanged |
+| `python3 tools/run.py @checks/deeds.js` | Deeds: what a story battle or a war earns, the end-screen list, the Deeds page, and old or broken deed data |
 | `python3 tools/run.py @checks/firstrun.js` | A new player's first run: taps and words before the first order, the opening view, the field prompts. Needs a fresh browser |
 | `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/overlap.js"` | Text that overlaps or spills inside a panel, on whatever screen the steps reach |
 | `python3 tools/shot.py 844 390 touch "js:..." "js:@checks/hudclash.js"` | Battle panels that cover each other (card, forecast, prompts, the commander's bar) |
@@ -79,6 +80,7 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 | `60-modes.js` | Story campaign, camp, campaign map, menus |
 | `65-war.js` | War mode |
 | `66-wardepth.js` | Sieges, supply, envoys, unrest |
+| `68-deeds.js` | Deeds: goals that carry from one game to the next, saved under `sw-deeds` |
 | `70-ui.js` | HUD, dialogue, portraits, forecast, overlays |
 | `71-info.js` | Unit and building encyclopaedia |
 | `72-lore.js` | The Library |
