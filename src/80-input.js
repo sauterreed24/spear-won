@@ -105,20 +105,29 @@ async function startDuel(h, b) {
   CAM.cine = { tx: (h.vx + b.vx) / 2, tz: (h.vz + b.vz) / 2, yaw: cineYaw(h, b, 13), pitch: CINE.pitch, dist: 13 + (b.mounted || b.cls === 'ele' || b.cls === 'chariot' ? 3 : 0), k: 0, dir: 1, dur: 0.7, ly: 1.3 }; document.body.classList.add('cine'); music('duel');
   await say([{ c: heroPort(), t: pick(['{H} steps out of the line. \u201cYou and me. Here.\u201d', '\u201cLet the armies watch, general.\u201d', '\u201cNo more hiding behind your men.\u201d']) }, { c: B.port, t: '\u201c' + (meetLine(b.boss) || 'Come, then.') + '\u201d' }]);
   el.style.display = 'flex'; const upd = () => { $('duA').textContent = `${GS.heroName || 'Menon'} ${Math.ceil(h.hp)}`; $('duB').textContent = `${b.name} ${Math.ceil(b.hp)}`; }; upd();
-  const beats = { strike: 'feint', feint: 'guard', guard: 'strike' }, keys = Object.keys(beats);
+  const beats = DBEATS, keys = DSTANCE, H = DHABIT[b.boss], rd = $('duRead');
+  $('duHab').textContent = !H ? '' : duelKnown(b.boss) ? H[1] : `Every general has his habits. Fight ${b.name} once and you will know his.`; // a general you have fought before has no secrets
+  const m = { round: 0, last: null, held: false, hurt: false, you: null, low: false, ahead: false }; let streak = 0;
   for (let round = 0; round < 3 && alive(b) && h.hp > 1; round++) {
-    const lowHp = b.hp / b.maxhp < 0.4, stance = Math.random() < (lowHp ? 0.45 : 0.33) ? 'guard' : pick(keys);
+    m.round = round; m.low = b.hp / b.maxhp < 0.5; m.ahead = b.hp / b.maxhp > h.hp / h.maxhp;
+    const stance = duelStance(b, m);
     const acc = hasSkill('v4') ? 0.9 : 0.72 - B.deceive * 0.4, shown = Math.random() < acc ? stance : pick(keys.filter(k => k !== stance));
     $('duRes').textContent = `Round ${round + 1}`; $('duTell').textContent = B.tells[shown];
+    // Momentum buys one sure read a round: the tell becomes the truth
+    const canRead = () => GS.mom >= 1 && $('duTell').textContent !== B.tells[stance] + ' You are sure of it.';
+    rd.hidden = !canRead(); rd.textContent = `Read him \u00b7 1 of ${GS.mom} momentum`; rd.title = "Spend 1 momentum to see his true stance this round";
+    rd.onclick = () => { if (!canRead()) return; GS.mom -= 1; uiDirty = true; sfx('click'); $('duTell').textContent = B.tells[stance] + ' You are sure of it.'; rd.hidden = true; };
     const pickS = await new Promise(res => { el.querySelectorAll('[data-s]').forEach(x => x.onclick = () => res(x.dataset.s)); });
-    el.querySelectorAll('[data-s]').forEach(x => x.onclick = null);
+    el.querySelectorAll('[data-s]').forEach(x => x.onclick = null); rd.onclick = null; rd.hidden = true;
+    m.last = stance; m.you = pickS; m.held = beats[pickS] !== stance; m.hurt = beats[pickS] === stance;
     figAttack(h, h.a, 0.05, 0.55); figAttack(b, b.a, 0.05, 0.55); await wait(0.32); sfx('duel'); fxBurst((h.vx + b.vx) / 2, h.hy + 1.6, (h.vz + b.vz) / 2, 20, 0xffd28a, 'spark'); CAM.shake = 0.5;
-    if (beats[pickS] === stance) { const d = Math.round(h.atk * 1.5 * (hasSkill('v4') ? 1.3 : 1)); $('duRes').textContent = pickS === 'guard' ? 'Parried and struck!' : pickS === 'feint' ? 'Feint, then the blade!' : 'Clean hit!'; figHit(b, 1.4); floatTxt(b.vx, b.hy + 3.5, b.vz, '-' + d, 'crit'); POST.comp.uniforms.uFlash.value = 0.2; setSlow(0.25, 0.5); applyDamage(b, d, h); gainXP(h, 20); }
-    else if (pickS === stance) { $('duRes').textContent = 'Steel on steel'; figHit(b, 0.6); figHit(h, 0.6); applyDamage(b, 10, h); h.hp = Math.max(1, h.hp - 10); floatTxt(b.vx, b.hy + 3.5, b.vz, '-10', 'hurt'); floatTxt(h.vx, h.hy + 3, h.vz, '-10', 'hurtA'); }
-    else { const d = Math.round(b.atk * 1.1 * (0.6 + 0.4 * (GS.diff || 1))); $('duRes').textContent = 'You are wounded'; figHit(h, 1.4); h.hp = Math.max(1, h.hp - d); syncFigs(h); floatTxt(h.vx, h.hy + 3, h.vz, '-' + d, 'hurtA'); }
+    if (beats[pickS] === stance) { streak++; const d = Math.round(h.atk * 1.5 * (hasSkill('v4') ? 1.3 : 1) * (streak > 1 ? 1.25 : 1)); $('duRes').textContent = streak > 1 ? 'Pressing the attack!' : pickS === 'guard' ? 'Parried and struck!' : pickS === 'feint' ? 'Feint, then the blade!' : 'Clean hit!'; figHit(b, 1.4); floatTxt(b.vx, b.hy + 3.5, b.vz, '-' + d, 'crit'); POST.comp.uniforms.uFlash.value = 0.2; setSlow(0.25, 0.5); applyDamage(b, d, h); gainXP(h, 20); }
+    else if (pickS === stance) { streak = 0; $('duRes').textContent = 'Steel on steel'; figHit(b, 0.6); figHit(h, 0.6); applyDamage(b, 10, h); h.hp = Math.max(1, h.hp - 10); floatTxt(b.vx, b.hy + 3.5, b.vz, '-10', 'hurt'); floatTxt(h.vx, h.hy + 3, h.vz, '-10', 'hurtA'); }
+    else { streak = 0; const d = Math.round(b.atk * 1.1 * (0.6 + 0.4 * (GS.diff || 1))); $('duRes').textContent = 'You are wounded'; figHit(h, 1.4); h.hp = Math.max(1, h.hp - d); syncFigs(h); floatTxt(h.vx, h.hy + 3, h.vz, '-' + d, 'hurtA'); }
     upd(); await wait(1.0);
   }
-  el.style.display = 'none'; $('duTell').textContent = ''; await cineOut(); if (alive(b)) music('battle');
+  if (H && duelLearn(b.boss)) { $('duRes').textContent = `You know ${b.name} now`; $('duTell').textContent = ''; $('duHab').textContent = H[1]; chron(`${b.name}\u2019s habit, learned in the duel: ${H[1]}`, 'good'); await wait(GS.auto ? 0.3 : 2.4); }
+  el.style.display = 'none'; $('duTell').textContent = ''; $('duHab').textContent = ''; await cineOut(); if (alive(b)) music('battle');
   if (alive(b) && alive(h)) { // both fighters fall back to their lines
     let back = null, bs = -1e9; for (const n of neighbors(hexOf(h))) { if (unitAt(n) || stepCost(h, n) >= 99 || hdist(n, b) <= 1) continue; const s = hdist(n, b) * 2 + sideUnits('A').filter(o => hdist(o, n) <= 1).length; if (s > bs) { bs = s; back = n; } }
     if (back) { floatTxt(h.vx, h.hy + 3, h.vz, 'Falls back', 'warn'); await moveUnit(h, back, new Map([[hexOf(h).i, { c: 0, prev: null, h: hexOf(h) }], [back.i, { c: 1, prev: hexOf(h), h: back }]])); h.facing = dirTo(hexOf(h), hexOf(b)); h.vrot = DIRANG[h.facing]; }

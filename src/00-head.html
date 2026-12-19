@@ -167,6 +167,8 @@ body.cine #endT.hurry{visibility:visible}
 #duel .dbtns button{min-height:68px;font:400 20px var(--hd);border-radius:6px;border:1px solid var(--terra);background:var(--glaze2)}
 #duel .dbtns button small{display:block;font:600 12px var(--bd);color:var(--dim)}
 #duel .res{font:400 34px var(--hd);color:var(--gold);min-height:40px}
+#duel .hab{font-size:13.5px;color:var(--dim);font-style:italic;margin:-6px 0 10px}#duel .hab:empty{display:none}
+#duel .read{margin:-4px auto 10px;display:block;min-height:40px;padding:6px 16px}#duel .read[hidden]{display:none}
 #hint{position:absolute;left:calc(8px + var(--sl));top:calc(86px + var(--st));width:min(360px,40vw);padding:12px 12px 10px;display:none;pointer-events:auto}
 #hint.on{display:block}
 #hint b{font:400 17px var(--hd);color:var(--gold);display:block}
@@ -218,7 +220,7 @@ body #esum{top:calc(86px + var(--st))}
 </div>
 <div id="banner"><b></b><span></span></div>
 <div id="dlg"><div class="pt"></div><div class="box panel"><div class="nm"></div><div class="tx"></div><div class="ch"></div><div class="hint">tap to continue</div></div></div>
-<div id="duel"><div class="dbox panel"><div class="hp"><span id="duA"></span><span class="h" style="color:var(--gold)">Duel</span><span id="duB"></span></div><div class="res" id="duRes"></div><div class="tell" id="duTell"></div><div class="dbtns"><button data-s="strike">Strike<small>beats a feint</small></button><button data-s="feint">Feint<small>beats a guard</small></button><button data-s="guard">Guard<small>beats a strike</small></button></div></div></div>
+<div id="duel"><div class="dbox panel"><div class="hp"><span id="duA"></span><span class="h" style="color:var(--gold)">Duel</span><span id="duB"></span></div><div class="res" id="duRes"></div><div class="tell" id="duTell"></div><div class="hab" id="duHab"></div><button class="btn read" id="duRead" hidden></button><div class="dbtns"><button data-s="strike">Strike<small>beats a feint</small></button><button data-s="feint">Feint<small>beats a guard</small></button><button data-s="guard">Guard<small>beats a strike</small></button></div></div></div>
 <div id="modal"><div class="panel" id="modalIn"></div></div>
 <div id="fx"></div>
 <canvas id="gl"></canvas>
