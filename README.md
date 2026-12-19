@@ -86,6 +86,7 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 | `71-info.js` | Unit and building encyclopaedia |
 | `72-lore.js` | The Library |
 | `74-act2.js` | Act II: Africa |
+| `79-duels.js` | Duel habits for each general, and what you have learned about them (`sw-duels`) |
 | `80-input.js` | Taps, orders, duels, camera, keys |
 | `83-phone.js` | Phone layout: folding unit card, short field prompts, thin War boss bar |
 | `85-audio.js` | Audio engine and synthesized effects |
