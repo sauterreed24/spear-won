@@ -126,7 +126,7 @@ async function startDuel(h, b) {
     else { streak = 0; const d = Math.round(b.atk * 1.1 * (0.6 + 0.4 * (GS.diff || 1))); $('duRes').textContent = 'You are wounded'; figHit(h, 1.4); h.hp = Math.max(1, h.hp - d); syncFigs(h); floatTxt(h.vx, h.hy + 3, h.vz, '-' + d, 'hurtA'); }
     upd(); await wait(1.0);
   }
-  if (H && duelLearn(b.boss)) { $('duRes').textContent = `You know ${b.name} now`; $('duTell').textContent = ''; $('duHab').textContent = H[1]; chron(`${b.name}'s habit, learned in the duel: ${H[1]}`, 'good'); await wait(GS.auto ? 0.3 : 2.4); }
+  if (H && duelLearn(b.boss)) { $('duRes').textContent = `You know ${b.name} now`; $('duTell').textContent = ''; $('duHab').textContent = H[1]; chron(`${b.name}\u2019s habit, learned in the duel: ${H[1]}`, 'good'); await wait(GS.auto ? 0.3 : 2.4); }
   el.style.display = 'none'; $('duTell').textContent = ''; $('duHab').textContent = ''; await cineOut(); if (alive(b)) music('battle');
   if (alive(b) && alive(h)) { // both fighters fall back to their lines
     let back = null, bs = -1e9; for (const n of neighbors(hexOf(h))) { if (unitAt(n) || stepCost(h, n) >= 99 || hdist(n, b) <= 1) continue; const s = hdist(n, b) * 2 + sideUnits('A').filter(o => hdist(o, n) <= 1).length; if (s > bs) { bs = s; back = n; } }
