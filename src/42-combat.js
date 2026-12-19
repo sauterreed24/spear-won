@@ -65,12 +65,15 @@ const MEET = {
   postumius: 'Rome makes no bargains with invaders. Draw your sword.',
 };
 const MEET_H = ['You\u2019re the one I came for.', 'Step out from behind your men.', 'Let\u2019s settle this, you and I.', 'I\u2019ve been looking for you.'];
+// in War, a power other than Macedon is led by its own general, with his own face and his own words
+function heroPort() { return GS.war && GS.war.lead ? BOSS[GS.war.lead].port : 'menon'; }
+function meetLine(k) { return (GS.war && GS.war.lead && WMEET[k]) || MEET[k]; }
 async function bossMeet(a, d) {
   const b = a.boss ? a : d.boss ? d : null, h = a.hero && a.side === 'A' ? a : d.hero && d.side === 'A' ? d : null;
-  if (!b || !h || b.met || !MEET[b.boss]) return; b.met = true;
-  await say([{ c: 'menon', t: pick(MEET_H) }, { c: BOSS[b.boss].port, t: MEET[b.boss] }]);
+  if (!b || !h || b.met || !meetLine(b.boss)) return; b.met = true;
+  await say([{ c: heroPort(), t: pick(MEET_H) }, { c: BOSS[b.boss].port, t: meetLine(b.boss) }]);
 }
-function battleCry(u) { const L = u.hero && u.side === 'A' ? HERO_CRIES : u.boss ? [BOSS[u.boss].cry || 'Stand!'] : CRIES[u.fac] || CRIES.mac; floatTxt(u.vx, u.hy + (FIGM[u.m] ? FIGM[u.m].h : 2.5) + 1.1, u.vz, pick(L), 'quote'); }
+function battleCry(u) { const L = u.hero && u.side === 'A' && u.fac === 'mac' ? HERO_CRIES : u.hero && CRIES[u.fac] ? CRIES[u.fac] : u.boss ? [BOSS[u.boss].cry || 'Stand!'] : CRIES[u.fac] || CRIES.mac; floatTxt(u.vx, u.hy + (FIGM[u.m] ? FIGM[u.m].h : 2.5) + 1.1, u.vz, pick(L), 'quote'); }
 // Sampled impacts: metal, hide and bronze, cut from the orchestra's percussion.
 const SFXS = { list: ['clash1', 'clash2', 'clash3', 'shield1', 'shield2', 'body1', 'body2', 'critHit', 'glint', 'horn', 'gallop', 'collapse'], buf: {}, started: false };
 const SFXMAP = { clash: ['clash1', 'clash2', 'clash3'], critHit: ['critHit'], thud: ['body1', 'body2'], crit: ['glint'], horn: ['horn'], gallop: ['gallop'], collapse: ['collapse'], shield: ['shield1', 'shield2'], body: ['body1', 'body2'] };

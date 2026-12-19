@@ -6,7 +6,7 @@ const TOWNS = ['Selinus', 'Akragas', 'Entella', 'Segesta', 'Halicyae', 'Heraclea
 const NEWCITY = { mac: ['Alexandreia Sikelike', 'Philippoi', 'Nikaia', 'Eurydikeia', 'Pella Nea', 'Aigai Sikelike', 'Hephaisteia', 'Kassandreia'], car: ['Qart-Hadasht Sikelit', 'Rus-Melqart', 'Ziz Hadasht', 'Mahanet', 'Bet-Tanit'], rom: ['Colonia Fregellana', 'Latina Nova', 'Castra Sicula', 'Forum Siculum'], syr: ['Dionysias', 'Timoleonteion', 'Neapolis', 'Akrai Nea'] };
 // ---- the four powers, from what they were actually good and bad at ----
 const WFAC = {
-  mac: { n: 'Macedon', motto: 'Spear-won land', hall: 'Bouleuterion', temple: 'Temple of Heracles', inc: 0.9, found: 0.7, unique: ['gymnasion'], boss: null,
+  mac: { n: 'Macedon', motto: 'Spear-won land', hall: 'Bouleuterion', temple: 'Temple of Heracles', inc: 0.9, found: 0.7, unique: ['gymnasion'], boss: 'ptolemy',
     plus: ['Companion cavalry and the pike phalanx: the hammer and the anvil.', 'Founder of cities: new cities cost 30% less and start with a wall.', 'Gymnasion: recruits trained here start a level higher.', 'Diades\u2019 engineers: stone-throwers hit walls and gates three times as hard.'],
     minus: ['A long way from home: income is 10% lower.', 'Elite companies are expensive to raise and to pay.'],
     hist: 'Philip II built the army; his son took it to the Indus. By 322 BC the veterans are old, rich and far from Macedonia, and the king is looking west.' },
@@ -23,6 +23,21 @@ const WFAC = {
     minus: ['Stasis: the oligarchs of the Six Hundred are hated, and towns may revolt.', 'No elephants, few elite troops.'],
     hist: 'The greatest Greek city in the west. Timoleon freed it from tyrants; now the oligarchs of the Six Hundred rule, and the exile Agathocles waits his chance.' },
 };
+// ---- each power's seat, first army and general ----
+const WSEAT = { mac: 'Heraclea', car: 'Lilybaeum', rom: 'Messana', syr: 'Syracuse' };
+const WEST = { car: 0, mac: 1, syr: 2, rom: 3 }; // the more westerly power starts on the west of the map
+const WARMY = { mac: ['hypaspist', 'phalanx', 'agrianian', 'archer'], car: ['libyan', 'libyan', 'slinger', 'numidian'], rom: ['hastati', 'hastati', 'velites', 'equites'], syr: ['hoplite', 'hoplite', 'peltast', 'syrcav'] };
+// who leads you when you play a power other than Macedon (Macedon is led by the officer named on the title screen)
+const WLEAD = { mac: null, car: 'hamilcar', rom: 'postumius', syr: 'sosistratus' };
+const WLEAD_DESC = {
+  car: 'He governs the Punic towns of the west for the Council, and would like to govern the rest of the island too.',
+  rom: 'A consul with one year in office and an army that is his only for as long as the year lasts.',
+  syr: 'First of the Six Hundred, the rich men who rule Syracuse. Half the city would like to see him fall.',
+};
+const WNAME = { home: null }; // the title screen's officer name, kept while another power's general stands in for him
+function warNameBack() { if (WNAME.home != null) { GS.heroName = WNAME.home; WNAME.home = null; } }
+// what each commander says when your general comes for him, when you are not Macedon
+const WMEET = { sosistratus: 'Syracuse has outlived better armies than yours. Come, then.', postumius: 'Rome makes no bargains. Draw your sword.', ptolemy: 'I followed the king from the Danube to the Indus. I did not come all that way to die in Sicily.' };
 const WAR_UNITS = {
   mac: [['phalanx', [{ barracks: 1 }]], ['agrianian', [{ barracks: 1 }]], ['archer', [{ barracks: 2 }]], ['hypaspist', [{ barracks: 2 }]], ['argyraspid', [{ barracks: 3, gymnasion: 1 }]], ['prodromoi', [{ stables: 1 }]], ['companion', [{ stables: 2 }]], ['lithobolos', [{ workshop: 1 }]], ['elephantM', [{ stables: 2, barracks: 3 }]]],
   car: [['libyan', [{ barracks: 1 }]], ['slinger', [{ barracks: 1 }, { mercs: 1 }]], ['numidian', [{ stables: 1 }]], ['iberian', [{ barracks: 2 }, { mercs: 1 }]], ['celt', [{ barracks: 2 }, { mercs: 1 }]], ['punicCav', [{ stables: 2 }]], ['chariot', [{ stables: 2 }]], ['sacred', [{ barracks: 3 }]], ['elephant', [{ stables: 2, barracks: 3 }]]],
@@ -63,16 +78,24 @@ function warLocked(fac, b) { return (WAR_UNITS[fac] || []).filter(([k, reqs]) =>
 function reqText(reqs, fac) { return reqs.map(r => Object.entries(r).map(([k, lv]) => `${bldName(k, fac)} ${lv}`).join(' + ')).join(' or '); }
 
 // ---- setup ----
-const WSET = { foe: 'car', size: 'm' };
+const WSET = { pfac: 'mac', foe: 'car', size: 'm' };
+function warLeadName(p) { return WLEAD[p] ? BOSS[WLEAD[p]].n : GS.heroName || 'Menon'; }
+function warSetupIntro() { const p = WSET.pfac; return `You hold ${WSEAT[p]} for ${WFAC[p].n}. Take the enemy capital, hold three quarters of the island\u2019s towns for three turns, or destroy the enemy army to the last company, and Sicily is yours. Towns pay drachmae every turn; every company in the field costs pay. ${esc(warLeadName(p))} can found new cities on open ground.`; }
+function warCard(k, mine) { const F = WFAC[k], tag = mine ? 'div' : 'button'; return `<${tag} class="fcard" data-f="${k}"${mine ? '' : ` aria-pressed="${WSET.foe === k}"`}><b style="color:${FAC[k].css}">${F.n}</b><i>${F.motto} \u00b7 ${WSEAT[k]}</i><ul>${F.plus.map(x => `<li class="up">${x}</li>`).join('')}${F.minus.map(x => `<li class="dn">${x}</li>`).join('')}</ul></${tag}>`; }
+function warFoes() { return ['mac', 'car', 'rom', 'syr'].filter(k => k !== WSET.pfac); }
 async function openWarSetup() {
-  const card = k => { const F = WFAC[k]; return `<button class="fcard" data-f="${k}" aria-pressed="${WSET.foe === k}"><b style="color:${FAC[k].css}">${F.n}</b><i>${F.motto}</i><ul>${F.plus.map(x => `<li class="up">${x}</li>`).join('')}${F.minus.map(x => `<li class="dn">${x}</li>`).join('')}</ul></button>`; };
-  const i = await modal(`<h3>War for Sicily</h3><p>You hold Heraclea for Macedon. Take the enemy capital and the island is yours. Towns pay drachmae every turn; every company in the field costs pay. ${esc(GS.heroName)} can found new cities on open ground.</p><div class="fmine">${card('mac').replace('<button', '<div').replace('</button>', '</div>')}</div><p style="color:var(--cream);margin:10px 0 4px">Choose your enemy</p><div class="fcards" id="wFoe">${['car', 'rom', 'syr'].map(card).join('')}</div><p style="margin-top:10px">Island size</p><div class="seg" id="wSize"><button data-z="s" aria-pressed="${WSET.size === 's'}">Small</button><button data-z="m" aria-pressed="${WSET.size === 'm'}">Medium</button><button data-z="l" aria-pressed="${WSET.size === 'l'}">Large</button></div>`, [{ t: 'Back' }, { t: 'Begin the war', c: 'gold' }]);
+  if (WSET.foe === WSET.pfac) WSET.foe = warFoes()[0];
+  const i = await modal(`<h3>War for Sicily</h3><p id="wIntro">${warSetupIntro()}</p><p style="color:var(--cream);margin:10px 0 4px">Play as</p><div class="seg" id="wMe">${['mac', 'car', 'rom', 'syr'].map(k => `<button data-p="${k}" aria-pressed="${WSET.pfac === k}">${WFAC[k].n}</button>`).join('')}</div><div class="fmine" id="wMine" style="margin-top:8px">${warCard(WSET.pfac, true)}</div><p style="color:var(--cream);margin:10px 0 4px">Choose your enemy</p><div class="fcards" id="wFoe">${warFoes().map(k => warCard(k)).join('')}</div><p style="margin-top:10px">Island size</p><div class="seg" id="wSize"><button data-z="s" aria-pressed="${WSET.size === 's'}">Small</button><button data-z="m" aria-pressed="${WSET.size === 'm'}">Medium</button><button data-z="l" aria-pressed="${WSET.size === 'l'}">Large</button></div>`, [{ t: 'Back' }, { t: 'Begin the war', c: 'gold' }]);
   if (i !== 1) return;
-  startWar(WSET.foe, WSET.size);
+  startWar(WSET.foe, WSET.size, WSET.pfac);
 }
-document.addEventListener('click', e => { const b = e.target.closest('#wFoe [data-f],#wSize [data-z]'); if (!b) return; if (b.dataset.f) WSET.foe = b.dataset.f; if (b.dataset.z) WSET.size = b.dataset.z; for (const x of b.parentElement.children) x.setAttribute('aria-pressed', x === b); sfx('click'); });
+document.addEventListener('click', e => {
+  const m = e.target.closest('#wMe [data-p]');
+  if (m) { WSET.pfac = m.dataset.p; if (WSET.foe === WSET.pfac) WSET.foe = warFoes()[0]; for (const x of m.parentElement.children) x.setAttribute('aria-pressed', x === m); $('wMine').innerHTML = warCard(WSET.pfac, true); $('wFoe').innerHTML = warFoes().map(k => warCard(k)).join(''); $('wIntro').innerHTML = warSetupIntro(); sfx('click'); return; }
+  const b = e.target.closest('#wFoe [data-f],#wSize [data-z]'); if (!b) return; if (b.dataset.f) WSET.foe = b.dataset.f; if (b.dataset.z) WSET.size = b.dataset.z; for (const x of b.parentElement.children) x.setAttribute('aria-pressed', x === b); sfx('click');
+});
 
-function genWarMap(foe, size) {
+function genWarMap(foe, size, pfac = 'mac') {
   const [C, R] = size === 's' ? [18, 12] : size === 'l' ? [30, 20] : [24, 16]; const seed = (Math.random() * 1e6) | 0; const rng = mulberry32(seed), rv = (a, b) => a + (b - a) * rng();
   const rows = []; const ox = rv(0, 100), oz = rv(0, 100);
   for (let r = 0; r < R; r++) { let line = ''; for (let c = 0; c < C; c++) { const n = fbm(c * 0.22 + ox, r * 0.22 + oz, 3), m = fbm(c * 0.35 + oz, r * 0.35 + ox, 2); let t = n > 0.28 ? 'M' : n > 0.14 ? 'h' : m > 0.18 ? 'f' : m < -0.25 ? ',' : '.'; if ((c === 0 || r === 0 || c === C - 1 || r === R - 1) && rng() < 0.5 && t === '.') t = 'f'; line += t; } rows.push(line.split('')); }
@@ -82,44 +105,73 @@ function genWarMap(foe, size) {
   for (let r = 1; r < R - 1; r++) for (let c = 1; c < C - 1; c++) { if (!'.,'.includes(rows[r][c])) continue; const nearRiver = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1]].some(([dc, dr]) => rows[r + dr] && rows[r + dr][c + dc] === '~'); const wet = fbm(c * 0.4 + oz * 2, r * 0.4 + ox * 2, 2); if (nearRiver && wet > 0.05 && rng() < 0.45) rows[r][c] = 'm'; }
   for (let k = 0, n = size === 's' ? 2 : size === 'l' ? 5 : 3, tries = 0; k < n && tries < 200; tries++) { const c = Math.floor(rv(3, C - 3)), r = Math.floor(rv(1, R - 1)); if (rows[r][c] === '.' || rows[r][c] === ',') { rows[r][c] = 'R'; k++; } }
   parseMap(rows.map(r => r.join('')), seed, 'war');
-  const capA = at(2, Math.floor(R / 2)), capB = at(C - 3, Math.floor(R / 2));
+  const westA = WEST[pfac] < WEST[foe], capA = at(westA ? 2 : C - 3, Math.floor(R / 2)), capB = at(westA ? C - 3 : 2, Math.floor(R / 2));
   const towns = [capA, capB]; let tries = 0;
   while (towns.length < (size === 's' ? 6 : size === 'l' ? 12 : 9) && tries++ < 500) { const h = at(Math.floor(rv(2, C - 2)), Math.floor(rv(1, R - 1))); if (TER[h.t].water || h.t === 'mount') continue; if (towns.some(t => hdist(t, h) < 5)) continue; towns.push(h); }
   const roadable = h => !['mount', 'river', 'sea', 'town', 'ford'].includes(h.t);
   for (const a of towns) { const others = towns.filter(t => t !== a).sort((x, y) => hdist(a, x) - hdist(a, y)).slice(0, 2); for (const b of others) { let cur = a; for (let k = 0; k < 40 && cur !== b; k++) { let best = null, bd = 1e9; for (const n of neighbors(cur)) { if (n.t === 'mount') continue; const d = hdist(n, b) + (n.t === 'river' ? 3 : 0); if (d < bd) { bd = d; best = n; } } if (!best) break; if (best.t === 'river') best.t = 'ford'; else if (roadable(best) && best !== b) best.t = 'road'; cur = best; } } }
-  const capName = { car: 'Lilybaeum', rom: 'Messana', syr: 'Syracuse' }[foe];
-  towns.forEach((h, i) => { h.t = 'town'; h.name = i === 0 ? 'Heraclea' : i === 1 ? capName : TOWNS[(i * 7 + seed) % TOWNS.length]; h.side = i === 0 ? 'A' : i === 1 ? 'B' : 'N'; h.own = i === 0 ? 'mac' : i === 1 ? foe : 'neu'; h.style = i === 1 && foe === 'car' ? 'punic' : i > 1 && rng() < 0.4 ? 'punic' : 'greek'; h.cap = i < 2; for (const n of neighbors(h)) if ((n.t === 'plain' || n.t === 'meadow') && rng() < 0.5) n.t = 'farm'; for (const n of neighbors(h)) if (n.t === 'mount') n.t = 'hill'; });
+  towns.forEach((h, i) => { h.t = 'town'; h.name = i === 0 ? WSEAT[pfac] : i === 1 ? WSEAT[foe] : TOWNS[(i * 7 + seed) % TOWNS.length]; h.side = i === 0 ? 'A' : i === 1 ? 'B' : 'N'; h.own = i === 0 ? pfac : i === 1 ? foe : 'neu'; h.style = i < 2 ? (h.own === 'car' ? 'punic' : 'greek') : rng() < 0.4 ? 'punic' : 'greek'; h.cap = i < 2; for (const n of neighbors(h)) if ((n.t === 'plain' || n.t === 'meadow') && rng() < 0.5) n.t = 'farm'; for (const n of neighbors(h)) if (n.t === 'mount') n.t = 'hill'; });
   for (const h of [capA, capB]) for (const n of neighbors(h)) if (n.t === 'mount' || n.t === 'river') n.t = 'plain';
   return { towns, capA, capB, seed };
 }
-function startWar(foe, size) {
-  GS.mode = 'war'; GS.heroName = GS.heroName || 'Menon'; showScreen(null); $('title').classList.remove('on');
-  beginBattle(); deselect(); const g = genWarMap(foe, size); buildBattlefield(); wxSet('clear'); setTOD(pick(['day', 'day', 'dawn', 'dusk']));
-  GS.war = { foe, pfac: 'mac', gold: { A: 220, B: Math.round(330 * GS.diff) }, bld: {}, towns: g.towns, capA: g.capA, capB: g.capB, heroDown: 0, founded: 0, namesUsed: 0, hero: { lvl: 4, xp: 0, hp: 124, atk: 31, def: 21 }, log: [] };
+// your general: the officer named on the title screen for Macedon, the power's own leader for the others
+function warHero(h) {
+  const W = GS.war, L = W.lead ? BOSS[W.lead] : null;
+  const u = mkUnit('hero', 'A', h.q, h.r, { hero: true, name: GS.heroName, rec: W.hero, fac: W.pfac, m: L ? L.m : undefined });
+  if (L) { u.title = L.title; u.desc = WLEAD_DESC[W.pfac]; } return u;
+}
+function warNeed() { return Math.ceil(GS.war.towns.length * 0.75); }
+function warHeld(side) { let n = 0; for (const t of GS.war.towns) if (t.side === side) n++; return n; }
+// how the war ends: a capital taken, three quarters of the towns held at the start of three turns running, or an army destroyed to the last company
+function warCheck() {
+  const W = GS.war; if (!W) return null;
+  if (W.capB.side === 'A') { W.why = 'cap'; return 'win'; }
+  if (W.capA.side === 'B') { W.why = 'cap'; return 'lose'; }
+  if (!sideUnits('B').length) { W.why = 'army'; return 'win'; }
+  if (!sideUnits('A').length) { W.why = 'army'; return 'lose'; }
+  if (W.hold.A >= 3) { W.why = 'towns'; return 'win'; }
+  if (W.hold.B >= 3) { W.why = 'towns'; return 'lose'; }
+  return null;
+}
+function warObj() {
+  const W = GS.war; if (!W) return ''; const N = W.towns.length;
+  if (W.hold.A) return `${warHeld('A')} of ${N} towns held: turn ${W.hold.A} of 3`;
+  if (W.hold.B) return `${FAC[W.foe].n} holds ${warHeld('B')} of ${N} towns: turn ${W.hold.B} of 3`;
+  return `Take ${W.capB.name}, or hold ${warNeed()} of ${N} towns`;
+}
+function startWar(foe, size, pfac = 'mac') {
+  if (pfac === foe) foe = ['car', 'mac', 'rom', 'syr'].find(k => k !== pfac);
+  GS.mode = 'war'; warNameBack(); GS.heroName = GS.heroName || 'Menon'; showScreen(null); $('title').classList.remove('on');
+  beginBattle(); deselect(); const g = genWarMap(foe, size, pfac); buildBattlefield(); wxSet('clear'); setTOD(pick(['day', 'day', 'dawn', 'dusk']));
+  GS.war = { foe, pfac, lead: WLEAD[pfac], gold: { A: 220, B: Math.round(330 * GS.diff) }, bld: {}, towns: g.towns, capA: g.capA, capB: g.capB, heroDown: 0, founded: 0, namesUsed: 0, hold: { A: 0, B: 0 }, why: null, hero: { lvl: 4, xp: 0, hp: 124, atk: 31, def: 21 }, log: [] };
+  if (GS.war.lead) { WNAME.home = GS.heroName; GS.heroName = BOSS[GS.war.lead].n; }
   for (const t of g.towns) GS.war.bld[t.i] = { hall: t.cap ? 2 : 1 + (Math.random() < 0.35 ? 1 : 0), barracks: t.side === 'N' ? 0 : 1, stables: 0, workshop: 0, walls: t.cap ? 1 : 0, market: 0, temple: 0 };
   GS.skills = []; GS.sp = 3;
   const W = GS.war, A = g.capA, B = g.capB, nb = h => neighbors(h).filter(n => TER[n.t].c < 99);
-  mkUnit('hero', 'A', A.q, A.r, { hero: true, name: GS.heroName, rec: W.hero }); const na = nb(A);
-  ['hypaspist', 'phalanx', 'agrianian', 'archer'].forEach((t, i) => { const h = na[i]; if (h) mkUnit(t, 'A', h.q, h.r, { lvl: 2, fac: 'mac' }); });
+  warHero(A); const na = nb(A);
+  WARMY[pfac].forEach((t, i) => { const h = na[i]; if (h) mkUnit(t, 'A', h.q, h.r, { lvl: 2, fac: pfac }); });
   const bossK = WFAC[foe].boss; mkUnit(BOSS[bossK].base, 'B', B.q, B.r, { boss: bossK, fac: foe }); const nB = nb(B);
-  ({ rom: ['hastati', 'hastati', 'velites', 'equites'], car: ['libyan', 'libyan', 'slinger', 'numidian'], syr: ['hoplite', 'hoplite', 'peltast', 'syrcav'] })[foe].forEach((t, i) => { const h = nB[i]; if (h) mkUnit(t, 'B', h.q, h.r, { lvl: 2, fac: foe }); });
+  WARMY[foe].forEach((t, i) => { const h = nB[i]; if (h) mkUnit(t, 'B', h.q, h.r, { lvl: 2, fac: foe }); });
   for (const t of g.towns) if (t.side === 'N') mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 });
-  GS.battle = { obj: () => `Take ${g.capB.name}. Hold ${g.capA.name}.`, enemyName: FAC[foe].n + ' moves', check() { if (g.capB.side === 'A') return 'win'; if (g.capA.side === 'B') return 'lose'; return null; }, loseText: 'Your capital has fallen.', ch: { n: 'War' } };
-  const hero = heroOf('A'); CAM.tx = hero.vx + 8; CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
+  GS.battle = { obj: warObj, enemyName: FAC[foe].n + ' moves', check: warCheck, loseText: 'Your capital has fallen.', ch: { n: 'War' } };
+  const hero = heroOf('A'); CAM.tx = hero.vx + (A.col < MAP.cols / 2 ? 8 : -8); CAM.tz = hero.vz; CAM.tdist = CAM.dist = 48; CAM.orbit = 0; CAM.pitch = 0.95; CAM.yaw = 0.25;
   $('hud').classList.add('on'); AU.bossLock = false; music('battle'); uiDirty = true;
-  (async () => { await turnBanner('War for Sicily', `Heraclea against ${g.capB.name}`, 'gold'); await startTurn('A'); })();
+  (async () => { await turnBanner('War for Sicily', `${g.capA.name} against ${g.capB.name}`, 'gold'); await startTurn('A'); })();
 }
 function warTurnStart(side) {
   const W = GS.war; if (side === 'N') return; const fac = side === 'A' ? W.pfac : W.foe; if (side === 'A') wxWarTurn();
+  { const was = W.hold[side]; W.hold[side] = warHeld(side) >= warNeed() ? was + 1 : 0; const mine = side === 'A';
+    if (W.hold[side] && !was) { bigBanner(mine ? 'Three quarters of the island is yours' : `${FAC[W.foe].n} holds three quarters of the island`, mine ? 'gold' : 'red'); chron(mine ? `You hold ${warHeld('A')} of ${W.towns.length} towns. Keep them for three turns and the war is won.` : `${FAC[W.foe].n} holds ${warHeld('B')} of ${W.towns.length} towns. If it keeps them for three turns, the war is lost.`, mine ? 'good' : 'bad'); }
+    else if (!W.hold[side] && was) chron(mine ? 'You no longer hold three quarters of the towns.' : `${FAC[W.foe].n} no longer holds three quarters of the towns.`, mine ? 'bad' : 'good'); }
   const inc = Math.round(warIncome(side) * (side === 'B' ? GS.diff * 1.2 : 1)), up = Math.round(warUpkeep(side)); W.gold[side] += inc - up;
   if (side === 'A') {
-    if (W.heroDown > 0) { W.heroDown--; if (!W.heroDown) { const h = freeNear(W.capA); if (h && W.capA.side === 'A') { mkUnit('hero', 'A', h.q, h.r, { hero: true, name: GS.heroName, rec: W.hero }); bigBanner(GS.heroName + ' returns', 'gold'); } else W.heroDown = 1; } }
+    if (W.heroDown > 0) { W.heroDown--; if (!W.heroDown) { const h = freeNear(W.capA); if (h && W.capA.side === 'A') { warHero(h); bigBanner(GS.heroName + ' returns', 'gold'); } else W.heroDown = 1; } }
     floatTxt(W.capA.x, W.capA.y + 5, W.capA.z, `+${DR(inc)} \u2212${DR(up)} dr.`, 'big');
   }
   if (W.gold[side] < 0) { for (const u of sideUnits(side)) if (!u.hero && !u.boss) u.mor -= 12 + (fac === 'car' && MERCS.has(u.t) ? 10 : 0); if (side === 'A') bigBanner('The pay chest is empty. The men grumble.', 'red'); }
   for (const t of W.towns) if (t.side === side) { const b = W.bld[t.i], u = unitAt(t); if (u && u.side === side) { if (b.temple) { u.hp = Math.min(u.maxhp, u.hp + 15); u.mor = Math.min(u.morMax, u.mor + 15); } if (b.forum) u.mor = Math.min(u.morMax, u.mor + 20); if (b.gymnasion) u.hp = Math.min(u.maxhp, u.hp + 10); syncFigs(u); } }
   if (fac === 'rom') for (const u of sideUnits(side)) if (u.routed && !neighbors(hexOf(u)).some(n => { const o = unitAt(n); return o && o.side !== side; })) { u.routed = false; u.mor = Math.max(u.mor, 40); floatTxt(u.vx, u.hy + 3, u.vz, 'RALLIED', 'lv'); }
-  if (side === 'B' && fac === 'syr' && Math.random() < 0.07) { const ts = W.towns.filter(t => t.side === 'B' && !t.cap && !unitAt(t)); if (ts.length) { const t = pick(ts); t.side = 'N'; t.own = 'neu'; makeStruct(t); mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 }); bigBanner(`Stasis in ${t.name}: the town throws out the oligarchs`, 'gold'); } }
+  if (fac === 'syr' && Math.random() < 0.07) { const ts = W.towns.filter(t => t.side === side && !t.cap && !unitAt(t)); if (ts.length) { const t = pick(ts); t.side = 'N'; t.own = 'neu'; makeStruct(t); mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 }); bigBanner(`Stasis in ${t.name}: the town throws out the oligarchs`, side === 'A' ? 'red' : 'gold'); W.log.push(`Turn ${GS.turn}: ${t.name} threw out the oligarchs`); } }
   if (side === 'B') warAI();
   uiDirty = true;
 }
@@ -149,6 +201,8 @@ const PERS = {
   // Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
   rom: { first: ['barracks', 'forum'], pref: { heavy: 0.9, spear: 0.9, skirm: 0.6 }, resK: 0.95, mass: 4, guards: 1, foundEvery: 4 },
   // Sosistratus, an oligarch with enemies at home: walls and engines, a strong garrison, careful advances
+  // Ptolemy, a careful Macedonian: barracks and gymnasion, a strong phalanx with horse on the wings, and new cities as he goes
+  mac: { first: ['barracks', 'market', 'gymnasion'], pref: { cav: 1.4, pike: 1.2, heavy: 1.0 }, resK: 1.0, mass: 6, guards: 2, foundEvery: 4 },
   syr: { first: ['market', 'walls', 'arsenal'], pref: { spear: 1.3, siege: 0.8, cav: 1.0 }, resK: 0.9, mass: 5, guards: 2, foundEvery: 6 },
 };
 function warAI() {
@@ -224,9 +278,12 @@ async function warSkills() {
 }
 async function warEnd(win) {
   music(win ? 'victory' : 'defeat'); bigBanner(win ? 'Victory' : 'Defeat', win ? 'gold' : 'red'); await wait(1.4);
-  const W = GS.war, held = W.towns.filter(t => t.side === 'A').length;
-  await modal(`<h3>${win ? 'Sicily is yours' : 'Heraclea has fallen'}</h3><p>${win ? `${esc(GS.heroName)} rides into ${esc(W.capB.name)} on turn ${GS.turn}.` : 'The war is lost.'}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>Officer level</span></div></div>${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
-  GS.battle = null; GS.war = null; $('hud').classList.remove('on'); $('title').classList.add('on'); music('menu'); setupTitleScene();
+  const W = GS.war, held = W.towns.filter(t => t.side === 'A').length, foe = FAC[W.foe].n, why = W.why || 'cap';
+  const head = win ? 'Sicily is yours' : why === 'towns' ? `${foe} holds Sicily` : why === 'army' ? 'Your army is gone' : `${W.capA.name} has fallen`;
+  const body = win ? (why === 'towns' ? `${held} of ${W.towns.length} towns have been yours for three turns. ${foe} asks for terms.` : why === 'army' ? `The last company of ${foe} was broken on turn ${GS.turn}. There is no one left to hold ${W.capB.name}.` : `${GS.heroName} rides into ${W.capB.name} on turn ${GS.turn}.`)
+    : why === 'towns' ? `${foe} has held three quarters of the island’s towns for three turns. The war is lost.` : why === 'army' ? 'No company of yours is left in the field. The war is lost.' : 'The war is lost.';
+  await modal(`<h3>${esc(head)}</h3><p>${esc(body)}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>Officer level</span></div></div>${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
+  GS.battle = null; GS.war = null; warNameBack(); $('hud').classList.remove('on'); $('title').classList.add('on'); music('menu'); setupTitleScene();
 }
 
 // ---- events: the war throws up choices, as in Great Conqueror and Total War ----
@@ -235,12 +292,12 @@ const WAR_EVENTS = [
     o: [{ t: 'Hire them · 1,200', go: W => { W.gold.A -= 120; const h = freeNear(W.capA); if (h) mkUnit('campanian', 'A', h.q, h.r, { fac: 'cam', tint: 'cam', lvl: 3, name: 'Campanian Swords' }); return 'The Campanians sign on. Keep paying them.'; } }, { t: 'Send them away', go: () => 'They shrug and walk off toward the enemy camp.' }] },
   { id: 'grain', ok: () => true, t: 'Grain ships from Egypt', b: 'Three round-bellied merchantmen from Naucratis are in the harbour with wheat. The captains will sell it to you, or you can give it to the men.',
     o: [{ t: 'Sell the cargo · +800', go: W => { W.gold.A += 80; return 'The merchants pay in good Attic silver.'; } }, { t: 'Feed the army', go: () => { for (const u of sideUnits('A')) { u.mor = Math.min(u.morMax, u.mor + 25); u.hp = Math.min(u.maxhp, u.hp + Math.round(u.maxhp * 0.15)); syncFigs(u); } return 'Fresh bread in every tent. The men are in good heart.'; } }] },
-  { id: 'omen', ok: W => W.gold.A >= 300, t: 'An eagle on the right', b: 'At dawn an eagle came down on the right of the camp and took a hare. The seer Aristander would have called it a sign. Yours wants a sacrifice to make sure.',
+  { id: 'omen', ok: W => W.gold.A >= 300, t: 'An eagle on the right', b: W => `At dawn an eagle came down on the right of the camp and took a hare. ${W.pfac === 'mac' ? 'The seer Aristander would have called it a sign.' : 'Any seer would call it a sign.'} Yours wants a sacrifice to make sure.`,
     o: [{ t: 'Sacrifice a bull · 300', go: W => { W.gold.A -= 30; for (const u of sideUnits('A')) { u.mor = u.morMax; u.cd = {}; } return 'The omens are good. Every company is ready and every special order is fresh.'; } }, { t: 'Eagles eat hares', go: () => 'The seer looks sour. The men do not seem to mind.' }] },
   { id: 'plague', ok: W => W.towns.some(t => t.side === 'A' && !t.cap), t: 'Fever in the lower town', b: 'A fever is going through one of your towns. The physicians want silver for herbs and for burning the bedding.',
     o: [{ t: 'Pay the physicians · 600', go: W => { W.gold.A = Math.max(0, W.gold.A - 60); return 'The fever burns itself out within the week.'; } }, { t: 'Let it run its course', go: W => { for (const u of sideUnits('A')) if (Math.random() < 0.35) { u.hp = Math.max(1, Math.round(u.hp * 0.75)); syncFigs(u); } return 'The fever spreads into the camps. Some companies are badly hit.'; } }] },
   { id: 'deserters', ok: W => W.gold.A >= 500, t: 'Deserters from the enemy', b: 'A company of enemy soldiers has crept across the lines at night. Their pay is months behind and they would rather serve you.',
-    o: [{ t: 'Take them in · 500', go: W => { W.gold.A -= 50; const h = freeNear(W.capA), k = W.foe === 'rom' ? 'hastati' : W.foe === 'syr' ? 'hoplite' : 'libyan'; if (h) mkUnit(k, 'A', h.q, h.r, { fac: W.foe, tint: 'mac', lvl: 3, name: 'Turncoats' }); return 'They swear the oath and take your pay.'; } }, { t: 'Send them back in chains', go: W => { W.gold.B = Math.max(0, W.gold.B - 40); return 'Their old commander has to pay a ransom for them. He is not pleased.'; } }] },
+    o: [{ t: 'Take them in · 500', go: W => { W.gold.A -= 50; const h = freeNear(W.capA), k = WARMY[W.foe][0]; if (h) mkUnit(k, 'A', h.q, h.r, { fac: W.foe, tint: W.pfac, lvl: 3, name: 'Turncoats' }); return 'They swear the oath and take your pay.'; } }, { t: 'Send them back in chains', go: W => { W.gold.B = Math.max(0, W.gold.B - 40); return 'Their old commander has to pay a ransom for them. He is not pleased.'; } }] },
   { id: 'spy', ok: W => W.gold.A >= 400, t: 'A spy in the enemy treasury', b: 'A clerk in the enemy capital will open the strongroom for a price. He swears he can get out half of what is in it.',
     o: [{ t: 'Pay him · 400', go: W => { W.gold.A -= 40; if (Math.random() < 0.7) { const g = Math.round(W.gold.B * 0.35); W.gold.B -= g; W.gold.A += g; return `It works. ${DR(g)} drachmae come over the wall in grain sacks.`; } return 'The clerk is caught and crucified. Your silver is gone with him.'; } }, { t: 'Spies are bad luck', go: () => 'The clerk sells the same offer to someone else.' }] },
   { id: 'storm', ok: () => WX.k !== 'storm', t: 'Weather from the west', b: 'The fishermen are hauling their boats high up the beach. They say a storm is coming in off the sea, the kind that lasts for days.',
@@ -252,6 +309,6 @@ async function warEvent() {
   const W = GS.war; if (!W || GS.turn < 3 || (W.lastEv && GS.turn - W.lastEv < 3) || Math.random() > 0.35) return;
   W.seenEv = W.seenEv || []; const L = WAR_EVENTS.filter(e => !W.seenEv.includes(e.id) && e.ok(W)); if (!L.length) return;
   const e = pick(L); W.seenEv.push(e.id); W.lastEv = GS.turn;
-  const i = await modal(`<h3>${esc(e.t)}</h3><p>${esc(e.b)}</p>`, e.o.map((o, k) => ({ t: o.t, c: k === 0 ? 'gold' : '' })));
+  const i = await modal(`<h3>${esc(e.t)}</h3><p>${esc(typeof e.b === 'function' ? e.b(W) : e.b)}</p>`, e.o.map((o, k) => ({ t: o.t, c: k === 0 ? 'gold' : '' })));
   const msg = e.o[Math.max(0, i || 0)].go(W); uiDirty = true; if (msg) await modal(`<h3>${esc(e.t)}</h3><p>${esc(msg)}</p>`, [{ t: 'Continue', c: 'gold' }]);
 }

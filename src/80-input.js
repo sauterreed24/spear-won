@@ -103,7 +103,7 @@ async function doAct(k) {
 async function startDuel(h, b) {
   GS.busy = true; GS.duelUsed[b.id + ':' + (b.ph || 0)] = true; const B = BOSS[b.boss], el = $('duel'); deselect(); h.facing = dirTo(hexOf(h), hexOf(b)); h.vrot = DIRANG[h.facing]; b.facing = dirTo(hexOf(b), hexOf(h)); b.vrot = DIRANG[b.facing];
   CAM.cine = { tx: (h.vx + b.vx) / 2, tz: (h.vz + b.vz) / 2, yaw: cineYaw(h, b, 13), pitch: CINE.pitch, dist: 13 + (b.mounted || b.cls === 'ele' || b.cls === 'chariot' ? 3 : 0), k: 0, dir: 1, dur: 0.7, ly: 1.3 }; document.body.classList.add('cine'); music('duel');
-  await say([{ c: 'menon', t: pick(['{H} steps out of the line. \u201cYou and me. Here.\u201d', '\u201cLet the armies watch, general.\u201d', '\u201cNo more hiding behind your men.\u201d']) }, { c: B.port, t: '\u201c' + (MEET[b.boss] || 'Come, then, Macedonian.') + '\u201d' }]);
+  await say([{ c: heroPort(), t: pick(['{H} steps out of the line. \u201cYou and me. Here.\u201d', '\u201cLet the armies watch, general.\u201d', '\u201cNo more hiding behind your men.\u201d']) }, { c: B.port, t: '\u201c' + (meetLine(b.boss) || 'Come, then.') + '\u201d' }]);
   el.style.display = 'flex'; const upd = () => { $('duA').textContent = `${GS.heroName || 'Menon'} ${Math.ceil(h.hp)}`; $('duB').textContent = `${b.name} ${Math.ceil(b.hp)}`; }; upd();
   const beats = { strike: 'feint', feint: 'guard', guard: 'strike' }, keys = Object.keys(beats);
   for (let round = 0; round < 3 && alive(b) && h.hp > 1; round++) {

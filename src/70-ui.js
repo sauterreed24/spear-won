@@ -50,7 +50,7 @@ function say(lines) {
     const box = $('dlg'); let i = 0, typing = null;
     const show = () => {
       if (i >= lines.length) { box.style.display = 'none'; box.onclick = null; DLG = null; document.body.classList.remove('talking'); res(); return; }
-      const L = lines[i], side = ['menon', 'alexander', 'ptolemy', 'agathocles', 'akestes', 'scout', 'syr'].includes(L.c) && !L.r ? 'left' : 'right';
+      const L = lines[i], side = (GS.war ? L.c === heroPort() : ['menon', 'alexander', 'ptolemy', 'agathocles', 'akestes', 'scout', 'syr'].includes(L.c)) && !L.r ? 'left' : 'right';
       box.className = side === 'right' ? 'right' : ''; box.style.display = 'flex';
       box.querySelector('.pt').innerHTML = portrait(L.c); box.querySelector('.pt').style.borderColor = (CHARS[L.c] || {}).crest || 'var(--terra)';
       box.querySelector('.nm').innerHTML = esc(charName(L.c)) + (L.sub ? `<small>${esc(L.sub)}</small>` : '');
@@ -102,7 +102,7 @@ function renderTop() {
   $('endT').disabled = GS.phase !== 'player' || GS.busy;
 }
 // ---- unit card ----
-const clsIcon = u => (u.hero || u.boss) ? portrait(u.hero ? (u.t === 'agathocles' ? 'agathocles' : 'menon') : BOSS[u.boss].port) : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a201a"/><text x="20" y="26" text-anchor="middle" font-size="16" font-family="Marcellus SC" fill="${FAC[u.fac].css}">${u.name[0]}</text></svg>`;
+const clsIcon = u => (u.hero || u.boss) ? portrait(u.hero ? (u.t === 'agathocles' ? 'agathocles' : u.side === 'A' ? heroPort() : 'menon') : BOSS[u.boss].port) : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a201a"/><text x="20" y="26" text-anchor="middle" font-size="16" font-family="Marcellus SC" fill="${FAC[u.fac].css}">${u.name[0]}</text></svg>`;
 function renderCard() {
   const el = $('card'), u = UI.info || GS.sel;
   if (!u || !alive(u)) { el.classList.remove('on'); return; }
@@ -116,7 +116,7 @@ function renderCard() {
   html += `<div class="st"><span>Str <b class="num">${Math.ceil(u.hp)}/${u.maxhp}</b></span><span>Atk <b>${u.atk}</b></span><span>Def <b>${u.def}</b></span><span>Move <b>${Math.floor((u.mv + (u.mvBuff || 0)) / 2)}</b></span><span>Range <b>${mn === mx ? mx : mn + '\u2013' + mx}</b></span><span>Morale <b>${Math.max(0, Math.round(u.mor))}</b></span></div>`;
   html += `<div class="who">${TER[h.t].n}${TER[h.t].def ? ` · defence ${TER[h.t].def > 0 ? '+' : ''}${Math.round(TER[h.t].def * 100)}%` : ''}${own && !u.hero ? ` · order costs ${inRadius(u) ? 1 : 2} command` : ''}</div>`;
   if (u.boss) html += `<div class="who desc" style="color:#ffb0a0">${BOSS[u.boss].abil.map(a => ABIL_TXT[a]).filter(Boolean).join(' ')}</div>`;
-  else html += `<div class="who desc">${esc(u.d.desc || '')}</div>`;
+  else html += `<div class="who desc">${esc(u.desc || u.d.desc || '')}</div>`;
   if (own && !u.hero) html += `<div class="chips" id="ordC">${Object.keys(ORDERS).map(k => `<button data-o="${k}" aria-pressed="${u.order === k}" title="${ORDERS[k].d}">${ORDERS[k].n}</button>`).join('')}</div>`;
   el.innerHTML = html;
 }
