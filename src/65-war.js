@@ -80,7 +80,7 @@ function reqText(reqs, fac) { return reqs.map(r => Object.entries(r).map(([k, lv
 
 // ---- setup ----
 // skills and orders name the officer you actually have, and other powers' generals get their own titles for Macedonian ones
-for (const o of [SKILLS.v1, SKILLS.v2, SKILLS.v3, SKILLS.v5, ORDERS.follow]) { const base = o.d; Object.defineProperty(o, 'd', { get: () => base.replace(/Menon/g, GS.heroName || 'Menon'), enumerable: true }); }
+for (const o of [SKILLS.v1, SKILLS.v2, SKILLS.v3, SKILLS.v5, ORDERS.follow]) { const base = o.d; Object.defineProperty(o, 'd', { get: () => base.replace(/Menon/g, () => esc(GS.heroName || 'Menon')), enumerable: true }); }
 const WSKILL = { s3: 'Master Engineers', t1: 'Treasurer', t4: 'The Paymaster\u2019s Books', t5: { car: 'Friend of the Council', rom: 'Friend of the Senate', syr: 'Friend of the Six Hundred' } };
 for (const k in WSKILL) { const base = SKILLS[k].n; Object.defineProperty(SKILLS[k], 'n', { get: () => { const W = GS.war, v = WSKILL[k]; return !W || !W.lead ? base : typeof v === 'string' ? v : v[W.pfac] || base; }, enumerable: true }); }
 const WSET = { pfac: 'mac', foe: 'car', size: 'm' };
@@ -192,7 +192,7 @@ function foundCost(side) { const fac = side === 'A' ? GS.war.pfac : GS.war.foe; 
 function canFoundAt(h) { if (!GS.war || !h) return false; if (!['plain', 'meadow', 'farm', 'sand', 'road', 'hill'].includes(h.t)) return false; return !GS.war.towns.some(t => hdist(t, h) < 3) && neighbors(h).length >= 5; }
 function foundCity(side, h) {
   const W = GS.war, fac = side === 'A' ? W.pfac : W.foe, cost = foundCost(side); if (W.gold[side] < cost || !canFoundAt(h)) return false;
-  W.gold[side] -= cost; const names = NEWCITY[fac]; const used = new Set(W.towns.map(t => t.name)); h.name = names.find(n => !used.has(n)) || (TOWNS.find(n => !used.has(n)) || 'Nea Polis');
+  W.gold[side] -= cost; const names = NEWCITY[fac]; const used = new Set(W.towns.map(t => t.name)); if (W.pfac === 'mac' || W.foe === 'mac') used.add('Heraclea Minoa'); h.name = names.find(n => !used.has(n)) || (TOWNS.find(n => !used.has(n)) || 'Nea Polis');
   h.t = 'town'; h.side = side; h.own = fac; h.style = fac === 'car' ? 'punic' : 'greek'; h.cap = false; h.y = Math.max(h.y, 0.4); W.towns.push(h);
   W.bld[h.i] = { hall: side === 'A' && hasSkill('t2') ? 2 : 1, barracks: 0, stables: 0, workshop: 0, walls: fac === 'mac' ? 1 : 0, market: 0, temple: 0 };
   for (const n of neighbors(h)) if ((n.t === 'plain' || n.t === 'meadow') && Math.random() < 0.6) n.t = 'farm';

@@ -59,5 +59,8 @@
     WSET.pfac = 'syr'; const intro = warSetupIntro(); WSET.pfac = 'mac';
     ok('wages, skill names and the setup text fit the power', new RegExp('Balearic[^<]*</b><small>[^<]*pay ' + want).test(html.replace(/<i class="coin"><\/i>/g, '')) && want === DR(Math.ceil(UT.slinger.cost * 0.06) * 1.4) && SKILLS.t5.n === 'Friend of the Council' && SKILLS.v1.d.startsWith('Hamilcar') && /^You hold Syracuse\./.test(intro), `slinger pay ${want}; t5 ${SKILLS.t5.n}; v1 ${SKILLS.v1.d}; ${intro.slice(0, 40)}`);
     UI.townHex = null; }
+  // ---- 10. a name typed on the title screen goes into skill text as plain text ----
+  { const keep = GS.heroName; GS.heroName = 'A$&<b>"x'; const d = SKILLS.v1.d; GS.heroName = keep;
+    ok('a typed name is shown as typed, never as markup', d === 'A$&amp;&lt;b&gt;&quot;x gains +3 defence.' || d === 'A$&amp;&lt;b&gt;"x gains +3 defence.', d); }
   return R.join('\n');
 })()
