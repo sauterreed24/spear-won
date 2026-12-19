@@ -48,6 +48,7 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 | `python3 tools/shot.py 1600 900 mouse "js:@checks/firstrun.js" "js:@checks/flank.js"` | Flank and rear attacks deal the damage the forecast shows |
 | `tools/campaign.sh 1 0000000 vet-a` | Bot plays the full story (DIFF 0.8 Recruit, 1 Veteran, 1.25 Companion; one digit per story choice) |
 | `tools/war.sh car m 1` | Bot plays one War game as Macedon against Carthage on a medium island, Veteran. Powers: `mac car rom syr`; sizes `s m l`; a fourth argument picks the bot's power, e.g. `tools/war.sh mac l 1 rom` |
+| `tools/matrix.sh /tmp/mx 4 m 1` | Bot plays every War pairing (each power against each other power) REPS times and prints a win table by player power and by enemy power. Arguments: output folder, reps, size, difficulty, games at once. Run it again on the same folder to reprint the table |
 | `python3 tools/run.py @checks/warwin.js` | War as each power: seats, generals and armies for all 12 pairings, the three ways a war ends, and the wording |
 | `python3 tools/shot.py 1280 720 mouse "js:..." "shot:/tmp/a.png"` | Scripted screenshots at any size, mouse or touch |
 
