@@ -723,7 +723,9 @@ function buildWater() {
         float foam = clamp(shore * smoothstep(0.25, 0.65, nz + shore * 0.5) + band * smoothstep(0.35, 0.7, nz) * 0.8, 0.0, 1.0);
         float crest = smoothstep(0.72, 0.9, nz) * 0.18 * smoothstep(2.5, 8.0, depth);
         col = mix(col, vec3(0.97,0.96,0.92) * uLit, max(foam * 0.85, crest));
-        gl_FragColor = vec4(col, max(mix(0.5, 0.94, smoothstep(0.0, 2.2, depth)), foam * 0.9));
+        // the visible edge follows the smooth depth map, not the jagged line where the water plane cuts the ground mesh
+        float edge = smoothstep(0.03, 0.2, depth + 0.04*sin(uT*1.8 + vW.x*0.7 + vW.z*0.5));
+        gl_FragColor = vec4(col, max(mix(0.5, 0.94, smoothstep(0.0, 2.2, depth)), foam * 0.9) * edge);
         #include <fog_fragment>
       }`, transparent: true, fog: true });
   waterMat.uniforms.uH = { value: ht }; waterMat.uniforms.uT = U_TIME;
