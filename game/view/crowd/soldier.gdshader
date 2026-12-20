@@ -6,6 +6,8 @@ render_mode cull_disabled;
 // light or dark by the soldier's seed. Armour, clothes and weapons take colour and metal per vertex
 // (CUSTOM3, CUSTOM2.xy); painted parts (CUSTOM3.a) take the army's colour from the instance COLOR.
 // Optional parts (CUSTOM2.z: 1 badge, 2 beard, 3 hair) show for a share of the men set below.
+// Horses (tools/art/horses.py): CUSTOM2.z = 4 marks coat, always shown, whose CUSTOM3 is not a colour
+// but (shade, dark points, white face marking); coat() picks the coat and its markings by the seed.
 uniform sampler2D tex_light : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_dark : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D tex_normal : hint_normal, filter_linear_mipmap, repeat_disable;
@@ -32,7 +34,7 @@ void vertex() {
 	bool show = true;
 	if (part > 0.5 && part < 1.5) show = badge > 0.5;
 	else if (part > 1.5 && part < 2.5) show = h1(seed * 3.1 + 0.7) < beards;
-	else if (part > 2.5) show = h1(seed * 5.7 + 0.3) < hair;
+	else if (part > 2.5 && part < 3.5) show = h1(seed * 5.7 + 0.3) < hair;
 	crowd_skin(VERTEX, NORMAL, INSTANCE_ID, CUSTOM0, CUSTOM1);
 	if (!show) VERTEX = vec3(0.0);
 }
@@ -45,6 +47,23 @@ float vnoise(vec3 p) {
 	return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y), mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
 }
 
+// a horse's coat by its seed: bay (the commonest), dark bay, chestnut, grey or black, with dark points
+// on the lower legs, mane and tail, dapples on greys, and for some a blaze or white socks.
+// p is the rest position (y up, front legs at z < 0). Keep in step with COATS in tools/art/horses.py.
+vec3 coat(vec3 m, float s, vec3 p) {
+	float k = floor(fract(s * 7.0 + 0.13) * 6.0);
+	vec3 body = vec3(0.30, 0.13, 0.05), pts = vec3(0.035, 0.027, 0.022);
+	if (k > 1.5 && k < 2.5) { body = vec3(0.11, 0.05, 0.025); pts = vec3(0.03, 0.024, 0.02); }
+	else if (k > 2.5 && k < 3.5) { body = vec3(0.36, 0.155, 0.065); pts = vec3(0.3, 0.125, 0.05); }
+	else if (k > 3.5 && k < 4.5) { body = vec3(0.56, 0.55, 0.52) * mix(0.9, 1.05, smoothstep(0.35, 0.65, vnoise(p * 16.0))); pts = vec3(0.22, 0.21, 0.2); }
+	else if (k > 4.5) { body = vec3(0.05, 0.042, 0.038); pts = vec3(0.03, 0.026, 0.023); }
+	vec3 c = mix(body, pts, m.g) * m.r;
+	float leg = (p.x > 0.0 ? 1.0 : 0.0) + (p.z > 0.0 ? 2.0 : 0.0);
+	float sock = step(h1(s * 3.7 + leg * 1.31), p.z > 0.0 ? 0.28 : 0.15) * smoothstep(0.015, -0.015, p.y - 0.1 - 0.16 * h1(s * 9.1 + leg));
+	float blaze = step(h1(s * 2.9 + 0.5), 0.35) * m.b;
+	return mix(c, vec3(0.8, 0.78, 0.74), max(sock * step(0.035, p.y), blaze));
+}
+
 void fragment() {
 	if (vext.w > 0.5) {
 		vec3 a = mix(texture(tex_light, UV).rgb, texture(tex_dark, UV).rgb, smoothstep(0.35, 0.95, seed) * 0.85);
@@ -54,6 +73,7 @@ void fragment() {
 		SPECULAR = 0.35;
 	} else {
 		vec3 base = vcol.rgb;
+		if (vext.z > 3.5 && vext.z < 4.5) base = coat(vcol.rgb, seed, opos);
 		// dyed cloth: the army's colour, a little muted like real dye, shaded by the base value
 		vec3 t = mix(vec3(dot(tint, vec3(0.3, 0.59, 0.11))), tint, 0.82);
 		vec3 c = mix(base, t * (base.r / 0.85), vcol.a);

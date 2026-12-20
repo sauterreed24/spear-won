@@ -17,6 +17,11 @@ static var shader: Shader
 static var textures: Dictionary = {}
 static var clips: Dictionary = {}       ## name -> packed float for the shader
 static var kit_names: Array = []
+## other data sets drawn by the same crowd and shader, each with its own bones, clips and table:
+## the horses (tools/art/horses.py). Kits of every set live in one Crowd side by side.
+const SETS := {"horses": "res://assets/horses/horses.json"}
+static var sets: Dictionary = {}        ## set name -> {meta, anim_tex, clips, dir}
+static var kit_set: Dictionary = {}     ## kit -> set name, for kits outside humans.json
 
 ## how many men of a kit show each optional part: badge (army sign), beards, hair
 const PARTS := {
@@ -63,24 +68,57 @@ static func ready_data() -> bool:
 	shader = load("res://view/crowd/soldier.gdshader")
 	for k in ["light", "dark", "normal", "rough"]:
 		textures[k] = load(DIR + "body_%s.%s" % [k, "png" if k == "normal" else "jpg"])
+	for set_name: String in SETS: load_set(set_name)
 	return true
+
+## loads another data set (its json, animation table and clips); true when it is ready
+static func load_set(set_name: String) -> bool:
+	if sets.has(set_name): return true
+	var path: String = SETS[set_name]
+	var f := FileAccess.open(path, FileAccess.READ)
+	if not f: return false
+	var m: Dictionary = JSON.parse_string(f.get_as_text())
+	var dir := path.get_base_dir() + "/"
+	var raw := FileAccess.get_file_as_bytes(dir + "anim.bin")
+	var img := Image.create_from_data(int(m.anim_floats_per_row) / 4, int(m.anim_rows), false, Image.FORMAT_RGBAF, raw)
+	var cl := {}
+	for name: String in m.clips:
+		var c: Dictionary = m.clips[name]
+		cl[name] = float((int(c.row) * 256 + int(c.frames)) * 2 + (1 if c.loop else 0))
+	sets[set_name] = {"meta": m, "anim_tex": ImageTexture.create_from_image(img), "clips": cl, "dir": dir}
+	for k: String in m.kits: kit_set[k] = set_name
+	if shader == null: shader = load("res://view/crowd/soldier.gdshader")
+	return true
+
+static func _clips_of(kit: String) -> Dictionary:
+	return sets[kit_set[kit]].clips if kit_set.has(kit) else clips
 
 ## let go of the shared meshes and textures before the engine shuts its servers down; GDScript frees
 ## static variables after that, and freeing GPU resources then corrupts memory on exit
 static func release() -> void:
 	meta = {}; anim_tex = null; meshes = {}; shader = null; textures = {}; clips = {}; kit_names = []
+	sets = {}; kit_set = {}
 
 static func has_kit(kit: String) -> bool:
-	return ready_data() and meta.kits.has(kit) and not kit.ends_with("@far")
+	if kit.ends_with("@far"): return false
+	if ready_data() and meta.kits.has(kit): return true
+	for set_name: String in SETS: load_set(set_name)
+	return kit_set.has(kit)
 
-static func clip_len(name: String) -> float:
-	var c: Dictionary = meta.clips[name]
+## a clip's length in seconds; `kit` picks the data set (a horse's clips are not a man's)
+static func clip_len(name: String, kit := "") -> float:
+	var c: Dictionary = (sets[kit_set[kit]].meta if kit_set.has(kit) else meta).clips[name]
 	return (float(c.frames) - 1.0) / FPS
 
 static func mesh(kit: String) -> ArrayMesh:
 	if meshes.has(kit): return meshes[kit]
-	var k: Dictionary = meta.kits[kit]
-	var raw := FileAccess.get_file_as_bytes(DIR + k.file)
+	var m: Dictionary = meta
+	var dir := DIR
+	if kit_set.has(kit):
+		m = sets[kit_set[kit]].meta; dir = sets[kit_set[kit]].dir
+	if not m.kits.has(kit) and kit.ends_with("@far"): return mesh(kit.trim_suffix("@far"))
+	var k: Dictionary = m.kits[kit]
+	var raw := FileAccess.get_file_as_bytes(dir + k.file)
 	var am := ArrayMesh.new()
 	var flags := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
 		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
@@ -150,11 +188,12 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mm.mesh = mesh(kit)
 	b.mat = ShaderMaterial.new()
 	b.mat.shader = shader
-	b.mat.set_shader_parameter("anim_tex", anim_tex)
-	b.mat.set_shader_parameter("tex_light", textures.light)
-	b.mat.set_shader_parameter("tex_dark", textures.dark)
-	b.mat.set_shader_parameter("tex_normal", textures.normal)
-	b.mat.set_shader_parameter("tex_rough", textures.rough)
+	b.mat.set_shader_parameter("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
+	if not kit_set.has(kit):
+		b.mat.set_shader_parameter("tex_light", textures.light)
+		b.mat.set_shader_parameter("tex_dark", textures.dark)
+		b.mat.set_shader_parameter("tex_normal", textures.normal)
+		b.mat.set_shader_parameter("tex_rough", textures.rough)
 	var parts: Array = PARTS.get(kit, [0.0, 0.5, 1.0])
 	b.mat.set_shader_parameter("badge", parts[0])
 	b.mat.set_shader_parameter("beards", parts[1])
@@ -206,7 +245,7 @@ func add(kit: String, tint: Color, seed: float, group := 0) -> int:
 	var c := Color(tint.r, tint.g, tint.b, clampf(seed, 0.0, 0.999))
 	b.color[i] = c
 	b.mm.set_instance_color(i, c)
-	_set_state(b, i, clips.idle, now() - randf() * 2.5, 0.0, 0.0)
+	_set_state(b, i, _clips_of(kit).idle, now() - randf() * 2.5, 0.0, 0.0)
 	return (blist.find(b) << 16) | i
 
 func remove(h: int) -> void:
@@ -235,9 +274,10 @@ func play(h: int, clip: String, delay := 0.0, phase := 0.0, rate := 1.0) -> void
 	var i := h & 0xffff
 	var cur := b.state.get_pixel(i, 0)
 	var cr := b.state.get_pixel(i, 1)
-	if cur.r == clips[clip] and is_equal_approx(cr.r, rate) and clip in ["idle", "march", "run", "ready", "idle_free", "march_free", "aim"] and delay == 0.0:
-		return     # already looping this clip
-	_set_state(b, i, clips[clip], now() + delay - phase / rate, cur.r, cur.g, rate, cr.r)
+	var packed: float = _clips_of(b.kit)[clip]
+	if cur.r == packed and is_equal_approx(cr.r, rate) and int(packed) % 2 == 1 and delay == 0.0:
+		return     # already looping this clip (the table's loop bit)
+	_set_state(b, i, packed, now() + delay - phase / rate, cur.r, cur.g, rate, cr.r)
 
 func _set_state(b: Batch, i: int, packed: float, start: float, prev: float, prev_t: float, rate := 1.0, prev_rate := 1.0) -> void:
 	b.state.set_pixel(i, 0, Color(packed, start, prev, prev_t))
