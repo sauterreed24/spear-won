@@ -19,6 +19,8 @@ Reed played R2 and found it lagged badly, with low-quality figures and animation
 - **Fuller companies.** Up to 16 men per infantry company in ranks, 6 riders per cavalry company. Men fall one by one as a company loses strength, and they march, fight and die in the animation that matches what the rules did.
 - **Real ground, sea and sky.** Photographic sand, grass, earth and rock (Poly Haven, CC0) blended by terrain, a sky from a real photographed sky, a sea with depth, foam and sun glitter, rocks and trees from photoscans.
 - **Quality settings** (Low, Medium, High) picked automatically from the machine, with a frame counter on F3. Target: 60 fps at 1080p on Medium on Reed's laptop, and smooth on the web.
+- **Sound.** The web build's score, cut to seamless loops (orders on your turn, the Carthaginian theme on theirs, stings for victory and defeat), battle sounds placed where they happen (clash, shields, bows, javelins, marching feet, flank blows), and wind and surf under it all. Music and sound can be switched off on the title screen.
+- **Close-ups.** When companies meet hand to hand the camera drops low beside the fight, then returns. Sparks and dust where blows land; critical blows slow the world for a moment. Zooming in tilts the camera toward the horizon.
 - **Cheap picking.** Finding the hex under the mouse no longer marches a ray in script on every mouse move.
 - Decision it gives the player: none new; this milestone is about the battle reading clearly and running smoothly, so the decisions R2 already has (where to meet the landing, when to commit Menon) can be seen and felt.
 
