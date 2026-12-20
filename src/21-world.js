@@ -74,10 +74,10 @@ function makeTerrMat(M) {
         vec3 base = diffuseColor.rgb;
         diffuseColor.rgb *= 0.84 + 0.24 * n1 + 0.1 * (n2 - 0.5) + 0.07 * (n3 - 0.5);
         float green = smoothstep(0.0, 0.1, base.g - base.b - 0.05);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 0.6), green * smoothstep(0.55, 0.8, fbm3(wp * 0.6 + 13.0)) * 0.55);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.84, 0.72), green * smoothstep(0.55, 0.8, fbm3(wp * 0.6 + 13.0)) * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.76, 0.68), smoothstep(0.84, 0.92, vn(wp * 5.5 + 3.0)) * 0.3);
         float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
-        vec3 rock = vec3(0.63, 0.59, 0.51) * (0.82 + 0.18 * sin(vWP.y * 5.0 + n1 * 5.0)) * (0.9 + 0.2 * n2);
+        vec3 rock = vec3(0.64, 0.6, 0.53) * (0.9 + 0.1 * sin(vWP.y * 4.0 + n1 * 9.0 + n2 * 2.0)) * (0.86 + 0.28 * n2);
         diffuseColor.rgb = mix(diffuseColor.rgb, rock, smoothstep(0.32, 0.6, slope));
         diffuseColor.rgb *= mix(1.0, 0.74, smoothstep(0.32, 0.02, vWP.y) * smoothstep(-0.4, -0.1, vWP.y));
         // up close: grit, pebbles and small dark stones, fading out with distance so far ground stays calm
@@ -89,12 +89,13 @@ function makeTerrMat(M) {
         ${hexFind}
         if (col >= 0.0 && row >= 0.0 && col < uCR.x && row < uCR.y) {
           vec4 ty = texture2D(uTT, vec2((col + 0.5) / uCR.x, (row + 0.5) / uCR.y)) * 255.0; float t = ty.r, inner = 1.0 - smoothstep(0.62, 0.96, ed);
-          float ang = ty.g / 255.0 * 3.14159; vec2 dir = vec2(cos(ang), sin(ang));
+          float ang = ty.g / 255.0 * 3.14159; vec2 dir = vec2(cos(ang), sin(ang)); mat2 rt2 = mat2(0.8, -0.6, 0.6, 0.8);
           if (abs(t - ${T('farm')}) < 0.5) { float fur = sin(dot(lp, dir) * 7.0); diffuseColor.rgb *= mix(1.0, 0.82 + 0.18 * smoothstep(-0.3, 0.6, fur), inner); }
           if (abs(t - ${T('town')}) < 0.5 || abs(t - ${T('fort')}) < 0.5 || abs(t - ${T('temple')}) < 0.5) { vec2 g = fract(lp * 1.25 + vec2(0.5 * step(0.5, fract(lp.y * 0.625)), 0.0)); float jn = smoothstep(0.0, 0.08, g.x) * smoothstep(0.0, 0.08, g.y) * smoothstep(1.0, 0.92, g.x) * smoothstep(1.0, 0.92, g.y); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.55, 0.5, 0.42), vec3(0.83, 0.79, 0.7) * (0.88 + 0.2 * h21(floor(lp * 1.25))), jn), inner * 0.85 * (1.0 - smoothstep(0.55, 0.8, ed))); }
           if (abs(t - ${T('forest')}) < 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.62, 0.5) * (0.85 + 0.3 * vn(wp * 6.0)), inner * 0.7); }
           if (abs(t - ${T('sand')}) < 0.5) { diffuseColor.rgb *= 1.0 - 0.06 * sin(dot(wp, vec2(0.8, 0.6)) * 5.0 + n1 * 6.0) * inner; }
           if (abs(t - ${T('marsh')}) < 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.78, 0.74), smoothstep(0.4, 0.7, fbm3(wp * 1.3)) * inner); }
+          if (abs(t - ${T('ford')}) < 0.5) { float pb = vn(rt2 * wp * 3.4); diffuseColor.rgb *= mix(1.0, mix(0.8, 1.22, smoothstep(0.42, 0.62, pb)), inner); } // the stony bed of a ford, pale stones in the shallows
           if (abs(t - ${T('camp')}) < 0.5) { diffuseColor.rgb *= mix(1.0, 0.86 + 0.14 * n3, inner); }
         }
       }`)
@@ -115,7 +116,7 @@ function makeTerrMat(M) {
           vec4 f = texture2D(uF, vec2((col + 0.5) / uCR.x, (row + 0.5) / uCR.y)) * 255.0;
           float inPlay = step(128.0, f.g);
           float k = f.r; vec3 g = gl_FragColor.rgb;
-          g = mix(g, g * 0.72, inPlay * smoothstep(0.93, 0.985, ed) * 0.55);
+          g = mix(g, g * 0.8, inPlay * smoothstep(0.935, 0.99, ed) * 0.45); // a soft line between hexes, there to read, not printed on the ground
           if (f.b > 128.0) { vec3 pc = vec3(0.62, 0.45, 1.0) * min(1.0, 0.3 + 2.0 * dot(g, vec3(0.3, 0.59, 0.11))); g = mix(g, pc, 0.1 + 0.22 * smoothstep(0.8, 1.0, ed)); } // command radius: full colour by day, dimmed in low light so it never glows at night
           if (k > 0.5) { float pulse = (k > 7.5 || (k > 3.5 && k < 4.5)) ? 0.5 + 0.5 * sin(uT * 6.0) : 0.0; vec3 pc = PAL(k); bool thr = abs(k - 2.0) < 0.5 || abs(k - 5.0) < 0.5; g = mix(g, pc, (thr ? 0.11 : 0.26) + 0.12 * pulse + (thr ? 0.3 : 0.5) * smoothstep(thr ? 0.88 : 0.82, 0.98, ed)); }
           if (f.g > 128.0 && f.g < 250.0) { float rd = length(lp) / ${(HW / 2).toFixed(4)}; float band = smoothstep(${COARSE ? '0.72, 0.77' : '0.79, 0.83'}, rd) * (1.0 - smoothstep(0.94, 0.98, rd));
@@ -130,6 +131,36 @@ function makeTerrMat(M) {
   };
   return m;
 }
+// ---- ground colour shared by the battlefield and the land around it ----
+// how much of a hex's ground is wild (dry grass, scrub, bare earth and rock showing through) rather than worked or built on
+const GNAT = { plain: 1, meadow: 0.85, hill: 1, forest: 0.8, mount: 0.75, road: 0.7, ruin: 0.6, camp: 0.35, marsh: 0.25, temple: 0.25, fort: 0.2, town: 0.15, farm: 0.12, sand: 0.05 };
+// large wandering patches laid over a ground colour: bleached and golden grass, green maquis, red earth (terra rossa) and pale limestone.
+// The noise is domain-warped so the patches have ragged natural edges and span several hexes without ever repeating.
+function groundPatches(x, z, c, k, tc) {
+  const wx = x + 40 * fbm(x * 0.017 + 3.7, z * 0.017, 2), wz = z + 40 * fbm(x * 0.017 - 1.9, z * 0.017 + 8.1, 2);
+  const tone = fbm(wx * 0.012 - 2.3, wz * 0.012 + 5.1, 2);
+  c.lerp(tc.setHex(tone > 0 ? 0xc6b49a : 0xac7f48), Math.min(1, Math.abs(tone) * 3.2) * 0.5 * k);
+  const scrub = smooth(0.03, 0.2, fbm(wx * 0.034, wz * 0.034, 3) + perlin(x * 0.21, z * 0.21) * 0.1);
+  const red = smooth(0.05, 0.22, fbm(wx * 0.047 + 21.3, wz * 0.047 - 4.2, 3) + perlin(x * 0.3 + 5.1, z * 0.3) * 0.07) * (1 - scrub);
+  const lime = smooth(0.17, 0.28, fbm(wx * 0.085 - 7.7, wz * 0.085 + 13.1, 2) + perlin(x * 0.4, z * 0.4 + 2.2) * 0.05);
+  c.lerp(tc.setHex(0xa0643f), red * 0.46 * k);
+  c.lerp(tc.setHex(0x6b733f), scrub * 0.7 * k);
+  c.lerp(tc.setHex(0xc9c2b0), lime * 0.5 * k);
+  return c;
+}
+// the wider land: grass and maquis, a patchwork of wheat, stubble and plough, olive groves, rock on the slopes, sand on the shore
+function farCol(x, z, y, sl, c, tc) {
+  const G = geoOf(), hh = y - (G.seaY || 0);
+  c.setHex(0xbb9a69); groundPatches(x, z, c, 0.8, tc);
+  const nz = fbm(x * 0.02, z * 0.02, 3), cell = Math.floor(x / 38 + nz * 1.5) * 7 + Math.floor(z / 30 + nz) * 13, m5 = ((cell % 5) + 5) % 5, m7 = ((cell % 7) + 7) % 7;
+  if (hh < 20) { if (m5 === 0) c.lerp(tc.setHex(0xd0b060), 0.8); else if (m7 === 1) c.lerp(tc.setHex(0x8e6c4b), 0.75); else if (m7 === 3) c.lerp(tc.setHex(0xb2a060), 0.6); }
+  if (fbm(x * 0.012 + 7, z * 0.012, 3) > 0.18) c.lerp(tc.setHex(0x5e6a37), 0.72); // olive groves and maquis
+  if (G.chalk) c.lerp(tc.setHex(0xd8d2c0), smooth(0.3, 0.7, fbm(x * 0.01, z * 0.01 + 5, 3) + sl * 0.03) * 0.7);
+  c.lerp(tc.setHex(0xa09580), smooth(4, 12, sl)); if (hh > 35) c.lerp(tc.setHex(0xb8ae9a), smooth(35, 60, hh) * 0.6);
+  if (hh < 1.2) c.lerp(tc.setHex(hh < -0.3 ? 0x8a8a6e : 0xe4d1a2), smooth(1.2, 0.2, hh));
+  for (const f of G.f || []) if (f.t === 'cliff') { const r = Math.hypot(x - MCX - f.x, z - MCZ - f.z); if (r < f.r * 1.05) c.lerp(tc.setHex(0xf2efe6), smooth(f.r * 1.05, f.r * 0.8, r) * smooth(2, 6, sl)); }
+  return c.multiplyScalar(0.9 + 0.18 * fbm(x * 0.08, z * 0.08, 2));
+}
 // ---- far terrain mesh with landmarks ----
 function buildBackdrop() {
   const G = geoOf(), S = 2600, N = QUALITY === 'ultra' ? 300 : QUALITY !== 'fast' ? 230 : 150;
@@ -138,17 +169,9 @@ function buildBackdrop() {
   const ix0 = HGX0 + sp, ix1 = HGX0 + HGS * (HGN - 1) - sp, iz0 = HGZ0 + sp, iz1 = HGZ0 + HGS * (HGM - 1) - sp, seaY = G.seaY || 0;
   for (let i = 0; i < n; i++) {
     const x = p.getX(i), z = p.getZ(i); let y = farH(x, z); const inside = x > ix0 && x < ix1 && z > iz0 && z < iz1; if (inside) y = Math.min(y, -12 + seaY * 0.0 - 8);
-    p.setY(i, y);
-    const hh = y - seaY, sl = Math.abs(farH(x + 6, z) - farH(x - 6, z)) + Math.abs(farH(x, z + 6) - farH(x, z - 6));
-    const nz = fbm(x * 0.02, z * 0.02, 3), cell = Math.floor(x / 38 + nz * 1.5) * 7 + Math.floor(z / 30 + nz) * 13;
-    c.setHex(0xc4ae6a); // dry summer grassland
-    if (((cell % 5) + 5) % 5 === 0 && hh < 20) c.setHex(0xd8bd62); else if (((cell % 7) + 7) % 7 === 1 && hh < 20) c.setHex(0xa09048); // wheat and stubble
-    if (fbm(x * 0.012 + 7, z * 0.012, 3) > 0.18) c.lerp(tc.setHex(0x6e7a3e), 0.75); // olive groves and maquis
-    if (G.chalk) c.lerp(tc.setHex(0xd8d2c0), smooth(0.3, 0.7, fbm(x * 0.01, z * 0.01 + 5, 3) + sl * 0.03) * 0.7);
-    c.lerp(tc.setHex(0x9b917e), smooth(4, 12, sl)); if (hh > 35) c.lerp(tc.setHex(0xb5ab97), smooth(35, 60, hh) * 0.6);
-    if (hh < 1.2) c.lerp(tc.setHex(hh < -0.3 ? 0x8a8a6e : 0xe6d3a3), smooth(1.2, 0.2, hh));
-    for (const f of G.f || []) if (f.t === 'cliff') { const r = Math.hypot(x - MCX - f.x, z - MCZ - f.z); if (r < f.r * 1.05) c.lerp(tc.setHex(0xf2efe6), smooth(f.r * 1.05, f.r * 0.8, r) * smooth(2, 6, sl)); }
-    const v = 0.9 + 0.18 * fbm(x * 0.08, z * 0.08, 2); col[i * 3] = c.r * v; col[i * 3 + 1] = c.g * v; col[i * 3 + 2] = c.b * v;
+    p.setY(i, y); if (inside) continue; // hidden under the battlefield
+    const sl = Math.abs(farH(x + 6, z) - farH(x - 6, z)) + Math.abs(farH(x, z + 6) - farH(x, z - 6));
+    farCol(x, z, y, sl, c, tc); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
   const mat = worldPatch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }), { key: 'far' });
