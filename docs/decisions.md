@@ -36,3 +36,10 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Weapons ride on virtual bones** (spear, pike, javelin) with a per-clip mode: upright at rest, levelled to fight, raised to throw. Following the raw hand made spears twist with the wrist.
 - **Graphics settings: Low, Medium, High,** picked from the machine (web, Intel and software renderers start on Medium) and changeable on the title screen. They set anti-aliasing, render scale, shadow detail and soldier detail distance. F3 shows the frame rate.
 - **The camera tilts with zoom:** steep for the overview, close to the ground and looking along the lines when zoomed in, so the men are seen from the side.
+## December 2026: R3a environment
+
+- **Ground is a splat of photo materials, not per-hex colours.** Hex borders blend over about two metres with noise, so the field reads as land; the hex grid is drawn on top in the shader and stays faint.
+- **Water depth is baked from the ground, not read from the depth buffer,** so the sea looks the same on the web renderer as on Forward+.
+- **Trees thin out in front of the fight** with a screen-door dither (near the lens, and round the line from camera to the point it looks at), so close-ups never lose the soldiers to a canopy.
+- **Forest hexes carry three or four smaller trees at the edges,** so a company inside stays readable from the tactics camera.
+

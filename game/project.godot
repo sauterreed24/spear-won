@@ -46,5 +46,5 @@ crowd_time={
 }
 focus_pt={
 "type": "vec3",
-"value": Vector3(0, 0, 0)
+"value": Vector3(0, -10000, 0)
 }

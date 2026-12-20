@@ -40,6 +40,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
+	Field.quality = Quality.get_level()
 	field = Field.new()
 	add_child(field)
 	field.build(b.map, meta.get("tod", "dawn"))
