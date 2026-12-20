@@ -76,7 +76,7 @@ function boot() {
   const cv = $('gl');
   renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const set = store.get('sw-set'); if (set) { GS.cineMode = set.cine || 'full'; SPEED = set.speed || 1; } const q = store.get('sw-q'); if (q) QUALITY = q; else QUALITY = autoQuality();
+  const set = store.get('sw-set'); GS.cineMode = cineSetting(set); if (set) { SPEED = set.speed || 1; if (set.cine !== GS.cineMode || set.cv !== 2) store.set('sw-set', { ...set, cine: GS.cineMode, cv: 2 }); } const q = store.get('sw-q'); if (q) QUALITY = q; else QUALITY = autoQuality();
   initScene(); initPost(); initMaterials(); initGeo(); buildFigs(); initView();
   OV = $('ov'); OX = OV.getContext('2d');
   applyQuality(); addEventListener('resize', onResize); bindInput();

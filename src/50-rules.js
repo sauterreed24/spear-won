@@ -1,5 +1,5 @@
 // ===== rules: units, movement, combat, morale, xp, AI, turns =====
-const GS = { diff: 1, units: [], turn: 1, turnSide: 'A', phase: 'idle', sel: null, cp: 0, cpMax: 3, mom: 0, quick: false, cineMode: 'full', follow: true, battle: null, mode: 'story', over: false, busy: false, war: null };
+const GS = { diff: 1, units: [], turn: 1, turnSide: 'A', phase: 'idle', sel: null, cp: 0, cpMax: 3, mom: 0, quick: false, cineMode: 'big', follow: true, battle: null, mode: 'story', over: false, busy: false, war: null };
 let nextUid = 1;
 const occ = new Map();
 const hexOf = u => hexAt(u.q, u.r);
@@ -151,13 +151,29 @@ async function doAttack(a, d, opts = {}) {
   // attack gets the bonus the forecast promised (turning first used to cancel it)
   const dTurn = ranged ? null : dirTo(hexOf(d), aHex);
   const fc = forecast(a, d);
-  const cine = await cineIn(a, d); await bossMeet(a, d);
   if (opts.rush) a.rushNow = true; if (opts.wedge) a.wedgeNow = true; if (opts.trample) a.trampleNow = true;
+  // The dice for the first blow (and, when it matters, the second) are thrown now, before the camera moves, so a
+  // big moment (a kill, a critical, a general) can have its scene. Each blow still uses one roll of each, as before.
+  const vant = !!(fc.vantage && canCounter(d, a, aHex)), x1 = vant ? d : a, y1 = vant ? a : d;
+  const dice = [{ v: rr(0.92, 1.08), c: Math.random() * 100 }], roll = (r, k) => { let dm = Math.round(r.dmg * dice[k].v); const cr = dice[k].c < r.crit; if (cr) dm = Math.round(dm * 1.6); return [dm, cr]; };
+  const r1 = calc(x1, y1, hexOf(x1), ranged, vant), [dm1, cr1] = roll(r1, 0), gen = !!(a.hero || a.boss || d.hero || d.boss); let kill2 = false;
+  if (!(cr1 || dm1 >= y1.hp || gen) && GS.cineMode !== 'full' && GS.cineMode !== 'off' && (vant || canCounter(d, a, aHex))) { // the reply could still lose a company
+    dice.push({ v: rr(0.92, 1.08), c: Math.random() * 100 }); const hp0 = y1.hp; y1.hp = Math.max(0, hp0 - dm1);
+    kill2 = roll(calc(y1, x1, hexOf(y1), ranged, !vant), 1)[0] >= x1.hp; y1.hp = hp0;
+  }
+  const big = cr1 || dm1 >= y1.hp || gen || kill2; CINE.why = dm1 >= y1.hp ? 'kill' : cr1 ? 'crit' : gen ? 'general' : kill2 ? 'reply kills' : '';
+  const cine = await cineIn(a, d, big); await bossMeet(a, d);
+  // a line from the company that strikes, on most scenes: before the blow, or after it when the blow is the news
+  const bk = cine && !GS.auto && Math.random() < (dm1 >= y1.hp || kill2 ? 0.85 : 0.55) ? (cr1 || dm1 >= y1.hp ? 'post' : 'pre') : null;
+  if (bk === 'pre') barkSay(x1, vant ? 'counter' : y1.boss || (y1.hero && y1.side === 'A') ? 'gen' : x1.hp < x1.maxhp * 0.4 ? 'hurt' : 'first');
+  let blow = 0;
   const strikeOnce = async (x, y, isCounter) => {
     if (!alive(x) || !alive(y)) return;
-    const r = calc(x, y, hexOf(x), ranged, isCounter); let dmg = Math.round(r.dmg * rr(0.92, 1.08)); const crit = Math.random() * 100 < r.crit; if (crit) dmg = Math.round(dmg * 1.6);
+    const r = calc(x, y, hexOf(x), ranged, isCounter), k = blow++, rt = y.routed; let dmg, crit;
+    if (dice[k]) [dmg, crit] = roll(r, k); else { dmg = Math.round(r.dmg * rr(0.92, 1.08)); crit = Math.random() * 100 < r.crit; if (crit) dmg = Math.round(dmg * 1.6); }
     await animStrike(x, y, ranged, crit, dmg);
     if (x === a && !isCounter) { a.lastDmg = dmg; if (dTurn != null) d.facing = dTurn; } applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
+    if (bk === 'post' && k === 0) barkSay(x, !alive(y) ? 'kill' : y.routed && !rt ? 'rout' : crit ? 'crit' : 'first');
     figHit(y, crit ? 1.4 : 1); floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 0.5, y.vz, (crit ? 'CRIT ' : '') + '-' + dmg, crit ? 'crit' : y.side === 'A' ? 'hurtA' : 'hurt');
     // a blow to the side or back lands harder, and should feel it: a label, a deeper drum and a jolt of the camera
     if (r.flank) { floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 1.7, y.vz, r.flank === 2 ? 'REAR' : 'FLANK', 'flank'); sfx(r.flank === 2 ? 'rear' : 'flank', y.vx, y.vz); CAM.shake = Math.max(CAM.shake || 0, r.flank === 2 ? 0.38 : 0.22); }
@@ -166,7 +182,7 @@ async function doAttack(a, d, opts = {}) {
     if (opts.fire && x === a) igniteHex(hexOf(y));
     await wait((crit ? 0.55 : 0.35) * (GS.phase === 'player' || PACE.classic ? 1 : 0.6));
   };
-  if (fc.vantage && canCounter(d, a, aHex)) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
+  if (vant) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
   else { await strikeOnce(a, d, false); if (alive(d) && canCounter(d, a, aHex)) await strikeOnce(d, a, true); }
   if (dTurn != null && alive(d)) d.facing = dTurn; // facing the attacker afterwards, as before
   a.rushNow = false; a.wedgeNow = false; a.trampleNow = false; if (opts.rush) d.mor -= 10; if (opts.wedge) d.mor -= 15;
@@ -179,7 +195,7 @@ async function doAttack(a, d, opts = {}) {
   }
   if (a.d.charge) a.charged = false;
   if (a.boss && a.abilSet && a.abilSet.includes('scythe') && alive(a)) for (const n of neighbors(hexOf(a))) { const o = unitAt(n); if (o && o.side !== a.side && o !== d) { applyDamage(o, 9, a); figHit(o); floatTxt(o.vx, o.hy + 3, o.vz, '-9', 'hurt'); } }
-  if (cine) { await wait(0.25); await cineOut(); }
+  if (cine) { await wait(0.25); await barkHold(); await cineOut(); }
   checkBossPhases();
 }
 async function animStrike(x, y, ranged, crit, dmg = 10) {

@@ -44,6 +44,9 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 | `python3 tools/run.py @checks/pace.js` | Times enemy turns, with and without Hurry, and checks that quicker pacing leaves battles unchanged |
 | `python3 tools/run.py @checks/deeds.js` | Deeds: what a story battle or a war earns, the end-screen list, the Deeds page, and old or broken deed data |
 | `python3 tools/run.py @checks/duels.js` | Duels: each general's habit, learning it by fighting him, Read him with Momentum, pressing the attack, and broken duel records |
+| `python3 tools/run.py @checks/cutset.js` | Battle scenes setting: Always, Big moments, Off, and the settings older builds saved |
+| `python3 tools/run.py @checks/cutdice.js` | Real blows kill and crit as often as the forecast says, with the dice thrown early for Big moments |
+| `python3 checks/cutcam.py 390 844 touch OUT [n]` | Battle scenes staged by woods, rocks, towns and walls: camera above ground, clear of scenery, both companies on screen. Saves a picture of each; `CHECKS=1` also runs overlap, hudclash and fontsize |
 | `python3 tools/run.py @checks/firstrun.js` | A new player's first run: taps and words before the first order, the opening view, the field prompts. Needs a fresh browser |
 | `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/overlap.js"` | Text that overlaps or spills inside a panel, on whatever screen the steps reach |
 | `python3 tools/shot.py 844 390 touch "js:..." "js:@checks/hudclash.js"` | Battle panels that cover each other (card, forecast, prompts, the commander's bar) |
@@ -75,7 +78,8 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 | `24-veg.js` | Sicilian vegetation |
 | `25-sea.js` | Ships offshore |
 | `30-figs.js` | Soldiers, horses and elephants: anatomy and kit per unit |
-| `40-view.js` | Animation, projectiles, camera |
+| `40-view.js` | Animation, projectiles, camera, battle-scene framing |
+| `46-cutaway.js` | Battle scenes: the scenery the camera keeps clear of, the setting, soldiers' lines |
 | `41-particles.js` | Particles |
 | `42-combat.js` | Combat feel: hit-stop, shake, duel lines |
 | `43-weather.js` | Mist, rain and storms |
