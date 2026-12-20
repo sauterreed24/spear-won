@@ -6,7 +6,7 @@ function drawAtlas() {
   const at = (i, fn) => { g.save(); g.translate((i % N) * S + S / 2, Math.floor(i / N) * S + S / 2); g.beginPath(); g.rect(-S / 2, -S / 2, S, S); g.clip(); fn(g, S / 2); g.restore(); };
   const ring = (g, r, w, c) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
   const star = (g, R, n, inner, c) => { g.beginPath(); for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * TAU - Math.PI / 2, r = k % 2 ? R * inner : R; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fillStyle = c; g.fill(); };
-  const names = ['none', 'macStar', 'macStarS', 'tanit', 'crescent', 'pegasus', 'gorgon', 'dove', 'triskele', 'thunder', 'iberian', 'lion', 'club', 'palm', 'trinacria', 'boar', 'wolf', 'eagle', 'eye', 'meander', 'bannerMac', 'bannerCar', 'bannerRom', 'bannerGrk', 'wave', 'checker', 'oxhide', 'scutum', 'rosette', 'horse'];
+  const names = ['none', 'macStar', 'macStarS', 'tanit', 'crescent', 'pegasus', 'gorgon', 'dove', 'triskele', 'thunder', 'iberian', 'lion', 'club', 'palm', 'trinacria', 'boar', 'wolf', 'eagle', 'eye', 'meander', 'bannerMac', 'bannerCar', 'bannerRom', 'bannerGrk', 'wave', 'checker', 'oxhide', 'scutum', 'rosette', 'horse', 'scutumBolt'];
   names.forEach((n, i) => ATL.cell[n] = i);
   // 1 Macedonian star: sixteen rays inside two rings, gold leaf on a bronze face
   at(1, (g, r) => { ring(g, r * 0.93, r * 0.07, '#f3d27a'); ring(g, r * 0.8, r * 0.025, '#7a4f1e'); star(g, r * 0.62, 16, 0.42, '#f6d36b'); g.beginPath(); g.arc(0, 0, r * 0.12, 0, TAU); g.fillStyle = '#fff1b8'; g.fill(); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; g.beginPath(); g.arc(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86, r * 0.035, 0, TAU); g.fillStyle = '#f3d27a'; g.fill(); } });
@@ -65,6 +65,11 @@ function drawAtlas() {
   at(28, (g, r) => { for (let k = 0; k < 8; k++) { g.save(); g.rotate(k / 8 * TAU); g.fillStyle = k % 2 ? '#1b1411' : '#a83a22'; g.beginPath(); g.ellipse(0, -r * 0.35, r * 0.12, r * 0.28, 0, 0, TAU); g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, r * 0.12, 0, TAU); g.fillStyle = '#f2cf6d'; g.fill(); ring(g, r * 0.88, r * 0.05, '#1b1411'); });
   // 29 horse head (Carthaginian coinage)
   at(29, (g, r) => { g.fillStyle = '#f2cf6d'; g.beginPath(); g.moveTo(-r * 0.3, r * 0.6); g.quadraticCurveTo(-r * 0.4, -r * 0.1, r * 0.05, -r * 0.5); g.lineTo(r * 0.12, -r * 0.7); g.lineTo(r * 0.2, -r * 0.48); g.quadraticCurveTo(r * 0.55, -r * 0.2, r * 0.6, r * 0.05); g.lineTo(r * 0.35, r * 0.1); g.quadraticCurveTo(r * 0.1, r * 0.1, r * 0.2, r * 0.6); g.fill(); });
+  // 30 scutum painted with Jupiter's winged thunderbolt between the spine and a pale border
+  at(30, (g, r) => { g.strokeStyle = '#efe0b8'; g.lineWidth = r * 0.06; g.strokeRect(-r * 0.82, -r * 0.88, r * 1.64, r * 1.76); g.save(); g.scale(0.95, 1.25); g.fillStyle = '#f2cf6d';
+    g.save(); g.rotate(-0.9); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(s * r * 0.15, s * r * 0.2); g.lineTo(s * r * 0.04, s * r * 0.24); g.lineTo(s * r * 0.2, s * r * 0.6); g.lineTo(-s * r * 0.04, s * r * 0.3); g.lineTo(s * r * 0.06, s * r * 0.26); g.lineTo(-s * r * 0.08, 0); g.fill(); } g.restore();
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * r * 0.4, -r * 0.5, s * r * 0.78, -r * 0.2); g.quadraticCurveTo(s * r * 0.45, -r * 0.05, 0, r * 0.06); g.fill(); } g.restore();
+    g.fillStyle = '#7a4f1e'; g.fillRect(-r * 0.04, -r * 0.85, r * 0.08, r * 0.5); g.fillRect(-r * 0.04, r * 0.35, r * 0.08, r * 0.5); });
   const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4; tex.flipY = false; return tex;
 }
 // geometry helper: point a geometry's uvs at an atlas cell (or the transparent cell)
@@ -94,13 +99,21 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 float fbm3(vec2 p){ return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 + 3.3) * 0.15; }
 uniform float uCloud; uniform float uTm;
 float cloudShade(vec3 w){ vec2 p = w.xz * 0.012 + vec2(uTm * 0.006, uTm * 0.0035); float c = fbm3(p) * 0.75 + vn(p * 3.1) * 0.25; return mix(1.0, 0.58, smoothstep(0.52, 0.72, c) * uCloud); }`;
-const U_CLOUD = { value: 0.8 }, U_WET = { value: 0 };
+let TORCH_SH = false; // torchlight code is compiled into world shaders only while a night map has torches
+const U_TORCH = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, U_TORCHN = { value: 0 };
+const U_CLOUD = { value: 0.8 }, U_WET = { value: 0 }, U_SUND = { value: new THREE.Vector3(0, 1, 0) }, U_SUNC = { value: new THREE.Color(1, 1, 1) };
+// aerial perspective: past the battlefield the land fades into the horizon's haze, warmer toward the sun
+const GLSL_AERIAL = `
+      #ifdef USE_FOG
+      { vec3 av = vWP - cameraPosition; float ad = length(av); float aer = (1.0 - exp(-max(ad - 95.0, 0.0) * 0.0032)) * 0.6;
+        float fw = pow(max(dot(av / ad, uSunD), 0.0), 5.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uSunC * fw * 0.22, aer); }
+      #endif`;
 // patch a three.js material: world position varying, cloud shadows on direct light, model-height ambient occlusion
 function worldPatch(mat, opts = {}) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.uniforms.uCloud = U_CLOUD; sh.uniforms.uTm = U_TIME; sh.uniforms.uWet = U_WET;
+    sh.uniforms.uCloud = U_CLOUD; sh.uniforms.uTm = U_TIME; sh.uniforms.uWet = U_WET; sh.uniforms.uSunD = U_SUND; sh.uniforms.uSunC = U_SUNC; sh.uniforms.uTorch = U_TORCH; sh.uniforms.uTorchN = U_TORCHN;
     if (!/varying vec3 vWP;/.test(sh.vertexShader)) {
       sh.vertexShader = 'varying vec3 vWP; varying float vLH;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         { vec4 wp4 = vec4(transformed, 1.0);
@@ -117,19 +130,26 @@ function worldPatch(mat, opts = {}) {
       #ifdef USE_FOG
       totalEmissiveRadiance += fogColor * pud * uWet * (0.16 + 0.1 * vn(vWP.xz * 2.0 + uTm * 0.6));
       #endif`);
-    sh.fragmentShader = 'uniform float uWet; varying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    fs = fs.replace('#include <fog_fragment>', GLSL_AERIAL + '\n      #include <fog_fragment>');
+    sh.fragmentShader = (TORCH_SH ? '#define SW_TORCH\n' : '') + 'uniform float uWet; uniform vec3 uSunD, uSunC;\n#ifdef SW_TORCH\nuniform vec4 uTorch[12]; uniform float uTorchN;\n#endif\nvarying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float cs = cloudShade(vWP); reflectedLight.directDiffuse *= cs; reflectedLight.directSpecular *= cs;
         float ao = ${opts.ao ? `mix(${opts.ao[0].toFixed(2)}, 1.0, smoothstep(${opts.ao[1].toFixed(2)}, ${opts.ao[2].toFixed(2)}, vLH))` : '1.0'};
-        reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5); }`);
+        reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5);
+        // torchlight at night: warm pools on the ground and the walls round each torch (no lights in the scene, so no extra passes)
+        #ifdef SW_TORCH
+        float tl = 0.0; for (int i = 0; i < 12; i++) { if (float(i) >= uTorchN) break; vec3 d = vWP - uTorch[i].xyz; float q = dot(d, d); tl += uTorch[i].w / (1.0 + q * 0.14) * (1.0 - smoothstep(25.0, 80.0, q)); }
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.56, 0.24) * tl * (0.9 + 0.1 * sin(uTm * 11.0 + vWP.x));
+        #endif
+        }`);
   };
-  mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '');
+  mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '') + (TORCH_SH ? 't' : '');
   return mat;
 }
 // ---- skeletal figure shader: bones are part ids, pivots are constants of the shared human rig ----
 const RIG_DECL = `
 attribute float aPM; attribute vec3 aPivot; attribute vec3 aAux;
 attribute vec4 aA; attribute vec4 aB; attribute vec4 aC;
-uniform float uT; varying float vMat; varying float vH; varying float vVar;
+uniform float uT; varying float vMat; varying float vH; varying float vVar; varying vec3 vIC;
 mat3 rX(float a){ float c = cos(a), s = sin(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
 mat3 rY(float a){ float c = cos(a), s = sin(a); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
 mat3 rZ(float a){ float c = cos(a), s = sin(a); return mat3(c,s,0., -s,c,0., 0.,0.,1.); }
@@ -137,7 +157,14 @@ mat3 E(vec3 e){ return rY(e.y) * rX(e.x) * rZ(e.z); }
 void apply(inout vec3 p, inout vec3 n, mat3 R, vec3 pv){ p = R * (p - pv) + pv; n = R * n; }
 float sm(float a, float b, float x){ return smoothstep(a, b, x); }
 float bump(float t, float a, float b, float c, float d){ return sm(a, b, t) * (1.0 - sm(c, d, t)); }
+// kit variants: parts tagged 1-4 show on only some men of a company (rolled from the figure's own random number)
+bool kitShown(){
+  float vr = floor((aPM + 0.5) / 1024.0); if (vr < 0.5) return true;
+  float k1 = aB.w < 0.0 ? 0.25 : fract(aB.w * 7.31 + 0.13), k2 = aB.w < 0.0 ? 0.25 : fract(aB.w * 13.7 + 0.51);
+  return vr < 1.5 ? k1 < 0.5 : vr < 2.5 ? k1 >= 0.5 : vr < 3.5 ? k2 < 0.55 : k2 >= 0.55;
+}
 void rig(inout vec3 p, inout vec3 n){
+  if (!kitShown()) { p = vec3(0.0); return; }
   int b = int(mod(aPM + 0.5, 64.0)); if (b == 0) return;
   if (b == 29) { // banner cloth: travelling wave from the pole, then carried by the standard-bearer's arm
     float d = max(0.0, p.x - aPivot.x); float w = sin(uT * 5.0 + aC.z * 3.0 - d * 3.4) * 0.12 * d + sin(uT * 2.0 + d * 1.7) * 0.05 * d;
@@ -147,8 +174,8 @@ void rig(inout vec3 p, inout vec3 n){
   float ph = aA.x, wk = aA.y, at = aA.z, ty = floor(aA.w + 0.001), lean = fract(aA.w + 0.001) / 0.9, hit = aB.x, ch = aB.y, dt = aB.z, gait = aC.x, lvl = aC.y, seed = fract(aC.z), guard = aC.w, rank = floor(aC.z) / 3.0;
   float idle = uT * 1.3 + seed * 6.283; float dead = sm(0.0, 0.55, dt); float alive = 1.0 - dead;
   vec3 O = aAux;
-  vec3 HIP_L = vec3(0.12, 0.95, 0.0) + O, HIP_R = vec3(-0.12, 0.95, 0.0) + O, KNEE_L = vec3(0.12, 0.52, 0.03) + O, KNEE_R = vec3(-0.12, 0.52, 0.03) + O;
-  vec3 WAIST = vec3(0.0, 1.02, 0.0) + O, NECK = vec3(0.0, 1.62, 0.0) + O, SH_L = vec3(0.26, 1.54, 0.0) + O, SH_R = vec3(-0.26, 1.54, 0.0) + O, EL_L = vec3(0.3, 1.26, 0.03) + O, EL_R = vec3(-0.3, 1.26, 0.03) + O;
+  vec3 HIP_L = vec3(0.1, 0.95, 0.0) + O, HIP_R = vec3(-0.1, 0.95, 0.0) + O, KNEE_L = vec3(0.1, 0.52, 0.03) + O, KNEE_R = vec3(-0.1, 0.52, 0.03) + O;
+  vec3 WAIST = vec3(0.0, 1.02, 0.0) + O, NECK = vec3(0.0, 1.61, 0.0) + O, SH_L = vec3(0.225, 1.53, 0.0) + O, SH_R = vec3(-0.225, 1.53, 0.0) + O, EL_L = vec3(0.255, 1.25, 0.03) + O, EL_R = vec3(-0.255, 1.25, 0.03) + O;
   float run = mix(0.55, 0.9, gait);
   float wind = bump(at, 0.0, 0.32, 0.34, 0.46), strike = bump(at, 0.32, 0.48, 0.72, 0.98), hold = bump(at, 0.0, 0.2, 0.85, 1.0);
   // ---------------- legs ----------------
@@ -168,15 +195,17 @@ void rig(inout vec3 p, inout vec3 n){
     // local joint first
     if (b == 6 || b == 12) { // head (and crest)
       vec3 hr = vec3(-0.06 * wk * gait + 0.15 * hit + 0.5 * dead - 0.25 * ch, sin(idle * 0.23 + seed * 3.0) * 0.35 * (1.0 - wk) * alive * (1.0 - lvl * 0.7), 0.0);
-      if (b == 12) { apply(p, n, rX(sin(uT * 3.0 + seed * 9.0) * 0.06 + wk * 0.12 * sin(ph * 2.0) + gait * 0.2), NECK + vec3(0.0, 0.32, 0.0)); }
+      if (b == 12) { // crest and plume: the horsehair tail lifts and flicks more than the root
+        float tl = max(0.0, (NECK.y + 0.3 - p.y) * 0.5 - (p.z - O.z)) ; p.x += sin(uT * 4.3 + seed * 9.0 + p.y * 9.0) * 0.06 * tl * alive; p.z -= tl * (0.15 * wk + 0.25 * gait * wk) * alive;
+        apply(p, n, rX(sin(uT * 3.0 + seed * 9.0) * 0.06 + wk * 0.12 * sin(ph * 2.0) + gait * 0.2), NECK + vec3(0.0, 0.32, 0.0)); }
       apply(p, n, E(hr), NECK);
     }
     if (b == 7 || b == 8) { // shield arm
       vec3 ua = vec3(-0.55 - sin(ph) * 0.25 * wk * (1.0 - lvl) - 0.25 * lvl - 1.05 * guard - 0.35 * strike * step(ty, 0.5) + 0.55 * dead, 0.0, 0.22 + 0.25 * dead + 0.15 * guard);
-      float fa = -0.95 - 0.25 * lvl + 0.45 * guard + 0.6 * dead;
-      if (ty > 1.5 && ty < 2.5) { ua = vec3(-1.45 * hold - 0.35, -0.2 * hold, 0.12); fa = -0.1 * hold - 0.3; } // bow arm extended
-      if (ty > 4.5 && ty < 5.5) { ua = vec3(-0.85 - 0.3 * lvl, 0.0, 0.1); fa = -0.7; } // second hand on the sarissa
-      if (b == 8) apply(p, n, rX(fa), EL_L);
+      float fa = -0.95 - 0.25 * lvl + 0.45 * guard + 0.6 * dead, fy = -0.85 * alive; // the forearm runs across the body, through the shield's armband
+      if (ty > 1.5 && ty < 2.5) { ua = vec3(-1.45 * hold - 0.35, -0.2 * hold, 0.12); fa = -0.1 * hold - 0.3; fy = 0.0; } // bow arm extended
+      if (ty > 4.5 && ty < 5.5) { ua = vec3(-0.85 - 0.3 * lvl, 0.0, 0.1); fa = -0.7; fy = 0.0; } // second hand on the sarissa
+      if (b == 8) apply(p, n, E(vec3(fa, fy, 0.0)), EL_L);
       apply(p, n, E(vec3(ua.x, -ua.y, -ua.z)), SH_L);
     }
     if (b == 9 || b == 10 || b == 27) { // weapon arm (27 = the weapon itself, child of the forearm)
@@ -208,7 +237,9 @@ void rig(inout vec3 p, inout vec3 n){
       if (b == 10 || b == 27) apply(p, n, rX(fa), EL_R);
       apply(p, n, E(vec3(ua.x, -ua.y, -ua.z)), SH_R);
     }
-    if (b == 11) { // cloak streams back with speed and sways with the wind
+    if (b == 11) { // cloak streams back with speed, ripples along its hem and sways with the wind
+      float dn = max(0.0, NECK.y - 0.08 - p.y); float wv = sin(uT * 3.1 + seed * 6.0 + p.x * 7.0 - dn * 5.0);
+      p.z -= dn * (0.035 + 0.09 * wk) * (0.6 + 0.4 * wv) * alive; p.x += dn * 0.025 * sin(uT * 1.7 + seed * 3.0 + dn * 3.0) * alive; n = normalize(n + vec3(0.0, 0.0, -0.3 * wv * dn));
       apply(p, n, rX(0.08 + 0.12 * wk + 0.45 * gait * wk + 0.05 * sin(uT * 2.1 + seed * 4.0)), NECK + vec3(0.0, -0.05, -0.12));
     }
     // torso about the waist: lean, breathing, twist with the stride, recoil, slump
@@ -234,26 +265,36 @@ void rig(inout vec3 p, inout vec3 n){
   if (b == 23) { float c = sin(uT * 1.1 + seed * 4.0) * 0.25 - 1.0 * strike - 0.6 * ch; apply(p, n, rX(c), aPivot); return; } // trunk
   if (b == 24 || b == 25) { apply(p, n, rY((b == 24 ? 1.0 : -1.0) * (0.18 + 0.2 * sin(uT * 2.6 + seed)) + (b == 24 ? 0.4 : -0.4) * strike), aPivot); return; } // ears
   if (b == 26) { apply(p, n, rX(-2.2 * strike + 0.6 * wind), aPivot); return; } // engine throwing arm
-}`;
+}
+// no two men of a company quite the same size: a little taller or shorter, a little broader or slighter
+vec3 figBuild(){ if (aB.w < 0.0) return vec3(1.0); float s = fract(aC.z); return vec3(1.0 + (fract(s * 5.3) - 0.5) * 0.07, 1.0 + (fract(s * 3.7) - 0.5) * 0.09, 1.0 + (fract(s * 5.3) - 0.5) * 0.07); }`;
 function figMaterial() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: ATL.tex, roughness: 0.8, metalness: 0.0, envMapIntensity: 0.5 });
   m.onBeforeCompile = sh => {
     sh.uniforms.uT = U_TIME;
     sh.vertexShader = RIG_DECL + '\n' + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal); vec3 rp = vec3(position); rig(rp, objectNormal); vMat = floor((aPM + 0.5) / 64.0); vH = position.y - aAux.y; vVar = aB.w;')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal); vec3 rp = vec3(position); rig(rp, objectNormal); rp *= figBuild(); vMat = floor(mod(aPM + 0.5, 1024.0) / 64.0); vH = position.y - aAux.y; vVar = aB.w;\n #ifdef USE_INSTANCING_COLOR\n vIC = instanceColor;\n #else\n vIC = vec3(1.0);\n #endif\n')
       .replace('#include <begin_vertex>', 'vec3 transformed = rp;');
-    sh.fragmentShader = 'varying float vMat; varying float vH; varying float vVar;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying float vMat; varying float vH; varying float vVar; varying vec3 vIC;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 tx = texture2D(map, vUv);\n #endif')
       .replace('#include <color_fragment>', `#ifdef USE_COLOR
  diffuseColor.rgb *= vColor;
  #endif
- { float mk0 = vMat; float vv = abs(vVar); if (mk0 > 8.5 && mk0 < 9.5) { vec3 c0 = vec3(0.42, 0.25, 0.13), c1 = vec3(0.58, 0.34, 0.17), c2 = vec3(0.15, 0.11, 0.09), c3 = vec3(0.8, 0.77, 0.72), c4 = vec3(0.6, 0.47, 0.3); float v = vv * 5.0; vec3 cc = v < 1.0 ? c0 : v < 2.0 ? c1 : v < 3.0 ? c2 : v < 4.0 ? c3 : c4; if (vVar >= 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, cc, 0.7); diffuseColor.rgb *= mix(0.88, 1.12, fract(vv * 7.3)); }
+ { float mk0 = vMat; float vv = abs(vVar); if (mk0 > 8.5 && mk0 < 9.5) { vec3 c0 = vec3(0.15, 0.06, 0.022), c1 = vec3(0.22, 0.085, 0.035), c2 = vec3(0.04, 0.025, 0.016), c3 = vec3(0.4, 0.38, 0.35), c4 = vec3(0.28, 0.18, 0.08); float v = vv * 5.0; v = v > 3.0 && v < 4.0 ? (v < 3.6 ? 3.5 : 0.5) : v; vec3 cc = v < 1.0 ? c0 : v < 2.0 ? c1 : v < 3.0 ? c2 : v < 4.0 ? c3 : c4; if (vVar >= 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, cc * vIC, 0.8); diffuseColor.rgb *= mix(0.88, 1.12, fract(vv * 7.3)); }
    else if (mk0 > 5.5 && mk0 < 6.5) diffuseColor.rgb *= mix(0.86, 1.1, vv);
-   else if (mk0 > 7.5 && mk0 < 8.5) diffuseColor.rgb *= mix(0.7, 1.25, fract(vv * 3.7)); }
+   else if (mk0 > 7.5 && mk0 < 8.5) diffuseColor.rgb *= mix(0.7, 1.25, fract(vv * 3.7));
+   else if (mk0 > 9.5 && mk0 < 10.5) { // tunic: the kit colour on most men, other plant and earth dyes on the rest, all of it washed and faded
+     float r = vVar < 0.0 ? 0.99 : fract(vv * 11.3 + 0.37); vec3 pc = r < 0.12 ? vec3(0.36, 0.05, 0.025) : r < 0.22 ? vec3(0.45, 0.26, 0.07) : r < 0.32 ? vec3(0.62, 0.55, 0.42) : r < 0.39 ? vec3(0.13, 0.19, 0.27) : r < 0.45 ? vec3(0.2, 0.11, 0.05) : diffuseColor.rgb;
+     diffuseColor.rgb = (r < 0.45 ? pc * vIC : pc) * mix(0.84, 1.08, fract(vv * 5.1)); }
+   else if (mk0 > 10.5 && mk0 < 11.5) { // the side's colour, as wool dyed in it: a little duller and darker than the marker rings, no two batches alike
+     float d = max(max(vIC.r, vIC.g), vIC.b) + 1e-4; vec3 h = vIC / d; float vt = dot(diffuseColor.rgb, vec3(1.0)) / (dot(vIC, vec3(1.0)) + 1e-4);
+     vec3 dy = pow(h, vec3(1.4)) * d; diffuseColor.rgb = mix(vec3(dot(dy, vec3(0.3, 0.59, 0.11))), dy, 0.82) * vt * mix(0.52, 0.66, fract(vv * 3.1)); }
+   else if (mk0 > 11.5 && mk0 < 12.5) diffuseColor.rgb *= mix(vec3(1.0, 0.99, 0.96), vec3(0.86, 0.79, 0.64), fract(vv * 4.3)); // linen, bleached or yellowed
+   else if (mk0 > 0.5 && mk0 < 1.5) diffuseColor.rgb *= mix(vec3(0.72, 0.66, 0.6), vec3(1.0), fract(vv * 2.9 + 0.2)); } // bronze: some polished, some dull
  #ifdef USE_MAP\n diffuseColor.rgb = mix(diffuseColor.rgb, tx.rgb, tx.a);
  #endif`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; float mk = vMat;
-        if (mk > 0.5 && mk < 1.5) roughnessFactor = 0.34; else if (mk < 2.5 && mk > 1.5) roughnessFactor = 0.42; else if (mk > 2.5 && mk < 3.5) roughnessFactor = 0.26; else if (mk > 3.5 && mk < 4.5) roughnessFactor = 0.22; else if (mk > 4.5 && mk < 5.5) roughnessFactor = 0.55; else if (mk > 5.5 && mk < 6.5) roughnessFactor = 0.6; else if (mk > 6.5 && mk < 7.5) roughnessFactor = 0.72; else if (mk > 7.5 && mk < 8.5) roughnessFactor = 0.62; else if (mk > 8.5) roughnessFactor = 0.5;`)
+        if (mk > 0.5 && mk < 1.5) roughnessFactor = 0.34; else if (mk < 2.5 && mk > 1.5) roughnessFactor = 0.42; else if (mk > 2.5 && mk < 3.5) roughnessFactor = 0.26; else if (mk > 3.5 && mk < 4.5) roughnessFactor = 0.22; else if (mk > 4.5 && mk < 5.5) roughnessFactor = 0.55; else if (mk > 5.5 && mk < 6.5) roughnessFactor = 0.6; else if (mk > 6.5 && mk < 7.5) roughnessFactor = 0.72; else if (mk > 7.5 && mk < 8.5) roughnessFactor = 0.62; else if (mk > 8.5 && mk < 9.5) roughnessFactor = 0.5; else if (mk > 9.5) roughnessFactor = 0.86;`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = (mk > 0.5 && mk < 4.5) ? 0.92 : 0.0;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 vd = normalize(vViewPosition); float rim = pow(1.0 - clamp(dot(normal, -vd), 0.0, 1.0), 3.0); totalEmissiveRadiance += diffuseColor.rgb * rim * 0.1; }`)
@@ -266,7 +307,7 @@ function figDepthMaterial() {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   m.onBeforeCompile = sh => {
     sh.uniforms.uT = U_TIME;
-    sh.vertexShader = RIG_DECL + '\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); vec3 nn = vec3(0.0, 1.0, 0.0); rig(transformed, nn); vMat = 0.0; vH = 0.0; vVar = 0.0;');
+    sh.vertexShader = RIG_DECL + '\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); vec3 nn = vec3(0.0, 1.0, 0.0); rig(transformed, nn); transformed *= figBuild(); vMat = 0.0; vH = 0.0; vVar = 0.0;');
     sh.fragmentShader = 'varying float vMat; varying float vH; varying float vVar;\n' + sh.fragmentShader;
   };
   return m;

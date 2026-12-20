@@ -5,6 +5,7 @@ const WXDEF = {
   rain: { n: 'Rain', rain: 0.55, fogN: 0.3, fogF: 0.38, dark: 0.16, sat: 0.8, miss: 0.8, wet: 1, tip: 'Rain. Missiles do 20% less damage. Nothing burns.' },
   storm: { n: 'Storm', rain: 1, fogN: 0.22, fogF: 0.3, dark: 0.26, sat: 0.72, miss: 0.7, wet: 1, light: 1, tip: 'Storm. Missiles do 30% less damage. Nothing burns.' },
 };
+const _wxc = new THREE.Color();
 const WX = { lit: 0, mist: [], k: 'clear', lines: null, pos: null, vel: null, N: 0, next: 4, bolt: null, boltT: 0, thunder: [] };
 function wxInit() {
   const N = WX.N = QUALITY === 'fast' ? 1400 : QUALITY === 'ultra' ? 4200 : 2800;
@@ -24,9 +25,13 @@ function wxDrop(i, any) {
 }
 function wxSet(k) {
   if (!WX.lines) wxInit(); WX.k = WXDEF[k] ? k : 'clear'; const W = WXDEF[WX.k];
-  WX.lines.visible = W.rain > 0; WX.lines.material.opacity = 0.28 + W.rain * 0.2; wxMist(WX.k === 'mist' ? 1 : W.rain ? 0.35 : 0);
+  WX.lines.visible = W.rain > 0; WX.lines.material.opacity = 0.28 + W.rain * 0.2;
   scene.fog.near = 180 * W.fogN; scene.fog.far = 1500 * W.fogF;
-  POST.comp.uniforms.uExp.value = CUR_TOD.exp * (1 - W.dark); POST.comp.uniforms.uSat.value = (CUR_TOD.sat || 1.16) * W.sat;
+  // weather greys the air toward its own colour (pale lilac-grey mist, slate rain) so the sky's sunset tint does not wash the whole field
+  scene.fog.color.setHex(CUR_TOD.hor); if (WX.k !== 'clear') scene.fog.color.lerp(_wxc.setHex(WX.k === 'mist' ? 0xb7b9c6 : WX.k === 'storm' ? 0x5c6574 : 0x7c8694), WX.k === 'mist' ? 0.5 : 0.6);
+  if (CUR_TOD === TOD.night) scene.fog.color.setHex(CUR_TOD.hor);
+  POST.comp.uniforms.uCon.value = CUR_TOD.con * (WX.k === 'mist' ? 0.7 : W.rain ? 0.85 : 1); wxMist(WX.k === 'mist' ? 1 : W.rain ? 0.35 : 0);
+  POST.comp.uniforms.uExp.value = CUR_TOD.exp * (1 - W.dark * 0.55); hemi.color.setHex(CUR_TOD.hs); if (W.rain) hemi.color.lerp(_wxc.setHex(0x9ea4ac), 0.5); POST.comp.uniforms.uSat.value = (CUR_TOD.sat || 1.16) * W.sat; // rain light is grey, not sunset lilac
   sun.intensity = CUR_TOD.si * (1 - W.dark * 1.6); U_CLOUD.value = W.rain ? 0.15 : U_CLOUD.value;
   if (typeof ambRain === 'function') ambRain(W.rain); WX.wetT = W.rain ? 1 : 0;
   WX.next = 3 + Math.random() * 5; uiDirty = true;
@@ -78,7 +83,7 @@ function wxMist(level) {
   const R = mulberry32(77), xs = MAP.hex.map(h => h.x), zs = MAP.hex.map(h => h.z), x0 = Math.min(...xs) - 10, x1 = Math.max(...xs) + 10, z0 = Math.min(...zs) - 10, z1 = Math.max(...zs) + 10;
   const n = Math.round((QUALITY === 'fast' ? 26 : 48) * level);
   for (let i = 0; i < n; i++) {
-    const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), mat = new THREE.SpriteMaterial({ map: mistTex(), color: CUR_TOD.hor, transparent: true, opacity: (0.07 + R() * 0.07) * Math.min(1, level + 0.3), depthWrite: false });
+    const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), mat = new THREE.SpriteMaterial({ map: mistTex(), color: scene.fog.color, transparent: true, opacity: (0.09 + R() * 0.08) * Math.min(1, level + 0.3), depthWrite: false });
     const sp = new THREE.Sprite(mat); sp.position.set(x, H(x, z) + 1.2 + R() * 2.2, z); sp.scale.set(22 + R() * 16, 7 + R() * 4, 1); sp.userData.x0 = x; sp.renderOrder = 3; WORLD.add(sp); WX.mist.push(sp);
   }
 }
