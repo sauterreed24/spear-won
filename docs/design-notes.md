@@ -139,7 +139,9 @@ Two parts, built side by side in separate files:
 Proof: scenes.py cutaway at 390x844 portrait, 844x390 and 1600x900, a few cutaways per unit type, the rock case, adv check 3 (forecast matches dice), premerge, code review.
 
 ## RESUME HERE ("continue the quality pass")
-- Merged to main: M1 (fix/phone-hud), M2 (feat/voice), M3 (feat/graphics). Next: M4 battle animations on feat/battle-anim, then M5 to M7 in order.
+- Merged to main: M1 (fix/phone-hud), M2 (feat/voice), M3 (feat/graphics).
+- STOPPED HERE (Dec 20): M4 is built on feat/battle-anim (pushed, commit 4b57910) but not merged. Done on the branch: strike animations per unit type, hit reactions, volleys, hit-stop, rout scatter; cutaway camera clear of scenery and full-screen in portrait; Always / Big moments / Off (Big moments = kill, critical, duel, blow by or on an enemy general); soldiers' lines (src/46-cutaway.js). Agents' own runs: adv 10/10, fuzz 0, duels, pace, cutset, cutdice pass, Veteran both paths won.
+- Next for M4: run tools/premerge.sh in full (it was stopped part way), a code review of f998cef..feat/battle-anim (it was stopped before reporting), CHECKS=1 scenes.py and checks/cutcam.py at 390x844, 844x390, 1600x900, fix findings, merge --no-ff to main, push main and main:claude/awesome-feynman-yipwdw. Then M5 to M7 in order.
 - tools/looks.py W H OUT [chapters] shoots every chapter's look; good for any visual milestone.
 - Tools for every milestone: `tools/premerge.sh OUT` (all checks and bot runs, prints a summary; `quick` skips the bot), `CHECKS=1 python3 tools/scenes.py 390 844 touch OUT phone-` (screens plus overlap, hudclash, fontsize; repeat at 844 390 and 1600 900 mouse), `python3 tools/run.py @checks/perf.js` (draw calls and frame time).
 - Set `CHROME=/opt/pw-browsers/chromium` in a cloud session; run `npm install` once (three and acorn).
