@@ -28,12 +28,6 @@ func _ready() -> void:
 
 ## keep text readable on every screen: a desktop at 1600x900 is scale 1, and a phone never shows the
 ## interface smaller than a 440 by 560 point layout
-func _exit_tree() -> void:
-	UnitNode.crowd = null
-	UnitNode.height_fn = Callable()
-	UnitNode.corpses.clear()
-	Crowd.release()
-
 func _fit_ui() -> void:
 	var w := get_window()
 	var s := Vector2(w.size)

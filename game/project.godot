@@ -11,6 +11,7 @@ config/features=PackedStringArray("4.7")
 
 [autoload]
 
+App="*res://view/app.gd"
 Audio="*res://view/audio.gd"
 
 [display]
