@@ -234,6 +234,10 @@ func _capture(args: Array) -> void:
 		await _perf(out)
 		get_tree().quit()
 		return
+	if what == "cavalry":
+		await _cavalry(out)
+		get_tree().quit()
+		return
 	if what == "clash":
 		await _clash(out)
 		get_tree().quit()
@@ -304,6 +308,44 @@ func _find_fight(bt: Battle) -> Array:
 		for t in bt.side_units("B"):
 			if bt.attack_spot(a, t, false): return [a, t]
 	return []
+
+## play on until the Numidians ride in, then look at them close, at rest and on the move
+func _cavalry(out: String) -> void:
+	camp = Campaign.create()
+	var bt := Chapters.make("beach").build(camp, 1.25, 7)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.spd = 50.0
+	bt.start()
+	await view.play(bt.take_events())
+	var bot := Bot.new(bt)
+	var rider: Unit = null
+	for i in 8:
+		for u in bt.side_units("B"):
+			if u.t == "numidian": rider = u
+		if rider or bt.over: break
+		bot.turn()
+		await view.play(bt.take_events())
+		await view._end_turn()
+	if not rider: return
+	var n: UnitNode = view.nodes[rider.id]
+	view.rig._goal_yaw = view.rig.yaw + 0.9
+	view.rig.look_at_point(n.position, 15.0)
+	await _frames(40)
+	await _shot(out + "/cavalry.png")
+	Engine.time_scale = 0.05
+	n.anim_move(true, 9.0)
+	var t0 := view.crowd.now()
+	while view.crowd.now() - t0 < 0.4: await get_tree().process_frame
+	await _shot(out + "/cavalry_gallop.png")
+	n.anim_attack(true)
+	t0 = view.crowd.now()
+	while view.crowd.now() - t0 < 0.5: await get_tree().process_frame
+	await _shot(out + "/cavalry_throw.png")
+	Engine.time_scale = 1.0
 
 ## a melee exchange in slow motion, shot at fixed moments of game time
 func _clash(out: String) -> void:

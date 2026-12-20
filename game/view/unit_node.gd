@@ -50,7 +50,17 @@ static func kit_for(v: Dictionary) -> String:
 		"pike": return "pikeman"
 		"skirm": return "skirmisher"
 		"missile": return "archer" if a == 2 else "slinger"
+		"cav", "lcav":
+			if not Crowd.has_kit("horse"): return ""
+			match str(v.t):
+				"companion", "royalile": return "cav_mac"
+				"prodromoi": return "lcav"
+				"numidian": return "numidian"
+			return "lcav" if cls == "lcav" else "cav"
 	return ""
+
+const RIDERS := ["cav_mac", "cav", "lcav", "numidian"]
+var riders := false          ## men are mounted: each has a horse ("hh") and sits in its saddle
 
 static func mat(c: Color, unshaded := false, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
 	var key := "%s|%s|%s|%s" % [c.to_html(), unshaded, rough, metal]
@@ -132,6 +142,14 @@ func _men_layout() -> Array:
 	var out := []
 	if cls == "hero":
 		return [Vector3.ZERO]
+	if riders:
+		# two ranks of three horses, nose to tail, a little staggered
+		var rr := RandomNumberGenerator.new()
+		rr.seed = int(info.id) * 131 + 7
+		for k in 2:
+			for f in 3:
+				out.append(Vector3((f - 1) * 1.45 + (0.35 if k == 1 else 0.0) + rr.randf_range(-0.12, 0.12), 0, (k - 0.5) * 2.5 + rr.randf_range(-0.2, 0.2)))
+		return out
 	var loose := cls == "skirm" or cls == "missile"
 	var files := 4 if not loose else 4
 	var ranks := 4 if not loose else 3
@@ -154,6 +172,7 @@ func _cloth() -> Color:
 	return CLOTH.get(info.fac, Color("#8a7a5a"))
 
 func _build_men() -> void:
+	riders = kit in RIDERS
 	var offs := _men_layout()
 	var tint := _cloth()
 	var r := RandomNumberGenerator.new()
@@ -161,12 +180,18 @@ func _build_men() -> void:
 	for o in offs:
 		var h := crowd.add(kit, tint, r.randf(), int(info.id))
 		var yaw := r.randf_range(-0.12, 0.12) if info.cls != "skirm" else r.randf_range(-0.35, 0.35)
-		men.append({"h": h, "off": o, "yaw": yaw, "alive": true})
+		var m := {"h": h, "off": o, "yaw": yaw, "alive": true}
+		if riders:
+			m.yaw = r.randf_range(-0.08, 0.08)
+			m.hh = crowd.add("horse_bare" if kit == "numidian" else "horse", tint, r.randf(), int(info.id))
+			crowd.play(m.hh, "idle", 0.0, r.randf() * 3.0)
+		men.append(m)
 		crowd.play(h, _idle_clip(), 0.0, r.randf() * 2.0)
 	shown = men.size()
 	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 
 func _idle_clip() -> String:
+	if riders: return "ride"
 	return "idle_free" if kit == "archer" or kit == "slinger" else "idle"
 
 var _far := false
@@ -187,6 +212,7 @@ func _process(_d: float) -> void:
 		var far := d > (fa + 4.0 if not _far else fa - 4.0)
 		if far != _far: _far = far; crowd.set_far(int(info.id), far)
 	var xf := body.global_transform
+	if riders: _seat_riders()
 	if xf.is_equal_approx(_last_xf): return
 	_last_xf = xf
 	var scl := 1.08 if info.cls == "hero" else 1.0
@@ -198,7 +224,30 @@ func _process(_d: float) -> void:
 		# each man stands on the ground under his own feet; lifts and drops of the company carry over
 		if height_fn.is_valid(): p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
 		var bas := (xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized().scaled(Vector3(scl, scl, scl))
+		if riders:
+			# the horse stands on the ground, pitched to the slope under it; the rider follows in _seat_riders
+			var fwd := -bas.z.normalized()
+			var hf := float(height_fn.call(p.x + fwd.x * 1.1, p.z + fwd.z * 1.1)) if height_fn.is_valid() else p.y
+			var hb := float(height_fn.call(p.x - fwd.x * 1.1, p.z - fwd.z * 1.1)) if height_fn.is_valid() else p.y
+			var pitch := atan2(hf - hb, 2.2)
+			crowd.place(m.hh, Transform3D(bas * Basis(Vector3.RIGHT, pitch), p))
+			continue
 		crowd.place(m.h, Transform3D(bas, p))
+
+## each rider sits in his horse's saddle as it moves under him (every frame: the seat bobs with the gait)
+func _seat_riders() -> void:
+	var lift := Vector3(0, 0.1, 0) - _ride_pelvis()
+	for m in men:
+		if not m.alive: continue
+		var hx := crowd.transform_of(m.hh)
+		crowd.place(m.h, hx * crowd.seat(m.hh) * Transform3D(Basis(), lift))
+
+static var _pelvis := Vector3.INF
+static func _ride_pelvis() -> Vector3:
+	if _pelvis == Vector3.INF:
+		var rp: Array = Crowd.meta.get("ride_pelvis", [0.0, 0.91, 0.08])
+		_pelvis = Vector3(rp[0], rp[1], rp[2])
+	return _pelvis
 
 ## every living man plays a clip; `front` limits it to the front rank (the rest hold `others`)
 func anim(clip: String, spread := 0.0, front := 0, others := "") -> void:
@@ -222,6 +271,18 @@ const RUN_MPS := 2.7
 ## speed: metres a second the company covers; the men walk or run with their stride matched to it
 func anim_move(on: bool, speed := 0.0) -> void:
 	if men.is_empty(): return
+	if riders:
+		Crowd.load_saddle()
+		var g := "walk"
+		if speed > 4.5: g = "gallop"
+		elif speed > 1.9: g = "trot"
+		var base: float = float(Crowd.saddle_speed.get(g, 7.0))
+		var rate := clampf(speed / maxf(base, 0.1), 0.7, 1.6) if speed > 0.0 else 1.0
+		for m in men:
+			if not m.alive: continue
+			crowd.play(m.hh, g if on else "idle", 0.0, randf() * 0.3 if on else randf() * 2.0, rate if on else 1.0)
+			crowd.play(m.h, "ride", 0.0, randf() * 0.5)
+		return
 	var clip := "march" if kit not in ["archer", "slinger"] else "march_free"
 	var rate := 1.0
 	if on and speed > 0.0:
@@ -235,6 +296,8 @@ func anim_move(on: bool, speed := 0.0) -> void:
 
 func attack_clip(ranged: bool) -> String:
 	match kit:
+		"numidian": return "ride_throw"
+		"cav_mac", "cav", "lcav": return "ride_strike"
 		"hoplite", "hoplite_mac", "pikeman": return "thrust"
 		"swordsman": return "slash" if randf() < 0.5 else "slash2"
 		"skirmisher": return "throw"
@@ -245,6 +308,14 @@ func attack_clip(ranged: bool) -> String:
 func anim_attack(ranged: bool) -> void:
 	if men.is_empty(): return
 	var files := 4
+	if riders:
+		for i in men.size():
+			var m: Dictionary = men[i]
+			if not m.alive: continue
+			crowd.play(m.h, attack_clip(ranged), randf() * 0.25)
+			# the front horses rear into the enemy, the others stamp
+			if not ranged and i < 3 and randf() < 0.4: crowd.play(m.hh, "rear", randf() * 0.15)
+		return
 	for i in men.size():
 		var m: Dictionary = men[i]
 		if not m.alive: continue
@@ -255,20 +326,35 @@ func anim_hurt() -> void:
 	if men.is_empty(): return
 	for i in mini(4, men.size()):
 		var m: Dictionary = men[i]
-		if m.alive and randf() < 0.6: crowd.play(m.h, "hit" if randf() < 0.7 else "knock", randf() * 0.15)
+		if not (m.alive and randf() < 0.6): continue
+		if riders:
+			crowd.play(m.h, "ride_hit", randf() * 0.15)
+			if randf() < 0.5: crowd.play(m.hh, "hit", randf() * 0.15)
+		else: crowd.play(m.h, "hit" if randf() < 0.7 else "knock", randf() * 0.15)
 
 func anim_settle() -> void:
 	if men.is_empty(): return
 	for m in men:
-		if m.alive: crowd.play(m.h, _idle_clip() if not routed else "idle_free", randf() * 0.4)
+		if not m.alive: continue
+		if riders: crowd.play(m.hh, "idle", randf() * 0.4, randf() * 3.0)
+		crowd.play(m.h, _idle_clip() if not routed or riders else "idle_free", randf() * 0.4)
 
 func anim_cheer() -> void:
 	for m in men:
-		if m.alive and randf() < 0.7: crowd.play(m.h, "cheer", randf() * 0.3)
+		if m.alive and randf() < 0.7: crowd.play(m.h, "ride_cheer" if riders else "cheer", randf() * 0.3)
 
 ## a man falls where he stands and stays there; the company closes up around the gap
 func _kill(m: Dictionary, delay: float) -> void:
 	m.alive = false
+	if riders:
+		# the horse goes down on its side; the rider is thrown clear and falls beside it
+		var hx := crowd.transform_of(m.hh)
+		var side := hx.basis.x.normalized() * -1.3
+		var p := hx.origin + side
+		if height_fn.is_valid(): p.y = float(height_fn.call(p.x, p.z))
+		crowd.place(m.h, Transform3D(hx.basis.orthonormalized(), p))
+		crowd.play(m.hh, "die", delay)
+		corpses.append(m.hh)
 	crowd.play(m.h, "die", delay)
 	corpses.append(m.h)
 	while corpses.size() > MAX_CORPSES:
@@ -468,7 +554,7 @@ func set_routed(on: bool) -> void:
 	routed = on
 	if not men.is_empty():
 		for m in men:
-			if m.alive: crowd.play(m.h, "idle_free" if on else _idle_clip(), randf() * 0.3)
+			if m.alive: crowd.play(m.h, "idle_free" if on and not riders else _idle_clip(), randf() * 0.3)
 			m.yaw = randf_range(-1.2, 1.2) if on else randf_range(-0.12, 0.12)
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return

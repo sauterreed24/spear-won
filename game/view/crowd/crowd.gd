@@ -97,7 +97,7 @@ static func _clips_of(kit: String) -> Dictionary:
 ## static variables after that, and freeing GPU resources then corrupts memory on exit
 static func release() -> void:
 	meta = {}; anim_tex = null; meshes = {}; shader = null; textures = {}; clips = {}; kit_names = []
-	sets = {}; kit_set = {}
+	sets = {}; kit_set = {}; saddle = {}; saddle_speed = {}
 
 static func has_kit(kit: String) -> bool:
 	if kit.ends_with("@far"): return false
@@ -255,6 +255,7 @@ func remove(h: int) -> void:
 	b.xf[i] = Transform3D(Basis.from_scale(Vector3.ZERO), b.hide_at)
 	b.mm.set_instance_transform(i, b.xf[i])
 	b.free_slots.append(i)
+	track.erase(h)
 
 func place(h: int, xf: Transform3D) -> void:
 	var b: Batch = blist[h >> 16]
@@ -277,7 +278,51 @@ func play(h: int, clip: String, delay := 0.0, phase := 0.0, rate := 1.0) -> void
 	var packed: float = _clips_of(b.kit)[clip]
 	if cur.r == packed and is_equal_approx(cr.r, rate) and int(packed) % 2 == 1 and delay == 0.0:
 		return     # already looping this clip (the table's loop bit)
-	_set_state(b, i, packed, now() + delay - phase / rate, cur.r, cur.g, rate, cr.r)
+	var start := now() + delay - phase / rate
+	_set_state(b, i, packed, start, cur.r, cur.g, rate, cr.r)
+	var was: Array = track.get(h, ["", 0.0, 1.0])
+	track[h] = [clip, start, rate, was[0], was[1], was[2]]
+
+# ------------------------------------------------------------------ riders
+
+## the clip each soldier plays, by handle: [clip, start, rate, previous clip, its start, its rate]
+var track := {}
+static var saddle := {}                 ## horse clip -> Array[Transform3D], the seat for each frame
+static var saddle_speed := {}           ## horse clip -> ground speed in m/s it was animated for
+
+static func load_saddle() -> bool:
+	if not saddle.is_empty(): return true
+	var f := FileAccess.open("res://assets/horses/saddle.json", FileAccess.READ)
+	if not f: return false
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	saddle_speed = d.speed
+	for c: String in d.clips:
+		var arr: Array[Transform3D] = []
+		for r: Array in d.clips[c]:
+			arr.append(Transform3D(Basis(Vector3(r[0], r[4], r[8]), Vector3(r[1], r[5], r[9]), Vector3(r[2], r[6], r[10])), Vector3(r[3], r[7], r[11])))
+		saddle[c] = arr
+	return true
+
+## where the saddle is on horse `h` right now, in the horse's own space
+func seat(h: int) -> Transform3D:
+	load_saddle()
+	var tr: Array = track.get(h, ["idle", 0.0, 1.0, "", 0.0, 1.0])
+	var cur := _seat_at(tr[0], tr[1], tr[2], h)
+	if tr[3] != "":
+		var k := clampf((now() - float(tr[1])) / 0.18, 0.0, 1.0)
+		if k < 1.0: return _seat_at(tr[3], tr[4], tr[5], h).interpolate_with(cur, k)
+	return cur
+
+func _seat_at(clip: String, start: float, rate: float, h: int) -> Transform3D:
+	var frames: Array = saddle.get(clip, saddle.get("idle", []))
+	if frames.is_empty(): return Transform3D(Basis(), Vector3(0, 1.42, 0))
+	var f := maxf(0.0, (now() - start) * FPS * rate)
+	var n := frames.size()
+	var loop := int(_clips_of(blist[h >> 16].kit).get(clip, 0.0)) % 2 == 1
+	f = fmod(f, float(n - 1)) if loop else minf(f, float(n - 1))
+	var i := int(f)
+	var j := mini(i + 1, n - 1)
+	return (frames[i] as Transform3D).interpolate_with(frames[j], f - float(i))
 
 func _set_state(b: Batch, i: int, packed: float, start: float, prev: float, prev_t: float, rate := 1.0, prev_rate := 1.0) -> void:
 	b.state.set_pixel(i, 0, Color(packed, start, prev, prev_t))
