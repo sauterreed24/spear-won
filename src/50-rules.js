@@ -198,38 +198,104 @@ async function doAttack(a, d, opts = {}) {
   if (cine) { await wait(0.25); await barkHold(); await cineOut(); }
   checkBossPhases();
 }
+// How each kind of company strikes: contact time, end of the recovery, reach (in hex widths), weapon swing length,
+// the knock it gives and how hard it lands (tier). Contact is where the blow, the sound and the hit-stop all meet.
+const STK = {
+  pike: { C: 0.52, D: 0.98, R: 0.27, dur: 0.55, kb: 0.55, tier: 0.7 }, heavy: { C: 0.5, D: 1.0, R: 0.3, dur: 0.72, kb: 0.45, tier: 0.8, bash: 1 },
+  spear: { C: 0.5, D: 0.95, R: 0.3, dur: 0.55, kb: 0.42, tier: 0.6 }, foot: { C: 0.46, D: 0.85, R: 0.3, dur: 0.55, kb: 0.3, tier: 0.4 },
+  cav: { C: 0.58, D: 1.35, R: 0.48, dur: 0.6, kb: 1.0, tier: 1.5 }, lcav: { C: 0.5, D: 1.2, R: 0.42, dur: 0.55, kb: 0.6, tier: 1 },
+  ele: { C: 0.66, D: 1.35, R: 0.38, dur: 0.62, kb: 1.4, tier: 2 }, chariot: { C: 0.56, D: 1.25, R: 0.55, dur: 0.6, kb: 1.25, tier: 2 },
+};
+function strikeKind(x, ranged) {
+  if (ranged) return x.cls === 'siege' ? 'siege' : x.cls === 'lcav' ? 'lcavR' : 'shoot';
+  const c = x.cls; if (c === 'pike' || c === 'ele' || c === 'chariot' || c === 'lcav') return c;
+  if (x.mounted) return 'cav'; if (c === 'heavy' || c === 'hero') return 'heavy'; if (c === 'spear') return 'spear'; return 'foot';
+}
 async function animStrike(x, y, ranged, crit, dmg = 10) {
-  const heavy = !!(x.mounted || x.cls === 'ele' || x.cls === 'chariot'), frac = clamp(dmg / Math.max(1, y.maxhp), 0, 1);
+  const vr = (a, b) => a + (b - a) * Math.random(), kind = strikeKind(x, ranged), S = STK[kind], frac = clamp(dmg / Math.max(1, y.maxhp), 0, 1), kill = dmg >= y.hp, gen = GS.gen, R = Math.random;
+  const ang = Math.atan2(y.vx - x.vx, y.vz - x.vz), heavy = kind === 'cav' || kind === 'ele' || kind === 'chariot';
+  // what the blow was, for the men it lands on: how they react (figHit) and which way the dead fall (killFigs)
+  y._blow = { ang, tier: S ? S.tier : kind === 'siege' ? 1.2 : 0.4, frac, crit, kill };
   // the tell before a critical: a glint on the blade, a war cry, the world holds its breath
   if (crit) { sfx('crit', x.vx, x.vz); battleCry(x); fxBurst(x.vx, x.hy + 2.3, x.vz, 12, 0xfff0b0, 'gold', 0.7); POST.comp.uniforms.uFlash.value = Math.max(POST.comp.uniforms.uFlash.value, 0.12); setSlow(0.4, 0.3); await wait(0.22); }
-  else if ((x.hero || x.boss) && Math.random() < 0.2) battleCry(x);
+  else if ((x.hero || x.boss) && R() < 0.2) battleCry(x);
+  if (GS.gen !== gen) return;
   if (!ranged) {
-    sfx(heavy ? 'gallop' : 'charge', x.vx, x.vz);
-    x.lungeA = Math.atan2(y.vx - x.vx, y.vz - x.vz); const L = HW * (heavy ? 0.5 : 0.38), dur = heavy ? 0.62 : 0.55;
+    const C = S.C, dur = S.dur, P = HW * S.R;
+    x.stk = { k: kind, t: 0, C, D: S.D, P, ang, ph: R() * TAU, W: 0 };
+    sfx(heavy || kind === 'lcav' ? 'gallop' : 'charge', x.vx, x.vz);
+    if (kind === 'ele') for (const f of x.figs) if (f.alive) f.cheer = 0.9; // trunk up
     if (CAM.cine) { const c0 = CAM.cine, d0 = c0.dist; tween(0.7, k => { c0.dist = d0 * (1 - 0.16 * Math.sin(Math.min(1, k * 1.4) * Math.PI / 2)); }); }
-    await tween(heavy ? 0.28 : 0.22, k => { x.lunge = L * k * k; });
-    if (heavy) fxBurst(x.vx + Math.sin(x.lungeA) * L, x.hy + 0.3, x.vz + Math.cos(x.lungeA) * L, 7, 0xa8936f, 'dust', 1.1);
-    figAttack(x, x.a, 0.18, dur); await wait(dur * IMPACT_AT);
+    // the blow is timed so it lands at contact: a shield bash lands at C and the blade a beat after; a plain blow lands at C
+    const tA = Math.max(0, C - (S.bash ? 0.32 : IMPACT_AT) * dur);
+    await wait(tA); if (GS.gen !== gen) return;
+    figAttack(x, x.a, kind === 'pike' ? 0.06 : 0.1, dur, S.bash ? 1 : 0);
+    await wait(C - tA); if (GS.gen !== gen) return;
     // contact
-    const dx = y.vx - x.vx, dz = y.vz - x.vz, D = Math.hypot(dx, dz) || 1, px = -dz / D, pz = dx / D, mx = lerp(x.vx, y.vx, 0.55), mz = lerp(x.vz, y.vz, 0.55);
-    sfx(crit ? 'critHit' : 'clash', y.vx, y.vz); if (Math.random() < 0.65) sfx('shield', y.vx, y.vz); sfx('body', y.vx, y.vz);
-    for (let k = -1; k <= 1; k++) impactFX(mx + px * k * 0.9, y.hy + rr(0.9, 1.45), mz + pz * k * 0.9, crit ? 1 : 0.4 + frac, dmg > 0);
-    const yaw = Math.atan2(dx, dz), kind = x.a === 1 || x.a === 6 ? 'swing' : 'thrust';
-    for (const f of x.figs.filter(f => f.alive && !f.crew).sort((p, q) => p.rank - q.rank).slice(0, crit ? 6 : 3)) spawnTrail(f.x + Math.sin(yaw) * 0.35, GY(f.x, f.z) + (FIGM[x.m] && FIGM[x.m].mounted ? 2.3 : 1.35), f.z + Math.cos(yaw) * 0.35, yaw, kind === 'swing' ? rr(-0.8, 0.8) : 0, kind, crit ? 0xfff0a0 : 0xffe8cc);
-    hitStop(crit ? 0.16 : clamp(0.05 + frac * 0.35, 0.05, 0.13), crit ? [0.3, 0.5] : heavy ? [0.55, 0.25] : null);
-    camKick(dx, dz, (crit ? 0.45 : 0.14) + (heavy ? 0.22 : 0), crit ? 1 : heavy ? 0.6 : 0.2);
-    if (crit || heavy) CAM.shake = Math.max(CAM.shake || 0, crit ? 0.55 : 0.32);
-    knock(y, x.vx, x.vz, (heavy ? 0.85 : 0.3) + (crit ? 0.45 : 0) + frac * 0.8);
-    tween(0.42, k => { x.lunge = L * (1 - ease(k)); });
+    const dx = y.vx - x.vx, dz = y.vz - x.vz, D = Math.hypot(dx, dz) || 1, px = -dz / D, pz = dx / D, cf = heavy ? 0.6 : 0.52, mx = lerp(x.vx, y.vx, cf), mz = lerp(x.vz, y.vz, cf);
+    const crash = kind === 'ele' || kind === 'chariot';
+    if (S.bash) { sfx('shield', y.vx, y.vz); sfx('thud', y.vx, y.vz); }
+    else { sfx(crit ? 'critHit' : 'clash', y.vx, y.vz); if (R() < 0.65) sfx('shield', y.vx, y.vz); sfx('body', y.vx, y.vz); }
+    if (heavy || kind === 'lcav') { sfx('thud', y.vx, y.vz); fxBurst(mx, GY(mx, mz) + 0.3, mz, crash ? 26 : 16, 0xa8936f, 'dust', crash ? 2.8 : 2.1); }
+    else fxBurst(mx, GY(mx, mz) + 0.25, mz, kind === 'pike' ? 9 : 5, 0xa8936f, 'dust', 1.6);
+    const nI = kind === 'pike' ? 4 : 3, wd = kind === 'pike' ? 1.1 : 0.9;
+    for (let k = 0; k < nI; k++) { const o = (k - (nI - 1) / 2) * wd; impactFX(mx + px * o, GY(mx, mz) + (kind === 'pike' ? vr(1.2, 1.6) : vr(0.9, 1.45)), mz + pz * o, (crit ? 1 : 0.4 + frac) * (S.bash ? 0.6 : 1), dmg > 0 && !S.bash); }
+    // weapon streaks on the leading men (none for pikes: the levelled shafts show the thrust themselves)
+    const yaw = Math.atan2(dx, dz), sw = x.a === 1 || x.a === 6 ? 'swing' : 'thrust', trail = () => { for (const f of x.figs.filter(f => f.alive && !f.crew).sort((p, q) => p.rank - q.rank).slice(0, kind === 'pike' ? 0 : crit ? 6 : 3)) { const fx = f.x + (f.sx || 0), fz = f.z + (f.sz || 0); spawnTrail(fx + Math.sin(yaw) * 0.35, GY(fx, fz) + (FIGM[x.m] && FIGM[x.m].mounted ? 2.3 : kind === 'pike' ? 1.5 : 1.35), fz + Math.cos(yaw) * 0.35, yaw, sw === 'swing' ? vr(-0.8, 0.8) : 0, sw, crit ? 0xfff0a0 : 0xffe8cc); } };
+    // hit-stop scaled by the blow: a chip barely catches, a heavy blow holds, a kill holds longest
+    const hs = kill ? (heavy ? 0.2 : 0.17) : crit ? 0.16 : frac < 0.08 ? 0.03 : clamp(0.045 + frac * 0.3, 0.045, 0.12) + (heavy ? 0.03 : 0);
+    hitStop(hs, kill ? null : crit ? [0.3, 0.5] : heavy ? [0.55, 0.25] : null);
+    camKick(dx, dz, (crit ? 0.45 : 0.14) + (heavy ? 0.22 : 0) + (kill ? 0.1 : 0), crit ? 1 : heavy ? 0.6 : kill ? 0.4 : 0.2);
+    if (crit || heavy) CAM.shake = Math.max(CAM.shake || 0, crit ? 0.55 : crash ? 0.45 : 0.32);
+    knock(y, x.vx, x.vz, S.kb + (crit ? 0.45 : 0) + frac * 0.8);
+    // a crash throws the nearest men off their feet
+    const nT = kind === 'ele' ? 3 : kind === 'chariot' ? 2 : kind === 'cav' && (crit || frac > 0.18) ? 1 : 0;
+    if (nT) { const near = y.figs.filter(f => f.alive && !f.crew && !f.lead).sort((p, q) => Math.hypot(p.x - x.vx, p.z - x.vz) - Math.hypot(q.x - x.vx, q.z - x.vz)).slice(0, nT); for (const f of near) { f.tt = 0.55; f.ta = 0.45 + R() * 0.45; f.kbx = (f.kbx || 0) + Math.sin(ang) * (1 + R()); f.kbz = (f.kbz || 0) + Math.cos(ang) * (1 + R()); } }
+    if (S.bash) { // the shield first, the blade after it
+      tween(0.18, () => {}).then(() => { if (GS.gen !== gen) return; sfx(crit ? 'critHit' : 'clash', y.vx, y.vz); sfx('body', y.vx, y.vz); for (let k = -1; k <= 1; k++) impactFX(mx + px * k * 0.9, GY(mx, mz) + vr(0.9, 1.45), mz + pz * k * 0.9, crit ? 1 : 0.4 + frac, dmg > 0); trail(); });
+    } else trail();
+    if (!S.bash) for (const f of y.figs) if (f.alive && f.rank < 0.34 && R() < 0.35) f.guard = 1; // some front men catch it on the shield
   } else {
-    figAttack(x, x.a, 0.2, 0.7); await wait(0.42);
-    const kind = x.cls === 'siege' ? 'stone' : x.a === 2 ? 'arrow' : x.d.m === 'slinger' || x.m === 'slinger' ? 'sling' : 'jav';
-    const tf = y.figs.filter(f => f.alive); let done = 0; const n = x.cls === 'siege' ? 1 : x.figs.filter(f => f.alive).length;
-    await new Promise(res => { for (let i = 0; i < n; i++) { const f = x.figs.filter(f => f.alive)[i] || x.figs[0], t = tf[i % Math.max(1, tf.length)] || { x: y.vx, z: y.vz }; setTimeout(() => shoot(kind, [f.x, GY(f.x, f.z) + 1.6, f.z], [t.x + rr(-0.3, 0.3), GY(t.x, t.z) + 0.9, t.z + rr(-0.3, 0.3)], (Math.hypot(t.x - f.x, t.z - f.z) / (kind === 'stone' ? 16 : 26) + 0.25) / SPEED, () => { if (kind === 'stone') { fxBurst(t.x, GY(t.x, t.z) + 0.5, t.z, 12, 0xa08c70, 'dust', 1.4); sfx('thud', t.x, t.z); } if (++done >= n) res(); }), i * 70 / SPEED); } });
+    // a volley: shooters draw or whirl, loose one after another, and the missiles arc down among the defenders
+    const pk = kind === 'siege' ? 'stone' : x.a === 2 ? 'arrow' : x.d.m === 'slinger' || x.m === 'slinger' ? 'sling' : 'jav';
+    const shooters = x.figs.filter(f => f.alive && !f.crew), n = kind === 'siege' ? 1 : shooters.length;
+    const dur = pk === 'arrow' ? 0.75 : pk === 'sling' ? 0.8 : pk === 'stone' ? 0.7 : 0.6, stag = pk === 'arrow' ? 0.055 : pk === 'stone' ? 0 : 0.07;
+    const W = kind === 'lcavR' ? 0.42 : 0, rel = []; // horsemen ride in before they throw
+    x.atkDur = dur;
+    for (let i = 0; i < shooters.length; i++) { const f = shooters[i]; f.atOn = true; f.at = 0; f.sty = 0; f.delay = Math.max(0, W - 0.52 * dur) + i * stag + R() * 0.04; f.rel = f.delay + 0.52 * dur; rel.push(f); }
+    if (kind === 'siege') { figAttack(x, x.a, 0.1, dur); for (const f of x.figs) f.rel = 0.42; }
+    rel.sort((p, q) => p.rel - q.rel);
+    const last = n ? (kind === 'siege' ? 0.42 : rel[n - 1].rel) : 0;
+    x.stk = { k: kind === 'lcavR' ? 'lcavR' : 'shoot', sub: pk, t: 0, C: last, D: kind === 'lcavR' ? W + 0.95 : last + 0.6, P: HW * (kind === 'lcavR' ? 0.36 : 0), ang, ph: 0, W };
+    const tf = y.figs.filter(f => f.alive && !f.crew); let done = 0, fired = 0, shields = false;
+    const hitFig = t => { // each missile that lands: a man ducks behind his shield, flinches, or staggers
+      if (!t.alive || GS.gen !== gen) return; const r = R();
+      if (r < 0.4) { t.guard = 1; if (pk !== 'stone' && R() < 0.5) fxBurst(t.x, GY(t.x, t.z) + 1.3, t.z, 2, 0xffd28a, 'spark'); }
+      else if (y.mounted || y.cls === 'ele' || y.cls === 'chariot') t.hit = Math.max(t.hit, 0.5);
+      else { t.hk = r < 0.62 ? 1 : 0; t.hit = Math.max(t.hit, 0.5 + R() * 0.4); impactFX(t.x, GY(t.x, t.z) + 1.2, t.z, 0.15, true); }
+    };
+    await new Promise(res => {
+      if (!n) return res();
+      const fire = i => {
+        const f = kind === 'siege' ? x.figs[0] : rel[i], t = tf.length ? tf[(i * 3 + (R() * 2 | 0)) % tf.length] : null, fx = f.x + (f.sx || 0), fz = f.z + (f.sz || 0);
+        const tx = (t ? t.x : y.vx) + (R() - 0.5) * (pk === 'stone' ? 0.4 : 0.9), tz = (t ? t.z : y.vz) + (R() - 0.5) * (pk === 'stone' ? 0.4 : 0.9), up = x.mounted ? 2.5 : pk === 'stone' ? 2.4 : 1.6;
+        if (i === 0) sfx(pk === 'arrow' ? 'bow' : 'throw', x.vx, x.vz); else if (R() < 0.3) sfx(pk === 'arrow' ? 'bow' : 'throw', x.vx, x.vz);
+        const fl = (Math.hypot(tx - fx, tz - fz) / (pk === 'stone' ? 16 : pk === 'sling' ? 34 : 26) + (pk === 'sling' ? 0.15 : 0.25)) / SPEED;
+        shoot(pk, [fx, GY(fx, fz) + up, fz], [tx, GY(tx, tz) + (t ? 0.9 : 0.6), tz], fl, () => {
+          if (pk === 'stone') { fxBurst(tx, GY(tx, tz) + 0.5, tz, 12, 0xa08c70, 'dust', 1.4); sfx('thud', tx, tz); for (const o of tf) if (o.alive && Math.hypot(o.x - tx, o.z - tz) < 1.6) { o.tt = 0.5; o.ta = 0.4; } }
+          else { if (R() < 0.5) fxBurst(tx, GY(tx, tz) + 0.15, tz, 1, 0xa8936f, 'dust', 0.3); if (pk === 'sling' && R() < 0.4) sfx('thud', tx, tz); }
+          if (t) hitFig(t);
+          if (++done >= n) res();
+        });
+      };
+      // releases follow the game clock (and so hit-stop, Fast and Hurry); shields come up as the volley rises
+      tween(last + 0.001, k => { const T = k * (last + 0.001); while (fired < n && (kind === 'siege' ? 0.42 : rel[fired].rel) <= T) fire(fired++); if (!shields && fired && T > (kind === 'siege' ? 0.42 : rel[0].rel) + 0.12) { shields = true; for (const o of tf) if (o.alive && R() < 0.6) o.guard = 1; } });
+    });
   }
 }
 let SLOW = null;
-function setSlow(k, dur) { SLOW = { k, t: dur }; }
+// a slow-motion asked for during a hit-stop freeze waits until the freeze ends, so a kill still holds on the blow
+function setSlow(k, dur) { if (SLOW && SLOW.k < 0.1 && SLOW.t > 0) { SLOWQ = [[k, dur]]; return; } SLOW = { k, t: dur }; }
 // ---- structures, fire ----
 async function attackGate(a, g) {
   a.facing = dirTo(hexOf(a), g); a.vrot = DIRANG[a.facing];

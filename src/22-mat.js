@@ -171,30 +171,35 @@ void rig(inout vec3 p, inout vec3 n){
     p.z += w * (1.0 + aC.x * aA.y); n = normalize(n + vec3(0.0, 0.0, cos(uT * 5.0 - d * 3.4) * 0.5)); b = 27;
   }
   if (b == 30) { apply(p, n, rX(-aA.x * 0.9), aPivot); return; } // chariot wheels roll
-  float ph = aA.x, wk = aA.y, at = aA.z, ty = floor(aA.w + 0.001), lean = fract(aA.w + 0.001) / 0.9, hit = aB.x, ch = aB.y, dt = aB.z, gait = aC.x, lvl = aC.y, seed = fract(aC.z), guard = aC.w, rank = floor(aC.z) / 3.0;
+  float sty = floor(aA.z * 0.5 + 0.0001), hk = floor(aB.x * 0.5 + 0.0001); float ph = aA.x, wk = aA.y, at = aA.z - 2.0 * sty, ty = floor(aA.w + 0.001), lean = fract(aA.w + 0.001) / 0.9, hit = aB.x - 2.0 * hk, ch = aB.y, dt = aB.z, gait = aC.x, lvl = aC.y, seed = fract(aC.z), guard = aC.w, rank = floor(aC.z) / 3.0;
   float idle = uT * 1.3 + seed * 6.283; float dead = sm(0.0, 0.55, dt); float alive = 1.0 - dead;
   vec3 O = aAux;
   vec3 HIP_L = vec3(0.1, 0.95, 0.0) + O, HIP_R = vec3(-0.1, 0.95, 0.0) + O, KNEE_L = vec3(0.1, 0.52, 0.03) + O, KNEE_R = vec3(-0.1, 0.52, 0.03) + O;
   vec3 WAIST = vec3(0.0, 1.02, 0.0) + O, NECK = vec3(0.0, 1.61, 0.0) + O, SH_L = vec3(0.225, 1.53, 0.0) + O, SH_R = vec3(-0.225, 1.53, 0.0) + O, EL_L = vec3(0.255, 1.25, 0.03) + O, EL_R = vec3(-0.255, 1.25, 0.03) + O;
   float run = mix(0.55, 0.9, gait);
   float wind = bump(at, 0.0, 0.32, 0.34, 0.46), strike = bump(at, 0.32, 0.48, 0.72, 0.98), hold = bump(at, 0.0, 0.2, 0.85, 1.0);
+  // attack style 1: the shield punches out first, then the blow; hit kinds: 1 stagger, 2 down on one knee, 3 thrown
+  float bash = sty > 0.5 ? bump(at, 0.08, 0.26, 0.36, 0.5) * alive : 0.0;
+  float stg = hk > 0.5 && hk < 1.5 ? hit * alive : 0.0, kneel = hk > 1.5 && hk < 2.5 ? sm(0.0, 0.3, hit) * alive : 0.0, thrown = hk > 2.5 ? hit * alive : 0.0, hf = hk > 1.5 && hk < 2.5 ? 0.0 : hit;
+  float lvP = lvl * (1.0 - rank * 0.85 * (1.0 - lean * 0.75)), pth = ty > 4.5 && ty < 5.5 ? lvP : 0.0; // the levelled sarissa drives forward with both arms
   // ---------------- legs ----------------
   if (b >= 1 && b <= 4) {
     bool L = (b == 1 || b == 3); float pp = ph + (L ? 0.0 : 3.14159);
     float stance = lvl * 0.9 * alive;
-    float th = sin(pp) * run * wk + (L ? 0.32 : -0.18) * stance - 0.12 * hit + 0.18 * lean * (L ? 1.0 : -0.4);
+    float th = sin(pp) * run * wk + (L ? 0.32 : -0.18) * stance - 0.12 * hf + 0.18 * lean * (L ? 1.0 : -0.4) + (L ? 0.45 : -0.2) * bash + (L ? 0.15 : -0.5) * stg + 0.7 * thrown;
     float kn = (0.15 + 0.85 * max(0.0, sin(pp + 1.4))) * wk * (0.7 + 0.6 * gait) + 0.32 * stance + 0.1 * sin(idle * 0.4) * (1.0 - wk) * 0.0;
+    kn += (L ? 0.35 : 0.15) * stg + 0.5 * thrown; th = mix(th, L ? 1.4 : -0.12, kneel); kn = mix(kn, L ? 1.45 : 1.55, kneel);
     th = mix(th, -1.25, dead); kn = mix(kn, 1.9, dead);
     if (b == 3 || b == 4) { apply(p, n, rX(kn), L ? KNEE_L : KNEE_R); }
     apply(p, n, rX(-th), L ? HIP_L : HIP_R);
     return;
   }
   // ---------------- upper body chain ----------------
-  if (b >= 5 && b <= 12) {
+  if ((b >= 5 && b <= 12) || b == 27) { // 27: the weapon (and a carried banner) rides the right arm
     float breathe = sin(idle) * 0.5 + 0.5;
     // local joint first
     if (b == 6 || b == 12) { // head (and crest)
-      vec3 hr = vec3(-0.06 * wk * gait + 0.15 * hit + 0.5 * dead - 0.25 * ch, sin(idle * 0.23 + seed * 3.0) * 0.35 * (1.0 - wk) * alive * (1.0 - lvl * 0.7), 0.0);
+      vec3 hr = vec3(-0.06 * wk * gait + 0.15 * hf + 0.1 * stg + 0.22 * kneel - 0.4 * thrown + 0.5 * dead - 0.25 * ch, sin(idle * 0.23 + seed * 3.0) * 0.35 * (1.0 - wk) * alive * (1.0 - lvl * 0.7), 0.0);
       if (b == 12) { // crest and plume: the horsehair tail lifts and flicks more than the root
         float tl = max(0.0, (NECK.y + 0.3 - p.y) * 0.5 - (p.z - O.z)) ; p.x += sin(uT * 4.3 + seed * 9.0 + p.y * 9.0) * 0.06 * tl * alive; p.z -= tl * (0.15 * wk + 0.25 * gait * wk) * alive;
         apply(p, n, rX(sin(uT * 3.0 + seed * 9.0) * 0.06 + wk * 0.12 * sin(ph * 2.0) + gait * 0.2), NECK + vec3(0.0, 0.32, 0.0)); }
@@ -204,7 +209,8 @@ void rig(inout vec3 p, inout vec3 n){
       vec3 ua = vec3(-0.55 - sin(ph) * 0.25 * wk * (1.0 - lvl) - 0.25 * lvl - 1.05 * guard - 0.35 * strike * step(ty, 0.5) + 0.55 * dead, 0.0, 0.22 + 0.25 * dead + 0.15 * guard);
       float fa = -0.95 - 0.25 * lvl + 0.45 * guard + 0.6 * dead, fy = -0.85 * alive; // the forearm runs across the body, through the shield's armband
       if (ty > 1.5 && ty < 2.5) { ua = vec3(-1.45 * hold - 0.35, -0.2 * hold, 0.12); fa = -0.1 * hold - 0.3; fy = 0.0; } // bow arm extended
-      if (ty > 4.5 && ty < 5.5) { ua = vec3(-0.85 - 0.3 * lvl, 0.0, 0.1); fa = -0.7; fy = 0.0; } // second hand on the sarissa
+      if (ty > 4.5 && ty < 5.5) { ua = vec3(-0.85 - 0.3 * lvl + (0.3 * wind - 0.65 * strike) * pth, 0.0, 0.1); fa = -0.7 + 0.35 * strike * pth; fy = 0.0; } // second hand on the sarissa
+      ua.x -= 0.95 * bash + 1.2 * thrown; fa += 0.4 * bash; ua.z += 0.5 * stg + 0.6 * thrown;
       if (b == 8) apply(p, n, E(vec3(fa, fy, 0.0)), EL_L);
       apply(p, n, E(vec3(ua.x, -ua.y, -ua.z)), SH_L);
     }
@@ -222,17 +228,22 @@ void rig(inout vec3 p, inout vec3 n){
       } else if (ty < 4.5) { // sling: whirl overhead
         float wh = hold; float a = uT * 22.0; ua = vec3(-2.6 * wh + 0.3 * sin(a) * wh - 0.3, 0.3 * cos(a) * wh, -0.2); fa = -0.2 - 0.3 * wh;
       } else if (ty < 5.5) { // sarissa held low with both hands: rear ranks keep the pike upright
-        float lv = lvl * (1.0 - rank * 0.85); ua = vec3(-0.55 - 0.35 * lv - 0.25 * strike, 0.0, -0.1); fa = -0.85 + 0.3 * lv;
+        float lv = lvP; ua = vec3(-0.55 - 0.35 * lv + (0.3 * wind - 0.65 * strike) * lv - 0.1 * strike, 0.0, -0.1); fa = -0.85 + 0.3 * lv + 0.35 * strike * lv;
       }
       ua.x = mix(ua.x, -2.7 + 0.15 * sin(uT * 11.0 + seed * 5.0), ch * alive); ua.z = mix(ua.z, -0.25, ch);
+      ua.x += 0.3 * stg; ua.z -= 0.45 * stg + 0.5 * thrown; ua.x = mix(ua.x, -2.0, 0.7 * thrown);
       ua = mix(ua, vec3(0.55, 0.0, -0.4), dead); fa = mix(fa, -0.2, dead);
       if (b == 27) {
-        // weapons are modelled upright in the fist; they pivot about the hand
+        // weapons are modelled upright in the fist and pivot about the hand. wd is the angle the weapon should
+        // make with the body (0 upright, + tip forward); the arm's own swing is taken back out so it holds that angle.
         vec3 HAND = EL_R + vec3(0.0, -0.26, 0.04);
-        if (ty > 4.5 && ty < 5.5) { float lv = lvl * (1.0 - rank * 0.85); apply(p, n, rX(1.5 * lv + 0.08 * strike + 0.06 * sin(idle * 0.7) * (1.0 - lv)), HAND); }
-        else if (ty < 0.5) { apply(p, n, rX(0.35 + 1.15 * lvl * (1.0 - wind) + 0.3 * strike), HAND); }
-        else if (ty < 1.5) { apply(p, n, rX(1.1 + 0.4 * strike), HAND); }
-        else if (ty > 2.5 && ty < 3.5) { apply(p, n, rX(1.3), HAND); }
+        float wd = 0.04;
+        if (ty > 4.5 && ty < 5.5) wd = 0.04 + 1.52 * lvP + 0.05 * strike + 0.06 * sin(idle * 0.7) * (1.0 - lvP); // sarissa: level in the front ranks
+        else if (ty < 0.5) wd = 0.1 + 1.5 * lvl + 0.12 * strike; // spear: overhand and level when it is used
+        else if (ty < 1.5) { float up = bump(at, 0.0, 0.3, 0.38, 0.52); wd = 0.25 + 0.3 * lvl - 0.9 * up + 1.4 * strike; } // sword: up and back, then the cut
+        else if (ty > 2.5 && ty < 3.5) wd = 0.15 + 0.25 * lvl + 1.3 * max(bump(at, 0.0, 0.3, 0.34, 0.48), strike); // javelin: aimed over the shoulder
+        wd = mix(wd, -0.15, ch * alive); wd = mix(wd, 1.3, dead);
+        apply(p, n, rX(wd - ua.x - fa), HAND);
       }
       if (b == 10 || b == 27) apply(p, n, rX(fa), EL_R);
       apply(p, n, E(vec3(ua.x, -ua.y, -ua.z)), SH_R);
@@ -243,8 +254,8 @@ void rig(inout vec3 p, inout vec3 n){
       apply(p, n, rX(0.08 + 0.12 * wk + 0.45 * gait * wk + 0.05 * sin(uT * 2.1 + seed * 4.0)), NECK + vec3(0.0, -0.05, -0.12));
     }
     // torso about the waist: lean, breathing, twist with the stride, recoil, slump
-    vec3 tr = vec3(0.06 * wk + 0.2 * gait * wk + 0.28 * lean + 0.18 * lvl + 0.025 * breathe - 0.3 * hit + 0.55 * dead + 0.2 * strike * step(ty, 1.5) - 0.12 * ch,
-                   sin(ph) * 0.12 * wk + (ty > 2.5 && ty < 3.5 ? 0.6 * bump(at, 0.0, 0.3, 0.34, 0.48) - 0.4 * strike : 0.0) + (ty > 1.5 && ty < 2.5 ? -0.5 * hold : 0.0), 0.0);
+    vec3 tr = vec3(0.06 * wk + 0.2 * gait * wk + 0.28 * lean + 0.18 * lvl + 0.025 * breathe - 0.3 * hf - 0.25 * stg + 0.25 * kneel - 0.45 * thrown + 0.3 * bash + 0.18 * strike * pth + 0.55 * dead + 0.2 * strike * step(ty, 1.5) - 0.12 * ch,
+                   sin(ph) * 0.12 * wk + (ty > 2.5 && ty < 3.5 ? 0.6 * bump(at, 0.0, 0.3, 0.34, 0.48) - 0.4 * strike : 0.0) + (ty > 1.5 && ty < 2.5 ? -0.5 * hold : 0.0) - 0.35 * bash, (seed > 0.5 ? 0.16 : -0.16) * stg);
     apply(p, n, E(tr), WAIST);
     return;
   }
