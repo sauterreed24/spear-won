@@ -3452,10 +3452,10 @@ async function doAttack(a, d, opts = {}) {
   const fc = forecast(a, d);
   if (opts.rush) a.rushNow = true; if (opts.wedge) a.wedgeNow = true; if (opts.trample) a.trampleNow = true;
   // The dice for the first blow (and, when it matters, the second) are thrown now, before the camera moves, so a
-  // big moment (a kill, a critical, a general) can have its scene. Each blow still uses one roll of each, as before.
+  // big moment (a kill, a critical, a blow by or on an enemy general) can have its scene. Each blow still uses one roll of each, as before.
   const vant = !!(fc.vantage && canCounter(d, a, aHex)), x1 = vant ? d : a, y1 = vant ? a : d;
   const dice = [{ v: rr(0.92, 1.08), c: Math.random() * 100 }], roll = (r, k) => { let dm = Math.round(r.dmg * dice[k].v); const cr = dice[k].c < r.crit; if (cr) dm = Math.round(dm * 1.6); return [dm, cr]; };
-  const r1 = calc(x1, y1, hexOf(x1), ranged, vant), [dm1, cr1] = roll(r1, 0), gen = !!(a.hero || a.boss || d.hero || d.boss); let kill2 = false;
+  const r1 = calc(x1, y1, hexOf(x1), ranged, vant), [dm1, cr1] = roll(r1, 0), gen = !!(a.boss || d.boss); let kill2 = false;
   if (!(cr1 || dm1 >= y1.hp || gen) && GS.cineMode !== 'full' && GS.cineMode !== 'off' && (vant || canCounter(d, a, aHex))) { // the reply could still lose a company
     dice.push({ v: rr(0.92, 1.08), c: Math.random() * 100 }); const hp0 = y1.hp; y1.hp = Math.max(0, hp0 - dm1);
     kill2 = roll(calc(y1, x1, hexOf(y1), ranged, !vant), 1)[0] >= x1.hp; y1.hp = hp0;

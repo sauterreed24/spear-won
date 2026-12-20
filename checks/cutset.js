@@ -14,7 +14,7 @@
   ok('and stays Always on the next load', cineSetting(s1) === 'full');
   bs[1].click(); ok('choosing Big moments saves big', store.get('sw-set').cine === 'big');
   const gold = $('modalIn').querySelector('.mbtn.gold'); if (gold) gold.click(); await mp;
-  // Big moments: an ordinary blow plays no scene, a general's does, Always plays both, Off none
+  // Big moments: an ordinary blow plays no scene, a big one does, Always plays both, Off none
   const fake = (o) => Object.assign({ side: 'A', vx: 0, vz: 0, hy: 0, cls: 'heavy', figs: [] }, o);
   const t = async (mode, big) => { GS.cineMode = mode; PACE.on = false; const r = await cineIn(fake({}), fake({ side: 'B', vx: 4.5 }), big); CAM.cine = null; document.body.classList.remove('cine'); return r; };
   if (MAP) { ok('big: ordinary blow, no scene', !(await t('big', false))); ok('big: big moment, scene', await t('big', true)); ok('full: every blow', await t('full', false)); ok('off: none', !(await t('off', true))); }
