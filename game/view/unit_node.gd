@@ -201,7 +201,7 @@ func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	# bars keep a steady size on screen instead of filling it in a close-up
 	if cam and bar_bg:
-		var s := clampf(cam.global_position.distance_to(global_position) / 52.0, 0.16, 1.0)
+		var s := clampf(cam.global_position.distance_to(global_position) / 55.0, 0.15, 1.0)
 		bar_bg.scale = Vector3.ONE * s
 		bar_fill.scale = Vector3.ONE * s
 	if men.is_empty(): return
@@ -502,6 +502,7 @@ func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
 	m.no_depth_test = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = c
