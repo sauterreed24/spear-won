@@ -118,13 +118,15 @@ static func _v2(f: PackedFloat32Array) -> PackedVector2Array:
 
 func _ready() -> void:
 	ready_data()
-	_t0 = Time.get_ticks_msec() / 1000.0
+	_t0 = 0.0
 
 func now() -> float:
 	if frozen >= 0.0: return frozen
-	return Time.get_ticks_msec() / 1000.0 - _t0
+	return _t0
 
+## game time, so the soldiers slow down and stop with the rest of the game
 func _process(_d: float) -> void:
+	_t0 += _d
 	RenderingServer.global_shader_parameter_set("crowd_time", now())
 	for b: Batch in batches.values():
 		if b.dirty:

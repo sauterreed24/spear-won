@@ -76,6 +76,10 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 		hud.speed_btn.text = "Speed %dx" % int(spd))
 
 func _process(delta: float) -> void:
+	# floating words shrink with the camera so a close-up stays readable
+	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
+	for n in _badges:
+		if is_instance_valid(n): (n as Node3D).scale = Vector3.ONE * ls
 	if preview:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
@@ -148,6 +152,7 @@ func wait(t: float) -> void:
 func play(evs: Array) -> void:
 	for e in evs:
 		await _play_one(e)
+	_pull_back()
 	_sync()
 	if _end_event.size():
 		var won: bool = _end_event.win
@@ -166,7 +171,30 @@ func _follow(p: Vector3) -> void:
 		rig.look_at_point(p)
 		await wait(0.35)
 
+## melee is shown close, from the side, low over the ground; the view returns once the blows are done
+var _saved_view := {}
+
+func _close_in(pa: Vector3, pd: Vector3) -> void:
+	if _saved_view.is_empty():
+		_saved_view = {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
+	var v := pd - pa
+	var side := atan2(v.x, v.z) + PI * 0.5
+	if absf(wrapf(side - rig._goal_yaw, -PI, PI)) > PI * 0.5: side += PI
+	rig._goal_yaw = rig._goal_yaw + wrapf(side + 0.35 - rig._goal_yaw, -PI, PI)
+	rig.look_at_point((pa + pd) * 0.5, 17.0)
+	await wait(0.55)
+
+func _pull_back() -> void:
+	if _saved_view.is_empty(): return
+	rig._goal_target = _saved_view.t
+	rig._goal_dist = _saved_view.d
+	rig._goal_yaw = _saved_view.y
+	_saved_view = {}
+
 func _play_one(e: Dictionary) -> void:
+	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal"]):
+		_pull_back()
+		await wait(0.3)
 	match e.e:
 		"spawn":
 			_spawn(e, true)
@@ -207,8 +235,11 @@ func _play_one(e: Dictionary) -> void:
 			var d: UnitNode = nodes.get(int(e.d))
 			if a and d:
 				var u := b.unit_by_id(int(e.a))
-				if u and u.side != "A": await _follow(d.position)
-				await wait(0.15)
+				if not e.ranged and spd < 1.5 and not preview:
+					await _close_in(a.position, d.position)
+				else:
+					if u and u.side != "A": await _follow(d.position)
+					await wait(0.15)
 		"strike":
 			var a: UnitNode = nodes.get(int(e.a))
 			var d: UnitNode = nodes.get(int(e.d))
@@ -397,6 +428,7 @@ func _pop(p: Vector3, text: String, col: Color, scl := 1.0) -> void:
 	l.render_priority = 20
 	l.outline_render_priority = 19
 	l.position = p
+	l.scale = Vector3.ONE * clampf(rig.dist / 48.0, 0.4, 1.0)
 	add_child(l)
 	var tw := create_tween()
 	tw.tween_property(l, "position:y", p.y + 2.0, 1.3 / spd).set_ease(Tween.EASE_OUT)

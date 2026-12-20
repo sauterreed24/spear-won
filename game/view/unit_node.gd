@@ -172,9 +172,15 @@ func _idle_clip() -> String:
 var _far := false
 
 func _process(_d: float) -> void:
-	if men.is_empty() or not is_inside_tree(): return
-	# detailed men close to the camera, light ones further off
+	if not is_inside_tree(): return
 	var cam := get_viewport().get_camera_3d()
+	# bars keep a steady size on screen instead of filling it in a close-up
+	if cam and bar_bg:
+		var s := clampf(cam.global_position.distance_to(global_position) / 48.0, 0.32, 1.0)
+		bar_bg.scale = Vector3.ONE * s
+		bar_fill.scale = Vector3.ONE * s
+	if men.is_empty(): return
+	# detailed men close to the camera, light ones further off
 	if cam:
 		var d := cam.global_position.distance_to(global_position)
 		var fa := Quality.far_at()

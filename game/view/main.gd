@@ -217,6 +217,10 @@ func _capture(args: Array) -> void:
 		await _perf(out)
 		get_tree().quit()
 		return
+	if what == "clash":
+		await _clash(out)
+		get_tree().quit()
+		return
 	if what == "title":
 		_title()
 		await _frames(30)
@@ -283,6 +287,47 @@ func _find_fight(bt: Battle) -> Array:
 		for t in bt.side_units("B"):
 			if bt.attack_spot(a, t, false): return [a, t]
 	return []
+
+## a melee exchange in slow motion, shot at fixed moments of game time
+func _clash(out: String) -> void:
+	camp = Campaign.create()
+	var bt := Chapters.make("beach").build(camp, 1.0, 7)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.spd = 50.0
+	bt.start()
+	await view.play(bt.take_events())
+	var pair := []
+	var bot := Bot.new(bt)
+	for i in 8:
+		pair = []
+		for a in bt.side_units("A"):
+			if not bt.can_order(a) or a.rng.y > 1: continue
+			for t in bt.side_units("B"):
+				if bt.attack_spot(a, t, false): pair = [a, t]; break
+			if pair.size(): break
+		if pair.size() or bt.over: break
+		bot.turn()
+		await view.play(bt.take_events())
+		await view._end_turn()
+	if pair.is_empty(): return
+	view.spd = 1.0
+	view.rig.look_at_point(view.nodes[pair[0].id].position, 45)
+	await _frames(20)
+	Engine.time_scale = 0.04
+	var spot: Cell = bt.attack_spot(pair[0], pair[1], false)
+	bt.order_attack(pair[0], pair[1], spot, {})
+	view.play(bt.take_events())
+	var t0 := view.crowd.now()
+	var k := 0
+	for at in [0.5, 1.2, 1.7, 2.3, 3.0]:
+		while view.crowd.now() - t0 < at: await get_tree().process_frame
+		await _shot(out + "/clash%d.png" % k)
+		k += 1
+	Engine.time_scale = 1.0
 
 func _frames(n: int) -> void:
 	for i in n: await get_tree().process_frame
