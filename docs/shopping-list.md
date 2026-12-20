@@ -1,5 +1,7 @@
 # Spear-Won: the asset shopping list
 
+**Retired 20 December 2026.** Reed decided the game is made without buying anything. The plan now is `docs/free-assets.md`. This list is kept as a record of what was considered.
+
 For Reed to approve. **Nothing has been bought.** Researched 20 December 2026; prices move and Fab and Unity sales are frequent, so check each listing on the day you buy. Everything here fits `docs/art-direction.md` (painted realism) unless it says "placeholder".
 
 ## The short version

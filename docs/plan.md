@@ -6,10 +6,10 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 20, 2026)
 
-- **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). `docs/shopping-list.md` has a cheap column (about $360) and a best column (about $975) with licences checked for a paid Godot game; the full research is in `docs/research/assets-2026-12.md`. Reed approved the best column on Dec 20 (about $945, without the siege pack). He buys on his own accounts; the step-by-step list, including how the files reach the cloud session, is `docs/buying-checklist.md`.
+- **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
-- **Next is R3**, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants need the first purchase from the shopping list.
+- **Next is R3**, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
 ## R2 as built
 

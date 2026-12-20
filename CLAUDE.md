@@ -21,7 +21,7 @@ Reed has given you full latitude. You don't need his go-ahead for design, code, 
 
 Stop and ask Reed only for:
 
-1. **Spending money:** buying assets, plugins, tools or services. Bring a short list with prices, licences and why.
+1. **Spending money:** Reed's budget is zero beyond his Claude subscription. Use free tools and free assets only (see `docs/free-assets.md`) and don't bring him purchase lists. Anything that would truly need money (the Steam fee when we ship) goes to him as a question.
 2. **Anything public:** the Steam page, store submissions, trailers, posts.
 3. **Anything that can't be undone:** deleting the repo or branches with work in them, force-pushing `main`, rewriting history.
 4. **Licences:** any asset, sample or font whose licence is unclear for a paid commercial game made in Godot.
@@ -40,7 +40,7 @@ The target is a commercial PC tactics game, judged next to Total War battles for
 
 - **Godot 4.7 or later, GDScript with static types.** Scenes and resources as text (`.tscn`, `.tres`) so everything is diffable. Data (units, terrain, chapters, dialogue) in resources or JSON you can read and edit as text.
 - **Renderers:** Forward+ for the Steam build, with Godot's lighting, shadows, fog and post-processing pushed as far as the art direction wants. The web export uses the Compatibility renderer; make it look as good as it can, but the Forward+ build is the real one.
-- **Assets:** glTF (`.glb`) preferred, FBX fine. Store binaries (models, textures, audio) with Git LFS. Only use assets whose licence allows a paid game in Godot. Many Fab listings are Unreal-only formats; skip those.
+- **Assets:** glTF (`.glb`) preferred, FBX fine. Store binaries (models, textures, audio) with Git LFS. Only use free assets whose licence allows a paid game in Godot (CC0 preferred). Many Fab listings are Unreal-only formats; skip those.
 - **Running in the cloud:** download the Godot editor and export templates from GitHub releases. Run tests and the bot with `--headless`. For screenshots without a GPU, use software rendering (Mesa llvmpipe or lavapipe); it's slow, so keep capture scenes short.
 - **Tests from day one** (GUT or gdUnit4): combat odds match the forecast, AI never stalls, saves round-trip, a bot can win each story chapter on the middle difficulty. Port the checks from the web build's `checks/` as the rules come over.
 - **Performance floor:** 60 fps at 1080p on medium settings on a laptop with Intel integrated graphics like Reed's (Core Ultra 5, 16 GB RAM). Scalability settings for low, medium and high. Phones come later on Godot's Mobile renderer.

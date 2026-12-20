@@ -1,6 +1,6 @@
 # Spear-Won: art direction
 
-Written for R1, December 2026. This is the one look for the whole game. Every asset we buy, commission or make has to fit it. If something doesn't, we change the asset, not this page.
+Written for R1, December 2026. This is the one look for the whole game. Every asset we make or take from a free library has to fit it. If something doesn't, we change the asset, not this page.
 
 ## The look in one line
 
@@ -96,7 +96,7 @@ War mode uses the same set of lights, changing with its weather every three turn
 
 - **Textures:** troops share 1k or 2k atlases per army. Heroes get 2k. Ground uses tiling 2k photoscanned materials blended per terrain type.
 - **Web build:** the web export uses Godot's Compatibility renderer with smaller textures and the lowest LODs. The Steam build is the real one.
-- **Licences:** only assets that allow a paid game made in Godot, including its web build. See `docs/shopping-list.md`.
+- **Licences:** only assets that allow a paid game made in Godot, including its web build. Nothing is bought; see `docs/free-assets.md`.
 
 ## How we judge an asset before using it
 
