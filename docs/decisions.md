@@ -26,3 +26,13 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Materials, skies and animations from CC0 libraries:** Poly Haven, ambientCG, Quaternius. Their sites have to be allowed on the cloud machine's network.
 - **No commissioned armour.** The Carthaginian kit gets modelled in Blender like everything else.
 - **Steam's $100 fee is flagged for R6.** It is the one cost the plan can't avoid if the game goes on Steam; it's Reed's call then.
+
+## December 2026: R3a, smooth and real
+
+- **Soldiers are drawn as crowds, not as scene nodes.** Every man of one kit in one company is a single instanced draw, skinned on the graphics card from a baked animation table. R2 drew each stand-in soldier as eight shapes (about 800 draw calls); the crowd draws 300 real men in about 160.
+- **Quaternius base body over MakeHuman for now.** Its skeleton matches the free Universal Animation Library (two packs of motion-captured clips, CC0), so every clip fits every man with no retargeting. MakeHuman stays an option for faces and named characters later.
+- **Soldier state lives in a float texture, not instance data.** The web renderer stores per-instance custom data at half precision, which garbled clip numbers and start times; a small float texture read by instance number avoids it on every renderer.
+- **Two detail levels per soldier.** Companies far from the camera swap to a lighter body and kit (about 1,300 triangles a man instead of 4,200). The switch distance depends on the graphics setting.
+- **Weapons ride on virtual bones** (spear, pike, javelin) with a per-clip mode: upright at rest, levelled to fight, raised to throw. Following the raw hand made spears twist with the wrist.
+- **Graphics settings: Low, Medium, High,** picked from the machine (web, Intel and software renderers start on Medium) and changeable on the title screen. They set anti-aliasing, render scale, shadow detail and soldier detail distance. F3 shows the frame rate.
+- **The camera tilts with zoom:** steep for the overview, close to the ground and looking along the lines when zoomed in, so the men are seen from the side.
