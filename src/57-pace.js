@@ -29,7 +29,7 @@ PACE.normal = function () { PACE.on = false; PACE.stick = false; uiDirty = true;
   });
 }
 // no close-ups once you have asked to hurry
-{ const _ci = cineIn; cineIn = async function (a, b) { if (PACE.on) return false; return _ci(a, b); }; }
+{ const _ci = cineIn; cineIn = async function (a, b, ...rest) { if (PACE.on) return false; return _ci(a, b, ...rest); }; }
 // the button says what it will do
 {
   const _rt = renderTop;

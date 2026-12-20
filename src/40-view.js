@@ -204,7 +204,7 @@ function updateCamera(dt) {
   CAM.dist = lerp(CAM.dist, CAM.tdist, 1 - Math.exp(-dt * 9));
   if (CAM.orbit) CAM.yaw += dt * CAM.orbit;
   if (BOUNDS) { CAM.tx = clamp(CAM.tx, BOUNDS.x0 - 6, BOUNDS.x1 + 6); CAM.tz = clamp(CAM.tz, BOUNDS.z0 - 6, BOUNDS.z1 + 6); }
-  const cn = CAM.cine; if (cn) { cn.k = clamp(cn.k + dt * (cn.dir) / cn.dur, 0, 1); const e = ease(cn.k); tx = lerp(CAM.tx, cn.tx, e); tz = lerp(CAM.tz, cn.tz, e); yaw = lerpAng(CAM.yaw, cn.yaw, e); pitch = lerp(CAM.pitch, cn.pitch, e); dist = lerp(CAM.dist, cn.dist, e); if (cn.k <= 0 && cn.dir < 0) CAM.cine = null; POST.comp.uniforms.uBars.value = 0.09 * e; POST.comp.uniforms.uFocus.value = lerp(0.52, 0.5, e); }
+  const cn = CAM.cine; if (cn) { cn.k = clamp(cn.k + dt * (cn.dir) / cn.dur, 0, 1); const e = ease(cn.k); tx = lerp(CAM.tx, cn.tx, e); tz = lerp(CAM.tz, cn.tz, e); yaw = lerpAng(CAM.yaw, cn.yaw, e); pitch = lerp(CAM.pitch, cn.pitch, e); dist = lerp(CAM.dist, cn.dist, e); if (cn.k <= 0 && cn.dir < 0) CAM.cine = null; POST.comp.uniforms.uBars.value = (camera.aspect < CINE_TALL ? 0 : 0.09) * e; /* a tall phone screen has no room to spare for bars */ POST.comp.uniforms.uFocus.value = lerp(0.52, 0.5, e); }
   else POST.comp.uniforms.uBars.value = 0;
   POST.comp.uniforms.uTilt.value = cn ? 0.32 : 0.08 + 0.42 * smoothstep(18, 60, dist);
   if (!cn) pitch = lerp(pitch * 0.55, pitch, smoothstep(9, 30, dist)); // zoomed right in, the camera tilts down into the battle
@@ -224,37 +224,93 @@ const _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vect
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * t; }
 function panCam(dx, dz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); CAM.tx += dx * c + dz * s; CAM.tz += -dx * s + dz * c; }
 function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, L = vx * vx + vz * vz || 1, t = clamp(((px - ax) * vx + (pz - az) * vz) / L, 0, 1); return Math.hypot(px - ax - vx * t, pz - az - vz * t); }
-// the battle-scene camera tries angles (and, if every low one is blocked, a higher one) around the pair and
-// keeps the clearest: other companies, trees, buildings and the ground itself in the line of sight count against it
-const CINE = { pitch: 0.36 };
+// ---- the battle-scene camera ----
+// It tries views around the pair. Each view is pulled back until both companies fit on the screen, then scored on
+// its sight lines: other companies, rocks, trees, buildings and the ground count against it, and a view that sits in
+// or right beside any of them is thrown out. On a tall phone screen it looks along the line between the two, so they
+// stack up the screen instead of falling off its sides.
+const CINE = { pitch: 0.36, dist: 12, score: 0, plan: null, tall: false };
 const SIGHT_H = { forest: 4.5, town: 3.5, fort: 5.5, temple: 4.5, camp: 1.6, wall: 3.5, gate: 4.5, ruin: 1.8 };
-function cineBlock(a, b, mx, mz, yaw, R, pitch) {
-  const cp = Math.cos(pitch), cx = mx + Math.sin(yaw) * cp * R, cz = mz + Math.cos(yaw) * cp * R;
-  const my = Math.max(0, GY(mx, mz)) * 0.8 + 1.2, cy = my + Math.sin(pitch) * R; let sc = 0;
-  for (const u of GS.units) { if (!alive(u) || u === a || u === b) continue; const d = segDist(u.vx, u.vz, cx, cz, mx, mz); if (d < 3.2) sc += (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3); }
-  for (let k = 0.12; k < 0.95; k += 0.08) {
-    const px = lerp(mx, cx, k), pz = lerp(mz, cz, k), [q, r] = wAx(px, pz), h = hexAt(q, r);
-    const top = GY(px, pz) + (h ? (h.big ? 6 : SIGHT_H[h.t] || 0) : 0);
-    if (top > lerp(my, cy, k) - 0.4) sc += k < 0.5 ? 2.6 : 1.6; // close to the fighters a block hides more of them
+const _cc = new THREE.PerspectiveCamera(36, 1, 0.5, 4000), _cv = new THREE.Vector3(), CPTS = new Float32Array(16 * 3);
+const CINE_TALL = 0.8; // narrower than this (portrait) and the scene is framed for a tall screen
+// the corners of both companies (most of each), at their feet and at head height
+function cinePts(a, b) {
+  let n = 0;
+  for (const u of [a, b]) {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    if (u.figs) for (const f of u.figs) { if (!f.alive) continue; if (f.x < x0) x0 = f.x; if (f.x > x1) x1 = f.x; if (f.z < z0) z0 = f.z; if (f.z > z1) z1 = f.z; }
+    if (x0 > x1) { x0 = u.vx - 1; x1 = u.vx + 1; z0 = u.vz - 1; z1 = u.vz + 1; }
+    const k = 0.7, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; x0 = cx + (x0 - cx) * k; x1 = cx + (x1 - cx) * k; z0 = cz + (z0 - cz) * k; z1 = cz + (z1 - cz) * k; // the outer files may run off the edge
+    const y0 = u.hy || 0, y1 = y0 + (FIGM[u.m] ? FIGM[u.m].h : 2.5);
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { CPTS[n++] = x; CPTS[n++] = y0; CPTS[n++] = z; CPTS[n++] = x; CPTS[n++] = y1; CPTS[n++] = z; }
+  }
+  return n / 3;
+}
+// does everything fit? Room is left above for the damage numbers and below for the caption
+function cineFits(cx, cy, cz, tx, ty, tz, n) {
+  _cc.position.set(cx, cy, cz); _cc.lookAt(tx, ty, tz); _cc.updateMatrixWorld();
+  const top = CINE.tall ? 0.6 : 0.62, bot = CINE.tall ? -0.74 : -0.7, side = CINE.tall ? 0.9 : 0.82;
+  for (let i = 0; i < n; i++) { _cv.set(CPTS[i * 3], CPTS[i * 3 + 1], CPTS[i * 3 + 2]).project(_cc); if (_cv.z > 1 || _cv.x > side || _cv.x < -side || _cv.y > top || _cv.y < bot) return false; }
+  return true;
+}
+// what stands between a camera at (cx, cy, cz) and the fight: the higher the score, the worse the view
+function cineBlock(a, b, cx, cy, cz, tx, ty, tz) {
+  let sc = occNear(cx, cy, cz); // inside or right beside a rock, a tree, a building, or under the ground
+  const ends = [a.vx, (a.hy || 0) + 1.2, a.vz, b.vx, (b.hy || 0) + 1.2, b.vz, tx, ty, tz];
+  for (let e = 0; e < 3; e++) {
+    const ex = ends[e * 3], ey = ends[e * 3 + 1], ez = ends[e * 3 + 2], L = Math.hypot(ex - cx, ez - cz), steps = Math.max(8, Math.ceil(L / 0.6)), w = e === 2 ? 0.6 : 1;
+    // other companies in the way
+    for (const u of GS.units) {
+      if (!alive(u) || u === a || u === b) continue;
+      const vx = ex - cx, vz = ez - cz, l2 = vx * vx + vz * vz || 1, t = clamp(((u.vx - cx) * vx + (u.vz - cz) * vz) / l2, 0, 0.97), d = Math.hypot(u.vx - cx - vx * t, u.vz - cz - vz * t);
+      if (d >= 3.2) continue; const top = (u.hy || 0) + (u.cls === 'ele' ? 5 : u.mounted || u.cls === 'chariot' ? 3.2 : 2.5);
+      if (lerp(cy, ey, t) < top + 0.3) sc += w * (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3);
+    }
+    // scenery and the lie of the land, sampled from the camera to the company
+    occLine();
+    for (let s = 1; s < steps; s++) {
+      const k = s / steps; if (k > 0.93) break;
+      const px = lerp(cx, ex, k), pz = lerp(cz, ez, k), py = lerp(cy, ey, k), wk = w * (k < 0.2 ? 3.5 : k < 0.5 ? 1.6 : 2.6); // close to the lens it fills the frame, close to the fighters it hides them
+      const [q, r] = wAx(px, pz), h = hexAt(q, r), g = GY(px, pz), thin = (px - a.vx) ** 2 + (pz - a.vz) ** 2 < 90 || (px - b.vx) ** 2 + (pz - b.vz) ** 2 < 90; // near the fighters the woods thin out (45-readable.js)
+      if (g + (h && !(thin && h.t === 'forest') ? (h.big ? 6 : SIGHT_H[h.t] || 0) : 0) > py - 0.4) sc += wk * (h && SIGHT_H[h.t] ? 0.5 : 1) / steps * 8;
+      sc += wk * occHit(px, py, pz, thin);
+    }
   }
   return sc;
 }
-function cineYaw(a, b, R) {
-  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2; let best = ang + 1.3, bs = 1e9, bp = 0.36;
-  for (const pitch of [0.36, 0.62]) {
-    for (const off of [1.3, -1.3, 0.95, -0.95, 1.75, -1.75, 2.3, -2.3]) {
-      const y = ang + off, sc = Math.abs(Math.abs(off) - 1.3) * 0.8 + (pitch > 0.4 ? 2.5 : 0) + cineBlock(a, b, mx, mz, y, R, pitch);
-      if (sc < bs) { bs = sc; best = y; bp = pitch; }
+// the view: where to look from and how far back, for a fight between a and b
+function cinePlan(a, b, base, ly) {
+  occEnsure(a, b); CINE.tall = camera.aspect < CINE_TALL;
+  _cc.fov = 36; _cc.aspect = camera.aspect; _cc.updateProjectionMatrix();
+  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, ty = Math.max(0, GY(mx, mz)) * 0.8 + ly, n = cinePts(a, b), P = Math.PI;
+  // [angle from the line a to b, how much less we like it]. Wide screens look across the line, tall ones along it, from behind the striker
+  const offs = CINE.tall ? [[P + 0.3, 0], [P - 0.3, 0], [P + 0.55, 0.3], [P - 0.55, 0.3], [P + 0.1, 0.4], [P - 0.1, 0.4], [P + 0.85, 0.6], [P - 0.85, 0.6], [0.35, 0.7], [-0.35, 0.7], [P + 1.2, 1.1], [P - 1.2, 1.1], [1.4, 1.4], [-1.4, 1.4]]
+    : [[1.3, 0], [-1.3, 0], [0.95, 0.3], [-0.95, 0.3], [1.75, 0.3], [-1.75, 0.3], [2.3, 0.8], [-2.3, 0.8], [0.6, 1.1], [-0.6, 1.1]];
+  const pitches = CINE.tall ? [[0.6, 0], [0.48, 0.4], [0.76, 0.5], [0.98, 2.5], [1.2, 5]] : [[0.36, 0], [0.5, 0.6], [0.66, 1.6], [0.9, 3.5], [1.2, 6]];
+  let best = null, bs = 1e9;
+  for (const [pitch, pp] of pitches) {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    for (const [off, op] of offs) {
+      const yaw = ang + off, sy = Math.sin(yaw) * cp, cy0 = Math.cos(yaw) * cp; let d = base * (CINE.tall ? 0.92 : 0.85), fit = false; // as close as both companies allow
+      for (let i = 0; i < 12; i++) { if (cineFits(mx + sy * d, ty + sp * d, mz + cy0 * d, mx, ty, mz, n)) { fit = true; break; } d *= 1.1; }
+      if (!fit) d = base * 2.6;
+      const cx = mx + sy * d, cy = ty + sp * d, cz = mz + cy0 * d; _cc.position.set(cx, cy, cz); _cc.lookAt(mx, ty, mz); _cc.updateMatrixWorld();
+      const sc = op + pp + 2.5 * Math.max(0, d / base - 1) + (fit ? 0 : 8) + occView(cx, cy, cz, mx, ty, mz, a, b) + cineBlock(a, b, cx, cy, cz, mx, ty, mz);
+      if (sc < bs) { bs = sc; best = { a, b, yaw, pitch, dist: d, tx: mx, tz: mz, ly, score: sc }; }
     }
-    if (bs < 1.5) break; // a clear low view: no need to look over the top
+    if (bs < 1.6) break; // a clear view at this height: no need to look over the top
   }
-  CINE.pitch = bp; CINE.score = bs; return best;
+  CINE.pitch = best.pitch; CINE.dist = best.dist; CINE.score = best.score; CINE.plan = best; return best;
 }
-async function cineIn(a, b) {
-  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A')) return false; // 'mine': only when one of yours strikes
-  const mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, dist = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
-  CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: CINE.pitch, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
+// kept for the duel, which asks only for the angle and reads the height from CINE (the full plan is in CINE.plan)
+function cineYaw(a, b, R, ly) { return cinePlan(a, b, R, ly == null ? 1.3 : ly).yaw; }
+// 'full' shows every attack, 'big' only the big moments (see doAttack), 'off' none; 'mine' is from older builds
+async function cineIn(a, b, big) {
+  const m = GS.cineMode; if (m === 'off' || (m !== 'full' && !big)) return false;
+  const base = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
+  const p = cinePlan(a, b, base, 1.2);
+  CAM.cine = { tx: p.tx, tz: p.tz, yaw: p.yaw, pitch: p.pitch, dist: p.dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
   document.body.classList.add('cine'); await wait(0.5); return true;
 }
-async function cineOut() { document.body.classList.remove('cine'); if (!CAM.cine) return; CAM.cine.dir = -1; CAM.cine.dur = 0.5; await wait(0.35); }
+async function cineOut() { document.body.classList.remove('cine'); barkHide(); if (!CAM.cine) return; CAM.cine.dir = -1; CAM.cine.dur = 0.5; await wait(0.35); }
 function focusOn(x, z, d) { CAM.tx = x; CAM.tz = z; if (d) CAM.tdist = d; }
