@@ -319,6 +319,7 @@ func _cavalry(out: String) -> void:
 	add_child(view)
 	view.setup(bt, camp)
 	view.spd = 50.0
+	view.hud.auto = true
 	bt.start()
 	await view.play(bt.take_events())
 	var bot := Bot.new(bt)

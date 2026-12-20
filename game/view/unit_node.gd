@@ -148,7 +148,7 @@ func _men_layout() -> Array:
 		rr.seed = int(info.id) * 131 + 7
 		for k in 2:
 			for f in 3:
-				out.append(Vector3((f - 1) * 1.45 + (0.35 if k == 1 else 0.0) + rr.randf_range(-0.12, 0.12), 0, (k - 0.5) * 2.5 + rr.randf_range(-0.2, 0.2)))
+				out.append(Vector3((f - 1) * 1.35 + (0.3 if k == 1 else 0.0) + rr.randf_range(-0.1, 0.1), 0, (k - 0.5) * 2.25 + rr.randf_range(-0.12, 0.12)))
 		return out
 	var loose := cls == "skirm" or cls == "missile"
 	var files := 4 if not loose else 4
@@ -201,7 +201,7 @@ func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	# bars keep a steady size on screen instead of filling it in a close-up
 	if cam and bar_bg:
-		var s := clampf(cam.global_position.distance_to(global_position) / 48.0, 0.32, 1.0)
+		var s := clampf(cam.global_position.distance_to(global_position) / 52.0, 0.16, 1.0)
 		bar_bg.scale = Vector3.ONE * s
 		bar_fill.scale = Vector3.ONE * s
 	if men.is_empty(): return
