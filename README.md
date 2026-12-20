@@ -53,6 +53,11 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 | `tools/matrix.sh /tmp/mx 4 m 1` | Bot plays every War pairing (each power against each other power) REPS times and prints a win table by player power and by enemy power. Arguments: output folder, reps, size, difficulty, games at once. Run it again on the same folder to reprint the table |
 | `python3 tools/run.py @checks/warwin.js` | War as each power: seats, generals and armies for all 12 pairings, the three ways a war ends, and the wording |
 | `python3 tools/shot.py 1280 720 mouse "js:..." "shot:/tmp/a.png"` | Scripted screenshots at any size, mouse or touch |
+| `python3 tools/scenes.py 390 844 touch OUT phone-` | Screenshots of the screens players see most: dialogue, map, selected, forecast, cutaway, enemy phase, War map, town. `CHECKS=1` also runs overlap, hudclash and fontsize on each |
+| `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/fontsize.js"` | Visible text under 11 px |
+| `python3 tools/run.py @checks/perf.js` | Draw calls, triangles and frame time on the heaviest story map and a large War island (`window.__PQ` picks the quality) |
+| `python3 tools/run.py "window.__SAVE = $(cat checks/fixtures/save-b229860.json); $(cat checks/oldsave.js)"` | A save from an older build opens in camp and plays two turns |
+| `tools/premerge.sh OUT [quick]` | Build, adv, fuzz (story and war), old save, voice, then both story paths on Veteran and Companion and three War games; prints a summary |
 
 The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts belong in `checks/`, never in `test/`, because everything in `test/` is bundled into the test page.
 
@@ -89,6 +94,7 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 | `79-duels.js` | Duel habits for each general, and what you have learned about them (`sw-duels`) |
 | `80-input.js` | Taps, orders, duels, camera, keys |
 | `83-phone.js` | Phone layout: folding unit card, short field prompts, thin War boss bar |
+| `84-hud.js` | Slim phone top bar, one-line unit card, town sheet, toasts, unit badges |
 | `85-audio.js` | Audio engine and synthesized effects |
 | `86-tracks.js` | Recorded score with seamless loops |
 | `87-ambience.js` | Wind, surf, insects, birds |

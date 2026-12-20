@@ -25,10 +25,10 @@ async def main():
         pg.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
         await pg.goto(URL); await pg.wait_for_timeout(4000)
         ev = lambda c: pg.evaluate('__T(' + json.dumps(c) + ')')
-        CHK = os.environ.get('CHECKS'); OVL = open(ROOT / 'checks' / 'overlap.js').read(); HUD = open(ROOT / 'checks' / 'hudclash.js').read()
+        CHK = os.environ.get('CHECKS'); OVL = open(ROOT / 'checks' / 'overlap.js').read(); HUD = open(ROOT / 'checks' / 'hudclash.js').read(); FS = open(ROOT / 'checks' / 'fontsize.js').read()
         async def shot(n):
             await pg.screenshot(path=str(out / (pre + n + '.png')))
-            if CHK: print(f'{n}: overlap ' + str(await ev(OVL)).replace(chr(10), ' / ')[:600] + ' || hud ' + str(await ev(HUD))[:300], flush=True)
+            if CHK: print(f'{n}: overlap ' + str(await ev(OVL)).replace(chr(10), ' / ')[:600] + ' || hud ' + str(await ev(HUD))[:300] + ' || ' + str(await ev(FS))[:400], flush=True)
         # story: the Halycus, which opens with a scene on the march
         await ev("store.set('sw-hints', {}); store.set('sw-tut', 1); store.set('sw-wtut2', 1); newCampaign(); CAMP.name = 'Menon'; CAMP.ch = 2; CAMP.unlocked.push('companion','prodromoi'); $('title').classList.remove('on'); GS.auto = false; SPEED = 3; GS.cineMode = 'full'; QUALITY = window.innerWidth < 700 ? 'high' : 'ultra'; applyQuality(); runChapter(2); 1")
         for i in range(60):

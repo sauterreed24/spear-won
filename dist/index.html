@@ -6006,7 +6006,10 @@ document.body.insertAdjacentHTML('beforeend', `<style>
 #banner.toast{top:calc(90px + var(--st))}
 #banner.toast b{font:700 16px/1.25 var(--bd);padding:9px 18px;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;background:rgba(24,17,14,.94);border:1px solid rgba(212,123,63,.6);border-radius:999px;text-shadow:0 1px 0 #000;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #banner.toast.red b{color:#ffc4b4;border-color:#a0503c}#banner.toast.gold b{color:var(--gold)}
-.flo{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 3px 10px rgba(0,0,0,.8);letter-spacing:.02em}
+#banner.toast.full b{white-space:normal;max-width:min(560px,calc(100vw - 24px));border-radius:14px}
+@media (min-width:601px){body.bossup #banner.toast{top:calc(150px + var(--st))}}
+@media (max-height:540px){#banner.toast,body.bossup #banner.toast{top:calc(118px + var(--st))}}
+.flo,.flo.flank,.flo.kill,.flo.killA,.flo.rout,.flo.crit,.flo.lv,.flo.warn,.flo.big{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 3px 10px rgba(0,0,0,.8);letter-spacing:.02em}
 .flo.quote{text-shadow:0 1px 0 #000}
 #card h2 .cstr{font:700 12.5px var(--bd);font-style:normal;color:var(--cream);white-space:nowrap;display:none}
 #card h2 .cwarn{font:800 12px var(--bd);font-style:normal;color:#ffb0a0;white-space:nowrap;display:none}
@@ -6018,13 +6021,12 @@ document.body.insertAdjacentHTML('beforeend', `<style>
 #card.mini h2::after{content:"";position:absolute;left:35px;right:0;bottom:0;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--hpc,#8fd46a) var(--hp,100%),#3c2d22 var(--hp,100%))}
 #card.mini .who,#card.mini .bar2,#card.mini .st,#card.mini .chips,#card.mini .desc{display:none!important}
 #card.mini::before{display:none}
-#card.mini h2 small{display:none}
 @media (max-height:540px){#card.mini{width:min(430px,54vw)}}
 #modal.sheet{background:rgba(10,7,5,.12);align-items:flex-end;padding:0}
-#modal.sheet #modalIn{width:100%;max-width:none;max-height:none;height:var(--sheet,58vh);border-radius:14px 14px 0 0;padding:0 12px calc(10px + var(--sb));transition:height .18s ease-out;box-shadow:0 -14px 34px rgba(0,0,0,.55)}
+#modal.sheet #modalIn{width:100%;max-width:none;max-height:none;height:var(--sheet,58vh);max-height:calc(100% - 8px);border-radius:14px 14px 0 0;padding:0 12px calc(10px + var(--sb));transition:height .18s ease-out;box-shadow:0 -14px 34px rgba(0,0,0,.55)}
 #modal.sheet.drag #modalIn{transition:none}
 #modal.sheet #modalIn::before{display:none}
-#modal.sheet .grab{position:sticky;top:0;z-index:3;height:30px;margin:0 -12px 2px;display:flex;align-items:center;justify-content:center;background:rgba(27,20,17,.98);touch-action:none;cursor:grab}
+#modal.sheet .grab{position:sticky;top:0;z-index:3;height:40px;margin:0 -12px 2px;display:flex;align-items:center;justify-content:center;background:rgba(27,20,17,.98);touch-action:none;cursor:grab}
 #modal.sheet .grab::after{content:"";width:46px;height:5px;border-radius:3px;background:#8a6a46}
 #modal.sheet .town .thead h3{font-size:22px}
 #modal.sheet .town:not(.sel) .tinfo{display:none}
@@ -6072,14 +6074,14 @@ $('hud').insertAdjacentHTML('afterbegin', '<div id="tbar"></div>');
 // ---- toasts: a notice is one short line under the top bar; big moments keep the big banner ----
 function isToast(t, cls) { return !/^(Victory|Defeat)$/.test(t) && (cls !== 'gold' || t.length > 22); }
 function toast(t, cls) {
-  const b = $('banner'); b.className = 'on toast ' + (cls || ''); b.querySelector('b').textContent = t; b.querySelector('span').textContent = '';
+  const b = $('banner'); b.className = 'on toast ' + (cls || '') + (t.length > 40 ? ' full' : ''); b.querySelector('b').textContent = t; b.querySelector('span').textContent = '';
   clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 2200);
 }
 {
   const _bb = bigBanner;
   bigBanner = function (t, cls) {
     const r = _bb(t, cls); const b = $('banner');
-    if (b.classList.contains('on') && b.querySelector('b').textContent === t && isToast(t, cls)) { b.classList.add('toast'); clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 2200); }
+    if (b.classList.contains('on') && b.querySelector('b').textContent === t && isToast(t, cls)) { b.classList.add('toast'); if (t.length > 40) b.classList.add('full'); clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 2200); }
     return r;
   };
 }
@@ -6093,7 +6095,7 @@ function toast(t, cls) {
     const h2 = el.querySelector('h2'); if (!h2) return;
     const f = u.hp / u.maxhp; el.style.setProperty('--hp', Math.round(f * 100) + '%');
     el.style.setProperty('--hpc', f < 0.35 ? '#e0475a' : u.side === 'A' ? '#8fd46a' : '#ff6a55');
-    const warn = [...el.querySelectorAll('.who')].find(w => /means to strike here|mean to strike here/.test(w.textContent));
+    const warn = [...el.querySelectorAll('.who')].find(w => /means to strike here|mean to strike here|^Means to/.test(w.textContent));
     const n = warn && (warn.textContent.match(/about (\d+)/) || [])[1];
     const fold = h2.querySelector('.fold');
     const tags = `<em class="cstr">${Math.ceil(u.hp)}/${u.maxhp}</em>${n ? `<em class="cwarn" title="${esc(warn.textContent)}">\u26a0 ${n}</em>` : ''}`;
@@ -6104,9 +6106,10 @@ function toast(t, cls) {
 
 // ---- town: a sheet from the bottom on a phone, with the map above it ----
 const SHEET = { h: 58, y0: 0, h0: 0, on: false };
-function sheetGrab() { const m = $('modalIn'); if (!m || !$('modal').classList.contains('sheet') || m.querySelector('.grab')) return; m.insertAdjacentHTML('afterbegin', '<div class="grab" role="button" aria-label="Drag to resize, tap to close"></div>'); }
+function sheetGrab() { const m = $('modalIn'); if (!m || !$('modal').classList.contains('sheet') || m.querySelector('.grab')) return; m.insertAdjacentHTML('afterbegin', '<div class="grab" role="button" aria-label="Drag up or down to resize, down to close"></div>'); }
 function sheetClose() { const b = $('modalIn').querySelector('.mbtn.gold') || $('modalIn').querySelector('.mbtn'); if (b) b.click(); }
-function sheetSet(vh) { SHEET.h = vh; $('modal').style.setProperty('--sheet', vh + 'vh'); }
+// heights are a share of the window as it is now, in px: on iPhone Safari 100vh is taller than the visible page
+function sheetSet(vh) { SHEET.h = vh; $('modal').style.setProperty('--sheet', Math.round(innerHeight * vh / 100) + 'px'); }
 {
   const _ot = openTown;
   openTown = async function (h, ...rest) {
@@ -6121,7 +6124,7 @@ function sheetSet(vh) { SHEET.h = vh; $('modal').style.setProperty('--sheet', vh
   bindInput = function () {
     const r = _bind(), m = $('modal');
     // a tap on the map above the sheet closes it
-    m.addEventListener('click', e => { if (SHEET.on && e.target === m) sheetClose(); });
+    m.addEventListener('click', e => { if (SHEET.on && e.target === m && performance.now() - (SHEET.upAt || 0) > 350) sheetClose(); });
     m.addEventListener('pointerdown', e => {
       if (!SHEET.on || !e.target.closest('.grab')) return; e.preventDefault();
       SHEET.drag = true; SHEET.moved = false; SHEET.y0 = e.clientY; SHEET.h0 = SHEET.h; m.classList.add('drag');
@@ -6132,7 +6135,7 @@ function sheetSet(vh) { SHEET.h = vh; $('modal').style.setProperty('--sheet', vh
       sheetSet(clamp(SHEET.h0 - dy / innerHeight * 100, 18, 94));
     });
     const up = () => {
-      if (!SHEET.drag) return; SHEET.drag = false; m.classList.remove('drag');
+      if (!SHEET.drag) return; SHEET.drag = false; SHEET.upAt = performance.now(); m.classList.remove('drag');
       if (!SHEET.moved) { sheetSet(SHEET.h0 < 80 ? 92 : 58); return; } // a tap on the handle opens it fully, or back to half
       if (SHEET.h < 34) { sheetClose(); return; }
       sheetSet(SHEET.h > 75 ? 92 : 58);
@@ -6168,7 +6171,8 @@ function badgeIcon(k) {
   else { g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill(); }
   return (BADGE.ic[k] = c);
 }
-const badgeKind = u => u.boss ? 'boss' : u.hero ? 'hero' : u.cls === 'missile' && /sling|balear/i.test(u.t + ' ' + u.name) ? 'sling' : u.cls;
+const badgeKind = u => u._bk || (u._bk = u.boss ? 'boss' : u.hero ? 'hero' : u.cls === 'missile' && /sling|balear/i.test(u.t + ' ' + u.name) ? 'sling' : u.cls);
+const BFONT = {}; const bfont = n => BFONT[n] || (BFONT[n] = `800 ${n}px "Alegreya Sans",sans-serif`);
 const SIDEC = { A: '#4aa8ff', ally: '#46c8e6', B: '#ff4f40', N: '#cbb68c', hero: '#f2c14e' };
 function unitMarkers(zk) {
   const phone = COARSE || innerWidth < 700, k = clamp(zk, phone ? 0.92 : 0.8, 1.25), T = performance.now() / 1000;
@@ -6191,13 +6195,13 @@ function unitMarkers(zk) {
     OX.fillStyle = f < 0.35 ? '#ff7a3c' : u.side === 'A' ? (u.ally ? '#6fd6ee' : '#8fd46a') : u.side === 'N' ? '#d8c69c' : '#ff5a48'; OX.fillRect(bx, by, w * f, bh);
     OX.fillStyle = '#eabd45'; OX.fillRect(bx, by + bh + 0.8, w * clamp(u.mor / u.morMax, 0, 1), 1.6);
     // level, or the standing order of a company still waiting for orders
-    if (!big) { const fs = Math.max(11, Math.round(10 * k)); OX.font = `800 ${fs}px "Alegreya Sans",sans-serif`; OX.textAlign = 'center'; OX.textBaseline = 'middle'; const lx = x + R * 1.02, ly = y + R * 0.62;
+    if (!big) { const fs = Math.max(11, Math.round(10 * k)); OX.font = bfont(fs); OX.textAlign = 'center'; OX.textBaseline = 'middle'; const lx = x + R * 1.02, ly = y + R * 0.62;
       OX.fillStyle = '#1b1411'; OX.beginPath(); OX.arc(lx, ly, fs * 0.62, 0, TAU); OX.fill(); OX.strokeStyle = ring; OX.lineWidth = 1.4; OX.stroke(); OX.fillStyle = '#f6ead0'; OX.fillText(u.lvl, lx, ly + 0.5); }
-    if (u.side === 'A' && GS.phase === 'player' && !u.acted && !u.hero && !u.ally && ORDERS[u.order]) { const fs = Math.max(11, Math.round(10 * k)); OX.font = `800 ${fs}px "Alegreya Sans",sans-serif`; OX.textAlign = 'left'; OX.textBaseline = 'middle'; OX.strokeStyle = 'rgba(10,6,4,.95)'; OX.lineWidth = 3; OX.strokeText(ORDERS[u.order].n[0], bx + w + 4, by + bh / 2 + 1); OX.fillStyle = '#d8c6a6'; OX.fillText(ORDERS[u.order].n[0], bx + w + 4, by + bh / 2 + 1); }
+    if (u.side === 'A' && GS.phase === 'player' && !u.acted && !u.hero && !u.ally && ORDERS[u.order]) { const fs = Math.max(11, Math.round(10 * k)); OX.font = bfont(fs); OX.textAlign = 'left'; OX.textBaseline = 'middle'; OX.strokeStyle = 'rgba(10,6,4,.95)'; OX.lineWidth = 3; OX.strokeText(ORDERS[u.order].n[0], bx + w + 4, by + bh / 2 + 1); OX.fillStyle = '#d8c6a6'; OX.fillText(ORDERS[u.order].n[0], bx + w + 4, by + bh / 2 + 1); }
     OX.globalAlpha = 1;
     // names: Menon always, a general always, a routed company says so
     const lab = u.routed ? 'Routed' : big ? u.name : null;
-    if (lab) { const fs = Math.max(12, Math.round(12.5 * k)); OX.font = `800 ${fs}px "Alegreya Sans",sans-serif`; OX.textAlign = 'center'; OX.textBaseline = 'middle'; const ly = u.routed ? y - R - fs * 0.7 : by + bh + 5 + fs * 0.6;
+    if (lab) { const fs = Math.max(12, Math.round(12.5 * k)); OX.font = bfont(fs); OX.textAlign = 'center'; OX.textBaseline = 'middle'; const ly = u.routed ? y - R - fs * 0.7 : by + bh + 5 + fs * 0.6;
       OX.strokeStyle = 'rgba(10,6,4,.95)'; OX.lineWidth = 3.5; OX.strokeText(lab, x, ly); OX.fillStyle = u.routed ? '#ffb35c' : u.hero && u.side === 'A' ? '#ffd56a' : '#ffb0a0'; OX.fillText(lab, x, ly); }
   }
   OX.textBaseline = 'alphabetic'; OX.globalAlpha = 1;

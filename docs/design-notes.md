@@ -56,3 +56,11 @@ New module src/84-hud.js (after 83-phone.js, wraps in place) plus small CSS and 
 - Threat fills: enemy reach (danger toggle, enemy tapped) and attack reach drawn at half the old opacity with a thinner edge; danger stays behind the eye button.
 - Floating combat text and intent numbers: heavier outline, 6 px gap when stacked, at least 1.6 s on screen, nothing under 11 px on a phone.
 Proof: overlap.js and hudclash.js at 390x844 and 844x390 on battle, selected, forecast, town, War; screenshots before/after; adv, fuzz, 3 war games, campaign Veteran both paths (no rules change, but HUD wrappers touch renderCard and bigBanner).
+
+### M1 result (merged)
+- Done as planned. Review fixes: full objective on tap (two-line toast), outline on DESTROYED/FLANK/rout text, sheet heights in px (iPhone Safari vh), desktop toast under the boss bar, card warning for enemy intent, cached badge fonts.
+- Map share at 390x844 with nothing selected: top bar 76 px, so about 91% of the screen is map (End turn floats over it). Before: about 125 px of panels plus the boss bar.
+- overlap.js, hudclash.js and fontsize.js clean on all eight screens at 390x844 and 844x390; desktop 1600x900 clean, toast under boss bar checked by eye.
+- adv 10/10, fuzz 0 errors (story and war), old save from b229860 opens and plays.
+- Bot: Veteran 1111111 won all 7. Veteran 0000000 won all 7 with Tunis on the third try. A second run of each side by side: main itself lost the White Tunis three times (Menon killed by Naravas), and so did this branch. No rules changed in M1; the bot's story results swing from run to run, and Tunis is the weak spot. M6 should look at Tunis on Veteran.
+- War: 5 of 6 games won (one loss to Syracuse on towns at turn 16; a rerun won at turn 15). Baseline 3 of 3.
