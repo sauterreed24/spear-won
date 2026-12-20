@@ -111,3 +111,9 @@ BEFORE: Four-horse chariots. Deadly on open plain, useless in forest or hills.
 AFTER: Four-horse chariots. +15% attack on plain and road. They can't enter forest, hills or marsh.
 BEFORE: Carthage's recruiting officers ranged from Spain to Gaul to the Balearics. An army bought with silver went home when the silver ran late.
 AFTER: Carthage hired soldiers in Spain, Gaul and the Balearics. When the pay ran late, mercenaries went home or mutinied.
+
+## RESUME HERE ("continue the quality pass")
+- Merged to main: M1 (fix/phone-hud), M2 (feat/voice). Next: M3 graphics on feat/graphics, then M4 to M7 in order.
+- Tools for every milestone: `tools/premerge.sh OUT` (all checks and bot runs, prints a summary; `quick` skips the bot), `CHECKS=1 python3 tools/scenes.py 390 844 touch OUT phone-` (screens plus overlap, hudclash, fontsize; repeat at 844 390 and 1600 900 mouse), `python3 tools/run.py @checks/perf.js` (draw calls and frame time).
+- Set `CHROME=/opt/pw-browsers/chromium` in a cloud session; run `npm install` once (three and acorn).
+- The bot's story results vary run to run, even on unchanged main (Tunis on Veteran is the weak spot). Compare against a main run made the same day, side by side, before blaming a change.
