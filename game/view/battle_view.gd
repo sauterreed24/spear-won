@@ -255,13 +255,17 @@ func _play_one(e: Dictionary) -> void:
 				Audio.sfx("bow" if a.kit == "archer" else "throw", a.position)
 				await _shoot(a, d)
 				Audio.sfx("thud" if a.kit == "slinger" else "body", d.position, -3.0)
+				_impact(d.position, 0.6, false)
 			else:
 				a.anim_attack(false)
 				await _lunge(a, d)
 				Audio.sfx("critHit" if e.crit else "clash", d.position)
+				_impact((a.position * 0.35 + d.position * 0.65), 1.6 if e.crit else 1.0)
 				if randf() < 0.65: Audio.sfx("shield", d.position, -2.0)
 				Audio.sfx("body", d.position, -4.0)
-			if e.crit: Audio.sfx("crit", d.position, -3.0)
+			if e.crit:
+				Audio.sfx("crit", d.position, -3.0)
+				_slowmo(0.35, 0.45)
 			if int(e.flank) > 0: Audio.sfx("rear" if int(e.flank) == 2 else "flank", d.position)
 			d.anim_hurt()
 			_settle_later(a, 1.4)
@@ -423,6 +427,57 @@ func _shoot(a: UnitNode, d: UnitNode) -> void:
 			if nxt.distance_to(pos) > 0.001: shots[i].look_at(nxt, Vector3.UP), 0.0, 1.0, t)
 	await tw.finished
 	for p in shots: p.queue_free()
+
+## where blows land: bronze sparks and a puff of dust kicked up from the ground
+func _impact(p: Vector3, k := 1.0, sparks := true) -> void:
+	var g := p
+	if field: g.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
+	if sparks: _burst(g + Vector3(0, 1.3, 0), int(14 * k), Color(1.0, 0.82, 0.45), 0.05, 0.35, 5.0, 0.0, 1.4)
+	_burst(g + Vector3(0, 0.3, 0), int(10 * k), Color(0.62, 0.55, 0.43, 0.55), 0.5, 1.1, 1.6, -0.6, 2.2)
+
+func _burst(p: Vector3, n: int, col: Color, size: float, life: float, speed: float, grav: float, spread: float) -> void:
+	var ps := CPUParticles3D.new()
+	ps.one_shot = true
+	ps.emitting = false
+	ps.amount = maxi(n, 1)
+	ps.lifetime = life
+	ps.explosiveness = 0.95
+	ps.randomness = 0.6
+	ps.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	ps.emission_sphere_radius = spread * 0.5
+	ps.direction = Vector3.UP
+	ps.spread = 80.0
+	ps.initial_velocity_min = speed * 0.4
+	ps.initial_velocity_max = speed
+	ps.gravity = Vector3(0, -9.8 if grav == 0.0 else grav, 0)
+	ps.damping_min = 1.0; ps.damping_max = 3.0
+	ps.scale_amount_min = 0.6; ps.scale_amount_max = 1.4
+	var fade := Gradient.new()
+	fade.set_color(0, col)
+	fade.set_color(1, Color(col, 0.0))
+	ps.color_ramp = fade
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if size < 0.2 else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	if size < 0.2: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	q.material = m
+	ps.mesh = q
+	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ps)
+	ps.global_position = p
+	ps.emitting = true
+	get_tree().create_timer(life + 0.5, true, false, true).timeout.connect(ps.queue_free)
+
+## a critical blow slows the world for a moment
+func _slowmo(scale: float, t: float) -> void:
+	if spd > 1.5 or preview: return
+	Engine.time_scale = scale
+	await get_tree().create_timer(t, true, false, true).timeout
+	Engine.time_scale = 1.0
 
 func _shake(n: UnitNode) -> void:
 	var tw := create_tween()
