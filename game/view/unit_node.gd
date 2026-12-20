@@ -44,7 +44,7 @@ static func kit_for(v: Dictionary) -> String:
 	var a: int = DB.unit(v.t).a
 	var mac: bool = v.fac == "mac"
 	match cls:
-		"hero": return "swordsman"
+		"hero": return "hero_mac" if mac else "swordsman"
 		"heavy": return ("hoplite_mac" if mac else "hoplite") if a == 0 else "swordsman"
 		"spear": return "hoplite_mac" if mac else "hoplite"
 		"pike": return "pikeman"
@@ -177,7 +177,8 @@ func _process(_d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var d := cam.global_position.distance_to(global_position)
-		var far := d > (FAR_AT + 4.0 if not _far else FAR_AT - 4.0)
+		var fa := Quality.far_at()
+		var far := d > (fa + 4.0 if not _far else fa - 4.0)
 		if far != _far: _far = far; crowd.set_far(int(info.id), far)
 	var xf := body.global_transform
 	if xf.is_equal_approx(_last_xf): return
@@ -256,7 +257,6 @@ func _kill(m: Dictionary, delay: float) -> void:
 		crowd.remove(corpses.pop_front())
 
 static var corpses: Array[int] = []
-const FAR_AT := 42.0
 const MAX_CORPSES := 260
 
 ## every remaining man falls (the company is destroyed)

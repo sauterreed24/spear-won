@@ -446,6 +446,44 @@ def on_forearm(part, pose=("Idle_Shield_Loop", 0.3), out=0.1, lift=0.0):
     xf = frame_at(mid + fwd * out + Vector((0, 0, lift)), fwd, (b - a).normalized())
     return place(part, to_rest("lowerarm_l", xf), "lowerarm_l")
 
+def cloak(col, mask):
+    """A short cloak (chlamys) hanging from the shoulders down the back, swaying with the body."""
+    cols = seg(9, 6); rows = 3 if FAR else 7
+    top = bone_head("spine_03").z + 0.12; bot = KNEE + 0.12
+    p = Part(); grid = []
+    back = [k for k in range(len(BV)) if BN[k].y > 0.2 and wsum(BW[k], TORSO + ["clavicle_l", "clavicle_r"]) > 0.4]
+    for j in range(rows + 1):
+        t = j / rows; z = top + (bot - top) * t
+        row = []
+        for i in range(cols + 1):
+            u = i / cols - 0.5
+            x = u * (0.42 + 0.18 * t)
+            near = [k for k in back if abs(BV[k].x - x) < 0.06 and abs(BV[k].z - z) < 0.06]
+            y = max([BV[k].y for k in near], default=None)
+            if y is None: y = grid[j - 1][i].y - 0.0 if j > 0 else 0.12
+            pos = Vector((x, y + 0.035 + 0.06 * t * t, z))
+            if j > 0: pos.y = max(pos.y, grid[j - 1][i].y + 0.004)
+            wt = {"spine_03": 1.0 - t} if t < 1 else {}
+            wt["spine_02"] = wt.get("spine_02", 0) + 0.5 * t
+            wt["pelvis"] = wt.get("pelvis", 0) + 0.5 * t
+            row.append(pos)
+        grid.append(row)
+    ids = []
+    for j in range(rows + 1):
+        r = []
+        for i in range(cols + 1):
+            t = j / rows
+            wt = {"spine_03": max(0.0, 1.0 - 1.6 * t), "spine_02": min(0.6, 1.2 * t), "pelvis": max(0.0, 1.4 * t - 0.4)}
+            wt = {k: v for k, v in wt.items() if v > 0}
+            c = tuple(x * (0.92 if (i % 2) else 1.0) for x in col)
+            r.append(p.add(grid[j][i], (0, 1, 0), wt, c, 0.0, 0.9, 0.0, mask))
+        ids.append(r)
+    for j in range(rows):
+        for i in range(cols):
+            a, b, c, d = ids[j][i], ids[j][i + 1], ids[j + 1][i], ids[j + 1][i + 1]
+            p.tri(a, c, d); p.tri(a, d, b)
+    return p
+
 def carried(part, wname):
     """A right-hand weapon built along +z from its butt: move the grip to the origin and bind it to its bone."""
     length, grip_at = WEAPONS[wname]
@@ -493,6 +531,12 @@ def kit(name):
         k.extend(hair("Hair_Beard", HAIR, BEARD))
         k.extend(on_forearm(shield("aspis", BRONZE if mac else TINT, 0.0 if mac else 1.0, emblem="star" if mac else None)))
         k.extend(carried(shaft(2.5, 0.016, 0.02, WOOD, head=True, butt=True), "w_spear"))
+    elif name == "hero_mac":      # Menon and Macedonian officers: gilded helmet, bronze cuirass, cloak, sword
+        k.extend(tunic()); k.extend(cuirass(BRONZE, 0.85, 0.3)); k.extend(skirt(HIP - 0.17, LINEN, 0.0, strips=True, flare=0.05))
+        k.extend(greaves()); k.extend(helmet("phrygian", col=GOLD, metal=0.9, crest=WHITE, crest_mask=0.0))
+        k.extend(cloak(TINT, 1.0))
+        k.extend(on_forearm(shield("aspis", BRONZE, 0.0, emblem="star")))
+        k.extend(hold(sword(), "r", "up", 0.0))
     elif name == "pikeman":       # the phalanx
         k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.14, LINEN, 0.0, strips=True))
         k.extend(helmet("phrygian", crest=None))
@@ -524,7 +568,7 @@ def kit(name):
         k.extend(on_forearm(box((0.18, 0.12, 0.22), Matrix(), {}, LEATHER), out=0.0))
     return k
 
-KITS = ["hoplite", "hoplite_mac", "pikeman", "swordsman", "skirmisher", "archer", "slinger"]
+KITS = ["hoplite", "hoplite_mac", "hero_mac", "pikeman", "swordsman", "skirmisher", "archer", "slinger"]
 
 # ------------------------------------------------------------------ clips
 

@@ -31,12 +31,12 @@ func _init() -> void:
 	root.add_child(cam)
 	cam.fov = 30
 	cam.look_at_from_position(Vector3(0.0, 1.7, 11.0), Vector3(0, 1.0, 0))
-	var kits := ["hoplite_mac", "hoplite", "pikeman", "swordsman", "skirmisher", "archer", "slinger"]
-	var tints := [Color("#9b2a3a"), Color("#c8c2b4"), Color("#9b2a3a"), Color("#b23a2e"), Color("#9b2a3a"), Color("#9b2a3a"), Color("#b23a2e")]
+	var kits := ["hero_mac", "hoplite_mac", "hoplite", "pikeman", "swordsman", "skirmisher", "archer", "slinger"]
+	var tints := [Color("#8a2a3c"), Color("#7a2a4a"), Color("#e6e1d6"), Color("#7a2a4a"), Color("#9e2233"), Color("#7a2a4a"), Color("#7a2a4a"), Color("#9e2233")]
 	crowd.frozen = 10.0
 	for i in kits.size():
 		var h := crowd.add(kits[i], tints[i], float(i) / kits.size() + 0.05)
-		crowd.place(h, Transform3D(Basis(Vector3.UP, PI + 0.45), Vector3(-6.0 + i * 2.0, 0, 0)))
+		crowd.place(h, Transform3D(Basis(Vector3.UP, PI + 0.45 + (0.0 if i > 0 else 0.9)), Vector3(-7.0 + i * 2.0, 0, 0)))
 		crowd.play(h, clip)
 	crowd.frozen = 10.0 + Crowd.clip_len(clip) * at
 	for f in 6: await process_frame

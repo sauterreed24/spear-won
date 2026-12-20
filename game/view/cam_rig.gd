@@ -11,7 +11,7 @@ var target := Vector3.ZERO
 var yaw := 0.0
 var pitch := deg_to_rad(52)
 var dist := 60.0
-var min_dist := 22.0
+var min_dist := 9.0
 var max_dist := 110.0
 var bounds := Rect2(-10, -10, 100, 60)
 var field: Field
@@ -76,13 +76,16 @@ func _process(delta: float) -> void:
 	_apply()
 
 func _apply() -> void:
+	# high and steep for the overview; low and along the lines when close, to see the men
+	var k := clampf((dist - 10.0) / 55.0, 0.0, 1.0)
+	pitch = deg_to_rad(lerpf(22.0, 54.0, sqrt(k)))
 	var off := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.position = target + off
 	# never dip into a hill
 	if field:
 		var g := field.height_at(cam.position.x, cam.position.z) + 3.0
 		if cam.position.y < g: cam.position.y = g
-	cam.look_at(target, Vector3.UP)
+	cam.look_at(target + Vector3(0, 1.4 * (1.0 - k), 0), Vector3.UP)
 
 func _pan_world(d: Vector2) -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))

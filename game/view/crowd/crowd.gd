@@ -20,7 +20,7 @@ static var kit_names: Array = []
 
 ## how many men of a kit show each optional part: badge (army sign), beards, hair
 const PARTS := {
-	"hoplite": [0.0, 0.8, 1.0], "hoplite_mac": [1.0, 0.0, 1.0], "pikeman": [0.0, 0.0, 1.0],
+	"hoplite": [0.0, 0.8, 1.0], "hoplite_mac": [1.0, 0.0, 1.0], "hero_mac": [1.0, 0.0, 1.0], "pikeman": [0.0, 0.0, 1.0],
 	"swordsman": [0.0, 0.5, 1.0], "skirmisher": [0.0, 0.6, 1.0], "archer": [0.0, 0.7, 1.0], "slinger": [0.0, 0.7, 1.0],
 }
 
@@ -155,6 +155,7 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mmi = MultiMeshInstance3D.new()
 	b.mmi.multimesh = b.mm
 	b.mmi.material_override = b.mat
+	if Quality.get_level() == 0: b.mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(b.mmi)
 	batches[key] = b
 	blist.append(b)

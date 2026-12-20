@@ -13,6 +13,8 @@ var diff := 1.0
 
 func _ready() -> void:
 	UIKit.init()
+	Quality.apply(get_viewport())
+	_make_fps()
 	get_window().size_changed.connect(_fit_ui)
 	_fit_ui()
 	layer = CanvasLayer.new()
@@ -98,7 +100,13 @@ func _title() -> void:
 		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_battle(d[1]), 18)
 		bt.custom_minimum_size.y = 60
 		vb.add_child(bt)
-	var note := UIKit.label("Godot rebuild, milestone R2: the full rules with stand-in figures. Real models, animation and sound arrive in R3.", 14, Color(UIKit.MUTED, 0.8))
+	var gfx := UIKit.button("Graphics: %s" % Quality.NAMES[Quality.get_level()], func(): pass, 15)
+	gfx.pressed.connect(func():
+		Quality.set_level((Quality.get_level() + 1) % 3, get_viewport())
+		gfx.text = "Graphics: %s" % Quality.NAMES[Quality.get_level()]
+		_title())
+	vb.add_child(gfx)
+	var note := UIKit.label("Godot rebuild, milestone R3a: real soldiers drawn as crowds. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(note)
@@ -324,3 +332,28 @@ func _perf(out: String) -> void:
 	print("PERF ", rep)
 	var f := FileAccess.open(out + "/perf.txt", FileAccess.WRITE)
 	f.store_line(rep)
+
+# ------------------------------------------------------------------ frame counter (F3)
+
+var _fps: Label
+
+func _make_fps() -> void:
+	var l := CanvasLayer.new()
+	l.layer = 50
+	add_child(l)
+	_fps = Label.new()
+	_fps.position = Vector2(8, 6)
+	_fps.add_theme_color_override("font_color", Color(1, 0.95, 0.7))
+	_fps.add_theme_color_override("font_outline_color", Color.BLACK)
+	_fps.add_theme_constant_override("outline_size", 4)
+	_fps.visible = Quality.show_fps
+	l.add_child(_fps)
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_F3:
+		Quality.show_fps = not Quality.show_fps
+		_fps.visible = Quality.show_fps
+
+func _process(_d: float) -> void:
+	if _fps and _fps.visible:
+		_fps.text = "%d fps  %.1f ms  %s" % [Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()), Quality.NAMES[Quality.get_level()]]
