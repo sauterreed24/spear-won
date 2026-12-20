@@ -5,7 +5,7 @@ extends RefCounted
 ## each hex's terrain with a fixed seed so the field looks the same every time it is built.
 
 const PROPS := "res://assets/env/props/"
-const BUILD := "res://assets/env/build/"
+const BUILD := "res://assets/env/structures/"
 
 ## prop density for each Field.quality
 const DENSITY := [0.45, 1.0, 1.5]
