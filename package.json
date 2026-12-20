@@ -8,6 +8,7 @@
     "check": "python3 tools/run.py @checks/adv.js && python3 tools/run.py @checks/fuzz.js"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "three": "0.128.0"
   }
 }

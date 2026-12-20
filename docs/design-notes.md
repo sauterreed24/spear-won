@@ -64,3 +64,10 @@ Proof: overlap.js and hudclash.js at 390x844 and 844x390 on battle, selected, fo
 - adv 10/10, fuzz 0 errors (story and war), old save from b229860 opens and plays.
 - Bot: Veteran 1111111 won all 7. Veteran 0000000 won all 7 with Tunis on the third try. A second run of each side by side: main itself lost the White Tunis three times (Menon killed by Naravas), and so did this branch. No rules changed in M1; the bot's story results swing from run to run, and Tunis is the weak spot. M6 should look at Tunis on Veteran.
 - War: 5 of 6 games won (one loss to Syracuse on towns at turn 16; a rerun won at turn 15). Baseline 3 of 3.
+
+## M2 plan: every line in Reed's voice (branch feat/voice)
+- docs/voice.md: the house voice (rules, habits to kill, the people, history).
+- checks/voice.js (node, uses acorn from devDependencies): parses every src/*.js and 00-head.html, pulls out every string a player can read (dialogue lines `{ c, t }`, UI text, HTML text, titles and labels), and fails on dashes (number ranges excepted), semicolons, colons in dialogue, mid-sentence colons, the banned words, "not just X but Y", and more than a dozen "sir". `--list` prints all of them. Added to tools/premerge.sh.
+- Rewrite by area, each file read whole: the Library (72-lore), Act I and camp (60-modes), Act II with barks, boss and duel lines (74-act2, 42-combat, 79-duels), unit and building text (71-info, 10-core), War (65-war, 66-wardepth, 68-deeds, 90-main, 00-head), and rules and HUD text (50, 55, 56, 57, 70, 80, 82, 83, 84 and small ones).
+- Strings that code matches on (Victory, Enemy phase, "Means to", "Tap again to march", order names whose first letter is drawn on the badge) change together with their matcher or not at all.
+Proof: voice.js PASS; build; adv, fuzz, firstrun (word counts), overlap and fontsize on dialogue, camp, town and forecast screens at 390x844; bot campaign both paths (text only, but the bot runs every modal).
