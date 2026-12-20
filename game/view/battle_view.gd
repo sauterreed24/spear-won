@@ -1,0 +1,689 @@
+class_name BattleView
+extends Node3D
+## Plays a Battle: draws the field and companies, takes the player's orders, and plays back the events
+## the rules emit (moves, strikes, deaths, dialogue) one after another. The rules never wait on the view.
+
+signal finished(won: bool)
+
+const AB_NAME := {"rush": "Shield rush", "fire": "Fire arrows", "wedge": "Wedge charge", "volley": "Javelin storm", "trample": "Trample", "brace": "Brace"}
+
+var b: Battle
+var camp: Campaign
+var field: Field
+var rig: CamRig
+var hud: Hud
+var nodes: Dictionary = {}       ## unit id -> UnitNode
+var preview := false
+var spd := 1.0
+var busy := false
+var touch := false
+
+# selection state, as in src/80-input.js
+var sel: Unit = null
+var mode := "idle"               ## idle | move | act | target
+var rg: Dictionary = {}
+var atk_set: Dictionary = {}
+var origin: Cell = null
+var moved := false
+var undo_ok := false
+var plan: Dictionary = {}
+var opts: Dictionary = {}
+var hover_cell: Cell = null
+var info_unit: Unit = null
+var show_threats := false
+var _end_event: Dictionary = {}
+var _orbit := 0.0
+
+func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
+	b = battle
+	camp = campaign
+	preview = is_preview
+	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
+	field = Field.new()
+	add_child(field)
+	field.build(b.map, meta.get("tod", "dawn"))
+	for u in b.units:
+		if u.alive(): _spawn(b.unit_view(u), false)
+	for c in b.map.cells:
+		if c.fire: field.set_fire(c, c.fire)
+	rig = CamRig.new()
+	rig.field = field
+	rig.bounds = Rect2(field.min_x, field.min_z, field.max_x - field.min_x, field.max_z - field.min_z)
+	add_child(rig)
+	rig.frame_all()
+	if preview:
+		rig.enabled = false
+		return
+	rig.tapped.connect(_on_tap)
+	rig.hovered.connect(_on_hover)
+	hud = Hud.new()
+	hud.hero_name = b.hero_name
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(hud)
+	hud.end_turn_pressed.connect(_end_turn)
+	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _refresh())
+	hud.speed_btn.pressed.connect(func():
+		spd = 2.0 if spd == 1.0 else 3.0 if spd == 2.0 else 1.0
+		hud.speed_btn.text = "Speed %dx" % int(spd))
+
+func _process(delta: float) -> void:
+	if preview:
+		_orbit += delta * 0.04
+		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
+		rig._goal_yaw = base + sin(_orbit) * 0.5
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventScreenTouch: touch = true
+	elif ev is InputEventMouseMotion and ev.relative.length() > 0 and not (ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)): pass
+
+## begin the battle: the intro, then the first turn
+func begin(intro: Array) -> void:
+	busy = true
+	hud.set_top(b, b.scenario.objective() if b.scenario else "")
+	if intro.size(): await hud.say(intro)
+	# on a phone, start close enough to read the companies
+	var hero := b.hero_of("A")
+	if hud.narrow and hero and nodes.has(hero.id): rig.look_at_point(nodes[hero.id].position, 60)
+	b.start()
+	await play(b.take_events())
+	busy = false
+	_refresh()
+	_autosave()
+
+## carry on a saved battle
+func resume() -> void:
+	busy = false
+	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)
+	hud.banner("Turn %d" % b.turn, "The battle goes on")
+	_refresh()
+
+# ------------------------------------------------------------------ companies on the field
+
+func _spawn(v: Dictionary, animate: bool) -> UnitNode:
+	if nodes.has(v.id): return nodes[v.id]
+	var n := UnitNode.new()
+	add_child(n)
+	n.setup(v)
+	var c := b.map.hex_at(int(v.q), int(v.r))
+	n.position = field.cell_pos(c)
+	nodes[v.id] = n
+	if animate:
+		n.position.y += 8
+		n.scale = Vector3(0.6, 0.6, 0.6)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(n, "position:y", field.cell_pos(c).y, 0.45 / spd).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(n, "scale", Vector3.ONE, 0.3 / spd)
+	return n
+
+func _sync() -> void:
+	for u in b.units:
+		var n: UnitNode = nodes.get(u.id)
+		if not u.alive():
+			if n: n.queue_free(); nodes.erase(u.id)
+			continue
+		if not n: n = _spawn(b.unit_view(u), false)
+		n.position = field.cell_pos(b.hex_of(u))
+		if absf(n.hp - u.hp) > 0.01: n.set_hp(u.hp)
+		if n.routed != u.routed: n.set_routed(u.routed)
+		n.set_facing(u.facing, true)
+		n.body.position = Vector3.ZERO
+		# dim the companies that have had their orders
+		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
+		n.ring.transparency = 0.6 if done else 0.0
+
+# ------------------------------------------------------------------ event playback
+
+func wait(t: float) -> void:
+	await get_tree().create_timer(t / spd).timeout
+
+func play(evs: Array) -> void:
+	for e in evs:
+		await _play_one(e)
+	_sync()
+	if _end_event.size():
+		var won: bool = _end_event.win
+		_end_event = {}
+		await wait(0.6)
+		finished.emit(won)
+
+func _on_screen(p: Vector3) -> bool:
+	if rig.cam.is_position_behind(p): return false
+	var s := rig.cam.unproject_position(p)
+	var r := get_viewport().get_visible_rect().grow(-60)
+	return r.has_point(s)
+
+func _follow(p: Vector3) -> void:
+	if not _on_screen(p):
+		rig.look_at_point(p)
+		await wait(0.35)
+
+func _play_one(e: Dictionary) -> void:
+	match e.e:
+		"spawn":
+			_spawn(e, true)
+			await wait(0.2)
+		"move":
+			var n: UnitNode = nodes.get(int(e.id))
+			if not n: return
+			var path: Array = e.path
+			var last: Array = path[path.size() - 1]
+			var dest := field.cell_pos(b.map.hex_at(int(last[0]), int(last[1])))
+			if e.get("snap", false) or path.size() < 2:
+				n.position = dest
+				n.set_facing(int(e.facing), true)
+				return
+			var u := b.unit_by_id(int(e.id))
+			if u and u.side != "A": await _follow(n.position)
+			var step := 0.16 if n.info.mounted else 0.22
+			for i in range(1, path.size()):
+				var p: Array = path[i]
+				var to := field.cell_pos(b.map.hex_at(int(p[0]), int(p[1])))
+				var dirv := to - n.position
+				if dirv.length() > 0.01:
+					var ang := atan2(dirv.x, dirv.z) + PI
+					n.body.rotation.y = lerp_angle(n.body.rotation.y, ang, 1.0)
+				var tw := create_tween()
+				tw.tween_property(n, "position", to, step / spd)
+				_bob(n, step / spd)
+				await tw.finished
+			n.set_facing(int(e.facing))
+		"face":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n: n.set_facing(int(e.facing))
+		"clash":
+			var a: UnitNode = nodes.get(int(e.a))
+			var d: UnitNode = nodes.get(int(e.d))
+			if a and d:
+				var u := b.unit_by_id(int(e.a))
+				if u and u.side != "A": await _follow(d.position)
+				await wait(0.15)
+		"strike":
+			var a: UnitNode = nodes.get(int(e.a))
+			var d: UnitNode = nodes.get(int(e.d))
+			if not a or not d: return
+			if e.ranged: await _shoot(a, d)
+			else: await _lunge(a, d)
+			var col := UIKit.CREAM
+			var txt := "-%d" % int(e.dmg)
+			if e.crit: txt = "Critical! -%d" % int(e.dmg); col = UIKit.GOLD
+			_pop(d.position + Vector3(0, 3.2, 0), txt, col, 1.3 if e.crit else 1.0)
+			if int(e.flank) == 1: _pop(d.position + Vector3(0, 4.4, 0), "Flank", Color("#ffb070"), 0.8)
+			if int(e.flank) == 2: _pop(d.position + Vector3(0, 4.4, 0), "From the rear", Color("#ff8060"), 0.8)
+			d.set_hp(float(e.hp))
+			_shake(d)
+			await wait(0.35)
+		"hurt":
+			var n: UnitNode = nodes.get(int(e.id))
+			if not n: return
+			_pop(n.position + Vector3(0, 3.2, 0), "-%d" % int(e.dmg), Color("#ff9060"))
+			n.set_hp(float(e.hp))
+			_shake(n)
+			await wait(0.25)
+		"heal":
+			var n: UnitNode = nodes.get(int(e.id))
+			if not n: return
+			_pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), UIKit.GREEN)
+			n.set_hp(float(e.hp))
+			await wait(0.15)
+		"rout":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n: n.set_routed(true); _pop(n.position + Vector3(0, 4.2, 0), "Routed!", UIKit.RED, 1.1)
+			await wait(0.3)
+		"rally":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n: n.set_routed(false); _pop(n.position + Vector3(0, 4.2, 0), "Rallied", UIKit.GREEN)
+		"die":
+			var n: UnitNode = nodes.get(int(e.id))
+			if not n: return
+			nodes.erase(int(e.id))
+			n.set_hp(0)
+			var tw := create_tween()
+			tw.tween_interval(0.4 / spd)
+			tw.tween_property(n, "position:y", n.position.y - 2.5, 0.7 / spd)
+			tw.tween_callback(n.queue_free)
+			await wait(0.5)
+		"level":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n: _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)
+		"rank":
+			hud.banner("%s is now %s" % [b.hero_name, e.rank], "", "gold")
+			await wait(1.2)
+		"text":
+			var n: UnitNode = nodes.get(int(e.id))
+			if not n: return
+			var col: Color = {"crit": UIKit.GOLD, "warn": Color("#ffb070"), "heal": UIKit.GREEN}.get(e.kind, UIKit.CREAM)
+			_pop(n.position + Vector3(0, 4.6, 0), e.text, col, 0.9)
+			await wait(0.3)
+		"cell_text":
+			var c: Cell = b.map.cells[int(e.i)]
+			_pop(field.cell_pos(c) + Vector3(0, 2.5, 0), e.text, UIKit.CREAM, 0.9)
+		"banner":
+			hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
+			await wait(1.1)
+		"say":
+			await hud.say(e.lines)
+		"turn":
+			_clear_sel()
+			hud.set_top(b, b.scenario.objective() if b.scenario else "")
+			if e.side == "A":
+				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
+				var hero := b.hero_of("A")
+				if hero and nodes.has(hero.id): _follow(nodes[hero.id].position)
+			else:
+				hud.banner(e.get("name", "The enemy moves"), "", "red")
+			await wait(1.0)
+		"fire":
+			field.set_fire(b.map.cells[int(e.i)], int(e.fire))
+		"gate":
+			var c: Cell = b.map.cells[int(e.i)]
+			_pop(field.cell_pos(c) + Vector3(0, 3, 0), "Gate broken" if e.broken else "Gate %d" % int(e.hp), UIKit.GOLD)
+			await wait(0.3)
+		"chron":
+			hud.chron_add(b.turn, e.txt, e.cls)
+		"focus":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n:
+				rig.look_at_point(n.position)
+				await wait(0.5)
+		"boss_phase":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n: _pop(n.position + Vector3(0, 5, 0), "Phase %d" % int(e.ph), UIKit.RED, 1.2)
+			await wait(0.4)
+		"end":
+			_end_event = e
+
+func _bob(n: UnitNode, t: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(n.body, "position:y", 0.25, t / 2)
+	tw.tween_property(n.body, "position:y", 0.0, t / 2)
+
+func _lunge(a: UnitNode, d: UnitNode) -> void:
+	var dirv := (d.position - a.position)
+	dirv.y = 0
+	var local := dirv.normalized() * 1.1
+	var tw := create_tween()
+	tw.tween_property(a.body, "position", local, 0.12 / spd).set_ease(Tween.EASE_OUT)
+	tw.tween_property(a.body, "position", Vector3.ZERO, 0.2 / spd)
+	await wait(0.12)
+
+func _shoot(a: UnitNode, d: UnitNode) -> void:
+	var p := MeshInstance3D.new()
+	var bm := BoxMesh.new(); bm.size = Vector3(0.06, 0.06, 0.9)
+	p.mesh = bm
+	p.material_override = UnitNode.mat(Color("#3a2a1a"))
+	add_child(p)
+	var from := a.position + Vector3(0, 2.0, 0)
+	var to := d.position + Vector3(0, 1.2, 0)
+	var t := 0.45 / spd
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		var pos := from.lerp(to, k) + Vector3(0, sin(k * PI) * (from.distance_to(to) * 0.25), 0)
+		var nxt := from.lerp(to, minf(1.0, k + 0.02)) + Vector3(0, sin(minf(1.0, k + 0.02) * PI) * (from.distance_to(to) * 0.25), 0)
+		p.position = pos
+		if nxt.distance_to(pos) > 0.001: p.look_at(nxt, Vector3.UP), 0.0, 1.0, t)
+	await tw.finished
+	p.queue_free()
+
+func _shake(n: UnitNode) -> void:
+	var tw := create_tween()
+	for i in 3:
+		tw.tween_property(n.body, "position:x", 0.15 * (1 if i % 2 else -1), 0.04 / spd)
+	tw.tween_property(n.body, "position:x", 0.0, 0.04 / spd)
+
+func _pop(p: Vector3, text: String, col: Color, scl := 1.0) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = UIKit.heavy_font
+	l.font_size = int(64 * scl)
+	l.pixel_size = 0.012
+	l.modulate = col
+	l.outline_modulate = Color(0.1, 0.05, 0.02, 0.9)
+	l.outline_size = 14
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.render_priority = 20
+	l.outline_render_priority = 19
+	l.position = p
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", p.y + 2.0, 1.3 / spd).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.5 / spd).set_delay(0.8 / spd)
+	tw.tween_callback(l.queue_free)
+
+# ------------------------------------------------------------------ picking
+
+func _pick_unit(sp: Vector2) -> Unit:
+	var best: Unit = null
+	var bd := (40.0 if touch else 26.0) ** 2
+	for u in b.units:
+		if not u.alive() or not nodes.has(u.id): continue
+		var p: Vector3 = nodes[u.id].position + Vector3(0, 1.4, 0)
+		if rig.cam.is_position_behind(p): continue
+		var s := rig.cam.unproject_position(p)
+		var dd := s.distance_squared_to(sp)
+		if dd < bd: bd = dd; best = u
+	return best
+
+func _pick_cell(sp: Vector2) -> Cell:
+	var g := rig.ground_at(sp)
+	if g == Vector3.INF: return null
+	return field.cell_at_world(g.x, g.z)
+
+func _on_hover(sp: Vector2) -> void:
+	if busy or hud.dialogue_open() or not sel or mode != "move": return
+	var c := _pick_cell(sp)
+	if c == hover_cell: return
+	hover_cell = c
+	if plan.has("t"): return
+	field.clear_marks("path")
+	if c and rg.has(c.i) and not b.unit_at(c):
+		for h in b.path_to(rg, c): field.mark(h, "path", "path")
+
+func _on_tap(sp: Vector2) -> void:
+	if busy or hud.dialogue_open() or hud.modal or b.over: return
+	var pu := _pick_unit(sp)
+	var h := _pick_cell(sp)
+	if pu: h = b.hex_of(pu)
+	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
+	var u := sel
+	hud.show_tip(null)
+	if b.phase != "player":
+		if o: info_unit = o; _refresh()
+		return
+	if u and mode in ["move", "target"] and not moved:
+		if o == u: _deselect(); return
+		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
+		if o and o.side != "A" and h and atk_set.has(h.i): _plan_attack(u, o); return
+		if h and not o and rg.has(h.i):
+			if not touch or (plan.get("dest") == h and not plan.has("t")):
+				await _commit_move(u, h)
+				return
+			plan = {"dest": h}
+			hud.hide_forecast()
+			_marks()
+			for c in b.path_to(rg, h): field.mark(c, "path", "path")
+			field.mark(h, "dest", "path")
+			hud.banner("Tap again to march")
+			return
+		if o and b.can_order(o): await _select(o); return
+		if o: info_unit = o; _refresh(); return
+		_deselect(); hud.show_tip(h); return
+	if u and (mode == "act" or (mode == "target" and moved)):
+		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
+		if o and o.side != "A" and o in b.targets_from(u, b.hex_of(u)): _plan_attack(u, o); return
+		if o and b.can_order(o) and o != u: await _select(o); return
+		if o and o != u: info_unit = o; _refresh()
+		return
+	if o:
+		if b.can_order(o): await _select(o)
+		else: _deselect(); info_unit = o; _refresh()
+		return
+	_deselect()
+	hud.show_tip(h)
+
+# ------------------------------------------------------------------ orders
+
+func _select(u: Unit) -> void:
+	if sel and moved and sel != u and not sel.acted:
+		# leaving a company that has marched ends its orders, as in the web build
+		var prev := sel
+		_clear_sel()
+		b.finish_unit(prev)
+		await _after()
+		if b.over or not b.can_order(u): return
+	_clear_sel()
+	sel = u
+	info_unit = null
+	mode = "move"
+	origin = b.hex_of(u)
+	moved = false
+	undo_ok = false
+	rg = b.move_range(u)
+	atk_set = {}
+	var spots: Array[Cell] = []
+	if u.cls == "siege": spots.append(b.hex_of(u))
+	else:
+		for k in rg: spots.append(rg[k].h)
+	for p in spots:
+		var r := b.range_of(u, p)
+		for c in b.map.cells:
+			var dd := HexMap.dist(p, c)
+			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
+	if nodes.has(u.id): nodes[u.id].set_selected(true)
+	_refresh()
+
+func _clear_sel() -> void:
+	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
+	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
+	if hud: hud.hide_forecast()
+	if field: field.clear_marks("path")
+
+func _deselect() -> void:
+	if sel and moved and not sel.acted:
+		var prev := sel
+		_clear_sel()
+		b.finish_unit(prev)
+		await _after()
+		return
+	_clear_sel()
+	info_unit = null
+	_refresh()
+
+func _commit_move(u: Unit, h: Cell) -> void:
+	busy = true
+	plan = {}
+	hud.hide_forecast()
+	field.clear_marks()
+	undo_ok = b.order_move(u, h)
+	await play(b.take_events())
+	busy = false
+	if not u.alive() or b.over: _clear_sel(); _refresh(); return
+	if u.paid < 0: _refresh(); return   # couldn't pay
+	moved = true
+	mode = "act"
+	_refresh()
+
+func _plan_attack(u: Unit, t: Unit) -> void:
+	var cur := b.hex_of(u)
+	var best: Cell
+	if opts.size(): best = cur if t in b.targets_from(u, cur) else null
+	else: best = b.attack_spot(u, t, moved)
+	if not best: return
+	plan = {"dest": best, "t": t}
+	mode = "target"
+	_marks()
+	field.clear_marks("path")
+	if best != cur:
+		for c in b.path_to(rg, best): field.mark(c, "path", "path")
+	field.mark(best, "dest", "path")
+	field.mark(b.hex_of(t), "target", "path")
+	# the forecast must be computed with the special order's flags set, then put back
+	var saved := [u.rush_now, u.wedge_now, u.trample_now]
+	u.rush_now = opts.get("rush", false); u.wedge_now = opts.get("wedge", false); u.trample_now = opts.get("trample", false)
+	var f := b.forecast(u, t, best)
+	u.rush_now = saved[0]; u.wedge_now = saved[1]; u.trample_now = saved[2]
+	var ab: String = u.d.get("ab", "")
+	var adj := HexMap.dist(cur, t) == 1
+	var reach := t in b.targets_from(u, cur)
+	var can: bool = ab != "" and ab != "brace" and not u.cd.get(ab, 0) and ((ab in ["rush", "wedge", "trample"] and adj) or (ab in ["fire", "volley"] and reach))
+	var alt := []
+	if can and opts.is_empty(): alt = [AB_NAME[ab], func(): opts = {ab: true}; _plan_attack(u, t)]
+	elif opts.size(): alt = ["Plain strike", func(): opts = {}; _plan_attack(u, t)]
+	var label := "Strike"
+	if u.pitch: label = "Loose fire" if f.ranged else "Strike with fire"
+	for k in opts: label = AB_NAME.get(k, label)
+	if f.ranged and label == "Strike": label = "Loose"
+	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alt, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
+
+func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
+	if busy: return
+	busy = true
+	hud.hide_forecast()
+	field.clear_marks()
+	var o := opts.duplicate()
+	if b.order_attack(u, t, dest, o):
+		_clear_sel()
+	await play(b.take_events())
+	busy = false
+	await _after()
+
+## after any order: doctrine picks, then refresh
+func _after() -> void:
+	busy = true
+	await play(b.take_events())
+	while b.pending_traits.size():
+		var p: Dictionary = b.pending_traits.pop_front()
+		var u := b.unit_by_id(int(p.id))
+		if not u or not u.alive(): continue
+		var ops := []
+		for k in p.options:
+			var td := DB.trait_def(k)
+			ops.append([td.n, td.d])
+		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. It stays with the company for the rest of the war.", ops)
+		b.give_tr(u, p.options[i])
+		await play(b.take_events())
+	busy = false
+	_refresh()
+	if b.phase == "player" and not b.over:
+		var left := false
+		for x in b.side_units("A"):
+			if not x.acted and not x.routed: left = true
+		if not left: hud.banner("All orders given", "End the turn when you're ready", "gold")
+
+func _simple(fn: Callable) -> void:
+	if busy: return
+	busy = true
+	var u := sel
+	fn.call()
+	if u and u.acted: _clear_sel()
+	await play(b.take_events())
+	busy = false
+	await _after()
+
+func _undo() -> void:
+	if not sel or not undo_ok or not origin: return
+	var u := sel
+	b.order_undo(u, origin)
+	await play(b.take_events())
+	await _select(u)
+
+func _end_turn() -> void:
+	if busy or b.phase != "player" or b.over: return
+	if sel and moved and not sel.acted:
+		var prev := sel
+		_clear_sel()
+		b.finish_unit(prev)
+		await _after()
+		if b.over: return
+	_clear_sel()
+	busy = true
+	field.clear_marks()
+	hud.set_warning("")
+	b.end_player_turn()
+	await play(b.take_events())
+	busy = false
+	if b.over: return
+	await _after()
+	_autosave()
+
+# ------------------------------------------------------------------ refresh
+
+func _marks() -> void:
+	field.clear_marks("range")
+	field.clear_marks("threat")
+	if show_threats and b.phase == "player":
+		for i in b.danger_hexes():
+			if b.map.cells[i].cost() < 99: field.mark(b.map.cells[i], "danger", "threat")
+	if not sel: return
+	if mode == "move" or (mode == "target" and not moved):
+		for k in rg:
+			var c: Cell = rg[k].h
+			if c != b.hex_of(sel): field.mark(c, "move", "range")
+		for i in atk_set:
+			var o := b.unit_at(b.map.cells[i])
+			if o and o.side != "A": field.mark(b.map.cells[i], "target", "range")
+	else:
+		for t in b.targets_from(sel, b.hex_of(sel)): field.mark(b.hex_of(t), "target", "range")
+	field.mark(b.hex_of(sel), "sel", "range")
+
+func _refresh() -> void:
+	if preview or not hud: return
+	hud.set_top(b, b.scenario.objective() if b.scenario else "")
+	b.compute_intent()
+	var hero := b.hero_of("A")
+	if b.intent.lethal and b.phase == "player" and hero:
+		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])
+	else: hud.set_warning("")
+	_marks()
+	_intent_badges()
+	var shown: Unit = sel if sel else info_unit
+	if shown and not shown.alive(): shown = null; info_unit = null
+	hud.show_unit(shown, b)
+	hud.set_actions(_actions())
+	_sync()
+
+var _badges: Array[Node] = []
+func _intent_badges() -> void:
+	for n in _badges: n.queue_free()
+	_badges.clear()
+	if b.phase != "player": return
+	for id in b.intent.hits:
+		var u := b.unit_by_id(int(id))
+		if not u or not nodes.has(u.id): continue
+		var l := Label3D.new()
+		l.text = "Threat %d" % int(b.intent.hits[id])
+		l.font = UIKit.heavy_font
+		l.font_size = 38
+		l.pixel_size = 0.012
+		l.modulate = Color("#ff7a5a") if u.hp > b.intent.hits[id] else UIKit.RED
+		l.outline_size = 10
+		l.outline_modulate = Color(0.1, 0.03, 0.02)
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.position = nodes[u.id].position + Vector3(0, 4.3 if not u.mounted else 5.0, 0)
+		l.visible = show_threats or u.hero
+		add_child(l)
+		_badges.append(l)
+
+func _actions() -> Array:
+	var out := []
+	var u := sel
+	if not u or b.phase != "player" or b.over: return out
+	if moved:
+		out.append(["Done", func(): _simple(func(): b.order_wait(u)), true, "End this company's orders here"])
+		if undo_ok: out.append(["Undo march", _undo, true])
+	else:
+		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order (costs nothing)"])
+	for ab in b.abilities_ready(u):
+		if ab == "brace": out.append(["Brace", func(): _simple(func(): b.order_brace(u)), b.cp >= b.cost(u) or u.paid >= 0, "Set spears against a charge: +30% defence from the front"])
+	if not moved:
+		for k in ["kit", "wine", "pitch"]:
+			if int(b.sup.get(k, 0)) <= 0: continue
+			var S: Dictionary = DB.data().supplies[k]
+			var ok: bool = (k != "kit" or u.hp < u.maxhp) and (k != "pitch" or not u.pitch)
+			out.append(["%s (%d)" % [S.n, int(b.sup[k])], func():
+				if k == "pitch":
+					busy = true
+					b.use_sup(u, k)
+					await play(b.take_events())
+					busy = false
+					if u.acted: _clear_sel()
+					await _after()
+				else: _simple(func(): b.use_sup(u, k)), ok, S.d])
+		for o in b.relief_targets(u):
+			out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
+	if u.hero:
+		for k in b.skills:
+			var S := DB.skill(k)
+			if S.has("act"):
+				out.append(["%s (%d)" % [S.n, int(S.cost)], func():
+					b.use_skill(k)
+					await play(b.take_events())
+					_refresh(), b.mom >= int(S.cost), S.d])
+	return out
+
+func _autosave() -> void:
+	if preview or b.over or b.phase != "player": return
+	var f := FileAccess.open(Main.BATTLE_SAVE, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"camp": camp.data, "battle": b.to_dict()}))

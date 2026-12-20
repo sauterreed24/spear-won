@@ -1,0 +1,149 @@
+class_name CamRig
+extends Node3D
+## The tactics camera: orbits a point on the ground. Mouse: drag to pan, right-drag to turn, wheel to zoom.
+## Touch: one finger pans, two fingers pinch to zoom and twist to turn. Keys: WASD or arrows pan, Q/E turn.
+
+signal tapped(pos: Vector2)
+signal hovered(pos: Vector2)
+
+var cam: Camera3D
+var target := Vector3.ZERO
+var yaw := 0.0
+var pitch := deg_to_rad(52)
+var dist := 60.0
+var min_dist := 22.0
+var max_dist := 110.0
+var bounds := Rect2(-10, -10, 100, 60)
+var field: Field
+
+var _goal_target := Vector3.ZERO
+var _goal_dist := 60.0
+var _goal_yaw := 0.0
+var _drag := false
+var _drag_btn := 0
+var _press_pos := Vector2.ZERO
+var _moved := 0.0
+var _touches: Dictionary = {}
+var _pinch_d := 0.0
+var _pinch_a := 0.0
+var _multi := false
+var enabled := true
+
+func _ready() -> void:
+	cam = Camera3D.new()
+	cam.fov = 40
+	cam.near = 0.5
+	cam.far = 600
+	add_child(cam)
+	_goal_target = target; _goal_dist = dist; _goal_yaw = yaw
+
+func frame_all() -> void:
+	var c := bounds.get_center()
+	_goal_target = Vector3(c.x, 1.0, c.y)
+	target = _goal_target
+	var vp := get_viewport().get_visible_rect().size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	# on a tall phone screen, look along the field from the player's side so its long axis runs up the screen
+	var across := bounds.size.x
+	if aspect < 0.9:
+		_goal_yaw = PI / 2
+		yaw = _goal_yaw
+		across = bounds.size.y
+	# far enough that the whole field fits across the screen
+	var need := across / (2.0 * tan(deg_to_rad(cam.fov) / 2.0) * aspect) * 1.05
+	_goal_dist = clampf(maxf(need, across * 0.6), min_dist, max_dist * (1.6 if aspect < 1 else 1.0))
+	dist = _goal_dist
+	_apply()
+
+func look_at_point(p: Vector3, zoom := -1.0) -> void:
+	_goal_target = Vector3(p.x, p.y, p.z)
+	if zoom > 0: _goal_dist = zoom
+
+func _process(delta: float) -> void:
+	var k := 1.0 - exp(-delta * 8.0)
+	if enabled:
+		var mv := Vector2.ZERO
+		if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A): mv.x -= 1
+		if Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D): mv.x += 1
+		if Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W): mv.y -= 1
+		if Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S): mv.y += 1
+		if mv != Vector2.ZERO: _pan_world(mv * delta * dist * 0.9)
+		if Input.is_key_pressed(KEY_Q): _goal_yaw += delta * 1.6
+		if Input.is_key_pressed(KEY_E): _goal_yaw -= delta * 1.6
+	target = target.lerp(_goal_target, k)
+	dist = lerpf(dist, _goal_dist, k)
+	yaw = lerp_angle(yaw, _goal_yaw, k)
+	_apply()
+
+func _apply() -> void:
+	var off := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	cam.position = target + off
+	# never dip into a hill
+	if field:
+		var g := field.height_at(cam.position.x, cam.position.z) + 3.0
+		if cam.position.y < g: cam.position.y = g
+	cam.look_at(target, Vector3.UP)
+
+func _pan_world(d: Vector2) -> void:
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	var p := _goal_target + right * d.x - fwd * d.y
+	p.x = clampf(p.x, bounds.position.x, bounds.end.x)
+	p.z = clampf(p.z, bounds.position.y, bounds.end.y)
+	if field: p.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
+	_goal_target = p
+
+func zoom(f: float) -> void:
+	_goal_dist = clampf(_goal_dist * f, min_dist, max_dist * 1.6)
+
+func _unhandled_input(ev: InputEvent) -> void:
+	if not enabled: return
+	if ev is InputEventScreenTouch:
+		if ev.pressed: _touches[ev.index] = ev.position
+		else: _touches.erase(ev.index)
+		if _touches.size() >= 2:
+			_multi = true
+			var ps: Array = _touches.values()
+			_pinch_d = (ps[0] - ps[1]).length()
+			_pinch_a = (ps[1] - ps[0]).angle()
+		if _touches.is_empty():
+			_multi = false
+		return
+	if ev is InputEventScreenDrag:
+		_touches[ev.index] = ev.position
+		if _touches.size() >= 2:
+			var ps: Array = _touches.values()
+			var dd: float = (ps[0] - ps[1]).length()
+			var aa: float = (ps[1] - ps[0]).angle()
+			if _pinch_d > 0: zoom(_pinch_d / maxf(dd, 1.0))
+			_goal_yaw += wrapf(aa - _pinch_a, -PI, PI)
+			_pinch_d = dd; _pinch_a = aa
+			_moved = 999
+		return
+	if ev is InputEventMouseButton:
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed: zoom(0.9); return
+		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed: zoom(1.1); return
+		if ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if ev.pressed:
+				_drag = true; _drag_btn = ev.button_index; _press_pos = ev.position; _moved = 0
+			else:
+				var was := _drag_btn
+				_drag = false
+				if was == MOUSE_BUTTON_LEFT and _moved < 12 and not _multi: tapped.emit(ev.position)
+				if _touches.is_empty(): _multi = false
+	if ev is InputEventMouseMotion:
+		hovered.emit(ev.position)
+		if not _drag or _multi: return
+		_moved += ev.relative.length()
+		if _moved < 8: return
+		var px := dist / maxf(get_viewport().get_visible_rect().size.y, 1.0) * 1.2
+		if _drag_btn == MOUSE_BUTTON_LEFT or _drag_btn == MOUSE_BUTTON_MIDDLE:
+			_pan_world(Vector2(-ev.relative.x, -ev.relative.y) * px)
+		elif _drag_btn == MOUSE_BUTTON_RIGHT:
+			_goal_yaw -= ev.relative.x * 0.008
+
+## world point on the ground under a screen position
+func ground_at(sp: Vector2) -> Vector3:
+	var from := cam.project_ray_origin(sp)
+	var dir := cam.project_ray_normal(sp)
+	return field.ray_ground(from, dir)

@@ -4,6 +4,20 @@ Reed chose Godot 4 on Dec 19, 2026. It is free, runs on his laptop, and Claude C
 
 Claude Code updates this file at the start of each milestone.
 
+## Where things stand (Dec 20, 2026)
+
+- **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). `docs/shopping-list.md` has a cheap column (about $360) and a best column (about $975) with licences checked for a paid Godot game; the full research is in `docs/research/assets-2026-12.md`. Nothing has been bought. Waiting on Reed's yes.
+- **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
+- **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
+- **Next is R3**, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants need the first purchase from the shopping list.
+
+## R2 as built
+
+- `game/rules/`: the rules, synchronous and free of rendering. Every action appends events (`move`, `strike`, `die`, `say`, ...) that the view plays back in order. One seeded random generator per battle, saved with it, so a saved battle resumes exactly.
+- `game/chapters/`: one script per story battle (map rows, armies, script, outcome). The Beach is done.
+- `game/view/`: the battle screen. Terrain shaped from the hex heights, stand-in figures in formation per company, the tactics camera (mouse, keys, touch pinch and twist), the HUD, forecast, dialogue, the chronicle, threat display, autosave each turn, and a portrait layout for phones.
+- `game/tests/`: GUT tests, run with `tools/godot/test.sh`. `tools/godot/export.sh` builds the web and Windows versions, `tools/godot/capture.sh` takes the milestone screenshots.
+
 ## R1. Art direction and the shopping list
 
 - Pick one look and write `docs/art-direction.md`: palette, lighting mood per chapter (dawn mist on the Beach, noon glare at Eryx, storm at Lilybaeum), how stylized or realistic, camera height and angle, reference images.

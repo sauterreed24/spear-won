@@ -1,0 +1,282 @@
+class_name Main
+extends Node
+## The game's front door: the title over a live view of the Beach, then the battle, then the outcome.
+## R2 plays Chapter I with placeholder figures; the full campaign comes back in later milestones.
+
+const BATTLE_SAVE := "user://battle-in-progress.json"
+
+var view: BattleView
+var ui: Control
+var layer: CanvasLayer
+var camp: Campaign
+var diff := 1.0
+
+func _ready() -> void:
+	UIKit.init()
+	get_window().size_changed.connect(_fit_ui)
+	_fit_ui()
+	layer = CanvasLayer.new()
+	layer.layer = 5
+	add_child(layer)
+	var args := OS.get_cmdline_user_args()
+	if "--capture" in args:
+		_capture.call_deferred(args)
+		return
+	_title()
+
+## keep text readable on every screen: a desktop at 1600x900 is scale 1, and a phone never shows the
+## interface smaller than a 440 by 560 point layout
+func _fit_ui() -> void:
+	var w := get_window()
+	var s := Vector2(w.size)
+	if s.x < 10 or s.y < 10: return
+	var k := minf(s.x / 1600.0, s.y / 900.0)
+	var dpr := maxf(1.0, DisplayServer.screen_get_scale())
+	k = maxf(k, minf(minf(s.x / 440.0, s.y / 560.0), dpr))
+	w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	w.content_scale_size = Vector2i(roundi(s.x / k), roundi(s.y / k))
+
+func _clear() -> void:
+	if view: view.queue_free(); view = null
+	if ui: ui.queue_free(); ui = null
+
+func _root_ui() -> Control:
+	var c := Control.new()
+	c.theme = UIKit.theme
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(c)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return c
+
+# ------------------------------------------------------------------ title
+
+func _title() -> void:
+	_clear()
+	var c := Campaign.create()
+	var sc := Chapters.make("beach")
+	var pb := sc.build(c, 1.0, 1)
+	pb.take_events()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(pb, c, true)
+	view.rig.dist *= 0.8
+	view.rig._goal_dist = view.rig.dist
+	ui = _root_ui()
+	var shade := ColorRect.new()
+	shade.color = Color(0.06, 0.04, 0.03, 0.35)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(center)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.8), 1, 14, 26))
+	center.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	vb.custom_minimum_size.x = minf(520.0, get_viewport().get_visible_rect().size.x - 90)
+	p.add_child(vb)
+	var t := UIKit.title("Spear-Won", 64)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var st := UIKit.title("Sons of Opis Tactics", 22, UIKit.CREAM)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(st)
+	var blurb := UIKit.label("323 BC. Alexander lived. He turned west, and his army has landed on Sicily. You are Menon, a file leader of the hypaspists.", 17, UIKit.MUTED)
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(blurb)
+	vb.add_child(HSeparator.new())
+	if FileAccess.file_exists(BATTLE_SAVE):
+		vb.add_child(UIKit.button("Continue the battle", _continue, 22))
+	var ch := UIKit.title("Chapter I. The Beach at Lilybaeum", 20, UIKit.GOLD)
+	ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(ch)
+	for d in [["Recruit", 0.8, "Forgiving. The enemy hits softer."], ["Veteran", 1.0, "The game as intended."], ["Companion", 1.25, "Hard. Extra Numidians and sharper blows."]]:
+		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_battle(d[1]), 18)
+		bt.custom_minimum_size.y = 60
+		vb.add_child(bt)
+	var note := UIKit.label("Godot rebuild, milestone R2: the full rules with stand-in figures. Real models, animation and sound arrive in R3.", 14, Color(UIKit.MUTED, 0.8))
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(note)
+
+# ------------------------------------------------------------------ battle
+
+func _new_battle(d: float) -> void:
+	diff = d
+	camp = Campaign.create()
+	DirAccess.remove_absolute(BATTLE_SAVE)
+	_start(camp)
+
+func _start(c: Campaign) -> void:
+	_clear()
+	var sc := Chapters.make(Campaign.CHAPTERS[int(c.data.ch)].id)
+	var bt := sc.build(c, diff, randi() % 1000000 + 1)
+	bt.take_events()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, c)
+	view.finished.connect(_on_finished)
+	var intro := []
+	for l in sc.intro_lines(): intro.append(l)
+	view.hud.banner(Campaign.CHAPTERS[bt.chapter].n, Campaign.CHAPTERS[bt.chapter].date, "gold")
+	await get_tree().create_timer(1.6).timeout
+	view.begin(intro)
+
+func _continue() -> void:
+	var f := FileAccess.open(BATTLE_SAVE, FileAccess.READ)
+	if not f: _title(); return
+	var o = JSON.parse_string(f.get_as_text())
+	if not o is Dictionary: _title(); return
+	camp = Campaign.new()
+	camp.data = o.camp
+	camp.upgrade()
+	var bt := Battle.from_dict(o.battle, camp.data.roster, camp.data.hero)
+	if bt.scenario: bt.scenario.camp = camp
+	diff = bt.diff
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.finished.connect(_on_finished)
+	view.resume()
+
+func _on_finished(won: bool) -> void:
+	DirAccess.remove_absolute(BATTLE_SAVE)
+	var b := view.b
+	var sc: Scenario = b.scenario
+	var hud := view.hud
+	if won:
+		var o := sc.outro()
+		await hud.say(o.lines)
+		var ops := []
+		for x in o.options: ops.append([x.t, x.s])
+		var i := 0
+		if ops.size(): i = await hud.choose("Victory", o.prompt, ops)
+		var res := sc.choose(i)
+		await hud.say(res.lines)
+		camp.absorb(b)
+		camp.data.talents = int(camp.data.talents) + int(res.talents)
+		for k in res.unlock:
+			if not k in camp.data.unlocked: camp.data.unlocked.append(k)
+		camp.data.log.append(res.log)
+		camp.save()
+	else:
+		var id: String = Campaign.CHAPTERS[b.chapter].id
+		camp.data.fails[id] = int(camp.data.fails.get(id, 0)) + 1
+	_end_screen(won, b)
+
+func _end_screen(won: bool, b: Battle) -> void:
+	var c := _root_ui()
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(center)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.96), UIKit.GOLD if won else UIKit.RED, 2, 14, 24))
+	center.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	vb.custom_minimum_size.x = minf(520.0, get_viewport().get_visible_rect().size.x - 90)
+	p.add_child(vb)
+	var t := UIKit.title("The fort is taken" if won else "Defeat", 44, UIKit.GOLD if won else UIKit.RED)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var s := UIKit.rich(18)
+	var txt := ""
+	if won: txt = "Bostar's garrison is broken and the harbour road is open. You won on turn %d.\n" % b.turn
+	else: txt = b.end_text + "\n"
+	txt += "Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost]
+	if won: txt += "\n\nThe next chapters, the camp and the campaign come across in later milestones. For now, try the Beach on another difficulty."
+	s.text = txt
+	vb.add_child(s)
+	vb.add_child(UIKit.button("Fight it again", func(): c.queue_free(); _new_battle(diff), 20))
+	vb.add_child(UIKit.button("Back to the title", func(): c.queue_free(); _title(), 18))
+
+# ------------------------------------------------------------------ screenshots for the milestone notes
+
+## godot --path game -- --capture out_dir [title|battle|forecast]
+func _capture(args: Array) -> void:
+	var out: String = args[args.find("--capture") + 1]
+	var what: String = args[args.find("--capture") + 2] if args.size() > args.find("--capture") + 2 else "battle"
+	if what == "title":
+		_title()
+		await _frames(30)
+		await _shot(out + "/title.png")
+	else:
+		camp = Campaign.create()
+		var sc := Chapters.make("beach")
+		var bt := sc.build(camp, 1.0, 7)
+		bt.take_events()
+		_clear()
+		view = BattleView.new()
+		add_child(view)
+		view.setup(bt, camp)
+		view.spd = 50.0
+		bt.start()
+		await view.play(bt.take_events())
+		view._refresh()
+		await _frames(20)
+		await _shot(out + "/battle.png")
+		# select the lead hypaspists and show their reach
+		var u: Unit = null
+		for x in bt.side_units("A"):
+			if x.t == "hypaspist": u = x; break
+		await view._select(u)
+		view.rig.look_at_point(view.nodes[u.id].position, 45)
+		await _frames(40)
+		await _shot(out + "/select.png")
+		# play turns until some company can strike, then show that forecast
+		view._clear_sel()
+		var pair := _find_fight(bt)
+		var bot := Bot.new(bt)
+		var guard := 0
+		while pair.is_empty() and not bt.over and guard < 6:
+			guard += 1
+			bot.turn()
+			await view.play(bt.take_events())
+			await view._end_turn()
+			pair = _find_fight(bt)
+		if pair.size():
+			u = pair[0]
+			await view._select(u)
+			view._plan_attack(u, pair[1])
+		view.rig.look_at_point(view.nodes[u.id].position, 40)
+		await _frames(40)
+		await _shot(out + "/forecast.png")
+		view._clear_sel()
+		view.show_threats = true
+		view.hud.threat_btn.button_pressed = true
+		view._refresh()
+		view.rig.frame_all()
+		await _frames(30)
+		await _shot(out + "/threats.png")
+		view.show_threats = false
+		view.hud.threat_btn.button_pressed = false
+		view._refresh()
+		view.hud.say(sc.intro_lines())
+		await _frames(10)
+		await _shot(out + "/dialogue.png")
+	get_tree().quit()
+
+func _find_fight(bt: Battle) -> Array:
+	for a in bt.side_units("A"):
+		if not bt.can_order(a): continue
+		for t in bt.side_units("B"):
+			if bt.attack_spot(a, t, false): return [a, t]
+	return []
+
+func _frames(n: int) -> void:
+	for i in n: await get_tree().process_frame
+
+func _shot(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(path)
+	print("saved ", path)

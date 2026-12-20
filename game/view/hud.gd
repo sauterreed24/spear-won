@@ -1,0 +1,534 @@
+class_name Hud
+extends Control
+## The battle interface: top bar, unit card, orders, the strike forecast, dialogue, banners, the chronicle
+## and choice boxes. It shows what BattleView tells it and calls back; it never changes the rules itself.
+
+signal end_turn_pressed
+signal dialogue_done
+signal choice_made(i: int)
+
+var top: PanelContainer
+var turn_l: Label
+var cp_l: RichTextLabel
+var obj_l: Label
+var pips: Control
+var _cp := 0
+var _cp_max := 3
+var dlg_catch: Control
+var end_btn: Button
+var threat_btn: Button
+var speed_btn: Button
+var log_btn: Button
+var warn: PanelContainer
+var warn_l: Label
+
+var card: PanelContainer
+var card_box: VBoxContainer
+var actions: HFlowContainer
+var forecast: PanelContainer
+var fc_box: VBoxContainer
+var tip: PanelContainer
+var tip_l: RichTextLabel
+
+var dlg: PanelContainer
+var dlg_por: HBoxContainer
+var dlg_name: Label
+var dlg_text: RichTextLabel
+var dlg_hint: Label
+var _lines: Array = []
+var _li := 0
+var hero_name := "Menon"
+
+var ban: VBoxContainer
+var ban_t: Label
+var ban_s: Label
+var _ban_tw: Tween
+
+var chron: PanelContainer
+var chron_text: RichTextLabel
+
+var modal: Control
+var narrow := false
+var auto := false   ## tests and the bot: dialogue and choices answer themselves
+
+func _ready() -> void:
+	UIKit.init()
+	theme = UIKit.theme
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_top()
+	_build_card()
+	_build_forecast()
+	_build_tip()
+	_build_chron()
+	_build_banner()
+	_build_dialogue()
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+func _layout() -> void:
+	var vs := get_viewport_rect().size
+	position = Vector2.ZERO
+	size = vs
+	dlg_catch.position = Vector2.ZERO
+	dlg_catch.size = vs
+	narrow = vs.x < 760
+	var pad := 10.0
+	top.position = Vector2(pad, pad)
+	top.size = Vector2(vs.x - pad * 2, 0)
+	var th := top.get_combined_minimum_size().y
+	warn.position = Vector2(vs.x / 2 - warn.size.x / 2, th + pad * 2)
+	var cw := minf(380.0, vs.x - pad * 2)
+	card.custom_minimum_size.x = cw
+	card.size = Vector2(cw, 0)
+	card.position = Vector2(pad, vs.y - card.get_combined_minimum_size().y - pad)
+	var fw := minf(360.0, vs.x - pad * 2)
+	forecast.custom_minimum_size.x = fw
+	forecast.size = Vector2(fw, 0)
+	if narrow: forecast.position = Vector2(pad, th + pad * 2 + 40)
+	else: forecast.position = Vector2(vs.x - fw - pad, th + pad * 2)
+	tip.position = Vector2(vs.x - tip.size.x - pad, vs.y - tip.size.y - pad) if not narrow else Vector2(pad, th + pad * 2)
+	chron.size = Vector2(minf(420.0, vs.x - pad * 2), minf(360.0, vs.y * 0.45))
+	chron.position = Vector2(vs.x - chron.size.x - pad, th + pad * 2)
+	var dw := minf(860.0, vs.x - pad * 2)
+	dlg.custom_minimum_size.x = dw
+	dlg.size = Vector2(dw, 0)
+	dlg.position = Vector2((vs.x - dw) / 2, vs.y - dlg.get_combined_minimum_size().y - pad * 3)
+	ban.position = Vector2(0, vs.y * 0.3)
+	ban.size = Vector2(vs.x, 0)
+	if modal: _center(modal)
+
+func _process(_d: float) -> void:
+	# panels change height with their content; keep them anchored to their corners
+	var vs := get_viewport_rect().size
+	var pad := 10.0
+	card.position.y = vs.y - card.get_combined_minimum_size().y - pad
+	card.size.y = 0
+	if dlg.visible:
+		dlg.size.y = 0
+		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
+	var th := top.size.y + top.position.y + pad
+	if not narrow: forecast.position.y = th
+	chron.position.y = th
+	warn.position.y = th + (forecast.size.y + pad if forecast.visible and not narrow else 0.0)
+	if narrow and card.visible: forecast.position.y = minf(forecast.position.y, card.position.y - forecast.get_combined_minimum_size().y - pad)
+
+# ------------------------------------------------------------------ top bar
+
+func _build_top() -> void:
+	top = PanelContainer.new()
+	top.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.82), Color(UIKit.TERRA, 0.6), 1, 10, 8))
+	add_child(top)
+	var hb := HFlowContainer.new()
+	hb.add_theme_constant_override("h_separation", 14)
+	top.add_child(hb)
+	turn_l = UIKit.title("Turn 1", 22)
+	hb.add_child(turn_l)
+	var cpb := HBoxContainer.new()
+	cpb.add_theme_constant_override("separation", 6)
+	hb.add_child(cpb)
+	cpb.add_child(UIKit.label("Command", 18))
+	pips = Control.new()
+	pips.custom_minimum_size = Vector2(96, 24)
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pips.draw.connect(_draw_pips)
+	cpb.add_child(pips)
+	cp_l = UIKit.rich(18)
+	cp_l.custom_minimum_size.x = 120
+	cpb.add_child(cp_l)
+	obj_l = UIKit.label("", 17, UIKit.MUTED)
+	obj_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	obj_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hb.add_child(obj_l)
+	threat_btn = UIKit.button("Threats", func(): pass, 16)
+	threat_btn.toggle_mode = true
+	threat_btn.tooltip_text = "Show every hex an enemy can strike next turn"
+	hb.add_child(threat_btn)
+	log_btn = UIKit.button("Chronicle", func(): chron.visible = not chron.visible, 16)
+	hb.add_child(log_btn)
+	speed_btn = UIKit.button("Speed 1x", func(): pass, 16)
+	hb.add_child(speed_btn)
+	end_btn = UIKit.button("End turn", func(): end_turn_pressed.emit(), 20)
+	end_btn.add_theme_stylebox_override("normal", UIKit.box(Color("#5a3218"), UIKit.GOLD, 2, 8, 10))
+	hb.add_child(end_btn)
+	warn = PanelContainer.new()
+	warn.add_theme_stylebox_override("panel", UIKit.box(Color(0.45, 0.06, 0.05, 0.9), UIKit.RED, 2, 8, 8))
+	warn_l = UIKit.label("", 18, UIKit.CREAM, UIKit.bold_font)
+	warn.add_child(warn_l)
+	warn.visible = false
+	warn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(warn)
+
+func set_top(b: Battle, objective: String) -> void:
+	turn_l.text = "Turn %d" % b.turn
+	_cp = b.cp; _cp_max = b.cp_max
+	pips.custom_minimum_size.x = 16 * maxi(_cp_max, 1) + 4
+	pips.queue_redraw()
+	cp_l.text = "Momentum [b]%d[/b]" % b.mom
+	obj_l.text = objective
+	end_btn.disabled = b.phase != "player" or b.over
+
+func _draw_pips() -> void:
+	for i in _cp_max:
+		var c := Vector2(8 + i * 16, pips.size.y / 2)
+		pips.draw_circle(c, 6.5, UIKit.GOLD if i < _cp else Color("#5a4a3a"))
+		pips.draw_arc(c, 6.5, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.0, true)
+
+func set_warning(text: String) -> void:
+	warn.visible = text != ""
+	warn_l.text = text
+	warn.size = Vector2.ZERO
+	warn.position.x = get_viewport_rect().size.x / 2 - warn.get_combined_minimum_size().x / 2
+
+# ------------------------------------------------------------------ the unit card and orders
+
+func _build_card() -> void:
+	card = PanelContainer.new()
+	add_child(card)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+	card_box = VBoxContainer.new()
+	card_box.add_theme_constant_override("separation", 4)
+	vb.add_child(card_box)
+	actions = HFlowContainer.new()
+	actions.add_theme_constant_override("h_separation", 6)
+	actions.add_theme_constant_override("v_separation", 6)
+	vb.add_child(actions)
+	card.visible = false
+
+func _bar(frac: float, col: Color, w := 150.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, 10)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color(0, 0, 0, 0.55))
+		c.draw_rect(Rect2(Vector2.ZERO, Vector2(c.size.x * clampf(frac, 0, 1), c.size.y)), col))
+	return c
+
+func show_unit(u: Unit, b: Battle) -> void:
+	for ch in card_box.get_children(): ch.queue_free()
+	if not u:
+		card.visible = false
+		return
+	card.visible = true
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	card_box.add_child(head)
+	var side_col := Color(DB.fac(u.fac).css) if u.side != "A" else UIKit.GOLD if u.hero else Color("#b9a0ff")
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	head.add_child(vb)
+	var nm := UIKit.title(u.name, 20, side_col)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.custom_minimum_size.x = 220
+	vb.add_child(nm)
+	var sub := "%s · level %d" % [DB.cls_name(u.cls), u.lvl]
+	if u.title != "": sub = u.title + " · " + sub
+	if u.hero and u.side == "A": sub = "%s · level %d" % [b.hero_rank(u.lvl).n, u.lvl]
+	vb.add_child(UIKit.label(sub, 15, UIKit.MUTED))
+	var stats := GridContainer.new()
+	stats.columns = 3
+	stats.add_theme_constant_override("h_separation", 8)
+	card_box.add_child(stats)
+	stats.add_child(UIKit.label("Strength", 15, UIKit.MUTED))
+	stats.add_child(_bar(u.hp / u.maxhp, Color("#8fcf6a") if u.side == "A" else Color("#e07a5a")))
+	stats.add_child(UIKit.label("%d / %d" % [roundi(u.hp), u.maxhp], 15))
+	stats.add_child(UIKit.label("Morale", 15, UIKit.MUTED))
+	stats.add_child(_bar(u.mor / 100.0, Color("#eabd45") if u.mor >= 30 else UIKit.RED))
+	stats.add_child(UIKit.label("Routed" if u.routed else "Wavering" if u.mor < 30 else "%d" % roundi(u.mor), 15))
+	var fs := b.fat_state(u)
+	stats.add_child(UIKit.label("Fatigue", 15, UIKit.MUTED))
+	stats.add_child(_bar(u.fat / 100.0, Color("#c0a080") if fs == 0 else Color("#e0a040") if fs == 1 else UIKit.RED))
+	stats.add_child(UIKit.label(["Fresh", "Tired", "Exhausted"][fs], 15))
+	var line := "Attack [b]%d[/b]   Defence [b]%d[/b]   Move [b]%d[/b]" % [u.atk, u.def, int((u.mv + u.mv_buff) / 2.0)]
+	if u.rng.y > 1: line += "   Range [b]%d-%d[/b]" % [u.rng.x, u.rng.y]
+	var r := UIKit.rich(15)
+	r.text = line
+	card_box.add_child(r)
+	var tags: Array[String] = []
+	var h := b.hex_of(u)
+	if h: tags.append(h.ter().n + ("" if not h.ter().def else " (cover %+d%%)" % roundi(float(h.ter().def) * 100)))
+	if u.braced: tags.append("Braced")
+	if u.acted and u.side == "A": tags.append("Orders given")
+	if b.concealed(u): tags.append("Hidden in the woods")
+	if u.side == "A" and not u.hero and u.alive(): tags.append("Costs %d command" % b.cost(u))
+	for k in u.traits():
+		var td := DB.trait_def(k)
+		tags.append(td.n)
+	if tags.size():
+		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 300
+		card_box.add_child(t)
+	if u.d.has("desc") and not u.hero:
+		var dsc := UIKit.label(u.d.desc, 14, Color(UIKit.CREAM, 0.7))
+		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dsc.custom_minimum_size.x = 300
+		card_box.add_child(dsc)
+
+## orders: [[label, callable, enabled, tooltip], ...]
+func set_actions(list: Array) -> void:
+	for ch in actions.get_children(): ch.queue_free()
+	for a in list:
+		var b := UIKit.button(a[0], a[1], 17)
+		b.disabled = not a[2] if a.size() > 2 else false
+		if a.size() > 3: b.tooltip_text = a[3]
+		actions.add_child(b)
+	actions.visible = list.size() > 0
+	if list.size(): card.visible = true
+
+# ------------------------------------------------------------------ the forecast
+
+func _build_forecast() -> void:
+	forecast = PanelContainer.new()
+	add_child(forecast)
+	fc_box = VBoxContainer.new()
+	fc_box.add_theme_constant_override("separation", 6)
+	forecast.add_child(fc_box)
+	forecast.visible = false
+
+func hide_forecast() -> void:
+	forecast.visible = false
+
+## f is Battle.forecast(); go/alt are [label, callable] or []
+func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alt: Array, cancel: Callable) -> void:
+	for ch in fc_box.get_children(): ch.queue_free()
+	forecast.visible = true
+	var hd := UIKit.title("%s  vs  %s" % [a.name, d.name], 18, UIKit.GOLD)
+	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fc_box.add_child(hd)
+	var r := UIKit.rich(17)
+	var kp := roundi(f.kill_p * 100)
+	var t := "You deal [b]%d-%d[/b]  (%d%% crit)\n" % [f.lo, f.hi, f.a.crit]
+	t += "%s left with [b]%d / %d[/b]\n" % [d.name, roundi(f.d_hp), d.maxhp]
+	if kp > 0: t += "[color=#eabd45]Chance to destroy them: [b]%d%%[/b][/color]\n" % kp
+	if f.c:
+		t += "They strike back for [b]%d-%d[/b]" % [Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)]
+		if f.vantage: t += " [color=#e0475a](first, they have the vantage)[/color]"
+		t += "\n"
+		if f.die_p > 0.005: t += "[color=#e0475a]Chance you are destroyed: [b]%d%%[/b][/color]\n" % roundi(f.die_p * 100)
+	else:
+		t += "[color=#8fcf6a]No counter-blow[/color]\n"
+	r.text = t
+	fc_box.add_child(r)
+	var mods: Array = f.a.mods
+	if mods.size():
+		var m := UIKit.rich(15)
+		var parts: Array[String] = []
+		for md in mods:
+			var k := float(md[1])
+			var col := "#8fcf6a" if k > 1 else "#e0a080"
+			parts.append("[color=%s]%s %s[/color]" % [col, md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))])
+		m.text = " · ".join(parts)
+		fc_box.add_child(m)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	fc_box.add_child(row)
+	if go.size():
+		var gb := UIKit.button(go[0], go[1], 19)
+		gb.add_theme_stylebox_override("normal", UIKit.box(Color("#6a2a18"), UIKit.GOLD, 2, 8, 10))
+		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(gb)
+	if alt.size(): row.add_child(UIKit.button(alt[0], alt[1], 16))
+	row.add_child(UIKit.button("Cancel", cancel, 16))
+
+# ------------------------------------------------------------------ tile tip
+
+func _build_tip() -> void:
+	tip = PanelContainer.new()
+	tip_l = UIKit.rich(15)
+	tip_l.custom_minimum_size.x = 220
+	tip.add_child(tip_l)
+	tip.visible = false
+	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tip)
+
+func show_tip(c: Cell) -> void:
+	if not c: tip.visible = false; return
+	var t := c.ter()
+	var s := "[b]%s[/b]\n" % (c.name if c.name != "" else t.n)
+	s += "Impassable" if int(t.c) >= 99 else "Move cost %s" % str(float(t.c) / 2.0).trim_suffix(".0")
+	if float(t.def): s += " · defence %+d%%" % roundi(float(t.def) * 100)
+	if t.has("heal"): s += " · heals %d" % int(t.heal)
+	if c.fire: s += " · burning"
+	tip_l.text = s
+	tip.visible = true
+	tip.size = Vector2.ZERO
+	_layout()
+
+# ------------------------------------------------------------------ chronicle
+
+func _build_chron() -> void:
+	chron = PanelContainer.new()
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	chron.add_child(sc)
+	chron_text = UIKit.rich(15)
+	chron_text.fit_content = true
+	chron_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(chron_text)
+	chron.visible = false
+	add_child(chron)
+
+func chron_add(turn: int, txt: String, cls: String) -> void:
+	var col: String = {"good": "#8fcf6a", "bad": "#e0475a", "gold": "#eabd45", "foe": "#e0a080"}.get(cls, "#f6ead0")
+	chron_text.append_text("[color=#8a7a62]T%d[/color]  [color=%s]%s[/color]\n" % [turn, col, txt])
+	var sc: ScrollContainer = chron_text.get_parent()
+	await get_tree().process_frame
+	sc.scroll_vertical = int(chron_text.size.y)
+
+# ------------------------------------------------------------------ banner
+
+func _build_banner() -> void:
+	ban = VBoxContainer.new()
+	ban.alignment = BoxContainer.ALIGNMENT_CENTER
+	ban.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ban_t = UIKit.title("", 44)
+	ban_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ban_t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	ban_t.add_theme_constant_override("outline_size", 10)
+	ban_s = UIKit.label("", 20)
+	ban_s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ban_s.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	ban_s.add_theme_constant_override("outline_size", 6)
+	ban.add_child(ban_t)
+	ban.add_child(ban_s)
+	ban.modulate.a = 0
+	add_child(ban)
+
+func banner(text: String, sub := "", kind := "") -> void:
+	ban_t.text = text
+	ban_s.text = sub
+	ban_s.visible = sub != ""
+	ban_t.add_theme_color_override("font_color", UIKit.RED if kind == "red" else UIKit.GOLD if kind == "gold" else UIKit.CREAM)
+	ban_t.add_theme_font_size_override("font_size", 34 if narrow else 46)
+	if _ban_tw: _ban_tw.kill()
+	_ban_tw = create_tween()
+	_ban_tw.tween_property(ban, "modulate:a", 1.0, 0.2)
+	_ban_tw.tween_interval(1.1)
+	_ban_tw.tween_property(ban, "modulate:a", 0.0, 0.5)
+
+# ------------------------------------------------------------------ dialogue
+
+func _build_dialogue() -> void:
+	dlg = PanelContainer.new()
+	dlg.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.94), UIKit.GOLD, 2, 12, 14))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	dlg.add_child(hb)
+	dlg_por = HBoxContainer.new()
+	hb.add_child(dlg_por)
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(vb)
+	dlg_name = UIKit.title("", 22)
+	vb.add_child(dlg_name)
+	dlg_text = UIKit.rich(19)
+	dlg_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(dlg_text)
+	dlg_hint = UIKit.label("Click to continue", 14, Color(UIKit.MUTED, 0.8))
+	dlg_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vb.add_child(dlg_hint)
+	dlg.visible = false
+	dlg.mouse_filter = Control.MOUSE_FILTER_STOP
+	# while someone is talking, a click anywhere moves the conversation on
+	dlg_catch = Control.new()
+	dlg_catch.mouse_filter = Control.MOUSE_FILTER_STOP
+	dlg_catch.visible = false
+	dlg_catch.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT: _next_line())
+	add_child(dlg_catch)
+	dlg.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT: _next_line())
+	add_child(dlg)
+
+func say(lines: Array) -> void:
+	if lines.is_empty() or auto: return
+	_lines = lines
+	_li = 0
+	dlg.visible = true
+	dlg_catch.visible = true
+	move_child(dlg_catch, get_child_count() - 1)
+	move_child(dlg, get_child_count() - 1)
+	_show_line()
+	await dialogue_done
+
+func dialogue_open() -> bool: return dlg.visible
+
+func _show_line() -> void:
+	var l: Dictionary = _lines[_li]
+	var c: String = l.get("c", "scout")
+	var nm := UIKit.char_name(c, hero_name)
+	for ch in dlg_por.get_children(): ch.queue_free()
+	dlg_por.add_child(UIKit.Portrait.new(c, nm, 64 if narrow else 84))
+	dlg_name.text = nm + ("" if not l.has("sub") else "  ·  " + str(l.sub))
+	dlg_name.add_theme_color_override("font_color", Color(UIKit.CHARS.get(c, {"crest": "#eabd45"}).crest).lightened(0.25))
+	dlg_text.text = str(l.t).replace("{H}", hero_name)
+	dlg_hint.text = "Click to continue" if _li < _lines.size() - 1 else "Click to close"
+	dlg.size.y = 0
+
+func _next_line() -> void:
+	_li += 1
+	if _li >= _lines.size():
+		dlg.visible = false
+		dlg_catch.visible = false
+		dialogue_done.emit()
+	else:
+		_show_line()
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if dlg.visible and ev.is_pressed() and (ev.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
+		_next_line()
+		get_viewport().set_input_as_handled()
+
+# ------------------------------------------------------------------ choices and modals
+
+func _center(c: Control) -> void:
+	var vs := get_viewport_rect().size
+	c.size = Vector2.ZERO
+	var ms := c.get_combined_minimum_size()
+	c.position = (vs - ms) / 2
+
+## a modal with a heading, text and options [[title, sub], ...]; returns the index picked
+func choose(heading: String, text: String, options: Array) -> int:
+	if auto: return 0
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.97), UIKit.GOLD, 2, 12, 18))
+	var w := minf(620.0, get_viewport_rect().size.x - 24)
+	p.custom_minimum_size.x = w
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	p.add_child(vb)
+	var h := UIKit.title(heading, 26)
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(h)
+	if text != "":
+		var t := UIKit.rich(18)
+		t.text = text
+		vb.add_child(t)
+	var picked := [-1]
+	for i in options.size():
+		var o: Array = options[i]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.y = 58
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.text = o[0] + ("" if o.size() < 2 or o[1] == "" else "\n" + o[1])
+		b.add_theme_font_override("font", UIKit.body_font)
+		b.add_theme_font_size_override("font_size", 17)
+		b.pressed.connect(func(): picked[0] = i; choice_made.emit(i))
+		vb.add_child(b)
+	add_child(p)
+	modal = p
+	_center(p)
+	await choice_made
+	modal = null
+	p.queue_free()
+	shade.queue_free()
+	return picked[0]

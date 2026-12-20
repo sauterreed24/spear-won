@@ -20,3 +20,6 @@ docs/captures/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 docs/captures/**/*.webm filter=lfs diff=lfs merge=lfs -text
 # GUT's own small icons stay as plain files so the addon works from a fresh clone without LFS
 game/addons/** -filter -diff -merge
+
+# Fonts are small and must reach Vercel and every clone as real files, so they stay out of LFS
+game/assets/fonts/*.ttf -filter binary
