@@ -390,17 +390,17 @@ function dirTo(a, b) { const [ax, az] = axW(a.q, a.r), [bx, bz] = axW(b.q, b.r),
 
 // ---- terrain ----
 const TER = {
-  plain: { n: 'Plain', c: 2, def: 0, h: 0.9, col: 0xcdb46a, grass: 1 },
-  meadow: { n: 'Meadow', c: 2, def: 0, h: 0.8, col: 0xa3b45c, grass: 1.3 },
-  farm: { n: 'Wheat field', c: 2, def: 0, h: 0.75, col: 0xd5b453 },
-  forest: { n: 'Forest', c: 4, def: 0.2, h: 1.1, col: 0x7d8d48, cover: 1 },
-  hill: { n: 'Hill', c: 4, def: 0.25, h: 3.1, col: 0xbba77a, high: 1, grass: 0.6 },
-  mount: { n: 'Mountain', c: 99, def: 0.4, h: 7.6, col: 0xa89e8b },
-  river: { n: 'River', c: 6, def: -0.2, h: -1.0, col: 0x8d9468, water: 1 },
-  ford: { n: 'Ford', c: 3, def: -0.1, h: -0.3, col: 0xa39e7c, water: 1 },
+  plain: { n: 'Plain', c: 2, def: 0, h: 0.9, col: 0xbb9a69, grass: 1 },
+  meadow: { n: 'Meadow', c: 2, def: 0, h: 0.8, col: 0x8f9a5c, grass: 1.3 },
+  farm: { n: 'Wheat field', c: 2, def: 0, h: 0.75, col: 0xcdab58 },
+  forest: { n: 'Forest', c: 4, def: 0.2, h: 1.1, col: 0x737a44, cover: 1 },
+  hill: { n: 'Hill', c: 4, def: 0.25, h: 3.1, col: 0xb19a6e, high: 1, grass: 0.6 },
+  mount: { n: 'Mountain', c: 99, def: 0.4, h: 7.6, col: 0xa69b87 },
+  river: { n: 'River', c: 6, def: -0.2, h: -1.0, col: 0x7b7a56, water: 1 },
+  ford: { n: 'Ford', c: 3, def: -0.1, h: -0.3, col: 0xb3a587, water: 1 },
   sea: { n: 'Sea', c: 99, def: 0, h: -3.8, col: 0xc9b98a, water: 1 },
-  sand: { n: 'Beach', c: 2, def: -0.05, h: 0.4, col: 0xe8d5a5 },
-  marsh: { n: 'Salt marsh', c: 5, def: -0.1, h: 0.12, col: 0x9fa585 },
+  sand: { n: 'Beach', c: 2, def: -0.05, h: 0.4, col: 0xe3d0a2 },
+  marsh: { n: 'Salt marsh', c: 5, def: -0.1, h: 0.12, col: 0x8e9671 },
   road: { n: 'Road', c: 1, def: 0, h: 0.85, col: 0xc9ab7c },
   town: { n: 'Town', c: 2, def: 0.2, h: 0.95, col: 0xc7b48c, heal: 20 },
   fort: { n: 'Fort', c: 2, def: 0.4, h: 1.05, col: 0xc4b28d, heal: 10 },
@@ -525,11 +525,13 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 // ===== graphics: renderer, post, sky, battlefield =====
 let renderer, scene, camera, sun, hemi, WORLD, sky, QUALITY = COARSE ? 'fast' : 'high';
 const U_TIME = { value: 0 };
+// Each time of day: sun direction, colour and strength; sky light (hs) and ground bounce (hg); horizon and zenith; exposure,
+// saturation and final tint; sh/hl tint the shadows and the highlights (cool shade, warm sun); con is the contrast curve.
 const TOD = {
-  dawn: { sun: [0.85, 0.22, -0.3], sc: 0xffc49a, si: 0.95, hs: 0xf3cdb8, hg: 0x8c7a66, hi: 0.62, hor: 0xf1c9a6, zen: 0x6d8cbd, exp: 1.08, sat: 1.2, tint: [1.05, 0.99, 0.94] },
-  day: { sun: [-0.5, 0.78, 0.4], sc: 0xfff0d6, si: 1.0, hs: 0xe6efff, hg: 0xa08a5e, hi: 0.62, hor: 0xd3e3ea, zen: 0x6fa6d8, exp: 0.97, sat: 1.26, tint: [1.02, 1.0, 0.96] },
-  dusk: { torch: 1, lit: 0.85, sun: [-0.9, 0.2, 0.15], sc: 0xff9c55, si: 1.0, hs: 0xf0b48c, hg: 0x6f5a4a, hi: 0.55, hor: 0xf2a873, zen: 0x46598f, exp: 1.2, tint: [1.07, 0.97, 0.9] },
-  night: { lit: 0.38, sun: [0.4, 0.6, -0.5], sc: 0x8ea2e8, si: 0.34, hs: 0x2a3a66, hg: 0x110e0b, hi: 0.3, hor: 0x16213c, zen: 0x050a1c, exp: 1.05, tint: [0.88, 0.96, 1.12], torch: 1 },
+  dawn: { sun: [0.85, 0.26, -0.32], sc: 0xffb47c, si: 1.5, hs: 0xa9a8d2, hg: 0x8a6a50, hi: 0.7, hor: 0xf2c0a2, zen: 0x557cbd, exp: 1.16, sat: 1.1, con: 0.3, sh: [0.93, 0.96, 1.1], hl: [1.05, 1.0, 0.94], tint: [1.03, 0.99, 0.97] },
+  day: { sun: [-0.5, 0.78, 0.4], sc: 0xfff0d8, si: 1.3, hs: 0xa8c2ec, hg: 0x8f7a56, hi: 0.66, hor: 0xc6dae8, zen: 0x3c78c6, exp: 0.9, sat: 1.0, con: 0.3, sh: [0.95, 0.98, 1.07], hl: [1.03, 1.0, 0.96], tint: [1.0, 1.0, 1.0] },
+  dusk: { torch: 1, lit: 0.85, sun: [-0.9, 0.24, 0.15], sc: 0xff9a58, si: 1.52, hs: 0x8e93c6, hg: 0x7a5440, hi: 0.66, hor: 0xeea27a, zen: 0x3a4888, exp: 1.14, sat: 1.04, con: 0.3, sh: [0.92, 0.95, 1.1], hl: [1.06, 0.99, 0.9], tint: [1.03, 0.98, 0.97] },
+  night: { lit: 0.52, sun: [0.4, 0.6, -0.5], sc: 0xa6baff, si: 0.62, hs: 0x5868a8, hg: 0x2c2a30, hi: 0.64, hor: 0x24304e, zen: 0x070e24, exp: 1.16, sat: 1.0, con: 0.26, sh: [0.9, 0.97, 1.14], hl: [1.0, 1.0, 1.02], tint: [0.94, 0.98, 1.07], torch: 1 },
 };
 let CUR_TOD = TOD.day;
 // ---- post-processing ----
@@ -547,9 +549,9 @@ function initPost() {
   POST.down = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, px: { value: new THREE.Vector2() } }, vertexShader: FSQ_VS, fragmentShader: 'uniform sampler2D t; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv + px*vec2(-1.,-1.)).rgb + texture2D(t, vUv + px*vec2(1.,-1.)).rgb + texture2D(t, vUv + px*vec2(-1.,1.)).rgb + texture2D(t, vUv + px*vec2(1.,1.)).rgb; gl_FragColor = vec4(c*0.25, 1.); }' });
   POST.blur = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: FSQ_VS, fragmentShader: 'uniform sampler2D t; uniform vec2 d; varying vec2 vUv; void main(){ vec3 c = texture2D(t, vUv).rgb*0.227; c += (texture2D(t, vUv + d*1.385).rgb + texture2D(t, vUv - d*1.385).rgb)*0.316; c += (texture2D(t, vUv + d*3.231).rgb + texture2D(t, vUv - d*3.231).rgb)*0.07; gl_FragColor = vec4(c, 1.); }' });
   POST.comp = new THREE.ShaderMaterial({
-    uniforms: { tS: { value: null }, tB: { value: null }, uTilt: { value: 0.55 }, uFocus: { value: 0.52 }, uBloom: { value: 0.28 }, uTh: { value: 0.8 }, uExp: { value: 1.22 }, uSat: { value: 1.16 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: 0.55 }, uFlash: { value: 0 }, uSunP: { value: new THREE.Vector2(0.5, 1.2) }, uPx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, uSharp: { value: 0.4 }, uRays: { value: 0 }, uRayC: { value: new THREE.Vector3(1, 0.85, 0.6) }, uTime: { value: 0 }, uBars: { value: 0 }, uDesat: { value: 0 } },
+    uniforms: { tS: { value: null }, tB: { value: null }, uTilt: { value: 0.55 }, uFocus: { value: 0.52 }, uBloom: { value: 0.28 }, uTh: { value: 0.8 }, uExp: { value: 1.22 }, uSat: { value: 1.16 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: 0.55 }, uFlash: { value: 0 }, uSunP: { value: new THREE.Vector2(0.5, 1.2) }, uPx: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, uSharp: { value: 0.4 }, uRays: { value: 0 }, uRayC: { value: new THREE.Vector3(1, 0.85, 0.6) }, uTime: { value: 0 }, uBars: { value: 0 }, uDesat: { value: 0 }, uShT: { value: new THREE.Vector3(1, 1, 1) }, uHiT: { value: new THREE.Vector3(1, 1, 1) }, uCon: { value: 0.3 } },
     vertexShader: FSQ_VS,
-    fragmentShader: `uniform sampler2D tS, tB; uniform float uTilt, uFocus, uBloom, uTh, uExp, uSat, uVig, uFlash, uTime, uBars, uDesat, uRays, uSharp; uniform vec3 uTint, uRayC; uniform vec2 uSunP, uPx; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tS, tB; uniform float uTilt, uFocus, uBloom, uTh, uExp, uSat, uVig, uFlash, uTime, uBars, uDesat, uRays, uSharp, uCon; uniform vec3 uTint, uRayC, uShT, uHiT; uniform vec2 uSunP, uPx; varying vec2 vUv;
       void main(){
         vec3 c = texture2D(tS, vUv).rgb, b = texture2D(tB, vUv).rgb;
         // contrast-adaptive sharpening: recovers fine detail (and hides a lowered render resolution) without ringing
@@ -559,14 +561,26 @@ function initPost() {
         float dof = smoothstep(0.2, 0.55, abs(vUv.y - uFocus)) * uTilt; c = mix(c, b, dof);
         c += max(b - vec3(uTh), 0.0) * uBloom * 2.2;
         if (uRays > 0.001) { vec2 st = (uSunP - vUv) / 18.0, uv = vUv; float dec = 1.0, acc = 0.0; for (int i = 0; i < 18; i++) { uv += st; vec2 cu = clamp(uv, 0.0, 1.0); vec3 sm = texture2D(tB, cu).rgb; acc += max(dot(sm, vec3(0.33)) - 0.62, 0.0) * dec; dec *= 0.9; } c += uRayC * acc * uRays * 0.2; }
-        c *= uExp; c = (c*(2.51*c + 0.03)) / (c*(2.43*c + 0.59) + 0.14); c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);
-        float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, uSat * (1.0 - uDesat)); c *= uTint;
+        c *= uExp;
+        // film shoulder: tones below the knee stay as lit, highlights roll off into white instead of clipping (and lose a little colour, as film does)
+        float l0 = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4), lt = l0 < 0.6 ? l0 : 0.6 + 0.4 * (1.0 - exp(-(l0 - 0.6) * 2.5));
+        vec3 kn = vec3(0.6); c = mix(c * (lt / l0), mix(c, kn + 0.4 * (1.0 - exp(-(c - kn) * 2.5)), step(kn, c)), 0.4); c = min(c, vec3(1.2));
+        c = mix(c, c * c * (3.0 - 2.0 * c), uCon);
+        // split tone: shade takes the cool of the sky, sunlit ground the warmth of the sun
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(uShT, uHiT, smoothstep(0.06, 0.62, l));
+        l = dot(c, vec3(0.2126, 0.7152, 0.0722)); float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+        c = mix(vec3(l), c, (uSat + 0.14 * (1.0 - smoothstep(0.0, 0.4, chroma))) * (1.0 - uDesat)); c *= uTint;
         vec2 d = vUv - 0.5; c *= 1.0 - uVig * dot(d, d) * 1.5;
         c += uFlash;
         c += (fract(sin(dot(vUv * (uTime + 1.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
         float bar = step(vUv.y, uBars) + step(1.0 - uBars, vUv.y); c = mix(c, vec3(0.03, 0.02, 0.02), bar);
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }` });
+  postTOD(CUR_TOD); if (typeof WX !== 'undefined' && WX.lines && WX.k !== 'clear') wxSet(WX.k);
+}
+// the time of day's grade on the composite; also re-applied when a quality change rebuilds the post chain mid-battle
+function postTOD(t) {
+  const u = POST.comp.uniforms; u.uExp.value = t.exp; u.uSat.value = t.sat || 1.16; u.uTint.value.set(...t.tint); u.uShT.value.set(...t.sh); u.uHiT.value.set(...t.hl); u.uCon.value = t.con;
 }
 function resizePost() {
   const v = renderer.getDrawingBufferSize(new THREE.Vector2()), w = v.x, h = v.y;
@@ -603,8 +617,11 @@ function initScene() {
     fragmentShader: `uniform vec3 zen, hor, sunDir, sunC; varying vec3 vD;
       float n(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(n(i), n(i+vec2(1,0)), f.x), mix(n(i+vec2(0,1)), n(i+vec2(1,1)), f.x), f.y); }
-      void main(){ float y = max(vD.y, 0.0); vec3 c = mix(hor, zen, pow(y, 0.55)); float s = max(dot(vD, normalize(sunDir)), 0.0); c += sunC * (pow(s, 900.0) * 2.5 + pow(s, 12.0) * 0.35);
-        vec2 cp = vD.xz / (vD.y + 0.25) * 2.5; float cl = sn(cp) * 0.5 + sn(cp * 2.1) * 0.3 + sn(cp * 4.3) * 0.2; cl = smoothstep(0.55, 0.85, cl) * smoothstep(0.02, 0.25, y); c = mix(c, mix(hor, vec3(1.0), 0.6) + sunC * 0.15, cl * 0.55);
+      void main(){ float y = max(vD.y, 0.0); vec3 sd = normalize(sunDir); vec3 c = mix(hor, zen, pow(y, 0.5)); float s = max(dot(vD, sd), 0.0);
+        // the low sky is warmer on the sun's side and cooler opposite it; a broad glow hangs round the sun near the horizon
+        float az = dot(normalize(vD.xz + 1e-4), normalize(sd.xz + 1e-4)) * 0.5 + 0.5; c *= mix(vec3(1.0), mix(vec3(0.9, 0.94, 1.04), vec3(1.07, 1.0, 0.93), az), (1.0 - y) * (1.0 - y));
+        c += sunC * (pow(s, 900.0) * 2.5 + pow(s, 12.0) * 0.35 + pow(s, 3.0) * 0.14 * (1.0 - y));
+        vec2 cp = vD.xz / (vD.y + 0.25) * 2.5; float cl = sn(cp) * 0.5 + sn(cp * 2.1) * 0.3 + sn(cp * 4.3) * 0.2; cl = smoothstep(0.55, 0.85, cl) * smoothstep(0.02, 0.25, y); c = mix(c, mix(hor, vec3(1.0), 0.55) * 0.92 + sunC * (0.1 + 0.35 * s * s), cl * 0.55);
         gl_FragColor = vec4(c, 1.0); }` }));
   sky.renderOrder = -10; scene.add(sky);
   WORLD = new THREE.Group(); scene.add(WORLD);
@@ -613,10 +630,11 @@ function setTOD(k) {
   const t = CUR_TOD = TOD[k] || TOD.day; ambSet(TOD[k] ? k : 'day', ambCoast());
   sun.color.setHex(t.sc); sun.intensity = t.si; hemi.color.setHex(t.hs); hemi.groundColor.setHex(t.hg); hemi.intensity = t.hi;
   sky.material.uniforms.zen.value.setHex(t.zen); sky.material.uniforms.hor.value.setHex(t.hor); sky.material.uniforms.sunDir.value.set(...t.sun).normalize(); sky.material.uniforms.sunC.value.setHex(t.sc);
-  scene.fog.color.setHex(t.hor); scene.fog.near = 180; scene.fog.far = 1500; POST.comp.uniforms.uExp.value = t.exp; POST.comp.uniforms.uSat.value = t.sat || 1.16; POST.comp.uniforms.uTint.value.set(...t.tint);
+  scene.fog.color.setHex(t.hor); scene.fog.near = 180; scene.fog.far = 1500; postTOD(t); U_SUND.value.set(...t.sun).normalize(); U_SUNC.value.setHex(t.sc).multiplyScalar(k === 'night' ? 0.35 : 1);
   if (waterMat) { waterMat.uniforms.uSun.value.set(...t.sun).normalize(); waterMat.uniforms.uLit.value = t.lit || 1; waterMat.uniforms.uSky.value.setHex(t.hor); }
   U_CLOUD.value = k === 'night' ? 0.0 : k === 'dusk' ? 0.45 : 0.85; updateEnv(); hemi.intensity = t.hi * 0.8;
   TORCH.length = 0; if (t.torch && MAP) { let k = 0; for (const h of MAP.hex) if (['wall', 'gate', 'fort', 'town', 'camp', 'temple'].includes(h.t) && (k++ % 3 === 0)) TORCH.push([h.x + rr(-1, 1), h.y + (h.t === 'wall' || h.t === 'gate' ? 3.4 : 2.2), h.z + rr(-1, 1)]); }
+  U_TORCHN.value = 0; if (k === 'night' && TORCH.length) { const n = Math.min(12, TORCH.length); for (let i = 0; i < n; i++) { const tp = TORCH[Math.floor(i * TORCH.length / n)]; U_TORCH.value[i].set(tp[0], tp[1], tp[2], 0.8); } U_TORCHN.value = n; }
   if (WX.lines && WX.k !== 'clear') wxSet(WX.k);
 }
 const TORCH = [];
@@ -671,21 +689,32 @@ function buildBattlefield() {
   // terrain mesh
   const W = HGS * (HGN - 1), D = HGS * (HGM - 1), sx = Math.ceil(W / (QUALITY === 'ultra' ? 0.5 : QUALITY !== 'fast' ? 0.7 : 1.0)), sz = Math.ceil(D / (QUALITY === 'ultra' ? 0.5 : QUALITY !== 'fast' ? 0.7 : 1.0));
   const g = new THREE.PlaneGeometry(W, D, sx, sz); g.rotateX(-Math.PI / 2); g.translate(HGX0 + W / 2, 0, HGZ0 + D / 2);
-  const p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), c = new THREE.Color(), tc = new THREE.Color();
+  const p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), c = new THREE.Color(), tc = new THREE.Color(), fc = new THREE.Color();
+  // each hex's own ground (a field is wheat, stubble or fresh plough), how much wild ground it has, and whether it is river
+  const HC = new Float32Array(M.hex.length * 5);
+  for (const h of M.hex) { const j = (h.row * M.cols + h.col) * 5; tc.setHex(TER[h.t].col);
+    if (h.t === 'road') tc.setHex(TER.plain.col); if (h.t === 'farm') tc.setHex(h.jit2 > 0.3 ? 0x8f6b4a : h.jit2 < -0.35 ? 0xc6b07a : TER.farm.col);
+    HC[j] = tc.r; HC[j + 1] = tc.g; HC[j + 2] = tc.b; HC[j + 3] = GNAT[h.t] || 0; HC[j + 4] = h.t === 'river' || h.t === 'ford' || h.t === 'marsh' ? 1 : 0; }
   for (let i = 0; i < n; i++) {
     const x = p.getX(i), z = p.getZ(i), y = H(x, z); p.setY(i, y);
-    const [q, r] = wAx(x, z); let ws = 0; c.setRGB(0, 0, 0);
-    for (let k = -1; k < 6; k++) { const hq = q + (k < 0 ? 0 : DIRS[k][0]), hr = r + (k < 0 ? 0 : DIRS[k][1]), h = hexClamp(hq, hr); const [cx, cz] = axW(hq, hr), w = Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * (0.36 * HW) ** 2)); let tcol = TER[h.t].col; if (h.t === 'road' || h.t === 'ford') tcol = TER.plain.col; tc.setHex(tcol); c.r += tc.r * w; c.g += tc.g * w; c.b += tc.b * w; ws += w; }
-    c.multiplyScalar(1 / ws);
+    const [q, r] = wAx(x, z); let ws = 0, nat = 0, riv = 0; c.setRGB(0, 0, 0);
+    for (let k = -1; k < 6; k++) { const hq = q + (k < 0 ? 0 : DIRS[k][0]), hr = r + (k < 0 ? 0 : DIRS[k][1]), h = hexClamp(hq, hr); const [cx, cz] = axW(hq, hr), w = Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (2 * (0.36 * HW) ** 2)), j = (h.row * M.cols + h.col) * 5; c.r += HC[j] * w; c.g += HC[j + 1] * w; c.b += HC[j + 2] * w; nat += HC[j + 3] * w; riv += HC[j + 4] * w; ws += w; }
+    c.multiplyScalar(1 / ws); nat /= ws; riv /= ws;
     const sl = Math.abs(H(x + 0.6, z) - H(x - 0.6, z)) + Math.abs(H(x, z + 0.6) - H(x, z - 0.6));
-    c.lerp(tc.setHex(0x9b8f7c), smooth(0.9, 2.2, sl));
-    if (y > 5) c.lerp(tc.setHex(0xd6cdb8), smooth(5, 9, y) * 0.7);
-    if (y < 0.55) c.lerp(tc.setHex(y < -0.2 ? 0x6f7a5e : 0xe2cf9e), smooth(0.55, 0.05, y) * 0.8);
-    if (y < -0.4) c.lerp(tc.setHex(0x3d6a6a), smooth(-0.4, -3, y));
+    if (nat > 0.01) groundPatches(x, z, c, nat, tc);
+    c.lerp(tc.setHex(0xa99c85), smooth(0.9, 2.2, sl));
+    if (y > 5) c.lerp(tc.setHex(0xd2c9b4), smooth(5, 9, y) * 0.6);
+    // shores: pale sand by the sea, dark damp earth and green along a river
+    if (y < 0.55) c.lerp(tc.setHex(y < -0.2 ? (riv > 0.3 ? 0x6e6a4a : 0x8f8a68) : 0xe2cf9e).lerp(fc.setHex(0x77703f), y < -0.2 ? 0 : clamp(riv * 1.6, 0, 1)), smooth(0.55, 0.05, y) * 0.8);
+    else if (riv > 0.05) c.lerp(tc.setHex(0x7f7c45), smooth(1.3, 0.55, y) * clamp(riv * 2.2, 0, 1) * 0.55);
+    if (y < -0.4) c.lerp(tc.setHex(riv > 0.3 ? 0x4f5a48 : 0x3d6a6a), smooth(-0.4, -3, y));
     let rd = 9; for (const s of segs) { if (Math.abs(x - s[0]) > 6 && Math.abs(x - s[2]) > 6) continue; const vx = s[2] - s[0], vz = s[3] - s[1], L = vx * vx + vz * vz, t = clamp(((x - s[0]) * vx + (z - s[1]) * vz) / L, 0, 1); rd = Math.min(rd, Math.hypot(x - s[0] - vx * t, z - s[1] - vz * t)); }
-    if (rd < 1.3) c.lerp(tc.setHex(0xc4a479), (1 - smooth(0.55, 1.25, rd + perlin(x * 0.8, z * 0.8) * 0.25)) * 0.85);
-    const gr = 0.9 + 0.2 * (perlin(x * 0.55, z * 0.55) * 0.5 + 0.5) + 0.08 * perlin(x * 2.1, z * 2.1);
-    col[i * 3] = c.r * gr; col[i * 3 + 1] = c.g * gr; col[i * 3 + 2] = c.b * gr;
+    if (rd < 1.3) c.lerp(tc.setHex(0xc7aa80), (1 - smooth(0.55, 1.25, rd + perlin(x * 0.8, z * 0.8) * 0.25)) * 0.85);
+    const gr = 0.92 + 0.16 * (perlin(x * 0.55, z * 0.55) * 0.5 + 0.5) + 0.07 * perlin(x * 2.1, z * 2.1);
+    c.multiplyScalar(gr);
+    // beyond the hexes the ground hands over to the wider land's colours, so there is no seam where the far mesh begins
+    const fw = farW(x, z); if (fw > 0) c.lerp(farCol(x, z, y, sl * 8, fc, tc), fw);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
   flagData = new Uint8Array(M.cols * M.rows * 4); flagTex = new THREE.DataTexture(flagData, M.cols, M.rows, THREE.RGBAFormat); flagTex.needsUpdate = true;
@@ -697,7 +726,14 @@ function buildBattlefield() {
 }
 function buildWater() {
   const HN = 128, hd = new Uint8Array(HN * HN * 4), W = HGS * (HGN - 1), D = HGS * (HGM - 1);
-  for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const y = H(HGX0 + (i + 0.5) * W / HN, HGZ0 + (j + 0.5) * D / HN); hd[(j * HN + i) * 4] = clamp((y - (geoOf().seaY || 0) + 6) / 8, 0, 1) * 255; }
+  // per hex: which way a river runs, as a doubled angle so the two ways along one channel agree and blend smoothly between hexes
+  const isRiv = h => h && (h.t === 'river' || h.t === 'ford'), flow = new Float32Array(MAP.hex.length * 2);
+  for (const h of MAP.hex) if (isRiv(h)) { let fx = 0, fz = 0; for (const nb of neighbors(h)) if (isRiv(nb) || TER[nb.t].water) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x), k = isRiv(nb) ? 1 : 0.5; fx += Math.cos(a) * k; fz += Math.sin(a) * k; } const L = Math.hypot(fx, fz) || 1; flow[h.i * 2] = fx / L; flow[h.i * 2 + 1] = fz / L; }
+  for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
+    const x = HGX0 + (i + 0.5) * W / HN, z = HGZ0 + (j + 0.5) * D / HN, y = H(x, z), o = (j * HN + i) * 4, [q, r] = wAx(x, z), h = hexAt(q, r);
+    hd[o] = clamp((y - (geoOf().seaY || 0) + 6) / 8, 0, 1) * 255; hd[o + 1] = h && h.t === 'ford' ? 255 : 0;
+    const fx = isRiv(h) ? flow[h.i * 2] : 0, fz = isRiv(h) ? flow[h.i * 2 + 1] : 0; hd[o + 2] = Math.round((fx * 0.5 + 0.5) * 255); hd[o + 3] = Math.round((fz * 0.5 + 0.5) * 255);
+  }
   const ht = new THREE.DataTexture(hd, HN, HN, THREE.RGBAFormat); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
   waterMat = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uSun: { value: new THREE.Vector3(...CUR_TOD.sun).normalize() }, uBox: { value: new THREE.Vector4(HGX0, HGZ0, W, D) }, uSky: { value: new THREE.Color(CUR_TOD.hor) }, uLit: { value: CUR_TOD.lit || 1 } }]),
@@ -709,28 +745,43 @@ function buildWater() {
         p.y += a; vN = normalize(vec3(-dx, 1.0, -dz)); vec4 wp = modelMatrix * vec4(p, 1.0); vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: `uniform float uT; uniform sampler2D uH; uniform vec3 uSun; uniform vec4 uBox; uniform vec3 uSky; uniform float uLit; varying vec3 vW; varying vec3 vN;
+    fragmentShader: `uniform float uT; uniform sampler2D uH; uniform vec3 uSun; uniform vec4 uBox; uniform vec3 uSky; uniform float uLit; uniform vec3 uSunD, uSunC; varying vec3 vW; varying vec3 vN;
       #include <fog_pars_fragment>
       float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(wh(i), wh(i+vec2(1,0)), f.x), mix(wh(i+vec2(0,1)), wh(i+vec2(1,1)), f.x), f.y); }
-      void main(){ vec2 huv = (vW.xz - uBox.xy) / uBox.zw; float th = -6.0; if (huv.x > 0.0 && huv.y > 0.0 && huv.x < 1.0 && huv.y < 1.0) th = texture2D(uH, huv).r * 8.0 - 6.0; else th = -4.0 - 3.0 * smoothstep(0.0, 0.5, max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)));
-        float depth = max(0.0, -th); vec3 col = mix(vec3(0.42,0.82,0.76), vec3(0.1,0.52,0.68), smoothstep(0.0, 1.6, depth)); col = mix(col, vec3(0.04,0.28,0.5), smoothstep(1.6, 5.0, depth)); col *= uLit;
-        vec3 V = normalize(cameraPosition - vW), N = normalize(vN + vec3(0.05*sin(vW.x*2.3+uT*2.1), 0.0, 0.05*cos(vW.z*2.1-uT*1.7)));
+      void main(){ vec2 huv = (vW.xz - uBox.xy) / uBox.zw; float th = -6.0, ford = 0.0; vec2 f2 = vec2(0.0);
+        if (huv.x > 0.0 && huv.y > 0.0 && huv.x < 1.0 && huv.y < 1.0) { vec4 hs = texture2D(uH, huv); th = hs.r * 8.0 - 6.0; ford = hs.g; f2 = hs.ba * 2.0 - 1.0; } else th = -4.0 - 3.0 * smoothstep(0.0, 0.5, max(max(-huv.x, huv.x - 1.0), max(-huv.y, huv.y - 1.0)));
+        float depth = max(0.0, -th), riv = clamp(length(f2) * 1.6 - 0.1, 0.0, 1.0), fa = atan(f2.y, f2.x + 1e-5) * 0.5; vec2 fd = vec2(cos(fa), sin(fa));
+        vec2 fp = vec2(dot(vW.xz, fd), dot(vW.xz, vec2(-fd.y, fd.x)));
+        // the sea: clear turquoise over sand, blue-green, then deep blue; a river is greener and darker, a ford pale and clear over its stones
+        vec3 col = mix(vec3(0.4,0.8,0.74), vec3(0.1,0.5,0.66), smoothstep(0.0, 1.6, depth)); col = mix(col, vec3(0.03,0.22,0.44), smoothstep(1.6, 5.0, depth));
+        vec3 rc = mix(vec3(0.48,0.62,0.5), vec3(0.1,0.26,0.22), smoothstep(0.1, 1.2, depth)); col = mix(col, rc, riv); col = mix(col, vec3(0.68,0.78,0.68) * (0.85 + 0.3 * wn(vW.xz * 3.4)), ford * 0.7);
+        col *= uLit;
+        float str = wn(vec2(fp.x * 0.45 - uT * 1.1, fp.y * 2.6)) * 0.6 + wn(vec2(fp.x * 1.3 - uT * 1.9, fp.y * 5.0)) * 0.4;
+        vec3 V = normalize(cameraPosition - vW), N = normalize(vN + vec3(0.05*sin(vW.x*2.3+uT*2.1), 0.0, 0.05*cos(vW.z*2.1-uT*1.7)) + vec3(fd.x, 0.0, fd.y) * (str - 0.5) * 0.2 * riv);
         float spec = pow(max(dot(N, normalize(V + uSun)), 0.0), 140.0) * 1.4, fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
         col = mix(col, uSky, fres * 0.45) + spec * uLit;
+        col += vec3(0.08, 0.1, 0.08) * smoothstep(0.55, 0.85, str) * riv * uLit;
         float nz = wn(vW.xz * 1.7 + vec2(uT * 0.21, -uT * 0.17)) * 0.6 + wn(vW.xz * 4.3 - vec2(uT * 0.4, uT * 0.33)) * 0.4;
         float cau = pow(abs(sin(vW.x * 2.1 + wn(vW.xz * 0.9 + uT * 0.3) * 4.0 + uT * 1.2) * sin(vW.z * 2.3 - wn(vW.xz * 0.8 - uT * 0.25) * 4.0 + uT)), 6.0);
-        col += vec3(0.9, 1.0, 0.95) * cau * 0.18 * (1.0 - smoothstep(0.2, 2.2, depth)) * uLit;
+        col += vec3(0.9, 1.0, 0.95) * cau * 0.2 * (1.0 - smoothstep(0.2, 2.2, depth)) * uLit;
         float shore = 1.0 - smoothstep(0.0, 0.42, depth + 0.12*sin(uT*1.8 + vW.x*0.7 + vW.z*0.5));
-        float band = smoothstep(0.82, 0.97, fract(depth * 0.9 - uT * 0.16 + nz * 0.25)) * (1.0 - smoothstep(0.4, 2.0, depth)) * smoothstep(0.05, 0.3, depth);
+        float band = smoothstep(0.82, 0.97, fract(depth * 0.9 - uT * 0.16 + nz * 0.25)) * (1.0 - smoothstep(0.4, 2.0, depth)) * smoothstep(0.05, 0.3, depth) * (1.0 - riv);
         float foam = clamp(shore * smoothstep(0.25, 0.65, nz + shore * 0.5) + band * smoothstep(0.35, 0.7, nz) * 0.8, 0.0, 1.0);
+        // white water where a ford runs fast over its stones, so the crossing shows from the battle camera
+        float rip = smoothstep(0.5, 0.76, wn(vec2(fp.x * 1.4 - uT * 2.2, fp.y * 2.2)) * 0.55 + wn(vW.xz * 2.6 + vec2(uT * 0.6, 0.0)) * 0.45);
+        foam = max(foam, rip * ford * 0.9);
         float crest = smoothstep(0.72, 0.9, nz) * 0.18 * smoothstep(2.5, 8.0, depth);
         col = mix(col, vec3(0.97,0.96,0.92) * uLit, max(foam * 0.85, crest));
         // the visible edge follows the smooth depth map, not the jagged line where the water plane cuts the ground mesh
         float edge = smoothstep(0.03, 0.2, depth + 0.04*sin(uT*1.8 + vW.x*0.7 + vW.z*0.5));
-        gl_FragColor = vec4(col, max(mix(0.5, 0.94, smoothstep(0.0, 2.2, depth)), foam * 0.9) * edge);
+        gl_FragColor = vec4(col, max(mix(0.5, 0.94, smoothstep(0.0, 2.2, depth)) * (1.0 - ford * 0.4), foam * 0.9) * edge);
+        #ifdef USE_FOG
+        { vec3 av = vW - cameraPosition; float ad = length(av); float aer = (1.0 - exp(-max(ad - 95.0, 0.0) * 0.0032)) * 0.6;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uSunC * pow(max(dot(av / ad, uSunD), 0.0), 5.0) * 0.22, aer); }
+        #endif
         #include <fog_fragment>
       }`, transparent: true, fog: true });
-  waterMat.uniforms.uH = { value: ht }; waterMat.uniforms.uT = U_TIME;
+  waterMat.uniforms.uH = { value: ht }; waterMat.uniforms.uT = U_TIME; waterMat.uniforms.uSunD = U_SUND; waterMat.uniforms.uSunC = U_SUNC;
   const wg = new THREE.PlaneGeometry(3000, 3000, 200, 200); wg.rotateX(-Math.PI / 2);
   const w = new THREE.Mesh(wg, waterMat); w.position.set((BOUNDS.x0 + BOUNDS.x1) / 2, geoOf().seaY || 0, (BOUNDS.z0 + BOUNDS.z1) / 2); w.renderOrder = 2; WORLD.add(w);
 }
@@ -868,10 +919,10 @@ function makeTerrMat(M) {
         vec3 base = diffuseColor.rgb;
         diffuseColor.rgb *= 0.84 + 0.24 * n1 + 0.1 * (n2 - 0.5) + 0.07 * (n3 - 0.5);
         float green = smoothstep(0.0, 0.1, base.g - base.b - 0.05);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 0.6), green * smoothstep(0.55, 0.8, fbm3(wp * 0.6 + 13.0)) * 0.55);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.84, 0.72), green * smoothstep(0.55, 0.8, fbm3(wp * 0.6 + 13.0)) * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.76, 0.68), smoothstep(0.84, 0.92, vn(wp * 5.5 + 3.0)) * 0.3);
         float slope = 1.0 - clamp(vWN.y, 0.0, 1.0);
-        vec3 rock = vec3(0.63, 0.59, 0.51) * (0.82 + 0.18 * sin(vWP.y * 5.0 + n1 * 5.0)) * (0.9 + 0.2 * n2);
+        vec3 rock = vec3(0.64, 0.6, 0.53) * (0.9 + 0.1 * sin(vWP.y * 4.0 + n1 * 9.0 + n2 * 2.0)) * (0.86 + 0.28 * n2);
         diffuseColor.rgb = mix(diffuseColor.rgb, rock, smoothstep(0.32, 0.6, slope));
         diffuseColor.rgb *= mix(1.0, 0.74, smoothstep(0.32, 0.02, vWP.y) * smoothstep(-0.4, -0.1, vWP.y));
         // up close: grit, pebbles and small dark stones, fading out with distance so far ground stays calm
@@ -883,12 +934,13 @@ function makeTerrMat(M) {
         ${hexFind}
         if (col >= 0.0 && row >= 0.0 && col < uCR.x && row < uCR.y) {
           vec4 ty = texture2D(uTT, vec2((col + 0.5) / uCR.x, (row + 0.5) / uCR.y)) * 255.0; float t = ty.r, inner = 1.0 - smoothstep(0.62, 0.96, ed);
-          float ang = ty.g / 255.0 * 3.14159; vec2 dir = vec2(cos(ang), sin(ang));
+          float ang = ty.g / 255.0 * 3.14159; vec2 dir = vec2(cos(ang), sin(ang)); mat2 rt2 = mat2(0.8, -0.6, 0.6, 0.8);
           if (abs(t - ${T('farm')}) < 0.5) { float fur = sin(dot(lp, dir) * 7.0); diffuseColor.rgb *= mix(1.0, 0.82 + 0.18 * smoothstep(-0.3, 0.6, fur), inner); }
           if (abs(t - ${T('town')}) < 0.5 || abs(t - ${T('fort')}) < 0.5 || abs(t - ${T('temple')}) < 0.5) { vec2 g = fract(lp * 1.25 + vec2(0.5 * step(0.5, fract(lp.y * 0.625)), 0.0)); float jn = smoothstep(0.0, 0.08, g.x) * smoothstep(0.0, 0.08, g.y) * smoothstep(1.0, 0.92, g.x) * smoothstep(1.0, 0.92, g.y); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.55, 0.5, 0.42), vec3(0.83, 0.79, 0.7) * (0.88 + 0.2 * h21(floor(lp * 1.25))), jn), inner * 0.85 * (1.0 - smoothstep(0.55, 0.8, ed))); }
           if (abs(t - ${T('forest')}) < 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.62, 0.5) * (0.85 + 0.3 * vn(wp * 6.0)), inner * 0.7); }
           if (abs(t - ${T('sand')}) < 0.5) { diffuseColor.rgb *= 1.0 - 0.06 * sin(dot(wp, vec2(0.8, 0.6)) * 5.0 + n1 * 6.0) * inner; }
           if (abs(t - ${T('marsh')}) < 0.5) { diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.7, 0.78, 0.74), smoothstep(0.4, 0.7, fbm3(wp * 1.3)) * inner); }
+          if (abs(t - ${T('ford')}) < 0.5) { float pb = vn(rt2 * wp * 3.4); diffuseColor.rgb *= mix(1.0, mix(0.8, 1.22, smoothstep(0.42, 0.62, pb)), inner); } // the stony bed of a ford, pale stones in the shallows
           if (abs(t - ${T('camp')}) < 0.5) { diffuseColor.rgb *= mix(1.0, 0.86 + 0.14 * n3, inner); }
         }
       }`)
@@ -909,7 +961,7 @@ function makeTerrMat(M) {
           vec4 f = texture2D(uF, vec2((col + 0.5) / uCR.x, (row + 0.5) / uCR.y)) * 255.0;
           float inPlay = step(128.0, f.g);
           float k = f.r; vec3 g = gl_FragColor.rgb;
-          g = mix(g, g * 0.72, inPlay * smoothstep(0.93, 0.985, ed) * 0.55);
+          g = mix(g, g * 0.8, inPlay * smoothstep(0.935, 0.99, ed) * 0.45); // a soft line between hexes, there to read, not printed on the ground
           if (f.b > 128.0) { vec3 pc = vec3(0.62, 0.45, 1.0) * min(1.0, 0.3 + 2.0 * dot(g, vec3(0.3, 0.59, 0.11))); g = mix(g, pc, 0.1 + 0.22 * smoothstep(0.8, 1.0, ed)); } // command radius: full colour by day, dimmed in low light so it never glows at night
           if (k > 0.5) { float pulse = (k > 7.5 || (k > 3.5 && k < 4.5)) ? 0.5 + 0.5 * sin(uT * 6.0) : 0.0; vec3 pc = PAL(k); bool thr = abs(k - 2.0) < 0.5 || abs(k - 5.0) < 0.5; g = mix(g, pc, (thr ? 0.11 : 0.26) + 0.12 * pulse + (thr ? 0.3 : 0.5) * smoothstep(thr ? 0.88 : 0.82, 0.98, ed)); }
           if (f.g > 128.0 && f.g < 250.0) { float rd = length(lp) / ${(HW / 2).toFixed(4)}; float band = smoothstep(${COARSE ? '0.72, 0.77' : '0.79, 0.83'}, rd) * (1.0 - smoothstep(0.94, 0.98, rd));
@@ -924,6 +976,36 @@ function makeTerrMat(M) {
   };
   return m;
 }
+// ---- ground colour shared by the battlefield and the land around it ----
+// how much of a hex's ground is wild (dry grass, scrub, bare earth and rock showing through) rather than worked or built on
+const GNAT = { plain: 1, meadow: 0.85, hill: 1, forest: 0.8, mount: 0.75, road: 0.7, ruin: 0.6, camp: 0.35, marsh: 0.25, temple: 0.25, fort: 0.2, town: 0.15, farm: 0.12, sand: 0.05 };
+// large wandering patches laid over a ground colour: bleached and golden grass, green maquis, red earth (terra rossa) and pale limestone.
+// The noise is domain-warped so the patches have ragged natural edges and span several hexes without ever repeating.
+function groundPatches(x, z, c, k, tc) {
+  const wx = x + 40 * fbm(x * 0.017 + 3.7, z * 0.017, 2), wz = z + 40 * fbm(x * 0.017 - 1.9, z * 0.017 + 8.1, 2);
+  const tone = fbm(wx * 0.012 - 2.3, wz * 0.012 + 5.1, 2);
+  c.lerp(tc.setHex(tone > 0 ? 0xc6b49a : 0xac7f48), Math.min(1, Math.abs(tone) * 3.2) * 0.5 * k);
+  const scrub = smooth(0.03, 0.2, fbm(wx * 0.034, wz * 0.034, 3) + perlin(x * 0.21, z * 0.21) * 0.1);
+  const red = smooth(0.05, 0.22, fbm(wx * 0.047 + 21.3, wz * 0.047 - 4.2, 3) + perlin(x * 0.3 + 5.1, z * 0.3) * 0.07) * (1 - scrub);
+  const lime = smooth(0.17, 0.28, fbm(wx * 0.085 - 7.7, wz * 0.085 + 13.1, 2) + perlin(x * 0.4, z * 0.4 + 2.2) * 0.05);
+  c.lerp(tc.setHex(0xa0643f), red * 0.46 * k);
+  c.lerp(tc.setHex(0x6b733f), scrub * 0.7 * k);
+  c.lerp(tc.setHex(0xc9c2b0), lime * 0.5 * k);
+  return c;
+}
+// the wider land: grass and maquis, a patchwork of wheat, stubble and plough, olive groves, rock on the slopes, sand on the shore
+function farCol(x, z, y, sl, c, tc) {
+  const G = geoOf(), hh = y - (G.seaY || 0);
+  c.setHex(0xbb9a69); groundPatches(x, z, c, 0.8, tc);
+  const nz = fbm(x * 0.02, z * 0.02, 3), cell = Math.floor(x / 38 + nz * 1.5) * 7 + Math.floor(z / 30 + nz) * 13, m5 = ((cell % 5) + 5) % 5, m7 = ((cell % 7) + 7) % 7;
+  if (hh < 20) { if (m5 === 0) c.lerp(tc.setHex(0xd0b060), 0.8); else if (m7 === 1) c.lerp(tc.setHex(0x8e6c4b), 0.75); else if (m7 === 3) c.lerp(tc.setHex(0xb2a060), 0.6); }
+  if (fbm(x * 0.012 + 7, z * 0.012, 3) > 0.18) c.lerp(tc.setHex(0x5e6a37), 0.72); // olive groves and maquis
+  if (G.chalk) c.lerp(tc.setHex(0xd8d2c0), smooth(0.3, 0.7, fbm(x * 0.01, z * 0.01 + 5, 3) + sl * 0.03) * 0.7);
+  c.lerp(tc.setHex(0xa09580), smooth(4, 12, sl)); if (hh > 35) c.lerp(tc.setHex(0xb8ae9a), smooth(35, 60, hh) * 0.6);
+  if (hh < 1.2) c.lerp(tc.setHex(hh < -0.3 ? 0x8a8a6e : 0xe4d1a2), smooth(1.2, 0.2, hh));
+  for (const f of G.f || []) if (f.t === 'cliff') { const r = Math.hypot(x - MCX - f.x, z - MCZ - f.z); if (r < f.r * 1.05) c.lerp(tc.setHex(0xf2efe6), smooth(f.r * 1.05, f.r * 0.8, r) * smooth(2, 6, sl)); }
+  return c.multiplyScalar(0.9 + 0.18 * fbm(x * 0.08, z * 0.08, 2));
+}
 // ---- far terrain mesh with landmarks ----
 function buildBackdrop() {
   const G = geoOf(), S = 2600, N = QUALITY === 'ultra' ? 300 : QUALITY !== 'fast' ? 230 : 150;
@@ -932,17 +1014,9 @@ function buildBackdrop() {
   const ix0 = HGX0 + sp, ix1 = HGX0 + HGS * (HGN - 1) - sp, iz0 = HGZ0 + sp, iz1 = HGZ0 + HGS * (HGM - 1) - sp, seaY = G.seaY || 0;
   for (let i = 0; i < n; i++) {
     const x = p.getX(i), z = p.getZ(i); let y = farH(x, z); const inside = x > ix0 && x < ix1 && z > iz0 && z < iz1; if (inside) y = Math.min(y, -12 + seaY * 0.0 - 8);
-    p.setY(i, y);
-    const hh = y - seaY, sl = Math.abs(farH(x + 6, z) - farH(x - 6, z)) + Math.abs(farH(x, z + 6) - farH(x, z - 6));
-    const nz = fbm(x * 0.02, z * 0.02, 3), cell = Math.floor(x / 38 + nz * 1.5) * 7 + Math.floor(z / 30 + nz) * 13;
-    c.setHex(0xc4ae6a); // dry summer grassland
-    if (((cell % 5) + 5) % 5 === 0 && hh < 20) c.setHex(0xd8bd62); else if (((cell % 7) + 7) % 7 === 1 && hh < 20) c.setHex(0xa09048); // wheat and stubble
-    if (fbm(x * 0.012 + 7, z * 0.012, 3) > 0.18) c.lerp(tc.setHex(0x6e7a3e), 0.75); // olive groves and maquis
-    if (G.chalk) c.lerp(tc.setHex(0xd8d2c0), smooth(0.3, 0.7, fbm(x * 0.01, z * 0.01 + 5, 3) + sl * 0.03) * 0.7);
-    c.lerp(tc.setHex(0x9b917e), smooth(4, 12, sl)); if (hh > 35) c.lerp(tc.setHex(0xb5ab97), smooth(35, 60, hh) * 0.6);
-    if (hh < 1.2) c.lerp(tc.setHex(hh < -0.3 ? 0x8a8a6e : 0xe6d3a3), smooth(1.2, 0.2, hh));
-    for (const f of G.f || []) if (f.t === 'cliff') { const r = Math.hypot(x - MCX - f.x, z - MCZ - f.z); if (r < f.r * 1.05) c.lerp(tc.setHex(0xf2efe6), smooth(f.r * 1.05, f.r * 0.8, r) * smooth(2, 6, sl)); }
-    const v = 0.9 + 0.18 * fbm(x * 0.08, z * 0.08, 2); col[i * 3] = c.r * v; col[i * 3 + 1] = c.g * v; col[i * 3 + 2] = c.b * v;
+    p.setY(i, y); if (inside) continue; // hidden under the battlefield
+    const sl = Math.abs(farH(x + 6, z) - farH(x - 6, z)) + Math.abs(farH(x, z + 6) - farH(x, z - 6));
+    farCol(x, z, y, sl, c, tc); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
   const mat = worldPatch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }), { key: 'far' });
@@ -1080,13 +1154,20 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 float fbm3(vec2 p){ return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 + 3.3) * 0.15; }
 uniform float uCloud; uniform float uTm;
 float cloudShade(vec3 w){ vec2 p = w.xz * 0.012 + vec2(uTm * 0.006, uTm * 0.0035); float c = fbm3(p) * 0.75 + vn(p * 3.1) * 0.25; return mix(1.0, 0.58, smoothstep(0.52, 0.72, c) * uCloud); }`;
-const U_CLOUD = { value: 0.8 }, U_WET = { value: 0 };
+const U_TORCH = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, U_TORCHN = { value: 0 };
+const U_CLOUD = { value: 0.8 }, U_WET = { value: 0 }, U_SUND = { value: new THREE.Vector3(0, 1, 0) }, U_SUNC = { value: new THREE.Color(1, 1, 1) };
+// aerial perspective: past the battlefield the land fades into the horizon's haze, warmer toward the sun
+const GLSL_AERIAL = `
+      #ifdef USE_FOG
+      { vec3 av = vWP - cameraPosition; float ad = length(av); float aer = (1.0 - exp(-max(ad - 95.0, 0.0) * 0.0032)) * 0.6;
+        float fw = pow(max(dot(av / ad, uSunD), 0.0), 5.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor + uSunC * fw * 0.22, aer); }
+      #endif`;
 // patch a three.js material: world position varying, cloud shadows on direct light, model-height ambient occlusion
 function worldPatch(mat, opts = {}) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
-    sh.uniforms.uCloud = U_CLOUD; sh.uniforms.uTm = U_TIME; sh.uniforms.uWet = U_WET;
+    sh.uniforms.uCloud = U_CLOUD; sh.uniforms.uTm = U_TIME; sh.uniforms.uWet = U_WET; sh.uniforms.uSunD = U_SUND; sh.uniforms.uSunC = U_SUNC; sh.uniforms.uTorch = U_TORCH; sh.uniforms.uTorchN = U_TORCHN;
     if (!/varying vec3 vWP;/.test(sh.vertexShader)) {
       sh.vertexShader = 'varying vec3 vWP; varying float vLH;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         { vec4 wp4 = vec4(transformed, 1.0);
@@ -1103,10 +1184,14 @@ function worldPatch(mat, opts = {}) {
       #ifdef USE_FOG
       totalEmissiveRadiance += fogColor * pud * uWet * (0.16 + 0.1 * vn(vWP.xz * 2.0 + uTm * 0.6));
       #endif`);
-    sh.fragmentShader = 'uniform float uWet; varying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    fs = fs.replace('#include <fog_fragment>', GLSL_AERIAL + '\n      #include <fog_fragment>');
+    sh.fragmentShader = 'uniform float uWet; uniform vec3 uSunD, uSunC; uniform vec4 uTorch[12]; uniform float uTorchN; varying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float cs = cloudShade(vWP); reflectedLight.directDiffuse *= cs; reflectedLight.directSpecular *= cs;
         float ao = ${opts.ao ? `mix(${opts.ao[0].toFixed(2)}, 1.0, smoothstep(${opts.ao[1].toFixed(2)}, ${opts.ao[2].toFixed(2)}, vLH))` : '1.0'};
-        reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5); }`);
+        reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5);
+        // torchlight at night: warm pools on the ground and the walls round each torch (no lights in the scene, so no extra passes)
+        float tl = 0.0; for (int i = 0; i < 12; i++) { if (float(i) >= uTorchN) break; vec3 d = vWP - uTorch[i].xyz; float q = dot(d, d); tl += uTorch[i].w / (1.0 + q * 0.14) * (1.0 - smoothstep(25.0, 80.0, q)); }
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.56, 0.24) * tl * (0.9 + 0.1 * sin(uTm * 11.0 + vWP.x)); }`);
   };
   mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '');
   return mat;
@@ -2464,6 +2549,7 @@ const WXDEF = {
   rain: { n: 'Rain', rain: 0.55, fogN: 0.3, fogF: 0.38, dark: 0.16, sat: 0.8, miss: 0.8, wet: 1, tip: 'Rain. Missiles do 20% less damage. Nothing burns.' },
   storm: { n: 'Storm', rain: 1, fogN: 0.22, fogF: 0.3, dark: 0.26, sat: 0.72, miss: 0.7, wet: 1, light: 1, tip: 'Storm. Missiles do 30% less damage. Nothing burns.' },
 };
+const _wxc = new THREE.Color();
 const WX = { lit: 0, mist: [], k: 'clear', lines: null, pos: null, vel: null, N: 0, next: 4, bolt: null, boltT: 0, thunder: [] };
 function wxInit() {
   const N = WX.N = QUALITY === 'fast' ? 1400 : QUALITY === 'ultra' ? 4200 : 2800;
@@ -2483,9 +2569,13 @@ function wxDrop(i, any) {
 }
 function wxSet(k) {
   if (!WX.lines) wxInit(); WX.k = WXDEF[k] ? k : 'clear'; const W = WXDEF[WX.k];
-  WX.lines.visible = W.rain > 0; WX.lines.material.opacity = 0.28 + W.rain * 0.2; wxMist(WX.k === 'mist' ? 1 : W.rain ? 0.35 : 0);
+  WX.lines.visible = W.rain > 0; WX.lines.material.opacity = 0.28 + W.rain * 0.2;
   scene.fog.near = 180 * W.fogN; scene.fog.far = 1500 * W.fogF;
-  POST.comp.uniforms.uExp.value = CUR_TOD.exp * (1 - W.dark); POST.comp.uniforms.uSat.value = (CUR_TOD.sat || 1.16) * W.sat;
+  // weather greys the air toward its own colour (pale lilac-grey mist, slate rain) so the sky's sunset tint does not wash the whole field
+  scene.fog.color.setHex(CUR_TOD.hor); if (WX.k !== 'clear') scene.fog.color.lerp(_wxc.setHex(WX.k === 'mist' ? 0xb7b9c6 : WX.k === 'storm' ? 0x5c6574 : 0x7c8694), WX.k === 'mist' ? 0.5 : 0.6);
+  if (CUR_TOD === TOD.night) scene.fog.color.setHex(CUR_TOD.hor);
+  POST.comp.uniforms.uCon.value = CUR_TOD.con * (WX.k === 'mist' ? 0.7 : W.rain ? 0.85 : 1); wxMist(WX.k === 'mist' ? 1 : W.rain ? 0.35 : 0);
+  POST.comp.uniforms.uExp.value = CUR_TOD.exp * (1 - W.dark * 0.55); hemi.color.setHex(CUR_TOD.hs); if (W.rain) hemi.color.lerp(_wxc.setHex(0x9ea4ac), 0.5); // rain light is grey, not sunset lilac POST.comp.uniforms.uSat.value = (CUR_TOD.sat || 1.16) * W.sat;
   sun.intensity = CUR_TOD.si * (1 - W.dark * 1.6); U_CLOUD.value = W.rain ? 0.15 : U_CLOUD.value;
   if (typeof ambRain === 'function') ambRain(W.rain); WX.wetT = W.rain ? 1 : 0;
   WX.next = 3 + Math.random() * 5; uiDirty = true;
@@ -2537,7 +2627,7 @@ function wxMist(level) {
   const R = mulberry32(77), xs = MAP.hex.map(h => h.x), zs = MAP.hex.map(h => h.z), x0 = Math.min(...xs) - 10, x1 = Math.max(...xs) + 10, z0 = Math.min(...zs) - 10, z1 = Math.max(...zs) + 10;
   const n = Math.round((QUALITY === 'fast' ? 26 : 48) * level);
   for (let i = 0; i < n; i++) {
-    const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), mat = new THREE.SpriteMaterial({ map: mistTex(), color: CUR_TOD.hor, transparent: true, opacity: (0.07 + R() * 0.07) * Math.min(1, level + 0.3), depthWrite: false });
+    const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0), mat = new THREE.SpriteMaterial({ map: mistTex(), color: scene.fog.color, transparent: true, opacity: (0.09 + R() * 0.08) * Math.min(1, level + 0.3), depthWrite: false });
     const sp = new THREE.Sprite(mat); sp.position.set(x, H(x, z) + 1.2 + R() * 2.2, z); sp.scale.set(22 + R() * 16, 7 + R() * 4, 1); sp.userData.x0 = x; sp.renderOrder = 3; WORLD.add(sp); WX.mist.push(sp);
   }
 }
