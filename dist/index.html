@@ -635,6 +635,7 @@ function setTOD(k) {
   U_CLOUD.value = k === 'night' ? 0.0 : k === 'dusk' ? 0.45 : 0.85; updateEnv(); hemi.intensity = t.hi * 0.8;
   TORCH.length = 0; if (t.torch && MAP) { let k = 0; for (const h of MAP.hex) if (['wall', 'gate', 'fort', 'town', 'camp', 'temple'].includes(h.t) && (k++ % 3 === 0)) TORCH.push([h.x + rr(-1, 1), h.y + (h.t === 'wall' || h.t === 'gate' ? 3.4 : 2.2), h.z + rr(-1, 1)]); }
   U_TORCHN.value = 0; if (k === 'night' && TORCH.length) { const n = Math.min(12, TORCH.length); for (let i = 0; i < n; i++) { const tp = TORCH[Math.floor(i * TORCH.length / n)]; U_TORCH.value[i].set(tp[0], tp[1], tp[2], 0.8); } U_TORCHN.value = n; }
+  if ((U_TORCHN.value > 0) !== TORCH_SH) { TORCH_SH = U_TORCHN.value > 0; const up = m => { if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; }; scene.traverse(o => up(o.material)); for (const k2 in MAT) up(MAT[k2]); up(terrMat); }
   if (WX.lines && WX.k !== 'clear') wxSet(WX.k);
 }
 const TORCH = [];
@@ -728,10 +729,10 @@ function buildWater() {
   const HN = 128, hd = new Uint8Array(HN * HN * 4), W = HGS * (HGN - 1), D = HGS * (HGM - 1);
   // per hex: which way a river runs, as a doubled angle so the two ways along one channel agree and blend smoothly between hexes
   const isRiv = h => h && (h.t === 'river' || h.t === 'ford'), flow = new Float32Array(MAP.hex.length * 2);
-  for (const h of MAP.hex) if (isRiv(h)) { let fx = 0, fz = 0; for (const nb of neighbors(h)) if (isRiv(nb) || TER[nb.t].water) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x), k = isRiv(nb) ? 1 : 0.5; fx += Math.cos(a) * k; fz += Math.sin(a) * k; } const L = Math.hypot(fx, fz) || 1; flow[h.i * 2] = fx / L; flow[h.i * 2 + 1] = fz / L; }
+  for (const h of MAP.hex) if (isRiv(h)) { let fx = 0, fz = 0; for (const nb of neighbors(h)) if (isRiv(nb) || TER[nb.t].water) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x), k = isRiv(nb) ? 1 : 0.5; fx += Math.cos(a) * k; fz += Math.sin(a) * k; } if (Math.hypot(fx, fz) < 0.3) { const nb = neighbors(h).find(isRiv) || neighbors(h).find(o => TER[o.t].water); if (nb) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x); fx = Math.cos(a); fz = Math.sin(a); } else fx = 1; } const L = Math.hypot(fx, fz) || 1; flow[h.i * 2] = fx / L; flow[h.i * 2 + 1] = fz / L; }
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
-    const x = HGX0 + (i + 0.5) * W / HN, z = HGZ0 + (j + 0.5) * D / HN, y = H(x, z), o = (j * HN + i) * 4, [q, r] = wAx(x, z), h = hexAt(q, r);
-    hd[o] = clamp((y - (geoOf().seaY || 0) + 6) / 8, 0, 1) * 255; hd[o + 1] = h && h.t === 'ford' ? 255 : 0;
+    const x = HGX0 + (i + 0.5) * W / HN, z = HGZ0 + (j + 0.5) * D / HN, y = H(x, z), o = (j * HN + i) * 4, [q, r] = wAx(x, z), h = hexClamp(q, r), hIn = hexAt(q, r);
+    hd[o] = clamp((y - (geoOf().seaY || 0) + 6) / 8, 0, 1) * 255; hd[o + 1] = hIn && hIn.t === 'ford' ? 255 : 0;
     const fx = isRiv(h) ? flow[h.i * 2] : 0, fz = isRiv(h) ? flow[h.i * 2 + 1] : 0; hd[o + 2] = Math.round((fx * 0.5 + 0.5) * 255); hd[o + 3] = Math.round((fz * 0.5 + 0.5) * 255);
   }
   const ht = new THREE.DataTexture(hd, HN, HN, THREE.RGBAFormat); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
@@ -1159,6 +1160,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 float fbm3(vec2 p){ return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 + 3.3) * 0.15; }
 uniform float uCloud; uniform float uTm;
 float cloudShade(vec3 w){ vec2 p = w.xz * 0.012 + vec2(uTm * 0.006, uTm * 0.0035); float c = fbm3(p) * 0.75 + vn(p * 3.1) * 0.25; return mix(1.0, 0.58, smoothstep(0.52, 0.72, c) * uCloud); }`;
+let TORCH_SH = false; // torchlight code is compiled into world shaders only while a night map has torches
 const U_TORCH = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, U_TORCHN = { value: 0 };
 const U_CLOUD = { value: 0.8 }, U_WET = { value: 0 }, U_SUND = { value: new THREE.Vector3(0, 1, 0) }, U_SUNC = { value: new THREE.Color(1, 1, 1) };
 // aerial perspective: past the battlefield the land fades into the horizon's haze, warmer toward the sun
@@ -1190,15 +1192,18 @@ function worldPatch(mat, opts = {}) {
       totalEmissiveRadiance += fogColor * pud * uWet * (0.16 + 0.1 * vn(vWP.xz * 2.0 + uTm * 0.6));
       #endif`);
     fs = fs.replace('#include <fog_fragment>', GLSL_AERIAL + '\n      #include <fog_fragment>');
-    sh.fragmentShader = 'uniform float uWet; uniform vec3 uSunD, uSunC; uniform vec4 uTorch[12]; uniform float uTorchN; varying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    sh.fragmentShader = (TORCH_SH ? '#define SW_TORCH\n' : '') + 'uniform float uWet; uniform vec3 uSunD, uSunC;\n#ifdef SW_TORCH\nuniform vec4 uTorch[12]; uniform float uTorchN;\n#endif\nvarying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float cs = cloudShade(vWP); reflectedLight.directDiffuse *= cs; reflectedLight.directSpecular *= cs;
         float ao = ${opts.ao ? `mix(${opts.ao[0].toFixed(2)}, 1.0, smoothstep(${opts.ao[1].toFixed(2)}, ${opts.ao[2].toFixed(2)}, vLH))` : '1.0'};
         reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5);
         // torchlight at night: warm pools on the ground and the walls round each torch (no lights in the scene, so no extra passes)
+        #ifdef SW_TORCH
         float tl = 0.0; for (int i = 0; i < 12; i++) { if (float(i) >= uTorchN) break; vec3 d = vWP - uTorch[i].xyz; float q = dot(d, d); tl += uTorch[i].w / (1.0 + q * 0.14) * (1.0 - smoothstep(25.0, 80.0, q)); }
-        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.56, 0.24) * tl * (0.9 + 0.1 * sin(uTm * 11.0 + vWP.x)); }`);
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.56, 0.24) * tl * (0.9 + 0.1 * sin(uTm * 11.0 + vWP.x));
+        #endif
+        }`);
   };
-  mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '');
+  mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '') + (TORCH_SH ? 't' : '');
   return mat;
 }
 // ---- skeletal figure shader: bones are part ids, pivots are constants of the shared human rig ----
@@ -2844,7 +2849,7 @@ function wxSet(k) {
   scene.fog.color.setHex(CUR_TOD.hor); if (WX.k !== 'clear') scene.fog.color.lerp(_wxc.setHex(WX.k === 'mist' ? 0xb7b9c6 : WX.k === 'storm' ? 0x5c6574 : 0x7c8694), WX.k === 'mist' ? 0.5 : 0.6);
   if (CUR_TOD === TOD.night) scene.fog.color.setHex(CUR_TOD.hor);
   POST.comp.uniforms.uCon.value = CUR_TOD.con * (WX.k === 'mist' ? 0.7 : W.rain ? 0.85 : 1); wxMist(WX.k === 'mist' ? 1 : W.rain ? 0.35 : 0);
-  POST.comp.uniforms.uExp.value = CUR_TOD.exp * (1 - W.dark * 0.55); hemi.color.setHex(CUR_TOD.hs); if (W.rain) hemi.color.lerp(_wxc.setHex(0x9ea4ac), 0.5); // rain light is grey, not sunset lilac POST.comp.uniforms.uSat.value = (CUR_TOD.sat || 1.16) * W.sat;
+  POST.comp.uniforms.uExp.value = CUR_TOD.exp * (1 - W.dark * 0.55); hemi.color.setHex(CUR_TOD.hs); if (W.rain) hemi.color.lerp(_wxc.setHex(0x9ea4ac), 0.5); POST.comp.uniforms.uSat.value = (CUR_TOD.sat || 1.16) * W.sat; // rain light is grey, not sunset lilac
   sun.intensity = CUR_TOD.si * (1 - W.dark * 1.6); U_CLOUD.value = W.rain ? 0.15 : U_CLOUD.value;
   if (typeof ambRain === 'function') ambRain(W.rain); WX.wetT = W.rain ? 1 : 0;
   WX.next = 3 + Math.random() * 5; uiDirty = true;

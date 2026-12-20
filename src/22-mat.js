@@ -99,6 +99,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 float fbm3(vec2 p){ return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 + 3.3) * 0.15; }
 uniform float uCloud; uniform float uTm;
 float cloudShade(vec3 w){ vec2 p = w.xz * 0.012 + vec2(uTm * 0.006, uTm * 0.0035); float c = fbm3(p) * 0.75 + vn(p * 3.1) * 0.25; return mix(1.0, 0.58, smoothstep(0.52, 0.72, c) * uCloud); }`;
+let TORCH_SH = false; // torchlight code is compiled into world shaders only while a night map has torches
 const U_TORCH = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, U_TORCHN = { value: 0 };
 const U_CLOUD = { value: 0.8 }, U_WET = { value: 0 }, U_SUND = { value: new THREE.Vector3(0, 1, 0) }, U_SUNC = { value: new THREE.Color(1, 1, 1) };
 // aerial perspective: past the battlefield the land fades into the horizon's haze, warmer toward the sun
@@ -130,15 +131,18 @@ function worldPatch(mat, opts = {}) {
       totalEmissiveRadiance += fogColor * pud * uWet * (0.16 + 0.1 * vn(vWP.xz * 2.0 + uTm * 0.6));
       #endif`);
     fs = fs.replace('#include <fog_fragment>', GLSL_AERIAL + '\n      #include <fog_fragment>');
-    sh.fragmentShader = 'uniform float uWet; uniform vec3 uSunD, uSunC; uniform vec4 uTorch[12]; uniform float uTorchN; varying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+    sh.fragmentShader = (TORCH_SH ? '#define SW_TORCH\n' : '') + 'uniform float uWet; uniform vec3 uSunD, uSunC;\n#ifdef SW_TORCH\nuniform vec4 uTorch[12]; uniform float uTorchN;\n#endif\nvarying vec3 vWP; varying float vLH;\n' + GLSL_NOISE + '\n' + fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float cs = cloudShade(vWP); reflectedLight.directDiffuse *= cs; reflectedLight.directSpecular *= cs;
         float ao = ${opts.ao ? `mix(${opts.ao[0].toFixed(2)}, 1.0, smoothstep(${opts.ao[1].toFixed(2)}, ${opts.ao[2].toFixed(2)}, vLH))` : '1.0'};
         reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix(1.0, ao, 0.5);
         // torchlight at night: warm pools on the ground and the walls round each torch (no lights in the scene, so no extra passes)
+        #ifdef SW_TORCH
         float tl = 0.0; for (int i = 0; i < 12; i++) { if (float(i) >= uTorchN) break; vec3 d = vWP - uTorch[i].xyz; float q = dot(d, d); tl += uTorch[i].w / (1.0 + q * 0.14) * (1.0 - smoothstep(25.0, 80.0, q)); }
-        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.56, 0.24) * tl * (0.9 + 0.1 * sin(uTm * 11.0 + vWP.x)); }`);
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.56, 0.24) * tl * (0.9 + 0.1 * sin(uTm * 11.0 + vWP.x));
+        #endif
+        }`);
   };
-  mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '');
+  mat.customProgramCacheKey = () => (opts.key || 'w') + (mat.type || '') + (TORCH_SH ? 't' : '');
   return mat;
 }
 // ---- skeletal figure shader: bones are part ids, pivots are constants of the shared human rig ----

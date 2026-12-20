@@ -121,8 +121,18 @@ Three parts, each in its own files so they can be built side by side:
 Budget, measured with checks/perf.js on Walls of Carthage and the large War island (baseline at high: 255 draw calls, 2281k triangles, 578 ms; War 69 calls, 2183k triangles, 387 ms in SwiftShader): no more than 5% more draw calls, 15% more triangles or 10% more frame time. If Ultra needs more, Ultra gets it and High stays in budget.
 Proof: looks.py before/after at 390x844 and 1600x900, scenes.py screens with CHECKS=1, perf.js before/after, premerge (build, adv, fuzz, oldsave, voice, bot campaigns, 3 War games), code review.
 
+## M3 result (merged)
+- World look: new time-of-day presets (gold dawn, clean blue midday, amber dusk, readable blue night with torch pools), a tone curve that keeps colour, cool shade and warm light, sun glow in the sky, distance haze. Ground patches over several hexes (bleached and golden grass, green maquis, red earth, pale limestone), softer hex lines, damp green river banks, paler stony fords with white water, flow on rivers. Mist reads lilac-grey, rain slate.
+- Vegetation: olive, stone pine, cypress, holm oak, lentisk, dwarf palm, reeds and limestone rebuilt with real silhouettes, on fewer triangles.
+- Figures: bronze helmets by culture with crests, linen corselets, natural-dyed tunics that vary man to man, team colour on cloaks, crests and shields, shield devices (Macedonian star, Roman thunderbolt and others), new horses and elephants, cloak and crest sway.
+- Perf (SwiftShader, high): Walls of Carthage 255 calls, 2281k tris, 562 ms before; 255 calls, 1946k tris, 542 ms after. War large 71 calls, 2069k, 382 ms before; 73 calls, 1490k, 297 ms after (the War map is random). Ultra Carthage 944 ms to 957 ms with fewer triangles. Torchlight is compiled into shaders only on night maps.
+- Checks: adv 10/10, fuzz 0 errors story and war, oldsave pass, voice pass, overlap/hudclash/fontsize clean on all 8 screens at 390x844 and 844x390. Veteran both branches all 7 won first try (a: 6,4,3,8,3,9,7; b: 6,7,4,14,10,13,11). Companion as before (a loses White Tunis; b stalls at Eryx). War: Carthage won 18, Syracuse won 23; Rome side by side, main W/L/stall, branch W/W/stall plus W21 and L32: the bot's usual variance.
+- Review findings fixed: rain/storm/mist desaturation restored (a line had slipped into a comment), river flow continues to the map edge and never cancels to zero, torch code gated to night maps (uniform budget on older phones).
+- Left for later: elephant tower is a plain box; mist is subtle now; storm shade has a slight purple cast.
+
 ## RESUME HERE ("continue the quality pass")
-- Merged to main: M1 (fix/phone-hud), M2 (feat/voice). Next: M3 graphics on feat/graphics, then M4 to M7 in order.
+- Merged to main: M1 (fix/phone-hud), M2 (feat/voice), M3 (feat/graphics). Next: M4 battle animations on feat/battle-anim, then M5 to M7 in order.
+- tools/looks.py W H OUT [chapters] shoots every chapter's look; good for any visual milestone.
 - Tools for every milestone: `tools/premerge.sh OUT` (all checks and bot runs, prints a summary; `quick` skips the bot), `CHECKS=1 python3 tools/scenes.py 390 844 touch OUT phone-` (screens plus overlap, hudclash, fontsize; repeat at 844 390 and 1600 900 mouse), `python3 tools/run.py @checks/perf.js` (draw calls and frame time).
 - Set `CHROME=/opt/pw-browsers/chromium` in a cloud session; run `npm install` once (three and acorn).
 - The bot's story results vary run to run, even on unchanged main (Tunis on Veteran is the weak spot). Compare against a main run made the same day, side by side, before blaming a change.

@@ -111,6 +111,7 @@ function setTOD(k) {
   U_CLOUD.value = k === 'night' ? 0.0 : k === 'dusk' ? 0.45 : 0.85; updateEnv(); hemi.intensity = t.hi * 0.8;
   TORCH.length = 0; if (t.torch && MAP) { let k = 0; for (const h of MAP.hex) if (['wall', 'gate', 'fort', 'town', 'camp', 'temple'].includes(h.t) && (k++ % 3 === 0)) TORCH.push([h.x + rr(-1, 1), h.y + (h.t === 'wall' || h.t === 'gate' ? 3.4 : 2.2), h.z + rr(-1, 1)]); }
   U_TORCHN.value = 0; if (k === 'night' && TORCH.length) { const n = Math.min(12, TORCH.length); for (let i = 0; i < n; i++) { const tp = TORCH[Math.floor(i * TORCH.length / n)]; U_TORCH.value[i].set(tp[0], tp[1], tp[2], 0.8); } U_TORCHN.value = n; }
+  if ((U_TORCHN.value > 0) !== TORCH_SH) { TORCH_SH = U_TORCHN.value > 0; const up = m => { if (m) for (const x of Array.isArray(m) ? m : [m]) x.needsUpdate = true; }; scene.traverse(o => up(o.material)); for (const k2 in MAT) up(MAT[k2]); up(terrMat); }
   if (WX.lines && WX.k !== 'clear') wxSet(WX.k);
 }
 const TORCH = [];
@@ -204,10 +205,10 @@ function buildWater() {
   const HN = 128, hd = new Uint8Array(HN * HN * 4), W = HGS * (HGN - 1), D = HGS * (HGM - 1);
   // per hex: which way a river runs, as a doubled angle so the two ways along one channel agree and blend smoothly between hexes
   const isRiv = h => h && (h.t === 'river' || h.t === 'ford'), flow = new Float32Array(MAP.hex.length * 2);
-  for (const h of MAP.hex) if (isRiv(h)) { let fx = 0, fz = 0; for (const nb of neighbors(h)) if (isRiv(nb) || TER[nb.t].water) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x), k = isRiv(nb) ? 1 : 0.5; fx += Math.cos(a) * k; fz += Math.sin(a) * k; } const L = Math.hypot(fx, fz) || 1; flow[h.i * 2] = fx / L; flow[h.i * 2 + 1] = fz / L; }
+  for (const h of MAP.hex) if (isRiv(h)) { let fx = 0, fz = 0; for (const nb of neighbors(h)) if (isRiv(nb) || TER[nb.t].water) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x), k = isRiv(nb) ? 1 : 0.5; fx += Math.cos(a) * k; fz += Math.sin(a) * k; } if (Math.hypot(fx, fz) < 0.3) { const nb = neighbors(h).find(isRiv) || neighbors(h).find(o => TER[o.t].water); if (nb) { const a = 2 * Math.atan2(nb.z - h.z, nb.x - h.x); fx = Math.cos(a); fz = Math.sin(a); } else fx = 1; } const L = Math.hypot(fx, fz) || 1; flow[h.i * 2] = fx / L; flow[h.i * 2 + 1] = fz / L; }
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) {
-    const x = HGX0 + (i + 0.5) * W / HN, z = HGZ0 + (j + 0.5) * D / HN, y = H(x, z), o = (j * HN + i) * 4, [q, r] = wAx(x, z), h = hexAt(q, r);
-    hd[o] = clamp((y - (geoOf().seaY || 0) + 6) / 8, 0, 1) * 255; hd[o + 1] = h && h.t === 'ford' ? 255 : 0;
+    const x = HGX0 + (i + 0.5) * W / HN, z = HGZ0 + (j + 0.5) * D / HN, y = H(x, z), o = (j * HN + i) * 4, [q, r] = wAx(x, z), h = hexClamp(q, r), hIn = hexAt(q, r);
+    hd[o] = clamp((y - (geoOf().seaY || 0) + 6) / 8, 0, 1) * 255; hd[o + 1] = hIn && hIn.t === 'ford' ? 255 : 0;
     const fx = isRiv(h) ? flow[h.i * 2] : 0, fz = isRiv(h) ? flow[h.i * 2 + 1] : 0; hd[o + 2] = Math.round((fx * 0.5 + 0.5) * 255); hd[o + 3] = Math.round((fz * 0.5 + 0.5) * 255);
   }
   const ht = new THREE.DataTexture(hd, HN, HN, THREE.RGBAFormat); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
