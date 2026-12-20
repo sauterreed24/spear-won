@@ -1,0 +1,82 @@
+class_name ChapterBeach
+extends Scenario
+## Chapter I. The Beach at Lilybaeum, summer 322 BC, dawn. Ported from src/60-modes.js BATTLES.beach.
+
+const ROWS := [
+	"hhff...fffhh..ffMMhh",
+	"hf..h,.rr..fh,..fMMh",
+	"ff.hhF.r.w,..,ff.hMh",
+	".f..h..r.ww.f..,..hh",
+	"..,...rr..w.ff.....f",
+	"ff...r..,..fff..,...",
+	"f,..r.....,f...ww...",
+	"...r..ff.,....www.,.",
+	".,.r..f......,.....f",
+	"s..rr...,..,.C.....s",
+	"ssssrsssssssssssssss",
+	"SSSSSSSSSSSSSSSSSSSS"]
+
+var boss: Unit
+
+func id() -> String: return "beach"
+func objective() -> String: return "Defeat Bostar and take the fort"
+func enemy_name() -> String: return "Bostar's garrison moves"
+
+func setup() -> void:
+	battle.map = HexMap.parse(PackedStringArray(ROWS), "beach")
+	at(5, 2).own = "car"; at(5, 2).style = "punic"; at(13, 9).own = "mac"
+	spawn_roster(spots([[13, 9], [12, 8], [14, 8], [11, 9], [10, 8], [15, 9]]), 5)
+	E("libyan", 8, 4, {"lvl": Lv(1)}); E("libyan", 11, 3, {"lvl": Lv(1), "guard": 5}); E("slinger", 7, 3, {"lvl": Lv(1)}); E("slinger", 4, 3, {"lvl": Lv(1), "guard": 6})
+	E("libyan", 6, 2, {"lvl": Lv(1), "guard": 3})
+	boss = E("sacred", 5, 2, {"boss": "bostar", "guard": 3})
+	state.boss = boss.id
+
+func relink() -> void:
+	boss = battle.unit_by_id(int(state.boss))
+
+func intro_lines() -> Array:
+	return [
+		{"c": "scout", "t": "Beacons lit on every tower along the coast. They know we're here."},
+		{"c": "ptolemy", "sub": "Bodyguard of the King", "t": "{H}. You held the bank at the Hydaspes with forty men, in the rain. Good. See the fort on the rise? It covers the harbour road. The king wants it before the sun is over Eryx."},
+		{"c": "ptolemy", "t": "Bostar holds it with the Sacred Band. Citizen spearmen with white shields. They don't run."},
+		{"c": "menon", "t": "White shows up well at dawn. Easier to aim at."},
+		{"c": "ptolemy", "t": "Save it for supper. You have five companies and there won't be any more today."},
+		{"c": "alexander", "sub": "King of Macedon, Lord of Asia", "t": "At Tyre I caught Carthage's envoys hiding in the temple of Melqart. I sent them home and told them I'd follow. It took me ten years and a fever that should have killed me, but here I am."},
+		{"c": "alexander", "t": "Take that fort, file leader, and you eat at my table tonight."},
+		{"c": "menon", "t": "Keep me a seat, Basileus. I'll be hungry."}]
+
+func on_turn(t: int, side: String) -> void:
+	if t == 3 and side == "B" and not state.get("numi"):
+		state.numi = 1
+		say([{"c": "scout", "t": "Riders out of the dunes on the left! Numidians. No bridles, and each one has a fistful of javelins."}])
+		var list := [[0, 6, "numidian", "B", {"lvl": Lv(1)}]]
+		if battle.diff > 1.1: list.append([0, 8, "numidian", "B", {"lvl": Lv(1)}])
+		reinforce(list)
+
+func on_boss_phase(_b: Unit, ph: int) -> void:
+	if ph == 1: say([{"c": "bostar", "t": "Sacred Band! Lock shields and hold."}])
+	if ph == 2: say([{"c": "bostar", "t": "Signal the ships. I want every marine and every rower on this beach!"}])
+
+func reserves(_b: Unit) -> void:
+	reinforce([[1, 9, "libyan", "B", {"lvl": Lv(1)}], [2, 10, "libyan", "B", {"lvl": Lv(1)}]])
+
+func check() -> String:
+	return "win" if not boss.alive() else ""
+
+func outro() -> Dictionary:
+	return {"lines": [
+		{"c": "bostar", "t": "Take it, Macedonian. The walls at Lilybaeum are a lot thicker than mine."},
+		{"c": "alexander", "t": "He fought well, and so did you. {H}, he's your prisoner. You decide what to do with him."}],
+		"who": "menon", "prompt": "Bostar kneels in the sand with his hands tied. He looks straight at you.",
+		"options": [{"t": "Spare Bostar", "s": "He knows the walls of Lilybaeum. He might tell you where they're weak."},
+			{"t": "Execute him before the army", "s": "The men will cheer. Carthage fights harder for the rest of the war."}]}
+
+func choose(i: int) -> Dictionary:
+	var lines: Array
+	if i == 0:
+		camp.data.flags.bostarSpared = 1
+		lines = [{"c": "bostar", "t": "I didn't expect that from a Macedonian. I won't forget it, {H}."}, {"c": "ptolemy", "t": "He'll talk. Give him a week and some decent wine."}]
+	else:
+		camp.data.flags.bostarExecuted = 1
+		lines = [{"c": "menon", "t": "That's for the men we lost on the beach."}, {"c": "ptolemy", "t": "The men liked that. Carthage will have heard about it by the end of the month."}]
+	return {"lines": lines, "talents": 250, "unlock": ["prodromoi"], "log": "Spared Bostar" if i == 0 else "Executed Bostar"}

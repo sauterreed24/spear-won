@@ -1,0 +1,33 @@
+extends GutTest
+## The bot plays whole battles: the AI never stalls, and the Beach is winnable on every difficulty.
+
+func _games(diff: float, n: int) -> Array:
+	var out := []
+	for g in n:
+		var b := Chapters.make("beach").build(Campaign.create(), diff, 500 + g)
+		out.append(Bot.new(b).play())
+	return out
+
+func test_veteran_beach_is_won() -> void:
+	var wins := 0
+	for r in _games(1.0, 8):
+		assert_false(r.stall, "no stall")
+		if r.win: wins += 1
+	assert_gte(wins, 7, "bot wins the Beach on Veteran (%d/8)" % wins)
+
+func test_recruit_is_easy_and_companion_is_hard_but_fair() -> void:
+	var easy := 0
+	var hard := 0
+	for r in _games(0.8, 10): if r.win: easy += 1
+	for r in _games(1.25, 6): if r.win: hard += 1
+	assert_gte(easy, 9, "Recruit nearly always won (%d/10)" % easy)
+	assert_between(hard, 2, 6, "Companion won sometimes (%d/6)" % hard)
+
+func test_enemy_phase_always_finishes() -> void:
+	for g in 5:
+		var b := T.beach(1.0, 900 + g)
+		for t in 12:
+			if b.over: break
+			b.end_player_turn()   # the player does nothing at all
+			assert_true(b.over or b.phase == "player", "back to the player")
+			assert_eq(T.invariants(b), [])

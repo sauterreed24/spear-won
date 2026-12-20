@@ -1,0 +1,94 @@
+class_name Scenario
+extends RefCounted
+## One story battle: its map, armies, script and win condition. Chapters extend this.
+
+var battle: Battle
+var camp: Campaign
+var state: Dictionary = {}
+
+func id() -> String: return ""
+func objective() -> String: return ""
+func enemy_name() -> String: return "The enemy moves"
+func lose_text() -> String: return "The army is broken."
+func intro_lines() -> Array: return []
+func setup() -> void: pass
+func on_turn(_t: int, _side: String) -> void: pass
+func on_move(_u: Unit, _h: Cell) -> void: pass
+func on_death(_d: Unit) -> void: pass
+func on_gate(_g: Cell) -> void: pass
+func on_boss_phase(_b: Unit, _ph: int) -> void: pass
+func reserves(_b: Unit) -> void: pass
+func after_action() -> void: pass
+func check() -> String: return ""
+## after a win: {lines, prompt, options: [{t, s}]}
+func outro() -> Dictionary: return {"lines": [], "prompt": "", "options": []}
+## the player's choice: {lines, talents, unlock, log}
+func choose(_i: int) -> Dictionary: return {"lines": [], "talents": 0, "unlock": [], "log": ""}
+## after loading a saved battle, find units the script holds by id
+func relink() -> void: pass
+
+## build a battle for this chapter
+func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
+	camp = c
+	battle = Battle.new()
+	battle.scenario = self
+	battle.diff = diff
+	battle.chapter = int(c.data.ch) if c else 0
+	battle.hero_name = c.data.name if c else "Menon"
+	battle.sup = c.data.sup if c else {}
+	battle.rng.seed = seed_value if seed_value else randi()
+	var meta: Dictionary = Campaign.CHAPTERS[battle.chapter] if c else {}
+	battle.weather = meta.get("wx", "clear")
+	setup()
+	return battle
+
+# helpers ------------------------------------------------------------------
+
+func at(c: int, r: int) -> Cell: return battle.map.at(c, r)
+
+func E(t: String, c: int, r: int, o: Dictionary = {}) -> Unit:
+	var h := at(c, r)
+	return battle.mk_unit(t, "B", h.q, h.r, o)
+
+func F(t: String, c: int, r: int, o: Dictionary = {}) -> Unit:
+	var h := at(c, r)
+	var oo := {"ally": true}
+	oo.merge(o, true)
+	return battle.mk_unit(t, "A", h.q, h.r, oo)
+
+## enemy level for this chapter: lower after defeats, higher on Companion
+func Lv(n: int) -> int:
+	var ch := int(camp.data.ch) if camp else 0
+	var f := camp.fails_here() if camp else 0
+	return maxi(1, n - mini(2, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (1 if battle.diff > 1.1 and ch >= 1 else -1 if battle.diff < 0.9 else 0))
+
+func say(lines: Array) -> void:
+	battle.emit("say", {"lines": lines})
+
+func reinforce(list: Array) -> Array[Unit]:
+	var made: Array[Unit] = []
+	for row in list:
+		var h := battle.free_near(at(row[0], row[1]))
+		if not h: continue
+		made.append(battle.mk_unit(row[2], row[3] if row.size() > 3 else "B", h.q, h.r, row[4] if row.size() > 4 else {}))
+	if made.size(): battle.emit("focus", {"id": made[0].id})
+	return made
+
+func spawn_roster(spots: Array, n: int) -> Unit:
+	var H: Dictionary = camp.data.hero
+	battle.skills = H.skills; battle.sp = int(H.sp)
+	var hs: Cell = spots[0]
+	var hero := battle.mk_unit("hero", "A", hs.q, hs.r, {"hero": true, "name": camp.data.name, "rec": H})
+	var dep := []
+	for r in camp.data.roster:
+		if r.get("dep", true): dep.append(r)
+	dep = dep.slice(0, n + (1 if battle.has_skill("t5") else 0))
+	for i in dep.size():
+		var s: Cell = spots[i + 1] if i + 1 < spots.size() else battle.free_near(hs)
+		if s and not battle.unit_at(s): battle.mk_unit(dep[i].t, "A", s.q, s.r, {"rec": dep[i], "name": dep[i].get("name", DB.unit(dep[i].t).n)})
+	return hero
+
+func spots(list: Array) -> Array:
+	var out := []
+	for p in list: out.append(at(p[0], p[1]))
+	return out

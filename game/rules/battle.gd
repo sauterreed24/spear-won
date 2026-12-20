@@ -1,0 +1,1386 @@
+class_name Battle
+extends RefCounted
+## The rules of one battle, with no drawing in it. Ported from src/50-rules.js, 55-depth.js and 56-terrain.js.
+##
+## Everything here runs synchronously. Whatever a player should see (a march, a blow, a rout, a line of
+## dialogue) is appended to `events`, and the view plays those back at its own pace. The bot and the tests
+## never draw anything, so a whole battle resolves in milliseconds.
+
+const AI_TUNE := {"threatB": 8.0, "hunt": 1.0, "withdraw": 1.0}
+const INF := ["heavy", "spear", "pike"]
+const FOOT := ["heavy", "spear", "pike", "skirm", "missile", "hero"]
+const MOUNTED_CLS := ["cav", "lcav", "ele", "chariot"]
+const VET_NAMES := ["the Unbroken", "the Hammer", "the Old Shields", "the Grey Wolves", "the Bronze Wall", "the Hydaspes Men"]
+const SUP_MAX := 8
+
+var map: HexMap
+var units: Array[Unit] = []
+var occ: Dictionary = {}          ## cell index -> Unit
+var turn := 1
+var turn_side := "A"
+var phase := "idle"               ## idle | player | enemy | drill
+var cp := 0
+var cp_max := 3
+var mom := 1                      ## momentum
+var diff := 1.0                   ## 0.8 Recruit, 1 Veteran, 1.25 Companion
+var mode := "story"
+var chapter := 0                  ## story chapter index (the first battle bites a little less)
+var weather := "clear"
+var over := false
+var won := false
+var end_text := ""
+var skills: Array = []            ## Menon's skills
+var sp := 0                       ## unspent skill points
+var hero_name := "Menon"
+var next_uid := 1
+var rng := RandomNumberGenerator.new()
+var events: Array = []
+var scenario = null               ## Scenario
+var sup: Dictionary = {}          ## supplies: kit, wine, pitch
+var lost := 0
+var lost_own := 0
+var slain := 0
+var auto := false                 ## the bot plays: doctrines are picked without asking
+var pending_traits: Array = []    ## [{id, options}] for the view to ask about
+var boss_queue: Array[Unit] = []
+var duel_used := {}
+var no_charge_told := false
+var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
+var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
+var _threat_key := ""
+var _threat_map: Dictionary = {}
+
+# ------------------------------------------------------------------ basics
+
+static func jround(x: float) -> int:
+	return int(floor(x + 0.5))
+
+func emit(e: String, data: Dictionary = {}) -> void:
+	data.e = e
+	events.append(data)
+
+func take_events() -> Array:
+	var out := events
+	events = []
+	return out
+
+func hex_of(u: Unit) -> Cell: return map.hex_at(u.q, u.r)
+func unit_at(h: Cell) -> Unit: return occ.get(h.i) if h else null
+func unit_by_id(id: int) -> Unit:
+	for u in units:
+		if u.id == id: return u
+	return null
+func side_units(s: String) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for u in units:
+		if u.side == s and u.alive(): out.append(u)
+	return out
+func hero_of(s: String) -> Unit:
+	for u in units:
+		if u.side == s and u.hero and u.alive(): return u
+	return null
+func has_skill(k: String) -> bool: return k in skills
+func hero_rank(lvl: int) -> Dictionary:
+	var rk: Dictionary = DB.data().ranks[0]
+	for k in DB.data().ranks:
+		if lvl >= int(k.lvl): rk = k
+	return rk
+func cmd_radius() -> int:
+	var h := hero_of("A")
+	if not h: return 0
+	return int(hero_rank(h.lvl).rad) + (1 if has_skill("c1") else 0)
+func cp_max_now() -> int:
+	var h := hero_of("A")
+	if not h: return 2
+	return int(hero_rank(h.lvl).cp) + (1 if has_skill("c4") else 0)
+func in_radius(u: Unit) -> bool:
+	var h := hero_of(u.side)
+	if not h: return false
+	return HexMap.dist(u, h) <= (cmd_radius() if u.side == "A" else 3)
+
+func log_chron(txt: String, cls: String = "") -> void:
+	if txt.is_empty(): return
+	txt = txt[0].to_upper() + txt.substr(1)
+	chron.append({"t": turn, "side": turn_side, "ph": phase, "txt": txt, "cls": cls})
+	if chron.size() > 400: chron = chron.slice(chron.size() - 400)
+	emit("chron", {"txt": txt, "cls": cls})
+
+func chron_name(u: Unit) -> String:
+	return ("" if u.side == "A" else "the " if u.side == "N" else "the enemy ") + u.name
+
+func text(u: Unit, s: String, kind: String = "") -> void:
+	emit("text", {"id": u.id, "text": s, "kind": kind})
+
+# ------------------------------------------------------------------ units
+
+func mk_unit(t: String, side: String, q: int, r: int, o: Dictionary = {}) -> Unit:
+	var B: Dictionary = DB.boss(o.boss) if o.has("boss") else {}
+	var dt: String = B.base if B else t
+	var d := DB.unit(dt)
+	var rec = o.get("rec", null)
+	var u := Unit.new()
+	u.id = next_uid; next_uid += 1
+	u.t = dt; u.d = d; u.side = side
+	u.fac = o.get("fac", B.fac if B else d.get("f", "mac"))
+	u.name = o.get("name", B.n if B else d.n)
+	u.title = B.title if B else ""
+	u.cls = d.cls; u.m = o.get("m", B.m if B else d.m); u.a = int(d.a)
+	u.N = int(o.get("N", B.N if B else d.N))
+	u.boss = o.get("boss", ""); u.hero = o.get("hero", false); u.ally = o.get("ally", false)
+	u.rec = rec
+	u.lvl = int(rec.lvl) if rec else int(o.get("lvl", 1))
+	u.xp = int(rec.xp) if rec else 0
+	u.q = q; u.r = r
+	u.mor = float(d.mor); u.mor_max = float(d.mor)
+	u.facing = int(o.get("facing", 2 if side == "A" else 5))
+	u.order = o.get("order", rec.get("order", "") if rec else "")
+	if u.order == "": u.order = default_order(d)
+	u.kills = int(rec.get("kills", 0)) if rec else 0
+	u.guard = int(o.get("guard", 0)); u.home = Vector2i(q, r); u.ai = o.get("ai", "")
+	if rec:
+		u.maxhp = int(rec.hp); u.atk = int(rec.atk); u.def = int(rec.def)
+	elif B:
+		u.maxhp = jround(float(B.hp) * (0.6 + 0.4 * diff)); u.atk = int(B.atk); u.def = int(B.def)
+	else:
+		var L := u.lvl - 1
+		var gr: Array = d.gr
+		u.maxhp = jround(float(d.hp) + L * (4 + float(gr[0]) / 25.0))
+		u.atk = jround(float(d.atk) + L * (0.6 + float(gr[1]) / 100.0))
+		u.def = jround(float(d.def) + L * (0.4 + float(gr[2]) / 120.0))
+	if o.has("scale"):
+		u.maxhp = jround(u.maxhp * float(o.scale)); u.atk = jround(u.atk * (0.5 + float(o.scale) / 2.0))
+	u.hp = float(mini(int(o.hp), u.maxhp)) if o.has("hp") else float(u.maxhp)
+	u.mv = int(B.mv) if B else int(d.mv)
+	var rr: Array = B.get("r", d.r) if B else d.r
+	u.rng = Vector2i(int(rr[0]), int(rr[1]))
+	if u.hero and side == "A":
+		if hero_rank(u.lvl).has("mounted"): u.m = "heroM"; u.mv = 12
+		if has_skill("v1"): u.def += 3
+	u.mounted = u.m in DB.MOUNTED_MODELS
+	units.append(u)
+	occ[hex_of(u).i] = u
+	# enemy veterans have doctrines of their own
+	if side != "A" and not u.boss and not u.hero and u.lvl >= 5:
+		var n := clampi(int(floor((u.lvl - 1) / 4.0)) + (1 if diff > 1.1 else 0) - (1 if diff < 0.9 else 0) - (1 if mode == "story" else 0), 0, 2)
+		for i in n:
+			var c := tr_choices(u)
+			if c.size(): u.doct.append(c[0])
+	emit("spawn", unit_view(u))
+	return u
+
+static func default_order(d: Dictionary) -> String:
+	match d.cls:
+		"missile", "skirm": return "skirmish"
+		"siege", "cav", "lcav": return "advance"
+	return "follow"
+
+## what the view needs to draw a company
+func unit_view(u: Unit) -> Dictionary:
+	return {"id": u.id, "t": u.t, "side": u.side, "fac": u.fac, "name": u.name, "title": u.title, "cls": u.cls, "m": u.m,
+		"N": u.N, "q": u.q, "r": u.r, "facing": u.facing, "hp": u.hp, "maxhp": u.maxhp, "boss": u.boss, "hero": u.hero,
+		"ally": u.ally, "mounted": u.mounted, "lvl": u.lvl}
+
+func place_unit(u: Unit, h: Cell) -> void:
+	occ.erase(hex_of(u).i)
+	u.q = h.q; u.r = h.r
+	occ[h.i] = u
+
+func remove_unit(u: Unit) -> void:
+	u.gone = true
+	var h := hex_of(u)
+	if h and occ.get(h.i) == u: occ.erase(h.i)
+
+func free_near(h: Cell) -> Cell:
+	if not unit_at(h): return h
+	for n in map.neighbors(h):
+		if not unit_at(n) and n.cost() < 99: return n
+	for n in map.neighbors(h):
+		for m2 in map.neighbors(n):
+			if not unit_at(m2) and m2.cost() < 99: return m2
+	return null
+
+# ------------------------------------------------------------------ weather and ground
+
+func wx_miss() -> float: return float(DB.weather(weather).miss)
+func wx_wet() -> bool: return DB.weather(weather).has("wet")
+
+func ground_class(u: Unit) -> String:
+	if u.cls == "hero": return "cav" if u.mounted else "heavy"
+	return u.cls
+
+func ground_of(u: Unit, h: Cell) -> Dictionary:
+	var a := 1.0
+	var d := 1.0
+	var why: Array[String] = []
+	var e := DB.ground(ground_class(u), h.t)
+	if e.size():
+		a *= float(e[0]); d *= float(e[1]); why.append(e[2])
+	if wx_wet() and DB.is_mud(h.t) and ground_class(u) in MOUNTED_CLS:
+		a *= 0.85 if weather == "storm" else 0.9
+		why.append("Mud underfoot")
+	if u.cls == "hero" and e.size():
+		a = 1.0 - (1.0 - a) * 0.6; d = 1.0 - (1.0 - d) * 0.6
+	return {"a": a, "d": d, "why": ", ".join(why)}
+
+func formed_ground(h: Cell) -> bool: return DB.is_open(h.t) or h.t == "fort" or h.t == "gate"
+func ground_score(u: Unit, h: Cell) -> float:
+	var g := ground_of(u, h)
+	return (g.a - 1.0) + (g.d - 1.0)
+func ground_pref(u: Unit, h: Cell) -> float: return ground_score(u, h) * 4.0
+
+func terr_def(h: Cell, u: Unit) -> float:
+	var t := float(h.ter().def)
+	if u.cls == "chariot" or u.cls == "ele": t = minf(t, 0.05)
+	return t
+
+# ------------------------------------------------------------------ movement
+
+func step_cost(u: Unit, h: Cell) -> int:
+	var c := h.cost()
+	if h.t == "gate" and h.gate_hp <= 0 and h.gate_side != "": c = 2
+	if c >= 99: return 99
+	if u.d.has("forest") and h.t == "forest": c = 2
+	if u.cls == "chariot" and (h.t == "forest" or h.t == "hill" or h.t == "marsh"): c = 99
+	if (u.cls == "ele" or u.cls == "siege") and h.t == "marsh": c = 99
+	if h.fire > 0: c += 2
+	if c > 1 and c < 99 and (h.t == "forest" or h.t == "hill") and u.has_tr("surefoot"): c -= 1
+	# rain swells the rivers
+	if c < 99 and wx_wet():
+		if h.t == "river": c += 3 if weather == "storm" else 2
+		elif h.t == "ford" or h.t == "marsh": c += 1
+	return c
+
+func in_zoc(u: Unit, h: Cell) -> bool:
+	if u.cls == "lcav": return false
+	for n in map.neighbors(h):
+		var o := unit_at(n)
+		if o and o.side != u.side and not o.routed: return true
+	return false
+
+## every hex the company can reach this turn: cell index -> {c, prev, h}
+func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
+	var start := hex_of(u)
+	var mv := (mv_override if mv_override >= 0 else u.mv) + (2 if u.side == "A" and has_skill("s1") and u.start_in_rad else 0) + u.mv_buff + (2 if u.has_tr("scouts") else 0)
+	var best := {start.i: {"c": 0, "prev": null, "h": start}}
+	var open: Array[Cell] = [start]
+	while open.size():
+		open.sort_custom(func(x, y): return best[x.i].c < best[y.i].c)
+		var cur: Cell = open.pop_front()
+		var cc: int = best[cur.i].c
+		if cur != start and in_zoc(u, cur): continue
+		for n in map.neighbors(cur):
+			if n.edge: continue
+			var o := unit_at(n)
+			if o and o.side != u.side: continue
+			var sc := step_cost(u, n)
+			if sc >= 99: continue
+			var nc := cc + sc
+			if nc > mv: continue
+			if not best.has(n.i) or nc < best[n.i].c:
+				best[n.i] = {"c": nc, "prev": cur, "h": n}
+				open.append(n)
+	for k in best.keys():
+		var o2 = occ.get(k)
+		if o2 and o2 != u: best.erase(k)
+	return best
+
+func path_to(rg: Dictionary, h: Cell) -> Array[Cell]:
+	var out: Array[Cell] = []
+	if not rg.has(h.i): return out
+	var x: Cell = h
+	while x:
+		out.push_front(x)
+		var e = rg.get(x.i)
+		x = e.prev if e else null
+	return out
+
+func range_of(u: Unit, from: Cell = null) -> Vector2i:
+	var h := from if from else hex_of(u)
+	var mx := u.rng.y
+	if mx > 1 and h.high(): mx += 1
+	if u.cls == "siege" and u.side == "A" and has_skill("s3"): mx += 1
+	return Vector2i(u.rng.x, mx)
+
+func targets_from(u: Unit, h: Cell, list = null) -> Array[Unit]:
+	var rg := range_of(u, h)
+	var out: Array[Unit] = []
+	for o in (list if list != null else units):
+		if not o.alive() or o.side == u.side: continue
+		if u.cls == "siege" and u.moved_now and u.side != "": continue
+		var dd := HexMap.dist(h, o)
+		if dd >= rg.x and dd <= rg.y and not map.los_blocked(h, hex_of(o), u.cls == "siege"): out.append(o)
+	return out
+
+func struct_targets(u: Unit, h: Cell) -> Array[Cell]:
+	var rg := range_of(u, h)
+	var out: Array[Cell] = []
+	for g in map.cells:
+		if g.has_gate() and g.gate_side != u.side:
+			var dd := HexMap.dist(h, g)
+			if dd >= rg.x and dd <= rg.y: out.append(g)
+	return out
+
+func move_unit(u: Unit, h: Cell, rg = null) -> void:
+	if rg == null: rg = move_range(u)
+	var p := path_to(rg, h)
+	if p.is_empty(): return
+	place_unit(u, h)
+	u.moved_now = p.size() > 1
+	if u.d.has("charge") and p.size() >= 4: u.charged = true
+	if p.size() > 1: u.facing = HexMap.dir_to(p[p.size() - 2], p[p.size() - 1])
+	var path := []
+	for c in p: path.append([c.q, c.r])
+	emit("move", {"id": u.id, "path": path, "facing": u.facing})
+	if scenario: scenario.on_move(u, h)
+	# a charge needs room: no charge bonus on broken ground
+	if u.charged and not DB.is_open(hex_of(u).t):
+		u.charged = false
+		if u.side == "A" and not auto and not no_charge_told:
+			no_charge_told = true
+			text(u, "No room to charge here", "warn")
+
+# ------------------------------------------------------------------ fatigue, doctrines, concealment
+
+func fat_state(u: Unit) -> int:
+	return 2 if u.fat >= 80 else 1 if u.fat >= 50 else 0
+
+func add_fat(u: Unit, n: float) -> void:
+	if not u or not u.alive(): return
+	if u.has_tr("iron"): n *= 0.5
+	if u.hero or u.boss: n *= 0.55
+	if u.cls == "siege": n *= 0.3
+	u.fat = clampf(u.fat + n, 0, 100)
+
+func in_contact(u: Unit) -> bool:
+	for n in map.neighbors(hex_of(u)):
+		var o := unit_at(n)
+		if o and o.alive() and o.side != u.side and not o.routed: return true
+	return false
+
+func tr_choices(u: Unit) -> Array:
+	var pool := []
+	for k in DB.data().traits:
+		if not u.has_tr(k) and u.cls in DB.trait_def(k).for: pool.append(k)
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp
+	return pool.slice(0, 2)
+
+func give_tr(u: Unit, k: String) -> void:
+	if u.rec is Dictionary:
+		if not u.rec.has("tr"): u.rec.tr = []
+		if not k in u.rec.tr: u.rec.tr.append(k)
+	elif not k in u.doct: u.doct.append(k)
+	log_chron("%s learned %s." % [u.name, DB.trait_def(k).n], "gold")
+	text(u, DB.trait_def(k).n, "crit")
+
+## woods hide foot soldiers from the enemy until they strike or someone stands next to them
+func concealed(u: Unit) -> bool:
+	if not u or u.side != "A" or u.revealed or not u.cls in FOOT or u.mounted: return false
+	var h := hex_of(u)
+	if h.t != "forest": return false
+	for n in map.neighbors(h):
+		var o := unit_at(n)
+		if o and o.side != u.side and o.alive(): return false
+	return true
+
+# ------------------------------------------------------------------ combat maths
+
+func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) -> Dictionary:
+	if a_hex == null: a_hex = hex_of(a)
+	var d_hex := hex_of(d)
+	var mods: Array = []
+	var mult := 1.0
+	var tri := DB.counter(a.cls, d.cls)
+	if tri != 1.0:
+		mult *= tri
+		mods.append([("%s beats %s" % [DB.cls_name(a.cls), DB.cls_name(d.cls).to_lower()]) if tri > 1 else "Bad match-up", tri])
+	if ranged and wx_miss() < 1.0:
+		mult *= wx_miss(); mods.append([DB.weather(weather).n, wx_miss()])
+	var flank := 0
+	var fd := HexMap.dir_diff(HexMap.dir_to(d_hex, a_hex), d.facing)
+	var front := d.d.has("front")
+	if not ranged and not counter:
+		if fd == 2:
+			var k := 1.45 if front else 1.25
+			mult *= k; mods.append(["Flank attack", k]); flank = 1
+		elif fd == 3:
+			var k := 1.8 if front else 1.5
+			mult *= k; mods.append(["Attack from the rear", k]); flank = 2
+	if a.d.has("charge") and a.charged and not counter and not (front and fd <= 1):
+		mult *= 1.3; mods.append(["Charge", 1.3])
+	if a_hex.high() and not d_hex.high(): mult *= 1.1; mods.append(["High ground", 1.1])
+	if a.mor < 30: mult *= 0.8; mods.append(["Wavering", 0.8])
+	if a.buff_atk: mult *= a.buff_atk; mods.append(["Paean", a.buff_atk])
+	if a.ambush: mult *= 1.3; mods.append(["Ambush", 1.3])
+	if a.rush_now: mult *= 1.2; mods.append(["Shield rush", 1.2])
+	if a.wedge_now and not counter: mult *= 1.35; mods.append(["Wedge charge, no counter", 1.35])
+	if a.trample_now and not counter: mult *= 1.15; mods.append(["Trample", 1.15])
+	if a.side == "A" and (a.cls == "cav" or a.cls == "lcav") and has_skill("c5"):
+		for n in map.neighbors(d_hex):
+			var o := unit_at(n)
+			if o and o.side == "A" and o != a and o.cls in INF:
+				mult *= 1.4; mods.append(["Hammer and anvil", 1.4]); break
+	if d.routed: mult *= 1.5; mods.append(["Routed enemy", 1.5])
+	mult *= depth_atk(a, d, a_hex, d_hex, ranged, counter, flank, mods)
+	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
+	var td := terr_def(d_hex, d)
+	var def := d.def * (1.0 + td)
+	if td: mods.append([d_hex.ter().n + " cover", 1.0 / (1.0 + td)])
+	if front and fd <= 1 and not ranged and formed_ground(d_hex): def *= 1.3; mods.append(["Sarissa wall", 1.0 / 1.3])
+	if not ranged and not d.routed:
+		var sup_n := 0
+		for n in map.neighbors(d_hex):
+			var o := unit_at(n)
+			if o and o != d and o.side == d.side and not o.routed: sup_n += 1
+		if sup_n:
+			var k := 1.0 + 0.06 * mini(2, sup_n)
+			def *= k; mods.append(["Shoulder to shoulder" if sup_n > 1 else "Supported", 1.0 / k])
+	if d.braced and fd <= 1 and (d.cls != "pike" or formed_ground(d_hex)): def *= 1.3
+	def *= depth_def(d, a, d_hex, ranged, mods)
+	if d.def_buff: def *= d.def_buff
+	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
+	var hf := 0.55 + 0.45 * a.hp / a.maxhp
+	var dmg := a.atk * 2.2 * hf * mult * 30.0 / (30.0 + def * 1.4)
+	if a.side == "B": dmg *= (0.2 + 0.6 * diff) * (0.9 if mode == "story" and chapter == 0 else 1.0)
+	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
+	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
+	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank}
+
+func depth_atk(a: Unit, d: Unit, a_hex: Cell, d_hex: Cell, ranged: bool, counter: bool, flank: int, mods: Array) -> float:
+	var k := 1.0
+	var g := ground_of(a, a_hex)
+	if absf(g.a - 1.0) > 0.001: k *= g.a; mods.append([g.why, g.a])
+	if not ranged:
+		if a_hex.water() and not d_hex.water() and a.cls != "siege": k *= 0.85; mods.append(["Fighting up the bank", 0.85])
+		if d_hex.high() and not a_hex.high(): k *= 0.88; mods.append(["Attacking uphill", 0.88])
+	var fs := fat_state(a)
+	if fs: k *= 0.78 if fs == 2 else 0.9; mods.append(["Exhausted" if fs == 2 else "Tired", 0.78 if fs == 2 else 0.9])
+	if a.pitch and not counter: k *= 1.2; mods.append(["Pitch and tow", 1.2])
+	if a.has_tr("hunters") and d.hp < d.maxhp * 0.5: k *= 1.2; mods.append(["Blood in the water", 1.2])
+	if a.has_tr("pursuit") and (d.routed or d.mor < 30): k *= 1.35; mods.append(["Pursuers", 1.35])
+	if a.has_tr("flankers") and flank: k *= 1.15; mods.append(["Flankers", 1.15])
+	if a.has_tr("thunder") and a.charged and not counter: k *= 1.2; mods.append(["Thunder of hooves", 1.2])
+	if a.has_tr("marksmen") and ranged: k *= 1.15; mods.append(["Marksmen", 1.15])
+	if a.has_tr("bulwark") and counter: k *= 1.25; mods.append(["Bulwark", 1.25])
+	return k
+
+func depth_def(d: Unit, a: Unit, d_hex: Cell, ranged: bool, mods: Array) -> float:
+	var k := 1.0
+	var g := ground_of(d, d_hex)
+	if absf(g.d - 1.0) > 0.001:
+		k *= g.d
+		var why: String = g.why
+		mods.append([("" if d.side == a.side else "Defender: ") + why[0].to_lower() + why.substr(1), 1.0 / g.d])
+	var fs := fat_state(d)
+	if fs:
+		var v := 0.86 if fs == 2 else 0.93
+		k *= v; mods.append(["Defender exhausted" if fs == 2 else "Defender tired", 1.0 / v])
+	if d.has_tr("drill"):
+		for n in map.neighbors(d_hex):
+			var o := unit_at(n)
+			if o and o != d and o.side == d.side and not o.routed:
+				k *= 1.12; mods.append(["Shield drill", 1.0 / 1.12]); break
+	if d.has_tr("loose") and ranged: k *= 1.25; mods.append(["Open order", 1.0 / 1.25])
+	if a.has_tr("marksmen") and ranged:
+		var t := terr_def(d_hex, d)
+		if t > 0: k *= 1.0 / (1.0 + t); mods.append(["Cover ignored", 1.0 + t])
+	return k
+
+func can_counter(d: Unit, a: Unit, a_hex: Cell) -> bool:
+	if not d.alive() or d.routed or d.d.has("noCounter") or a.wedge_now: return false
+	var dist := HexMap.dist(a_hex, hex_of(d))
+	var rg := range_of(d)
+	return dist >= rg.x and dist <= rg.y
+
+## A strike rolls 92% to 108% of its forecast, and a critical multiplies by 1.6. Kill chance is worked out from those rolls.
+static func kill_chance(dmg: float, crit: float, hp: float) -> float:
+	var p := func(D: float) -> float: return clampf((1.08 - (hp - 0.5) / maxf(0.01, D)) / 0.16, 0, 1)
+	var c := clampf(crit / 100.0, 0, 1)
+	return (1 - c) * p.call(dmg) + c * p.call(dmg * 1.6)
+
+func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
+	if a_hex == null: a_hex = hex_of(a)
+	var ranged := HexMap.dist(a_hex, hex_of(d)) > 1
+	var f := calc(a, d, a_hex, ranged)
+	var d_hp := maxf(0, d.hp - f.dmg)
+	var c = null
+	if d_hp > 0 and can_counter(d, a, a_hex):
+		var tmp := d.hp
+		d.hp = d_hp
+		c = calc(d, a, hex_of(d), ranged, true)
+		d.hp = tmp
+	var vantage := (d.hero and d.side == "A" and has_skill("v2") and not ranged) or (d.braced and a.cls in ["cav", "lcav", "chariot"] and not ranged)
+	if vantage and can_counter(d, a, a_hex): c = calc(d, a, hex_of(d), ranged, true)
+	var kill_p := kill_chance(f.dmg, f.crit, d.hp)
+	var die_p := (1.0 - kill_p) * kill_chance(c.dmg, c.crit, a.hp) if c else 0.0
+	return {"a": f, "c": c, "ranged": ranged, "vantage": vantage, "d_hp": d_hp, "kill_p": kill_p, "die_p": die_p,
+		"lo": jround(f.dmg * 0.92), "hi": jround(f.dmg * 1.08)}
+
+# ------------------------------------------------------------------ damage, morale, death, experience
+
+func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
+	d.hp = maxf(0, d.hp - dmg)
+	var shock := src != null and src.d.has("shock") and not src.shocked
+	d.mor -= (dmg * 0.45 + (8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * (0.65 if d.has_tr("steady") else 1.0)
+	if src and src.d.has("shock"): src.shocked = true
+	if d.hp <= 0:
+		die(d, src)
+		return
+	if d.mor <= 0 and not d.routed and not d.boss and not d.hero:
+		d.routed = true; d.mor = 0
+		emit("rout", {"id": d.id})
+		log_chron("%s broke and ran" % d.name, "bad" if d.side == "A" else "good")
+		for n in map.neighbors(hex_of(d)):
+			var o := unit_at(n)
+			if o and o.side == d.side and not o.routed: o.mor -= 12
+
+func die(d: Unit, src: Unit) -> void:
+	if d.hero and d.side == "A": log_chron("%s fell." % d.name, "bad")
+	elif d.boss: log_chron("%s fell." % d.name, "gold")
+	remove_unit(d)
+	emit("die", {"id": d.id, "boss": d.boss != "", "by": src.id if src else 0})
+	for o in units:
+		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= 10
+	if d.boss:
+		for o in units:
+			if o.alive() and o.side == d.side: o.mor -= 35
+		emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
+	if src and src.alive() and src.rec is Dictionary and not src.hero and d.boss and not src.rec.has("epi"):
+		src.rec.epi = "Bane of " + DB.boss(d.boss).n
+		src.rec.name = str(src.rec.get("name", src.d.n)) + ", " + src.rec.epi
+		src.name = src.rec.name
+		text(src, src.rec.epi, "crit")
+	if src and src.alive():
+		src.kills += 1
+		if src.rec is Dictionary and not src.hero and src.kills >= 6 and not src.rec.has("vet") and not src.rec.has("epi"):
+			src.rec.vet = 1
+			var e: String = VET_NAMES[rng.randi_range(0, VET_NAMES.size() - 1)]
+			src.rec.name = str(src.rec.get("name", src.d.n)) + ", " + e
+			src.name = src.rec.name
+			text(src, "Now called " + e, "crit")
+		gain_xp(src, 100 if d.boss else 30)
+		src.mor = minf(src.mor_max, src.mor + 10)
+		if src.side == "A":
+			mom = mini(6, mom + 1)
+			if src.hero and has_skill("v5"):
+				for o in units:
+					if o.alive() and o.side == "A" and HexMap.dist(o, src) <= 2: o.mor = minf(o.mor_max, o.mor + 20)
+	if d.side == "A" and not d.hero: lost += 1
+	if d.side == "A" and d.rec is Dictionary and not d.hero: lost_own += 1
+	if d.side == "B": slain += 1
+	if scenario: scenario.on_death(d)
+
+func gain_xp(u: Unit, n: float) -> void:
+	if u.side == "A" and not u.hero and has_skill("t4") and mode == "story": n *= 1.15
+	if u.side != "A" or u.lvl >= 15: return
+	u.xp += jround(n)
+	while u.xp >= 100 and u.lvl < 15:
+		u.xp -= 100
+		level_up(u)
+
+func level_up(u: Unit) -> void:
+	var g: Array = u.d.get("gr", [50, 50, 40])
+	var gains := {
+		"hp": 4 + (4 if rng.randf() * 100 < float(g[0]) else 0),
+		"atk": (1 if rng.randf() * 100 < float(g[1]) else 0) + (1 if u.lvl % 2 else 0),
+		"def": (1 if rng.randf() * 100 < float(g[2]) else 0) + (1 if u.lvl % 3 == 2 else 0)}
+	if u.hero: gains.hp += 3; gains.atk += 1
+	u.lvl += 1; u.maxhp += gains.hp; u.hp += gains.hp; u.atk += gains.atk; u.def += gains.def
+	u.mor_max = minf(110, u.mor_max + 2)
+	emit("level", {"id": u.id, "lvl": u.lvl, "gains": gains})
+	log_chron("%s reached level %d." % [u.name, u.lvl], "gold")
+	if u.hero:
+		sp += 1
+		if hero_rank(u.lvl) != hero_rank(u.lvl - 1): emit("rank", {"id": u.id, "rank": hero_rank(u.lvl).n})
+	if u.side == "A" and not u.hero and u.lvl in DB.data().trait_levels:
+		var ch := tr_choices(u)
+		if ch.size():
+			if auto: give_tr(u, ch[rng.randi_range(0, ch.size() - 1)])
+			else: pending_traits.append({"id": u.id, "options": ch})
+
+# ------------------------------------------------------------------ the strike
+
+## one company attacks another, with the counter-blow. opts: rush, wedge, trample, volley, fire
+func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
+	# woods: a hidden company's first blow is an ambush, and striking gives it away
+	var amb := concealed(a) and not a.ambush
+	if amb:
+		a.ambush = true
+		log_chron("%s attacked from the woods." % a.name, "good")
+	var ranged := HexMap.dist(a, d) > 1
+	var ahp := a.hp
+	var dhp := d.hp
+	var pitch := a.pitch
+	if pitch: opts = opts.duplicate(); opts.fire = true
+	_attack(a, d, opts)
+	a.pitch = false
+	add_fat(a, 8 if ranged else 16)
+	if not ranged: add_fat(d, 10 if d.alive() and a.hp < ahp else 6)
+	var dealt := jround(dhp - maxf(0, d.hp))
+	var took := jround(ahp - maxf(0, a.hp))
+	var ab := "wedge-charged" if opts.get("wedge") else "trampled" if opts.get("trample") else "loosed a javelin storm at" if opts.get("volley") else "shield-rushed" if opts.get("rush") else ("loosed fire on" if ranged else "set fire to") if (opts.get("fire") or pitch) else "shot at" if ranged else "struck"
+	var t := "%s %s %s for [b]%d[/b]" % [chron_name(a), ab, chron_name(d), dealt]
+	if not d.alive(): t += ", and they were [b]destroyed[/b]"
+	if took > 0: t += ". %s for [b]%d[/b]" % ["They shot back" if ranged else "They struck back", took]
+	if not a.alive(): t += ", and %s were destroyed" % a.name
+	log_chron(t + ".", ("bad" if d.side == "A" else "good") if not d.alive() else ("bad" if a.side == "A" else "good") if not a.alive() else ("" if a.side == "A" else "foe"))
+	if amb: a.ambush = false
+	a.revealed = true
+
+func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
+	var a_hex := hex_of(a)
+	var ranged := HexMap.dist(a_hex, hex_of(d)) > 1
+	a.facing = HexMap.dir_to(a_hex, hex_of(d))
+	emit("face", {"id": a.id, "facing": a.facing})
+	# the defender turns to meet the attacker only once the blow has landed, so a flank attack gets the bonus the forecast showed
+	var d_turn := -1 if ranged else HexMap.dir_to(hex_of(d), a_hex)
+	var fc := forecast(a, d)
+	emit("clash", {"a": a.id, "d": d.id, "ranged": ranged})
+	if opts.get("rush"): a.rush_now = true
+	if opts.get("wedge"): a.wedge_now = true
+	if opts.get("trample"): a.trample_now = true
+	if fc.vantage and can_counter(d, a, a_hex):
+		_strike(d, a, true, ranged, a, d, d_turn, opts)
+		_strike(a, d, false, ranged, a, d, d_turn, opts)
+	else:
+		_strike(a, d, false, ranged, a, d, d_turn, opts)
+		if d.alive() and can_counter(d, a, a_hex): _strike(d, a, true, ranged, a, d, d_turn, opts)
+	if d_turn >= 0 and d.alive(): d.facing = d_turn; emit("face", {"id": d.id, "facing": d.facing})
+	a.rush_now = false; a.wedge_now = false; a.trample_now = false
+	if opts.get("rush"): d.mor -= 10
+	if opts.get("wedge"): d.mor -= 15
+	# splash: the javelin storm falls around the target, the elephant tramples everything beside it
+	if (opts.get("volley") or opts.get("trample")) and a.alive():
+		var c0 := hex_of(d) if opts.get("volley") else hex_of(a)
+		var k := 0.4 if opts.get("volley") else 0.3
+		var hit: Array[Unit] = []
+		for n in map.neighbors(c0):
+			var o := unit_at(n)
+			if o and o.alive() and o.side != a.side and o != d: hit.append(o)
+		for o in hit:
+			var dm := maxi(4, jround((a.last_dmg if a.last_dmg else 10) * k))
+			apply_damage(o, dm, a)
+			emit("hurt", {"id": o.id, "dmg": dm, "hp": o.hp, "why": "volley" if opts.get("volley") else "trample"})
+		if hit.size(): text(a, "Javelin storm" if opts.get("volley") else "Trample", "warn")
+	if a.d.has("charge"): a.charged = false
+	check_boss_phases()
+
+func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit, d_turn: int, opts: Dictionary) -> void:
+	if not x.alive() or not y.alive(): return
+	var r := calc(x, y, hex_of(x), ranged, is_counter)
+	var dmg := jround(r.dmg * rng.randf_range(0.92, 1.08))
+	var crit: bool = rng.randf() * 100 < r.crit
+	if crit: dmg = jround(dmg * 1.6)
+	if x == a and not is_counter:
+		a.last_dmg = dmg
+		if d_turn >= 0: d.facing = d_turn
+	apply_damage(y, dmg, x, r.flank)
+	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive()})
+	gain_xp(x, dmg * 0.45 * clampf(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (10 if x.side == "A" and y.boss else 0))
+	if opts.get("fire") and x == a: ignite_hex(hex_of(y))
+
+func attack_gate(a: Unit, g: Cell) -> void:
+	a.facing = HexMap.dir_to(hex_of(a), g)
+	var hp0 := g.gate_hp
+	if a.has_tr("sappers"): g.gate_hp -= jround(float(a.d.get("struct", 0.6)) * a.atk * 1.4 * 0.5)
+	var k := float(a.d.get("struct", 0.6)) * (2.0 if a.side == "A" and has_skill("s3") else 1.0)
+	var dmg := jround(a.atk * 1.4 * k)
+	g.gate_hp -= dmg
+	emit("gate", {"i": g.i, "hp": maxi(0, g.gate_hp), "by": a.id, "broken": g.gate_hp <= 0})
+	if g.gate_hp <= 0:
+		g.gate_hp = 0
+		if scenario: scenario.on_gate(g)
+	gain_xp(a, 15)
+	add_fat(a, 10)
+	log_chron("%s hit the gate for %d%s." % [chron_name(a), maxi(0, hp0 - maxi(0, g.gate_hp)), ". It broke" if g.gate_hp <= 0 else ""], "gold" if g.gate_hp <= 0 else "")
+
+func ignite_hex(h: Cell) -> void:
+	if not h or h.water() or h.t == "sand" or h.t == "mount": return
+	if wx_wet():
+		emit("cell_text", {"i": h.i, "text": "Too wet to burn"})
+		return
+	h.fire = 3
+	emit("fire", {"i": h.i, "fire": 3})
+
+func fire_tick(side: String) -> void:
+	if side != "A": return
+	for h in map.cells:
+		if h.fire <= 0: continue
+		h.fire -= 1
+		emit("fire", {"i": h.i, "fire": h.fire})
+		var u := unit_at(h)
+		if u:
+			apply_damage(u, 12, null)
+			emit("hurt", {"id": u.id, "dmg": 12, "hp": u.hp, "why": "fire"})
+		if h.fire > 0:
+			for n in map.neighbors(h):
+				if (n.t == "forest" or n.t == "farm" or n.t == "meadow") and not n.fire and rng.randf() < 0.3:
+					n.fire = 3
+					emit("fire", {"i": n.i, "fire": 3})
+
+# ------------------------------------------------------------------ turn flow
+
+## call once the scenario has set up the field
+func start() -> void:
+	over = false
+	start_turn("A")
+
+func start_turn(side: String) -> void:
+	turn_side = side
+	var hero := hero_of(side)
+	var rad := cmd_radius() if side == "A" else 3
+	for u in side_units(side):
+		u.acted = false; u.paid = -1; u.moved_now = false; u.charged = false; u.braced = false; u.buff_atk = 0; u.mv_buff = 0
+		u.ambush = side == "A" and has_skill("s4") and hex_of(u).t == "forest"
+		u.start_in_rad = hero != null and HexMap.dist(u, hero) <= rad
+		for k in u.cd.keys():
+			if u.cd[k] > 0: u.cd[k] -= 1
+		if u.def_buff_t > 0:
+			u.def_buff_t -= 1
+			if not u.def_buff_t: u.def_buff = 0
+		u.mor = minf(u.mor_max, u.mor + 8 + (10 if u.start_in_rad and not u.hero else 0))
+		var h := hex_of(u)
+		var heal := h.heal() + (10 if side == "A" and has_skill("s2") and u.start_in_rad else 0)
+		_depth_turn(u)
+		if heal and u.hp < u.maxhp:
+			var v := mini(heal, int(u.maxhp - u.hp))
+			u.hp += v
+			emit("heal", {"id": u.id, "v": v, "hp": u.hp})
+		if u.routed and u.mor >= (25 if u.has_tr("rally") else 40):
+			u.routed = false
+			emit("rally", {"id": u.id})
+		if u.boss and "favor" in DB.boss(u.boss).abil and h.t == "temple" and u.hp < u.maxhp:
+			var v2 := mini(15, int(u.maxhp - u.hp))
+			u.hp += v2
+			emit("heal", {"id": u.id, "v": v2, "hp": u.hp, "why": "Aphrodite's favour"})
+	fire_tick(side)
+	if side == "A":
+		cp_max = cp_max_now(); cp = cp_max; phase = "player"
+		if scenario: scenario.on_turn(turn, "A")
+		if over or check_end(): return
+		emit("turn", {"side": "A", "n": turn})
+		routed_flee("A")
+	else:
+		phase = "enemy"
+		if scenario: scenario.on_turn(turn, "B")
+		if over: return
+		emit("turn", {"side": "B", "n": turn, "name": scenario.enemy_name() if scenario else "The enemy moves"})
+		run_ai("B")
+		if over or check_end(): return
+		turn += 1
+		start_turn("A")
+
+func _depth_turn(u: Unit) -> void:
+	var c := in_contact(u)
+	u.fat = maxf(0, u.fat - (8 if c else 24) - (10 if hex_of(u).heal() else 0))
+	if fat_state(u) == 2: u.mor -= 4
+	if u.has_tr("medic") and u.hp < u.maxhp:
+		var v := mini(8, int(u.maxhp - u.hp))
+		u.hp += v
+		emit("heal", {"id": u.id, "v": v, "hp": u.hp})
+	if u.has_tr("rally"): u.mor = minf(u.mor_max, u.mor + 6)
+	if u.side == "A": u.revealed = false
+
+func routed_flee(side: String) -> void:
+	for u in side_units(side):
+		if not u.routed: continue
+		var rg := move_range(u)
+		var best: Cell = null
+		var bs := -1e9
+		var foes := _foes_of(side)
+		for k in rg:
+			var v: Dictionary = rg[k]
+			var mn := 99
+			for f in foes: mn = mini(mn, HexMap.dist(v.h, f))
+			if mn > bs: bs = mn; best = v.h
+		if best and best != hex_of(u): move_unit(u, best, rg)
+		u.acted = true
+
+func _foes_of(side: String) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o in units:
+		if o.alive() and o.side != side: out.append(o)
+	return out
+
+## the player is done: companies with standing orders act, then the enemy moves, then the next turn begins
+func end_player_turn() -> void:
+	if phase != "player" or over: return
+	compute_intent(true)
+	var pend: Array[Unit] = []
+	for u in side_units("A"):
+		if u.paid >= 0: u.acted = true
+		elif not u.acted and not u.hero and not u.routed: pend.append(u)
+	if pend.size():
+		phase = "drill"
+		emit("banner", {"text": "Standing orders", "sub": "%d compan%s on standing orders" % [pend.size(), "ies" if pend.size() > 1 else "y"]})
+		for u in pend:
+			if over: break
+			if not u.alive(): continue
+			ai_unit(u, u.order)
+	mom = mini(6, mom + cp); cp = 0
+	if over or check_end(): return
+	start_turn("B")
+
+func run_ai(side: String) -> void:
+	routed_flee(side)
+	var list: Array[Unit] = []
+	for u in side_units(side):
+		if not u.routed: list.append(u)
+	# missiles and engines shoot first, the general goes last
+	var keyed := []
+	for i in list.size():
+		var u := list[i]
+		keyed.append([(1 if u.boss else 0), (-1 if (u.cls == "missile" or u.cls == "siege") else 1), i, u])
+	keyed.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
+	for row in keyed:
+		var u: Unit = row[3]
+		if over: return
+		if not u.alive(): continue
+		if u.boss: boss_turn(u)
+		var beh := u.ai if u.ai != "" else "guard" if u.guard else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
+		ai_unit(u, beh)
+		if u.boss and u.alive() and "twice" in DB.boss(u.boss).abil and not over:
+			u.acted = false
+			ai_unit(u, "advance", int(floor(u.mv / 2.0)))
+		if check_end(): return
+
+func check_end() -> bool:
+	if over: return true
+	var hero := hero_of("A")
+	if not hero:
+		_finish(false, "%s is dead." % hero_name)
+		return true
+	var r: String = scenario.check() if scenario else ""
+	if r == "win": _finish(true, ""); return true
+	if r == "lose": _finish(false, scenario.lose_text()); return true
+	return false
+
+func _finish(win: bool, txt: String) -> void:
+	over = true; won = win; end_text = txt; phase = "idle"
+	emit("end", {"win": win, "text": txt})
+
+# ------------------------------------------------------------------ the generals
+
+func check_boss_phases() -> void:
+	for b in units:
+		if b.boss == "" or not b.alive(): continue
+		var fr := b.hp / b.maxhp
+		if b.ph == 0 and fr < 0.6: b.ph = 1; boss_queue.append(b)
+		elif b.ph == 1 and fr < 0.35: b.ph = 2; boss_queue.append(b)
+
+func run_boss_queue() -> void:
+	while boss_queue.size():
+		var b: Unit = boss_queue.pop_front()
+		if not b.alive(): continue
+		if scenario: scenario.on_boss_phase(b, b.ph)
+		var ab: Array = DB.boss(b.boss).abil
+		if b.ph == 1 and "oath" in ab:
+			for o in units:
+				if o.alive() and o.side == b.side and HexMap.dist(o, b) <= 2:
+					o.def_buff = 1.3; o.def_buff_t = 2; text(o, "Shield oath", "warn")
+		if b.ph == 1 and "fire" in ab:
+			var foes := side_units("A")
+			for f in foes.slice(0, 4):
+				for n in map.neighbors(hex_of(f)):
+					if n.t in ["forest", "farm", "meadow", "plain"] and rng.randf() < 0.35: ignite_hex(n)
+		if b.ph == 2 and ("reserves" in ab or "ships" in ab) and scenario: scenario.reserves(b)
+		if b.ph >= 1 and "whip" in ab:
+			for o in units:
+				if o.alive() and o.side == b.side and o.cls == "chariot": o.mv_buff = 4
+		emit("boss_phase", {"id": b.id, "ph": b.ph})
+
+func boss_turn(b: Unit) -> void:
+	run_boss_queue()
+	var ab: Array = DB.boss(b.boss).abil
+	b.bt += 1
+	if "storm" in ab and b.bt % 2 == 0:
+		var hits: Array[Unit] = []
+		for o in units:
+			if o.alive() and o.side != b.side and HexMap.dist(o, b) <= 2: hits.append(o)
+		if hits.size():
+			emit("banner", {"text": "Javelin storm", "kind": "red"})
+			for h in hits:
+				var dm := 11 + rng.randi_range(0, 4)
+				apply_damage(h, dm, b)
+				emit("hurt", {"id": h.id, "dmg": dm, "hp": h.hp, "why": "storm", "by": b.id})
+	if "rocks" in ab and b.bt % 2 == 1:
+		var hits2: Array[Unit] = []
+		for o in units:
+			if o.alive() and o.side != b.side and HexMap.dist(o, b) <= 3 and hits2.size() < 3: hits2.append(o)
+		if hits2.size():
+			emit("banner", {"text": "Stones from the walls", "kind": "red"})
+			for h in hits2:
+				apply_damage(h, 12, b)
+				emit("hurt", {"id": h.id, "dmg": 12, "hp": h.hp, "why": "rocks", "by": b.id})
+	if "stampede" in ab and b.ph >= 1 and not b.stamped:
+		b.stamped = true
+		emit("banner", {"text": "Stampede!", "kind": "red"})
+		for o in units:
+			if o.alive() and o.side == b.side and o.cls == "ele": o.buff_atk = 1.5; o.mv_buff = 4
+
+# ------------------------------------------------------------------ the brain shared by the enemy and standing orders
+
+## how many enemy companies could strike a hex next turn
+func threat_at(u: Unit, h: Cell) -> int:
+	var foes: Array[Unit] = []
+	var key := u.side + "|"
+	for o in units:
+		if o.alive() and o.side != u.side and not o.routed and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
+			foes.append(o); key += "%d:%d,%d;" % [o.id, o.q, o.r]
+	if _threat_key != key:
+		var m := {}
+		for f in foes:
+			var seen := {}
+			var rg: Dictionary = {hex_of(f).i: {"h": hex_of(f)}} if f.cls == "siege" else move_range(f)
+			var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
+			for k in rg:
+				var vh: Cell = rg[k].h
+				if mx <= 1:
+					for n in map.neighbors(vh): seen[n.i] = true
+				else:
+					for x in map.cells:
+						if HexMap.dist(vh, x) <= mx: seen[x.i] = true
+			for i in seen: m[i] = m.get(i, 0) + 1
+		_threat_key = key; _threat_map = m
+	return _threat_map.get(h.i, 0)
+
+func ai_extra(u: Unit, h: Cell, t: Unit, fc: Dictionary) -> float:
+	var s := 0.0
+	if u.boss or u.hero: return s
+	var n_e := 0
+	var n_f := 0
+	for n in map.neighbors(h):
+		var o := unit_at(n)
+		if not o or o == u: continue
+		if o.side != u.side and not o.routed: n_e += 1
+		elif o.side == u.side: n_f += 1
+	if not fc.ranged:
+		if n_e >= 2 and n_f == 0: s -= 9 * (n_e - 1)
+		if n_e >= 3: s -= 6
+	if fc.die_p: s -= fc.die_p * 60
+	# the commander's head is worth a great deal
+	if t.hero and t.side == "A":
+		var hits: float = intent.hits.get(t.id, 0)
+		if t.hp <= fc.a.dmg * 1.08 + hits * 0.5: s += clampf(30 * diff - 14, 4, 24) * AI_TUNE.hunt
+	if fat_state(u) == 2 and not fc.ranged: s -= 8
+	return s
+
+func ai_pick(u: Unit, beh: String, mv_ov: int = -1):
+	# woods: the enemy can't pick out companies hidden more than two hexes away
+	if u.side != "A":
+		var hid: Array[Unit] = []
+		var seen_any := false
+		for o in units:
+			if not o.alive() or o.side == u.side: continue
+			if concealed(o) and HexMap.dist(o, u) > 2: hid.append(o)
+			else: seen_any = true
+		if hid.size() and seen_any:
+			var keep := {}
+			for o in hid: keep[o] = o.hp; o.hp = 0
+			var r = _ai_pick(u, beh, mv_ov)
+			for o in hid: o.hp = keep[o]
+			if r:
+				var fo: Array[Unit] = []
+				for o in units:
+					if o.alive() and o.side != u.side and not o in hid: fo.append(o)
+				r.foes = fo
+			return r
+	return _ai_pick(u, beh, mv_ov)
+
+func _ai_pick(u: Unit, beh: String, mv_ov: int):
+	var my_hex := hex_of(u)
+	var siege := u.cls == "siege"
+	var here := {my_hex.i: {"c": 0, "prev": null, "h": my_hex}}
+	var rg: Dictionary = here if (beh == "hold" or siege) else move_range(u, mv_ov)
+	var hero := hero_of(u.side)
+	var foes := _foes_of(u.side)
+	if foes.is_empty(): return null
+	var nearest := 99
+	for f in foes: nearest = mini(nearest, HexMap.dist(my_hex, f))
+	if beh == "guard" and nearest > (u.guard if u.guard else 4): return null
+	var best = null
+	var bs := -1e9
+	var side_n := side_units(u.side).size()
+	for k in rg:
+		var h: Cell = rg[k].h
+		if beh == "follow" and hero and HexMap.dist(h, hero) > cmd_radius() + 1 and h != my_hex: continue
+		var danger := 0.0
+		if beh == "skirmish" or u.cls == "missile" or siege:
+			for f in foes:
+				if HexMap.dist(h, f) <= 1: danger += 40
+			if not siege:
+				danger += threat_at(u, h) * (13.0 if u.side == "A" else 0.0 if (u.boss or turn > 14 or side_n <= 4) else AI_TUNE.threatB)
+		var tdef: float = terr_def(h, u) * 25 + (ground_of(u, h).d - 1) * 40
+		for t in targets_from(u, h, foes):
+			var fc := forecast(u, t, h)
+			var friends := 0
+			if not fc.ranged:
+				for n in map.neighbors(h):
+					var o := unit_at(n)
+					if o and o != u and o.side == u.side: friends += 1
+			var s: float = fc.a.dmg * ((1.15 if u.side == "A" else 0.7) if t.boss else 1.0) + fc.kill_p * 70 + ((6 if fc.ranged else 14) if t.hero else 0) \
+				+ (8 if t.cls == "siege" or t.cls == "missile" else 0) - (fc.c.dmg * 0.8 if fc.c else 0.0) + tdef - danger + fc.a.flank * 8 \
+				+ (1 - t.hp / t.maxhp) * 12 + friends * 3
+			s += ai_extra(u, h, t, fc)
+			if u.hero and u.side == "A" and u.hp < u.maxhp * 0.35: s -= 60
+			if s > bs: bs = s; best = {"h": h, "t": t}
+		if siege or u.cls == "missile" or u.d.has("struct"):
+			for g in struct_targets(u, h):
+				var s2: float = (60 if siege else 30) + tdef - danger
+				if s2 > bs: bs = s2; best = {"h": h, "gate": g}
+	return {"best": best, "rg": rg, "my_hex": my_hex, "siege": siege, "hero": hero, "foes": foes}
+
+func ai_withdraw(u: Unit, P: Dictionary) -> bool:
+	if u.boss or u.hero or u.guard or u.cls == "siege" or (u.side == "A" and not u.ally): return false
+	if not AI_TUNE.withdraw or u.hp > u.maxhp * 0.28 or P.rg.size() < 2: return false
+	if P.best and P.best.has("t"):
+		var f := forecast(u, P.best.t, P.best.h)
+		if f.kill_p > 0.5: return false
+	if rng.randf() < 0.35: return false
+	var bh: Cell = P.my_hex
+	var bs := -1e9
+	for k in P.rg:
+		var vh: Cell = P.rg[k].h
+		var nf := 0
+		for n in map.neighbors(vh):
+			var o := unit_at(n)
+			if o and o.side == u.side and o != u: nf += 1
+		var s := mini(nearest_dist(vh, P.foes), 5) * 3 + (6 if vh.heal() else 0) + terr_def(vh, u) * 10 + nf * 1.5
+		if s > bs: bs = s; bh = vh
+	if bh == P.my_hex: return false
+	move_unit(u, bh, P.rg)
+	text(u, "Falls back", "warn")
+	log_chron("%s fell back, badly hurt." % chron_name(u), "foe")
+	return true
+
+func nearest_dist(h, list: Array) -> int:
+	var m := 99
+	for f in list: m = mini(m, HexMap.dist(h, f))
+	return m
+
+func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
+	# skirmishers on standing orders keep out of reach
+	if phase == "drill" and u.side == "A" and not u.ally and (u.cls == "missile" or u.cls == "skirm") and beh == "advance": beh = "skirmish"
+	if not u.alive() or u.routed: return
+	u.acted = true
+	var P = ai_pick(u, beh, mv_ov)
+	if not P: return
+	if ai_withdraw(u, P): return
+	var best = P.best
+	var my_hex: Cell = P.my_hex
+	var foes: Array = P.foes
+	var siege: bool = P.siege
+	if not best:
+		if beh == "hold": return
+		var goal = null
+		if beh == "follow" and P.hero: goal = P.hero
+		else:
+			var md := 1e9
+			for f in foes:
+				var dd := HexMap.dist(my_hex, f) + (-2 if f.hero else 0)
+				if dd < md: md = dd; goal = f
+			if u.goal_q > -9999: goal = map.hex_at(u.goal_q, u.goal_r)
+		if siege and beh != "follow":
+			var gd := 1e9
+			for g in map.cells:
+				if g.has_gate() and g.gate_side != u.side and HexMap.dist(my_hex, g) < gd: gd = HexMap.dist(my_hex, g); goal = g
+		if goal == null: return
+		var rg2: Dictionary = move_range(u, mv_ov) if siege else P.rg
+		var want := range_of(u).y if siege and beh != "follow" else 0
+		var big_side := not (u.boss or turn > 14 or side_units(u.side).size() <= 4)
+		var bh := my_hex
+		var bd := 1e9
+		for k in rg2:
+			var h: Cell = rg2[k].h
+			var dd := absf(HexMap.dist(h, goal) - want) - terr_def(h, u) * 1.5 - ground_pref(u, h)
+			if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
+			if beh == "skirmish" or siege:
+				for f in foes:
+					if HexMap.dist(h, f) <= 1: dd += 4
+				if u.side == "A" or big_side: dd += threat_at(u, h) * (0.3 if siege else 1.6)
+			if siege:
+				for f in foes:
+					if HexMap.dist(h, f) <= 2: dd += 1.5
+			if dd < bd: bd = dd; bh = h
+		if bh != my_hex: move_unit(u, bh, rg2)
+		return
+	if best.h != my_hex: move_unit(u, best.h, P.rg)
+	if not u.alive() or over: return
+	if best.has("gate"): attack_gate(u, best.gate)
+	elif best.t.alive():
+		var ab: String = u.d.get("ab", "")
+		var adj := HexMap.dist(u, best.t) == 1
+		var o := {}
+		for k in ["fire", "volley", "wedge", "trample"]:
+			if (k == "wedge" or k == "trample") and not adj: continue
+			if ab == k and not u.cd.get(k, 0) and (u.side != "A" or u.ally) and rng.randf() < (0.3 if k == "fire" else 0.4): o[k] = true
+		for k in o: u.cd[k] = 3
+		if o.get("wedge"): u.wedge_now = true
+		if o.get("trample"): u.trample_now = true
+		attack(u, best.t, o)
+
+# ------------------------------------------------------------------ reading the enemy: who will strike whom next turn
+
+func compute_intent(_force: bool = false) -> void:
+	intent = {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
+	if phase != "player" or over: return
+	var hits := {}
+	for e in units:
+		if not e.alive() or e.side == "A" or e.routed or e.ally: continue
+		var beh := e.ai if e.ai != "" else "guard" if e.guard else "skirmish" if (e.cls == "missile" or e.cls == "skirm") else "advance"
+		var P = ai_pick(e, beh)
+		if not P or not P.best or not P.best.has("t"): continue
+		var t: Unit = P.best.t
+		var fc := forecast(e, t, P.best.h)
+		var hi := jround(fc.a.dmg * 1.08)
+		intent.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
+		hits[t.id] = hits.get(t.id, 0) + hi
+	intent.hits = hits
+	var hero := hero_of("A")
+	intent.hero_dmg = hits.get(hero.id, 0) if hero else 0
+	intent.lethal = hero != null and intent.hero_dmg >= hero.hp
+
+func danger_hexes() -> Dictionary:
+	var set := {}
+	for u in units:
+		if not u.alive() or u.side == "A" or u.routed: continue
+		var rg := move_range(u)
+		for k in rg:
+			var vh: Cell = rg[k].h
+			var r := range_of(u, vh)
+			for h in map.cells:
+				var dd := HexMap.dist(vh, h)
+				if dd >= r.x and dd <= r.y: set[h.i] = true
+	return set
+
+# ------------------------------------------------------------------ the player's orders
+
+func cost(u: Unit) -> int:
+	return 0 if u.hero else 1 if in_radius(u) else 2
+
+func can_order(u: Unit) -> bool:
+	return u != null and u.side == "A" and u.alive() and not u.acted and not u.routed and phase == "player" and not over
+
+func pay(u: Unit) -> bool:
+	if u.paid >= 0: return true
+	var c := cost(u)
+	if cp < c:
+		emit("banner", {"text": "Need %d command" % c, "kind": "red"})
+		return false
+	cp -= c; u.paid = c
+	return true
+
+## a fingerprint of the world, so a move that changed anything (a reveal, a capture, a trigger) can't be undone
+func world_sig(except: Unit) -> String:
+	var s := "%d|" % units.size()
+	for u in units:
+		if u != except and u.alive(): s += "%d:%d,%d:%d%s;" % [u.id, u.q, u.r, jround(u.hp), u.side]
+	if scenario: s += "|" + JSON.stringify(scenario.state)
+	return s + "|%d" % chron.size()
+
+## march a company. Returns true when the march can still be taken back
+func order_move(u: Unit, h: Cell) -> bool:
+	if not can_order(u) or not pay(u): return false
+	var before := world_sig(u)
+	move_unit(u, h, move_range(u))
+	return world_sig(u) == before
+
+func order_undo(u: Unit, origin: Cell) -> void:
+	place_unit(u, origin)
+	cp += maxi(0, u.paid); u.paid = -1; u.moved_now = false; u.charged = false
+	emit("move", {"id": u.id, "path": [[origin.q, origin.r]], "facing": u.facing, "snap": true})
+
+## the best hex to strike a target from: as close to src/80-input.js planAttack as possible
+func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
+	var cur := hex_of(u)
+	var spots: Array[Cell] = []
+	if u.cls == "siege" or moved: spots = [cur]
+	else:
+		var rg := move_range(u)
+		for k in rg: spots.append(rg[k].h)
+	var best: Cell = null
+	var bs := -1e9
+	for p in spots:
+		var r := range_of(u, p)
+		var dd := HexMap.dist(p, t)
+		if dd < r.x or dd > r.y: continue
+		if map.los_blocked(p, hex_of(t), u.cls == "siege"): continue
+		var f := forecast(u, t, p)
+		var s: float = f.a.dmg - (f.c.dmg * 0.8 if f.c else 0.0) + f.a.flank * 6 + terr_def(p, u) * 15 + (4 if p == cur else 0) + f.kill_p * 50
+		if s > bs: bs = s; best = p
+	return best
+
+## the special orders a company can give from where it stands
+func abilities_ready(u: Unit) -> Array:
+	var out := []
+	var ab: String = u.d.get("ab", "")
+	if ab == "": return out
+	var h := hex_of(u)
+	var tg := targets_from(u, h)
+	var adj := false
+	for t in tg:
+		if HexMap.dist(h, t) == 1: adj = true
+	if ab == "brace" and not u.moved_now: out.append("brace")
+	elif u.cd.get(ab, 0): pass
+	elif ab in ["rush", "wedge", "trample"] and adj: out.append(ab)
+	elif ab in ["fire", "volley"] and tg.size(): out.append(ab)
+	return out
+
+func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
+	if not can_order(u) or not pay(u): return false
+	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
+	for k in ["rush", "fire", "wedge", "volley", "trample"]:
+		if opts.get(k): u.cd[k] = 2 if k == "rush" else 3
+	if opts.get("wedge"): u.wedge_now = true
+	if opts.get("trample"): u.trample_now = true
+	if u.alive() and t.alive(): attack(u, t, opts)
+	finish_unit(u)
+	return true
+
+func order_gate(u: Unit, g: Cell, dest: Cell = null) -> bool:
+	if not can_order(u) or not pay(u): return false
+	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
+	attack_gate(u, g)
+	finish_unit(u)
+	return true
+
+func order_brace(u: Unit) -> bool:
+	if not can_order(u) or not pay(u): return false
+	u.braced = true
+	text(u, "Braced", "warn")
+	finish_unit(u)
+	return true
+
+func order_wait(u: Unit) -> void:
+	if can_order(u): finish_unit(u)
+
+func finish_unit(u: Unit) -> void:
+	u.acted = true
+	after_action()
+
+func after_action() -> void:
+	run_boss_queue()
+	if scenario: scenario.after_action()
+	check_end()
+
+# supplies -------------------------------------------------------------
+
+func use_sup(u: Unit, k: String) -> bool:
+	if not sup.get(k, 0): return false
+	if not can_order(u) or not pay(u): return false
+	sup[k] -= 1
+	match k:
+		"kit":
+			var v := mini(int(u.maxhp - u.hp), jround(u.maxhp * 0.4))
+			u.hp += v
+			emit("heal", {"id": u.id, "v": v, "hp": u.hp})
+			log_chron("%s were patched up. +%d strength." % [u.name, v], "good")
+		"wine":
+			u.mor = minf(u.mor_max, u.mor + 40); u.fat = 0
+			if u.routed: u.routed = false; emit("rally", {"id": u.id})
+			text(u, "Wine and bread", "heal")
+			log_chron("%s had wine and bread. Morale up." % u.name, "good")
+		"pitch":
+			u.pitch = true
+			text(u, "Pitch and tow", "warn")
+			log_chron("%s got the pitch ready." % u.name)
+			if targets_from(u, hex_of(u)).size(): return true   # still to choose a target
+	finish_unit(u)
+	return true
+
+# relieving the line: a fresh company steps into a tired one's place ----
+
+func relief_targets(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	if not u or u.hero or u.cls == "siege" or u.routed: return out
+	for n in map.neighbors(hex_of(u)):
+		var o := unit_at(n)
+		if o and o.side == u.side and not o.hero and not o.boss and o.alive() and o.cls != "siege" and in_contact(o) \
+			and step_cost(u, hex_of(o)) < 99 and step_cost(o, hex_of(u)) < 99: out.append(o)
+	return out
+
+func relieve(u: Unit, o: Unit) -> bool:
+	if not can_order(u) or not o in relief_targets(u) or not pay(u): return false
+	var ha := hex_of(u)
+	var hb := hex_of(o)
+	occ.erase(ha.i); occ.erase(hb.i)
+	u.q = hb.q; u.r = hb.r; o.q = ha.q; o.r = ha.r
+	occ[hb.i] = u; occ[ha.i] = o
+	var f := o.facing
+	u.facing = f
+	emit("move", {"id": u.id, "path": [[ha.q, ha.r], [hb.q, hb.r]], "facing": f})
+	emit("move", {"id": o.id, "path": [[hb.q, hb.r], [ha.q, ha.r]], "facing": f, "with_prev": true})
+	o.mor = minf(o.mor_max, o.mor + 12); o.fat = maxf(0, o.fat - 12); o.acted = true; u.moved_now = true
+	text(o, "Relieved", "heal"); text(u, "Into the line", "warn")
+	log_chron("%s relieved %s in the line." % [u.name, o.name], "good")
+	finish_unit(u)
+	return true
+
+# Menon's active skills ---------------------------------------------------
+
+func use_skill(k: String) -> bool:
+	var S := DB.skill(k)
+	if not has_skill(k) or not S.has("act") or mom < int(S.cost) or phase != "player": return false
+	var hero := hero_of("A")
+	if not hero: return false
+	mom -= int(S.cost)
+	var R := cmd_radius()
+	var list: Array[Unit] = []
+	for o in side_units("A"):
+		if HexMap.dist(o, hero) <= R: list.append(o)
+	match k:
+		"c2":
+			for o in list: o.buff_atk = 1.25
+			emit("banner", {"text": "Paean!", "kind": "gold"})
+		"c3":
+			for o in list:
+				o.mor = minf(o.mor_max, o.mor + 40)
+				if o.routed: o.routed = false; o.acted = true; emit("rally", {"id": o.id})
+			emit("banner", {"text": "Rally to me!", "kind": "gold"})
+		"s5":
+			for o in list:
+				if not o.hero: o.acted = false; o.paid = -1
+			emit("banner", {"text": "Feigned retreat", "kind": "gold"})
+	return true
+
+# ------------------------------------------------------------------ saving a battle in progress
+
+func to_dict() -> Dictionary:
+	var cells := []
+	for c in map.cells:
+		if c.fire or c.gate_hp or c.gate_side != "" or c.own != "" or c.style != "" or c.name != "":
+			cells.append({"i": c.i, "fire": c.fire, "gate_hp": c.gate_hp, "gate_side": c.gate_side, "own": c.own, "style": c.style, "name": c.name})
+	var us := []
+	for u in units: us.append(u.to_dict())
+	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
+		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
+		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
+		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron,
+		"scenario": scenario.id() if scenario else "", "scenario_state": scenario.state if scenario else {}}
+
+## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
+static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Battle:
+	var b := Battle.new()
+	b.map = HexMap.parse(PackedStringArray(o.rows), o.geo)
+	for c in o.cells:
+		var cell: Cell = b.map.cells[int(c.i)]
+		cell.fire = int(c.fire); cell.gate_hp = int(c.gate_hp); cell.gate_side = c.gate_side; cell.own = c.own; cell.style = c.style; cell.name = c.name
+	var by_uid := {}
+	for r in roster: by_uid[r.get("uid", "")] = r
+	for ud in o.units:
+		var u := Unit.from_dict(ud)
+		if u.hero and u.side == "A" and hero_rec is Dictionary: u.rec = hero_rec
+		elif u.rec is Dictionary and by_uid.has(u.rec.get("uid", "")): u.rec = by_uid[u.rec.uid]
+		b.units.append(u)
+		if u.alive(): b.occ[b.hex_of(u).i] = u
+	for k in ["turn", "cp", "cp_max", "mom", "chapter", "sp", "next_uid", "lost", "lost_own", "slain"]: b.set(k, int(o[k]))
+	for k in ["turn_side", "phase", "mode", "weather", "hero_name"]: b.set(k, o[k])
+	b.diff = float(o.diff); b.skills = o.skills; b.duel_used = o.duel_used; b.sup = o.sup; b.chron = o.chron
+	b.rng.seed = int(o.rng_seed); b.rng.state = int(o.rng_state)
+	if o.scenario != "":
+		b.scenario = Chapters.make(o.scenario)
+		b.scenario.battle = b
+		b.scenario.state = o.scenario_state
+		b.scenario.relink()
+	return b

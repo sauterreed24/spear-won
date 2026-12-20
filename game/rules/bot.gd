@@ -1,0 +1,116 @@
+class_name Bot
+extends RefCounted
+## A player that plays the player's side, for tests and balance runs. Ported from test/bot.js (without duels yet).
+
+var b: Battle
+var smart := 0.85
+
+func _init(battle: Battle) -> void:
+	b = battle
+
+## damage each hex could take next turn, from every enemy that can reach it
+func threat_map(h: Unit) -> Dictionary:
+	var M := {}
+	for o in b.units:
+		if not o.alive() or o.side == "A" or o.routed: continue
+		var rg := b.move_range(o)
+		var seen := {}
+		for k in rg:
+			var vh: Cell = rg[k].h
+			var r := b.range_of(o, vh)
+			for x in b.map.cells:
+				var d := HexMap.dist(vh, x)
+				if d >= r.x and d <= r.y: seen[x.i] = true
+		# a melee blow can come from the flank or the rear, which the straight calculation doesn't see
+		var dmg: float = b.calc(o, h, null, o.rng.y > 1, false).dmg * (1.3 if o.boss else 1.0) * (1.0 if o.rng.y > 1 else 1.3)
+		for i in seen: M[i] = M.get(i, 0.0) + dmg
+	return M
+
+func hero_turn(h: Unit) -> void:
+	if h.hp < h.maxhp * 0.45 and b.sup.get("kit", 0) > 0 and not h.acted:
+		b.use_sup(h, "kit")
+		if h.acted: return
+	var foes: Array[Unit] = []
+	for o in b.units:
+		if o.alive() and o.side != "A": foes.append(o)
+	var TM := threat_map(h)
+	var risk := func(x: Cell) -> float: return TM.get(x.i, 0.0)
+	var safe := func(x: Cell, extra: float) -> bool: return h.hp - extra - risk.call(x) > h.maxhp * 0.3
+	var rg := b.move_range(h)
+	var best = null
+	var bs := 5.0
+	for k in rg:
+		var vh: Cell = rg[k].h
+		if not safe.call(vh, 0.0): continue
+		for t in b.targets_from(h, vh, foes):
+			var f := b.forecast(h, t, vh)
+			if not safe.call(vh, f.c.dmg if f.c else 0.0): continue
+			var s: float = f.a.dmg + (60 if f.d_hp <= 0 else 0) - (f.c.dmg if f.c else 0) + (10 if t.boss else 0) - risk.call(vh) * 0.2
+			if s > bs: bs = s; best = {"h": vh, "t": t}
+	if best:
+		if best.h != b.hex_of(h): b.move_unit(h, best.h, rg)
+		b.attack(h, best.t)
+		h.acted = true
+		b.after_action()
+		return
+	var front: Array[Unit] = []
+	for o in b.side_units("A"):
+		if o != h: front.append(o)
+	var goal = null
+	var gd := 1e9
+	for o in front:
+		var d := b.nearest_dist(b.hex_of(o), foes)
+		if d < gd: gd = d; goal = o
+	if front.is_empty():
+		for f in foes:
+			var d := HexMap.dist(h, f)
+			if d < gd: gd = d; goal = f
+	var bh := b.hex_of(h)
+	var bd := 1e9
+	for k in rg:
+		var vh: Cell = rg[k].h
+		var d: float = (absf(HexMap.dist(vh, goal) - 1.5) if goal else 0.0) + risk.call(vh) / 12.0 - b.terr_def(vh, h) * 2 - (3 if vh.heal() and h.hp < h.maxhp * 0.7 else 0)
+		if d < bd: bd = d; bh = vh
+	if bh != b.hex_of(h): b.move_unit(h, bh, rg)
+	h.acted = true
+	b.after_action()
+
+func turn() -> void:
+	var hero := b.hero_of("A")
+	for u in b.side_units("A"):
+		if not u.hero and u.order == "follow": u.order = "advance"
+	if hero and b.has_skill("c2") and b.mom >= 2:
+		for o in b.side_units("B"):
+			if HexMap.dist(o, hero) <= 4: b.use_skill("c2"); break
+	var list: Array[Unit] = []
+	for u in b.side_units("A"):
+		if b.can_order(u): list.append(u)
+	var key := func(u: Unit) -> int: return (1 if u.hero else 0) * 2 + (0 if u.cls in ["missile", "siege", "skirm"] else 1)
+	list.sort_custom(func(x, y): return key.call(x) < key.call(y))
+	for u in list:
+		if b.over or not u.alive() or u.acted: continue
+		if u.hero: hero_turn(u); continue
+		if u.hp < u.maxhp * 0.35 and b.sup.get("kit", 0) > 1 and b.cp >= b.cost(u) and u.lvl >= 5:
+			b.use_sup(u, "kit"); continue
+		var rg := b.move_range(u)
+		var can := false
+		for k in rg:
+			var vh: Cell = rg[k].h
+			if b.targets_from(u, vh).size() or ((u.cls == "siege" or u.d.has("struct")) and b.struct_targets(u, vh).size()): can = true; break
+		if not can and u.cls == "siege" and b.cp >= b.cost(u):
+			b.pay(u); b.ai_unit(u, "advance"); b.after_action(); continue
+		if not can or b.cp < b.cost(u): continue
+		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
+
+## play the battle out. Returns {win, turns, lost, slain, hero_hp, stall}
+func play(max_turns: int = 30) -> Dictionary:
+	b.auto = true
+	if b.phase == "idle" and not b.over: b.start()
+	while not b.over:
+		if b.turn > max_turns: return {"win": false, "stall": true, "turns": b.turn}
+		turn()
+		b.events.clear()
+		if not b.over: b.end_player_turn()
+		b.events.clear()
+	var h := b.hero_of("A")
+	return {"win": b.won, "stall": false, "turns": b.turn, "lost": b.lost, "slain": b.slain, "hero_hp": h.hp if h else 0.0, "text": b.end_text}

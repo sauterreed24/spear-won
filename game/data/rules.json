@@ -1,0 +1,2359 @@
+{
+ "terrain": {
+  "plain": {
+   "n": "Plain",
+   "c": 2,
+   "def": 0,
+   "h": 0.9,
+   "col": 13481066,
+   "grass": 1
+  },
+  "meadow": {
+   "n": "Meadow",
+   "c": 2,
+   "def": 0,
+   "h": 0.8,
+   "col": 10728540,
+   "grass": 1.3
+  },
+  "farm": {
+   "n": "Wheat field",
+   "c": 2,
+   "def": 0,
+   "h": 0.75,
+   "col": 14005331
+  },
+  "forest": {
+   "n": "Forest",
+   "c": 4,
+   "def": 0.2,
+   "h": 1.1,
+   "col": 8228168,
+   "cover": 1
+  },
+  "hill": {
+   "n": "Hill",
+   "c": 4,
+   "def": 0.25,
+   "h": 3.1,
+   "col": 12298106,
+   "high": 1,
+   "grass": 0.6
+  },
+  "mount": {
+   "n": "Mountain",
+   "c": 99,
+   "def": 0.4,
+   "h": 7.6,
+   "col": 11050635
+  },
+  "river": {
+   "n": "River",
+   "c": 6,
+   "def": -0.2,
+   "h": -1,
+   "col": 9278568,
+   "water": 1
+  },
+  "ford": {
+   "n": "Ford",
+   "c": 3,
+   "def": -0.1,
+   "h": -0.3,
+   "col": 10722940,
+   "water": 1
+  },
+  "sea": {
+   "n": "Sea",
+   "c": 99,
+   "def": 0,
+   "h": -3.8,
+   "col": 13220234,
+   "water": 1
+  },
+  "sand": {
+   "n": "Beach",
+   "c": 2,
+   "def": -0.05,
+   "h": 0.4,
+   "col": 15259045
+  },
+  "marsh": {
+   "n": "Salt marsh",
+   "c": 5,
+   "def": -0.1,
+   "h": 0.12,
+   "col": 10462597
+  },
+  "road": {
+   "n": "Road",
+   "c": 1,
+   "def": 0,
+   "h": 0.85,
+   "col": 13216636
+  },
+  "town": {
+   "n": "Town",
+   "c": 2,
+   "def": 0.2,
+   "h": 0.95,
+   "col": 13087884,
+   "heal": 20
+  },
+  "fort": {
+   "n": "Fort",
+   "c": 2,
+   "def": 0.4,
+   "h": 1.05,
+   "col": 12890765,
+   "heal": 10
+  },
+  "temple": {
+   "n": "Sanctuary",
+   "c": 2,
+   "def": 0.3,
+   "h": 1.1,
+   "col": 13813416,
+   "heal": 15
+  },
+  "camp": {
+   "n": "Camp",
+   "c": 2,
+   "def": 0.15,
+   "h": 0.9,
+   "col": 12165242,
+   "heal": 15
+  },
+  "wall": {
+   "n": "Wall",
+   "c": 99,
+   "def": 0.5,
+   "h": 1,
+   "col": 12562058
+  },
+  "gate": {
+   "n": "Gate",
+   "c": 99,
+   "def": 0.5,
+   "h": 1,
+   "col": 12562058
+  },
+  "ruin": {
+   "n": "Ruins",
+   "c": 3,
+   "def": 0.25,
+   "h": 1,
+   "col": 12365454
+  }
+ },
+ "factions": {
+  "mac": {
+   "n": "Macedon",
+   "col": 8081379,
+   "css": "#9a74ff"
+  },
+  "car": {
+   "n": "Carthage",
+   "col": 12067898,
+   "css": "#e0475a"
+  },
+  "ely": {
+   "n": "Elymians",
+   "col": 8824378,
+   "css": "#a6c450"
+  },
+  "cam": {
+   "n": "Campanians",
+   "col": 14715178,
+   "css": "#f0a046"
+  },
+  "syr": {
+   "n": "Syracuse",
+   "col": 2795208,
+   "css": "#45c0e0"
+  },
+  "rom": {
+   "n": "Rome",
+   "col": 14173484,
+   "css": "#f2643f"
+  },
+  "reb": {
+   "n": "Elymian rebels",
+   "col": 6257194,
+   "css": "#8fae3c"
+  },
+  "neu": {
+   "n": "Sicel militia",
+   "col": 10127978,
+   "css": "#c2ae86"
+  }
+ },
+ "classes": {
+  "heavy": "Heavy infantry",
+  "spear": "Spearmen",
+  "pike": "Phalanx",
+  "skirm": "Skirmishers",
+  "missile": "Archers",
+  "cav": "Cavalry",
+  "lcav": "Light cavalry",
+  "ele": "Elephants",
+  "chariot": "Chariots",
+  "siege": "Siege engine",
+  "hero": "Officer"
+ },
+ "counters": {
+  "pike": {
+   "cav": 1.5,
+   "lcav": 1.5,
+   "chariot": 1.6,
+   "ele": 1.45
+  },
+  "spear": {
+   "cav": 1.35,
+   "lcav": 1.35,
+   "chariot": 1.45,
+   "ele": 1.2
+  },
+  "cav": {
+   "missile": 1.5,
+   "skirm": 1.35,
+   "siege": 2,
+   "pike": 0.6,
+   "ele": 0.6
+  },
+  "lcav": {
+   "missile": 1.4,
+   "siege": 1.8,
+   "pike": 0.6,
+   "ele": 0.7,
+   "skirm": 1.15
+  },
+  "missile": {
+   "pike": 1.3,
+   "spear": 1.15,
+   "ele": 1.25,
+   "heavy": 0.85
+  },
+  "skirm": {
+   "ele": 1.6,
+   "chariot": 1.5,
+   "pike": 1.2,
+   "heavy": 0.85
+  },
+  "heavy": {
+   "spear": 1.15,
+   "pike": 1.15,
+   "skirm": 1.2,
+   "missile": 1.15
+  },
+  "ele": {
+   "heavy": 1.3,
+   "spear": 1.25,
+   "pike": 1.1,
+   "missile": 1.4,
+   "skirm": 1.2,
+   "cav": 1.35,
+   "lcav": 1.35
+  },
+  "chariot": {
+   "heavy": 1.2,
+   "spear": 1.05,
+   "missile": 1.5,
+   "skirm": 1.3
+  },
+  "hero": {
+   "cav": 1.1
+  },
+  "siege": {}
+ },
+ "units": {
+  "hero": {
+   "n": "Menon",
+   "cls": "hero",
+   "hp": 100,
+   "atk": 26,
+   "def": 18,
+   "mv": 10,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 1,
+   "m": "hero",
+   "a": 1,
+   "gr": [
+    70,
+    60,
+    50
+   ],
+   "desc": "A file leader of the hypaspists. The king noticed him at the Hydaspes.",
+   "cost": 0,
+   "f": "mac"
+  },
+  "hypaspist": {
+   "n": "Hypaspists",
+   "f": "mac",
+   "cls": "heavy",
+   "hp": 100,
+   "atk": 22,
+   "def": 14,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 90,
+   "N": 6,
+   "m": "hypaspist",
+   "a": 0,
+   "cost": 120,
+   "gr": [
+    55,
+    45,
+    45
+   ],
+   "promo": [
+    "argyraspid",
+    "agema"
+   ],
+   "ab": "rush",
+   "desc": "The king’s foot guard. They have fought in every battle since the Granicus."
+  },
+  "argyraspid": {
+   "n": "Silver Shields",
+   "f": "mac",
+   "cls": "heavy",
+   "hp": 118,
+   "atk": 24,
+   "def": 20,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 6,
+   "m": "argyraspid",
+   "a": 0,
+   "cost": 210,
+   "gr": [
+    55,
+    40,
+    60
+   ],
+   "ab": "rush",
+   "promoted": 1,
+   "desc": "Hypaspists who came back from India. Their shields are plated with silver."
+  },
+  "agema": {
+   "n": "Royal Agema",
+   "f": "mac",
+   "cls": "heavy",
+   "hp": 108,
+   "atk": 29,
+   "def": 16,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 6,
+   "m": "agema",
+   "a": 1,
+   "gr": [
+    50,
+    60,
+    40
+   ],
+   "ab": "rush",
+   "promoted": 1,
+   "desc": "The senior company of the hypaspists, the king’s guard on foot.",
+   "cost": 0
+  },
+  "phalanx": {
+   "n": "Pezhetairoi",
+   "f": "mac",
+   "cls": "pike",
+   "hp": 110,
+   "atk": 20,
+   "def": 12,
+   "mv": 6,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 85,
+   "N": 6,
+   "m": "phalangite",
+   "a": 0,
+   "cost": 100,
+   "gr": [
+    60,
+    40,
+    45
+   ],
+   "promo": [
+    "asthetairoi"
+   ],
+   "ab": "brace",
+   "front": 1,
+   "desc": "Foot Companions with the six-metre sarissa. +30% defence to the front on open ground. Weak on the flanks."
+  },
+  "asthetairoi": {
+   "n": "Asthetairoi",
+   "f": "mac",
+   "cls": "pike",
+   "hp": 126,
+   "atk": 24,
+   "def": 15,
+   "mv": 6,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 95,
+   "N": 6,
+   "m": "asthetairoi",
+   "a": 0,
+   "gr": [
+    60,
+    45,
+    50
+   ],
+   "ab": "brace",
+   "front": 1,
+   "promoted": 1,
+   "desc": "Elite pike battalions from Upper Macedonia.",
+   "cost": 0
+  },
+  "agrianian": {
+   "n": "Agrianians",
+   "f": "mac",
+   "cls": "skirm",
+   "hp": 70,
+   "atk": 15,
+   "def": 7,
+   "mv": 10,
+   "r": [
+    1,
+    2
+   ],
+   "mor": 75,
+   "N": 5,
+   "m": "agrianian",
+   "a": 3,
+   "ab": "volley",
+   "cost": 80,
+   "gr": [
+    45,
+    50,
+    30
+   ],
+   "forest": 1,
+   "promo": [
+    "agrhunter"
+   ],
+   "desc": "Thracian hill javelinmen. Forest costs them no more than open ground."
+  },
+  "agrhunter": {
+   "n": "Agrianian Hunters",
+   "f": "mac",
+   "cls": "skirm",
+   "hp": 82,
+   "atk": 19,
+   "def": 9,
+   "mv": 12,
+   "r": [
+    1,
+    2
+   ],
+   "mor": 85,
+   "N": 5,
+   "m": "agrianian",
+   "a": 3,
+   "ab": "volley",
+   "gr": [
+    45,
+    55,
+    35
+   ],
+   "forest": 1,
+   "promoted": 1,
+   "desc": "Agrianians who fought at the Persian Gates. They move farther and throw harder than the rest.",
+   "cost": 0
+  },
+  "archer": {
+   "n": "Cretan Archers",
+   "f": "mac",
+   "cls": "missile",
+   "hp": 65,
+   "atk": 16,
+   "def": 5,
+   "mv": 8,
+   "r": [
+    2,
+    3
+   ],
+   "mor": 70,
+   "N": 5,
+   "m": "archer",
+   "a": 2,
+   "cost": 90,
+   "gr": [
+    40,
+    55,
+    25
+   ],
+   "ab": "fire",
+   "promo": [
+    "cretanmaster"
+   ],
+   "desc": "Hired bowmen from Crete. They can’t strike back at anyone next to them."
+  },
+  "cretanmaster": {
+   "n": "Cretan Masters",
+   "f": "mac",
+   "cls": "missile",
+   "hp": 76,
+   "atk": 20,
+   "def": 7,
+   "mv": 8,
+   "r": [
+    2,
+    4
+   ],
+   "mor": 80,
+   "N": 5,
+   "m": "archer",
+   "a": 2,
+   "gr": [
+    40,
+    60,
+    30
+   ],
+   "ab": "fire",
+   "promoted": 1,
+   "desc": "Cretan veterans. They shoot out to four hexes.",
+   "cost": 0
+  },
+  "companion": {
+   "n": "Companion Cavalry",
+   "f": "mac",
+   "cls": "cav",
+   "hp": 90,
+   "atk": 26,
+   "def": 12,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 95,
+   "N": 4,
+   "m": "companion",
+   "a": 0,
+   "ab": "wedge",
+   "cost": 180,
+   "gr": [
+    50,
+    60,
+    40
+   ],
+   "charge": 1,
+   "promo": [
+    "royalile"
+   ],
+   "desc": "The Hetairoi. Move three hexes or more before attacking and the charge does 30% more."
+  },
+  "royalile": {
+   "n": "Royal Ile",
+   "f": "mac",
+   "cls": "cav",
+   "hp": 104,
+   "atk": 31,
+   "def": 15,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 4,
+   "m": "royalile",
+   "a": 0,
+   "ab": "wedge",
+   "gr": [
+    50,
+    65,
+    40
+   ],
+   "charge": 1,
+   "promoted": 1,
+   "desc": "The first squadron of the Companions. It rides next to the king.",
+   "cost": 0
+  },
+  "prodromoi": {
+   "n": "Prodromoi",
+   "f": "mac",
+   "cls": "lcav",
+   "hp": 75,
+   "atk": 18,
+   "def": 8,
+   "mv": 14,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 80,
+   "N": 4,
+   "m": "prodromos",
+   "a": 0,
+   "ab": "wedge",
+   "cost": 110,
+   "gr": [
+    45,
+    50,
+    35
+   ],
+   "desc": "Scouts with lances. Seven hexes a turn, good for hunting slingers and engines."
+  },
+  "lithobolos": {
+   "n": "Stone-throwers",
+   "f": "mac",
+   "cls": "siege",
+   "hp": 60,
+   "atk": 30,
+   "def": 4,
+   "mv": 4,
+   "r": [
+    2,
+    4
+   ],
+   "mor": 60,
+   "N": 1,
+   "m": "lithobolos",
+   "a": 0,
+   "cost": 160,
+   "gr": [
+    40,
+    50,
+    20
+   ],
+   "noCounter": 1,
+   "struct": 2.5,
+   "desc": "Torsion engines built by Diades. Triple damage to walls and gates. They can’t move and shoot in the same turn."
+  },
+  "elephantM": {
+   "n": "Indian Elephants",
+   "f": "mac",
+   "cls": "ele",
+   "hp": 140,
+   "atk": 30,
+   "def": 14,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 70,
+   "N": 2,
+   "m": "elephantM",
+   "a": 0,
+   "ab": "trample",
+   "cost": 260,
+   "gr": [
+    60,
+    45,
+    40
+   ],
+   "desc": "Alexander brought them west from India. Cavalry does 40% less damage to them."
+  },
+  "peltast": {
+   "n": "Syracusan Peltasts",
+   "f": "syr",
+   "cls": "skirm",
+   "hp": 70,
+   "atk": 15,
+   "def": 8,
+   "mv": 10,
+   "r": [
+    1,
+    2
+   ],
+   "mor": 75,
+   "N": 5,
+   "m": "agrianian",
+   "a": 3,
+   "ab": "volley",
+   "cost": 80,
+   "gr": [
+    45,
+    50,
+    30
+   ],
+   "forest": 1,
+   "desc": "A light shield and a bundle of javelins. They throw from two hexes away."
+  },
+  "syrcav": {
+   "n": "Syracusan Horse",
+   "f": "syr",
+   "cls": "cav",
+   "hp": 85,
+   "atk": 21,
+   "def": 11,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 85,
+   "N": 4,
+   "m": "prodromos",
+   "a": 0,
+   "ab": "wedge",
+   "cost": 150,
+   "gr": [
+    45,
+    45,
+    35
+   ],
+   "desc": "Rich men of Syracuse on Sicilian horses. Many of them sit in the Six Hundred."
+  },
+  "hoplite": {
+   "n": "Syracusan Hoplites",
+   "f": "syr",
+   "cls": "spear",
+   "hp": 105,
+   "atk": 19,
+   "def": 15,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 85,
+   "N": 6,
+   "m": "hoplite",
+   "a": 0,
+   "cost": 110,
+   "gr": [
+    50,
+    40,
+    50
+   ],
+   "desc": "Citizen spearmen of Syracuse."
+  },
+  "elymian": {
+   "n": "Elymian Javelins",
+   "f": "ely",
+   "cls": "skirm",
+   "hp": 72,
+   "atk": 15,
+   "def": 8,
+   "mv": 10,
+   "r": [
+    1,
+    2
+   ],
+   "mor": 80,
+   "N": 5,
+   "m": "elymian",
+   "a": 3,
+   "ab": "volley",
+   "cost": 85,
+   "gr": [
+    45,
+    50,
+    35
+   ],
+   "forest": 1,
+   "desc": "Javelin men from the hills around Eryx. Forest costs them no more than open ground."
+  },
+  "campanian": {
+   "n": "Campanian Swords",
+   "f": "cam",
+   "cls": "heavy",
+   "hp": 100,
+   "atk": 24,
+   "def": 11,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 75,
+   "N": 6,
+   "m": "campanian",
+   "a": 1,
+   "cost": 130,
+   "gr": [
+    50,
+    55,
+    35
+   ],
+   "desc": "Oscan swordsmen from Campania, hired by whoever pays."
+  },
+  "agathocles": {
+   "n": "Agathocles",
+   "f": "syr",
+   "cls": "hero",
+   "hp": 95,
+   "atk": 28,
+   "def": 15,
+   "mv": 10,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 1,
+   "m": "agathocles",
+   "a": 1,
+   "gr": [
+    60,
+    60,
+    40
+   ],
+   "desc": "A potter’s son from Syracuse, living in exile. He wants Sicily for himself.",
+   "cost": 0
+  },
+  "militia": {
+   "n": "Sicel Militia",
+   "f": "neu",
+   "cls": "spear",
+   "hp": 85,
+   "atk": 15,
+   "def": 11,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 70,
+   "N": 5,
+   "m": "militia",
+   "a": 0,
+   "gr": [
+    40,
+    40,
+    40
+   ],
+   "desc": "Hill farmers defending their own town.",
+   "cost": 0
+  },
+  "libyan": {
+   "n": "Libyan Spearmen",
+   "f": "car",
+   "cls": "spear",
+   "hp": 100,
+   "atk": 18,
+   "def": 13,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 80,
+   "N": 6,
+   "m": "libyan",
+   "a": 0,
+   "cost": 100,
+   "gr": [
+    50,
+    40,
+    45
+   ],
+   "desc": "Spearmen from the Libyan villages Carthage rules. Cheap and steady."
+  },
+  "sacred": {
+   "n": "Sacred Band",
+   "f": "car",
+   "cls": "heavy",
+   "hp": 110,
+   "atk": 23,
+   "def": 17,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 95,
+   "N": 6,
+   "m": "sacred",
+   "a": 0,
+   "cost": 150,
+   "gr": [
+    55,
+    45,
+    55
+   ],
+   "desc": "Citizens of Carthage with white shields and the best armour in the army."
+  },
+  "slinger": {
+   "n": "Balearic Slingers",
+   "f": "car",
+   "cls": "missile",
+   "hp": 60,
+   "atk": 17,
+   "def": 4,
+   "mv": 8,
+   "r": [
+    2,
+    3
+   ],
+   "mor": 70,
+   "N": 5,
+   "m": "slinger",
+   "a": 3,
+   "cost": 80,
+   "gr": [
+    40,
+    55,
+    25
+   ],
+   "desc": "Slingers from Mallorca and Menorca. They shoot two to three hexes."
+  },
+  "numidian": {
+   "n": "Numidian Riders",
+   "f": "car",
+   "cls": "lcav",
+   "hp": 75,
+   "atk": 16,
+   "def": 8,
+   "mv": 14,
+   "r": [
+    1,
+    2
+   ],
+   "mor": 75,
+   "N": 4,
+   "m": "numidian",
+   "a": 3,
+   "cost": 110,
+   "gr": [
+    45,
+    50,
+    35
+   ],
+   "desc": "Javelin horsemen. They throw from two hexes and move seven."
+  },
+  "punicCav": {
+   "n": "Punic Cavalry",
+   "f": "car",
+   "cls": "cav",
+   "hp": 90,
+   "atk": 22,
+   "def": 12,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 85,
+   "N": 4,
+   "m": "punicCav",
+   "a": 0,
+   "ab": "wedge",
+   "cost": 160,
+   "gr": [
+    50,
+    50,
+    40
+   ],
+   "charge": 1,
+   "desc": "Citizen horsemen of Carthage."
+  },
+  "chariot": {
+   "n": "War Chariots",
+   "f": "car",
+   "cls": "chariot",
+   "hp": 90,
+   "atk": 28,
+   "def": 10,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 80,
+   "N": 2,
+   "m": "chariot",
+   "a": 0,
+   "cost": 170,
+   "gr": [
+    45,
+    55,
+    30
+   ],
+   "open": 1,
+   "desc": "Four-horse chariots. +15% attack on plain and road. They can’t enter forest, hills or marsh."
+  },
+  "iberian": {
+   "n": "Iberian Scutarii",
+   "f": "car",
+   "cls": "heavy",
+   "hp": 95,
+   "atk": 21,
+   "def": 12,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 80,
+   "N": 6,
+   "m": "iberian",
+   "a": 1,
+   "cost": 120,
+   "gr": [
+    50,
+    50,
+    40
+   ],
+   "desc": "Hired swordsmen from Spain with the falcata."
+  },
+  "celt": {
+   "n": "Gallic Warband",
+   "f": "car",
+   "cls": "heavy",
+   "hp": 100,
+   "atk": 26,
+   "def": 8,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 70,
+   "N": 6,
+   "m": "celt",
+   "a": 1,
+   "cost": 115,
+   "gr": [
+    55,
+    60,
+    25
+   ],
+   "shock": 1,
+   "desc": "Gallic mercenaries. Their first hit in a battle costs the enemy 15 more morale."
+  },
+  "elephant": {
+   "n": "War Elephants",
+   "f": "car",
+   "cls": "ele",
+   "hp": 150,
+   "atk": 32,
+   "def": 14,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 70,
+   "N": 2,
+   "m": "elephant",
+   "a": 0,
+   "ab": "trample",
+   "cost": 260,
+   "gr": [
+    60,
+    45,
+    40
+   ],
+   "desc": "Forest elephants from the Atlas. Carthage caught them when it heard about Alexander’s."
+  },
+  "hastati": {
+   "n": "Hastati",
+   "f": "rom",
+   "cls": "heavy",
+   "hp": 95,
+   "atk": 21,
+   "def": 13,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 80,
+   "N": 6,
+   "m": "hastatus",
+   "a": 1,
+   "cost": 100,
+   "gr": [
+    50,
+    50,
+    40
+   ],
+   "desc": "Young Roman legionaries with the long scutum."
+  },
+  "principes": {
+   "n": "Principes",
+   "f": "rom",
+   "cls": "heavy",
+   "hp": 105,
+   "atk": 23,
+   "def": 15,
+   "mv": 8,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 90,
+   "N": 6,
+   "m": "princeps",
+   "a": 1,
+   "cost": 130,
+   "gr": [
+    50,
+    50,
+    45
+   ],
+   "desc": "The second line of the legion, men in their prime."
+  },
+  "triarii": {
+   "n": "Triarii",
+   "f": "rom",
+   "cls": "spear",
+   "hp": 110,
+   "atk": 20,
+   "def": 18,
+   "mv": 6,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 6,
+   "m": "triarius",
+   "a": 0,
+   "cost": 140,
+   "gr": [
+    55,
+    40,
+    55
+   ],
+   "desc": "Veteran spearmen who kneel in the legion’s third line."
+  },
+  "velites": {
+   "n": "Velites",
+   "f": "rom",
+   "cls": "skirm",
+   "hp": 65,
+   "atk": 15,
+   "def": 6,
+   "mv": 10,
+   "r": [
+    1,
+    2
+   ],
+   "mor": 70,
+   "N": 5,
+   "m": "velite",
+   "a": 3,
+   "cost": 70,
+   "gr": [
+    40,
+    50,
+    30
+   ],
+   "desc": "Light skirmishers in wolf-skin caps."
+  },
+  "equites": {
+   "n": "Equites",
+   "f": "rom",
+   "cls": "cav",
+   "hp": 85,
+   "atk": 20,
+   "def": 12,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 85,
+   "N": 4,
+   "m": "eques",
+   "a": 0,
+   "ab": "wedge",
+   "cost": 150,
+   "gr": [
+    45,
+    50,
+    40
+   ],
+   "charge": 1,
+   "desc": "Roman citizen cavalry."
+  }
+ },
+ "bosses": {
+  "bostar": {
+   "cry": "The Sea-Gate holds!",
+   "base": "sacred",
+   "n": "Bostar",
+   "title": "Captain of the Sea-Gate",
+   "fac": "car",
+   "hp": 190,
+   "atk": 24,
+   "def": 18,
+   "mv": 8,
+   "N": 3,
+   "m": "sacred",
+   "port": "bostar",
+   "abil": [
+    "oath",
+    "ships"
+   ],
+   "tells": {
+    "strike": "Bostar lowers his spear and leans in.",
+    "feint": "Bostar’s eyes flick to your shield arm.",
+    "guard": "Bostar plants his feet behind his shield."
+   },
+   "deceive": 0.2
+  },
+  "ailymas": {
+   "cry": "Ride them into the dust!",
+   "base": "numidian",
+   "n": "Ailymas",
+   "title": "Prince of the Numidians",
+   "fac": "car",
+   "hp": 260,
+   "atk": 24,
+   "def": 13,
+   "mv": 16,
+   "r": [
+    1,
+    2
+   ],
+   "N": 3,
+   "m": "numidian",
+   "port": "ailymas",
+   "abil": [
+    "storm",
+    "twice"
+   ],
+   "tells": {
+    "strike": "Ailymas spurs his horse straight at you.",
+    "feint": "Ailymas wheels his horse, smiling.",
+    "guard": "Ailymas reins in and raises his little shield."
+   },
+   "deceive": 0.3
+  },
+  "entellos": {
+   "cry": "The goddess sees you!",
+   "base": "elymian",
+   "n": "Entellos",
+   "title": "Warden of Eryx",
+   "fac": "reb",
+   "hp": 280,
+   "atk": 26,
+   "def": 18,
+   "mv": 8,
+   "N": 3,
+   "m": "elymianLord",
+   "port": "entellos",
+   "abil": [
+    "favor",
+    "rocks"
+   ],
+   "tells": {
+    "strike": "Entellos raises the old boxing gauntlets of his namesake.",
+    "feint": "Entellos mutters a prayer and sidesteps.",
+    "guard": "Entellos sets his back to the temple wall."
+   },
+   "deceive": 0.15
+  },
+  "gisgo": {
+   "cry": "Wheels and blood!",
+   "base": "chariot",
+   "n": "Gisgo",
+   "title": "Master of Chariots",
+   "fac": "car",
+   "hp": 290,
+   "atk": 30,
+   "def": 16,
+   "mv": 12,
+   "N": 2,
+   "m": "chariot",
+   "port": "gisgo",
+   "abil": [
+    "scythe",
+    "whip"
+   ],
+   "tells": {
+    "strike": "Gisgo cracks his whip over the team.",
+    "feint": "Gisgo hauls the reins left.",
+    "guard": "Gisgo’s driver crouches behind the rail."
+   },
+   "deceive": 0.25
+  },
+  "hamilcar": {
+   "cry": "Carthage does not kneel!",
+   "base": "sacred",
+   "n": "Hamilcar",
+   "title": "Governor of Punic Sicily",
+   "fac": "car",
+   "hp": 360,
+   "atk": 30,
+   "def": 21,
+   "mv": 8,
+   "N": 3,
+   "m": "hamilcar",
+   "port": "hamilcar",
+   "abil": [
+    "fire",
+    "oath",
+    "reserves"
+   ],
+   "tells": {
+    "strike": "Hamilcar draws the bronze sword of his fathers.",
+    "feint": "Hamilcar laughs and lets his guard drop.",
+    "guard": "Hamilcar’s bodyguards close their shields around him."
+   },
+   "deceive": 0.3
+  },
+  "hanno": {
+   "cry": "Trample them!",
+   "base": "elephant",
+   "n": "Hanno",
+   "title": "General of Carthage",
+   "fac": "car",
+   "hp": 340,
+   "atk": 34,
+   "def": 16,
+   "mv": 8,
+   "N": 2,
+   "m": "elephant",
+   "port": "hanno",
+   "abil": [
+    "stampede",
+    "reserves"
+   ],
+   "tells": {
+    "strike": "Hanno’s elephant lowers its tusks.",
+    "feint": "The great beast sways, trumpeting.",
+    "guard": "Hanno’s guards ring the elephant with shields."
+   },
+   "deceive": 0.2
+  },
+  "bomilcar": {
+   "cry": "For the Council!",
+   "base": "punicCav",
+   "n": "Bomilcar",
+   "title": "General of Carthage",
+   "fac": "car",
+   "hp": 250,
+   "atk": 28,
+   "def": 15,
+   "mv": 12,
+   "N": 3,
+   "m": "punicCav",
+   "port": "bomilcar",
+   "abil": [
+    "reserves"
+   ],
+   "tells": {
+    "strike": "Bomilcar couches his lance.",
+    "feint": "Bomilcar glances back toward the city.",
+    "guard": "Bomilcar raises his shield and waits."
+   },
+   "deceive": 0.35
+  },
+  "sosistratus": {
+   "cry": "For the Six Hundred!",
+   "base": "hoplite",
+   "n": "Sosistratus",
+   "title": "First of the Six Hundred",
+   "fac": "syr",
+   "hp": 290,
+   "atk": 27,
+   "def": 21,
+   "mv": 8,
+   "N": 3,
+   "m": "hoplite",
+   "port": "sosistratus",
+   "abil": [
+    "oath",
+    "reserves"
+   ],
+   "tells": {
+    "strike": "Sosistratus lowers his spear over the rim of his shield.",
+    "feint": "Sosistratus calls to his mercenaries in Oscan.",
+    "guard": "Sosistratus sinks behind his aspis."
+   },
+   "deceive": 0.3
+  },
+  "ptolemy": {
+   "cry": "Macedonians, with me!",
+   "base": "companion",
+   "n": "Ptolemy",
+   "title": "Bodyguard of the King",
+   "fac": "mac",
+   "hp": 310,
+   "atk": 29,
+   "def": 18,
+   "mv": 12,
+   "N": 3,
+   "m": "companion",
+   "port": "ptolemy",
+   "abil": [
+    "oath",
+    "reserves"
+   ],
+   "tells": {
+    "strike": "Ptolemy couches his lance.",
+    "feint": "Ptolemy wheels his horse as if to ride away.",
+    "guard": "The Companions close up around Ptolemy."
+   },
+   "deceive": 0.3
+  },
+  "postumius": {
+   "cry": "Romans, stand fast!",
+   "base": "principes",
+   "n": "Sp. Postumius",
+   "title": "Consul of Rome",
+   "fac": "rom",
+   "hp": 300,
+   "atk": 29,
+   "def": 20,
+   "mv": 8,
+   "N": 3,
+   "m": "consul",
+   "port": "postumius",
+   "abil": [
+    "oath",
+    "reserves"
+   ],
+   "tells": {
+    "strike": "The consul draws his gladius.",
+    "feint": "The consul calls an order to the triarii.",
+    "guard": "The lictors close around the consul."
+   },
+   "deceive": 0.25
+  }
+ },
+ "ranks": [
+  {
+   "lvl": 1,
+   "n": "Lochagos",
+   "d": "File leader",
+   "cp": 3,
+   "rad": 2
+  },
+  {
+   "lvl": 3,
+   "n": "Pentakosiarchos",
+   "d": "Commander of five hundred",
+   "cp": 4,
+   "rad": 3
+  },
+  {
+   "lvl": 6,
+   "n": "Chiliarchos",
+   "d": "Commander of a thousand. He gets a horse.",
+   "cp": 5,
+   "rad": 3,
+   "mounted": 1
+  },
+  {
+   "lvl": 9,
+   "n": "Strategos",
+   "d": "General of the army",
+   "cp": 6,
+   "rad": 4,
+   "mounted": 1
+  }
+ ],
+ "skills": {
+  "v1": {
+   "b": 0,
+   "n": "Shield Drill",
+   "d": "Menon gains +3 defence.",
+   "req": []
+  },
+  "v2": {
+   "b": 0,
+   "n": "Riposte",
+   "d": "When Menon is attacked up close he strikes first.",
+   "req": [
+    "v1"
+   ]
+  },
+  "v3": {
+   "b": 0,
+   "n": "Lion’s Leap",
+   "d": "When Menon destroys a company he can move again.",
+   "req": [
+    "v2"
+   ]
+  },
+  "v4": {
+   "b": 0,
+   "n": "Duelist",
+   "d": "In a duel you read the general’s stance 9 times in 10. Winning blows do 30% more damage.",
+   "req": [
+    "v2"
+   ]
+  },
+  "v5": {
+   "b": 0,
+   "n": "Spear of Opis",
+   "d": "Menon ignores half of enemy defence. Each of his kills restores 20 morale nearby.",
+   "req": [
+    "v3",
+    "v4"
+   ],
+   "cap": 1
+  },
+  "c1": {
+   "b": 1,
+   "n": "Carrying Voice",
+   "d": "The command circle grows by 1 hex.",
+   "req": []
+  },
+  "c2": {
+   "b": 1,
+   "n": "Paean",
+   "d": "Active. 2 momentum. Companies in the command circle get +25% attack until your next turn.",
+   "req": [
+    "c1"
+   ],
+   "act": "paean",
+   "cost": 2
+  },
+  "c3": {
+   "b": 1,
+   "n": "Rally",
+   "d": "Active. 2 momentum. Companies in the command circle get 40 morale back. Routed companies return to the line but can’t act this turn.",
+   "req": [
+    "c1"
+   ],
+   "act": "rally",
+   "cost": 2
+  },
+  "c4": {
+   "b": 1,
+   "n": "Oblique Order",
+   "d": "+1 command point every turn.",
+   "req": [
+    "c2",
+    "c3"
+   ]
+  },
+  "c5": {
+   "b": 1,
+   "n": "Hammer and Anvil",
+   "d": "Your cavalry does 40% more damage to an enemy your infantry is already touching.",
+   "req": [
+    "c4"
+   ],
+   "cap": 1
+  },
+  "s1": {
+   "b": 2,
+   "n": "Forced March",
+   "d": "Companies that start the turn in the command circle move one hex farther.",
+   "req": []
+  },
+  "s2": {
+   "b": 2,
+   "n": "Supply Lines",
+   "d": "Companies in the command circle heal 10 strength at the start of each turn.",
+   "req": [
+    "s1"
+   ]
+  },
+  "s3": {
+   "b": 2,
+   "n": "Diades’ Engineers",
+   "d": "Siege engines +1 range. Walls and gates take double damage.",
+   "req": [
+    "s1"
+   ]
+  },
+  "s4": {
+   "b": 2,
+   "n": "Ambush",
+   "d": "Companies that start the turn in forest do 30% more damage.",
+   "req": [
+    "s2"
+   ]
+  },
+  "t1": {
+   "b": 3,
+   "n": "Royal Treasurer",
+   "d": "Towns pay 15% more. In the campaign, battles pay 20% more.",
+   "req": []
+  },
+  "t2": {
+   "b": 3,
+   "n": "Founder of Cities",
+   "d": "New cities cost 30% less and start as towns.",
+   "req": [
+    "t1"
+   ]
+  },
+  "t3": {
+   "b": 3,
+   "n": "Recruiting Officer",
+   "d": "Companies cost 15% less to raise, in camp and in war.",
+   "req": [
+    "t1"
+   ]
+  },
+  "t4": {
+   "b": 3,
+   "n": "Logistics of Philip",
+   "d": "Wages 25% lower. In the campaign, companies learn 15% faster.",
+   "req": [
+    "t2",
+    "t3"
+   ]
+  },
+  "t5": {
+   "b": 3,
+   "n": "Friend of the King",
+   "d": "In the campaign, one more company can march. In War, every town pays 100 drachmae more a turn.",
+   "req": [
+    "t4"
+   ],
+   "cap": 1
+  },
+  "s5": {
+   "b": 2,
+   "n": "Feigned Retreat",
+   "d": "Active. 3 momentum. Every company in the command circle that has already acted can act again.",
+   "req": [
+    "s3",
+    "s4"
+   ],
+   "act": "feign",
+   "cost": 3,
+   "cap": 1
+  }
+ },
+ "branches": [
+  "Valor",
+  "Command",
+  "Strategy",
+  "Statecraft"
+ ],
+ "orders": {
+  "follow": {
+   "n": "Follow",
+   "d": "Keep near Menon and fight what comes close."
+  },
+  "advance": {
+   "n": "Advance",
+   "d": "March on the nearest enemy and attack."
+  },
+  "hold": {
+   "n": "Hold",
+   "d": "Stay put. Strike enemies in reach."
+  },
+  "skirmish": {
+   "n": "Skirmish",
+   "d": "Stay back and shoot or throw from range."
+  }
+ },
+ "traits": {
+  "drill": {
+   "n": "Shield drill",
+   "d": "Defence +12% with a friendly company beside them.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike"
+   ]
+  },
+  "bulwark": {
+   "n": "Bulwark",
+   "d": "Counter-attacks do 25% more damage.",
+   "for": [
+    "spear",
+    "pike",
+    "heavy",
+    "ele"
+   ]
+  },
+  "hunters": {
+   "n": "Blood in the water",
+   "d": "+20% damage against companies below half strength.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike",
+    "skirm",
+    "missile",
+    "cav",
+    "lcav",
+    "ele",
+    "chariot"
+   ]
+  },
+  "pursuit": {
+   "n": "Pursuers",
+   "d": "+35% damage against routed or wavering enemies.",
+   "for": [
+    "cav",
+    "lcav",
+    "skirm",
+    "chariot"
+   ]
+  },
+  "flankers": {
+   "n": "Flankers",
+   "d": "Flank and rear attacks do an extra 15% damage.",
+   "for": [
+    "cav",
+    "lcav",
+    "heavy",
+    "chariot"
+   ]
+  },
+  "thunder": {
+   "n": "Thunder of hooves",
+   "d": "Charges do an extra 20% damage.",
+   "for": [
+    "cav",
+    "ele",
+    "chariot"
+   ]
+  },
+  "marksmen": {
+   "n": "Marksmen",
+   "d": "Missiles do 15% more damage and ignore cover.",
+   "for": [
+    "missile",
+    "skirm",
+    "siege"
+   ]
+  },
+  "loose": {
+   "n": "Open order",
+   "d": "Take 20% less damage from missiles.",
+   "for": [
+    "skirm",
+    "missile",
+    "lcav",
+    "heavy",
+    "spear"
+   ]
+  },
+  "steady": {
+   "n": "Veterans’ calm",
+   "d": "Lose a third less morale.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike",
+    "skirm",
+    "missile",
+    "cav",
+    "lcav",
+    "ele",
+    "chariot",
+    "siege"
+   ]
+  },
+  "iron": {
+   "n": "Iron lungs",
+   "d": "Tire half as fast.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike",
+    "ele",
+    "cav"
+   ]
+  },
+  "surefoot": {
+   "n": "Hill men",
+   "d": "Woods and hills cost 1 less to enter.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike",
+    "skirm",
+    "missile"
+   ]
+  },
+  "scouts": {
+   "n": "Pathfinders",
+   "d": "Move 1 more hex.",
+   "for": [
+    "lcav",
+    "skirm",
+    "missile"
+   ]
+  },
+  "medic": {
+   "n": "Own surgeon",
+   "d": "Get back 8 strength at the start of each turn.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike",
+    "skirm",
+    "missile",
+    "cav",
+    "lcav",
+    "ele",
+    "chariot",
+    "siege"
+   ]
+  },
+  "rally": {
+   "n": "Stubborn",
+   "d": "Get back 6 morale a turn. They rally from a rout sooner.",
+   "for": [
+    "heavy",
+    "spear",
+    "pike",
+    "skirm",
+    "missile",
+    "cav",
+    "lcav",
+    "ele",
+    "chariot",
+    "siege"
+   ]
+  },
+  "sappers": {
+   "n": "Sappers",
+   "d": "50% more damage to gates and walls.",
+   "for": [
+    "heavy",
+    "spear",
+    "siege",
+    "pike"
+   ]
+  }
+ },
+ "trait_levels": [
+  3,
+  6,
+  9
+ ],
+ "supplies": {
+  "kit": {
+   "n": "Surgeon’s kit",
+   "d": "Restores 40% of a company’s strength.",
+   "cost": 45
+  },
+  "wine": {
+   "n": "Wine and bread",
+   "d": "Morale +40 and fatigue to 0. A routed company rallies.",
+   "cost": 30
+  },
+  "pitch": {
+   "n": "Pitch and tow",
+   "d": "Next attack does 20% more damage and sets the target’s hex on fire.",
+   "cost": 35
+  }
+ },
+ "ground": {
+  "pike": {
+   "forest": [
+    0.7,
+    0.75,
+    "Pikes caught in the trees"
+   ],
+   "hill": [
+    0.82,
+    0.85,
+    "The line breaks on the slope"
+   ],
+   "marsh": [
+    0.7,
+    0.75,
+    "Pikes in the marsh"
+   ],
+   "river": [
+    0.7,
+    0.72,
+    "Pikes in the water"
+   ],
+   "ford": [
+    0.78,
+    0.8,
+    "Pikes in the water"
+   ],
+   "town": [
+    0.75,
+    0.8,
+    "No room for the pikes"
+   ],
+   "ruin": [
+    0.75,
+    0.8,
+    "No room for the pikes"
+   ],
+   "temple": [
+    0.78,
+    0.82,
+    "No room for the pikes"
+   ],
+   "fort": [
+    0.88,
+    0.95,
+    "Cramped behind walls"
+   ]
+  },
+  "spear": {
+   "forest": [
+    0.85,
+    0.9,
+    "Shield wall broken by trees"
+   ],
+   "marsh": [
+    0.8,
+    0.85,
+    "Bad footing"
+   ],
+   "river": [
+    0.82,
+    0.85,
+    "Fighting in the water"
+   ],
+   "ford": [
+    0.9,
+    0.9,
+    "Fighting in the water"
+   ]
+  },
+  "heavy": {
+   "town": [
+    1.1,
+    1.05,
+    "Close work suits them"
+   ],
+   "ruin": [
+    1.1,
+    1.05,
+    "Close work suits them"
+   ],
+   "fort": [
+    1.1,
+    1,
+    "Close work suits them"
+   ],
+   "temple": [
+    1.05,
+    1.05,
+    "Close work suits them"
+   ],
+   "hill": [
+    1.05,
+    1,
+    "Sure on rough ground"
+   ],
+   "marsh": [
+    0.82,
+    0.85,
+    "Bad footing"
+   ],
+   "river": [
+    0.88,
+    0.88,
+    "Fighting in the water"
+   ]
+  },
+  "skirm": {
+   "forest": [
+    1.2,
+    1.25,
+    "At home in the woods"
+   ],
+   "hill": [
+    1.15,
+    1.2,
+    "At home in the hills"
+   ],
+   "marsh": [
+    1.1,
+    1.15,
+    "Light enough for the marsh"
+   ],
+   "ruin": [
+    1.1,
+    1.15,
+    "Cover among the stones"
+   ],
+   "plain": [
+    1,
+    0.9,
+    "Exposed in the open"
+   ],
+   "meadow": [
+    1,
+    0.9,
+    "Exposed in the open"
+   ],
+   "farm": [
+    1,
+    0.92,
+    "Exposed in the open"
+   ],
+   "sand": [
+    1,
+    0.9,
+    "Exposed in the open"
+   ]
+  },
+  "missile": {
+   "hill": [
+    1.1,
+    1.05,
+    "Shooting from above"
+   ],
+   "marsh": [
+    0.85,
+    0.9,
+    "Poor footing"
+   ],
+   "river": [
+    0.8,
+    0.85,
+    "Wet strings, poor footing"
+   ],
+   "ford": [
+    0.88,
+    0.9,
+    "Poor footing"
+   ],
+   "town": [
+    1.05,
+    1.1,
+    "Roofs and walls to shoot from"
+   ]
+  },
+  "cav": {
+   "plain": [
+    1.15,
+    1,
+    "Room to ride"
+   ],
+   "meadow": [
+    1.15,
+    1,
+    "Room to ride"
+   ],
+   "farm": [
+    1.1,
+    1,
+    "Room to ride"
+   ],
+   "road": [
+    1.1,
+    1,
+    "Room to ride"
+   ],
+   "sand": [
+    0.95,
+    0.95,
+    "Soft sand"
+   ],
+   "forest": [
+    0.65,
+    0.8,
+    "Horses in the trees"
+   ],
+   "hill": [
+    0.85,
+    0.9,
+    "Riding uphill"
+   ],
+   "marsh": [
+    0.6,
+    0.72,
+    "Horses bogged down"
+   ],
+   "river": [
+    0.7,
+    0.78,
+    "Horses in the water"
+   ],
+   "ford": [
+    0.8,
+    0.85,
+    "Horses in the water"
+   ],
+   "town": [
+    0.7,
+    0.8,
+    "Horses in the streets"
+   ],
+   "ruin": [
+    0.7,
+    0.8,
+    "Horses among the stones"
+   ],
+   "temple": [
+    0.7,
+    0.8,
+    "Horses in the sanctuary"
+   ],
+   "fort": [
+    0.75,
+    0.85,
+    "Horses behind walls"
+   ]
+  },
+  "lcav": {
+   "plain": [
+    1.1,
+    1.05,
+    "Room to wheel"
+   ],
+   "meadow": [
+    1.1,
+    1.05,
+    "Room to wheel"
+   ],
+   "farm": [
+    1.05,
+    1.05,
+    "Room to wheel"
+   ],
+   "forest": [
+    0.8,
+    0.9,
+    "Horses in the trees"
+   ],
+   "marsh": [
+    0.75,
+    0.85,
+    "Horses bogged down"
+   ],
+   "river": [
+    0.8,
+    0.85,
+    "Horses in the water"
+   ],
+   "town": [
+    0.75,
+    0.85,
+    "Horses in the streets"
+   ],
+   "ruin": [
+    0.8,
+    0.85,
+    "Horses among the stones"
+   ]
+  },
+  "ele": {
+   "plain": [
+    1.1,
+    1,
+    "Open ground for a charge"
+   ],
+   "meadow": [
+    1.1,
+    1,
+    "Open ground for a charge"
+   ],
+   "forest": [
+    0.6,
+    0.8,
+    "Elephants in the trees"
+   ],
+   "hill": [
+    0.8,
+    0.9,
+    "Elephants on the slope"
+   ],
+   "marsh": [
+    0.55,
+    0.7,
+    "Bogged down"
+   ],
+   "river": [
+    0.75,
+    0.85,
+    "Elephants in the water"
+   ],
+   "town": [
+    0.7,
+    0.8,
+    "Elephants in the streets"
+   ],
+   "ruin": [
+    0.7,
+    0.8,
+    "Elephants among the stones"
+   ],
+   "sand": [
+    0.9,
+    1,
+    "Soft sand"
+   ]
+  },
+  "chariot": {
+   "plain": [
+    1.15,
+    1,
+    "Level ground"
+   ],
+   "road": [
+    1.15,
+    1,
+    "Level ground"
+   ],
+   "meadow": [
+    1.1,
+    1,
+    "Level ground"
+   ],
+   "sand": [
+    0.85,
+    0.9,
+    "Wheels in the sand"
+   ],
+   "farm": [
+    0.95,
+    1,
+    "Furrows"
+   ],
+   "town": [
+    0.5,
+    0.6,
+    "Chariots in the streets"
+   ],
+   "ruin": [
+    0.5,
+    0.6,
+    "Wheels among the stones"
+   ],
+   "river": [
+    0.5,
+    0.6,
+    "Wheels in the water"
+   ],
+   "ford": [
+    0.6,
+    0.7,
+    "Wheels in the water"
+   ],
+   "camp": [
+    0.7,
+    0.8,
+    "Tents and ropes"
+   ]
+  },
+  "siege": {
+   "marsh": [
+    0.85,
+    0.85,
+    "Sinking in the marsh"
+   ],
+   "river": [
+    0.8,
+    0.8,
+    "Engines in the water"
+   ]
+  }
+ },
+ "ground_summary": {
+  "pike": [
+   "Level open ground.",
+   "Woods, hills, marsh, rivers, towns and ruins. The pike wall falls apart there."
+  ],
+  "spear": [
+   "Open ground and hills.",
+   "Woods, marsh and rivers break up the shield wall."
+  ],
+  "heavy": [
+   "Towns, ruins, forts and broken ground. They like close work.",
+   "Marsh and rivers."
+  ],
+  "skirm": [
+   "Woods, hills, marsh and ruins.",
+   "Open plains. Horsemen catch them there."
+  ],
+  "missile": [
+   "Hills, and towns with walls to shoot from.",
+   "Marsh and rivers."
+  ],
+  "cav": [
+   "Open plains, meadows and roads.",
+   "Woods, marsh, rivers, towns and steep hills. Mud after rain."
+  ],
+  "lcav": [
+   "Open ground, with room to wheel away.",
+   "Woods, marsh and streets."
+  ],
+  "ele": [
+   "Open, level ground.",
+   "Woods, marsh, slopes and streets. Mud after rain."
+  ],
+  "chariot": [
+   "Flat, firm ground.",
+   "Anything else. They can't enter woods, hills or marsh."
+  ],
+  "siege": [
+   "Most ground.",
+   "Marsh and rivers."
+  ]
+ },
+ "weather": {
+  "clear": {
+   "n": "Clear",
+   "rain": 0,
+   "fogN": 1,
+   "fogF": 1,
+   "dark": 0,
+   "sat": 1,
+   "miss": 1
+  },
+  "mist": {
+   "n": "Mist",
+   "rain": 0,
+   "fogN": 0.08,
+   "fogF": 0.2,
+   "dark": 0.04,
+   "sat": 0.85,
+   "miss": 0.85,
+   "tip": "Mist. Missiles do 15% less damage."
+  },
+  "rain": {
+   "n": "Rain",
+   "rain": 0.55,
+   "fogN": 0.3,
+   "fogF": 0.38,
+   "dark": 0.16,
+   "sat": 0.8,
+   "miss": 0.8,
+   "wet": 1,
+   "tip": "Rain. Missiles do 20% less damage. Nothing burns."
+  },
+  "storm": {
+   "n": "Storm",
+   "rain": 1,
+   "fogN": 0.22,
+   "fogF": 0.3,
+   "dark": 0.26,
+   "sat": 0.72,
+   "miss": 0.7,
+   "wet": 1,
+   "light": 1,
+   "tip": "Storm. Missiles do 30% less damage. Nothing burns."
+  }
+ },
+ "open_ground": [
+  "plain",
+  "meadow",
+  "farm",
+  "road",
+  "sand",
+  "camp"
+ ],
+ "mud_ground": [
+  "plain",
+  "meadow",
+  "farm",
+  "sand",
+  "camp"
+ ]
+}

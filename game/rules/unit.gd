@@ -1,0 +1,97 @@
+class_name Unit
+extends RefCounted
+## A company (or an officer and his guard) on the battlefield. Field names follow src/50-rules.js mkUnit.
+
+var id: int
+var t: String            ## unit type key in DB units
+var d: Dictionary        ## the type's data
+var side: String         ## A = player, B = enemy, N = neutral
+var fac: String
+var name: String
+var title: String = ""
+var cls: String
+var m: String            ## model key
+var a: int               ## attack animation
+var N: int               ## figures shown
+var boss: String = ""
+var hero := false
+var ally := false
+var rec = null           ## campaign record (Dictionary) for the player's companies, else null
+var lvl := 1
+var xp := 0
+var q: int
+var r: int
+var acted := false
+var mor := 100.0
+var mor_max := 100.0
+var facing := 2
+var order := "follow"
+var cd := {}             ## ability cooldowns
+var kills := 0
+var guard := 0
+var home := Vector2i.ZERO
+var ai := ""             ## fixed behaviour, when set
+var maxhp := 100
+var atk := 20
+var def := 10
+var hp := 100.0
+var mv := 8
+var rng := Vector2i(1, 1)
+var mounted := false
+var routed := false
+var gone := false
+var paid := -1           ## command points paid this turn, -1 when not yet
+var moved_now := false
+var charged := false
+var braced := false
+var buff_atk := 0.0
+var mv_buff := 0
+var ambush := false
+var start_in_rad := false
+var def_buff := 0.0
+var def_buff_t := 0
+var fat := 0.0
+var doct: Array = []       ## doctrines when there is no campaign record
+var pitch := false
+var revealed := false
+var rush_now := false
+var wedge_now := false
+var trample_now := false
+var shocked := false
+var last_dmg := 0
+var ph := 0              ## boss phase
+var bt := 0              ## boss turns taken
+var stamped := false
+var goal_q := -9999      ## march target (scripted), when set
+var goal_r := -9999
+
+func alive() -> bool: return hp > 0 and not gone
+
+func traits() -> Array:
+	if rec is Dictionary and rec.has("tr"): return rec.tr
+	return doct
+
+func has_tr(k: String) -> bool: return k in traits()
+
+func to_dict() -> Dictionary:
+	var o := {}
+	for p in get_property_list():
+		if not (p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE): continue
+		var k: String = p.name
+		if k == "d": continue
+		var v = get(k)
+		if v is Vector2i: v = [v.x, v.y]
+		o[k] = v
+	return o
+
+static func from_dict(o: Dictionary) -> Unit:
+	var u := Unit.new()
+	for k in o:
+		var v = o[k]
+		var cur = u.get(k)
+		if cur is Vector2i: v = Vector2i(int(v[0]), int(v[1]))
+		elif cur is int: v = int(v)
+		elif cur is float: v = float(v)
+		u.set(k, v)
+	u.d = DB.unit(u.t)
+	return u
