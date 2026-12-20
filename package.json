@@ -5,7 +5,8 @@
   "description": "Spear-Won: Sons of Opis Tactics",
   "scripts": {
     "build": "sh tools/build.sh",
-    "check": "python3 tools/run.py @checks/adv.js && python3 tools/run.py @checks/fuzz.js"
+    "check": "python3 tools/run.py @checks/adv.js && python3 tools/run.py @checks/fuzz.js",
+    "quality": "sh tools/quality.sh"
   },
   "devDependencies": {
     "three": "0.128.0"

@@ -111,10 +111,10 @@ function wadeY(x, z, u) {
 function stepFX(x, z, big, u) {
   const q = wAx(x, z), h = hexAt(q[0], q[1]), t = h ? h.t : 'plain', y = GY(x, z) + 0.12;
   if (H(x, z) < -0.2 || t === 'river' || t === 'ford') { fxBurst(x, -0.22, z, big ? 3 : 2, 0xdfeef0, 'splash', 0.45); return; }
-  if (t === 'marsh') { fxBurst(x, y, z, big ? 2 : 1, 0x5d5238, 'dust', 0.25); return; }
-  if (wxWet()) { if (Math.random() < 0.5) fxBurst(x, y, z, 1, 0x6e5f45, 'dust', 0.18); return; }
+  if (t === 'marsh') { fxBurst(x, y, z, 1, 0x5d5238, 'step', 0.25); return; }
+  if (wxWet()) { if (Math.random() < 0.5) fxBurst(x, y, z, 1, 0x6e5f45, 'step', 0.18); return; }
   const col = t === 'sand' ? 0xe6d3a4 : t === 'farm' ? 0xcdb46a : t === 'road' ? 0xc2a27a : t === 'forest' ? 0x7a6a45 : t === 'meadow' ? 0xa39a6e : 0xb8a27e;
-  const amt = t === 'meadow' || t === 'forest' ? 0.5 : 1; if (Math.random() < amt) fxBurst(x, y, z, big ? 2 : 1, col, 'dust', t === 'sand' || t === 'road' ? 0.45 : 0.35);
+  const amt = t === 'meadow' || t === 'forest' ? 0.5 : 1; if (Math.random() < amt) fxBurst(x, y, z, 1, col, 'step', t === 'sand' || t === 'road' ? 0.45 : 0.35); // footfalls stir a little dust; a charge's dust comes from its own burst
 }
 // ---- tips: what a piece of ground favours, and how the selected company would fare on it ----
 function groundTip(t) {

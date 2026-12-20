@@ -7,7 +7,7 @@ class PSys {
     this.vel = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N); this.s0 = new Float32Array(N); this.s1 = new Float32Array(N); this.a0 = new Float32Array(N); this.grav = new Float32Array(N);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1));
     this.mat = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 400 } }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, vertexColors: true,
-      vertexShader: 'uniform float uScale; attribute float aSize; attribute float aAlpha; varying vec3 vC; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = aSize * projectionMatrix[1][1] * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; vC = color; vA = aAlpha; }',
+      vertexShader: 'uniform float uScale; attribute float aSize; attribute float aAlpha; varying vec3 vC; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = aSize * projectionMatrix[1][1] * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; vC = color; vA = aAlpha * smoothstep(1.5, 7.0, -mv.z); }',
       fragmentShader: 'varying vec3 vC; varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float d = length(c); if (d > 0.5) discard; gl_FragColor = vec4(vC, vA * smoothstep(0.5, 0.1, d)); }' });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts); this.g = g;
   }
@@ -32,6 +32,7 @@ function fxBurst(x, y, z, n, hex, kind, spread = 0.5) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, r = Math.random() * spread;
     if (kind === 'dust') PS.n.emit(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * rr(0.5, 2), rr(0.4, 1.4), Math.sin(a) * rr(0.5, 2), rr(0.8, 1.6), rr(0.7, 1.2), rr(1.8, 2.8), hex, 0.38);
+    else if (kind === 'step') PS.n.emit(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a) * rr(0.3, 1.2), rr(0.3, 0.9), Math.sin(a) * rr(0.3, 1.2), rr(0.6, 1.1), rr(0.5, 0.8), rr(1.1, 1.8), hex, 0.22);
     else if (kind === 'smoke') PS.n.emit(x, y, z, rr(-0.3, 0.6), rr(1.2, 2.2), rr(-0.3, 0.3), rr(2.5, 4), rr(1.0, 1.6), rr(3.5, 5.5), hex, 0.42);
     else if (kind === 'fire') PS.a.emit(x + rr(-0.4, 0.4), y, z + rr(-0.4, 0.4), rr(-0.2, 0.2), rr(1.8, 3), rr(-0.2, 0.2), rr(0.4, 0.8), rr(1.2, 1.8), 0.3, hex, 0.8);
     else if (kind === 'torch') PS.a.emit(x + rr(-0.08, 0.08), y, z + rr(-0.08, 0.08), rr(-0.1, 0.1), rr(0.8, 1.4), rr(-0.1, 0.1), rr(0.55, 0.9), rr(0.7, 1.1), 0.3, hex, 1);

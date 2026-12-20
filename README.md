@@ -39,6 +39,7 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 
 | Command | What it does |
 |---|---|
+| `npm run quality` | The whole gate in one go: build, then adv, deeds, duels, firstrun, pace, warwin, flank and a story and a War fuzz run. Prints ok or FAIL for each and exits non-zero on any failure. About 15 minutes; `QUICK=1 npm run quality` skips the fuzz runs |
 | `python3 tools/run.py @checks/adv.js` | 10 adversarial rule checks (hiding AI, supplies, kill odds, saves, sieges, envoys, rain, quitting mid-turn, undo) |
 | `python3 tools/run.py @checks/fuzz.js` | Random actions with invariant checks; must end with 0 errors |
 | `python3 tools/run.py @checks/pace.js` | Times enemy turns, with and without Hurry, and checks that quicker pacing leaves battles unchanged |

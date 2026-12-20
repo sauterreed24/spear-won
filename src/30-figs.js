@@ -48,6 +48,12 @@ const POSE = { shieldL: [[-0.55, 0, 0.22], -0.95], bowL: [[-0.35, 0, 0.12], -0.3
 // ======================= the human =======================
 // o: skin, hair, beard, tunic (team if null), tunicLen, armour {type, col, ptery, team}, greaves, feet, trousers, helm {...}, crest, shield {...}, weapon, side arm, cloak, extras
 let DET = true, DET2 = true;
+// cloth hangs in folds: push an (indexed) cylinder in and out around its axis, more towards the hem
+function folds(g, n, amp, h = 1) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue; const k = clamp((h / 2 - y) / h, 0, 1), th = Math.atan2(x, z), f = 1 + amp * (0.35 + 0.65 * k) * Math.sin(n * th + Math.sin(th * 3.0) * 0.8) / r; p.setX(i, x * f); p.setZ(i, z * f); }
+  g.computeVertexNormals(); return g;
+}
 function human(o, org = [0, 0, 0], seated = false) {
   const b = [], t = []; const A = (team, g) => (team ? t : b).push(g); ORG = org; const [ox, oy, oz] = org;
   const skin = o.skin ?? 0xc98f66, hair = o.hair ?? 0x3a2618, tunic = o.tunic, teamTunic = tunic == null;
@@ -78,7 +84,7 @@ function human(o, org = [0, 0, 0], seated = false) {
   // --- pelvis, tunic skirt (static) ---
   B(0);
   const tl = o.tunicLen ?? 0.34, ar = o.armour || { type: 'none' }, armoured = ar.type === 'lino' || ar.type === 'muscle' || ar.type === 'mail' || ar.type === 'triple';
-  A(teamTunic ? 1 : 0, Q(CY(0.185, 0.235 + tl * 0.1, SEG + 3), teamTunic ? WT : tunic, at(0, 0.97 - tl / 2, 0), [0, 0, 0], [1, tl, 0.82]));
+  A(teamTunic ? 1 : 0, Q(DET ? folds(new THREE.CylinderGeometry(0.185, 0.235 + tl * 0.1, 1, 28, 3), 11, 0.012) : CY(0.185, 0.235 + tl * 0.1, SEG + 3), teamTunic ? WT : tunic, at(0, 0.97 - tl / 2, 0), [0, 0, 0], [1, tl, 0.82]));
   if (o.border) A(0, Q(CY(0.237 + tl * 0.1, 0.24 + tl * 0.1, SEG + 3), o.border, at(0, 0.97 - tl + 0.025, 0), [0, 0, 0], [1, 0.045, 0.83]));
   // pteruges hang from the corselet: two staggered rows of leather or linen strips
   if (ar.ptery) { const n = QUALITY !== 'fast' ? 13 : 9; for (let row = 0; row < 2; row++) for (let i = 0; i < n; i++) { const a = (i + row * 0.5) / n * TAU, r = 0.215 + row * 0.014; A(0, Q(BX(), row ? ar.ptery : (ar.ptery2 ?? ar.ptery), at(Math.sin(a) * r, 0.86 - row * 0.06, Math.cos(a) * r * 0.84), [0.12 * Math.cos(a), a, 0], [0.075, 0.17, 0.016], ar.ptery === C.bronze ? 1 : 5)); } }
@@ -118,17 +124,17 @@ function human(o, org = [0, 0, 0], seated = false) {
   // neck
   B(5); A(0, Q(CY(0.055, 0.062, 8), skin, at(0, 1.6, 0.0), [0, 0, 0], [1, 0.12, 1], 6));
   // --- cloak (bone 11): chlamys pinned at the right shoulder, hanging behind ---
-  if (o.cloak) { B(11); const cl = o.cloak === true ? null : o.cloak; const dg = new THREE.CylinderGeometry(0.22, 0.33, 0.9, 12, 3, true, Math.PI - 1.25, 2.5); A(cl ? 0 : 1, Q(dg, cl ?? WT2, at(0, 1.07, -0.02), [0.08, 0, 0], [1, 1, 0.85])); A(cl ? 0 : 1, Q(new THREE.CylinderGeometry(0.2, 0.235, 0.1, 12, 1, true, Math.PI - 1.6, 3.2), cl ?? WT2, at(0, 1.5, 0), [0, 0, 0], [1, 1, 0.86])); A(0, Q(SP(6, 4), C.gold, at(-0.19, 1.5, 0.09), [0, 0, 0], [0.03, 0.03, 0.02], 3)); }
+  if (o.cloak) { B(11); const cl = o.cloak === true ? null : o.cloak; const dg = DET ? folds(new THREE.CylinderGeometry(0.22, 0.33, 0.9, 26, 4, true, Math.PI - 1.25, 2.5), 13, 0.022, 0.9) : new THREE.CylinderGeometry(0.22, 0.33, 0.9, 12, 3, true, Math.PI - 1.25, 2.5); A(cl ? 0 : 1, Q(dg, cl ?? WT2, at(0, 1.07, -0.02), [0.08, 0, 0], [1, 1, 0.85])); A(cl ? 0 : 1, Q(new THREE.CylinderGeometry(0.2, 0.235, 0.1, 12, 1, true, Math.PI - 1.6, 3.2), cl ?? WT2, at(0, 1.5, 0), [0, 0, 0], [1, 1, 0.86])); A(0, Q(SP(6, 4), C.gold, at(-0.19, 1.5, 0.09), [0, 0, 0], [0.03, 0.03, 0.02], 3)); }
   // --- head (bone 6) ---
   B(6); headParts(A, o, at);
   // --- shield arm (7 upper, 8 forearm + shield) ---
   for (const side of ['L', 'R']) {
     const s = side === 'L' ? 1 : -1, sh = at(0.26 * s, 1.54, 0), el = at(0.3 * s, 1.26, 0.03), wr = at(0.31 * s, 1.0, 0.04);
     const armC = o.sleeves ?? skin, armM = o.sleeves ? 0 : 6;
-    B(side === 'L' ? 7 : 9); limb(A, 0, sh, el, 0.058, 0.047, armC, armM); A(0, Q(SP(8, 6), armC, sh, [0, 0, 0], [0.062, 0.058, 0.062], armM));
-    if (DET) { A(0, Q(SP(8, 6), armC, at(0.282 * s, 1.4, 0.03), [0, 0, 0.08 * s], [0.052, 0.1, 0.05], armM)); A(0, Q(SP(7, 5), armC, at(0.27 * s, 1.43, -0.02), [0, 0, 0.08 * s], [0.045, 0.085, 0.045], armM)); }
-    B(side === 'L' ? 8 : 10); limb(A, 0, el, wr, 0.046, 0.034, skin, 6); if (!(side === 'L' && o.shield)) A(0, Q(SP(6, 5), skin, at(0.31 * s, 0.95, 0.05), [0, 0, 0], [0.042, 0.055, 0.045], 6));
-    if (DET) { A(0, Q(SP(7, 5), skin, at(0.303 * s, 1.18, 0.04), [0, 0, 0], [0.05, 0.085, 0.048], 6)); }
+    B(side === 'L' ? 7 : 9); limb(A, 0, sh, el, 0.068, 0.054, armC, armM); A(0, Q(SP(8, 6), armC, sh, [0, 0, 0], [0.074, 0.07, 0.072], armM));
+    if (DET) { A(0, Q(SP(8, 6), armC, at(0.282 * s, 1.4, 0.03), [0, 0, 0.08 * s], [0.06, 0.11, 0.058], armM)); A(0, Q(SP(7, 5), armC, at(0.27 * s, 1.43, -0.02), [0, 0, 0.08 * s], [0.054, 0.095, 0.052], armM)); }
+    B(side === 'L' ? 8 : 10); limb(A, 0, el, wr, 0.054, 0.038, skin, 6); if (!(side === 'L' && o.shield)) A(0, Q(SP(7, 5), skin, at(0.31 * s, 0.95, 0.05), [0, 0, 0], [0.048, 0.06, 0.052], 6));
+    if (DET) { A(0, Q(SP(7, 5), skin, at(0.303 * s, 1.18, 0.04), [0, 0, 0], [0.058, 0.09, 0.055], 6)); }
     if (o.bracer) A(0, Q(CY(0.045, 0.04, 8), o.bracer, at(0.305 * s, 1.1, 0.035), [0, 0, 0], [1, 0.14, 1], o.bracer === C.bronze ? 1 : 5));
   }
   // shield on the left forearm, modelled in the guard stance
@@ -249,35 +255,79 @@ function weaponParts(A, o, H) {
   }
 }
 // ======================= horses =======================
+// a smooth tube through a list of centres with an elliptical section (rx across the body, ry in the plane of the curve)
+function loftFrames(pts) {
+  return pts.map((c, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    let uy = tz, uz = -ty; const ul = Math.hypot(uy, uz) || 1; uy /= ul; uz /= ul; // up = t x X
+    return { t: [tx, ty, tz], u: [0, uy, uz], s: [uy * tz - uz * ty, uz * tx, -uy * tx] };
+  });
+}
+function loft(pts, rx, ry, seg) {
+  const F = loftFrames(pts), n = pts.length, P = [], N = [], ring = (i, j) => { const th = j / seg * TAU, c = Math.cos(th), sn = Math.sin(th), f = F[i], p = pts[i];
+    const nx = f.s[0] * c / rx[i] + f.u[0] * sn / ry[i], ny = f.s[1] * c / rx[i] + f.u[1] * sn / ry[i], nz = f.s[2] * c / rx[i] + f.u[2] * sn / ry[i], nl = Math.hypot(nx, ny, nz) || 1;
+    return [p[0] + f.s[0] * c * rx[i] + f.u[0] * sn * ry[i], p[1] + f.s[1] * c * rx[i] + f.u[1] * sn * ry[i], p[2] + f.s[2] * c * rx[i] + f.u[2] * sn * ry[i], nx / nl, ny / nl, nz / nl]; };
+  const tri = (a, b, c) => { // keep every face turned outward
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    if (fn[0] * (a[3] + b[3] + c[3]) + fn[1] * (a[4] + b[4] + c[4]) + fn[2] * (a[5] + b[5] + c[5]) < 0) { const t = b; b = c; c = t; }
+    for (const v of [a, b, c]) { P.push(v[0], v[1], v[2]); N.push(v[3], v[4], v[5]); } };
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = ring(i, j), b = ring(i + 1, j), c = ring(i, j + 1), d = ring(i + 1, j + 1); tri(a, b, c); tri(c, b, d); }
+  for (const [i, sg] of [[0, -1], [n - 1, 1]]) { const f = F[i], p = pts[i], k = Math.min(rx[i], ry[i]) * 0.6, tip = [p[0] + f.t[0] * k * sg, p[1] + f.t[1] * k * sg, p[2] + f.t[2] * k * sg, f.t[0] * sg, f.t[1] * sg, f.t[2] * sg]; for (let j = 0; j < seg; j++) tri(tip, ring(i, j), ring(i, j + 1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+}
+// material 10 is the coat's dark points: lower legs and muzzle (black on a bay, grey on a grey)
 function horse(A, coat, o = {}, ox = 0, oz = 0) {
-  const mane = o.mane ?? 0x1d1612, P0 = (x, y, z) => [x + ox, y, z + oz];
+  const mane = o.mane ?? 0x1d1612, P0 = (x, y, z) => [x + ox, y, z + oz], PL = l => l.map(p => P0(p[0], p[1], p[2])), RS = DET ? 12 : 7, LS = DET ? 8 : 6;
+  const dark = new THREE.Color(coat).multiplyScalar(0.38).getHex();
+  const L = (team, list, rx, ry, col, mat, seg) => A(team, tag(loft(PL(list), rx, ry, seg || LS), col, mat));
   B(0); ORG = [0, 0, 0];
-  A(0, Q(SP(14, 10), coat, P0(0, 1.38, -0.05), [0, 0, 0], [0.32, 0.36, 0.78], 9)); A(0, Q(SP(12, 8), coat, P0(0, 1.42, 0.5), [0, 0, 0], [0.31, 0.37, 0.38], 9)); A(0, Q(SP(12, 8), coat, P0(0, 1.42, -0.6), [0, 0, 0], [0.33, 0.36, 0.36], 9));
-  A(0, Q(SP(10, 6), 0x2a2018, P0(0, 1.1, 0.06), [0, 0, 0], [0.22, 0.12, 0.5])); // belly shadow band
-  if (DET) { for (const s of [-1, 1]) { A(0, Q(SP(10, 8), coat, P0(0.19 * s, 1.5, 0.5), [0.35, 0, 0], [0.15, 0.3, 0.2], 9)); A(0, Q(SP(10, 8), coat, P0(0.17 * s, 1.47, -0.64), [-0.2, 0, 0], [0.19, 0.32, 0.28], 9)); A(0, Q(SP(8, 6), coat, P0(0.11 * s, 1.3, 0.76), [0, 0, 0], [0.12, 0.18, 0.1], 9)); } A(0, Q(SP(10, 6), coat, P0(0, 1.62, -0.85), [0, 0, 0], [0.22, 0.2, 0.18], 9)); }
+  // barrel from rump to chest, deepest at the girth
+  L(0, [[0, 1.52, -1.02], [0, 1.5, -0.9], [0, 1.48, -0.64], [0, 1.43, -0.3], [0, 1.41, 0.02], [0, 1.43, 0.36], [0, 1.42, 0.6], [0, 1.37, 0.78], [0, 1.34, 0.87]],
+    [0.17, 0.27, 0.32, 0.3, 0.3, 0.29, 0.26, 0.2, 0.09], [0.2, 0.3, 0.35, 0.33, 0.35, 0.37, 0.34, 0.25, 0.1], coat, 9, RS);
+  A(0, Q(SP(10, 8), coat, P0(0, 1.7, -0.6), [0, 0, 0], [0.21, 0.1, 0.32], 9)); // croup
+  A(0, Q(SP(10, 8), coat, P0(0, 1.74, 0.4), [0.1, 0, 0], [0.11, 0.1, 0.24], 9)); // withers
+  if (DET) for (const s of [-1, 1]) {
+    A(0, Q(SP(10, 8), coat, P0(0.14 * s, 1.45, 0.5), [0.3, 0, 0], [0.15, 0.27, 0.2], 9)); // shoulder, mostly inside the barrel
+    A(0, Q(SP(10, 8), coat, P0(0.15 * s, 1.45, -0.66), [-0.25, 0, 0], [0.18, 0.28, 0.26], 9)); // haunch
+  }
   // saddle cloth (team) and breastplate with phalerae
-  if (o.cloth !== false) { if (DET) { const cg = new THREE.CylinderGeometry(1, 1, 0.64, 16, 1, true, Math.PI - 1.3, 2.6); A(o.clothC ? 0 : 1, Q(cg, o.clothC ?? WT2, P0(0, 1.4, -0.05), [Math.PI / 2, 0, 0], [0.345, 1, 0.385], 0, o.clothCell ?? 0)); A(0, Q(new THREE.CylinderGeometry(1, 1, 0.66, 16, 1, true, Math.PI - 1.32, 2.64), 0xd8b45a, P0(0, 1.4, -0.05), [Math.PI / 2, 0, 0], [0.34, 1, 0.38], 0)); A(0, Q(BX(), 0x5a3a22, P0(0, 1.78, -0.05), [0, 0, 0], [0.26, 0.04, 0.4], 5)); }
+  if (o.cloth !== false) { if (DET) { const cg = new THREE.CylinderGeometry(1, 1, 0.64, 16, 1, true, Math.PI - 1.3, 2.6); A(o.clothC ? 0 : 1, Q(cg, o.clothC ?? WT2, P0(0, 1.4, -0.05), [Math.PI / 2, 0, 0], [0.345, 1, 0.39], 0, o.clothCell ?? 0)); A(0, Q(new THREE.CylinderGeometry(1, 1, 0.66, 16, 1, true, Math.PI - 1.32, 2.64), 0xd8b45a, P0(0, 1.4, -0.05), [Math.PI / 2, 0, 0], [0.34, 1, 0.385], 0)); A(0, Q(BX(), 0x5a3a22, P0(0, 1.78, -0.05), [0, 0, 0], [0.26, 0.04, 0.4], 5)); }
     else { A(o.clothC ? 0 : 1, Q(BX(), o.clothC ?? WT2, P0(0, 1.7, -0.05), [0, 0, 0], [0.7, 0.05, 0.62], 0, o.clothCell ?? 0)); for (const s of [-1, 1]) A(o.clothC ? 0 : 1, Q(BX(), o.clothC ?? WT2, P0(0.33 * s, 1.5, -0.05), [0, 0, 0.12 * s], [0.03, 0.42, 0.6], 0, o.clothCell ?? 0)); } }
   if (o.leopard) { if (DET) A(0, Q(new THREE.CylinderGeometry(1, 1, 0.6, 14, 1, true, Math.PI - 0.95, 1.9), 0xd6a24a, P0(0, 1.4, -0.05), [Math.PI / 2, 0, 0], [0.36, 1, 0.4], 0)); else A(0, Q(BX(), 0xd6a24a, P0(0, 1.75, -0.05), [0, 0, 0], [0.72, 0.04, 0.66], 0)); for (let i = 0; i < 10; i++) A(0, Q(SP(4, 3), 0x2a1a10, P0(Math.sin(i * 2.3) * 0.3, 1.775, Math.cos(i * 1.7) * 0.28 - 0.05), [0, 0, 0], [0.035, 0.008, 0.03])); }
-  A(0, Q(new THREE.TorusGeometry(0.33, 0.02, 4, 16, Math.PI), 0x5a3a22, P0(0, 1.42, 0.62), [0, 0, Math.PI], [1, 0.85, 1], 5));
-  if (o.phalera !== false) for (const s of [-1, 0, 1]) A(0, Q(CY(0.045, 0.045, 10), C.bronze, P0(0.18 * s, 1.27 - Math.abs(s) * 0.04, 0.78 - Math.abs(s) * 0.07), [Math.PI / 2, 0, 0], [1, 0.02, 1], 1));
-  // neck and head (bone 21)
-  B(21, P0(0, 1.6, 0.6)); A(0, Q(CY(0.14, 0.22, 10), coat, P0(0, 1.95, 0.85), [0.62, 0, 0], [1, 0.7, 1], 9)); A(0, Q(BX(), mane, P0(0, 2.05, 0.75), [0.62, 0, 0], [0.06, 0.72, 0.14], 8));
-  A(0, Q(SP(10, 8), coat, P0(0, 2.22, 1.2), [-0.78, 0, 0], [0.115, 0.31, 0.14], 9)); A(0, Q(SP(8, 6), coat, P0(0, 2.0, 1.41), [-0.78, 0, 0], [0.085, 0.15, 0.1], 9)); A(0, Q(SP(8, 6), coat, P0(0, 2.3, 1.08), [0, 0, 0], [0.12, 0.13, 0.13], 9));
-  for (const s of [-1, 1]) { A(0, Q(CN(5), coat, P0(0.06 * s, 2.5, 1.0), [-0.3, 0, 0.2 * s], [0.035, 0.12, 0.025], 9)); A(0, Q(SP(5, 4), 0x0e0a08, P0(0.098 * s, 2.3, 1.17), [0, 0, 0], [0.02, 0.022, 0.022])); }
-  A(0, Q(new THREE.TorusGeometry(0.1, 0.012, 4, 12), 0x3a2414, P0(0, 2.06, 1.36), [-0.78, 0, 0], [1, 1.2, 1], 5));
-  if (DET) { for (const s of [-1, 1]) A(0, Q(SP(5, 4), 0x0e0a08, P0(0.04 * s, 1.93, 1.49), [0, 0, 0], [0.018, 0.022, 0.015])); A(0, Q(BX(), mane, P0(0, 2.44, 1.1), [0.79, 0, 0], [0.07, 0.12, 0.03], 8)); for (let i = 0; i < (DET2 ? 7 : 4); i++) { const k = i / (DET2 ? 6 : 3); A(0, Q(BX(), mane, P0((i % 2 ? 1 : -1) * 0.025, 1.78 + k * 0.5, 0.58 + k * 0.42), [0.62 + (i % 2 ? 0.15 : -0.15), 0, (i % 2 ? 1 : -1) * 0.25], [0.05, 0.16, 0.1], 8)); } for (const s of [-1, 1]) { A(0, Q(BX(), 0x3a2414, P0(0.1 * s, 2.2, 1.22), [-0.78, 0, 0], [0.012, 0.3, 0.012], 5)); A(0, Q(BX(), 0x3a2414, P0(0.1 * s, 1.9, 0.92), [-0.45, 0, 0], [0.012, 0.012, 0.82], 5)); } } if (o.star) A(0, Q(BX(), 0xf2eee4, P0(0, 2.33, 1.215), [0.79, 0, 0], [0.05, 0.12, 0.01]));
-  if (o.chamfron) A(0, Q(BX(), C.bronze, P0(0, 2.2, 1.29), [0.79, 0, 0], [0.12, 0.32, 0.02], 1));
-  // tail (22)
-  B(22, P0(0, 1.6, -0.95)); A(0, Q(CN(6), mane, P0(0, 1.18, -1.08), [-2.85, 0, 0], [0.08, 0.95, 0.06], 8));
-  if (DET) { A(0, Q(SP(6, 5), coat, P0(0, 1.6, -0.97), [-0.5, 0, 0], [0.06, 0.12, 0.07], 9)); A(0, Q(CN(6), mane, P0(0, 1.05, -1.12), [-2.95, 0, 0], [0.12, 0.7, 0.09], 8)); }
-  // legs (13-16 upper, 17-20 lower)
-  [[-0.2, 0.6], [0.2, 0.6], [-0.2, -0.7], [0.2, -0.7]].forEach(([x, z], k) => {
-    const top = P0(x, 1.32, z), knee = P0(x, 0.72, z + (k < 2 ? 0.02 : -0.06));
-    B(13 + k, top); A(0, Q(CY(0.09, 0.12, 8), coat, P0(x, 1.03, z), [0, 0, 0], [1, 0.62, 1.2], 9));
-    B(17 + k, knee, top); if (DET) { const kz = z + (k < 2 ? 0.02 : -0.06); A(0, Q(SP(6, 5), coat, P0(x, 0.7, kz), [0, 0, 0], [0.065, 0.075, 0.07], 9)); A(0, Q(SP(6, 5), coat, P0(x, 0.17, kz + (k < 2 ? -0.01 : 0.01)), [0, 0, 0], [0.058, 0.06, 0.07], 9)); A(0, Q(CY(0.03, 0.03, 5), coat, P0(x, 0.42, kz - 0.045), [0, 0, 0], [1, 0.42, 0.6], 9)); }
-    A(0, Q(CY(0.045, 0.06, 7), coat, P0(x, 0.42, z + (k < 2 ? 0.02 : -0.06)), [0, 0, 0], [1, 0.6, 1], 9)); A(0, Q(CY(0.06, 0.07, 8), 0x1b1512, P0(x, 0.05, z + (k < 2 ? 0.03 : -0.05)), [0, 0, 0], [1, 0.1, 1.1], 5));
-    if (o.socks) A(0, Q(CY(0.055, 0.058, 7), 0xefeae0, P0(x, 0.18, z + (k < 2 ? 0.02 : -0.06)), [0, 0, 0], [1, 0.16, 1], 9));
+  A(0, Q(new THREE.TorusGeometry(0.33, 0.02, 4, 16, Math.PI), 0x5a3a22, P0(0, 1.44, 0.66), [0.25, 0, Math.PI], [0.86, 0.95, 1], 5));
+  if (o.phalera !== false) for (const s of [-1, 0, 1]) A(0, Q(CY(0.045, 0.045, 10), C.bronze, P0(0.17 * s, 1.27 - Math.abs(s) * 0.04, 0.84 - Math.abs(s) * 0.09), [Math.PI / 2, 0, 0], [1, 0.02, 1], 1));
+  // neck and head (bone 21): an arched neck into a wedge head, carried a little ahead of the vertical
+  B(21, P0(0, 1.6, 0.6));
+  const NK = [[0, 1.5, 0.58], [0, 1.74, 0.78], [0, 1.94, 0.96], [0, 2.1, 1.1], [0, 2.2, 1.18]], nrx = [0.19, 0.15, 0.12, 0.105, 0.1], nry = [0.3, 0.25, 0.19, 0.15, 0.13];
+  L(0, NK, nrx, nry, coat, 9, RS);
+  { const F = loftFrames(NK), MN = NK.map((p, i) => [p[0], p[1] + F[i].u[1] * nry[i] * 0.86, p[2] + F[i].u[2] * nry[i] * 0.86]); L(0, MN.slice(1), [0.04, 0.045, 0.04, 0.035], [0.07, 0.08, 0.07, 0.05], mane, 8, 6); } // upright mane along the crest
+  const HD = [[0, 2.27, 1.13], [0, 2.18, 1.24], [0, 2.03, 1.36], [0, 1.89, 1.47], [0, 1.8, 1.55], [0, 1.76, 1.59]], FR = -0.69; // the head hangs at about fifty degrees
+  L(0, HD, [0.095, 0.11, 0.09, 0.075, 0.07, 0.05], [0.1, 0.16, 0.13, 0.095, 0.08, 0.05], coat, 9, LS + 2);
+  A(0, Q(SP(8, 6), coat, P0(0, 1.81, 1.53), [FR, 0, 0], [0.074, 0.08, 0.075], 10)); // soft dark muzzle
+  for (const s of [-1, 1]) {
+    A(0, Q(CN(5), coat, P0(0.06 * s, 2.38, 1.1), [-0.35, 0, 0.22 * s], [0.032, 0.13, 0.024], 9)); // ears
+    A(0, Q(SP(6, 5), 0x0e0a08, P0(0.097 * s, 2.17, 1.26), [0, 0, 0], [0.024, 0.026, 0.026])); // eyes
+    if (DET) { A(0, Q(SP(8, 6), coat, P0(0.06 * s, 2.1, 1.22), [FR, 0, 0], [0.05, 0.1, 0.08], 9)); A(0, Q(SP(5, 4), 0x0e0a08, P0(0.035 * s, 1.77, 1.6), [0, 0, 0], [0.016, 0.02, 0.014])); } // cheek, nostrils
+  }
+  A(0, Q(new THREE.TorusGeometry(0.095, 0.012, 4, 12), 0x3a2414, P0(0, 1.88, 1.47), [FR + Math.PI / 2, 0, 0], [1, 1.15, 1], 5)); // noseband
+  if (DET) { A(0, Q(BX(), mane, P0(0, 2.3, 1.2), [-0.9, 0, 0], [0.07, 0.12, 0.03], 8)); for (const s of [-1, 1]) { A(0, Q(BX(), 0x3a2414, P0(0.1 * s, 2.05, 1.33), [FR, 0, 0], [0.012, 0.3, 0.012], 5)); A(0, Q(BX(), 0x3a2414, P0(0.115 * s, 1.8, 1.03), [-0.1, 0, 0], [0.012, 0.012, 0.96], 5)); } } // forelock, cheek straps, reins
+  if (o.star) A(0, Q(BX(), 0xf2eee4, P0(0, 2.19, 1.41), [FR, 0, 0], [0.05, 0.12, 0.01]));
+  if (o.chamfron) A(0, Q(BX(), C.bronze, P0(0, 2.1, 1.46), [FR, 0, 0], [0.12, 0.32, 0.02], 1));
+  // tail (22): dock, then a long hanging switch
+  B(22, P0(0, 1.6, -0.95));
+  A(0, Q(SP(6, 5), coat, P0(0, 1.6, -1.0), [-0.5, 0, 0], [0.06, 0.12, 0.07], 9));
+  L(0, [[0, 1.6, -1.02], [0, 1.4, -1.1], [0, 1.12, -1.14], [0, 0.82, -1.14], [0, 0.62, -1.1]], [0.05, 0.09, 0.11, 0.1, 0.04], [0.05, 0.08, 0.1, 0.08, 0.03], mane, 8, 6);
+  // legs (13-16 upper, 17-20 lower): forearm and knee in front, gaskin and hock behind, dark cannons, fetlocks and hooves
+  [[-0.17, 0.6], [0.17, 0.6], [-0.19, -0.7], [0.19, -0.7]].forEach(([x, z], k) => {
+    const fr = k < 2, top = P0(x, 1.32, z), knee = fr ? P0(x, 0.74, z + 0.01) : P0(x, 0.78, z - 0.12);
+    B(13 + k, top);
+    if (fr) L(0, [[x, 1.4, z + 0.04], [x, 1.06, z + 0.02], [x, 0.76, z + 0.01]], [0.1, 0.085, 0.062], [0.15, 0.12, 0.075], coat, 9);
+    else L(0, [[x, 1.42, z + 0.02], [x, 1.1, z - 0.03], [x, 0.8, z - 0.12]], [0.13, 0.09, 0.06], [0.22, 0.15, 0.085], coat, 9);
+    B(17 + k, knee, top);
+    const low = fr ? [[x, 0.8, z + 0.01], [x, 0.7, z + 0.01], [x, 0.52, z], [x, 0.3, z], [x, 0.2, z + 0.01], [x, 0.12, z + 0.045]] : [[x, 0.84, z - 0.12], [x, 0.74, z - 0.14], [x, 0.5, z - 0.1], [x, 0.3, z - 0.075], [x, 0.2, z - 0.06], [x, 0.12, z - 0.025]];
+    L(0, low, [0.064, 0.06, 0.044, 0.042, 0.052, 0.042], [0.075, 0.075, 0.055, 0.05, 0.064, 0.046], dark, 10);
+    const hz = fr ? z + 0.065 : z - 0.0; A(0, Q(CY(0.05, 0.066, 8), 0x1b1512, P0(x, 0.05, hz), [0.18, 0, 0], [1, 0.1, 1.1], 5));
+    if (o.socks) A(0, Q(CY(0.056, 0.06, 7), 0xefeae0, P0(x, 0.19, fr ? z + 0.012 : z - 0.06), [0, 0, 0], [1, 0.2, 1.1], 0));
   });
   B(0);
 }

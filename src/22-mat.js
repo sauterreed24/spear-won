@@ -247,11 +247,14 @@ function figMaterial() {
       .replace('#include <color_fragment>', `#ifdef USE_COLOR
  diffuseColor.rgb *= vColor;
  #endif
- { float mk0 = vMat; float vv = abs(vVar); if (mk0 > 8.5 && mk0 < 9.5) { vec3 c0 = vec3(0.42, 0.25, 0.13), c1 = vec3(0.58, 0.34, 0.17), c2 = vec3(0.15, 0.11, 0.09), c3 = vec3(0.8, 0.77, 0.72), c4 = vec3(0.6, 0.47, 0.3); float v = vv * 5.0; vec3 cc = v < 1.0 ? c0 : v < 2.0 ? c1 : v < 3.0 ? c2 : v < 4.0 ? c3 : c4; if (vVar >= 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, cc, 0.7); diffuseColor.rgb *= mix(0.88, 1.12, fract(vv * 7.3)); }
+ { float mk0 = vMat; float vv = abs(vVar); if (mk0 > 8.5 && mk0 < 10.5) { vec3 c0 = vec3(0.42, 0.25, 0.13), c1 = vec3(0.58, 0.34, 0.17), c2 = vec3(0.15, 0.11, 0.09), c3 = vec3(0.8, 0.77, 0.72), c4 = vec3(0.6, 0.47, 0.3); float v = vv * 5.0; vec3 cc = v < 1.0 ? c0 : v < 2.0 ? c1 : v < 3.0 ? c2 : v < 4.0 ? c3 : c4;
+   if (mk0 > 9.5) cc *= v < 1.0 ? 0.3 : v < 2.0 ? 0.62 : v < 3.0 ? 0.85 : v < 4.0 ? 0.72 : 0.4; // points: black on a bay or dun, darker on a chestnut or grey
+   if (vVar >= 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, cc, 0.7); diffuseColor.rgb *= mix(0.88, 1.12, fract(vv * 7.3)) * mix(0.8, 1.0, smoothstep(1.02, 1.45, vH)); } // shade under the belly
    else if (mk0 > 5.5 && mk0 < 6.5) diffuseColor.rgb *= mix(0.86, 1.1, vv);
    else if (mk0 > 7.5 && mk0 < 8.5) diffuseColor.rgb *= mix(0.7, 1.25, fract(vv * 3.7)); }
  #ifdef USE_MAP\n diffuseColor.rgb = mix(diffuseColor.rgb, tx.rgb, tx.a);
- #endif`)
+ #endif
+ { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb *= mix(1.0, 0.82, smoothstep(0.6, 0.95, lm)); } // white linen keeps its shading in full sun`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; float mk = vMat;
         if (mk > 0.5 && mk < 1.5) roughnessFactor = 0.34; else if (mk < 2.5 && mk > 1.5) roughnessFactor = 0.42; else if (mk > 2.5 && mk < 3.5) roughnessFactor = 0.26; else if (mk > 3.5 && mk < 4.5) roughnessFactor = 0.22; else if (mk > 4.5 && mk < 5.5) roughnessFactor = 0.55; else if (mk > 5.5 && mk < 6.5) roughnessFactor = 0.6; else if (mk > 6.5 && mk < 7.5) roughnessFactor = 0.72; else if (mk > 7.5 && mk < 8.5) roughnessFactor = 0.62; else if (mk > 8.5) roughnessFactor = 0.5;`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = (mk > 0.5 && mk < 4.5) ? 0.92 : 0.0;')

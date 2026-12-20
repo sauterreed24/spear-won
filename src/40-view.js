@@ -95,7 +95,7 @@ function renderFigs(dt) {
         if (inMelee && !f.crew && f.rank < 0.34 && !f.atOn && !GS.busy) { if (Math.random() < dt * 0.5) { f.atOn = true; f.at = 0; f.delay = 0; } else if (Math.random() < dt * 0.4) f.guard = Math.max(f.guard, 0.75); }
         f.hit = Math.max(0, f.hit - sdt * 2.6); f.cheer = Math.max(0, f.cheer - dt * 0.8); f.guard = Math.max(0, f.guard - sdt * 0.9);
         f.lvl = lerp(f.lvl, f.crew ? 0 : Math.max(eng, f.atOn ? 1 : 0), 1 - Math.exp(-dt * 3.5)); f.lean = lerp(f.lean, u.charged && mvAmt ? 1 : 0, 1 - Math.exp(-dt * 5));
-        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? 0.06 : 0.22; stepFX(f.x, f.z, big, u); }
+        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? 0.16 : 0.3; stepFX(f.x, f.z, big, u); }
       } else if (f.dead < 30) f.dead += sdt;
       if (!onScr || R.n >= R.cap) continue; const i = R.n++;
       let y = wadeY(f.x, f.z, u), pitch = -f.hit * 0.12, roll = 0, yaw = f.rot + (dis ? Math.sin(f.seed * 19.3) * 0.35 * dis : 0);

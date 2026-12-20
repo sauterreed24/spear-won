@@ -34,7 +34,7 @@ function sideMarks() {
 // shrink to saplings. The shrinking is written into the instance matrices that culling already packs
 // (so shadows follow and the shaders do no extra work), and only when something changes.
 // Four slots: selection, forecast target, attacker, defender.
-const FOC = { u: [null, null, null, null], k: [0, 0, 0, 0], x: [0, 0, 0, 0], z: [0, 0, 0, 0], tgt: null, fight: [null, null], live: false, hold: 0, R: 3.0, any: false, was: false };
+const FOC = { u: [null, null, null, null], k: [0, 0, 0, 0], x: [0, 0, 0, 0], z: [0, 0, 0, 0], tgt: null, fight: [null, null], live: false, hold: 0, R: 3.0, any: false, was: false, lx: 0, lz: 0, lk: 0 };
 const TH = { list: [], cx: 0, cz: 0 };
 function thinRegister() {
   TH.list.length = 0; if (!TREEG) return;
@@ -56,15 +56,19 @@ function thinAt(x, z) {
     const al = clamp(rx * dx + rz * dz, 0, L), ex = rx - dx * al, ez = rz - dz * al, d = Math.sqrt(ex * ex + ez * ez);
     const t = clamp((d - R * 0.75) / (R * 0.25), 0, 1), f = w * (1 - t * t * (3 - 2 * t)); if (f > th) th = f;
   }
+  if (FOC.lk > 0.001) { // a low camera: clear the line from the lens to what it looks at
+    const rx = x - FOC.lx, rz = z - FOC.lz, dx = TH.cx - FOC.lx, dz = TH.cz - FOC.lz, dl = Math.hypot(dx, dz) || 1, al = clamp((rx * dx + rz * dz) / dl, -2, dl + 2), ex = rx - dx / dl * al, ez = rz - dz / dl * al, R = 4.2;
+    const d = Math.sqrt(ex * ex + ez * ez), t = clamp((d - R * 0.7) / (R * 0.3), 0, 1), f = FOC.lk * (1 - t * t * (3 - 2 * t)); if (f > th) th = f;
+  }
   return th;
 }
 function thinTrees() {
-  if (!FOC.any && !FOC.was) return; FOC.was = FOC.any;
+  const on = FOC.any || FOC.lk > 0.001; if (!on && !FOC.was) return; FOC.was = on;
   TH.cx = camera.position.x; TH.cz = camera.position.z;
   for (const o of TH.list) {
     const S = o.userData.src, M = o.instanceMatrix.array, fresh = o.userData.thv !== CULL.ver; o.userData.thv = CULL.ver; let ch = false;
     for (let k = 0; k < o.count; k++) {
-      const i = S.idx[k], j = i * 16, th = FOC.any ? thinAt(S.m[j + 12], S.m[j + 14]) : 0, prev = fresh ? 0 : S.th[i];
+      const i = S.idx[k], j = i * 16, th = on ? thinAt(S.m[j + 12], S.m[j + 14]) : 0, prev = fresh ? 0 : S.th[i];
       if (Math.abs(th - prev) < 0.002) { S.th[i] = prev; continue; } // a repack wrote this slot unshrunk
       S.th[i] = th; const sc = 1 - 0.78 * th, b = k * 16;
       M[b] = S.m[j] * sc; M[b + 1] = S.m[j + 1] * sc; M[b + 2] = S.m[j + 2] * sc;
@@ -87,6 +91,10 @@ function focusUpdate(dt) {
     any = any || FOC.k[i] > 0;
   }
   FOC.any = any;
+  // where the camera looks: when it comes down close, the trees in front of it give way
+  camera.getWorldDirection(_v3); const gy = Math.max(0, GY(camera.position.x, camera.position.z)), hgt = camera.position.y - gy, tl = _v3.y < -0.05 ? Math.min(60, hgt / -_v3.y) : 60;
+  FOC.lx = camera.position.x + _v3.x * tl; FOC.lz = camera.position.z + _v3.z * tl;
+  const lw = title ? 0 : 1 - smoothstep(15, 26, tl); FOC.lk += (lw - FOC.lk) * ease; if (FOC.lk < 0.002) FOC.lk = 0;
 }
 { const _rf = renderFigs; renderFigs = function (dt) { _rf(dt); focusUpdate(dt); }; }
 // after culling has packed this frame's trees, so a repack never shows them unshrunk for a frame
