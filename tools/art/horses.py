@@ -1046,6 +1046,12 @@ def rear_frames():
             head=R(pitch=kf(t, [(0, 0.0), (0.3, 0.1), (0.8, -0.35), (1.25, -0.3), (1.6, 0.05), (1.92, 0.0)]), yaw=0.1 * math.sin(t * 7) * max(rise, 0)))
         for j in range(4): d["tail%d" % (j + 1)] = R(pitch=(-0.6 if j == 0 else -0.1) * max(rise, 0) + 0.3 * crouch * (j == 0))
         d["ear_l"] = R(pitch=0.5 * max(rise, 0)); d["ear_r"] = R(pitch=0.5 * max(rise, 0))
+        # with the quarters this low the tail would sink into the ground: sweep it back to lie on top
+        for _ in range(60):
+            Dt = pose(d, {})
+            low = min((Dt[b] @ Vector(P(-0.93, z))).z for b, z in (("tail3", 0.70), ("tail4", 0.45), ("tail4", 0.30)))
+            if low > 0.07: break
+            for j in (2, 3, 4): d["tail%d" % j] = d.get("tail%d" % j, Matrix()) @ R(pitch=-0.02)
         air = kf(t, [(0, 0.0), (0.3, 0.0), (0.5, 1.0), (1.5, 1.0), (1.64, 0.0), (1.92, 0.0)])
         legs = standing_legs()
         for k, delay in (("fl", 0.0), ("fr", 0.09)):
