@@ -214,6 +214,10 @@ func _play_one(e: Dictionary) -> void:
 			var step := 0.16 if n.info.mounted else 0.22
 			if not n.men.is_empty(): step = 0.42
 			n.anim_move(true)
+			var steps: AudioStreamPlayer3D = null
+			if not preview:
+				if n.info.mounted: Audio.sfx("gallop", n.position)
+				else: steps = Audio.loop_at("march", n)
 			for i in range(1, path.size()):
 				var p: Array = path[i]
 				var to := field.cell_pos(b.map.hex_at(int(p[0]), int(p[1])))
@@ -226,6 +230,7 @@ func _play_one(e: Dictionary) -> void:
 				if n.men.is_empty(): _bob(n, step / spd)
 				await tw.finished
 			n.anim_move(false)
+			Audio.stop_loop(steps)
 			n.set_facing(int(e.facing))
 		"face":
 			var n: UnitNode = nodes.get(int(e.id))
@@ -247,10 +252,17 @@ func _play_one(e: Dictionary) -> void:
 			if e.ranged:
 				a.anim_attack(true)
 				if not a.men.is_empty(): await wait(0.45)
+				Audio.sfx("bow" if a.kit == "archer" else "throw", a.position)
 				await _shoot(a, d)
+				Audio.sfx("thud" if a.kit == "slinger" else "body", d.position, -3.0)
 			else:
 				a.anim_attack(false)
 				await _lunge(a, d)
+				Audio.sfx("critHit" if e.crit else "clash", d.position)
+				if randf() < 0.65: Audio.sfx("shield", d.position, -2.0)
+				Audio.sfx("body", d.position, -4.0)
+			if e.crit: Audio.sfx("crit", d.position, -3.0)
+			if int(e.flank) > 0: Audio.sfx("rear" if int(e.flank) == 2 else "flank", d.position)
 			d.anim_hurt()
 			_settle_later(a, 1.4)
 			_settle_later(d, 1.0)
@@ -278,11 +290,11 @@ func _play_one(e: Dictionary) -> void:
 			await wait(0.15)
 		"rout":
 			var n: UnitNode = nodes.get(int(e.id))
-			if n: n.set_routed(true); _pop(n.position + Vector3(0, 4.2, 0), "Routed!", UIKit.RED, 1.1)
+			if n: n.set_routed(true); _pop(n.position + Vector3(0, 4.2, 0), "Routed!", UIKit.RED, 1.1); Audio.sfx("rear", n.position, -4.0)
 			await wait(0.3)
 		"rally":
 			var n: UnitNode = nodes.get(int(e.id))
-			if n: n.set_routed(false); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.2, 0), "Rallied", UIKit.GREEN)
+			if n: Audio.sfx("horn", n.position, -4.0); n.set_routed(false); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.2, 0), "Rallied", UIKit.GREEN)
 		"die":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
@@ -305,7 +317,7 @@ func _play_one(e: Dictionary) -> void:
 			await wait(0.5)
 		"level":
 			var n: UnitNode = nodes.get(int(e.id))
-			if n: n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)
+			if n: Audio.sfx("level"); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)
 		"rank":
 			hud.banner("%s is now %s" % [b.hero_name, e.rank], "", "gold")
 			await wait(1.2)
@@ -326,6 +338,9 @@ func _play_one(e: Dictionary) -> void:
 		"turn":
 			_clear_sel()
 			hud.set_top(b, b.scenario.objective() if b.scenario else "")
+			if not preview:
+				Audio.sfx("turn")
+				Audio.music("orders" if e.side == "A" else "carthage")
 			if e.side == "A":
 				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
 				var hero := b.hero_of("A")
@@ -337,6 +352,7 @@ func _play_one(e: Dictionary) -> void:
 			field.set_fire(b.map.cells[int(e.i)], int(e.fire))
 		"gate":
 			var c: Cell = b.map.cells[int(e.i)]
+			Audio.sfx("collapse" if e.broken else "thud", field.cell_pos(c))
 			_pop(field.cell_pos(c) + Vector3(0, 3, 0), "Gate broken" if e.broken else "Gate %d" % int(e.hp), UIKit.GOLD)
 			await wait(0.3)
 		"chron":

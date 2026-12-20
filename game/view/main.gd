@@ -64,6 +64,8 @@ func _title() -> void:
 	view.setup(pb, c, true)
 	view.rig.dist *= 0.8
 	view.rig._goal_dist = view.rig.dist
+	Audio.music("theme")
+	Audio.ambience(0.45, 0.6)
 	ui = _root_ui()
 	var shade := ColorRect.new()
 	shade.color = Color(0.06, 0.04, 0.03, 0.35)
@@ -106,6 +108,16 @@ func _title() -> void:
 		gfx.text = "Graphics: %s" % Quality.NAMES[Quality.get_level()]
 		_title())
 	vb.add_child(gfx)
+	var snd := UIKit.button("", func(): pass, 15)
+	var snd_text := func(): return "Music: %s    Sound: %s" % ["On" if Audio.music_on else "Off", "On" if Audio.sfx_on else "Off"]
+	snd.text = snd_text.call()
+	snd.pressed.connect(func():
+		# cycles: both on, music off, both off
+		if Audio.music_on and Audio.sfx_on: Audio.set_music(false)
+		elif Audio.sfx_on: Audio.set_sfx(false)
+		else: Audio.set_music(true); Audio.set_sfx(true)
+		snd.text = snd_text.call())
+	vb.add_child(snd)
 	var note := UIKit.label("Godot rebuild, milestone R3a: real soldiers drawn as crowds. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -128,6 +140,8 @@ func _start(c: Campaign) -> void:
 	add_child(view)
 	view.setup(bt, c)
 	view.finished.connect(_on_finished)
+	Audio.music("orders")
+	Audio.ambience(0.55, 0.45)
 	var intro := []
 	for l in sc.intro_lines(): intro.append(l)
 	view.hud.banner(Campaign.CHAPTERS[bt.chapter].n, Campaign.CHAPTERS[bt.chapter].date, "gold")
@@ -150,6 +164,8 @@ func _continue() -> void:
 	add_child(view)
 	view.setup(bt, camp)
 	view.finished.connect(_on_finished)
+	Audio.music("orders")
+	Audio.ambience(0.55, 0.45)
 	view.resume()
 
 func _on_finished(won: bool) -> void:
@@ -157,6 +173,7 @@ func _on_finished(won: bool) -> void:
 	var b := view.b
 	var sc: Scenario = b.scenario
 	var hud := view.hud
+	Audio.sting("victory" if won else "defeat")
 	if won:
 		var o := sc.outro()
 		await hud.say(o.lines)

@@ -82,6 +82,7 @@ static func button(text: String, cb: Callable, size := 18) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.add_theme_font_size_override("font_size", size)
+	b.pressed.connect(func(): Audio.sfx("click", Vector3.INF, -6.0))
 	b.pressed.connect(cb)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
