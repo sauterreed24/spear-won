@@ -117,9 +117,9 @@ function makeTerrMat(M) {
           float k = f.r; vec3 g = gl_FragColor.rgb;
           g = mix(g, g * 0.72, inPlay * smoothstep(0.93, 0.985, ed) * 0.55);
           if (f.b > 128.0) { vec3 pc = vec3(0.62, 0.45, 1.0) * min(1.0, 0.3 + 2.0 * dot(g, vec3(0.3, 0.59, 0.11))); g = mix(g, pc, 0.1 + 0.22 * smoothstep(0.8, 1.0, ed)); } // command radius: full colour by day, dimmed in low light so it never glows at night
-          if (k > 0.5) { float pulse = (k > 7.5 || (k > 3.5 && k < 4.5)) ? 0.5 + 0.5 * sin(uT * 6.0) : 0.0; vec3 pc = PAL(k); g = mix(g, pc, 0.26 + 0.12 * pulse + 0.5 * smoothstep(0.82, 0.98, ed)); }
+          if (k > 0.5) { float pulse = (k > 7.5 || (k > 3.5 && k < 4.5)) ? 0.5 + 0.5 * sin(uT * 6.0) : 0.0; vec3 pc = PAL(k); bool thr = abs(k - 2.0) < 0.5 || abs(k - 5.0) < 0.5; g = mix(g, pc, (thr ? 0.11 : 0.26) + 0.12 * pulse + (thr ? 0.3 : 0.5) * smoothstep(thr ? 0.88 : 0.82, 0.98, ed)); }
           if (f.g > 128.0 && f.g < 250.0) { float rd = length(lp) / ${(HW / 2).toFixed(4)}; float band = smoothstep(${COARSE ? '0.72, 0.77' : '0.79, 0.83'}, rd) * (1.0 - smoothstep(0.94, 0.98, rd));
-            vec3 sc = f.g < 176.0 ? vec3(0.28, 0.64, 1.0) : f.g < 208.0 ? vec3(0.95, 0.22, 0.16) : vec3(0.86, 0.84, 0.76); g = mix(g, sc, band * 0.9); }
+            vec3 sc = f.g < 176.0 ? vec3(0.28, 0.64, 1.0) : f.g < 208.0 ? vec3(0.95, 0.22, 0.16) : f.g < 232.0 ? vec3(0.86, 0.84, 0.76) : vec3(1.0, 0.78, 0.22); g = mix(g, sc, band * 0.9); }
           if (f.a > 128.0) g = mix(g, vec3(1.0, 0.95, 0.75), 0.18 + 0.5 * smoothstep(0.85, 0.98, ed));
           gl_FragColor.rgb = g;
         }

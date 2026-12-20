@@ -22,7 +22,7 @@ function selectUnit(u) {
 function cost(u) { return u.hero ? 0 : inRadius(u) ? 1 : 2; }
 function pay(u) {
   if (u.paid != null) return true; const c = cost(u);
-  if (GS.cp < c) { bigBanner(`Not enough command (${c} needed)`, 'red'); sfx('click'); return false; }
+  if (GS.cp < c) { bigBanner(`Need ${c} command`, 'red'); sfx('click'); return false; }
   GS.cp -= c; u.paid = c; uiDirty = true; return true;
 }
 async function commitMove(u, h) {
