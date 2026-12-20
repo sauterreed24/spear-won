@@ -4,3 +4,5 @@ dist/test.html
 .DS_Store
 Thumbs.db
 build/
+tools/art/env/.cache/
+__pycache__/

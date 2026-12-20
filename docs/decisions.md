@@ -26,3 +26,11 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Materials, skies and animations from CC0 libraries:** Poly Haven, ambientCG, Quaternius. Their sites have to be allowed on the cloud machine's network.
 - **No commissioned armour.** The Carthaginian kit gets modelled in Blender like everything else.
 - **Steam's $100 fee is flagged for R6.** It is the one cost the plan can't avoid if the game goes on Steam; it's Reed's call then.
+
+## December 2026: R3a environment
+
+- **Ground is a splat of photo materials, not per-hex colours.** Hex borders blend over about two metres with noise, so the field reads as land; the hex grid is drawn on top in the shader and stays faint.
+- **Water depth is baked from the ground, not read from the depth buffer,** so the sea looks the same on the web renderer as on Forward+.
+- **Trees thin out in front of the fight** with a screen-door dither (near the lens, and round the line from camera to the point it looks at), so close-ups never lose the soldiers to a canopy.
+- **Forest hexes carry three or four smaller trees at the edges,** so a company inside stays readable from the tactics camera.
+

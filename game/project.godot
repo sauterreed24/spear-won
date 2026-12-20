@@ -26,6 +26,13 @@ enabled=PackedStringArray()
 pointing/emulate_touch_from_mouse=false
 pointing/emulate_mouse_from_touch=true
 
+[shader_globals]
+
+focus_pt={
+"type": "vec3",
+"value": Vector3(0, -10000, 0)
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"
