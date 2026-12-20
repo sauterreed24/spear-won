@@ -49,7 +49,7 @@ SKEL = [b.name for b in arm.data.bones]
 # weapons carried in the right hand get their own bone, aimed per clip at bake time (upright at rest,
 # levelled to thrust, angled up to throw), rather than following the twist of the fist.
 # name: (length, grip from the butt)
-WEAPONS = {"w_spear": (2.5, 0.9), "w_pike": (5.6, 1.9), "w_jav": (1.5, 0.6)}
+WEAPONS = {"w_spear": (2.5, 0.9), "w_pike": (5.6, 1.9), "w_jav": (1.5, 0.6), "w_lance": (3.4, 1.3)}
 BONES = SKEL + list(WEAPONS)
 BI = {n: i for i, n in enumerate(BONES)}
 AW = arm.matrix_world.copy()
@@ -566,9 +566,36 @@ def kit(name):
         k.extend(tunic(LINEN, 0.0)); k.extend(skirt(KNEE + 0.14, LINEN, 0.0, flare=0.09))
         k.extend(hair("Hair_Buzzed", HAIR, HAIRP)); k.extend(hair("Hair_Beard", HAIR, BEARD))
         k.extend(on_forearm(box((0.18, 0.12, 0.22), Matrix(), {}, LEATHER), out=0.0))
+    elif name == "cav_mac":       # the Companions: Boeotian helmet, bronze cuirass, cloak, cornel-wood lance
+        k.extend(tunic()); k.extend(cuirass(BRONZE, 0.85, 0.3)); k.extend(skirt(HIP - 0.15, LINEN, 0.0, strips=True, flare=0.06))
+        k.extend(helmet("boeotian", col=BRONZE, crest=None))
+        k.extend(hair("Hair_Beard", HAIR, BEARD))
+        k.extend(cloak(TINT, 1.0))
+        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance"))
+    elif name == "cav":           # Greek, Punic and Italian horsemen: crested helmet, linen cuirass, small shield
+        k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.15, TINT, 1.0, strips=True, flare=0.06))
+        k.extend(helmet("attic", crest=TINT))
+        k.extend(hair("Hair_Beard", HAIR, BEARD))
+        k.extend(on_forearm(shield("pelte", TINT, 1.0), pose=("Idle_Loop", 0.3), out=0.05))
+        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance"))
+    elif name == "lcav":          # scouts: felt cap, no armour, a lance
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.16, TINT, 1.0, flare=0.08))
+        k.extend(helmet("pilos", col=LEATHER, metal=0.0))
+        k.extend(hair("Hair_Beard", HAIR, BEARD))
+        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance"))
+    elif name == "numidian":      # bareback riders: a short tunic, a small round shield, a fistful of javelins
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.2, TINT, 1.0, flare=0.08))
+        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); k.extend(hair("Hair_Beard", HAIR, BEARD))
+        k.extend(on_forearm(shield("pelte", LEATHER, 0.0), pose=("Idle_Loop", 0.3), out=0.05))
+        k.extend(carried(shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14), "w_jav"))
+        for j in (-1, 1):
+            sp = shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14)
+            xf = Matrix.Rotation(math.radians(80 + 6 * j), 4, "X") @ Matrix.Translation((0.04 * j, 0, -0.75))
+            k.extend(on_forearm(place(sp, xf, "lowerarm_l"), pose=("Idle_Loop", 0.3), out=-0.02))
     return k
 
-KITS = ["hoplite", "hoplite_mac", "hero_mac", "pikeman", "swordsman", "skirmisher", "archer", "slinger"]
+KITS = ["hoplite", "hoplite_mac", "hero_mac", "pikeman", "swordsman", "skirmisher", "archer", "slinger",
+        "cav_mac", "cav", "lcav", "numidian"]
 
 # ------------------------------------------------------------------ clips
 
@@ -594,7 +621,50 @@ CLIPS = [
     ("knock", "Hit_Knockback", False, None, "rigid"),
     ("die", "Death01", False, None, "rigid"),
     ("cheer", "Spell_Simple_Shoot", False, None, "rest"),
+    # in the saddle: the legs held astride, the upper body from the clip
+    ("ride", "Idle_Loop", True, ("ride",), "carry"),
+    ("ride_strike", "Punch_Jab", False, ("ride",), "level"),
+    ("ride_throw", "OverhandThrow", False, ("ride",), "throw"),
+    ("ride_hit", "Hit_Chest", False, ("ride",), "carry"),
+    ("ride_cheer", "Spell_Simple_Shoot", False, ("ride",), "carry"),
 ]
+
+LEGS = [b for b in SKEL if b.startswith(("thigh", "calf", "foot", "ball"))]
+_ride_pelvis = {}
+
+def _aim(name, d_world):
+    """Point a pose bone along a world direction, keeping its roll close to what it was."""
+    pb = arm.pose.bones[name]
+    A = AW.inverted().to_3x3()
+    y = (A @ d_world).normalized()
+    cur = pb.matrix.copy()
+    z = cur.to_3x3().col[0].cross(y).normalized()
+    x = y.cross(z).normalized()
+    M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = cur.translation
+    pb.matrix = M
+    bpy.context.view_layer.update()
+
+def ride_legs():
+    """Seat the man astride: pelvis upright and still, thighs down and forward around the barrel,
+    lower legs hanging back under the knee, toes forward."""
+    if not _ride_pelvis:
+        set_pose("Idle_Loop", 0.0)
+        _ride_pelvis["basis"] = arm.pose.bones["pelvis"].matrix_basis.copy()
+    arm.pose.bones["pelvis"].matrix_basis = _ride_pelvis["basis"]
+    bpy.context.view_layer.update()
+    down = -UP
+    for side, out in (("l", Vector((LEFT, 0, 0))), ("r", Vector((-LEFT, 0, 0)))):
+        _aim("thigh_" + side, (down * 0.55 + FWD * 0.62 + out * 0.38).normalized())
+        _aim("calf_" + side, (down * 0.96 - FWD * 0.12 + out * 0.08).normalized())
+        _aim("foot_" + side, (FWD * 0.85 + down * 0.45 + out * 0.1).normalized())
+
+def ride_seat():
+    """Where the pelvis sits in the riding pose (Godot axes), so the game can put it on the saddle."""
+    set_pose("Idle_Loop", 0.0)
+    arm.animation_data.action = None
+    ride_legs()
+    p = C3 @ (AW @ arm.pose.bones["pelvis"].head)
+    return [round(p.x, 4), round(p.y, 4), round(p.z, 4)]
 
 FWD = Vector((0, -1, 0)); UP = Vector((0, 0, 1)); RIGHT = Vector((-LEFT, 0, 0))
 _idle_ref = {}
@@ -605,6 +675,9 @@ def weapon_frame(wname, mode):
     if mode == "rigid":
         # follow the hand from where it held the weapon at rest
         return (AW @ arm.pose.bones["hand_r"].matrix) @ _idle_ref[wname]
+    if mode == "carry":
+        # held up and a little forward, as a rider carries a lance
+        return frame_at(c, (UP + FWD * 0.45).normalized(), FWD)
     if mode == "level": d = (FWD - UP * 0.06).normalized()
     elif mode == "throw": d = (FWD + UP * 0.5).normalized()
     else: d = (UP + FWD * 0.14 + RIGHT * 0.05).normalized()
@@ -624,11 +697,14 @@ def capture_idle_refs():
 def bake():
     rows = []; table = {}
     capture_idle_refs()
+    set_pose("Idle_Loop", 0.0)
+    _ride_pelvis["basis"] = arm.pose.bones["pelvis"].matrix_basis.copy()
     for name, action, loop, upper, wmode in CLIPS:
         act = bpy.data.actions[action]
         f0, f1 = [int(round(x)) for x in act.frame_range]
         hold_basis = {}
-        if upper:
+        riding = bool(upper) and upper[0] == "ride"
+        if upper and not riding:
             set_pose(upper[0], upper[1])
             hold_basis = {b: arm.pose.bones[b].matrix_basis.copy() for b in (UPPER if upper[2] == "upper" else LEFT_ARM)}
         start = len(rows)
@@ -640,6 +716,7 @@ def bake():
             if upper:
                 arm.animation_data.action = None
                 for b, m in hold_basis.items(): arm.pose.bones[b].matrix_basis = m
+                if riding: ride_legs()
             bpy.context.view_layer.update()
             row = []
             for b in BONES:
@@ -702,7 +779,8 @@ def write_part(p, path_prefix, uv=False):
 
 def export():
     table, shape = bake()
-    meta = {"bones": BONES, "clips": table, "anim_rows": shape[0], "anim_floats_per_row": shape[1], "kits": {}}
+    meta = {"bones": BONES, "clips": table, "anim_rows": shape[0], "anim_floats_per_row": shape[1], "kits": {},
+            "ride_pelvis": ride_seat()}
     for far in (False, True):
         use_body(far)
         bp = body_part()
