@@ -60,7 +60,7 @@ vec4 hex_overlay(vec2 p, float grid_fade) {
 		// a tinted fill with a gap at the border so neighbours read apart, and a brighter rim
 		float inside = smoothstep(0.10, 0.10 + fw * 1.5 + 0.03, e);
 		float rim = inside * (1.0 - smoothstep(0.24, 0.62, e));
-		float a = ov.a * (0.78 * inside + 0.9 * rim);
+		float a = ov.a * (0.4 * inside + 1.1 * rim);
 		a = clamp(a, 0.0, 0.95);
 		res.rgb = mix(res.rgb, ov.rgb, a / max(a + res.a * (1.0 - a), 1e-4));
 		res.a = a + res.a * (1.0 - a);
