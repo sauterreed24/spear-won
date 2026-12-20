@@ -1,46 +1,63 @@
 # Spear-Won: notes for Claude Code
 
-Read README.md first for the build, the test tools and the source map. This file is the house rules.
+These are the house rules for the Godot rebuild. They replace the web build's rules, which are kept in `docs/web-build-CLAUDE.md` for reference only.
 
 ## What this is
 
-A finished, playable turn-based tactics game in one HTML page (three.js r128, plain JavaScript, no framework, no bundler). The owner, Reed, wants to sell it on Steam. He directs the work and plays every build; he doesn't read code. Protect what already works before adding anything.
+Spear-Won: Sons of Opis Tactics, rebuilt in Godot 4 for Steam (Windows, Mac, Linux) and later phones. Turn-based hex tactics in an alternate 323 BC: Alexander lives, turns west, lands on Sicily. You command Menon through a seven-chapter story (Act I Sicily, Act II Africa) and a sandbox War mode for Sicily.
 
-## Workflow
+The new game lives in `game/` (the Godot project). Everything else at the root (`src/`, `dist/`, `checks/`, `music/`, `sfx/`) is the old three.js web build. It is frozen: don't add features to it. It is the design reference. Take its story, characters, Library, rules, balance numbers, music, sound and writing. Rebuild everything a player sees and feels: models, animation, terrain, lighting, camera, combat scenes, UI, effects.
 
-1. **One milestone at a time.** Before coding, write a short plan (what changes, which files, how you'll prove it works) and wait for Reed's go-ahead. Don't bundle unrelated changes.
-2. **Branch per milestone** off `main` (`feat/...`, `fix/...`). Small commits with plain messages. Merge only when the milestone's checks pass.
-3. **Rebuild and commit `dist/index.html` with every source change**, so `main` is always playable. Never commit `dist/test.html`.
-4. **Prove it before you call it done.** Run `tools/build.sh`, `checks/adv.js` (all PASS), `checks/fuzz.js` (0 errors, story and war), and look at real screenshots of anything visual at both 390x844 touch and 1600x900 mouse. For balance or AI changes, run `tools/campaign.sh` on Veteran and Companion with both story paths and a few `tools/war.sh` games. Say what you ran and what it showed; if something was not tested, say so.
-5. **New tests go in `checks/`.** Anything in `test/` is bundled into `dist/test.html`.
-6. **Reed plays at https://spear-won.vercel.app** (private, Vercel sign-in). Vercel redeploys it on every push to `main`, and every other pushed branch gets a preview link. When a milestone is ready for him to try, push its branch and tell him where to find its preview; after merging, tell him main is live. Commit `dist/index.html` rebuilt, because Vercel serves `dist/` as committed and does not run the build.
+Reed owns the game. He directs and plays every build. He does not read code.
 
-## Code conventions
+## How you work: no leash
 
-- Modules are concatenated in file-name order inside one strict-mode IIFE, so later files can use and wrap anything earlier. Extensions wrap functions in place: `const _f = f; f = function (...) { ... return _f(...); };`. Keep that style; never edit a function in two places without checking its wrappers (`grep -n "_name = name"`).
-- Game state lives in `GS`. `GS.gen` is the battle generation token: async work must bail when it changes (quit, restart). `GS.phase` is `idle | player | enemy | drill`. `GS.busy` blocks input during animations.
-- Saves use `store.get/set` with keys `spearwon-tactics-v1` (campaign) and `sw-*` (settings, tutorials). Old saves must keep loading; add fields with defaults, never rename.
-- `GS.auto`, `NORENDER` and `SPEED` exist for the bot. Don't remove them.
-- Hot loops and per-frame code: no allocation in the render loop, reuse vectors, keep draw calls down. Phones are the floor for performance.
+Reed has given you full latitude. You don't need his go-ahead for design, code, structure or milestones.
+
+- Plan your own milestones, build them, test them, merge them to `main` and start the next one. Write each plan in `docs/plan.md` before you start so Reed can follow along, then go.
+- Rewrite, replace or delete anything that holds quality back, including rules ported from the web build. Nothing is protected for its own sake.
+- When a design question comes up, make the call a strong tactics designer would make, note it in `docs/decisions.md` with one line of why, and keep moving.
+- Big changes are fine. Ten small polish commits that change nothing a player notices are not.
+
+Stop and ask Reed only for:
+
+1. **Spending money:** buying assets, plugins, tools or services. Bring a short list with prices, licences and why.
+2. **Anything public:** the Steam page, store submissions, trailers, posts.
+3. **Anything that can't be undone:** deleting the repo or branches with work in them, force-pushing `main`, rewriting history.
+4. **Licences:** any asset, sample or font whose licence is unclear for a paid commercial game made in Godot.
+
+## The quality bar
+
+The target is a commercial PC tactics game, judged next to Total War battles for the look, Fire Emblem for characters and combat scenes, and Great Conqueror: Rome for campaign scope.
+
+- **Every milestone must be visibly or playably different.** If a player wouldn't notice it, it isn't a milestone. Fold it into one that is.
+- **Prove it with captures.** End each milestone with screenshots (and short clips for animation work) saved under `docs/captures/<milestone>/`, plus a short before/after note.
+- **Depth means decisions.** Every gameplay milestone names the new decision it gives the player ("hold the ford or wheel the cavalry around"). More systems without new decisions don't count.
+- **Real art, one style.** Characters, horses, elephants, buildings and terrain are real rigged, textured and animated models, not shapes built in code. One art direction for the whole game (`docs/art-direction.md`). Don't mix asset styles that clash.
+- Keep `main` playable. Every merge updates the web export Reed plays (below).
+
+## Tech
+
+- **Godot 4.7 or later, GDScript with static types.** Scenes and resources as text (`.tscn`, `.tres`) so everything is diffable. Data (units, terrain, chapters, dialogue) in resources or JSON you can read and edit as text.
+- **Renderers:** Forward+ for the Steam build, with Godot's lighting, shadows, fog and post-processing pushed as far as the art direction wants. The web export uses the Compatibility renderer; make it look as good as it can, but the Forward+ build is the real one.
+- **Assets:** glTF (`.glb`) preferred, FBX fine. Store binaries (models, textures, audio) with Git LFS. Only use assets whose licence allows a paid game in Godot. Many Fab listings are Unreal-only formats; skip those.
+- **Running in the cloud:** download the Godot editor and export templates from GitHub releases. Run tests and the bot with `--headless`. For screenshots without a GPU, use software rendering (Mesa llvmpipe or lavapipe); it's slow, so keep capture scenes short.
+- **Tests from day one** (GUT or gdUnit4): combat odds match the forecast, AI never stalls, saves round-trip, a bot can win each story chapter on the middle difficulty. Port the checks from the web build's `checks/` as the rules come over.
+- **Performance floor:** 60 fps at 1080p on medium settings on a laptop with Intel integrated graphics like Reed's (Core Ultra 5, 16 GB RAM). Scalability settings for low, medium and high. Phones come later on Godot's Mobile renderer.
+- **Steam:** GodotSteam for Steamworks when we get there.
+
+## How Reed plays it
+
+- Every merge to `main` exports the game for the web into `dist/` so it shows up at https://spear-won.vercel.app (private, Vercel sign-in), replacing the old web build once the new one passes it (end of R3 below). Until then, put the Godot web export in `dist/new/` so both are playable side by side. Use the single-threaded web export so Vercel needs no special headers. Vercel serves `dist/` as committed and does not run a build.
+- At the end of each milestone, also attach a Windows build to a GitHub Release tagged `m1`, `m2`, ... for full-quality play on a real PC.
 
 ## Writing (every string a player can read)
 
+Follow `docs/voice.md` and keep a voice check like the web build's `checks/voice.js`.
+
 - Reads as if a person wrote it: plain, specific, in period. No em dashes or en dashes. No AI tells: no "not just X but Y", no "testament", "tapestry", "delve", "crucial", no one-line dramatic closers, no lists of three for rhythm.
-- Characters speak like people: Alexander proud and generous, Ptolemy dry, Menon wry, enemies dignified. Keep historical facts accurate and mark alternate history as such in the Library.
-- Check new UI text for overlap and overflow with `checks/overlap.js` on a phone-size screen.
+- Alexander proud and generous, Ptolemy dry, Menon wry, enemies dignified. Historical facts accurate; alternate history marked as such in the Library.
 
-## Do not break
+## Reporting to Reed
 
-- Story: the bot wins all 7 chapters on Veteran down both story branches (checked December 2026). Keep that true, and keep Recruit easy and Companion hard but fair. Menon dying loses the battle.
-- The forecast's kill % matches the dice (adv check 3).
-- Enemy intent arrows, Menon lethal warning, chronicle, fatigue and relief, supplies, doctrines, terrain matrix and concealment, sieges, envoys, supply lines, unrest.
-- Undo is locked after any move that changes state (captures, reveals). Quitting mid-turn leaks nothing.
-- Touch first: every action works with taps alone. Mouse and the existing keys (Tab, A, W, Z, D, Q/E, arrows, Enter, Space, L, I) keep working.
-- Saves from older builds open cleanly.
-- No text overlaps at 390x844 or 1600x900.
-
-## Known issues to plan around
-
-- Audio is fetched, so `file://` (and a naive Electron `loadFile`) is silent. A desktop build needs a custom protocol or inlined audio.
-- three.js and the fonts come from CDNs. A store build must vendor them.
-- Part of the score uses Sonatina Symphonic Orchestra samples (CC Sampling Plus 1.0). Re-render those parts from CC0 samples before a paid release. See CREDITS.md.
+At the end of each milestone, write him a few plain sentences: what changed that he'll see or feel, where to play it, and what's next. No jargon, no lists of files.
