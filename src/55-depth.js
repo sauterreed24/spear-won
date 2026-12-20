@@ -194,6 +194,20 @@ function computeIntent(force) {
   INTENT.list = out; const hero = heroOf('A'); INTENT.heroDmg = hero ? hits.get(hero.id) || 0 : 0; INTENT.lethal = !!hero && INTENT.heroDmg >= hero.hp && !GS.war;
   INTENT.hits = hits;
 }
+// damage labels are gathered while the arrows draw, then placed so no two overlap and drawn on top
+const ILAB = { n: 0, x: [], y: [], t: [], c: [], w: [] };
+function intentLabel(x, y, t, c) { const i = ILAB.n++; ILAB.x[i] = x; ILAB.y[i] = y; ILAB.t[i] = t; ILAB.c[i] = c; }
+function intentLabelsDraw() {
+  const H = 18; OX.font = '800 14px "Alegreya Sans",sans-serif'; OX.textAlign = 'center'; OX.textBaseline = 'middle'; OX.lineJoin = 'round';
+  for (let i = 0; i < ILAB.n; i++) {
+    const w = (ILAB.w[i] = OX.measureText(ILAB.t[i]).width + 12);
+    for (let pass = 0; pass < 8; pass++) { let hit = false; for (let j = 0; j < i; j++) if (Math.abs(ILAB.x[i] - ILAB.x[j]) < (w + ILAB.w[j]) / 2 + 2 && Math.abs(ILAB.y[i] - ILAB.y[j]) < H + 2) { ILAB.y[i] = ILAB.y[j] + (ILAB.y[i] >= ILAB.y[j] ? H + 3 : -H - 3); hit = true; } if (!hit) break; }
+    const x = ILAB.x[i], y = ILAB.y[i];
+    OX.fillStyle = 'rgba(16,9,7,.9)'; OX.beginPath(); OX.moveTo(x - w / 2 + 6, y - H / 2); OX.arcTo(x + w / 2, y - H / 2, x + w / 2, y + H / 2, 6); OX.arcTo(x + w / 2, y + H / 2, x - w / 2, y + H / 2, 6); OX.arcTo(x - w / 2, y + H / 2, x - w / 2, y - H / 2, 6); OX.arcTo(x - w / 2, y - H / 2, x + w / 2, y - H / 2, 6); OX.fill();
+    OX.strokeStyle = `rgba(${ILAB.c[i]},.75)`; OX.lineWidth = 1.2; OX.stroke(); OX.fillStyle = `rgb(${ILAB.c[i]})`; OX.fillText(ILAB.t[i], x, y + 1);
+  }
+  ILAB.n = 0; OX.textBaseline = 'alphabetic';
+}
 function drawIntent() {
   if (!INTENT.on || GS.phase !== 'player' || CAM.cine || !INTENT.list.length) return;
   const T = performance.now() / 1000;
@@ -208,11 +222,11 @@ function drawIntent() {
     OX.strokeStyle = 'rgba(12,6,4,.55)'; OX.lineWidth = hero ? 6.5 : 5; OX.beginPath(); OX.moveTo(a[0], a[1]); OX.quadraticCurveTo(cx, cy, b[0], b[1]); OX.stroke();
     OX.strokeStyle = `rgba(${col},${Math.min(1, al + 0.25)})`; OX.lineWidth = hero ? 3.2 : 2.4; OX.beginPath(); OX.moveTo(a[0], a[1]); OX.quadraticCurveTo(cx, cy, b[0], b[1]); OX.stroke(); OX.setLineDash([]);
     const tx = b[0] - (b[0] - cx) * 0.001, ang = Math.atan2(b[1] - cy, b[0] - cx); OX.fillStyle = `rgba(${col},${Math.min(1, al + 0.3)})`; OX.beginPath(); OX.moveTo(b[0], b[1]); OX.lineTo(b[0] - 11 * Math.cos(ang - 0.42), b[1] - 11 * Math.sin(ang - 0.42)); OX.lineTo(b[0] - 11 * Math.cos(ang + 0.42), b[1] - 11 * Math.sin(ang + 0.42)); OX.closePath(); OX.fill();
-    const mx = (a[0] + 2 * cx + b[0]) / 4, my = (a[1] + 2 * cy + b[1]) / 4; const lab = '~' + it.dmg; OX.font = '800 12px "Alegreya Sans",sans-serif'; OX.textAlign = 'center'; const w = OX.measureText(lab).width + 8;
-    OX.fillStyle = 'rgba(18,10,8,.82)'; OX.fillRect(mx - w / 2, my - 9, w, 15); OX.fillStyle = `rgb(${col})`; OX.fillText(lab, mx, my + 2);
+    intentLabel((a[0] + 2 * cx + b[0]) / 4, (a[1] + 2 * cy + b[1]) / 4, '\u2212' + it.dmg, col);
   }
+  intentLabelsDraw();
   const hero = heroOf('A');
-  if (hero && INTENT.lethal) { const s = toScreen(hero.vx, hero.hy + 0.2, hero.vz); if (s) { const r = 26 + 4 * Math.sin(T * 5); OX.strokeStyle = 'rgba(255,80,60,.9)'; OX.lineWidth = 3; OX.beginPath(); OX.ellipse(s[0], s[1], r * 1.3, r * 0.6, 0, 0, Math.PI * 2); OX.stroke(); OX.font = '800 13px "Alegreya Sans",sans-serif'; OX.textAlign = 'center'; OX.fillStyle = '#ffb0a0'; OX.fillText('Can be killed', s[0], s[1] + r * 0.6 + 16); } }
+  if (hero && INTENT.lethal) { const s = toScreen(hero.vx, hero.hy + 0.2, hero.vz); if (s) { const r = 26 + 4 * Math.sin(T * 5); OX.strokeStyle = 'rgba(255,80,60,.9)'; OX.lineWidth = 3; OX.beginPath(); OX.ellipse(s[0], s[1], r * 1.3, r * 0.6, 0, 0, Math.PI * 2); OX.stroke(); OX.font = '800 14px "Alegreya Sans",sans-serif'; OX.textAlign = 'center'; OX.lineJoin = 'round'; OX.strokeStyle = 'rgba(10,5,4,.95)'; OX.lineWidth = 4; OX.strokeText('Can be killed', s[0], s[1] + r * 0.6 + 16); OX.fillStyle = '#ffb0a0'; OX.fillText('Can be killed', s[0], s[1] + r * 0.6 + 16); } }
   OX.restore();
 }
 function toggleIntent() { INTENT.on = !INTENT.on; store.set('sw-intent', INTENT.on ? 1 : 0); $('bPlans') && $('bPlans').setAttribute('aria-pressed', INTENT.on); }

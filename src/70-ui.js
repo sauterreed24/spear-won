@@ -177,15 +177,6 @@ let OV, OX;
 function drawOverlay() {
   const dpr = OV.dpr || 1; OX.setTransform(dpr, 0, 0, dpr, 0, 0); OX.clearRect(0, 0, innerWidth, innerHeight);
   if (!GS.battle || CAM.cine) return; const zk = clamp(40 / CAM.dist, 0.65, 1.3);
-  for (const u of GS.units) {
-    if (!alive(u)) continue; const s = toScreen(u.vx, u.hy + (FIGM[u.m] ? FIGM[u.m].h : 2.5) * (u.boss ? 1.25 : 1) + 0.6, u.vz); if (!s) continue;
-    const w = (u.boss ? 54 : 34) * zk, x = s[0] - w / 2, y = s[1];
-    OX.fillStyle = 'rgba(15,10,8,.8)'; OX.fillRect(x - 1, y - 1, w + 2, 7);
-    OX.fillStyle = u.side === 'A' ? (u.ally ? '#45c0e0' : '#86c95c') : u.side === 'N' ? '#c2ae86' : '#e0475a'; OX.fillRect(x, y, w * u.hp / u.maxhp, 3.5);
-    OX.fillStyle = '#eabd45'; OX.fillRect(x, y + 4, w * clamp(u.mor / u.morMax, 0, 1), 1.5);
-    OX.font = `800 ${Math.round(10 * zk + 1)}px "Alegreya Sans",sans-serif`; OX.textAlign = 'right'; OX.fillStyle = u.side === 'A' ? '#f6ead0' : '#ffc0b0'; OX.fillText(u.boss ? '\u2655' : u.hero ? '\u2605' : u.lvl, x - 3, y + 6);
-    if (u.routed) { OX.textAlign = 'center'; OX.fillStyle = '#ffb35c'; OX.fillText('ROUTED', s[0], y - 4); }
-    else if (u.side === 'A' && GS.phase === 'player' && !u.acted && !u.hero && !u.ally) { OX.textAlign = 'left'; OX.fillStyle = '#c4b296'; OX.fillText(ORDERS[u.order].n[0], x + w + 3, y + 6); }
-  }
+  unitMarkers(zk); // 84-hud.js: badge, type icon and strength bar over every company
   if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.side === 'A' ? '#6fb6ff' : h.side === 'B' ? '#ff7a66' : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
 }

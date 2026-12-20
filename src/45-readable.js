@@ -4,7 +4,7 @@
 // field; 160/192/224 in play with a company of side A/B/N on it), so it follows the ground and costs no
 // draw calls. A company that is still walking to its hex gets no ring until it arrives.
 const MARK = { on: true, cur: null, prev: null, title: null, fd: null };
-const MARKV = { A: 160, B: 192, N: 224 };
+const MARKV = { A: 160, B: 192, N: 224, H: 240 }; // H: Menon, a gold ring
 function sideMarks() {
   if (!MAP || !flagData) return;
   const n = MAP.cols * MAP.rows;
@@ -15,7 +15,7 @@ function sideMarks() {
     for (const u of GS.units) {
       if (!alive(u) || !u.figs) continue; const h = hexOf(u); if (!h) continue;
       const dx = u.vx - h.x, dz = u.vz - h.z; if (dx * dx + dz * dz > 0.12) continue; // still on the way
-      cur[h.row * MAP.cols + h.col] = MARKV[u.side] || 0;
+      cur[h.row * MAP.cols + h.col] = u.hero && u.side === 'A' ? MARKV.H : MARKV[u.side] || 0;
     }
   }
   const prev = MARK.prev; let changed = false;

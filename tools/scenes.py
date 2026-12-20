@@ -2,6 +2,7 @@ import asyncio, sys, json, os, pathlib
 # Screenshots of the screens a player sees most, for before/after comparisons.
 # usage: python3 tools/scenes.py W H mouse|touch OUTDIR [prefix]
 #   writes OUTDIR/<prefix>dialogue.png, map.png, selected.png, forecast.png, enemy.png, cutaway.png, town.png
+#   CHECKS=1 also runs checks/overlap.js and checks/hudclash.js on every screen it shoots
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / 'dist' / 'test.html').as_uri()
@@ -24,9 +25,12 @@ async def main():
         pg.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
         await pg.goto(URL); await pg.wait_for_timeout(4000)
         ev = lambda c: pg.evaluate('__T(' + json.dumps(c) + ')')
-        shot = lambda n: pg.screenshot(path=str(out / (pre + n + '.png')))
+        CHK = os.environ.get('CHECKS'); OVL = open(ROOT / 'checks' / 'overlap.js').read(); HUD = open(ROOT / 'checks' / 'hudclash.js').read()
+        async def shot(n):
+            await pg.screenshot(path=str(out / (pre + n + '.png')))
+            if CHK: print(f'{n}: overlap ' + str(await ev(OVL)).replace(chr(10), ' / ')[:600] + ' || hud ' + str(await ev(HUD))[:300], flush=True)
         # story: the Halycus, which opens with a scene on the march
-        await ev("store.set('sw-hints', {}); store.set('sw-tut', 1); store.set('sw-wtut2', 1); newCampaign(); CAMP.name = 'Menon'; CAMP.ch = 2; CAMP.unlocked.push('companion','prodromoi'); $('title').classList.remove('on'); GS.auto = false; SPEED = 3; GS.cineMode = 'full'; runChapter(2); 1")
+        await ev("store.set('sw-hints', {}); store.set('sw-tut', 1); store.set('sw-wtut2', 1); newCampaign(); CAMP.name = 'Menon'; CAMP.ch = 2; CAMP.unlocked.push('companion','prodromoi'); $('title').classList.remove('on'); GS.auto = false; SPEED = 3; GS.cineMode = 'full'; QUALITY = window.innerWidth < 700 ? 'high' : 'ultra'; applyQuality(); runChapter(2); 1")
         for i in range(60):
             if await ev("$('dlg').style.display === 'flex'"): break
             await pg.wait_for_timeout(250)
