@@ -51,9 +51,16 @@ function killFigs(u, n) {
   const al = u.figs.filter(f => f.alive && !f.lead && !f.crew && !f.std); if (!al.length) al.push(...u.figs.filter(f => f.alive && !f.lead && !f.crew));
   // the front rank goes down first
   al.sort((a, b) => a.rank - b.rank + rr(-0.4, 0.4));
-  for (let i = 0; i < n && al.length; i++) { const f = al.shift(); f.alive = false; f.dead = 0.001; f.fallDir = Math.random() < 0.6 ? 1 : -1; f.fallSide = rr(-0.5, 0.5); f.knock = rr(0.3, 0.9); f.dvar = Math.random(); CORPSES.push([u, f]); if (Math.random() < 0.75) groundMark(f.x, f.z, FIGM[u.m] && FIGM[u.m].mounted ? rr(0.5, 0.8) : rr(0.28, 0.5), Math.random() < 0.6 ? 0x4e160e : 0x3e3226); }
-  if (u.hp <= 0) for (const f of u.figs) if (f.alive) { f.alive = false; f.dead = 0.001; f.fallDir = Math.random() < 0.6 ? 1 : -1; f.fallSide = rr(-0.5, 0.5); f.knock = rr(0.2, 0.6); f.dvar = Math.random(); CORPSES.push([u, f]); }
+  for (let i = 0; i < n && al.length; i++) { const f = al.shift(); fell(u, f, 1); CORPSES.push([u, f]); if (Math.random() < 0.75) groundMark(f.x, f.z, FIGM[u.m] && FIGM[u.m].mounted ? rr(0.5, 0.8) : rr(0.28, 0.5), Math.random() < 0.6 ? 0x4e160e : 0x3e3226); }
+  if (u.hp <= 0) for (const f of u.figs) if (f.alive) { fell(u, f, 0.65); CORPSES.push([u, f]); }
   while (CORPSES.length > 220) { const [, f] = CORPSES.shift(); f.gone = true; }
+}
+// how a man goes down: away from the blow that killed him if there was one, some fast and some slow
+// (visual randomness only: Math.random, never the battle's seeded dice)
+function fell(u, f, kn) {
+  const b = u._blow, R = Math.random; f.alive = false; f.dead = 0.001; f.dvar = R(); f.fallSide = (R() - 0.5) * 1.3;
+  f.fsp = 0.7 + R() * 0.65 + (b ? b.tier * 0.12 : 0); f.knock = (0.3 + R() * 0.6) * kn * (b ? 0.8 + b.tier * 0.45 : 1);
+  if (b) { f.fallDir = (Math.cos(b.ang - f.rot) < 0) === (R() < 0.75) ? -1 : 1; f.blowA = b.ang; } else { f.fallDir = R() < 0.6 ? 1 : -1; f.blowA = null; }
 }
 const CORPSES = [];
 function syncFigs(u) { const want = aliveFigsTarget(u), have = u.figs.filter(f => f.alive && !f.crew).length; if (have > want) killFigs(u, have - want); else if (have < want) { for (const f of u.figs) if (!f.alive && !f.crew && have < want && !f.gone) { f.alive = true; f.dead = 0; f.x = u.vx; f.z = u.vz; } } }
@@ -78,49 +85,68 @@ function renderFigs(dt) {
     if (alive(u) && GS.battle) { const bad = ['pike', 'spear', 'cav', 'ele'].includes(u.cls) && groundScore(u, hexOf(u)) < -0.2; u.dis = lerp(u.dis || 0, bad ? 1 : 0, 1 - Math.exp(-dt * 1.6)); }
     const dis = u.dis || 0;
     const eng = alive(u) ? Math.max(engaged(u), u.braced ? 1 : 0, u.cls === 'pike' && GS.battle && GS.phase !== 'idle' ? 0.35 * (1 - dis) : 0) : 0, big = u.mounted || u.cls === 'ele' || u.cls === 'chariot';
+    // a strike in progress: each man's own path through anticipation, contact and recovery (see stkOff)
+    const st = u.stk; if (st) { st.t += sdt; if (st.t >= st.D) u.stk = null; }
+    const sa = st ? Math.sin(st.ang) : 0, ca = st ? Math.cos(st.ang) : 0, sk = 1 - Math.exp(-sdt * 28), rtd = u.routed && alive(u);
     for (const f of u.figs) {
       if (f.gone) continue; const R = FR[f.m]; if (!R) continue;
       if (f.kbx) { f.kbx *= Math.exp(-dt * 3.2); f.kbz *= Math.exp(-dt * 3.2); if (Math.abs(f.kbx) + Math.abs(f.kbz) < 0.003) f.kbx = f.kbz = 0; }
       const press = inMelee && f.alive && !f.crew ? (f.rank < 0.34 ? 0.75 + Math.sin(U_TIME.value * 1.7 + f.seed * 9) * 0.2 : f.rank < 0.67 ? 0.45 : 0.2) : 0;
-      const jx = dis ? Math.sin(f.seed * 37.1) * 0.42 * dis : 0, jz = dis ? Math.cos(f.seed * 53.7) * 0.38 * dis : 0, ox = f.ox + jx, oz = f.oz + jz;
+      // a routed company comes apart: each man a few steps from his file, looking over his shoulder
+      const rs = rtd && !f.crew ? 1.5 : 1, jx = (dis ? Math.sin(f.seed * 37.1) * 0.42 * dis : 0) + (rs > 1 ? Math.sin(f.seed * 91.7) * 0.75 : 0), jz = (dis ? Math.cos(f.seed * 53.7) * 0.38 * dis : 0) + (rs > 1 ? Math.cos(f.seed * 57.3) * 0.7 : 0), ox = f.ox * rs + jx, oz = f.oz * rs + jz;
       const tx = u.vx + ox * c + oz * s + (f.crew ? 0 : ldx) + (f.kbx || 0) + fwx * press, tz = u.vz - ox * s + oz * c + (f.crew ? 0 : ldz) + (f.kbz || 0) + fwz * press;
-      let mvAmt = 0;
+      // strike offset: drawn on top of the man's place, eased so a new or finished strike never jumps
+      let ofx = 0, ofz = 0, osp = 0;
+      if (st && f.alive && !f.crew) { stkOff(u, st, f); ofx = sa * SO.f + ca * SO.s; ofz = ca * SO.f - sa * SO.s; }
+      else SO.f = SO.s = SO.g = SO.ln = SO.p = SO.yaw = SO.gd = 0, SO.ph = -1;
+      if (ofx || ofz || f.sx || f.sz) { const nx = lerp(f.sx || 0, ofx, sk), nz = lerp(f.sz || 0, ofz, sk); osp = sdt > 1e-5 ? Math.hypot(nx - (f.sx || 0), nz - (f.sz || 0)) / sdt : 0; f.vsx = nx - (f.sx || 0); f.vsz = nz - (f.sz || 0); f.sx = nx; f.sz = nz; if (!st && Math.abs(nx) + Math.abs(nz) < 0.002) f.sx = f.sz = 0; }
+      let mvAmt = 0; const px = f.x + (f.sx || 0), pz = f.z + (f.sz || 0);
       if (f.alive) {
         const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), sp = (u.mvSpeed || 7) * (1.05 + (f.br - 0.96)) * SPEED;
         const step = Math.min(d, sp * dt * 1.15); if (d > 0.001) { f.x += dx / d * step; f.z += dz / d * step; }
-        mvAmt = d > 0.06 ? 1 : 0; f.wk = lerp(f.wk, mvAmt, 1 - Math.exp(-dt * 10)); f.gait = lerp(f.gait, mvAmt && (u.mounted && (u.mvSpeed || 7) > 7 || u.charged) ? 1 : 0, 1 - Math.exp(-dt * 4));
-        f.ph += dt * (u.mounted ? 8.5 + 3 * f.gait : u.cls === 'ele' ? 4.5 : 7.5 + 3 * f.gait) * (0.3 + f.wk) * SPEED;
-        const ta = mvAmt && d > 0.25 ? Math.atan2(dx, dz) : (u.faceA ?? u.vrot); let da = ta - f.rot; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; f.rot += clamp(da, -dt * 6 * SPEED, dt * 6 * SPEED);
-        if (f.atOn) { if (f.delay > 0) f.delay -= sdt; else { f.at += sdt / (u.atkDur || 0.6); if (f.at >= 1) { f.at = 0; f.atOn = false; } } }
-        if (inMelee && !f.crew && f.rank < 0.34 && !f.atOn && !GS.busy) { if (Math.random() < dt * 0.5) { f.atOn = true; f.at = 0; f.delay = 0; } else if (Math.random() < dt * 0.4) f.guard = Math.max(f.guard, 0.75); }
-        f.hit = Math.max(0, f.hit - sdt * 2.6); f.cheer = Math.max(0, f.cheer - dt * 0.8); f.guard = Math.max(0, f.guard - sdt * 0.9);
-        f.lvl = lerp(f.lvl, f.crew ? 0 : Math.max(eng, f.atOn ? 1 : 0), 1 - Math.exp(-dt * 3.5)); f.lean = lerp(f.lean, u.charged && mvAmt ? 1 : 0, 1 - Math.exp(-dt * 5));
-        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? 0.06 : 0.22; stepFX(f.x, f.z, big, u); }
+        mvAmt = d > 0.06 || osp > 0.8 ? 1 : 0; f.wk = lerp(f.wk, mvAmt, 1 - Math.exp(-dt * 10)); f.gait = lerp(f.gait, st ? SO.g : mvAmt && (u.mounted && (u.mvSpeed || 7) > 7 || u.charged) ? 1 : 0, 1 - Math.exp(-dt * (st ? 9 : 4)));
+        if (SO.ph >= 0) f.ph = SO.ph; else f.ph += dt * (u.mounted ? 8.5 + 3 * f.gait : u.cls === 'ele' ? 4.5 : 7.5 + 3 * f.gait) * (0.3 + f.wk) * SPEED;
+        // knocked back, a man gives ground still facing the enemy; riding a wheel, he faces where he rides
+        const kb = Math.abs(f.kbx || 0) + Math.abs(f.kbz || 0) > 0.05, rideA = SO.yaw && osp > 2.5;
+        const ta = rideA ? Math.atan2(f.vsx, f.vsz) : mvAmt && d > 0.25 && !kb ? Math.atan2(dx, dz) : rs > 1 && d < 0.4 ? u.vrot + Math.PI + (f.seed - 0.5) * 1.8 + Math.sin(U_TIME.value * 0.9 + f.seed * 20) * 0.5 : (u.faceA ?? u.vrot); let da = ta - f.rot; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const tr = (st ? 12 : 6) * dt * SPEED; f.rot += clamp(da, -tr, tr);
+        if (f.atOn) { if (f.delay > 0) f.delay -= sdt; else { f.at += sdt / (u.atkDur || 0.6); if (f.at >= 1) { f.at = 0; f.atOn = false; f.sty = 0; } } }
+        if (inMelee && !f.crew && f.rank < 0.34 && !f.atOn && !GS.busy) { if (Math.random() < dt * 0.5) { f.atOn = true; f.at = 0; f.delay = 0; f.sty = 0; } else if (Math.random() < dt * 0.4) f.guard = Math.max(f.guard, 0.75); }
+        f.hit = Math.max(0, f.hit - sdt * HIT_DECAY[f.hk || 0]); if (!f.hit) f.hk = 0; f.cheer = Math.max(0, f.cheer - dt * 0.8); f.guard = Math.max(SO.gd, f.guard - sdt * 0.9);
+        f.lvl = lerp(f.lvl, f.crew ? 0 : Math.max(eng, f.atOn || (st && st.k === 'pike') ? 1 : 0), 1 - Math.exp(-dt * (st && st.k === 'pike' ? 9 : 3.5))); f.lean = lerp(f.lean, st ? SO.ln : u.charged && mvAmt ? 1 : 0, 1 - Math.exp(-dt * (st ? 9 : 5)));
+        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? (osp > 3 ? 0.05 : 0.06) : osp > 3 ? 0.1 : 0.22; stepFX(px, pz, big, u); }
       } else if (f.dead < 30) f.dead += sdt;
+      if (f.tt > 0) f.tt = Math.max(0, f.tt - sdt);
       if (!onScr || R.n >= R.cap) continue; const i = R.n++;
-      let y = wadeY(f.x, f.z, u), pitch = -f.hit * 0.12, roll = 0, yaw = f.rot + (dis ? Math.sin(f.seed * 19.3) * 0.35 * dis : 0);
+      const hk = f.hk || 0, sc = u.fscale * (u.boss && f.lead ? 1.22 : u.hero && f.lead ? 1.1 : 1);
+      let y = wadeY(px, pz, u), pitch = -f.hit * (hk === 1 ? 0.24 : 0.12) + SO.p, roll = 0, yaw = f.rot + (dis ? Math.sin(f.seed * 19.3) * 0.35 * dis : 0);
       if (u.mounted) { pitch += Math.sin(f.ph * 0.9) * 0.04 * f.wk * (1 + f.gait); y += Math.abs(Math.sin(f.ph * 0.9)) * (0.08 + 0.14 * f.gait) * f.wk; }
       else if (u.cls !== 'ele' && u.cls !== 'siege' && u.cls !== 'chariot') y += Math.abs(Math.sin(f.ph)) * 0.06 * f.wk;
       if (u.routed && f.alive) pitch -= 0.15;
+      if (hk === 2 && f.alive) y -= smooth(0, 0.3, f.hit) * 0.42 * sc; // down on one knee
+      if (f.tt > 0) { const p = 1 - f.tt / 0.55; y += 4 * p * (1 - p) * (f.ta || 0.6); pitch -= Math.sin(Math.PI * p) * 0.55 * (f.ta || 0.6); } // thrown by the crash
       if (!f.alive) {
-        // topple: a quick fall with a small bounce, then lie still
+        // topple: a quick fall with a small bounce, then lie still; some fast, some slow, most away from the blow
         // some men sink to their knees before they fall; others twist as they go down
-        const kn = (f.dvar || 0) < 0.3, t0 = kn ? 0.4 : 0, dd = Math.max(0, f.dead - t0), k = Math.min(1, dd / 0.42), e = k < 1 ? k * k : 1 - Math.sin(Math.min(1, (dd - 0.42) / 0.25) * Math.PI) * 0.06;
-        if (kn && !big) { const kk = Math.min(1, f.dead / 0.2); y -= kk * 0.34 * (1 - k * 0.6); pitch += kk * 0.22 * (1 - k); }
+        const fd = f.dead * (f.fsp || 1), kn = (f.dvar || 0) < 0.3, t0 = kn ? 0.4 : 0, dd = Math.max(0, fd - t0), k = Math.min(1, dd / 0.42), e = k < 1 ? k * k : 1 - Math.sin(Math.min(1, (dd - 0.42) / 0.25) * Math.PI) * 0.06;
+        if (kn && !big) { const kk = Math.min(1, fd / 0.2); y -= kk * 0.34 * (1 - k * 0.6); pitch += kk * 0.22 * (1 - k); }
         yaw += (f.fallSide || 0) * e * 0.8;
         if (big) { roll = e * 1.35 * f.fallDir; y -= e * 0.15; }
-        else { pitch = e * 1.48 * f.fallDir; roll = f.fallSide * e; y += e * 0.08; const back = Math.min(1, f.dead / 0.4) * f.knock; f.x -= Math.sin(f.rot) * back * sdt * (f.fallDir < 0 ? -1.5 : 1.5) * (f.dead < 0.4 ? 1 : 0); f.z -= Math.cos(f.rot) * back * sdt * (f.fallDir < 0 ? -1.5 : 1.5) * (f.dead < 0.4 ? 1 : 0); }
+        else {
+          pitch = e * 1.48 * f.fallDir; roll = f.fallSide * e; y += e * 0.08;
+          if (fd < 0.4) { const back = Math.min(1, fd / 0.4) * f.knock * sdt * (f.fsp || 1) * 1.5; if (f.blowA != null) { f.x += Math.sin(f.blowA) * back; f.z += Math.cos(f.blowA) * back; } else { const sg = f.fallDir < 0 ? -1 : 1; f.x -= Math.sin(f.rot) * back * sg; f.z -= Math.cos(f.rot) * back * sg; } }
+        }
       }
-      const sc = u.fscale * (u.boss && f.lead ? 1.22 : u.hero && f.lead ? 1.1 : 1);
-      _dm.position.set(f.x, y, f.z); _dm.rotation.set(pitch, yaw, roll, 'YXZ'); _dm.scale.set(sc, sc, sc); _dm.updateMatrix();
+      _dm.position.set(px, y, pz); _dm.rotation.set(pitch, yaw, roll, 'YXZ'); _dm.scale.set(sc, sc, sc); _dm.updateMatrix();
       R.b.setMatrixAt(i, _dm.matrix); R.t.setMatrixAt(i, _dm.matrix);
       const fl = G_FLASH.get(u) || 0, br = (f.alive ? f.br * dim * rout : 0.78) * (1 + fl);
       const sd = f.seed || 0; R.b.setColorAt(i, _col.setRGB(br * (1 + 0.06 * Math.sin(sd * 41)), br * (1 + 0.04 * Math.sin(sd * 73)), br * (1 + 0.06 * Math.sin(sd * 29)))); R.t.setColorAt(i, _col.setHex(FAC[u.tint || u.fac].col).multiplyScalar((f.alive ? dim * (u.routed ? 0.55 : 1) : 0.6) * (1 + fl)));
       const A = R.aA.array, Bb = R.aB.array, Cc = R.aC.array, j = i * 4;
-      A[j] = f.ph; A[j + 1] = f.wk; A[j + 2] = atkPose(f.at); A[j + 3] = f.ty + clamp(f.lean, 0, 1) * 0.9;
-      Bb[j] = f.hit; Bb[j + 1] = f.cheer; Bb[j + 2] = f.alive ? 0 : f.dead + 0.001; Bb[j + 3] = f.var;
+      // the attack and hit channels carry their style in the whole part: attack 0 plain, 1 shield bash then blow;
+      // hit 0 flinch, 1 stagger, 2 down on one knee, 3 thrown
+      A[j] = f.ph; A[j + 1] = f.wk; A[j + 2] = atkPose(f.at) + (f.atOn && f.sty ? 2 * f.sty : 0); A[j + 3] = f.ty + clamp(f.lean, 0, 1) * 0.9;
+      Bb[j] = Math.min(1, f.hit) * 0.999 + 2 * (f.alive && !big ? hk : 0); Bb[j + 1] = f.cheer; Bb[j + 2] = f.alive ? 0 : f.dead * (f.fsp || 1) + 0.001; Bb[j + 3] = f.var;
       Cc[j] = f.gait; Cc[j + 1] = f.lvl; Cc[j + 2] = Math.round(f.rank * 3) + f.seed * 0.999; Cc[j + 3] = f.guard;
-      if (f.alive) blobAt(f.x, f.z, big ? (u.cls === 'ele' ? 3.6 : 2.0) * sc : 0.8 * sc, big ? (u.cls === 'ele' ? 4.6 : 3.2) * sc : 0.8 * sc);
+      if (f.alive) blobAt(px, pz, big ? (u.cls === 'ele' ? 3.6 : 2.0) * sc : 0.8 * sc, big ? (u.cls === 'ele' ? 4.6 : 3.2) * sc : 0.8 * sc);
     }
     if (u.hp > 0) {
       if (u === GS.sel) ringAt(u.vx, u.vz, HR * 0.86, 0xfff4d6, u.hy);
@@ -128,7 +154,7 @@ function renderFigs(dt) {
       if (u.hero && u.side === 'A') ringAt(u.vx, u.vz, HR * 0.72, 0xe9b93c, u.hy);
     }
   }
-  for (const k in FR) { const R = FR[k]; for (const m of [R.b, R.t]) { m.count = R.n; m.visible = R.n > 0; if (R.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } if (R.n) { R.aA.needsUpdate = true; R.aB.needsUpdate = true; R.aC.needsUpdate = true; } }
+  for (const k in FR) { const R = FR[k]; for (let q = 0; q < 2; q++) { const m = q ? R.t : R.b; m.count = R.n; m.visible = R.n > 0; if (R.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } if (R.n) { R.aA.needsUpdate = true; R.aB.needsUpdate = true; R.aC.needsUpdate = true; } }
   RING.count = RN; RING.instanceMatrix.needsUpdate = true; if (RING.instanceColor) RING.instanceColor.needsUpdate = true;
   BLOB.count = BN; BLOB.instanceMatrix.needsUpdate = true;
   for (const [u, v] of G_FLASH) { const nv = v - dt * 4; if (nv <= 0) G_FLASH.delete(u); else G_FLASH.set(u, nv); }
@@ -149,8 +175,72 @@ async function animMove(u, path) {
   }
   u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
 }
-function figAttack(u, ty, spread = 0.35, dur = 0.6) { u.atkDur = dur; for (const f of u.figs) if (f.alive && !f.crew) { f.atOn = true; f.at = 0; f.delay = Math.random() * spread * (0.4 + f.rank); } }
-function figHit(u, k = 1) { for (const f of u.figs) if (f.alive) { const blk = Math.random() < 0.4; f.hit = Math.min(1, f.hit + k * (blk ? 0.25 : 0.4 + Math.random() * 0.6) * (1.2 - f.rank * 0.6)); if (blk) f.guard = 1; } G_FLASH.set(u, 0.3); }
+function figAttack(u, ty, spread = 0.35, dur = 0.6, sty = 0) { u.atkDur = dur; for (const f of u.figs) if (f.alive && !f.crew) { f.atOn = true; f.at = 0; f.sty = sty; f.delay = Math.random() * spread * (0.4 + f.rank); } }
+// Hit reactions differ man to man: some take it on the shield, most flinch, some stagger back a step, a few
+// in the front rank go down on one knee; a crash throws the nearest off their feet (f.tt, set by animStrike).
+// The blow that caused it (u._blow, left by animStrike) decides how hard; only visual randomness here.
+const HIT_DECAY = [2.6, 1.7, 0.85, 1.2];
+function figHit(u, k = 1) {
+  const b = u._blow, tier = b ? b.tier : 0.5, frac = b ? b.frac : 0.12, big = u.mounted || u.cls === 'ele' || u.cls === 'chariot', R = Math.random;
+  const bx = b ? Math.sin(b.ang) : 0, bz = b ? Math.cos(b.ang) : 0; u._blow = null;
+  for (const f of u.figs) if (f.alive) {
+    const front = 1.2 - Math.min(1, f.rank || 0) * 0.6, sev = k * front * (0.45 + frac * 1.8 + tier * 0.3), r = R();
+    if (f.tt > 0) { f.hk = 3; f.hit = 1; continue; }
+    if (big || f.crew) { f.hk = 0; f.hit = Math.min(1, f.hit + k * (0.4 + R() * 0.6) * front); continue; }
+    const cur = f.hit > 0.3 ? f.hk || 0 : 0;
+    if (r < 0.32 - tier * 0.1) { f.guard = 1; f.hit = Math.max(f.hit, 0.25 * k); if (!cur) f.hk = 0; } // on the shield
+    else if (r < 0.32 + sev * 0.2 && f.rank < 0.5 && !f.lead) { f.hk = 2; f.hit = 1; f.guard = 1; } // down on one knee
+    else if (r < 0.5 + sev * 0.22) { if (cur !== 2) f.hk = 1; f.hit = Math.max(f.hit, 0.6 + R() * 0.4); if (b) { const q = 0.25 + 0.35 * R() * sev; f.kbx = (f.kbx || 0) + bx * q; f.kbz = (f.kbz || 0) + bz * q; } } // staggers back
+    else { if (!cur) f.hk = 0; f.hit = Math.min(1, f.hit + k * (0.4 + R() * 0.6) * front); }
+  }
+  G_FLASH.set(u, 0.3);
+}
+// ---- strikes: each kind of company fights its own way ----
+// st = { k: kind, t, C: contact, D: end, P: reach, ang, ph, W: release }. stkOff writes one man's offset and
+// pose for this moment into SO (forward f, sideways s, gait g, lean ln, pitch p, step phase ph, rides-where-he-faces yaw, shield up gd).
+const SO = { f: 0, s: 0, g: 0, ln: 0, p: 0, ph: -1, yaw: 0, gd: 0 };
+const bmp = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
+function stkOff(u, st, f) {
+  const t = st.t, C = st.C, D = st.D, P = st.P, r = Math.min(1, f.rank || 0), side = f.ox > 0.05 ? 1 : f.ox < -0.05 ? -1 : f.seed < 0.5 ? -1 : 1;
+  SO.f = 0; SO.s = 0; SO.g = 0; SO.ln = 0; SO.p = 0; SO.ph = -1; SO.yaw = 0; SO.gd = 0;
+  switch (st.k) {
+    case 'pike': { // pikes come down level, the block steps off together and leans into one short shove
+      const a0 = 0.16, bk = 0.16 * smooth(0, a0, t);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (P + bk) * ease(k); if (k > 0 && k < 1) SO.ph = st.ph + (t - a0) * 10; }
+      else { const k = clamp((t - C - 0.14) / (D - C - 0.14), 0, 1); SO.f = P * (1 - ease(k)); }
+      SO.f += 0.34 * bmp(t - r * 0.05, C - 0.05, C + 0.01, C + 0.06, C + 0.22); SO.ln = 0.7 * (1 - smooth(C + 0.1, C + 0.35, t)); break;
+    }
+    case 'heavy': case 'spear': case 'foot': { // a crouch behind the shield, a run in, the shield and the blow, then back to the line
+      const sp = st.k === 'spear', a0 = 0.13, bk = (st.k === 'foot' ? 0.06 : 0.14) * smooth(0, a0, t), Pr = P * (1 - r * 0.35);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (Pr + bk) * (sp ? ease(k) : k * k * (3 - 2 * k)); if (sp && k > 0 && k < 1) SO.ph = st.ph + (t - a0) * 9; SO.g = sp ? 0 : 0.6; SO.ln = 0.5; if (st.k !== 'foot') SO.gd = 0.75 * (1 - smooth(C - 0.2, C - 0.08, t)); }
+      else { const k = clamp((t - C - 0.2) / (D - C - 0.2), 0, 1); SO.f = Pr * (1 - ease(k)); }
+      SO.f += (sp ? 0.3 : 0.2) * bmp(t, C - 0.03, C + 0.02, C + 0.08, C + 0.24); break;
+    }
+    case 'cav': case 'lcav': case 'lcavR': { // horses gather, then go from a trot to the gallop; after the shock they wheel out and back
+      const R = st.k === 'lcavR', a0 = 0.12, bk = (R ? 0.15 : 0.35) * smooth(0, a0, t), Pr = P * (1.05 - r * 0.22), tE = R ? st.W : C, ov = R ? 0 : 0.35;
+      SO.g = 1; SO.yaw = 1;
+      if (t < tE) { const k = clamp((t - a0) / (tE - a0), 0, 1); SO.f = -bk + (Pr + bk) * (R ? ease(k) : k * k); SO.ln = 1; SO.p = -0.07 * bmp(t, 0, 0.05, 0.08, 0.16); }
+      else { const w0 = tE + (R ? 0.04 : 0.1), k = clamp((t - w0) / (D - w0), 0, 1); SO.f = (Pr + ov * smooth(tE - 0.02, w0, t)) * (1 - ease(k)); SO.s = side * (st.k === 'cav' ? 1.5 : 2.3) * Math.sin(Math.PI * k); SO.ln = 1 - k; if (!R) SO.p = 0.06 * bmp(t, tE - 0.04, tE, tE + 0.06, tE + 0.2); }
+      break;
+    }
+    case 'ele': { // the beast lifts its head and trunk, then lumbers in and drives its tusks home
+      const a0 = 0.26, bk = 0.32 * smooth(0, a0, t);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (P + bk) * Math.pow(k, 1.6); }
+      else { const k = clamp((t - C - 0.16) / (D - C - 0.16), 0, 1); SO.f = P * (1 - ease(k)); }
+      SO.f += 0.3 * bmp(t, C - 0.04, C + 0.03, C + 0.1, C + 0.3); SO.p = -0.13 * bmp(t, 0.02, 0.14, 0.2, 0.34) + 0.07 * bmp(t, C - 0.1, C, C + 0.08, C + 0.32); break;
+    }
+    case 'chariot': { // the team lunges, the car slews into the line, then backs off
+      const a0 = 0.1, bk = 0.22 * smooth(0, a0, t);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (P + bk) * k * k; }
+      else { const w0 = C + 0.1, k = clamp((t - w0) / (D - w0), 0, 1); SO.f = (P + 0.4 * smooth(C - 0.02, w0, t)) * (1 - ease(k)); SO.s = side * 1.1 * Math.sin(Math.PI * k); }
+      SO.g = 1; break;
+    }
+    case 'shoot': { // missile men: javelins get a run-up of two strides, slingers a step into the cast
+      const rl = f.rel || C, run = st.sub === 'jav' ? 0.75 : st.sub === 'sling' ? 0.22 : 0;
+      if (run) SO.f = run * bmp(t, rl - 0.34, rl - 0.02, rl + 0.12, rl + 0.5); SO.ln = st.sub === 'jav' ? 0.6 * bmp(t, rl - 0.3, rl - 0.05, rl + 0.05, rl + 0.3) : 0; break;
+    }
+  }
+}
 function figGuard(u) { for (const f of u.figs) if (f.alive) f.guard = 1; }
 function cheer(u) { for (const f of u.figs) if (f.alive) f.cheer = 1; }
 // ---- projectiles ----
@@ -162,12 +252,20 @@ function updProjs(dt) {
     const p = PROJS[i]; p.t += dt * SPEED / p.dur; const t = Math.min(1, p.t); p.px = p.x; p.py = p.y; p.pz = p.z;
     p.x = lerp(p.x0, p.x1, t); p.z = lerp(p.z0, p.z1, t); p.y = lerp(p.y0, p.y1, t) + p.arc * 4 * t * (1 - t);
     if (p.t >= 1) { PROJS.splice(i, 1); if ((p.kind === 'arrow' || p.kind === 'jav') && Math.random() < 0.55) stickMissile(p.kind, p.x1 + rr(-0.5, 0.5), p.z1 + rr(-0.5, 0.5), p.x - p.px, p.y - p.py, p.z - p.pz); else if (p.kind === 'stone') groundMark(p.x1, p.z1, 0.8, 0x3a3024); p.onHit && p.onHit(); continue; }
+    if (!NORENDER && PS.a && dt > 0) projStreak(p);
     const m = PROJR[p.kind]; if (!m || cnt[p.kind] >= 200) continue;
     _v3.set(p.x - p.px, p.y - p.py, p.z - p.pz); if (_v3.lengthSq() < 1e-7) _v3.set(0, 0, 1); _v3.normalize(); _q3.setFromUnitVectors(_fz, _v3);
     _dm.position.set(p.x, p.y, p.z); _dm.quaternion.copy(_q3); _dm.scale.set(1, 1, 1); _dm.updateMatrix(); m.setMatrixAt(cnt[p.kind]++, _dm.matrix);
   }
   for (const k in PROJR) { PROJR[k].count = cnt[k]; PROJR[k].instanceMatrix.needsUpdate = true; }
   _dm.rotation.set(0, 0, 0); _dm.quaternion.identity();
+}
+// a faint streak behind every missile so a volley reads as it arcs over: two pooled points a frame, no allocation
+function projStreak(p) {
+  const k = p.kind;
+  for (let q = 0; q < 2; q++) { const w = q * 0.5, x = lerp(p.px, p.x, w), y = lerp(p.py, p.y, w), z = lerp(p.pz, p.z, w);
+    if (k === 'stone') PS.n.emit(x, y, z, 0, 0.2, 0, 0.35, 0.3, 0.55, 0x9a9080, 0.28);
+    else PS.a.emit(x, y, z, 0, 0, 0, k === 'sling' ? 0.1 : 0.13, k === 'jav' ? 0.16 : 0.12, 0.03, k === 'sling' ? 0xd8d0c0 : 0xf2e6c8, k === 'sling' ? 0.6 : 0.5); }
 }
 // ---- floating numbers & banners in world space ----
 const FLO = [];

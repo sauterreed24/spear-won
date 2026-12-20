@@ -25,7 +25,7 @@ function trailGeo(kind) {
   const P = [], T = [], I = [], N = 18;
   for (let i = 0; i <= N; i++) {
     const k = i / N;
-    if (kind === 'thrust') { const z = -0.4 + k * 1.9, w = 0.03 + 0.11 * k; P.push(-w, 0, z, w, 0, z); }
+    if (kind === 'thrust') { const z = -0.4 + k * 1.9, w = 0.012 + 0.05 * k; P.push(-w, 0, z, w, 0, z); } // a thin streak, not a plank seen from above
     else { const a = -1.05 + k * 2.1, r0 = 0.55 + 0.25 * (1 - k) * 0.2, r1 = 0.62 + 0.42 * k; P.push(Math.sin(a) * r0, 0, Math.cos(a) * r0, Math.sin(a) * r1, 0, Math.cos(a) * r1); }
     T.push(k, k); if (i < N) { const j = i * 2; I.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); }
   }
