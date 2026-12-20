@@ -9,7 +9,18 @@ Claude Code updates this file at the start of each milestone.
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
-- **Next is R3**, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+- **Now: R3a** (below), then the rest of R3, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R3a. Smooth and real (started Dec 20)
+
+Reed played R2 and found it lagged badly, with low-quality figures and animation. Measured: about 800 draw calls and half a million triangles a frame, because every stand-in soldier was eight separate shapes. R3a fixes the frame rate and puts real soldiers on the field at the same time, since both come from the same change.
+
+- **Soldiers drawn as crowds.** Real rigged men (Quaternius base body, CC0) wearing kit modelled in Blender: bronze helmets, linen and bronze cuirasses, round and oval shields in each army's colours, spears, pikes, swords, javelins and bows. Motion-captured animation (Quaternius Universal Animation Library, CC0): idle, march, run, thrust, slash, throw, block, hit, fall. Every soldier of a kind is drawn in one batch, with the animation played on the graphics card, so 300 men cost about what 30 shapes did.
+- **Fuller companies.** Up to 16 men per infantry company in ranks, 6 riders per cavalry company. Men fall one by one as a company loses strength, and they march, fight and die in the animation that matches what the rules did.
+- **Real ground, sea and sky.** Photographic sand, grass, earth and rock (Poly Haven, CC0) blended by terrain, a sky from a real photographed sky, a sea with depth, foam and sun glitter, rocks and trees from photoscans.
+- **Quality settings** (Low, Medium, High) picked automatically from the machine, with a frame counter on F3. Target: 60 fps at 1080p on Medium on Reed's laptop, and smooth on the web.
+- **Cheap picking.** Finding the hex under the mouse no longer marches a ray in script on every mouse move.
+- Decision it gives the player: none new; this milestone is about the battle reading clearly and running smoothly, so the decisions R2 already has (where to meet the landing, when to commit Menon) can be seen and felt.
 
 ## R2 as built
 

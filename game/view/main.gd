@@ -205,6 +205,10 @@ func _end_screen(won: bool, b: Battle) -> void:
 func _capture(args: Array) -> void:
 	var out: String = args[args.find("--capture") + 1]
 	var what: String = args[args.find("--capture") + 2] if args.size() > args.find("--capture") + 2 else "battle"
+	if what == "perf":
+		await _perf(out)
+		get_tree().quit()
+		return
 	if what == "title":
 		_title()
 		await _frames(30)
@@ -280,3 +284,43 @@ func _shot(path: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("saved ", path)
+
+## frame cost report for the battle view: draw calls, objects, triangles, script time and picking
+func _perf(out: String) -> void:
+	camp = Campaign.create()
+	var bt := Chapters.make("beach").build(camp, 1.0, 7)
+	bt.take_events()
+	_clear()
+	var t0 := Time.get_ticks_usec()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	var setup_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	view.spd = 50.0
+	bt.start()
+	await view.play(bt.take_events())
+	view._refresh()
+	await _frames(30)
+	var n := 60
+	var acc := {"draw": 0.0, "obj": 0.0, "prim": 0.0, "proc": 0.0, "frame": 0.0}
+	var last := Time.get_ticks_usec()
+	for i in n:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		acc.frame += (now - last) / 1000.0; last = now
+		acc.draw += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		acc.obj += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
+		acc.prim += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		acc.proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var vs := get_viewport().get_visible_rect().size
+	t0 = Time.get_ticks_usec()
+	for i in 50: view.rig.ground_at(Vector2(vs.x * (0.2 + 0.012 * i), vs.y * 0.6))
+	var pick_ms := (Time.get_ticks_usec() - t0) / 1000.0 / 50.0
+	var nodes := 0
+	var q: Array[Node] = [view]
+	while q.size():
+		var nd: Node = q.pop_back(); nodes += 1; q.append_array(nd.get_children())
+	var rep := "setup_ms=%.0f frame_ms=%.1f draw_calls=%.0f objects=%.0f triangles=%.0f process_ms=%.2f pick_ms=%.2f nodes=%d" % [setup_ms, acc.frame / n, acc.draw / n, acc.obj / n, acc.prim / n, acc.proc / n, pick_ms, nodes]
+	print("PERF ", rep)
+	var f := FileAccess.open(out + "/perf.txt", FileAccess.WRITE)
+	f.store_line(rep)
