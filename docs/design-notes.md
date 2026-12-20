@@ -130,6 +130,14 @@ Proof: looks.py before/after at 390x844 and 1600x900, scenes.py screens with CHE
 - Review findings fixed: rain/storm/mist desaturation restored (a line had slipped into a comment), river flow continues to the map edge and never cancels to zero, torch code gated to night maps (uniform budget on older phones).
 - Left for later: elephant tower is a plain box; mist is subtle now; storm shade has a slight purple cast.
 
+## M4 plan: battle animations (feat/battle-anim)
+What the baseline shows: a strike is one lunge of the whole company and a generic hit flinch; every type fights alike. The cutaway camera can end up inside a rock or tree (it checks companies and hex types but not scattered rocks and trees), and in portrait the letterbox bars leave a black band at the bottom. The setting is Every attack / My attacks / Off, default Every attack, which slows the game.
+Two parts, built side by side in separate files:
+1. Strikes (figure animation in 40-view.js, figure shader poses in 22-mat.js, impact effects in 41-particles.js and 42-combat.js, animStrike in 50-rules.js). Each blow has anticipation, strike and recovery. Pikemen lower pikes and the phalanx pushes forward in step; hypaspists close and bash with shields; cavalry come in as a wedge and hit with a visible impact; archers, slingers and javelins loose volleys that arc and land; elephants and chariots crash in. Hit-stop scaled by damage. Varied staggers and falls, dust and debris, and a routed company scatters.
+2. Cutaway camera and setting (camera code in 40-view.js, doAttack in 50-rules.js, the menu in 60-modes.js, settings load in 90-main.js). The camera tests scattered rocks, trees and buildings as well as companies, never sits inside or behind one, keeps both companies in frame, and in portrait fills the screen with no black band. Setting: Always / Big moments / Off, default Big moments (a kill, a critical, a duel, a blow by or on a general or a boss). Whether a blow is big is decided from the same dice the blow then uses, so the forecast still matches the dice. Saved settings from older builds still load (Every attack becomes Big moments once, My attacks becomes Big moments).
+3. Barks: a short line from the striking company in the cutaway, picked by unit type and situation (charge, kill, critical, hurt, rout, counter, against a general), in the house voice (docs/voice.md).
+Proof: scenes.py cutaway at 390x844 portrait, 844x390 and 1600x900, a few cutaways per unit type, the rock case, adv check 3 (forecast matches dice), premerge, code review.
+
 ## RESUME HERE ("continue the quality pass")
 - Merged to main: M1 (fix/phone-hud), M2 (feat/voice), M3 (feat/graphics). Next: M4 battle animations on feat/battle-anim, then M5 to M7 in order.
 - tools/looks.py W H OUT [chapters] shoots every chapter's look; good for any visual milestone.
