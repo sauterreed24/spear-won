@@ -43,3 +43,7 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Trees thin out in front of the fight** with a screen-door dither (near the lens, and round the line from camera to the point it looks at), so close-ups never lose the soldiers to a canopy.
 - **Forest hexes carry three or four smaller trees at the edges,** so a company inside stays readable from the tactics camera.
 
+- **The horse is modelled by script, not taken from a pack.** No free horse matched the soldiers' style and rig budget, so `tools/art/horses.py` builds one in Blender (body, tack, bone weights, and every gait made by procedure with planted hooves). Six coats and random markings come from each horse's seed.
+- **Riders sit in a seat that moves.** The horse bake writes where the saddle is on every frame, and each rider is placed there every frame, so he rises and falls with the gait and leans back when the horse rears. The rider's legs come from a riding pose built in the soldier bake; his upper body plays the usual clips.
+- **Companies that march one after another march together.** Standing orders and advancing lines used to move one company at a time; now they start a beat apart and move at once, which cuts the wait between turns.
+- **Exit cleanup lives in an always-loaded node.** Freeing the shared soldier data before shutdown fixed a crash on quit that also hit the test runner.
