@@ -158,9 +158,9 @@ const BATTLES = {
     for (const [t, c, r] of [['chariot', 5, 2], ['chariot', 14, 2], ['chariot', 8, 3], ['libyan', 6, 4], ['libyan', 10, 4], ['libyan', 13, 4], ['slinger', 9, 2], ['slinger', 12, 2], ['punicCav', 17, 3]]) E(t, c, r, { lvl: Lv(3) });
     return { boss, obj: 'Defeat Gisgo, Master of Chariots', enemyName: 'Gisgo\u2019s chariots',
       async intro() { await say([
-        { c: 'agathocles', sub: 'Exile of Syracuse', t: 'Agathocles, son of Carcinus the potter. Syracuse threw me out and Carthage killed my friends, so here I am with three hundred Campanian swords. Today I fight for free. Tomorrow we talk about money.' },
+        { c: 'agathocles', sub: 'Exile of Syracuse', t: 'Agathocles, son of Carcinus the potter. Syracuse threw me out and Carthage killed my friends, so here I am with three hundred Campanian swords. I\u2019ll fight today for nothing. We\u2019ll talk money after.' },
         { c: 'ptolemy', t: 'A potter\u2019s son who wants a crown. Watch him, {H}. Watch his hands.' },
-        { c: 'agathocles', t: 'I heard that, Ptolemy. My hands are the most honest thing about me.' },
+        { c: 'agathocles', t: 'I heard that, Ptolemy. I heard that, Ptolemy. I\u2019m standing right here.' },
         { c: 'gisgo', sub: BOSS.gisgo.title, t: 'The Halycus has been our border since Timoleon\u2019s peace. You\u2019ll have to get past my chariots first, Macedonian.' },
         { c: 'menon', t: 'Pikes at the fords. If the chariots want us, they can come through the water.' }]); },
       async onTurn(t, side) {
@@ -224,7 +224,7 @@ const BATTLES = {
       onGate(g) { bigBanner('The gate is breached', 'gold'); },
       check() { if (!alive(this.boss)) return 'win'; return null; },
       async outro() {
-        await say([{ c: 'hamilcar', t: 'Do what you like with me. Carthage has other cities and other generals.' }, { c: 'alexander', t: 'Western Sicily is spear-won. {H}, kneel. Now stand up. You\u2019re a Companion of the King.' }, { c: 'ptolemy', t: 'The men are already asking what\u2019s in the city for them.' }]);
+        await say([{ c: 'hamilcar', t: 'Do what you like with me. The Council will do worse.' }, { c: 'alexander', t: 'Western Sicily is spear-won. {H}, kneel. Now stand up. You\u2019re a Companion of the King.' }, { c: 'ptolemy', t: 'The men are already asking what\u2019s in the city for them.' }]);
         const i = await choose('menon', 'The army is waiting for your word on Lilybaeum.', [{ t: 'Spare the city', s: 'The Punic towns of Sicily open their gates to you.' }, { t: 'Sack Lilybaeum', s: '+6,000 drachmae. Every Punic city will fight you to the end.' }]);
         if (i === 0) fl.mercy = 1; else fl.sacked = 1;
         return { talents: i ? 600 : 200, unlock: ['elephantM'], log: i ? 'Sacked Lilybaeum' : 'Spared Lilybaeum', actEnd: true };
@@ -244,7 +244,7 @@ const INTERLUDE = {
   halycus: f => [
     { c: 'ptolemy', t: 'You did well on the mountain, {H}. The king knows your name now. Be careful with that.' },
     { c: 'menon', t: 'Careful how, sir?' },
-    { c: 'ptolemy', t: 'Kings remember the men who let them down. Ask Philotas. Oh, wait. You can\u2019t. They stoned him to death in Drangiana.' },
+    { c: 'ptolemy', t: 'Kings remember the men who let them down. Philotas found that out. They stoned him in Drangiana.' },
     { c: 'alexander', t: 'Ptolemy, stop frightening my officers. {H}, the scouts say the Halycus is the old border, and Carthage keeps its chariots on the far bank. What would you do?' },
     { c: 'menon', t: 'Make them come to us, Basileus. Chariots need flat ground and room to get going. They won\u2019t get either in a river.' },
     { c: 'alexander', t: 'Good. It\u2019s more or less what I did at Gaugamela. We cross at dusk.' },

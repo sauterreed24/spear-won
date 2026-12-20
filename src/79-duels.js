@@ -25,7 +25,7 @@ const DHABIT = {
   sosistratus: ['cautious', 'Sosistratus opens on guard. Hurt him and he goes back to it.'],
   ptolemy: ['vengeful', 'Hurt Ptolemy and he uses the move that beats yours next round.'],
   postumius: ['stubborn', 'Sp. Postumius fights by the drill book. If a move works, he repeats it.'],
-  naravas: ['restless', 'Naravas changes his move every round. Never the same one twice.'],
+  naravas: ['restless', 'Naravas rarely makes the same move twice in a row.'],
   hasdrubal: ['vengeful', 'Hit Hasdrubal and he answers with the move that beats yours.']
 };
 const DHABIT_K = 0.7; // how often a habit wins over the moment

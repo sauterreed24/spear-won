@@ -381,7 +381,7 @@ async function bossTurn(b) {
 function checkEnd() {
   if (GS.over || !GS.battle) return GS.over;
   const hero = heroOf('A');
-  if (!hero && !GS.war) { GS.over = true; onBattleEnd(false, 'Menon is dead.'); return true; }
+  if (!hero && !GS.war) { GS.over = true; onBattleEnd(false, `${GS.heroName || 'Menon'} is dead.`); return true; }
   const r = GS.battle.check ? GS.battle.check() : null;
   if (r === 'win') { GS.over = true; onBattleEnd(true); return true; }
   if (r === 'lose') { GS.over = true; onBattleEnd(false, GS.battle.loseText || 'The army is broken.'); return true; }

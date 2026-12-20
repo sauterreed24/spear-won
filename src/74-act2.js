@@ -102,7 +102,7 @@ Object.assign(BATTLES, {
     if (GS.diff > 1.1) { E('elephant', 7, 3, { lvl: Lv(8) }); E('elephant', 11, 3, { lvl: Lv(8) }); } else E('elephant', 11, 3, { lvl: Lv(8) });
     // Bomilcar's wing on the Carthaginian right. Watch it.
     const wing = [E('punicCav', 3, 1, { lvl: Lv(10), name: 'Bomilcar', N: 4, wing: 1 }), E('punicCav', 2, 3, { lvl: Lv(8), wing: 1 }), E('punicCav', 4, 2, { lvl: Lv(8), wing: 1 }), E('libyan', 4, 4, { lvl: Lv(8), wing: 1 })];
-    return { boss, obj: 'Defeat Hanno in the Carthaginian centre', enemyName: 'The army of Carthage',
+    return { boss, obj: 'Break their centre and defeat Hanno', enemyName: 'The army of Carthage',
       async intro() { await say([
         ...(fl.numidAlly ? [{ c: 'naravas', t: 'Carthage has sent out everything it has left. Hanno has the centre with the Sacred Band and the elephants. Bomilcar has the horse on their right.' }] : [{ c: 'scout', t: 'Everything they\u2019ve got is out of the city. Hanno in the centre with the Sacred Band and the elephants. Bomilcar and the horse on their right.' }]),
         { c: 'ptolemy', t: 'Two generals from two families that hate each other, sharing one army. The Council does that on purpose, so neither of them can make himself king.' },
@@ -162,7 +162,7 @@ Object.assign(BATTLES, {
         { c: 'alexander', t: 'Carthage. Five hundred years old, and no enemy has ever got inside. Diades says the wall on the isthmus is the thickest he\u2019s ever seen. He can\u2019t wait to start on it.' },
         { c: 'hasdrubal', sub: BOSS.hasdrubal.title, t: 'I am Hasdrubal, suffete of Qart-hadasht. Our people sailed here from Tyre with Elissa, back when yours were herding goats in the hills of Macedon.' },
         { c: 'hasdrubal', t: fl.bomilcarExposed ? 'Two of our generals are dead and the third is on a cross in our own market. So the Council has given the city to me. You took Tyre, king of Macedon. You won\u2019t take Carthage.' : 'Hanno is dead, and nobody has seen much of Bomilcar since. So the Council has given the city to me. You took Tyre, king of Macedon. You won\u2019t take Carthage.' },
-        ...(fl.bostarSpared ? [{ c: 'bostar', t: 'Macedonian. You let me live on the beach at Lilybaeum. The fishermen use a small gate by the lake. Tonight it won\u2019t be barred. I\u2019m doing this for my city, not for you. If it ends tonight, fewer of my people die.' }] : []),
+        ...(fl.bostarSpared ? [{ c: 'bostar', t: 'Macedonian. You let me live on the beach at Lilybaeum. The fishermen use a small gate by the lake. Tonight it won\u2019t be barred. I\u2019m doing this for my city. If it ends tonight, fewer of my people die.' }] : []),
         ...(fl.bomilcarDeal ? [{ c: 'scout', t: 'Lamp in the Tunis gate. Bomilcar\u2019s men are holding it open for us.' }] : []),
         ...(fl.burned ? [{ c: 'ptolemy', t: 'No ships behind us, {H}. Just that wall.' }] : []),
         { c: 'menon', t: 'Engines on the gates, Silver Shields behind them. Let\u2019s get this done.' }]); music('boss'); },
@@ -183,7 +183,7 @@ Object.assign(BATTLES, {
         if (fl.agaHired) opts.push({ t: 'Give it to Agathocles', s: 'A Greek tyrant rules Carthage and pays you tribute.' });
         const i = await choose('menon', 'Fires on the Byrsa light up the harbour. Everyone is looking at you.', opts);
         if (i === 0) { fl.carthSpared = 1; await say([{ c: 'alexander', t: 'Then it\u2019s my first city in the west. Ptolemy, write down that {H} suggested it.' }, { c: 'ptolemy', t: 'I write everything down.' }]); }
-        else if (i === 1) { fl.carthBurned = 1; await say([{ c: 'alexander', t: 'Tyre again. So be it.' }, { c: 'ptolemy', t: 'They\u2019ll be talking about this for a thousand years, {H}.' }]); }
+        else if (i === 1) { fl.carthBurned = 1; await say([{ c: 'alexander', t: 'Tyre again. So be it.' }, { c: 'ptolemy', t: 'The king will want a list of everything in it by morning, {H}.' }]); }
         else { fl.carthAga = 1; await say([{ c: 'agathocles', t: 'King of Carthage. My father made pots. Don\u2019t look at me like that, Ptolemy. I\u2019ll be the most loyal tyrant the king ever had.' }, { c: 'ptolemy', t: 'That\u2019s what worries me.' }]); }
         return { talents: i === 1 ? 800 : 300, unlock: [], log: ['Spared Carthage', 'Destroyed Carthage', 'Gave Carthage to Agathocles'][i], final: true };
       } };

@@ -51,7 +51,7 @@ const CRIES = {
   mac: ['Alalalai!', 'Enyalios!', 'Through the shields!', 'Again, same spot!'], car: ['By Melqart!', 'Baal Hammon sees this!', 'Qart-hadasht!', 'Close up and push!'],
   rom: ['Feri!', 'Roma!', 'Pila, then swords!', 'Mars Gradivus!'], syr: ['Eleleu!', 'That\u2019s for Syracuse!', 'Athena with us!'], ely: ['The Lady takes that one!', 'Eryx!'], neu: ['Off our walls!'], cam: ['That\u2019s a day\u2019s pay!'], reb: ['Eryx is ours!'],
 };
-const HERO_CRIES = ['Now!', 'With me!', 'Alalalai!', 'Too slow.', 'That\u2019s one.', 'Again, same spot!', 'Push!', 'Worse at the Hydaspes!'];
+const HERO_CRIES = ['Now!', 'With me!', 'Alalalai!', 'Too slow.', 'That\u2019s one.', 'Again, same spot!', 'Push!', 'I\u2019ve seen worse at the Hydaspes!'];
 // What each commander says when the hero first comes for him, as in the boss conversations of Fire Emblem.
 const MEET = {
   bostar: 'A file leader, come to fight a captain of the Sacred Band. All right. Come on.',

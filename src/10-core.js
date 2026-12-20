@@ -100,7 +100,7 @@ const UT = {
   militia: { n: 'Sicel Militia', f: 'neu', cls: 'spear', hp: 85, atk: 15, def: 11, mv: 8, r: [1, 1], mor: 70, N: 5, m: 'militia', a: 0, gr: [40, 40, 40], desc: 'Hill farmers defending their own town.' },
   libyan: { n: 'Libyan Spearmen', f: 'car', cls: 'spear', hp: 100, atk: 18, def: 13, mv: 8, r: [1, 1], mor: 80, N: 6, m: 'libyan', a: 0, cost: 100, gr: [50, 40, 45], desc: 'Spearmen from the Libyan villages Carthage rules. Cheap and steady.' },
   sacred: { n: 'Sacred Band', f: 'car', cls: 'heavy', hp: 110, atk: 23, def: 17, mv: 8, r: [1, 1], mor: 95, N: 6, m: 'sacred', a: 0, cost: 150, gr: [55, 45, 55], desc: 'Citizens of Carthage with white shields and the best armour in the army.' },
-  slinger: { n: 'Balearic Slingers', f: 'car', cls: 'missile', hp: 60, atk: 17, def: 4, mv: 8, r: [2, 3], mor: 70, N: 5, m: 'slinger', a: 3, cost: 80, gr: [40, 55, 25], desc: 'Slingers from Majorca and Minorca. They shoot two to three hexes.' },
+  slinger: { n: 'Balearic Slingers', f: 'car', cls: 'missile', hp: 60, atk: 17, def: 4, mv: 8, r: [2, 3], mor: 70, N: 5, m: 'slinger', a: 3, cost: 80, gr: [40, 55, 25], desc: 'Slingers from Mallorca and Menorca. They shoot two to three hexes.' },
   numidian: { n: 'Numidian Riders', f: 'car', cls: 'lcav', hp: 75, atk: 16, def: 8, mv: 14, r: [1, 2], mor: 75, N: 4, m: 'numidian', a: 3, cost: 110, gr: [45, 50, 35], desc: 'Javelin horsemen. They throw from two hexes and move seven.' },
   punicCav: { n: 'Punic Cavalry', f: 'car', cls: 'cav', hp: 90, atk: 22, def: 12, mv: 12, r: [1, 1], mor: 85, N: 4, m: 'punicCav', a: 0, ab: 'wedge', cost: 160, gr: [50, 50, 40], charge: 1, desc: 'Citizen horsemen of Carthage.' },
   chariot: { n: 'War Chariots', f: 'car', cls: 'chariot', hp: 90, atk: 28, def: 10, mv: 12, r: [1, 1], mor: 80, N: 2, m: 'chariot', a: 0, cost: 170, gr: [45, 55, 30], open: 1, desc: 'Four-horse chariots. +15% attack on plain and road. They can\u2019t enter forest, hills or marsh.' },
@@ -153,7 +153,7 @@ const SKILLS = {
   t2: { b: 3, n: 'Founder of Cities', d: 'New cities cost 30% less and start as towns.', req: ['t1'] },
   t3: { b: 3, n: 'Recruiting Officer', d: 'Companies cost 15% less to raise, in camp and in war.', req: ['t1'] },
   t4: { b: 3, n: 'Logistics of Philip', d: 'Wages 25% lower. In the campaign, companies learn 15% faster.', req: ['t2', 't3'] },
-  t5: { b: 3, n: 'Friend of the King', d: 'In the campaign, one more company can march. In War, every town pays 10 more a turn.', req: ['t4'], cap: 1 },
+  t5: { b: 3, n: 'Friend of the King', d: 'In the campaign, one more company can march. In War, every town pays 100 drachmae more a turn.', req: ['t4'], cap: 1 },
   s5: { b: 2, n: 'Feigned Retreat', d: 'Active. 3 momentum. Every company in the command circle that has already acted can act again.', req: ['s3', 's4'], act: 'feign', cost: 3, cap: 1 },
 };
 const BRANCH = ['Valor', 'Command', 'Strategy', 'Statecraft'];
