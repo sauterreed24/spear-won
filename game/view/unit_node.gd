@@ -1,7 +1,8 @@
 class_name UnitNode
 extends Node3D
-## One company on the field, drawn with placeholder figures until the real models land (R3).
-## Figures are simple shapes in the faction's colours, standing in formation on a coloured ring.
+## One company on the field: its soldiers (real rigged men drawn by the Crowd), the coloured ring and
+## the strength bar. Riders, elephants, chariots and engines still use stand-in shapes until their
+## models land. Soldiers fall one by one as the company loses strength and stay where they fell.
 
 const SKIN := Color(0.78, 0.6, 0.45)
 const BRONZE := Color(0.72, 0.52, 0.26)
@@ -26,6 +27,31 @@ var routed := false
 var body: Node3D          ## everything that lunges and turns
 const BAR_W := 2.2
 
+static var crowd: Crowd                     ## set by the battle view
+static var height_fn: Callable              ## ground height at (x, z), set by the battle view
+var kit := ""
+var men: Array[Dictionary] = []             ## {h, off, yaw, alive}
+var _last_xf := Transform3D()
+var _clip := "idle"
+
+## the dyed cloth of each army: the art direction's palette, deeper than the ring colours
+const CLOTH := {"mac": Color("#7a2a4a"), "car": Color("#9e2233"), "ely": Color("#6f7d3a"), "cam": Color("#c06a28"),
+	"syr": Color("#2a7f96"), "rom": Color("#b8432c"), "reb": Color("#5f6a32"), "neu": Color("#8a7a5a")}
+
+static func kit_for(v: Dictionary) -> String:
+	if not crowd or not Crowd.has_kit("hoplite"): return ""
+	var cls: String = v.cls
+	var a: int = DB.unit(v.t).a
+	var mac: bool = v.fac == "mac"
+	match cls:
+		"hero": return "swordsman"
+		"heavy": return ("hoplite_mac" if mac else "hoplite") if a == 0 else "swordsman"
+		"spear": return "hoplite_mac" if mac else "hoplite"
+		"pike": return "pikeman"
+		"skirm": return "skirmisher"
+		"missile": return "archer" if a == 2 else "slinger"
+	return ""
+
 static func mat(c: Color, unshaded := false, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
 	var key := "%s|%s|%s|%s" % [c.to_html(), unshaded, rough, metal]
 	if _mats.has(key): return _mats[key]
@@ -49,7 +75,9 @@ func setup(v: Dictionary) -> void:
 	body = Node3D.new()
 	add_child(body)
 	_build_ring()
-	_build_figs()
+	kit = kit_for(v)
+	if kit != "": _build_men()
+	else: _build_figs()
 	_build_bar()
 	set_facing(int(v.facing), true)
 	set_hp(hp)
@@ -97,6 +125,144 @@ func _build_figs() -> void:
 		else: _man(f, Vector3.ZERO, i == 0)
 		figs.append(f)
 	shown = n
+
+## soldiers in ranks inside the hex, front rank first (local -z is the front)
+func _men_layout() -> Array:
+	var cls: String = info.cls
+	var out := []
+	if cls == "hero":
+		return [Vector3.ZERO]
+	var loose := cls == "skirm" or cls == "missile"
+	var files := 4 if not loose else 4
+	var ranks := 4 if not loose else 3
+	var sx := 0.92 if not loose else 1.15
+	var sz := 0.95 if not loose else 1.25
+	var r := RandomNumberGenerator.new()
+	r.seed = int(info.id) * 131 + 7
+	for k in ranks:
+		for f in files:
+			var x := (f - (files - 1) / 2.0) * sx
+			var z := (k - (ranks - 1) / 2.0) * sz
+			if loose: x += (k % 2) * sx * 0.5 - sx * 0.25
+			var j := 0.06 if not loose else 0.28
+			out.append(Vector3(x + r.randf_range(-j, j), 0, z + r.randf_range(-j, j)))
+	return out
+
+func _cloth() -> Color:
+	if info.t == "sacred": return Color("#e6e1d6")
+	if info.hero: return Color("#8a2a3c")
+	return CLOTH.get(info.fac, Color("#8a7a5a"))
+
+func _build_men() -> void:
+	var offs := _men_layout()
+	var tint := _cloth()
+	var r := RandomNumberGenerator.new()
+	r.seed = int(info.id) * 977 + 3
+	for o in offs:
+		var h := crowd.add(kit, tint, r.randf(), int(info.id))
+		var yaw := r.randf_range(-0.12, 0.12) if info.cls != "skirm" else r.randf_range(-0.35, 0.35)
+		men.append({"h": h, "off": o, "yaw": yaw, "alive": true})
+		crowd.play(h, _idle_clip(), 0.0, r.randf() * 2.0)
+	shown = men.size()
+	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
+func _idle_clip() -> String:
+	return "idle_free" if kit == "archer" or kit == "slinger" else "idle"
+
+var _far := false
+
+func _process(_d: float) -> void:
+	if men.is_empty() or not is_inside_tree(): return
+	# detailed men close to the camera, light ones further off
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var d := cam.global_position.distance_to(global_position)
+		var far := d > (FAR_AT + 4.0 if not _far else FAR_AT - 4.0)
+		if far != _far: _far = far; crowd.set_far(int(info.id), far)
+	var xf := body.global_transform
+	if xf.is_equal_approx(_last_xf): return
+	_last_xf = xf
+	var scl := 1.08 if info.cls == "hero" else 1.0
+	var base := 0.0
+	if height_fn.is_valid(): base = float(height_fn.call(global_position.x, global_position.z))
+	for m in men:
+		if not m.alive: continue
+		var p: Vector3 = xf * m.off
+		# each man stands on the ground under his own feet; lifts and drops of the company carry over
+		if height_fn.is_valid(): p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
+		var bas := (xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized().scaled(Vector3(scl, scl, scl))
+		crowd.place(m.h, Transform3D(bas, p))
+
+## every living man plays a clip; `front` limits it to the front rank (the rest hold `others`)
+func anim(clip: String, spread := 0.0, front := 0, others := "") -> void:
+	if men.is_empty(): return
+	_clip = clip
+	var files := 4
+	for i in men.size():
+		var m: Dictionary = men[i]
+		if not m.alive: continue
+		var c := clip
+		if front > 0 and i >= files * front: 
+			if others == "": continue
+			c = others
+		crowd.play(m.h, c, randf() * spread)
+
+## the company moves: march (or run) in step-ish, then stand
+func anim_move(on: bool) -> void:
+	if men.is_empty(): return
+	var walk := "march" if kit not in ["archer", "slinger"] else "march_free"
+	for m in men:
+		if m.alive: crowd.play(m.h, walk if on else _idle_clip(), 0.0, randf() * 0.4 if on else 0.0)
+
+func attack_clip(ranged: bool) -> String:
+	match kit:
+		"hoplite", "hoplite_mac", "pikeman": return "thrust"
+		"swordsman": return "slash" if randf() < 0.5 else "slash2"
+		"skirmisher": return "throw"
+		"slinger": return "throw_free"
+		"archer": return "shoot"
+	return "thrust"
+
+func anim_attack(ranged: bool) -> void:
+	if men.is_empty(): return
+	var files := 4
+	for i in men.size():
+		var m: Dictionary = men[i]
+		if not m.alive: continue
+		if ranged or i < files * 2: crowd.play(m.h, attack_clip(ranged), randf() * 0.25)
+		else: crowd.play(m.h, "ready" if kit in ["hoplite", "hoplite_mac", "pikeman"] else _idle_clip())
+
+func anim_hurt() -> void:
+	if men.is_empty(): return
+	for i in mini(4, men.size()):
+		var m: Dictionary = men[i]
+		if m.alive and randf() < 0.6: crowd.play(m.h, "hit" if randf() < 0.7 else "knock", randf() * 0.15)
+
+func anim_settle() -> void:
+	if men.is_empty(): return
+	for m in men:
+		if m.alive: crowd.play(m.h, _idle_clip() if not routed else "idle_free", randf() * 0.4)
+
+func anim_cheer() -> void:
+	for m in men:
+		if m.alive and randf() < 0.7: crowd.play(m.h, "cheer", randf() * 0.3)
+
+## a man falls where he stands and stays there; the company closes up around the gap
+func _kill(m: Dictionary, delay: float) -> void:
+	m.alive = false
+	crowd.play(m.h, "die", delay)
+	corpses.append(m.h)
+	while corpses.size() > MAX_CORPSES:
+		crowd.remove(corpses.pop_front())
+
+static var corpses: Array[int] = []
+const FAR_AT := 42.0
+const MAX_CORPSES := 260
+
+## every remaining man falls (the company is destroyed)
+func fall_all() -> void:
+	for m in men:
+		if m.alive: _kill(m, randf() * 0.6)
 
 func _mesh(parent: Node3D, m: Mesh, c: Color, pos: Vector3, rot := Vector3.ZERO, scl := Vector3.ONE, rough := 0.85, metal := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -244,6 +410,18 @@ func set_hp(v: float) -> void:
 	var k := clampf(hp / maxhp, 0, 1)
 	fill_mesh.size = Vector2(maxf(0.001, BAR_W * k), 0.22)
 	fill_mesh.center_offset = Vector3(-BAR_W / 2 + BAR_W * k / 2, 0, 0)
+	if not men.is_empty():
+		var alive := men.filter(func(m): return m.alive)
+		var keep := maxi(1, ceili(men.size() * k)) if hp > 0 else 0
+		var lose := alive.size() - keep
+		# casualties come from the front ranks, where the fighting is
+		while lose > 0:
+			var live: Array = men.filter(func(m): return m.alive)
+			var m: Dictionary = live[randi() % mini(live.size(), 8)]
+			_kill(m, randf() * 0.35)
+			lose -= 1
+		shown = keep
+		return
 	# figures fall away as the company loses strength
 	var want := maxi(1, ceili(figs.size() * k)) if hp > 0 else 0
 	if figs.size() == 1: want = 1 if hp > 0 else 0
@@ -270,6 +448,12 @@ func set_facing(dir: int, snap := false) -> void:
 
 func set_routed(on: bool) -> void:
 	routed = on
+	if not men.is_empty():
+		for m in men:
+			if m.alive: crowd.play(m.h, "idle_free" if on else _idle_clip(), randf() * 0.3)
+			m.yaw = randf_range(-1.2, 1.2) if on else randf_range(-0.12, 0.12)
+		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+		return
 	for f in figs: f.rotation.z = 0.25 if on else 0.0
 
 func set_selected(on: bool) -> void:

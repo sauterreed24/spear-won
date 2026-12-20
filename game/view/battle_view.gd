@@ -10,6 +10,7 @@ const AB_NAME := {"rush": "Shield rush", "fire": "Fire arrows", "wedge": "Wedge 
 var b: Battle
 var camp: Campaign
 var field: Field
+var crowd: Crowd
 var rig: CamRig
 var hud: Hud
 var nodes: Dictionary = {}       ## unit id -> UnitNode
@@ -42,6 +43,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	field = Field.new()
 	add_child(field)
 	field.build(b.map, meta.get("tod", "dawn"))
+	# every soldier of the battle, drawn in batches
+	crowd = Crowd.new()
+	add_child(crowd)
+	UnitNode.crowd = crowd
+	UnitNode.corpses.clear()
+	var f := field
+	UnitNode.height_fn = func(x: float, z: float) -> float: return maxf(f.height_at(x, z), Field.WATER_Y - 0.35)
 	for u in b.units:
 		if u.alive(): _spawn(b.unit_view(u), false)
 	for c in b.map.cells:
@@ -176,6 +184,8 @@ func _play_one(e: Dictionary) -> void:
 			var u := b.unit_by_id(int(e.id))
 			if u and u.side != "A": await _follow(n.position)
 			var step := 0.16 if n.info.mounted else 0.22
+			if not n.men.is_empty(): step = 0.42
+			n.anim_move(true)
 			for i in range(1, path.size()):
 				var p: Array = path[i]
 				var to := field.cell_pos(b.map.hex_at(int(p[0]), int(p[1])))
@@ -185,8 +195,9 @@ func _play_one(e: Dictionary) -> void:
 					n.body.rotation.y = lerp_angle(n.body.rotation.y, ang, 1.0)
 				var tw := create_tween()
 				tw.tween_property(n, "position", to, step / spd)
-				_bob(n, step / spd)
+				if n.men.is_empty(): _bob(n, step / spd)
 				await tw.finished
+			n.anim_move(false)
 			n.set_facing(int(e.facing))
 		"face":
 			var n: UnitNode = nodes.get(int(e.id))
@@ -202,8 +213,16 @@ func _play_one(e: Dictionary) -> void:
 			var a: UnitNode = nodes.get(int(e.a))
 			var d: UnitNode = nodes.get(int(e.d))
 			if not a or not d: return
-			if e.ranged: await _shoot(a, d)
-			else: await _lunge(a, d)
+			if e.ranged:
+				a.anim_attack(true)
+				if not a.men.is_empty(): await wait(0.45)
+				await _shoot(a, d)
+			else:
+				a.anim_attack(false)
+				await _lunge(a, d)
+			d.anim_hurt()
+			_settle_later(a, 1.4)
+			_settle_later(d, 1.0)
 			var col := UIKit.CREAM
 			var txt := "-%d" % int(e.dmg)
 			if e.crit: txt = "Critical! -%d" % int(e.dmg); col = UIKit.GOLD
@@ -232,11 +251,21 @@ func _play_one(e: Dictionary) -> void:
 			await wait(0.3)
 		"rally":
 			var n: UnitNode = nodes.get(int(e.id))
-			if n: n.set_routed(false); _pop(n.position + Vector3(0, 4.2, 0), "Rallied", UIKit.GREEN)
+			if n: n.set_routed(false); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.2, 0), "Rallied", UIKit.GREEN)
 		"die":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
 			nodes.erase(int(e.id))
+			if not n.men.is_empty():
+				# the last men fall where they stand; the ring and bar fade
+				n.fall_all()
+				var tw := create_tween()
+				tw.tween_property(n.ring, "transparency", 1.0, 0.8 / spd)
+				tw.parallel().tween_property(n.bar_bg, "transparency", 1.0, 0.5 / spd)
+				tw.parallel().tween_property(n.bar_fill, "transparency", 1.0, 0.5 / spd)
+				tw.tween_callback(n.queue_free)
+				await wait(0.6)
+				return
 			n.set_hp(0)
 			var tw := create_tween()
 			tw.tween_interval(0.4 / spd)
@@ -245,7 +274,7 @@ func _play_one(e: Dictionary) -> void:
 			await wait(0.5)
 		"level":
 			var n: UnitNode = nodes.get(int(e.id))
-			if n: _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)
+			if n: n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)
 		"rank":
 			hud.banner("%s is now %s" % [b.hero_name, e.rank], "", "gold")
 			await wait(1.2)
@@ -298,32 +327,55 @@ func _bob(n: UnitNode, t: float) -> void:
 	tw.tween_property(n.body, "position:y", 0.25, t / 2)
 	tw.tween_property(n.body, "position:y", 0.0, t / 2)
 
+func _settle_later(n: UnitNode, t: float) -> void:
+	get_tree().create_timer(t / spd).timeout.connect(func(): if is_instance_valid(n): n.anim_settle())
+
 func _lunge(a: UnitNode, d: UnitNode) -> void:
 	var dirv := (d.position - a.position)
 	dirv.y = 0
-	var local := dirv.normalized() * 1.1
+	var local := dirv.normalized() * (1.1 if a.men.is_empty() else 0.7)
 	var tw := create_tween()
 	tw.tween_property(a.body, "position", local, 0.12 / spd).set_ease(Tween.EASE_OUT)
 	tw.tween_property(a.body, "position", Vector3.ZERO, 0.2 / spd)
 	await wait(0.12)
 
+## a volley: one missile per shooter, from each man to a spot inside the target's hex
 func _shoot(a: UnitNode, d: UnitNode) -> void:
-	var p := MeshInstance3D.new()
-	var bm := BoxMesh.new(); bm.size = Vector3(0.06, 0.06, 0.9)
-	p.mesh = bm
-	p.material_override = UnitNode.mat(Color("#3a2a1a"))
-	add_child(p)
-	var from := a.position + Vector3(0, 2.0, 0)
-	var to := d.position + Vector3(0, 1.2, 0)
-	var t := 0.45 / spd
+	var srcs: Array[Vector3] = []
+	if a.men.is_empty(): srcs.append(a.position + Vector3(0, 2.0, 0))
+	else:
+		for m in a.men:
+			if m.alive: srcs.append(crowd.transform_of(m.h).origin + Vector3(0, 1.7, 0))
+	var kind := a.kit
+	var len := 0.9 if kind == "archer" else (0.12 if kind == "slinger" else 1.5)
+	var thick := 0.03 if kind != "slinger" else 0.09
+	var t := 0.55 / spd
+	var shots: Array[MeshInstance3D] = []
+	var paths: Array = []
+	for i in srcs.size():
+		var p := MeshInstance3D.new()
+		var bm := BoxMesh.new(); bm.size = Vector3(thick, thick, len)
+		p.mesh = bm
+		p.material_override = UnitNode.mat(Color("#3a2a1a") if kind != "slinger" else Color("#8a8070"))
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		shots.append(p)
+		var to := d.position + Vector3(randf_range(-1.6, 1.6), 0.9, randf_range(-1.6, 1.6))
+		paths.append([srcs[i], to, randf() * 0.12])
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
-		var pos := from.lerp(to, k) + Vector3(0, sin(k * PI) * (from.distance_to(to) * 0.25), 0)
-		var nxt := from.lerp(to, minf(1.0, k + 0.02)) + Vector3(0, sin(minf(1.0, k + 0.02) * PI) * (from.distance_to(to) * 0.25), 0)
-		p.position = pos
-		if nxt.distance_to(pos) > 0.001: p.look_at(nxt, Vector3.UP), 0.0, 1.0, t)
+		for i in shots.size():
+			var from: Vector3 = paths[i][0]; var to: Vector3 = paths[i][1]
+			var kk := clampf((k - float(paths[i][2])) / 0.88, 0.0, 1.0)
+			var arc := from.distance_to(to) * (0.28 if kind == "archer" else 0.18)
+			var pos := from.lerp(to, kk) + Vector3(0, sin(kk * PI) * arc, 0)
+			var k2 := minf(1.0, kk + 0.02)
+			var nxt := from.lerp(to, k2) + Vector3(0, sin(k2 * PI) * arc, 0)
+			shots[i].position = pos
+			shots[i].visible = kk > 0.0
+			if nxt.distance_to(pos) > 0.001: shots[i].look_at(nxt, Vector3.UP), 0.0, 1.0, t)
 	await tw.finished
-	p.queue_free()
+	for p in shots: p.queue_free()
 
 func _shake(n: UnitNode) -> void:
 	var tw := create_tween()
