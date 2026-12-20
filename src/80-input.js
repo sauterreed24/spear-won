@@ -83,9 +83,9 @@ async function doAct(k) {
   if (k === 'atk') { UI.mode = 'target'; UI.opts = null; refreshFlags(); bigBanner('Choose a target', ''); return; }
   if (k === 'rush') { UI.mode = 'target'; UI.opts = { rush: true }; refreshFlags(); bigBanner('Choose who to rush', ''); return; }
   if (k === 'wedge') { UI.mode = 'target'; UI.opts = { wedge: true }; u.wedgeNow = true; refreshFlags(); bigBanner('Choose who to charge', ''); return; }
-  if (k === 'volley') { UI.mode = 'target'; UI.opts = { volley: true }; refreshFlags(); bigBanner('Choose where the javelins fall', ''); return; }
+  if (k === 'volley') { UI.mode = 'target'; UI.opts = { volley: true }; refreshFlags(); bigBanner('Choose where to throw', ''); return; }
   if (k === 'trample') { UI.mode = 'target'; UI.opts = { trample: true }; u.trampleNow = true; refreshFlags(); bigBanner('Choose who to trample', ''); return; }
-  if (k === 'fire') { UI.mode = 'target'; UI.opts = { fire: true }; refreshFlags(); bigBanner('Choose a target to burn', ''); return; }
+  if (k === 'fire') { UI.mode = 'target'; UI.opts = { fire: true }; refreshFlags(); bigBanner('Choose what to burn', ''); return; }
   if (k === 'brace') { if (!pay(u)) return; u.braced = true; floatTxt(u.vx, u.hy + 3, u.vz, 'Braced', 'warn'); cheer(u); await finishUnit(u); return; }
   if (k === 'wait') { await finishUnit(u); return; }
   if (k === 'undo') { const o = UI.origin; placeUnit(u, o); u.vx = o.x; u.vz = o.z; u.hy = o.y; for (const f of u.figs) { f.x = u.vx + f.ox; f.z = u.vz + f.oz; } GS.cp += u.paid || 0; u.paid = null; u.movedNow = false; u.charged = false; selectUnit(u); return; }
@@ -106,7 +106,7 @@ async function startDuel(h, b) {
   await say([{ c: heroPort(), t: pick(['{H} steps out of the line. \u201cYou and me. Here.\u201d', '\u201cLet the armies watch, general.\u201d', '\u201cNo more hiding behind your men.\u201d']) }, { c: B.port, t: '\u201c' + (meetLine(b.boss) || 'Come, then.') + '\u201d' }]);
   el.style.display = 'flex'; const upd = () => { $('duA').textContent = `${GS.heroName || 'Menon'} ${Math.ceil(h.hp)}`; $('duB').textContent = `${b.name} ${Math.ceil(b.hp)}`; }; upd();
   const beats = DBEATS, keys = DSTANCE, H = DHABIT[b.boss], rd = $('duRead');
-  $('duHab').textContent = !H ? '' : duelKnown(b.boss) ? H[1] : `Every general has his habits. Fight ${b.name} once and you will know his.`; // a general you have fought before has no secrets
+  $('duHab').textContent = !H ? '' : duelKnown(b.boss) ? H[1] : `${b.name} fights the same way every time. Duel him once and you'll see it.`; // a general you have fought before has no secrets
   const m = { round: 0, last: null, held: false, hurt: false, you: null, low: false, ahead: false }; let streak = 0;
   for (let round = 0; round < 3 && alive(b) && h.hp > 1; round++) {
     m.round = round; m.low = b.hp / b.maxhp < 0.5; m.ahead = b.hp / b.maxhp > h.hp / h.maxhp;
@@ -115,7 +115,7 @@ async function startDuel(h, b) {
     $('duRes').textContent = `Round ${round + 1}`; $('duTell').textContent = B.tells[shown];
     // Momentum buys one sure read a round: the tell becomes the truth
     const canRead = () => GS.mom >= 1 && $('duTell').textContent !== B.tells[stance] + ' You are sure of it.';
-    rd.hidden = !canRead(); rd.textContent = `Read him \u00b7 1 of ${GS.mom} momentum`; rd.title = "Spend 1 momentum to see his true stance this round";
+    rd.hidden = !canRead(); rd.textContent = `Read him \u00b7 1 of ${GS.mom} momentum`; rd.title = "Spend 1 momentum to see his real stance this round";
     rd.onclick = () => { if (!canRead()) return; GS.mom -= 1; uiDirty = true; sfx('click'); $('duTell').textContent = B.tells[stance] + ' You are sure of it.'; rd.hidden = true; };
     const pickS = await new Promise(res => { el.querySelectorAll('[data-s]').forEach(x => x.onclick = () => res(x.dataset.s)); });
     el.querySelectorAll('[data-s]').forEach(x => x.onclick = null); rd.onclick = null; rd.hidden = true;
@@ -126,7 +126,7 @@ async function startDuel(h, b) {
     else { streak = 0; const d = Math.round(b.atk * 1.1 * (0.6 + 0.4 * (GS.diff || 1))); $('duRes').textContent = 'You are wounded'; figHit(h, 1.4); h.hp = Math.max(1, h.hp - d); syncFigs(h); floatTxt(h.vx, h.hy + 3, h.vz, '-' + d, 'hurtA'); }
     upd(); await wait(1.0);
   }
-  if (H && duelLearn(b.boss)) { $('duRes').textContent = `You know ${b.name} now`; $('duTell').textContent = ''; $('duHab').textContent = H[1]; chron(`${b.name}\u2019s habit, learned in the duel: ${H[1]}`, 'good'); await wait(GS.auto ? 0.3 : 2.4); }
+  if (H && duelLearn(b.boss)) { $('duRes').textContent = `You know ${b.name} now`; $('duTell').textContent = ''; $('duHab').textContent = H[1]; chron(`Learned in the duel. ${H[1]}`, 'good'); await wait(GS.auto ? 0.3 : 2.4); }
   el.style.display = 'none'; $('duTell').textContent = ''; $('duHab').textContent = ''; await cineOut(); if (alive(b)) music('battle');
   if (alive(b) && alive(h)) { // both fighters fall back to their lines
     let back = null, bs = -1e9; for (const n of neighbors(hexOf(h))) { if (unitAt(n) || stepCost(h, n) >= 99 || hdist(n, b) <= 1) continue; const s = hdist(n, b) * 2 + sideUnits('A').filter(o => hdist(o, n) <= 1).length; if (s > bs) { bs = s; back = n; } }

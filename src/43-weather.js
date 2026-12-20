@@ -1,9 +1,9 @@
 // ===== weather: mist, rain and storm. They change the look, the sound and the fighting =====
 const WXDEF = {
   clear: { n: 'Clear', rain: 0, fogN: 1, fogF: 1, dark: 0, sat: 1, miss: 1 },
-  mist: { n: 'Mist', rain: 0, fogN: 0.08, fogF: 0.2, dark: 0.04, sat: 0.85, miss: 0.85, tip: 'Mist: missiles do 15% less damage' },
-  rain: { n: 'Rain', rain: 0.55, fogN: 0.3, fogF: 0.38, dark: 0.16, sat: 0.8, miss: 0.8, wet: 1, tip: 'Rain: wet bowstrings, missiles do 20% less damage, and nothing will burn' },
-  storm: { n: 'Storm', rain: 1, fogN: 0.22, fogF: 0.3, dark: 0.26, sat: 0.72, miss: 0.7, wet: 1, light: 1, tip: 'Storm: missiles do 30% less damage and nothing will burn' },
+  mist: { n: 'Mist', rain: 0, fogN: 0.08, fogF: 0.2, dark: 0.04, sat: 0.85, miss: 0.85, tip: 'Mist. Missiles do 15% less damage.' },
+  rain: { n: 'Rain', rain: 0.55, fogN: 0.3, fogF: 0.38, dark: 0.16, sat: 0.8, miss: 0.8, wet: 1, tip: 'Rain. Missiles do 20% less damage. Nothing burns.' },
+  storm: { n: 'Storm', rain: 1, fogN: 0.22, fogF: 0.3, dark: 0.26, sat: 0.72, miss: 0.7, wet: 1, light: 1, tip: 'Storm. Missiles do 30% less damage. Nothing burns.' },
 };
 const WX = { lit: 0, mist: [], k: 'clear', lines: null, pos: null, vel: null, N: 0, next: 4, bolt: null, boltT: 0, thunder: [] };
 function wxInit() {
@@ -70,7 +70,7 @@ const wxWet = () => !!(WXDEF[WX.k] || {}).wet;
 function wxWarTurn() {
   if (GS.turn % 3 !== 1 || GS.turn === 1) return;
   const r = Math.random(), k = r < 0.55 ? 'clear' : r < 0.72 ? 'mist' : r < 0.92 ? 'rain' : 'storm';
-  if (k !== WX.k) { wxSet(k); bigBanner(WXDEF[k].n, k === 'clear' ? 'gold' : ''); if (WXDEF[k].tip) floatTxt(CAM.tx, 8, CAM.tz, WXDEF[k].tip.split(':')[0], 'warn'); }
+  if (k !== WX.k) { wxSet(k); bigBanner(WXDEF[k].n, k === 'clear' ? 'gold' : ''); if (WXDEF[k].tip) floatTxt(CAM.tx, 8, CAM.tz, WXDEF[k].tip.split('.')[0], 'warn'); }
 }
 // low-lying mist: big soft sheets lying close to the ground between the companies
 function wxMist(level) {

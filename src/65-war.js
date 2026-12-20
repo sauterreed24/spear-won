@@ -7,21 +7,21 @@ const NEWCITY = { mac: ['Alexandreia Sikelike', 'Philippoi', 'Nikaia', 'Eurydike
 // ---- the four powers, from what they were actually good and bad at ----
 const WFAC = {
   mac: { n: 'Macedon', motto: 'Spear-won land', hall: 'Bouleuterion', temple: 'Temple of Heracles', inc: 1.1, chest: 1.5, found: 0.7, pike: 0.8, unique: ['gymnasion'], boss: 'ptolemy',
-    plus: ['Persian gold: the war chest starts 50% fuller and income is 10% higher.', 'Companion cavalry and the pike phalanx. The pikemen are Macedonian levies and cost 20% less to raise and to keep.', 'Founder of cities: new cities cost 30% less and start with a wall.', 'Gymnasion: recruits trained here start a level higher.', 'Diades\u2019 engineers: stone-throwers hit walls and gates three times as hard.'],
-    minus: ['Elite companies are expensive to raise and to pay.', 'A long way from home: no harbours and no mercenary market.'],
-    hist: 'Philip II built the army; his son took it to the Indus. By 322 BC the veterans are old, rich and far from Macedonia, and the king is looking west.' },
+    plus: ['Persian gold. The war chest starts 50% fuller and income is 10% higher.', 'Companion cavalry and the pike phalanx. Pikemen are Macedonian levies and cost 20% less to raise and to pay.', 'New cities cost 30% less and start with a wall.', 'A gymnasion. Recruits trained there start a level higher.', 'Diades\u2019 engineers. Stone-throwers hit walls and gates three times as hard.'],
+    minus: ['Elite companies cost a lot to raise and to pay.', 'Far from home. No harbours and no mercenary market.'],
+    hist: 'Philip II built the army and his son marched it to the Indus. By 322 BC the veterans are old and rich and a long way from Macedonia. The king wants the west next.' },
   car: { n: 'Carthage', motto: 'Queen of the sea', hall: 'Hall of the Suffetes', temple: 'Temple of Melqart', inc: 1.25, found: 1.0, unique: ['harbour', 'mercs'], boss: 'hamilcar', merc: 1.4,
-    plus: ['The richest city in the west: income is 25% higher.', 'Harbours in coastal towns pay more every level.', 'Mercenary market: hire Iberians, Gauls and Balearic slingers without barracks.', 'Chariots, and (in this telling) war elephants caught in the Atlas.'],
-    minus: ['Mercenaries cost 40% more to keep, and grumble when pay is late.', 'Few citizens fight; the Sacred Band is small and slow to replace.'],
-    hist: 'A Phoenician city grown into an empire of trade, ruled by suffetes and a council of rich families. It fights with hired armies and a famous navy.' },
+    plus: ['The richest city in the west. Income is 25% higher.', 'Coastal towns can build harbours, worth 200 drachmae a turn per level.', 'The mercenary market hires Iberians, Gauls and Balearic slingers with no barracks.', 'Chariots, and war elephants caught in the Atlas (in this telling).'],
+    minus: ['Mercenaries cost 40% more to keep and turn sour fastest when pay is late.', 'Few citizens fight. The Sacred Band is small and slow to replace.'],
+    hist: 'A Phoenician colony that grew into a trading empire. Two suffetes and a council of rich families run it. It hires most of its soldiers and has the best fleet in the west.' },
   rom: { n: 'Rome', motto: 'Citizens in arms', hall: 'Curia', temple: 'Temple of Mars', inc: 1.0, found: 0.75, unique: ['forum'], boss: 'postumius', levy: 0.85, levyPay: 0.8,
-    plus: ['Citizen levies: legionaries cost 15% less to raise and 20% less to keep.', 'Stubborn: broken companies rally at the start of their turn if no enemy is touching them.', 'Scutum: hastati, principes and triarii take 15% less from missiles.', 'Colonies: new cities cost 25% less.'],
-    minus: ['Weak horse: equites only, no elephants or heavy cavalry.', 'In 322 BC the legion is still learning; few veterans.'],
-    hist: 'A republic of farmers in the middle of a twenty-year war with the Samnites. In 321 BC a whole Roman army will surrender at the Caudine Forks. In this war, Rome has crossed to Sicily early.' },
+    plus: ['Legionaries are citizen levies. They cost 15% less to raise and 20% less to keep.', 'Broken companies rally at the start of their turn if no enemy is next to them.', 'The scutum. Hastati, principes and triarii take 15% less from missiles.', 'New colonies cost 25% less to found.'],
+    minus: ['Poor horse. Equites only, with no elephants or heavy cavalry.', 'The legion is still new in 322 BC and has few veterans.'],
+    hist: 'A republic of farmers, deep in a long war with the Samnites. In 321 BC a whole Roman army will surrender at the Caudine Forks. In this story Rome crosses to Sicily nearly sixty years early.' },
   syr: { n: 'Syracuse', motto: 'City of Dionysius', hall: 'Bouleuterion', temple: 'Temple of Athena', inc: 1.1, found: 1.0, unique: ['arsenal'], boss: 'sosistratus', walls: 0.7,
-    plus: ['The great harbour and the richest farmland in Sicily: income is 10% higher.', 'Walls cost 30% less: Syracuse is the best-fortified city of the Greeks.', 'Arsenal of Dionysius: siege engines cost 30% less and start a level higher. The catapult was invented here in 399 BC.', 'Hoplites, peltasts and Syracusan horse.'],
-    minus: ['Stasis: the oligarchs of the Six Hundred are hated, and towns may revolt.', 'No elephants, few elite troops.'],
-    hist: 'The greatest Greek city in the west. Timoleon freed it from tyrants; now the oligarchs of the Six Hundred rule, and the exile Agathocles waits his chance.' },
+    plus: ['The Great Harbour and the best farmland in Sicily. Income is 10% higher.', 'Walls cost 30% less. Dionysius walled in the whole plateau above the city.', 'The Arsenal of Dionysius. Siege engines cost 30% less and start a level higher. His engineers built the first catapults here in 399 BC.', 'Hoplites, peltasts and Syracusan horse.'],
+    minus: ['The Six Hundred are hated. A town with no garrison can revolt any turn.', 'No elephants and few elite troops.'],
+    hist: 'The biggest Greek city in the west. Timoleon threw out the tyrants. Now the Six Hundred rule, and Agathocles is in exile waiting for his chance.' },
 };
 // ---- each power's seat, first army and general ----
 const WSEAT = { mac: 'Heraclea', car: 'Lilybaeum', rom: 'Messana', syr: 'Syracuse' };
@@ -30,14 +30,14 @@ const WARMY = { mac: ['hypaspist', 'phalanx', 'agrianian', 'archer'], car: ['lib
 // who leads you when you play a power other than Macedon (Macedon is led by the officer named on the title screen)
 const WLEAD = { mac: null, car: 'hamilcar', rom: 'postumius', syr: 'sosistratus' };
 const WLEAD_DESC = {
-  car: 'He governs the Punic towns of the west for the Council, and would like to govern the rest of the island too.',
-  rom: 'A consul with one year in office and an army that is his only for as long as the year lasts.',
-  syr: 'First of the Six Hundred, the rich men who rule Syracuse. Half the city would like to see him fall.',
+  car: 'He governs the Punic towns of western Sicily for the Council. He wants the rest of the island as well.',
+  rom: 'A consul. His army is his until his year in office runs out.',
+  syr: 'First man of the Six Hundred, the rich families who run Syracuse. Half the city wants him gone.',
 };
 const WNAME = { home: null }; // the title screen's officer name, kept while another power's general stands in for him
 function warNameBack() { if (WNAME.home != null) { GS.heroName = WNAME.home; WNAME.home = null; } }
 // what each commander says when your general comes for him, when you are not Macedon
-const WMEET = { sosistratus: 'Syracuse has outlived better armies than yours. Come, then.', postumius: 'Rome makes no bargains. Draw your sword.', ptolemy: 'I followed the king from the Danube to the Indus. I did not come all that way to die in Sicily.' };
+const WMEET = { sosistratus: 'Syracuse beat the Athenians and it has held off Carthage. Come on, then.', postumius: 'Rome doesn\u2019t bargain with armies on its road. Draw your sword.', ptolemy: 'I followed the king from the Danube to the Indus. I did not come all that way to die in Sicily.' };
 const WAR_UNITS = {
   mac: [['phalanx', [{ barracks: 1 }]], ['agrianian', [{ barracks: 1 }]], ['archer', [{ barracks: 2 }]], ['hypaspist', [{ barracks: 2 }]], ['argyraspid', [{ barracks: 3, gymnasion: 1 }]], ['prodromoi', [{ stables: 1 }]], ['companion', [{ stables: 2 }]], ['lithobolos', [{ workshop: 1 }]], ['elephantM', [{ stables: 2, barracks: 3 }]]],
   car: [['libyan', [{ barracks: 1 }]], ['slinger', [{ barracks: 1 }, { mercs: 1 }]], ['numidian', [{ stables: 1 }]], ['iberian', [{ barracks: 2 }, { mercs: 1 }]], ['celt', [{ barracks: 2 }, { mercs: 1 }]], ['punicCav', [{ stables: 2 }]], ['chariot', [{ stables: 2 }]], ['sacred', [{ barracks: 3 }]], ['elephant', [{ stables: 2, barracks: 3 }]]],
@@ -47,17 +47,17 @@ const WAR_UNITS = {
 const MERCS = new Set(['iberian', 'celt', 'slinger', 'numidian', 'campanian', 'archer']), LEVY = new Set(['hastati', 'velites', 'principes', 'triarii']);
 // ---- buildings ----
 const BLD = {
-  hall: { n: 'Council house', cost: [0, 0, 300, 650], d: 'Village, then Town, then City. Each tier pays more and lets every other building rise one level higher.', lv: ['Village', 'Town', 'City'] },
-  market: { n: 'Agora', cost: [0, 100, 220], d: '+15 a turn for each level.', cap: 1 },
-  barracks: { n: 'Barracks', cost: [0, 100, 200, 350], d: 'Each level unlocks a better tier of infantry.', cap: 1 },
+  hall: { n: 'Council house', cost: [0, 0, 300, 650], d: 'Village, then Town, then City. Each step pays more and lets the agora, barracks and stables go a level higher.', lv: ['Village', 'Town', 'City'] },
+  market: { n: 'Agora', cost: [0, 100, 220], d: '+150 drachmae a turn per level.', cap: 1 },
+  barracks: { n: 'Barracks', cost: [0, 100, 200, 350], d: 'Each level unlocks better infantry.', cap: 1 },
   stables: { n: 'Stables', cost: [0, 160, 300], d: 'Unlocks cavalry, then heavy horse and elephants.', cap: 1 },
   workshop: { n: 'Siege workshop', cost: [0, 250], d: 'Builds stone-throwers.' },
-  walls: { n: 'Walls', cost: [0, 120, 240], d: 'Your troops in the town defend 12% better for each level.' },
-  temple: { n: 'Temple', cost: [0, 150], d: 'Companies here heal 15 more and regain 15 morale each turn.' },
-  gymnasion: { n: 'Gymnasion', fac: 'mac', cost: [0, 220], d: 'Recruits trained here start one level higher. Unlocks the Silver Shields with level 3 barracks.' },
-  harbour: { n: 'Harbour', fac: 'car', coast: 1, cost: [0, 180, 320], d: '+20 a turn for each level. Coastal towns only.' },
-  mercs: { n: 'Mercenary market', fac: 'car', cost: [0, 200], d: 'Hire Iberians, Gauls and Balearic slingers here without barracks.' },
-  forum: { n: 'Forum', fac: 'rom', cost: [0, 160], d: '+20 a turn. Companies starting a turn here regain 20 morale.' },
+  walls: { n: 'Walls', cost: [0, 120, 240], d: 'Troops in the town defend 12% better per level. Each level adds a turn to a siege.' },
+  temple: { n: 'Temple', cost: [0, 150], d: 'A company in the town heals 15 and regains 15 morale each turn.' },
+  gymnasion: { n: 'Gymnasion', fac: 'mac', cost: [0, 220], d: 'Recruits trained here start a level higher. With level 3 barracks it unlocks the Silver Shields.' },
+  harbour: { n: 'Harbour', fac: 'car', coast: 1, cost: [0, 180, 320], d: '+200 drachmae a turn per level. Coastal towns only.' },
+  mercs: { n: 'Mercenary market', fac: 'car', cost: [0, 200], d: 'Hire Iberians, Gauls and Balearic slingers here, no barracks needed.' },
+  forum: { n: 'Forum', fac: 'rom', cost: [0, 160], d: '+200 drachmae a turn. A company in the town regains 20 morale each turn.' },
   arsenal: { n: 'Arsenal of Dionysius', fac: 'syr', cost: [0, 200], d: 'Siege engines cost 30% less here and start a level higher.' },
 };
 const FOUND_COST = 400;
@@ -87,7 +87,7 @@ const WSKILL = { s3: 'Master Engineers', t1: 'Treasurer', t4: 'The Paymaster\u20
 for (const k in WSKILL) { const base = SKILLS[k].n; Object.defineProperty(SKILLS[k], 'n', { get: () => { const W = GS.war, v = WSKILL[k]; return !W || !W.lead ? base : typeof v === 'string' ? v : v[W.pfac] || base; }, enumerable: true }); }
 const WSET = { pfac: 'mac', foe: 'car', size: 'm' };
 function warLeadName(p) { return WLEAD[p] ? BOSS[WLEAD[p]].n : GS.heroName || 'Menon'; }
-function warSetupIntro() { const p = WSET.pfac; return `You hold ${WSEAT[p]}${WSEAT[p] === WFAC[p].n ? '' : ` for ${WFAC[p].n}`}. Take the enemy capital, hold three quarters of the island\u2019s towns for three turns, or destroy the enemy army to the last company, and Sicily is yours. Towns pay drachmae every turn; every company in the field costs pay. ${esc(warLeadName(p))} can found new cities on open ground.`; }
+function warSetupIntro() { const p = WSET.pfac; return `You hold ${WSEAT[p]}${WSEAT[p] === WFAC[p].n ? '' : ` for ${WFAC[p].n}`}. To win, take the enemy capital, hold three quarters of the towns for three turns, or wipe out the enemy army. Towns pay drachmae every turn and every company draws wages. ${esc(warLeadName(p))} can found new cities on open ground.`; }
 function warCard(k, mine) { const F = WFAC[k], tag = mine ? 'div' : 'button'; return `<${tag} class="fcard" data-f="${k}"${mine ? '' : ` aria-pressed="${WSET.foe === k}"`}><b style="color:${FAC[k].css}">${F.n}</b><i>${F.motto} \u00b7 ${WSEAT[k]}</i><ul>${F.plus.map(x => `<li class="up">${x}</li>`).join('')}${F.minus.map(x => `<li class="dn">${x}</li>`).join('')}</ul></${tag}>`; }
 function warFoes() { return ['mac', 'car', 'rom', 'syr'].filter(k => k !== WSET.pfac); }
 async function openWarSetup() {
@@ -143,8 +143,8 @@ function warCheck() {
 }
 function warObj() {
   const W = GS.war; if (!W) return ''; const N = W.towns.length;
-  if (W.hold.A) return `${warHeld('A')} of ${N} towns held: turn ${W.hold.A} of 3`;
-  if (W.hold.B) return `${FAC[W.foe].n} holds ${warHeld('B')} of ${N} towns: turn ${W.hold.B} of 3`;
+  if (W.hold.A) return `${warHeld('A')} of ${N} towns held, turn ${W.hold.A} of 3`;
+  if (W.hold.B) return `${FAC[W.foe].n} holds ${warHeld('B')} of ${N} towns, turn ${W.hold.B} of 3`;
   return `Take ${W.capB.name}, or hold ${warNeed()} of ${N} towns`;
 }
 function startWar(foe, size, pfac = 'mac') {
@@ -174,13 +174,13 @@ function warTurnStart(side) {
     if (W.heroDown > 0) { W.heroDown--; if (!W.heroDown) { const h = freeNear(W.capA); if (h && W.capA.side === 'A') { warHero(h); bigBanner(GS.heroName + ' returns', 'gold'); } else W.heroDown = 1; } }
     floatTxt(W.capA.x, W.capA.y + 5, W.capA.z, `+${DR(inc)} \u2212${DR(up)} dr.`, 'big');
   }
-  if (W.gold[side] < 0) { for (const u of sideUnits(side)) if (!u.hero && !u.boss) u.mor -= 12 + (fac === 'car' && MERCS.has(u.t) ? 10 : 0); if (side === 'A') bigBanner('The pay chest is empty. The men grumble.', 'red'); }
+  if (W.gold[side] < 0) { for (const u of sideUnits(side)) if (!u.hero && !u.boss) u.mor -= 12 + (fac === 'car' && MERCS.has(u.t) ? 10 : 0); if (side === 'A') bigBanner('The pay chest is empty. Morale drops.', 'red'); }
   for (const t of W.towns) if (t.side === side) { const b = W.bld[t.i], u = unitAt(t); if (u && u.side === side) { if (b.temple) { u.hp = Math.min(u.maxhp, u.hp + 15); u.mor = Math.min(u.morMax, u.mor + 15); } if (b.forum) u.mor = Math.min(u.morMax, u.mor + 20); if (b.gymnasion) u.hp = Math.min(u.maxhp, u.hp + 10); syncFigs(u); } }
   if (fac === 'rom') for (const u of sideUnits(side)) if (u.routed && !neighbors(hexOf(u)).some(n => { const o = unitAt(n); return o && o.side !== side; })) { u.routed = false; u.mor = Math.max(u.mor, 40); floatTxt(u.vx, u.hy + 3, u.vz, 'RALLIED', 'lv'); }
-  if (fac === 'syr' && Math.random() < 0.05) { const ts = W.towns.filter(t => t.side === side && !t.cap && !unitAt(t)); if (ts.length) { const t = pick(ts); t.side = 'N'; t.own = 'neu'; makeStruct(t); mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 }); bigBanner(`Stasis in ${t.name}: the town throws out the oligarchs`, side === 'A' ? 'red' : 'gold'); W.log.push(`Turn ${GS.turn}: ${t.name} threw out the oligarchs`); } }
+  if (fac === 'syr' && Math.random() < 0.05) { const ts = W.towns.filter(t => t.side === side && !t.cap && !unitAt(t)); if (ts.length) { const t = pick(ts); t.side = 'N'; t.own = 'neu'; makeStruct(t); mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 }); bigBanner(`${t.name} throws out its oligarchs`, side === 'A' ? 'red' : 'gold'); W.log.push(`Turn ${GS.turn}: ${t.name} threw out the oligarchs`); } }
   // three quarters of the towns, counted after anything this turn start has changed
   { const was = W.hold[side]; W.hold[side] = warHeld(side) >= warNeed() ? was + 1 : 0; const mine = side === 'A';
-    if (W.hold[side] && !was) { bigBanner(mine ? 'Three quarters of the island is yours' : `${FAC[W.foe].n} holds three quarters of the island`, mine ? 'gold' : 'red'); chron(mine ? `You hold ${warHeld('A')} of ${W.towns.length} towns. Keep them for three turns and the war is won.` : `${FAC[W.foe].n} holds ${warHeld('B')} of ${W.towns.length} towns. If it keeps them for three turns, the war is lost.`, mine ? 'good' : 'bad'); }
+    if (W.hold[side] && !was) { bigBanner(mine ? 'Three quarters of the island is yours' : `${FAC[W.foe].n} holds three quarters of the island`, mine ? 'gold' : 'red'); chron(mine ? `You hold ${warHeld('A')} of ${W.towns.length} towns. Keep them three turns to win the war.` : `${FAC[W.foe].n} holds ${warHeld('B')} of ${W.towns.length} towns. If it keeps them three turns, you lose.`, mine ? 'good' : 'bad'); }
     else if (!W.hold[side] && was) chron(mine ? 'You no longer hold three quarters of the towns.' : `${FAC[W.foe].n} no longer holds three quarters of the towns.`, mine ? 'bad' : 'good'); }
   if (side === 'B') warAI();
   uiDirty = true;
@@ -264,7 +264,7 @@ function townHTML(h) {
   // buildings laid out as a tree of four branches, like the officer's skill tree
   const bl = `<div class="btree">${TOWN_TREE.map(([n, ks]) => { const L = ks.filter(k => BLD[k] && bldAllowed(k, fac, h)); return L.length ? `<div class="bcol"><h5>${n}</h5>${L.map(node).join('')}</div>` : ''; }).join('')}</div>`;
   return `<div class="town"><div class="thead"><h3>${esc(h.name)} <small>${tier}${h.cap ? ' · capital' : ''}</small></h3><div class="tmoney"><span>${COIN}<b>${DR(W.gold.A)}</b> in the chest</span><span>This town pays <b>${DR(inc)}</b> a turn</span><span>All towns ${DR(Math.round(warIncome('A')))} \u2212 wages ${DR(Math.round(warUpkeep('A')))} = <b style="color:${net >= 0 ? 'var(--ok)' : 'var(--bad)'}">${net >= 0 ? '+' : ''}${DR(net)}</b></span></div></div>
-    <div class="tgrid"><div><p class="tl">Recruit</p><div class="opts">${rec || '<span class="small">Build barracks to recruit here.</span>'}${lock}</div><p class="tl">Build</p>${bl}</div><div class="tinfo" id="tInfo">${TSEL.k ? infoHTML(TSEL.k) : '<p class="small">Point at a company or a building to read about it. On a phone, tap it once to read and again to buy.</p>'}</div></div></div>`;
+    <div class="tgrid"><div><p class="tl">Recruit</p><div class="opts">${rec || '<span class="small">Build barracks to recruit here.</span>'}${lock}</div><p class="tl">Build</p>${bl}</div><div class="tinfo" id="tInfo">${TSEL.k ? infoHTML(TSEL.k) : '<p class="small">Point at a company or building to read about it. On a phone, tap once to read and again to buy.</p>'}</div></div></div>`;
 }
 async function openTown(h) {
   if (!h || !GS.war || h.side !== 'A' || GS.phase !== 'player') return; UI.townHex = h; TSEL.k = null;
@@ -293,30 +293,30 @@ async function warEnd(win) {
   music(win ? 'victory' : 'defeat'); bigBanner(win ? 'Victory' : 'Defeat', win ? 'gold' : 'red'); await wait(1.4);
   const W = GS.war, held = W.towns.filter(t => t.side === 'A').length, foe = FAC[W.foe].n, why = W.why || 'cap';
   const head = win ? 'Sicily is yours' : why === 'towns' ? `${foe} holds Sicily` : why === 'army' ? 'Your army is gone' : `${W.capA.name} has fallen`;
-  const body = win ? (why === 'towns' ? `${held} of ${W.towns.length} towns have been yours for three turns. ${foe} asks for terms.` : why === 'army' ? `The last company of ${foe} was broken on turn ${GS.turn}. There is no one left to hold ${W.capB.name}.` : `${GS.heroName} rides into ${W.capB.name} on turn ${GS.turn}.`)
-    : why === 'towns' ? `${foe} has held three quarters of the island’s towns for three turns. The war is lost.` : why === 'army' ? 'No company of yours is left in the field. The war is lost.' : 'The war is lost.';
+  const body = win ? (why === 'towns' ? `${held} of ${W.towns.length} towns have been yours for three turns. ${foe} asks for terms.` : why === 'army' ? `The last company of ${foe} broke on turn ${GS.turn}. Nobody is left to hold ${W.capB.name}.` : `${GS.heroName} rides into ${W.capB.name} on turn ${GS.turn}.`)
+    : why === 'towns' ? `${foe} held three quarters of the towns for three turns.` : why === 'army' ? 'You have no companies left in the field.' : 'The war is lost.';
   await modal(`<h3>${esc(head)}</h3><p>${esc(body)}</p><div class="gains"><div><b>${GS.turn}</b><span>Turns</span></div><div><b>${GS.slain || 0}</b><span>Enemies broken</span></div><div><b>${held}</b><span>Towns held</span></div><div><b>${W.founded}</b><span>Cities founded</span></div><div><b>${heroOf('A') ? heroOf('A').lvl : W.hero.lvl}</b><span>${W.lead ? 'General\u2019s level' : 'Officer level'}</span></div></div>${deedsWar(win)}${W.log.length ? `<p class="small">${W.log.slice(-6).map(esc).join('<br>')}</p>` : ''}`, [{ t: 'Title', c: 'gold' }]);
   GS.battle = null; GS.war = null; warNameBack(); $('hud').classList.remove('on'); $('title').classList.add('on'); music('menu'); setupTitleScene();
 }
 
 // ---- events: the war throws up choices, as in Great Conqueror and Total War ----
 const WAR_EVENTS = [
-  { id: 'merc', ok: W => W.gold.A >= 1200, t: 'A Campanian captain at the gate', b: 'A scarred Oscan officer and three hundred swords have walked in from the hills. Their last employer stopped paying. Yours, he says, looks like a man who pays.',
-    o: [{ t: 'Hire them · 1,200', go: W => { W.gold.A -= 120; const h = freeNear(W.capA); if (h) mkUnit('campanian', 'A', h.q, h.r, { fac: 'cam', tint: 'cam', lvl: 3, name: 'Campanian Swords' }); return 'The Campanians sign on. Keep paying them.'; } }, { t: 'Send them away', go: () => 'They shrug and walk off toward the enemy camp.' }] },
-  { id: 'grain', ok: () => true, t: 'Grain ships from Egypt', b: 'Three round-bellied merchantmen from Naucratis are in the harbour with wheat. The captains will sell it to you, or you can give it to the men.',
-    o: [{ t: 'Sell the cargo · +800', go: W => { W.gold.A += 80; return 'The merchants pay in good Attic silver.'; } }, { t: 'Feed the army', go: () => { for (const u of sideUnits('A')) { u.mor = Math.min(u.morMax, u.mor + 25); u.hp = Math.min(u.maxhp, u.hp + Math.round(u.maxhp * 0.15)); syncFigs(u); } return 'Fresh bread in every tent. The men are in good heart.'; } }] },
-  { id: 'omen', ok: W => W.gold.A >= 300, t: 'An eagle on the right', b: W => `At dawn an eagle came down on the right of the camp and took a hare. ${W.pfac === 'mac' ? 'The seer Aristander would have called it a sign.' : 'Any seer would call it a sign.'} Yours wants a sacrifice to make sure.`,
-    o: [{ t: 'Sacrifice a bull · 300', go: W => { W.gold.A -= 30; for (const u of sideUnits('A')) { u.mor = u.morMax; u.cd = {}; } return 'The omens are good. Every company is ready and every special order is fresh.'; } }, { t: 'Eagles eat hares', go: () => 'The seer looks sour. The men do not seem to mind.' }] },
-  { id: 'plague', ok: W => W.towns.some(t => t.side === 'A' && !t.cap), t: 'Fever in the lower town', b: 'A fever is going through one of your towns. The physicians want silver for herbs and for burning the bedding.',
-    o: [{ t: 'Pay the physicians · 600', go: W => { W.gold.A = Math.max(0, W.gold.A - 60); return 'The fever burns itself out within the week.'; } }, { t: 'Let it run its course', go: W => { for (const u of sideUnits('A')) if (Math.random() < 0.35) { u.hp = Math.max(1, Math.round(u.hp * 0.75)); syncFigs(u); } return 'The fever spreads into the camps. Some companies are badly hit.'; } }] },
-  { id: 'deserters', ok: W => W.gold.A >= 500, t: 'Deserters from the enemy', b: 'A company of enemy soldiers has crept across the lines at night. Their pay is months behind and they would rather serve you.',
-    o: [{ t: 'Take them in · 500', go: W => { W.gold.A -= 50; const h = freeNear(W.capA), k = WARMY[W.foe][0]; if (h) mkUnit(k, 'A', h.q, h.r, { fac: W.foe, tint: W.pfac, lvl: 3, name: 'Turncoats' }); return 'They swear the oath and take your pay.'; } }, { t: 'Send them back in chains', go: W => { W.gold.B = Math.max(0, W.gold.B - 40); return 'Their old commander has to pay a ransom for them. He is not pleased.'; } }] },
-  { id: 'spy', ok: W => W.gold.A >= 400, t: 'A spy in the enemy treasury', b: 'A clerk in the enemy capital will open the strongroom for a price. He swears he can get out half of what is in it.',
-    o: [{ t: 'Pay him · 400', go: W => { W.gold.A -= 40; if (Math.random() < 0.7) { const g = Math.round(W.gold.B * 0.35); W.gold.B -= g; W.gold.A += g; return `It works. ${DR(g)} drachmae come over the wall in grain sacks.`; } return 'The clerk is caught and crucified. Your silver is gone with him.'; } }, { t: 'Spies are bad luck', go: () => 'The clerk sells the same offer to someone else.' }] },
-  { id: 'storm', ok: () => WX.k !== 'storm', t: 'Weather from the west', b: 'The fishermen are hauling their boats high up the beach. They say a storm is coming in off the sea, the kind that lasts for days.',
-    o: [{ t: 'Batten down', go: () => { wxSet('storm'); return 'The storm breaks before nightfall. Bowstrings will be wet for days.'; } }] },
-  { id: 'veteran', ok: () => sideUnits('A').some(u => !u.hero && u.lvl >= 3), t: 'A veteran asks to retire', b: 'An old file leader, twenty years with the army and wounds in front, asks to be released with a plot of land. The men are watching what you do.',
-    o: [{ t: 'Give him land · 400', go: W => { W.gold.A = Math.max(0, W.gold.A - 40); for (const u of sideUnits('A')) u.mor = Math.min(u.morMax, u.mor + 15); return 'The men cheer him out of the gate, and every one of them is thinking about his own plot of land.'; } }, { t: 'Refuse', go: W => { const u = pick(sideUnits('A').filter(x => !x.hero && x.lvl >= 3)); if (u) gainXP(u, 60); return 'He stays, grumbling, and teaches the young men everything he knows.'; } }] },
+  { id: 'merc', ok: W => W.gold.A >= 1200, t: 'A Campanian captain at the gate', b: 'An Oscan captain has walked in from the hills with three hundred men. Their last employer stopped paying them. He wants 1,200 drachmae to sign on with you.',
+    o: [{ t: 'Hire them · 1,200', go: W => { W.gold.A -= 120; const h = freeNear(W.capA); if (h) mkUnit('campanian', 'A', h.q, h.r, { fac: 'cam', tint: 'cam', lvl: 3, name: 'Campanian Swords' }); return 'The Campanians sign on. Keep paying them.'; } }, { t: 'Send them away', go: () => 'They shrug and head back into the hills.' }] },
+  { id: 'grain', ok: () => true, t: 'Grain ships from Egypt', b: 'Three merchantmen from Naucratis are in your harbour with wheat for the army. The town\u2019s grain dealers offer 800 drachmae for the lot.',
+    o: [{ t: 'Sell the cargo · +800', go: W => { W.gold.A += 80; return 'The dealers pay in Attic silver.'; } }, { t: 'Feed the army', go: () => { for (const u of sideUnits('A')) { u.mor = Math.min(u.morMax, u.mor + 25); u.hp = Math.min(u.maxhp, u.hp + Math.round(u.maxhp * 0.15)); syncFigs(u); } return 'Fresh bread in every tent. Every company gets back some strength and morale.'; } }] },
+  { id: 'omen', ok: W => W.gold.A >= 300, t: 'An eagle on the right', b: W => `At dawn an eagle came down on the right of the camp and took a hare. ${W.pfac === 'mac' ? 'The seer Aristander would have called it a sign.' : 'Any seer would call it a sign.'} Yours wants a bull sacrificed to be sure.`,
+    o: [{ t: 'Sacrifice a bull · 300', go: W => { W.gold.A -= 30; for (const u of sideUnits('A')) { u.mor = u.morMax; u.cd = {}; } return 'The omens are good. Every company is at full morale and every special order is ready again.'; } }, { t: 'Eagles eat hares', go: () => 'The seer sulks. Nobody else minds.' }] },
+  { id: 'plague', ok: W => W.towns.some(t => t.side === 'A' && !t.cap), t: 'Fever in the lower town', b: 'Fever has broken out in one of your towns. The physicians want 600 drachmae for herbs and to burn the bedding.',
+    o: [{ t: 'Pay the physicians · 600', go: W => { W.gold.A = Math.max(0, W.gold.A - 60); return 'The fever is gone within the week.'; } }, { t: 'Let it run its course', go: W => { for (const u of sideUnits('A')) if (Math.random() < 0.35) { u.hp = Math.max(1, Math.round(u.hp * 0.75)); syncFigs(u); } return 'The fever gets into the camps. Some companies lose a quarter of their men.'; } }] },
+  { id: 'deserters', ok: W => W.gold.A >= 500, t: 'Deserters from the enemy', b: 'A company of enemy soldiers crossed the lines last night. They haven\u2019t been paid in months and want to serve you instead.',
+    o: [{ t: 'Take them in · 500', go: W => { W.gold.A -= 50; const h = freeNear(W.capA), k = WARMY[W.foe][0]; if (h) mkUnit(k, 'A', h.q, h.r, { fac: W.foe, tint: W.pfac, lvl: 3, name: 'Turncoats' }); return 'They swear the oath and take your pay.'; } }, { t: 'Send them back in chains', go: W => { W.gold.B = Math.max(0, W.gold.B - 40); return 'Their old commander pays 400 drachmae to get them back.'; } }] },
+  { id: 'spy', ok: W => W.gold.A >= 400, t: 'A spy in the enemy treasury', b: 'A clerk in the enemy treasury will open the strongroom for 400 drachmae. He says he can smuggle out a third of what\u2019s inside.',
+    o: [{ t: 'Pay him · 400', go: W => { W.gold.A -= 40; if (Math.random() < 0.7) { const g = Math.round(W.gold.B * 0.35); W.gold.B -= g; W.gold.A += g; return `It works. ${DR(g)} drachmae come over the wall in grain sacks.`; } return 'The clerk is caught and crucified. The 400 drachmae are gone.'; } }, { t: 'Spies are bad luck', go: () => 'The clerk sells the same offer to someone else.' }] },
+  { id: 'storm', ok: () => WX.k !== 'storm', t: 'Weather from the west', b: 'The fishermen are hauling their boats high up the beach. They say a storm is coming in off the sea and it will last for days.',
+    o: [{ t: 'Batten down', go: () => { wxSet('storm'); return 'The storm breaks before nightfall. Missiles do 30% less damage while it lasts.'; } }] },
+  { id: 'veteran', ok: () => sideUnits('A').some(u => !u.hero && u.lvl >= 3), t: 'A veteran asks to retire', b: 'An old file leader wants to retire on a plot of land. Twenty years in the ranks, every wound in front. The men want to see what you do.',
+    o: [{ t: 'Give him land · 400', go: W => { W.gold.A = Math.max(0, W.gold.A - 40); for (const u of sideUnits('A')) u.mor = Math.min(u.morMax, u.mor + 15); return 'The men cheer him out of the gate. Every company gains morale.'; } }, { t: 'Refuse', go: W => { const u = pick(sideUnits('A').filter(x => !x.hero && x.lvl >= 3)); if (u) gainXP(u, 60); return 'He stays, grumbling, and drills his company harder than ever.'; } }] },
 ];
 async function warEvent() {
   const W = GS.war; if (!W || GS.turn < 3 || (W.lastEv && GS.turn - W.lastEv < 3) || Math.random() > 0.35) return;

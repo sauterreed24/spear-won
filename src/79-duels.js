@@ -15,18 +15,18 @@ const HABITS = {
   bold: m => (m.round === 0 || m.ahead ? 'strike' : null) // opens with a strike, and strikes while he is the fresher man
 };
 const DHABIT = {
-  bostar: ['stubborn', 'Bostar holds a gate for a living. A move that held, he makes again.'],
-  ailymas: ['restless', 'Ailymas fights from the saddle and never makes the same move twice running.'],
-  entellos: ['cautious', 'Entellos opens behind his shield, and goes back to it when he is hurt.'],
-  gisgo: ['bold', 'Gisgo opens with a strike, and keeps striking while he is the fresher man.'],
-  hamilcar: ['vengeful', 'Hamilcar answers the move that hurt him the moment he can.'],
-  hanno: ['bold', 'Hanno opens with a strike, and keeps striking while he is the fresher man.'],
-  bomilcar: ['restless', 'Bomilcar is never where you left him. He does not make the same move twice running.'],
-  sosistratus: ['cautious', 'Sosistratus opens behind his shield, and goes back to it when he is hurt.'],
-  ptolemy: ['vengeful', 'Ptolemy remembers what hurt him and answers it with the next move.'],
-  postumius: ['stubborn', 'Sp. Postumius fights by the drill book. A move that held, he makes again.'],
-  naravas: ['restless', 'Naravas rides like his cousins and never makes the same move twice running.'],
-  hasdrubal: ['vengeful', 'Hasdrubal answers the move that hurt him the moment he can.']
+  bostar: ['stubborn', 'If a move works for Bostar, he does it again.'],
+  ailymas: ['restless', 'Ailymas never makes the same move twice in a row.'],
+  entellos: ['cautious', 'Entellos starts behind his shield and goes back to it when he\u2019s hurt.'],
+  gisgo: ['bold', 'Gisgo strikes first and keeps striking while he\u2019s the fresher man.'],
+  hamilcar: ['vengeful', 'Hurt Hamilcar and next round he picks the move that beats yours.'],
+  hanno: ['bold', 'Hanno attacks first and keeps attacking while he\u2019s ahead.'],
+  bomilcar: ['restless', 'Bomilcar won\u2019t make the same move twice in a row.'],
+  sosistratus: ['cautious', 'Sosistratus opens on guard. Hurt him and he goes back to it.'],
+  ptolemy: ['vengeful', 'Hurt Ptolemy and he uses the move that beats yours next round.'],
+  postumius: ['stubborn', 'Sp. Postumius fights by the drill book. If a move works, he repeats it.'],
+  naravas: ['restless', 'Naravas changes his move every round. Never the same one twice.'],
+  hasdrubal: ['vengeful', 'Hit Hasdrubal and he answers with the move that beats yours.']
 };
 const DHABIT_K = 0.7; // how often a habit wins over the moment
 function duelData() { const d = store.get(DUELK); return d && typeof d === 'object' && d.seen && typeof d.seen === 'object' ? d : { seen: {} }; }

@@ -48,23 +48,23 @@ function updTrails(dt) { for (const t of TRAILS.pool) if (t.on) { t.life += dt /
 function knock(u, fromX, fromZ, amt) { for (const f of u.figs) if (f.alive) { const dx = f.x - fromX, dz = f.z - fromZ, L = Math.hypot(dx, dz) || 1; const k = amt * (1.2 - Math.min(1, (f.rank || 0))) * (0.6 + Math.random() * 0.6); f.kbx = (f.kbx || 0) + dx / L * k; f.kbz = (f.kbz || 0) + dz / L * k; } }
 // Battle cries in their own languages, shown over the striking company on a critical blow.
 const CRIES = {
-  mac: ['Alalalai!', 'For the king!', 'Enyalios!', 'Push, Macedonians!'], car: ['By Melqart!', 'Baal Hammon hears us!', 'For Qart-Hadasht!', 'Hold the line!'],
-  rom: ['Feri!', 'Roma!', 'For the Republic!', 'Mars Gradivus!'], syr: ['Eleleu!', 'For Syracuse!', 'Athena with us!'], ely: ['For the Lady of the Mountain!'], neu: ['Our walls!'], cam: ['Pay us in blood!'], reb: ['For Eryx!'],
+  mac: ['Alalalai!', 'Enyalios!', 'Through the shields!', 'Again, same spot!'], car: ['By Melqart!', 'Baal Hammon sees this!', 'Qart-hadasht!', 'Close up and push!'],
+  rom: ['Feri!', 'Roma!', 'Pila, then swords!', 'Mars Gradivus!'], syr: ['Eleleu!', 'That\u2019s for Syracuse!', 'Athena with us!'], ely: ['The Lady takes that one!', 'Eryx!'], neu: ['Off our walls!'], cam: ['That\u2019s a day\u2019s pay!'], reb: ['Eryx is ours!'],
 };
-const HERO_CRIES = ['Now!', 'With me!', 'For the king!', 'Alalalai!', 'Break them!', 'Too slow!', 'For the Hydaspes!', 'Push!'];
+const HERO_CRIES = ['Now!', 'With me!', 'Alalalai!', 'Too slow.', 'That\u2019s one.', 'Again, same spot!', 'Push!', 'Worse at the Hydaspes!'];
 // What each commander says when the hero first comes for him, as in the boss conversations of Fire Emblem.
 const MEET = {
-  bostar: 'So the file leader wants a captain. Come on, then. The Band is watching.',
-  ailymas: 'You climb a mountain to fight a horseman? Brave. Stupid, but brave.',
-  entellos: 'I was breaking jaws in the boxing ring before your father was weaned, boy.',
-  gisgo: 'Stand still, Macedonian. It\u2019s kinder to the horses.',
-  hamilcar: 'So you\u2019re the one who has been wrecking my province. I expected someone taller.',
-  hanno: 'My beast has killed better men than you, and he has never once been tired.',
-  bomilcar: 'The Council sent me for your head. I mean to oblige them.',
-  sosistratus: 'The Six Hundred bow to no king, Macedonian. Least of all to his errand boys.',
-  postumius: 'Rome makes no bargains with invaders. Draw your sword.',
+  bostar: 'A file leader, come to fight a captain of the Sacred Band. All right. Come on.',
+  ailymas: 'You walked all the way up here to fight a man on a horse?',
+  entellos: 'I was breaking jaws in the boxing ring before you were born, boy.',
+  gisgo: 'Get off the road, Macedonian, or go under the wheels.',
+  hamilcar: 'So you\u2019re the one who keeps taking my towns. I wanted a look at you.',
+  hanno: 'Mind the tusks, Macedonian. This elephant has killed better men than you.',
+  bomilcar: 'The Council wants your head. I\u2019d like to keep mine, so here we are.',
+  sosistratus: 'The Six Hundred run Syracuse. We don\u2019t take orders from a king\u2019s officer.',
+  postumius: 'Rome doesn\u2019t bargain with invaders. Draw your sword.',
 };
-const MEET_H = ['You\u2019re the one I came for.', 'Step out from behind your men.', 'Let\u2019s settle this, you and I.', 'I\u2019ve been looking for you.'];
+const MEET_H = ['There you are.', 'Step out from behind your men.', 'Just you and me, then.', 'I\u2019ve been looking for you all day.'];
 // in War, a power other than Macedon is led by its own general, with his own face and his own words
 function heroPort() { return GS.war && GS.war.lead ? BOSS[GS.war.lead].port : 'menon'; }
 function meetLine(k) { return (GS.war && GS.war.lead && WMEET[k]) || MEET[k]; }

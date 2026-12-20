@@ -16,7 +16,7 @@ function chronName(u) { return (u.side === 'A' ? '' : u.side === 'N' ? 'the ' : 
 function renderChron() {
   const el = $('chron'); if (!el) return; let html = '', lastT = null, lastPh = null;
   for (const e of CHRON.slice(-160)) { if (e.t !== lastT || (e.ph === 'enemy') !== (lastPh === 'enemy')) { html += `<h5>Turn ${e.t} · ${e.ph === 'enemy' ? 'enemy phase' : e.ph === 'drill' ? 'standing orders' : 'your orders'}</h5>`; lastT = e.t; lastPh = e.ph; } html += `<p class="${e.cls}">${e.txt}</p>`; }
-  el.querySelector('.cb').innerHTML = html || '<p class="small">Nothing has happened yet.</p>'; const b = el.querySelector('.cb'); b.scrollTop = b.scrollHeight;
+  el.querySelector('.cb').innerHTML = html || '<p class="small">Nothing yet.</p>'; const b = el.querySelector('.cb'); b.scrollTop = b.scrollHeight;
 }
 function toggleChron(on) { const el = $('chron'); if (!el) return; on = on ?? !el.classList.contains('on'); el.classList.toggle('on', on); $('bChron') && $('bChron').setAttribute('aria-pressed', on); if (on) renderChron(); }
 // after the enemy moves, a short report of what they did
@@ -24,7 +24,7 @@ let ESUM_T = 0;
 function enemySummary(from) {
   const L = CHRON.slice(from).filter(e => e.ph === 'enemy' || e.side !== 'A'); const el = $('esum'); if (!el || !L.length || GS.auto) return;
   const key = L.filter(e => e.cls === 'bad' || e.cls === 'good' || e.cls === 'gold'), show = (key.length ? key : L).slice(-5);
-  el.innerHTML = `<b>While you waited</b>${show.map(e => `<p class="${e.cls}">${e.txt}</p>`).join('')}<small>Chronicle has the full account</small>`; el.classList.add('on');
+  el.innerHTML = `<b>Enemy turn</b>${show.map(e => `<p class="${e.cls}">${e.txt}</p>`).join('')}<small>Tap for the full chronicle</small>`; el.classList.add('on');
   clearTimeout(ESUM_T); ESUM_T = setTimeout(() => el.classList.remove('on'), 9000);
 }
 
@@ -37,27 +37,27 @@ function inContact(u) { return neighbors(hexOf(u)).some(n => { const o = unitAt(
 // ---- doctrines: what a company has learned to do well ----
 const INF = ['heavy', 'spear', 'pike'], FOOTALL = ['heavy', 'spear', 'pike', 'skirm', 'missile'], ALLC = ['heavy', 'spear', 'pike', 'skirm', 'missile', 'cav', 'lcav', 'ele', 'chariot', 'siege'];
 const TRAITS = {
-  drill: { n: 'Shield drill', d: 'Defence +12% while a friendly company stands beside them.', for: INF },
-  bulwark: { n: 'Bulwark', d: 'Their counter-attacks hit 25% harder.', for: ['spear', 'pike', 'heavy', 'ele'] },
+  drill: { n: 'Shield drill', d: 'Defence +12% with a friendly company beside them.', for: INF },
+  bulwark: { n: 'Bulwark', d: 'Counter-attacks do 25% more damage.', for: ['spear', 'pike', 'heavy', 'ele'] },
   hunters: { n: 'Blood in the water', d: '+20% damage against companies below half strength.', for: ALLC.filter(c => c !== 'siege') },
   pursuit: { n: 'Pursuers', d: '+35% damage against routed or wavering enemies.', for: ['cav', 'lcav', 'skirm', 'chariot'] },
-  flankers: { n: 'Flankers', d: 'Flank and rear attacks hit a further 15% harder.', for: ['cav', 'lcav', 'heavy', 'chariot'] },
-  thunder: { n: 'Thunder of hooves', d: 'Their charge hits a further 20% harder.', for: ['cav', 'ele', 'chariot'] },
-  marksmen: { n: 'Marksmen', d: 'Missiles hit 15% harder and ignore cover.', for: ['missile', 'skirm', 'siege'] },
-  loose: { n: 'Open order', d: 'Take 20% less from arrows, stones and javelins.', for: ['skirm', 'missile', 'lcav', 'heavy', 'spear'] },
-  steady: { n: 'Veterans\u2019 calm', d: 'Lose a third less morale from blows, flanking and fear.', for: ALLC },
+  flankers: { n: 'Flankers', d: 'Flank and rear attacks do an extra 15% damage.', for: ['cav', 'lcav', 'heavy', 'chariot'] },
+  thunder: { n: 'Thunder of hooves', d: 'Charges do an extra 20% damage.', for: ['cav', 'ele', 'chariot'] },
+  marksmen: { n: 'Marksmen', d: 'Missiles do 15% more damage and ignore cover.', for: ['missile', 'skirm', 'siege'] },
+  loose: { n: 'Open order', d: 'Take 20% less damage from missiles.', for: ['skirm', 'missile', 'lcav', 'heavy', 'spear'] },
+  steady: { n: 'Veterans\u2019 calm', d: 'Lose a third less morale.', for: ALLC },
   iron: { n: 'Iron lungs', d: 'Tire half as fast.', for: ['heavy', 'spear', 'pike', 'ele', 'cav'] },
-  surefoot: { n: 'Hill men', d: 'Woods and hills cost one less to enter.', for: FOOTALL },
-  scouts: { n: 'Pathfinders', d: 'Move one hex further.', for: ['lcav', 'skirm', 'missile'] },
-  medic: { n: 'Own surgeon', d: 'Recover 8 strength at the start of every turn.', for: ALLC },
-  rally: { n: 'Stubborn', d: 'Rally from a rout sooner and regain morale faster.', for: ALLC },
-  sappers: { n: 'Sappers', d: 'Half again as much damage to gates and walls.', for: ['heavy', 'spear', 'siege', 'pike'] },
+  surefoot: { n: 'Hill men', d: 'Woods and hills cost 1 less to enter.', for: FOOTALL },
+  scouts: { n: 'Pathfinders', d: 'Move 1 more hex.', for: ['lcav', 'skirm', 'missile'] },
+  medic: { n: 'Own surgeon', d: 'Get back 8 strength at the start of each turn.', for: ALLC },
+  rally: { n: 'Stubborn', d: 'Get back 6 morale a turn. They rally from a rout sooner.', for: ALLC },
+  sappers: { n: 'Sappers', d: '50% more damage to gates and walls.', for: ['heavy', 'spear', 'siege', 'pike'] },
 };
 const TRAIT_LV = [3, 6, 9];
 function trOf(u) { return (u && ((u.rec && u.rec.tr) || u.tr)) || []; }
 function hasTr(u, k) { return !!u && trOf(u).includes(k); }
 function trChoices(u) { const pool = Object.keys(TRAITS).filter(k => !hasTr(u, k) && TRAITS[k].for.includes(u.cls)); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } return pool.slice(0, 2); }
-function giveTr(u, k) { if (u.rec) { u.rec.tr = u.rec.tr || []; if (!u.rec.tr.includes(k)) u.rec.tr.push(k); } else { u.tr = u.tr || []; if (!u.tr.includes(k)) u.tr.push(k); } chron(`${u.name} learned ${TRAITS[k].n}`, 'gold'); }
+function giveTr(u, k) { if (u.rec) { u.rec.tr = u.rec.tr || []; if (!u.rec.tr.includes(k)) u.rec.tr.push(k); } else { u.tr = u.tr || []; if (!u.tr.includes(k)) u.tr.push(k); } chron(`${u.name} learned ${TRAITS[k].n}.`, 'gold'); }
 
 // ---- combat hooks (called from calc) ----
 function depthAtk(a, d, aHex, dHex, ranged, counter, flank, mods) {
@@ -99,13 +99,13 @@ function depthTurn(u) {
     addFat(a, ranged ? 8 : 16); if (!ranged) { addFat(d, alive(d) && a.hp < ahp ? 10 : 6); }
     const dealt = dhp - Math.max(0, d.hp), took = ahp - Math.max(0, a.hp), ab = opts.wedge ? 'wedge-charged' : opts.trample ? 'trampled' : opts.volley ? 'loosed a javelin storm at' : opts.rush ? 'shield-rushed' : opts.fire || pitch ? (ranged ? 'loosed fire on' : 'set fire to') : ranged ? 'shot at' : 'struck';
     const own = a.side === 'A';
-    let t = `${chronName(a)} ${ab} ${chronName(d)}: <b>${dealt}</b>`;
+    let t = `${chronName(a)} ${ab} ${chronName(d)} for <b>${dealt}</b>`;
     if (!alive(d)) t += `, and ${d.side === 'A' ? 'they were' : 'they were'} <b>destroyed</b>`;
     if (took > 0) t += `. ${ranged ? 'They shot back' : 'They struck back'} for <b>${took}</b>`; if (!alive(a)) t += `, and ${a.name} were destroyed`;
     chron(t + '.', !alive(d) ? (d.side === 'A' ? 'bad' : 'good') : !alive(a) ? (a.side === 'A' ? 'bad' : 'good') : own ? '' : 'foe');
   };
   const _die = die;
-  die = function (d, src) { if (d.hero && d.side === 'A') chron(GS.war ? `${d.name} is carried from the field. He will be back in three turns.` : `${d.name} has fallen.`, 'bad'); else if (d.boss) chron(`${d.name} has fallen.`, 'gold'); return _die(d, src); };
+  die = function (d, src) { if (d.hero && d.side === 'A') chron(GS.war ? `${d.name} was carried off the field. He's back in 3 turns.` : `${d.name} fell.`, 'bad'); else if (d.boss) chron(`${d.name} fell.`, 'gold'); return _die(d, src); };
   const _levelUp = levelUp;
   levelUp = function (u) { _levelUp(u); chron(`${u.name} reached level ${u.lvl}.`, 'gold'); if (u.side === 'A' && !u.hero && TRAIT_LV.includes(u.lvl)) QUEUE_LV.push({ u, trait: true }); };
   const _flush = flushLevelUps;
@@ -115,29 +115,29 @@ function depthTurn(u) {
     QUEUE_LV.push(...keep); await _flush();
   };
   const _attackGate = attackGate;
-  attackGate = async function (a, g) { const hp0 = g.gate.hp; if (hasTr(a, 'sappers')) { const k = Math.round((a.d.struct || 0.6) * a.atk * 1.4 * 0.5); g.gate.hp -= k; } await _attackGate(a, g); addFat(a, 10); chron(`${chronName(a)} battered the gate: ${Math.max(0, hp0 - Math.max(0, g.gate.hp))} damage${g.gate.hp <= 0 ? ', and it gave way' : ''}.`, g.gate.hp <= 0 ? 'gold' : ''); };
+  attackGate = async function (a, g) { const hp0 = g.gate.hp; if (hasTr(a, 'sappers')) { const k = Math.round((a.d.struct || 0.6) * a.atk * 1.4 * 0.5); g.gate.hp -= k; } await _attackGate(a, g); addFat(a, 10); chron(`${chronName(a)} hit the gate for ${Math.max(0, hp0 - Math.max(0, g.gate.hp))}${g.gate.hp <= 0 ? '. It broke' : ''}.`, g.gate.hp <= 0 ? 'gold' : ''); };
 }
 async function pickTrait(u) {
   const ch = trChoices(u); if (!ch.length) return;
   if (GS.auto || u.side !== 'A') { giveTr(u, GS.autoPick ? ch[0] : ch[Math.floor(Math.random() * ch.length)]); return; }
-  const k = await modal(`<h3>${esc(u.name)} · a new doctrine</h3><p>Level ${u.lvl}. The company has fought enough to learn something. Choose what they make their own; it stays with them for the rest of the campaign.</p><div class="trpick">${ch.map(k => `<div><b>${TRAITS[k].n}</b><span>${TRAITS[k].d}</span></div>`).join('')}</div>`, ch.map(k => ({ t: TRAITS[k].n, c: 'gold' })));
+  const k = await modal(`<h3>${esc(u.name)} · new doctrine</h3><p>Level ${u.lvl}. Pick a doctrine. They keep it for the rest of the campaign.</p><div class="trpick">${ch.map(k => `<div><b>${TRAITS[k].n}</b><span>${TRAITS[k].d}</span></div>`).join('')}</div>`, ch.map(k => ({ t: TRAITS[k].n, c: 'gold' })));
   giveTr(u, ch[k]); floatTxt(u.vx, u.hy + 4.5, u.vz, TRAITS[ch[k]].n, 'crit');
 }
 
 // ---- supplies ----
 const SUP = {
   kit: { n: 'Surgeon\u2019s kit', d: 'Restores 40% of a company\u2019s strength.', cost: 45 },
-  wine: { n: 'Wine and bread', d: 'Morale +40, fatigue gone, and a routed company rallies.', cost: 30 },
-  pitch: { n: 'Pitch and tow', d: 'Their next attack hits 20% harder and sets the target\u2019s ground alight.', cost: 35 },
+  wine: { n: 'Wine and bread', d: 'Morale +40 and fatigue to 0. A routed company rallies.', cost: 30 },
+  pitch: { n: 'Pitch and tow', d: 'Next attack does 20% more damage and sets the target\u2019s hex on fire.', cost: 35 },
 };
 const SUP_MAX = 8;
 function supStore() { if (GS.war) return GS.war.sup || (GS.war.sup = { kit: 1, wine: 1, pitch: 0 }); if (typeof CAMP !== 'undefined' && CAMP) return CAMP.sup || (CAMP.sup = { kit: 2, wine: 1, pitch: 0 }); return {}; }
 function supCount() { const s = supStore(); return Object.values(s).reduce((a, b) => a + b, 0); }
 async function useSup(u, k) {
   const S = supStore(); if (!S[k]) return false; if (!pay(u)) return false; S[k]--; GS.busy = true;
-  if (k === 'kit') { const v = Math.min(u.maxhp - u.hp, Math.round(u.maxhp * 0.4)); u.hp += v; syncFigs(u); floatTxt(u.vx, u.hy + 3.5, u.vz, '+' + v, 'heal'); fxBurst(u.vx, u.hy + 1.5, u.vz, 18, 0x9be07a, 'gold', 1.2); chron(`${u.name} were patched up: +${v} strength.`, 'good'); }
-  if (k === 'wine') { u.mor = Math.min(u.morMax, u.mor + 40); u.fat = 0; if (u.routed) { u.routed = false; floatTxt(u.vx, u.hy + 3, u.vz, 'Rallied', 'heal'); } cheer(u); floatTxt(u.vx, u.hy + 3.5, u.vz, 'Wine and bread', 'heal'); chron(`${u.name} ate, drank and found their nerve again.`, 'good'); }
-  if (k === 'pitch') { u.pitch = true; floatTxt(u.vx, u.hy + 3.5, u.vz, 'Pitch and tow', 'warn'); chron(`${u.name} dipped their weapons in pitch.`); }
+  if (k === 'kit') { const v = Math.min(u.maxhp - u.hp, Math.round(u.maxhp * 0.4)); u.hp += v; syncFigs(u); floatTxt(u.vx, u.hy + 3.5, u.vz, '+' + v, 'heal'); fxBurst(u.vx, u.hy + 1.5, u.vz, 18, 0x9be07a, 'gold', 1.2); chron(`${u.name} were patched up. +${v} strength.`, 'good'); }
+  if (k === 'wine') { u.mor = Math.min(u.morMax, u.mor + 40); u.fat = 0; if (u.routed) { u.routed = false; floatTxt(u.vx, u.hy + 3, u.vz, 'Rallied', 'heal'); } cheer(u); floatTxt(u.vx, u.hy + 3.5, u.vz, 'Wine and bread', 'heal'); chron(`${u.name} had wine and bread. Morale up.`, 'good'); }
+  if (k === 'pitch') { u.pitch = true; floatTxt(u.vx, u.hy + 3.5, u.vz, 'Pitch and tow', 'warn'); chron(`${u.name} got the pitch ready.`); }
   sfx('order'); await wait(0.4); GS.busy = false;
   if (k === 'pitch' && targetsFrom(u, hexOf(u)).length) { u.paid = u.paid || 1; UI.mode = 'target'; UI.opts = null; refreshFlags(); bigBanner('Choose a target', ''); uiDirty = true; return true; }
   await finishUnit(u); return true;
@@ -151,7 +151,7 @@ async function relieve(u, o) {
   const f = o.facing; await Promise.all([animMove(u, [ha, hb]), animMove(o, [hb, ha])]); u.facing = f; u.vrot = DIRANG[f]; o.facing = f; o.vrot = DIRANG[f];
   o.mor = Math.min(o.morMax, o.mor + 12); o.fat = Math.max(0, (o.fat || 0) - 12); o.acted = true; u.acted = true; u.movedNow = true;
   floatTxt(o.vx, o.hy + 3.5, o.vz, 'Relieved', 'heal'); floatTxt(u.vx, u.hy + 3.5, u.vz, 'Into the line', 'warn'); sfx('horn'); cheer(u);
-  chron(`${u.name} took the place of ${o.name} in the line.`, 'good'); GS.busy = false; await finishUnit(u);
+  chron(`${u.name} relieved ${o.name} in the line.`, 'good'); GS.busy = false; await finishUnit(u);
 }
 
 // ---- action row: supplies and relief ----
@@ -163,7 +163,7 @@ async function relieve(u, o) {
     const extra = []; const S = supStore();
     for (const o of reliefTargets(u)) extra.push(['rel:' + o.id, 'Relieve ' + o.name]);
     for (const k in SUP) if (S[k] > 0 && !(k === 'kit' && u.hp >= u.maxhp) && !(k === 'wine' && u.mor >= u.morMax * 0.9 && !(u.fat > 30) && !u.routed) && !(k === 'pitch' && u.pitch)) extra.push(['sup:' + k, `${SUP[k].n} (${S[k]})`]);
-    const html = extra.map(([k, t]) => `<button class="btn sup" data-a="${k}" title="${esc(k.startsWith('sup:') ? SUP[k.slice(4)].d : 'Swap places. The tired company falls back, rested a little; this one takes the blows.')}">${esc(t)}</button>`).join('');
+    const html = extra.map(([k, t]) => `<button class="btn sup" data-a="${k}" title="${esc(k.startsWith('sup:') ? SUP[k.slice(4)].d : 'Swap places. The tired company steps back to rest. This one takes the front.')}">${esc(t)}</button>`).join('');
     const w = row.querySelector('[data-a="wait"]'); if (w) w.insertAdjacentHTML('beforebegin', html); else row.insertAdjacentHTML('beforeend', html);
   };
   const _doAct = doAct;
@@ -238,7 +238,7 @@ function toggleIntent() { INTENT.on = !INTENT.on; store.set('sw-intent', INTENT.
   endPlayerTurn = async function () {
     if (GS.phase !== 'player' || GS.busy) return;
     computeIntent(true);
-    if (INTENT.lethal && !GS.auto) { const hero = heroOf('A'); const k = await modal(`<h3>${esc(hero.name)} can die this turn</h3><p>The enemy can reach him with about <b style="color:var(--bad)">${INTENT.heroDmg}</b> damage, and he has <b>${Math.ceil(hero.hp)}</b> left. If he falls, the battle is lost.</p>`, [{ t: 'End the turn anyway' }, { t: 'Go back', c: 'gold' }]); if (k === 1) return; }
+    if (INTENT.lethal && !GS.auto) { const hero = heroOf('A'); const k = await modal(`<h3>${esc(hero.name)} can die this turn</h3><p>The enemy can hit him for about <b style="color:var(--bad)">${INTENT.heroDmg}</b>. He has <b>${Math.ceil(hero.hp)}</b> left. If he dies, you lose the battle.</p>`, [{ t: 'End turn anyway' }, { t: 'Go back', c: 'gold' }]); if (k === 1) return; }
     return _end();
   };
   const _start = startTurn;
@@ -290,7 +290,7 @@ async function aiWithdraw(u, P) {
   let bh = P.myHex, bs = -1e9;
   for (const [, v] of P.rg) { const d = nearestDist(v.h, P.foes); const s = Math.min(d, 5) * 3 + (TER[v.h.t].heal ? 6 : 0) + terrDef(v.h, u) * 10 + neighbors(v.h).filter(n => { const o = unitAt(n); return o && o.side === u.side && o !== u; }).length * 1.5; if (s > bs) { bs = s; bh = v.h; } }
   if (bh === P.myHex) return false;
-  await moveUnit(u, bh, P.rg); floatTxt(u.vx, u.hy + 3.2, u.vz, 'Falls back', 'warn'); chron(`${chronName(u)} fell back to lick their wounds.`, 'foe'); return true;
+  await moveUnit(u, bh, P.rg); floatTxt(u.vx, u.hy + 3.2, u.vz, 'Falls back', 'warn'); chron(`${chronName(u)} fell back, badly hurt.`, 'foe'); return true;
 }
 
 // ---- hud pieces ----
@@ -312,7 +312,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 function depthHud() {
   if ($('bChron')) return;
-  $('topR').insertAdjacentHTML('afterbegin', `<button class="ib" id="bPlans" aria-pressed="true" title="Show what the enemy means to do (I)"><svg viewBox="0 0 24 24"><path d="M4 18C8 6 16 6 20 14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 14l-5-1 3-4z" fill="currentColor"/></svg><span class="lbl">Plans</span></button><button class="ib" id="bChron" aria-pressed="false" title="Chronicle of the battle (L)"><svg viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6zM6 4a2 2 0 0 0-2 2v1h2M9 9h7M9 12h7M9 15h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="lbl">Chronicle</span></button>`);
+  $('topR').insertAdjacentHTML('afterbegin', `<button class="ib" id="bPlans" aria-pressed="true" title="Show enemy plans (I)"><svg viewBox="0 0 24 24"><path d="M4 18C8 6 16 6 20 14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 14l-5-1 3-4z" fill="currentColor"/></svg><span class="lbl">Plans</span></button><button class="ib" id="bChron" aria-pressed="false" title="Battle chronicle (L)"><svg viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6zM6 4a2 2 0 0 0-2 2v1h2M9 9h7M9 12h7M9 15h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="lbl">Chronicle</span></button>`);
   document.body.insertAdjacentHTML('beforeend', `<section id="chron" class="panel" aria-label="Chronicle"><div class="ch"><b>Chronicle</b><button class="btn" id="chronX">Close</button></div><div class="cb"></div></section><div id="esum" class="panel"></div><div id="lethal">Menon can be killed this turn</div>`);
   $('bChron').onclick = () => toggleChron(); $('chronX').onclick = () => toggleChron(false); $('esum').onclick = () => { $('esum').classList.remove('on'); toggleChron(true); };
   $('bPlans').onclick = toggleIntent; INTENT.on = store.get('sw-intent') !== 0; $('bPlans').setAttribute('aria-pressed', INTENT.on);

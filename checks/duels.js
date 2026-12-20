@@ -42,7 +42,7 @@
     ok('Read him costs one Momentum and makes the tell the truth', sure && GS.mom === 1, log.map(e => `${e.readShown} ${e.mom0}->${e.mom1} "${e.tell.slice(-18)}"`).join(' | '));
     ok('a second clean blow in a row presses the attack for 25% more', log.map(e => e.dmg).join() === [d1, d2, d2].join() && log[1].res === 'Pressing the attack!' && log[0].res !== 'Pressing the attack!', log.map(e => `${e.dmg} ${e.res}`).join(' | ') + ` want ${d1},${d2},${d2}`);
     const ch = CHRON.map(c => c.txt).join(' ');
-    ok('the first duel teaches his habit: a promise before, a chronicle entry and a saved record after', /Fight Bostar once and you will know his\./.test(log[0].hab) && duelKnown('bostar') && duelData().seen.bostar === 1 && ch.includes(DHABIT.bostar[1]), `before "${log[0].hab}" seen ${JSON.stringify(duelData())}`); }
+    ok('the first duel teaches his habit: a promise before, a chronicle entry and a saved record after', /Bostar fights the same way every time\. Duel him once and you'll see it\./.test(log[0].hab) && duelKnown('bostar') && duelData().seen.bostar === 1 && ch.includes(DHABIT.bostar[1]), `before "${log[0].hab}" seen ${JSON.stringify(duelData())}`); }
   // ---- 4. the next duel shows what you know, and with no Momentum there is nothing to buy ----
   { stage(); GS.mom = 0; const log = await fight(() => ({ stance: 'guard' }));
     ok('a general you have fought shows his habit from the first round', log[0].hab === DHABIT.bostar[1] && duelData().seen.bostar === 2, log[0].hab);

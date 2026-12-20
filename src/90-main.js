@@ -81,13 +81,13 @@ function boot() {
   OV = $('ov'); OX = OV.getContext('2d');
   applyQuality(); addEventListener('resize', onResize); bindInput();
   setupTitleScene(); requestAnimationFrame(frame);
-  $('loadmsg').textContent = ''; const save = store.get(SAVEKEY); if (save) $('storySub').textContent = save.ch >= 7 ? `Campaign complete. ${save.name || 'Menon'} is level ${save.hero.lvl}. Replay with other choices.` : save.ch === 4 ? `Act I complete. Act II, Africa, is ready. ${save.name || 'Menon'} is level ${save.hero.lvl}.` : `Continue the campaign: chapter ${save.ch + 1} of 7, ${save.name || 'Menon'} at level ${save.hero.lvl}.`;
+  $('loadmsg').textContent = ''; const save = store.get(SAVEKEY); if (save) $('storySub').textContent = save.ch >= 7 ? `Campaign complete. ${save.name || 'Menon'} is level ${save.hero.lvl}. Play it again and choose differently.` : save.ch === 4 ? `Act I complete. Act II, Africa, is ready. ${save.name || 'Menon'} is level ${save.hero.lvl}.` : `Continue at chapter ${save.ch + 1} of 7. ${save.name || 'Menon'} is level ${save.hero.lvl}.`;
   for (const b of document.querySelectorAll('#diff button')) b.onclick = () => { for (const x of document.querySelectorAll('#diff button')) x.setAttribute('aria-pressed', x === b); };
   const readTitle = () => { GS.heroName = ($('hname').value || 'Menon').trim().slice(0, 16) || 'Menon'; GS.diff = +document.querySelector('#diff [aria-pressed=true]').dataset.d; audioInit(); };
   $('mStory').onclick = async () => { readTitle(); sfx('order'); const s = store.get(SAVEKEY);
-    if (s) { const i = await modal(`<h3>Story</h3><p>${s.ch >= 7 ? 'The campaign is complete' : s.ch === 4 ? 'Act I is complete and Act II is ready' : 'A campaign is saved at chapter ' + (s.ch + 1)}: ${esc(s.name || 'Menon')}, level ${s.hero.lvl}.</p>`, [{ t: 'New campaign' }, { t: 'Continue', c: 'gold' }]); if (i === 1) { CAMP = s; GS.heroName = s.name || GS.heroName; }
+    if (s) { const i = await modal(`<h3>Story</h3><p>${s.ch >= 7 ? 'The campaign is complete' : s.ch === 4 ? 'Act I is complete and Act II is ready' : 'Your campaign is saved at chapter ' + (s.ch + 1)}. ${esc(s.name || 'Menon')} is level ${s.hero.lvl}.</p>`, [{ t: 'New campaign' }, { t: 'Continue', c: 'gold' }]); if (i === 1) { CAMP = s; GS.heroName = s.name || GS.heroName; }
       else { // there is only one save: starting over replaces it, so ask first
-        const k = await modal(`<h3>Start over?</h3><p>A new campaign replaces the saved one: ${esc(s.name || 'Menon')}, level ${s.hero.lvl}, ${s.ch >= 7 ? 'campaign complete' : 'chapter ' + (s.ch + 1)}. It can't be brought back.</p>`, [{ t: 'Start over' }, { t: 'Keep my campaign', c: 'gold' }]);
+        const k = await modal(`<h3>Start over?</h3><p>A new campaign deletes your saved one (${esc(s.name || 'Menon')}, level ${s.hero.lvl}, ${s.ch >= 7 ? 'campaign complete' : 'chapter ' + (s.ch + 1)}). You can't get it back.</p>`, [{ t: 'Start over' }, { t: 'Keep my campaign', c: 'gold' }]);
         if (k !== 0) return $('mStory').onclick();
         newCampaign(); CAMP.name = GS.heroName; } }
     else { newCampaign(); CAMP.name = GS.heroName; }

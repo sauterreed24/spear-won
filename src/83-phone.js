@@ -93,7 +93,7 @@ function toggleCardMini() { store.set('sw-cardmini', !cardMini()); sfx('click');
     _ra(); const row = $('actRow'), env = [...row.querySelectorAll('[data-a^="env:"]')];
     if (env.length >= 2) {
       const can = env.some(b => !b.disabled);
-      env[0].insertAdjacentHTML('beforebegin', `<button class="btn gold" data-a="envs" ${can ? '' : 'disabled'} title="Gifts and promises to a free town nearby">Envoys (${env.length} towns)</button>`);
+      env[0].insertAdjacentHTML('beforebegin', `<button class="btn gold" data-a="envs" ${can ? '' : 'disabled'} title="Send gifts to a free town nearby">Envoys (${env.length} towns)</button>`);
       for (const b of env) b.remove();
     }
     fitCard();
@@ -103,8 +103,8 @@ function toggleCardMini() { store.set('sw-cardmini', !cardMini()); sfx('click');
     if (k !== 'envs') return _da(k);
     const u = GS.sel, ts = envoyTowns(u); if (!ts.length) return; sfx('click');
     const btns = ts.map(t => ({ t: `${t.name} · ${DR(envoyCost(t))}`, c: GS.war.gold.A >= envoyCost(t) ? 'gold' : '' })).concat([{ t: 'Back' }]);
-    const list = ts.map(t => `<p><b style="color:var(--cream)">${esc(t.name)}</b>: goodwill ${Math.min(100, (t.fav && t.fav.A) || 0)} of 100${t.fav && t.fav.B ? `, rival ${Math.min(100, t.fav.B)}` : ''}</p>`).join('');
-    const i = await modal(`<h3>Send envoys</h3><p>Gifts and promises. At 100 goodwill a town joins you with its militia. You have ${DR(GS.war.gold.A)} drachmae.</p>${list}`, btns);
+    const list = ts.map(t => `<p><b style="color:var(--cream)">${esc(t.name)}</b> · goodwill ${Math.min(100, (t.fav && t.fav.A) || 0)} of 100${t.fav && t.fav.B ? `, rival ${Math.min(100, t.fav.B)}` : ''}</p>`).join('');
+    const i = await modal(`<h3>Send envoys</h3><p>Send gifts to win a town over. At 100 goodwill it joins you with its militia. You have ${DR(GS.war.gold.A)} drachmae.</p>${list}`, btns);
     const t = ts[i]; if (!t || GS.sel !== u || GS.phase !== 'player') { uiDirty = true; return; }
     if (GS.war.gold.A < envoyCost(t)) { bigBanner('Not enough drachmae', 'red'); uiDirty = true; return; }
     return _da('env:' + t.i);
