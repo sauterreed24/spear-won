@@ -240,7 +240,7 @@ function cinePts(a, b) {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     if (u.figs) for (const f of u.figs) { if (!f.alive) continue; if (f.x < x0) x0 = f.x; if (f.x > x1) x1 = f.x; if (f.z < z0) z0 = f.z; if (f.z > z1) z1 = f.z; }
     if (x0 > x1) { x0 = u.vx - 1; x1 = u.vx + 1; z0 = u.vz - 1; z1 = u.vz + 1; }
-    const k = 0.7, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; x0 = cx + (x0 - cx) * k; x1 = cx + (x1 - cx) * k; z0 = cz + (z0 - cz) * k; z1 = cz + (z1 - cz) * k; // the outer files may run off the edge
+    const k = u.N > 2 ? 0.7 : 1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; x0 = cx + (x0 - cx) * k; x1 = cx + (x1 - cx) * k; z0 = cz + (z0 - cz) * k; z1 = cz + (z1 - cz) * k; // the outer files of a big company may run off the edge, not an engine or a pair of elephants
     const y0 = u.hy || 0, y1 = y0 + (FIGM[u.m] ? FIGM[u.m].h : 2.5);
     for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { CPTS[n++] = x; CPTS[n++] = y0; CPTS[n++] = z; CPTS[n++] = x; CPTS[n++] = y1; CPTS[n++] = z; }
   }
@@ -259,12 +259,13 @@ function cineBlock(a, b, cx, cy, cz, tx, ty, tz) {
   const ends = [a.vx, (a.hy || 0) + 1.2, a.vz, b.vx, (b.hy || 0) + 1.2, b.vz, tx, ty, tz];
   for (let e = 0; e < 3; e++) {
     const ex = ends[e * 3], ey = ends[e * 3 + 1], ez = ends[e * 3 + 2], L = Math.hypot(ex - cx, ez - cz), steps = Math.max(8, Math.ceil(L / 0.6)), w = e === 2 ? 0.6 : 1;
-    // other companies in the way
+    // other companies in the way, and the near fighter hiding the far one (that counts for less: it is the fight)
+    const other = e === 0 ? b : e === 1 ? a : null;
     for (const u of GS.units) {
-      if (!alive(u) || u === a || u === b) continue;
+      if (!alive(u) || (u === a || u === b) && u !== other) continue; const own = u === other ? 0.5 : 1;
       const vx = ex - cx, vz = ez - cz, l2 = vx * vx + vz * vz || 1, t = clamp(((u.vx - cx) * vx + (u.vz - cz) * vz) / l2, 0, 0.97), d = Math.hypot(u.vx - cx - vx * t, u.vz - cz - vz * t);
       if (d >= 3.2) continue; const top = (u.hy || 0) + (u.cls === 'ele' ? 5 : u.mounted || u.cls === 'chariot' ? 3.2 : 2.5);
-      if (lerp(cy, ey, t) < top + 0.3) sc += w * (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3);
+      if (lerp(cy, ey, t) < top + 0.3) sc += own * w * (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3);
     }
     // scenery and the lie of the land, sampled from the camera to the company
     occLine();
