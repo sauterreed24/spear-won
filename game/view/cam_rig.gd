@@ -74,6 +74,7 @@ func _process(delta: float) -> void:
 	dist = lerpf(dist, _goal_dist, k)
 	yaw = lerp_angle(yaw, _goal_yaw, k)
 	_apply()
+	RenderingServer.global_shader_parameter_set("focus_pt", target)
 
 func _apply() -> void:
 	# high and steep for the overview; low and along the lines when close, to see the men
