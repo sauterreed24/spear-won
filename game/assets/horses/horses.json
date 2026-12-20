@@ -1,0 +1,266 @@
+{
+ "bones": [
+  "root",
+  "body",
+  "pelvis",
+  "spine1",
+  "spine2",
+  "chest",
+  "neck1",
+  "neck2",
+  "neck3",
+  "head",
+  "ear_l",
+  "ear_r",
+  "tail1",
+  "tail2",
+  "tail3",
+  "tail4",
+  "scap_l",
+  "arm_l",
+  "fore_l",
+  "cannon_l",
+  "pastern_l",
+  "hoof_l",
+  "thigh_l",
+  "gaskin_l",
+  "hcannon_l",
+  "hpastern_l",
+  "hhoof_l",
+  "scap_r",
+  "arm_r",
+  "fore_r",
+  "cannon_r",
+  "pastern_r",
+  "hoof_r",
+  "thigh_r",
+  "gaskin_r",
+  "hcannon_r",
+  "hpastern_r",
+  "hhoof_r"
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 97,
+   "loop": true,
+   "fps": 24
+  },
+  "walk": {
+   "row": 97,
+   "frames": 25,
+   "loop": true,
+   "fps": 24
+  },
+  "trot": {
+   "row": 122,
+   "frames": 17,
+   "loop": true,
+   "fps": 24
+  },
+  "gallop": {
+   "row": 139,
+   "frames": 13,
+   "loop": true,
+   "fps": 24
+  },
+  "rear": {
+   "row": 152,
+   "frames": 47,
+   "loop": false,
+   "fps": 24
+  },
+  "hit": {
+   "row": 199,
+   "frames": 18,
+   "loop": false,
+   "fps": 24
+  },
+  "die": {
+   "row": 217,
+   "frames": 61,
+   "loop": false,
+   "fps": 24
+  }
+ },
+ "anim_rows": 278,
+ "anim_floats_per_row": 456,
+ "kits": {
+  "horse": {
+   "file": "horse.bin",
+   "surfaces": [
+    {
+     "name": "kit",
+     "verts": 2383,
+     "tris": 4386,
+     "arrays": {
+      "pos": [
+       0,
+       28596
+      ],
+      "nrm": [
+       28596,
+       28596
+      ],
+      "uv": [
+       57192,
+       19064
+      ],
+      "col": [
+       76256,
+       38128
+      ],
+      "bones": [
+       114384,
+       38128
+      ],
+      "weights": [
+       152512,
+       38128
+      ],
+      "extra": [
+       190640,
+       38128
+      ],
+      "idx": [
+       228768,
+       52632
+      ]
+     }
+    }
+   ]
+  },
+  "horse_bare": {
+   "file": "horse_bare.bin",
+   "surfaces": [
+    {
+     "name": "kit",
+     "verts": 1981,
+     "tris": 3862,
+     "arrays": {
+      "pos": [
+       0,
+       23772
+      ],
+      "nrm": [
+       23772,
+       23772
+      ],
+      "uv": [
+       47544,
+       15848
+      ],
+      "col": [
+       63392,
+       31696
+      ],
+      "bones": [
+       95088,
+       31696
+      ],
+      "weights": [
+       126784,
+       31696
+      ],
+      "extra": [
+       158480,
+       31696
+      ],
+      "idx": [
+       190176,
+       46344
+      ]
+     }
+    }
+   ]
+  },
+  "horse@far": {
+   "file": "horse_far.bin",
+   "surfaces": [
+    {
+     "name": "kit",
+     "verts": 712,
+     "tris": 1318,
+     "arrays": {
+      "pos": [
+       0,
+       8544
+      ],
+      "nrm": [
+       8544,
+       8544
+      ],
+      "uv": [
+       17088,
+       5696
+      ],
+      "col": [
+       22784,
+       11392
+      ],
+      "bones": [
+       34176,
+       11392
+      ],
+      "weights": [
+       45568,
+       11392
+      ],
+      "extra": [
+       56960,
+       11392
+      ],
+      "idx": [
+       68352,
+       15816
+      ]
+     }
+    }
+   ]
+  },
+  "horse_bare@far": {
+   "file": "horse_bare_far.bin",
+   "surfaces": [
+    {
+     "name": "kit",
+     "verts": 586,
+     "tris": 1110,
+     "arrays": {
+      "pos": [
+       0,
+       7032
+      ],
+      "nrm": [
+       7032,
+       7032
+      ],
+      "uv": [
+       14064,
+       4688
+      ],
+      "col": [
+       18752,
+       9376
+      ],
+      "bones": [
+       28128,
+       9376
+      ],
+      "weights": [
+       37504,
+       9376
+      ],
+      "extra": [
+       46880,
+       9376
+      ],
+      "idx": [
+       56256,
+       13320
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
