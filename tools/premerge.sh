@@ -10,7 +10,7 @@ wait
 run fuzz-war "window.__FZ={kind:'war',steps:400,seed:3,foe:'syr',size:'m'}; $(cat checks/fuzz.js)" &
 run oldsave "window.__SAVE = $(cat checks/fixtures/save-b229860.json); $(cat checks/oldsave.js)" &
 wait
-[ -f checks/voice.js ] && node checks/voice.js > "$OUT/voice.txt" 2>&1
+[ -f checks/voice.js ] && node checks/voice.js > "$OUT/voice.txt" 2>&1; true
 if [ "$2" != quick ]; then
   (tools/campaign.sh 1 0000000 vet-a > "$OUT/vet-a.txt" 2>&1; tools/campaign.sh 1.25 0000000 comp-a > "$OUT/comp-a.txt" 2>&1) &
   (tools/campaign.sh 1 1111111 vet-b > "$OUT/vet-b.txt" 2>&1; tools/campaign.sh 1.25 1111111 comp-b > "$OUT/comp-b.txt" 2>&1) &

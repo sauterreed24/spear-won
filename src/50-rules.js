@@ -124,7 +124,7 @@ function die(d, src) {
   for (const o of GS.units) if (alive(o) && o.side === d.side && hdist(o, d) <= 2) o.mor -= 10;
   if (d.boss) { for (const o of GS.units) if (alive(o) && o.side === d.side) { o.mor -= 35; } bigBanner(d.name + ' has fallen', 'gold'); music('victoryStab'); }
   if (src && alive(src) && src.rec && !src.hero && d.boss && !src.rec.epi) { src.rec.epi = 'Bane of ' + BOSS[d.boss].n; src.rec.name = (src.rec.name || src.d.n) + ', ' + src.rec.epi; src.name = src.rec.name; floatTxt(src.vx, src.hy + 4.5, src.vz, src.rec.epi, 'crit'); }
-  if (src && alive(src)) { src.kills = (src.kills || 0) + 1; if (src.rec && !src.hero && src.kills >= 6 && !src.rec.vet && !src.rec.epi) { src.rec.vet = 1; const e = pick(['the Unbroken', 'the Hammer', 'the Old Shields', 'the Grey Wolves', 'the Bronze Wall', 'the Hydaspes Men']); src.rec.name = (src.rec.name || src.d.n) + ', ' + e; src.name = src.rec.name; floatTxt(src.vx, src.hy + 4.5, src.vz, 'Earned a name: ' + e, 'crit'); } gainXP(src, d.boss ? 100 : 30); src.mor = Math.min(src.morMax, src.mor + 10); if (src.side === 'A') { GS.mom = Math.min(6, GS.mom + 1); if (src.hero && hasSkill('v5')) for (const o of GS.units) if (alive(o) && o.side === 'A' && hdist(o, src) <= 2) o.mor = Math.min(o.morMax, o.mor + 20); } }
+  if (src && alive(src)) { src.kills = (src.kills || 0) + 1; if (src.rec && !src.hero && src.kills >= 6 && !src.rec.vet && !src.rec.epi) { src.rec.vet = 1; const e = pick(['the Unbroken', 'the Hammer', 'the Old Shields', 'the Grey Wolves', 'the Bronze Wall', 'the Hydaspes Men']); src.rec.name = (src.rec.name || src.d.n) + ', ' + e; src.name = src.rec.name; floatTxt(src.vx, src.hy + 4.5, src.vz, 'Now called ' + e, 'crit'); } gainXP(src, d.boss ? 100 : 30); src.mor = Math.min(src.morMax, src.mor + 10); if (src.side === 'A') { GS.mom = Math.min(6, GS.mom + 1); if (src.hero && hasSkill('v5')) for (const o of GS.units) if (alive(o) && o.side === 'A' && hdist(o, src) <= 2) o.mor = Math.min(o.morMax, o.mor + 20); } }
   if (d.side === 'A' && !d.hero) GS.lost = (GS.lost || 0) + 1; if (d.side === 'A' && d.rec && !d.hero) GS.lostOwn = (GS.lostOwn || 0) + 1; if (d.side === 'B') GS.slain = (GS.slain || 0) + 1;
   GS.battle && GS.battle.onDeath && GS.battle.onDeath(d);
   if (GS.war) warOnDeath(d);
@@ -221,7 +221,7 @@ async function attackGate(a, g) {
   if (hdist(hexOf(a), g) > 1) { figAttack(a, a.a, 0.1, 0.7); await wait(0.4); await new Promise(res => shoot(a.cls === 'siege' ? 'stone' : 'arrow', [a.vx, a.hy + 2, a.vz], [g.x, g.y + 1.5, g.z], 0.9 / SPEED, res)); }
   else { a.lungeA = Math.atan2(g.x - a.vx, g.z - a.vz); await tween(0.2, k2 => { a.lunge = HW * 0.3 * k2; }); figAttack(a, 0, 0.2, 0.5); await wait(0.3); tween(0.3, k2 => { a.lunge = HW * 0.3 * (1 - k2); }); }
   g.gate.hp -= dmg; fxBurst(g.x, g.y + 1.5, g.z, 16, 0xa08c70, 'dust', 1.5); sfx('thud', g.x, g.z); CAM.shake = 0.3;
-  floatTxt(g.x, g.y + 4, g.z, g.gate.hp > 0 ? `Gate -${dmg} (${Math.max(0, g.gate.hp)} left)` : 'THE GATE BREAKS', g.gate.hp > 0 ? 'hurt' : 'big');
+  floatTxt(g.x, g.y + 4, g.z, g.gate.hp > 0 ? `Gate -${dmg} (${Math.max(0, g.gate.hp)} left)` : 'GATE BROKEN', g.gate.hp > 0 ? 'hurt' : 'big');
   if (g.gate.hp <= 0) { makeStruct(g); sfx('collapse'); GS.battle && GS.battle.onGate && GS.battle.onGate(g); }
   gainXP(a, 15); await wait(0.4);
 }
@@ -275,7 +275,7 @@ async function routedFlee(side) {
 async function endPlayerTurn() {
   if (GS.phase !== 'player' || GS.busy) return; const gen = GS.gen; GS.busy = true; GS.sel = null; clearFlags(0); flagTex.needsUpdate = true;
   const pend = sideUnits('A').filter(u => !u.acted && !u.hero && !u.routed && u.paid == null); for (const u of sideUnits('A')) if (u.paid != null) u.acted = true;
-  if (pend.length) { GS.phase = 'drill'; await turnBanner('Standing orders', `${pend.length} unit${pend.length > 1 ? 's' : ''} act on their orders`); for (const u of pend) { if (GS.over || GS.gen !== gen) break; if (!alive(u)) continue; await aiUnit(u, u.order); } }
+  if (pend.length) { GS.phase = 'drill'; await turnBanner('Standing orders', `${pend.length} compan${pend.length > 1 ? 'ies' : 'y'} on standing orders`); for (const u of pend) { if (GS.over || GS.gen !== gen) break; if (!alive(u)) continue; await aiUnit(u, u.order); } }
   GS.mom = Math.min(6, GS.mom + GS.cp); GS.cp = 0;
   if (GS.gen !== gen) return; GS.busy = false; if (checkEnd()) return; await startTurn('B');
 }
@@ -381,7 +381,7 @@ async function bossTurn(b) {
 function checkEnd() {
   if (GS.over || !GS.battle) return GS.over;
   const hero = heroOf('A');
-  if (!hero && !GS.war) { GS.over = true; onBattleEnd(false, 'Menon has fallen.'); return true; }
+  if (!hero && !GS.war) { GS.over = true; onBattleEnd(false, `${GS.heroName || 'Menon'} is dead.`); return true; }
   const r = GS.battle.check ? GS.battle.check() : null;
   if (r === 'win') { GS.over = true; onBattleEnd(true); return true; }
   if (r === 'lose') { GS.over = true; onBattleEnd(false, GS.battle.loseText || 'The army is broken.'); return true; }

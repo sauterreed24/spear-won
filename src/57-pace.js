@@ -35,7 +35,7 @@ PACE.normal = function () { PACE.on = false; PACE.stick = false; uiDirty = true;
   const _rt = renderTop;
   renderTop = function () {
     _rt(); const b = $('endT'), h = canHurry(), t = h ? (PACE.on ? 'Hurrying' : 'Hurry') : 'End turn';
-    if (h) { b.disabled = false; b.title = PACE.on ? 'Tap to watch at normal speed' : 'Speed up the enemy turn, for the rest of this battle'; } if (b.textContent !== t) b.textContent = t; if (b.classList.contains('hurry') !== h) b.classList.toggle('hurry', h);
+    if (h) { b.disabled = false; b.title = PACE.on ? 'Tap to watch at normal speed' : 'Speed up enemy turns for the rest of this battle'; } if (b.textContent !== t) b.textContent = t; if (b.classList.contains('hurry') !== h) b.classList.toggle('hurry', h);
   };
 }
 // While the computer moves (the enemy's turn, or your companies on standing orders) companies walk quicker: 1.4x

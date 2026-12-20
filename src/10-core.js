@@ -16,7 +16,7 @@ function grd(h, x, y) { switch (h & 7) { case 0: return x + y; case 1: return -x
 function perlin(x, y) { const fx = Math.floor(x), fy = Math.floor(y), X = fx & 255, Y = fy & 255; x -= fx; y -= fy; const u = x * x * x * (x * (x * 6 - 15) + 10), v = y * y * y * (y * (y * 6 - 15) + 10), a = NP[X] + Y, b = NP[X + 1] + Y; return lerp(lerp(grd(NP[a], x, y), grd(NP[b], x - 1, y), u), lerp(grd(NP[a + 1], x, y - 1), grd(NP[b + 1], x - 1, y - 1), u), v); }
 function fbm(x, y, o) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * perlin(x * f, y * f); f *= 2.03; a *= 0.5; } return s; }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const COARSE = matchMedia('(pointer: coarse)').matches;
+const COARSE = matchMedia('(pointer:coarse)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- hex grid (pointy-top, axial q,r; storage odd-r offset) ----
@@ -77,39 +77,39 @@ const TRI = {
 // mv = movement in half-steps (2 = one plain hex); r = [min,max] range; N = figures; a = attack animation (0 thrust,1 chop,2 bow,3 throw); gr = growth chances (hp, atk, def) in %
 const UT = {
   hero: { n: 'Menon', cls: 'hero', hp: 100, atk: 26, def: 18, mv: 10, r: [1, 1], mor: 100, N: 1, m: 'hero', a: 1, gr: [70, 60, 50], desc: 'A file leader of the hypaspists. The king noticed him at the Hydaspes.' },
-  hypaspist: { n: 'Hypaspists', f: 'mac', cls: 'heavy', hp: 100, atk: 22, def: 14, mv: 8, r: [1, 1], mor: 90, N: 6, m: 'hypaspist', a: 0, cost: 120, gr: [55, 45, 45], promo: ['argyraspid', 'agema'], ab: 'rush', desc: 'The king\u2019s foot guard, veterans of every battle since the Granicus.' },
-  argyraspid: { n: 'Silver Shields', f: 'mac', cls: 'heavy', hp: 118, atk: 24, def: 20, mv: 8, r: [1, 1], mor: 100, N: 6, m: 'argyraspid', a: 0, cost: 210, gr: [55, 40, 60], ab: 'rush', promoted: 1, desc: 'Grey-bearded hypaspists with silvered shields. They have never lost a battle.' },
-  agema: { n: 'Royal Agema', f: 'mac', cls: 'heavy', hp: 108, atk: 29, def: 16, mv: 8, r: [1, 1], mor: 100, N: 6, m: 'agema', a: 1, gr: [50, 60, 40], ab: 'rush', promoted: 1, desc: 'The king\u2019s own guard company. They fight where he fights.' },
-  phalanx: { n: 'Pezhetairoi', f: 'mac', cls: 'pike', hp: 110, atk: 20, def: 12, mv: 6, r: [1, 1], mor: 85, N: 6, m: 'phalangite', a: 0, cost: 100, gr: [60, 40, 45], promo: ['asthetairoi'], ab: 'brace', front: 1, desc: 'Foot Companions with the six-metre sarissa. Unbreakable from the front, helpless from the flank.' },
+  hypaspist: { n: 'Hypaspists', f: 'mac', cls: 'heavy', hp: 100, atk: 22, def: 14, mv: 8, r: [1, 1], mor: 90, N: 6, m: 'hypaspist', a: 0, cost: 120, gr: [55, 45, 45], promo: ['argyraspid', 'agema'], ab: 'rush', desc: 'The king\u2019s foot guard. They have fought in every battle since the Granicus.' },
+  argyraspid: { n: 'Silver Shields', f: 'mac', cls: 'heavy', hp: 118, atk: 24, def: 20, mv: 8, r: [1, 1], mor: 100, N: 6, m: 'argyraspid', a: 0, cost: 210, gr: [55, 40, 60], ab: 'rush', promoted: 1, desc: 'Hypaspists who came back from India. Their shields are plated with silver.' },
+  agema: { n: 'Royal Agema', f: 'mac', cls: 'heavy', hp: 108, atk: 29, def: 16, mv: 8, r: [1, 1], mor: 100, N: 6, m: 'agema', a: 1, gr: [50, 60, 40], ab: 'rush', promoted: 1, desc: 'The senior company of the hypaspists, the king\u2019s guard on foot.' },
+  phalanx: { n: 'Pezhetairoi', f: 'mac', cls: 'pike', hp: 110, atk: 20, def: 12, mv: 6, r: [1, 1], mor: 85, N: 6, m: 'phalangite', a: 0, cost: 100, gr: [60, 40, 45], promo: ['asthetairoi'], ab: 'brace', front: 1, desc: 'Foot Companions with the six-metre sarissa. +30% defence to the front on open ground. Weak on the flanks.' },
   asthetairoi: { n: 'Asthetairoi', f: 'mac', cls: 'pike', hp: 126, atk: 24, def: 15, mv: 6, r: [1, 1], mor: 95, N: 6, m: 'asthetairoi', a: 0, gr: [60, 45, 50], ab: 'brace', front: 1, promoted: 1, desc: 'Elite pike battalions from Upper Macedonia.' },
-  agrianian: { n: 'Agrianians', f: 'mac', cls: 'skirm', hp: 70, atk: 15, def: 7, mv: 10, r: [1, 2], mor: 75, N: 5, m: 'agrianian', a: 3, ab: 'volley', cost: 80, gr: [45, 50, 30], forest: 1, promo: ['agrhunter'], desc: 'Thracian hill javelinmen. They cross forest like open ground.' },
-  agrhunter: { n: 'Agrianian Hunters', f: 'mac', cls: 'skirm', hp: 82, atk: 19, def: 9, mv: 12, r: [1, 2], mor: 85, N: 5, m: 'agrianian', a: 3, ab: 'volley', gr: [45, 55, 35], forest: 1, promoted: 1, desc: 'Veterans of the Persian Gates. Their javelins find gaps in any shield.' },
-  archer: { n: 'Cretan Archers', f: 'mac', cls: 'missile', hp: 65, atk: 16, def: 5, mv: 8, r: [2, 3], mor: 70, N: 5, m: 'archer', a: 2, cost: 90, gr: [40, 55, 25], ab: 'fire', promo: ['cretanmaster'], desc: 'Hired bowmen from Crete. They do not fight up close.' },
-  cretanmaster: { n: 'Cretan Masters', f: 'mac', cls: 'missile', hp: 76, atk: 20, def: 7, mv: 8, r: [2, 4], mor: 80, N: 5, m: 'archer', a: 2, gr: [40, 60, 30], ab: 'fire', promoted: 1, desc: 'Bowmen who can hit a rider at four hundred paces.' },
-  companion: { n: 'Companion Cavalry', f: 'mac', cls: 'cav', hp: 90, atk: 26, def: 12, mv: 12, r: [1, 1], mor: 95, N: 4, m: 'companion', a: 0, ab: 'wedge', cost: 180, gr: [50, 60, 40], charge: 1, promo: ['royalile'], desc: 'The Hetairoi. After a run of three hexes their charge hits 30% harder.' },
-  royalile: { n: 'Royal Ile', f: 'mac', cls: 'cav', hp: 104, atk: 31, def: 15, mv: 12, r: [1, 1], mor: 100, N: 4, m: 'royalile', a: 0, ab: 'wedge', gr: [50, 65, 40], charge: 1, promoted: 1, desc: 'The king\u2019s own squadron. Nothing has ever stopped it.' },
-  prodromoi: { n: 'Prodromoi', f: 'mac', cls: 'lcav', hp: 75, atk: 18, def: 8, mv: 14, r: [1, 1], mor: 80, N: 4, m: 'prodromos', a: 0, ab: 'wedge', cost: 110, gr: [45, 50, 35], desc: 'Scouts with lances. Fast enough to hunt slingers and engines.' },
-  lithobolos: { n: 'Stone-throwers', f: 'mac', cls: 'siege', hp: 60, atk: 30, def: 4, mv: 4, r: [2, 4], mor: 60, N: 1, m: 'lithobolos', a: 0, cost: 160, gr: [40, 50, 20], noCounter: 1, struct: 2.5, desc: 'Torsion engines of Diades. Triple damage to walls and gates. Cannot move and shoot in one turn.' },
-  elephantM: { n: 'Indian Elephants', f: 'mac', cls: 'ele', hp: 140, atk: 30, def: 14, mv: 8, r: [1, 1], mor: 70, N: 2, m: 'elephantM', a: 0, ab: 'trample', cost: 260, gr: [60, 45, 40], desc: 'Two hundred came west from the Hydaspes. Horses will not face them.' },
-  peltast: { n: 'Syracusan Peltasts', f: 'syr', cls: 'skirm', hp: 70, atk: 15, def: 8, mv: 10, r: [1, 2], mor: 75, N: 5, m: 'agrianian', a: 3, ab: 'volley', cost: 80, gr: [45, 50, 30], forest: 1, desc: 'Light shield, bundle of javelins. They harass the flanks and run.' },
-  syrcav: { n: 'Syracusan Horse', f: 'syr', cls: 'cav', hp: 85, atk: 21, def: 11, mv: 12, r: [1, 1], mor: 85, N: 4, m: 'prodromos', a: 0, ab: 'wedge', cost: 150, gr: [45, 45, 35], desc: 'The knights of the wealthy Six Hundred, on Sicilian horses.' },
+  agrianian: { n: 'Agrianians', f: 'mac', cls: 'skirm', hp: 70, atk: 15, def: 7, mv: 10, r: [1, 2], mor: 75, N: 5, m: 'agrianian', a: 3, ab: 'volley', cost: 80, gr: [45, 50, 30], forest: 1, promo: ['agrhunter'], desc: 'Thracian hill javelinmen. Forest costs them no more than open ground.' },
+  agrhunter: { n: 'Agrianian Hunters', f: 'mac', cls: 'skirm', hp: 82, atk: 19, def: 9, mv: 12, r: [1, 2], mor: 85, N: 5, m: 'agrianian', a: 3, ab: 'volley', gr: [45, 55, 35], forest: 1, promoted: 1, desc: 'Agrianians who fought at the Persian Gates. They move farther and throw harder than the rest.' },
+  archer: { n: 'Cretan Archers', f: 'mac', cls: 'missile', hp: 65, atk: 16, def: 5, mv: 8, r: [2, 3], mor: 70, N: 5, m: 'archer', a: 2, cost: 90, gr: [40, 55, 25], ab: 'fire', promo: ['cretanmaster'], desc: 'Hired bowmen from Crete. They can\u2019t strike back at anyone next to them.' },
+  cretanmaster: { n: 'Cretan Masters', f: 'mac', cls: 'missile', hp: 76, atk: 20, def: 7, mv: 8, r: [2, 4], mor: 80, N: 5, m: 'archer', a: 2, gr: [40, 60, 30], ab: 'fire', promoted: 1, desc: 'Cretan veterans. They shoot out to four hexes.' },
+  companion: { n: 'Companion Cavalry', f: 'mac', cls: 'cav', hp: 90, atk: 26, def: 12, mv: 12, r: [1, 1], mor: 95, N: 4, m: 'companion', a: 0, ab: 'wedge', cost: 180, gr: [50, 60, 40], charge: 1, promo: ['royalile'], desc: 'The Hetairoi. Move three hexes or more before attacking and the charge does 30% more.' },
+  royalile: { n: 'Royal Ile', f: 'mac', cls: 'cav', hp: 104, atk: 31, def: 15, mv: 12, r: [1, 1], mor: 100, N: 4, m: 'royalile', a: 0, ab: 'wedge', gr: [50, 65, 40], charge: 1, promoted: 1, desc: 'The first squadron of the Companions. It rides next to the king.' },
+  prodromoi: { n: 'Prodromoi', f: 'mac', cls: 'lcav', hp: 75, atk: 18, def: 8, mv: 14, r: [1, 1], mor: 80, N: 4, m: 'prodromos', a: 0, ab: 'wedge', cost: 110, gr: [45, 50, 35], desc: 'Scouts with lances. Seven hexes a turn, good for hunting slingers and engines.' },
+  lithobolos: { n: 'Stone-throwers', f: 'mac', cls: 'siege', hp: 60, atk: 30, def: 4, mv: 4, r: [2, 4], mor: 60, N: 1, m: 'lithobolos', a: 0, cost: 160, gr: [40, 50, 20], noCounter: 1, struct: 2.5, desc: 'Torsion engines built by Diades. Triple damage to walls and gates. They can\u2019t move and shoot in the same turn.' },
+  elephantM: { n: 'Indian Elephants', f: 'mac', cls: 'ele', hp: 140, atk: 30, def: 14, mv: 8, r: [1, 1], mor: 70, N: 2, m: 'elephantM', a: 0, ab: 'trample', cost: 260, gr: [60, 45, 40], desc: 'Alexander brought them west from India. Cavalry does 40% less damage to them.' },
+  peltast: { n: 'Syracusan Peltasts', f: 'syr', cls: 'skirm', hp: 70, atk: 15, def: 8, mv: 10, r: [1, 2], mor: 75, N: 5, m: 'agrianian', a: 3, ab: 'volley', cost: 80, gr: [45, 50, 30], forest: 1, desc: 'A light shield and a bundle of javelins. They throw from two hexes away.' },
+  syrcav: { n: 'Syracusan Horse', f: 'syr', cls: 'cav', hp: 85, atk: 21, def: 11, mv: 12, r: [1, 1], mor: 85, N: 4, m: 'prodromos', a: 0, ab: 'wedge', cost: 150, gr: [45, 45, 35], desc: 'Rich men of Syracuse on Sicilian horses. Many of them sit in the Six Hundred.' },
   hoplite: { n: 'Syracusan Hoplites', f: 'syr', cls: 'spear', hp: 105, atk: 19, def: 15, mv: 8, r: [1, 1], mor: 85, N: 6, m: 'hoplite', a: 0, cost: 110, gr: [50, 40, 50], desc: 'Citizen spearmen of Syracuse.' },
-  elymian: { n: 'Elymian Javelins', f: 'ely', cls: 'skirm', hp: 72, atk: 15, def: 8, mv: 10, r: [1, 2], mor: 80, N: 5, m: 'elymian', a: 3, ab: 'volley', cost: 85, gr: [45, 50, 35], forest: 1, desc: 'Hillmen of Eryx. They know every goat path on the mountain.' },
-  campanian: { n: 'Campanian Swords', f: 'cam', cls: 'heavy', hp: 100, atk: 24, def: 11, mv: 8, r: [1, 1], mor: 75, N: 6, m: 'campanian', a: 1, cost: 130, gr: [50, 55, 35], desc: 'Oscan mercenaries. Brilliant while paid.' },
-  agathocles: { n: 'Agathocles', f: 'syr', cls: 'hero', hp: 95, atk: 28, def: 15, mv: 10, r: [1, 1], mor: 100, N: 1, m: 'agathocles', a: 1, gr: [60, 60, 40], desc: 'A potter\u2019s son from Syracuse, exiled, ambitious and very dangerous.' },
-  militia: { n: 'Sicel Militia', f: 'neu', cls: 'spear', hp: 85, atk: 15, def: 11, mv: 8, r: [1, 1], mor: 70, N: 5, m: 'militia', a: 0, gr: [40, 40, 40], desc: 'Hill farmers defending their walls.' },
-  libyan: { n: 'Libyan Spearmen', f: 'car', cls: 'spear', hp: 100, atk: 18, def: 13, mv: 8, r: [1, 1], mor: 80, N: 6, m: 'libyan', a: 0, cost: 100, gr: [50, 40, 45], desc: 'The backbone of every Punic army.' },
-  sacred: { n: 'Sacred Band', f: 'car', cls: 'heavy', hp: 110, atk: 23, def: 17, mv: 8, r: [1, 1], mor: 95, N: 6, m: 'sacred', a: 0, cost: 150, gr: [55, 45, 55], desc: 'Carthage\u2019s citizen elite, sworn to stand where they are placed.' },
-  slinger: { n: 'Balearic Slingers', f: 'car', cls: 'missile', hp: 60, atk: 17, def: 4, mv: 8, r: [2, 3], mor: 70, N: 5, m: 'slinger', a: 3, cost: 80, gr: [40, 55, 25], desc: 'Lead bullets that crack bronze helmets.' },
-  numidian: { n: 'Numidian Riders', f: 'car', cls: 'lcav', hp: 75, atk: 16, def: 8, mv: 14, r: [1, 2], mor: 75, N: 4, m: 'numidian', a: 3, cost: 110, gr: [45, 50, 35], desc: 'Javelin horsemen. Strike and vanish.' },
+  elymian: { n: 'Elymian Javelins', f: 'ely', cls: 'skirm', hp: 72, atk: 15, def: 8, mv: 10, r: [1, 2], mor: 80, N: 5, m: 'elymian', a: 3, ab: 'volley', cost: 85, gr: [45, 50, 35], forest: 1, desc: 'Javelin men from the hills around Eryx. Forest costs them no more than open ground.' },
+  campanian: { n: 'Campanian Swords', f: 'cam', cls: 'heavy', hp: 100, atk: 24, def: 11, mv: 8, r: [1, 1], mor: 75, N: 6, m: 'campanian', a: 1, cost: 130, gr: [50, 55, 35], desc: 'Oscan swordsmen from Campania, hired by whoever pays.' },
+  agathocles: { n: 'Agathocles', f: 'syr', cls: 'hero', hp: 95, atk: 28, def: 15, mv: 10, r: [1, 1], mor: 100, N: 1, m: 'agathocles', a: 1, gr: [60, 60, 40], desc: 'A potter\u2019s son from Syracuse, living in exile. He wants Sicily for himself.' },
+  militia: { n: 'Sicel Militia', f: 'neu', cls: 'spear', hp: 85, atk: 15, def: 11, mv: 8, r: [1, 1], mor: 70, N: 5, m: 'militia', a: 0, gr: [40, 40, 40], desc: 'Hill farmers defending their own town.' },
+  libyan: { n: 'Libyan Spearmen', f: 'car', cls: 'spear', hp: 100, atk: 18, def: 13, mv: 8, r: [1, 1], mor: 80, N: 6, m: 'libyan', a: 0, cost: 100, gr: [50, 40, 45], desc: 'Spearmen from the Libyan villages Carthage rules. Cheap and steady.' },
+  sacred: { n: 'Sacred Band', f: 'car', cls: 'heavy', hp: 110, atk: 23, def: 17, mv: 8, r: [1, 1], mor: 95, N: 6, m: 'sacred', a: 0, cost: 150, gr: [55, 45, 55], desc: 'Citizens of Carthage with white shields and the best armour in the army.' },
+  slinger: { n: 'Balearic Slingers', f: 'car', cls: 'missile', hp: 60, atk: 17, def: 4, mv: 8, r: [2, 3], mor: 70, N: 5, m: 'slinger', a: 3, cost: 80, gr: [40, 55, 25], desc: 'Slingers from Mallorca and Menorca. They shoot two to three hexes.' },
+  numidian: { n: 'Numidian Riders', f: 'car', cls: 'lcav', hp: 75, atk: 16, def: 8, mv: 14, r: [1, 2], mor: 75, N: 4, m: 'numidian', a: 3, cost: 110, gr: [45, 50, 35], desc: 'Javelin horsemen. They throw from two hexes and move seven.' },
   punicCav: { n: 'Punic Cavalry', f: 'car', cls: 'cav', hp: 90, atk: 22, def: 12, mv: 12, r: [1, 1], mor: 85, N: 4, m: 'punicCav', a: 0, ab: 'wedge', cost: 160, gr: [50, 50, 40], charge: 1, desc: 'Citizen horsemen of Carthage.' },
-  chariot: { n: 'War Chariots', f: 'car', cls: 'chariot', hp: 90, atk: 28, def: 10, mv: 12, r: [1, 1], mor: 80, N: 2, m: 'chariot', a: 0, cost: 170, gr: [45, 55, 30], open: 1, desc: 'Four-horse chariots. Deadly on open plain, useless in forest or hills.' },
+  chariot: { n: 'War Chariots', f: 'car', cls: 'chariot', hp: 90, atk: 28, def: 10, mv: 12, r: [1, 1], mor: 80, N: 2, m: 'chariot', a: 0, cost: 170, gr: [45, 55, 30], open: 1, desc: 'Four-horse chariots. +15% attack on plain and road. They can\u2019t enter forest, hills or marsh.' },
   iberian: { n: 'Iberian Scutarii', f: 'car', cls: 'heavy', hp: 95, atk: 21, def: 12, mv: 8, r: [1, 1], mor: 80, N: 6, m: 'iberian', a: 1, cost: 120, gr: [50, 50, 40], desc: 'Hired swordsmen from Spain with the falcata.' },
-  celt: { n: 'Gallic Warband', f: 'car', cls: 'heavy', hp: 100, atk: 26, def: 8, mv: 8, r: [1, 1], mor: 70, N: 6, m: 'celt', a: 1, cost: 115, gr: [55, 60, 25], shock: 1, desc: 'Their first charge breaks nerves: +15 morale damage.' },
-  elephant: { n: 'War Elephants', f: 'car', cls: 'ele', hp: 150, atk: 32, def: 14, mv: 8, r: [1, 1], mor: 70, N: 2, m: 'elephant', a: 0, ab: 'trample', cost: 260, gr: [60, 45, 40], desc: 'Carthage buys them in answer to Alexander\u2019s own.' },
+  celt: { n: 'Gallic Warband', f: 'car', cls: 'heavy', hp: 100, atk: 26, def: 8, mv: 8, r: [1, 1], mor: 70, N: 6, m: 'celt', a: 1, cost: 115, gr: [55, 60, 25], shock: 1, desc: 'Gallic mercenaries. Their first hit in a battle costs the enemy 15 more morale.' },
+  elephant: { n: 'War Elephants', f: 'car', cls: 'ele', hp: 150, atk: 32, def: 14, mv: 8, r: [1, 1], mor: 70, N: 2, m: 'elephant', a: 0, ab: 'trample', cost: 260, gr: [60, 45, 40], desc: 'Forest elephants from the Atlas. Carthage caught them when it heard about Alexander\u2019s.' },
   hastati: { n: 'Hastati', f: 'rom', cls: 'heavy', hp: 95, atk: 21, def: 13, mv: 8, r: [1, 1], mor: 80, N: 6, m: 'hastatus', a: 1, cost: 100, gr: [50, 50, 40], desc: 'Young Roman legionaries with the long scutum.' },
-  principes: { n: 'Principes', f: 'rom', cls: 'heavy', hp: 105, atk: 23, def: 15, mv: 8, r: [1, 1], mor: 90, N: 6, m: 'princeps', a: 1, cost: 130, gr: [50, 50, 45], desc: 'Men in their prime, the second line of the legion.' },
-  triarii: { n: 'Triarii', f: 'rom', cls: 'spear', hp: 110, atk: 20, def: 18, mv: 6, r: [1, 1], mor: 100, N: 6, m: 'triarius', a: 0, cost: 140, gr: [55, 40, 55], desc: 'Veteran spearmen. It has come to the triarii.' },
+  principes: { n: 'Principes', f: 'rom', cls: 'heavy', hp: 105, atk: 23, def: 15, mv: 8, r: [1, 1], mor: 90, N: 6, m: 'princeps', a: 1, cost: 130, gr: [50, 50, 45], desc: 'The second line of the legion, men in their prime.' },
+  triarii: { n: 'Triarii', f: 'rom', cls: 'spear', hp: 110, atk: 20, def: 18, mv: 6, r: [1, 1], mor: 100, N: 6, m: 'triarius', a: 0, cost: 140, gr: [55, 40, 55], desc: 'Veteran spearmen who kneel in the legion\u2019s third line.' },
   velites: { n: 'Velites', f: 'rom', cls: 'skirm', hp: 65, atk: 15, def: 6, mv: 10, r: [1, 2], mor: 70, N: 5, m: 'velite', a: 3, cost: 70, gr: [40, 50, 30], desc: 'Light skirmishers in wolf-skin caps.' },
   equites: { n: 'Equites', f: 'rom', cls: 'cav', hp: 85, atk: 20, def: 12, mv: 12, r: [1, 1], mor: 85, N: 4, m: 'eques', a: 0, ab: 'wedge', cost: 150, gr: [45, 50, 40], charge: 1, desc: 'Roman citizen cavalry.' },
 };
@@ -131,33 +131,33 @@ const BOSS = {
 const RANKS = [
   { lvl: 1, n: 'Lochagos', d: 'File leader', cp: 3, rad: 2 },
   { lvl: 3, n: 'Pentakosiarchos', d: 'Commander of five hundred', cp: 4, rad: 3 },
-  { lvl: 6, n: 'Chiliarchos', d: 'Commander of a thousand. Rides to war.', cp: 5, rad: 3, mounted: 1 },
+  { lvl: 6, n: 'Chiliarchos', d: 'Commander of a thousand. He gets a horse.', cp: 5, rad: 3, mounted: 1 },
   { lvl: 9, n: 'Strategos', d: 'General of the army', cp: 6, rad: 4, mounted: 1 },
 ];
 const SKILLS = {
   v1: { b: 0, n: 'Shield Drill', d: 'Menon gains +3 defence.', req: [] },
   v2: { b: 0, n: 'Riposte', d: 'When Menon is attacked up close he strikes first.', req: ['v1'] },
-  v3: { b: 0, n: 'Lion\u2019s Leap', d: 'After Menon destroys a unit he may move again.', req: ['v2'] },
-  v4: { b: 0, n: 'Duelist', d: 'Read a general\u2019s stance 9 times in 10, and winning duel blows hit 30% harder.', req: ['v2'] },
+  v3: { b: 0, n: 'Lion\u2019s Leap', d: 'When Menon destroys a company he can move again.', req: ['v2'] },
+  v4: { b: 0, n: 'Duelist', d: 'In a duel you read the general\u2019s stance 9 times in 10. Winning blows do 30% more damage.', req: ['v2'] },
   v5: { b: 0, n: 'Spear of Opis', d: 'Menon ignores half of enemy defence. Each of his kills restores 20 morale nearby.', req: ['v3', 'v4'], cap: 1 },
-  c1: { b: 1, n: 'Carrying Voice', d: '+1 command radius.', req: [] },
-  c2: { b: 1, n: 'Paean', d: 'Active, 2 momentum: troops in radius +25% attack until your next turn.', req: ['c1'], act: 'paean', cost: 2 },
-  c3: { b: 1, n: 'Rally', d: 'Active, 2 momentum: troops in radius regain 40 morale, and routed units return to the line.', req: ['c1'], act: 'rally', cost: 2 },
+  c1: { b: 1, n: 'Carrying Voice', d: 'The command circle grows by 1 hex.', req: [] },
+  c2: { b: 1, n: 'Paean', d: 'Active. 2 momentum. Companies in the command circle get +25% attack until your next turn.', req: ['c1'], act: 'paean', cost: 2 },
+  c3: { b: 1, n: 'Rally', d: 'Active. 2 momentum. Companies in the command circle get 40 morale back. Routed companies return to the line but can\u2019t act this turn.', req: ['c1'], act: 'rally', cost: 2 },
   c4: { b: 1, n: 'Oblique Order', d: '+1 command point every turn.', req: ['c2', 'c3'] },
-  c5: { b: 1, n: 'Hammer and Anvil', d: 'Cavalry striking an enemy that your infantry is touching deal +40%.', req: ['c4'], cap: 1 },
-  s1: { b: 2, n: 'Forced March', d: 'Troops that start a turn in radius move one extra hex.', req: [] },
-  s2: { b: 2, n: 'Supply Lines', d: 'Troops in radius heal 10 strength at the start of each turn.', req: ['s1'] },
+  c5: { b: 1, n: 'Hammer and Anvil', d: 'Your cavalry does 40% more damage to an enemy your infantry is already touching.', req: ['c4'], cap: 1 },
+  s1: { b: 2, n: 'Forced March', d: 'Companies that start the turn in the command circle move one hex farther.', req: [] },
+  s2: { b: 2, n: 'Supply Lines', d: 'Companies in the command circle heal 10 strength at the start of each turn.', req: ['s1'] },
   s3: { b: 2, n: 'Diades\u2019 Engineers', d: 'Siege engines +1 range. Walls and gates take double damage.', req: ['s1'] },
-  s4: { b: 2, n: 'Ambush', d: 'Troops that start a turn in forest strike 30% harder.', req: ['s2'] },
+  s4: { b: 2, n: 'Ambush', d: 'Companies that start the turn in forest do 30% more damage.', req: ['s2'] },
   t1: { b: 3, n: 'Royal Treasurer', d: 'Towns pay 15% more. In the campaign, battles pay 20% more.', req: [] },
   t2: { b: 3, n: 'Founder of Cities', d: 'New cities cost 30% less and start as towns.', req: ['t1'] },
   t3: { b: 3, n: 'Recruiting Officer', d: 'Companies cost 15% less to raise, in camp and in war.', req: ['t1'] },
   t4: { b: 3, n: 'Logistics of Philip', d: 'Wages 25% lower. In the campaign, companies learn 15% faster.', req: ['t2', 't3'] },
-  t5: { b: 3, n: 'Friend of the King', d: 'Campaign: one more company may march. War: every town pays 10 more each turn.', req: ['t4'], cap: 1 },
-  s5: { b: 2, n: 'Feigned Retreat', d: 'Active, 3 momentum: every unit in radius that has acted may act again.', req: ['s3', 's4'], act: 'feign', cost: 3, cap: 1 },
+  t5: { b: 3, n: 'Friend of the King', d: 'In the campaign, one more company can march. In War, every town pays 100 drachmae more a turn.', req: ['t4'], cap: 1 },
+  s5: { b: 2, n: 'Feigned Retreat', d: 'Active. 3 momentum. Every company in the command circle that has already acted can act again.', req: ['s3', 's4'], act: 'feign', cost: 3, cap: 1 },
 };
 const BRANCH = ['Valor', 'Command', 'Strategy', 'Statecraft'];
-const ORDERS = { follow: { n: 'Follow', d: 'Keep near Menon and fight what comes close.' }, advance: { n: 'Advance', d: 'March on the nearest enemy and attack.' }, hold: { n: 'Hold', d: 'Stay put. Strike enemies in reach.' }, skirmish: { n: 'Skirmish', d: 'Keep distance and shoot or throw from range.' } };
+const ORDERS = { follow: { n: 'Follow', d: 'Keep near Menon and fight what comes close.' }, advance: { n: 'Advance', d: 'March on the nearest enemy and attack.' }, hold: { n: 'Hold', d: 'Stay put. Strike enemies in reach.' }, skirmish: { n: 'Skirmish', d: 'Stay back and shoot or throw from range.' } };
 const defOrder = d => d.cls === 'missile' || d.cls === 'skirm' ? 'skirmish' : d.cls === 'siege' ? 'advance' : d.cls === 'cav' || d.cls === 'lcav' ? 'advance' : 'follow';
 const xpNeed = lvl => 100;
 const SAVEKEY = 'spearwon-tactics-v1';

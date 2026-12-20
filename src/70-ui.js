@@ -121,7 +121,7 @@ function renderCard() {
   if (own && !u.hero) html += `<div class="chips" id="ordC">${Object.keys(ORDERS).map(k => `<button data-o="${k}" aria-pressed="${u.order === k}" title="${ORDERS[k].d}">${ORDERS[k].n}</button>`).join('')}</div>`;
   el.innerHTML = html;
 }
-const ABIL_TXT = { oath: 'Shield oath: below 60% his guards harden.', ships: 'Calls ships with reinforcements when hurt.', storm: 'Javelin storm every other turn, two hexes around him.', twice: 'Moves twice a turn.', favor: 'Heals 25 each turn on the sanctuary.', rocks: 'Rolls stones from the walls.', scythe: 'Scythed wheels cut every unit beside him.', whip: 'When hurt, his chariots move further.', fire: 'Sets the field on fire when hurt.', reserves: 'Commits his reserves when badly hurt.', stampede: 'When hurt, his elephants stampede.' };
+const ABIL_TXT = { oath: 'Below 60% strength, his guards within 2 hexes get +30% defence for 2 turns.', ships: 'Below 35% strength, ships bring him fresh troops.', storm: 'Every other turn, javelins hit every enemy company within 2 hexes.', twice: 'Moves twice a turn.', favor: 'Heals 25 a turn on the sanctuary.', rocks: 'Every other turn, stones from the walls hit up to 3 companies for 12.', scythe: 'His scythes hit every company beside him for 9.', whip: 'Below 60% strength, his chariots move 2 hexes further.', fire: 'Below 60% strength, he sets the ground around you on fire.', reserves: 'Below 35% strength, he sends in his reserves.', stampede: 'Below 60% strength, his elephants stampede.' };
 // ---- forecast ----
 function showForecast(a, d, h, opts = {}) { document.body.classList.add('fcopen');
   const f = forecast(a, d, h), el = $('fc'); const aAfter = f.c ? Math.max(0, a.hp - f.c.dmg) : a.hp;

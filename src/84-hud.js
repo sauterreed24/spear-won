@@ -109,7 +109,7 @@ function toast(t, cls) {
 
 // ---- town: a sheet from the bottom on a phone, with the map above it ----
 const SHEET = { h: 58, y0: 0, h0: 0, on: false };
-function sheetGrab() { const m = $('modalIn'); if (!m || !$('modal').classList.contains('sheet') || m.querySelector('.grab')) return; m.insertAdjacentHTML('afterbegin', '<div class="grab" role="button" aria-label="Drag up or down to resize, down to close"></div>'); }
+function sheetGrab() { const m = $('modalIn'); if (!m || !$('modal').classList.contains('sheet') || m.querySelector('.grab')) return; m.insertAdjacentHTML('afterbegin', '<div class="grab" role="button" aria-label="Drag to resize, or down to close"></div>'); }
 function sheetClose() { const b = $('modalIn').querySelector('.mbtn.gold') || $('modalIn').querySelector('.mbtn'); if (b) b.click(); }
 // heights are a share of the window as it is now, in px: on iPhone Safari 100vh is taller than the visible page
 function sheetSet(vh) { SHEET.h = vh; $('modal').style.setProperty('--sheet', Math.round(innerHeight * vh / 100) + 'px'); }

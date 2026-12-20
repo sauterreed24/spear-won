@@ -64,3 +64,50 @@ Proof: overlap.js and hudclash.js at 390x844 and 844x390 on battle, selected, fo
 - adv 10/10, fuzz 0 errors (story and war), old save from b229860 opens and plays.
 - Bot: Veteran 1111111 won all 7. Veteran 0000000 won all 7 with Tunis on the third try. A second run of each side by side: main itself lost the White Tunis three times (Menon killed by Naravas), and so did this branch. No rules changed in M1; the bot's story results swing from run to run, and Tunis is the weak spot. M6 should look at Tunis on Veteran.
 - War: 5 of 6 games won (one loss to Syracuse on towns at turn 16; a rerun won at turn 15). Baseline 3 of 3.
+
+## M2 plan: every line in Reed's voice (branch feat/voice)
+- docs/voice.md: the house voice (rules, habits to kill, the people, history).
+- checks/voice.js (node, uses acorn from devDependencies): parses every src/*.js and 00-head.html, pulls out every string a player can read (dialogue lines `{ c, t }`, UI text, HTML text, titles and labels), and fails on dashes (number ranges excepted), semicolons, colons in dialogue, mid-sentence colons, the banned words, "not just X but Y", and more than a dozen "sir". `--list` prints all of them. Added to tools/premerge.sh.
+- Rewrite by area, each file read whole: the Library (72-lore), Act I and camp (60-modes), Act II with barks, boss and duel lines (74-act2, 42-combat, 79-duels), unit and building text (71-info, 10-core), War (65-war, 66-wardepth, 68-deeds, 90-main, 00-head), and rules and HUD text (50, 55, 56, 57, 70, 80, 82, 83, 84 and small ones).
+- Strings that code matches on (Victory, Enemy phase, "Means to", "Tap again to march", order names whose first letter is drawn on the badge) change together with their matcher or not at all.
+Proof: voice.js PASS; build; adv, fuzz, firstrun (word counts), overlap and fontsize on dialogue, camp, town and forecast screens at 390x844; bot campaign both paths (text only, but the bot runs every modal).
+
+### M2 result (merged)
+- 1,734 player-facing strings, all rewritten by area against docs/voice.md; voice.js PASS (it found 106 hard findings before). "sir" is down to 2 in the whole game.
+- Fixed facts while there: Friend of the King pays 100 drachmae (said 10), market and harbour incomes shown in drachmae, Polybius described (did not watch) the legion beating the phalanx, Agathocles' return to Syracuse dated right, spy event says a third (code takes 35%).
+- Checks: adv 10/10, fuzz 0 errors story and war, duels 10/10, warwin 10/10, deeds 9/9, pace 11/11, firstrun all pass (94 words on screens before the first order), old save opens, overlap and fontsize clean on dialogue, forecast, town, camp and the Library at 390x844.
+- Bot: Veteran 0000000 all 7 won (Tunis second try), 1111111 all 7 won first try. Companion as before (hard: stalls at Eryx path B, loses the Landing or Tunis on path A). War 3 of 3 won.
+- Before and after, for Reed:
+[Act II / barks]
+BEFORE: Hanno: "My beast has killed better men than you, and he has never once been tired."
+AFTER: Hanno: "Mind the tusks, Macedonian. This elephant has killed better men than you."
+BEFORE: "Tell him yes. A man who abandons one master will abandon two, so we'll keep him where we can see him."
+AFTER: "Tell him yes. Then put two men on him who don't sleep."
+BEFORE: "Harbour stairs again, {H}. Every city in the world forgets to guard its harbour stairs."
+AFTER: "Harbour stairs again, {H}. I brought the Campanians. They're good at stairs."
+[Rules/hints]
+BEFORE: Level ${lvl}. The company has fought enough to learn something. Choose what they make their own; it stays with them for the rest of the campaign.
+AFTER: Level 3. Pick a doctrine. They keep it for the rest of the campaign.
+BEFORE: ${name} battered the gate: ${n} damage, and it gave way.
+AFTER: ${name} hit the gate for ${n}. It broke.
+BEFORE: Every general has his habits. Fight Bostar once and you will know his.
+AFTER: Bostar fights the same way every time. Duel him once and you'll see it.
+[Act I]
+BEFORE: He'll talk, sooner or later. They always talk to the man who spared them.
+AFTER: He'll talk. Give him a week and some decent wine.
+BEFORE: Kings remember the men they raise. They remember the ones who disappoint them even better. Ask Philotas. Oh, you can't. He was stoned to death in Drangiana.
+AFTER: Kings remember the men who let them down. Ask Philotas. Oh, wait. You can't. They stoned him to death in Drangiana.
+BEFORE: Ten years ago, at Tyre, I found Carthage's envoys hiding in the temple of Melqart. I let them go home and told them I would follow. I keep my promises.
+AFTER: At Tyre I caught Carthage's envoys hiding in the temple of Melqart. I sent them home and told them I'd follow. It took me ten years and a fever that should have killed me, but here I am.
+[War]
+BEFORE: Walls cost 30% less: Syracuse is the best-fortified city of the Greeks.
+AFTER: Walls cost 30% less. Dionysius walled in the whole plateau above the city.
+BEFORE: A scarred Oscan officer and three hundred swords have walked in from the hills. Their last employer stopped paying. Yours, he says, looks like a man who pays.
+AFTER: An Oscan captain has walked in from the hills with three hundred men. Their last employer stopped paying them. He wants 1,200 drachmae to sign on with you.
+[Units]
+BEFORE: Active, 2 momentum: troops in radius regain 40 morale, and routed units return to the line.
+AFTER: Active. 2 momentum. Companies in the command circle get 40 morale back. Routed companies return to the line but can't act this turn.
+BEFORE: Four-horse chariots. Deadly on open plain, useless in forest or hills.
+AFTER: Four-horse chariots. +15% attack on plain and road. They can't enter forest, hills or marsh.
+BEFORE: Carthage's recruiting officers ranged from Spain to Gaul to the Balearics. An army bought with silver went home when the silver ran late.
+AFTER: Carthage hired soldiers in Spain, Gaul and the Balearics. When the pay ran late, mercenaries went home or mutinied.

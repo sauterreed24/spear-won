@@ -17,13 +17,13 @@ const DEEDS = [
   { id: 'w_syr', g: 'War', n: 'For Syracuse', d: 'Win a war as Syracuse.' },
   { id: 'w_four', g: 'War', n: 'Lord of Sicily', d: 'Win a war as each of the four powers.' },
   { id: 'w_cap', g: 'War', n: 'The gates are open', d: 'Win a war by taking the enemy capital.' },
-  { id: 'w_towns', g: 'War', n: 'Three quarters', d: 'Win a war by holding the towns for three turns.' },
+  { id: 'w_towns', g: 'War', n: 'Three quarters', d: 'Win a war by holding three quarters of the towns for three turns.' },
   { id: 'w_army', g: 'War', n: 'To the last company', d: 'Win a war by destroying the enemy army.' },
   { id: 'w_fast', g: 'War', n: 'A short war', d: 'Win a war in 15 turns or fewer.' },
   { id: 'w_large', g: 'War', n: 'The whole island', d: 'Win a war on a large island.' },
   { id: 'w_comp', g: 'War', n: 'Against the odds', d: 'Win a war on Companion.' },
   { id: 'w_found', g: 'War', n: 'Founder of cities', d: 'Found two cities in one war.' },
-  { id: 'w_gen', g: 'War', n: 'Old soldier', d: 'Bring your commander to level 10 in a war.' },
+  { id: 'w_gen', g: 'War', n: 'Old soldier', d: 'Get your commander to level 10 in a war.' },
 ];
 const DEED_BY = Object.fromEntries(DEEDS.map(x => [x.id, x]));
 function deedData() { const s = store.get('sw-deeds'); return { got: (s && s.got) || {}, best: (s && s.best) || {} }; }
@@ -60,9 +60,9 @@ function deedsWar(win) {
 function openDeeds() {
   const D = deedData(), row = x => `<li class="${D.got[x.id] ? 'up' : 'dn'}"><i>${D.got[x.id] ? '\u25c6' : '\u25c7'}</i><b>${x.n}</b><span>${x.d}</span></li>`;
   const best = ['mac', 'car', 'rom', 'syr'].filter(k => D.best[k]).map(k => `${WFAC[k].n} in ${D.best[k]} turns`).join(', ');
-  return modal(`<h3>Deeds</h3><p>${deedCount()} of ${DEEDS.length} done. They stay with you from one game to the next.</p>${['Story', 'War'].map(g => `<h4 class="dg">${g}</h4><ul class="deedl">${DEEDS.filter(x => x.g === g).map(row).join('')}</ul>`).join('')}${best ? `<p class="small">Fastest victories: ${best}.</p>` : ''}`, [{ t: 'Close', c: 'gold' }]);
+  return modal(`<h3>Deeds</h3><p>${deedCount()} of ${DEEDS.length} done. They carry over from one game to the next.</p>${['Story', 'War'].map(g => `<h4 class="dg">${g}</h4><ul class="deedl">${DEEDS.filter(x => x.g === g).map(row).join('')}</ul>`).join('')}${best ? `<p class="small">Fastest victories: ${best}.</p>` : ''}`, [{ t: 'Close', c: 'gold' }]);
 }
-function deedsTitle() { const s = $('deedsSub'); if (s) s.textContent = `${deedCount()} of ${DEEDS.length} done. Goals that stay with you from one game to the next.`; }
+function deedsTitle() { const s = $('deedsSub'); if (s) s.textContent = `${deedCount()} of ${DEEDS.length} done. Goals that carry over between games.`; }
 document.head.insertAdjacentHTML('beforeend', `<style>
 .honours.deeds .dh{color:var(--cream);font-weight:700}
 h4.dg{font:400 18px var(--hd);color:var(--gold);margin:12px 0 4px}
