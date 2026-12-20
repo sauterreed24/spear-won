@@ -48,3 +48,8 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Companies that march one after another march together.** Standing orders and advancing lines used to move one company at a time; now they start a beat apart and move at once, which cuts the wait between turns.
 - **Exit cleanup lives in an always-loaded node.** Freeing the shared soldier data before shutdown fixed a crash on quit that also hit the test runner.
 - **The web build now carries the soldier and horse data files** (the export filter lists them; they are raw binary tables Godot doesn't import on its own). The web download is about 86 MB of game data plus 40 MB of engine. GitHub refuses single files over 100 MB, so before the web build grows much more it needs splitting (a second pack loaded on demand) or lighter skies and music for the web only.
+
+## December 2026: after R3a
+
+- **The web build's last quality pass stays on its branch.** M4 (per-type strikes, a cutaway camera clear of scenery, Always / Big moments / Off, barks) was built on `feat/battle-anim` but not verified when the Godot rebuild took over. The web build is frozen, so it is not merged; its designs and its bark lines carry over to R3c.
+- **R3b and R3c run side by side.** One is the place (models, mist, ships), the other the fight (scenes, strikes, barks); they touch different files.
