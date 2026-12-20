@@ -112,6 +112,15 @@ AFTER: Four-horse chariots. +15% attack on plain and road. They can't enter fore
 BEFORE: Carthage's recruiting officers ranged from Spain to Gaul to the Balearics. An army bought with silver went home when the silver ran late.
 AFTER: Carthage hired soldiers in Spain, Gaul and the Balearics. When the pay ran late, mercenaries went home or mutinied.
 
+## M3 plan: graphics (feat/graphics)
+What the baseline shows (tools/looks.py, every chapter at 390x844): the ground is one flat mustard-beige everywhere, washed out by day and orange in mist, with the hex grid printed on it; night is a dark navy where units and ground disappear; trees are round green blobs; every Macedonian soldier wears a bright magenta tunic, so companies read as toys rather than men in bronze and linen.
+Three parts, each in its own files so they can be built side by side:
+1. World look (20-gfx.js light, sky, fog, post grade and time of day; 21-world.js terrain shader and ground colours; buildWater in 20-gfx.js). Warm Mediterranean grade with cooler shadows, so sunlit ground glows and shade reads blue-grey. Each chapter's time of day gets its own clear mood (dawn gold, midday clean, dusk amber with mist, night blue moonlight that still shows units). Ground variety from large-scale noise: dry straw grass, green scrub patches, red Sicilian earth, pale limestone, darker farmland, sand, and wet darker mud in rain. No visible tiling at battle height. Water: shoreline foam, shallows over fords lighter and visibly crossable.
+2. Vegetation (24-veg.js): olive with a gnarled trunk and silver-green clumps, umbrella stone pine, narrow cypress, holm oak, lentisk scrub, dwarf palm, reeds, rocks. Same or fewer triangles per instance.
+3. Figures (30-figs.js and the figure part of 22-mat.js): better proportions, linen cuirass and bronze helmets with crests, team colour on cloak, crest and shield emblem instead of the whole tunic, shield devices drawn in the atlas, better horse anatomy, plumes and cloaks that move, more variety in a company.
+Budget, measured with checks/perf.js on Walls of Carthage and the large War island (baseline at high: 255 draw calls, 2281k triangles, 578 ms; War 69 calls, 2183k triangles, 387 ms in SwiftShader): no more than 5% more draw calls, 15% more triangles or 10% more frame time. If Ultra needs more, Ultra gets it and High stays in budget.
+Proof: looks.py before/after at 390x844 and 1600x900, scenes.py screens with CHECKS=1, perf.js before/after, premerge (build, adv, fuzz, oldsave, voice, bot campaigns, 3 War games), code review.
+
 ## RESUME HERE ("continue the quality pass")
 - Merged to main: M1 (fix/phone-hud), M2 (feat/voice). Next: M3 graphics on feat/graphics, then M4 to M7 in order.
 - Tools for every milestone: `tools/premerge.sh OUT` (all checks and bot runs, prints a summary; `quick` skips the bot), `CHECKS=1 python3 tools/scenes.py 390 844 touch OUT phone-` (screens plus overlap, hudclash, fontsize; repeat at 844 390 and 1600 900 mouse), `python3 tools/run.py @checks/perf.js` (draw calls and frame time).
