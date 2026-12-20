@@ -1232,30 +1232,35 @@ void rig(inout vec3 p, inout vec3 n){
     p.z += w * (1.0 + aC.x * aA.y); n = normalize(n + vec3(0.0, 0.0, cos(uT * 5.0 - d * 3.4) * 0.5)); b = 27;
   }
   if (b == 30) { apply(p, n, rX(-aA.x * 0.9), aPivot); return; } // chariot wheels roll
-  float ph = aA.x, wk = aA.y, at = aA.z, ty = floor(aA.w + 0.001), lean = fract(aA.w + 0.001) / 0.9, hit = aB.x, ch = aB.y, dt = aB.z, gait = aC.x, lvl = aC.y, seed = fract(aC.z), guard = aC.w, rank = floor(aC.z) / 3.0;
+  float sty = floor(aA.z * 0.5 + 0.0001), hk = floor(aB.x * 0.5 + 0.0001); float ph = aA.x, wk = aA.y, at = aA.z - 2.0 * sty, ty = floor(aA.w + 0.001), lean = fract(aA.w + 0.001) / 0.9, hit = aB.x - 2.0 * hk, ch = aB.y, dt = aB.z, gait = aC.x, lvl = aC.y, seed = fract(aC.z), guard = aC.w, rank = floor(aC.z) / 3.0;
   float idle = uT * 1.3 + seed * 6.283; float dead = sm(0.0, 0.55, dt); float alive = 1.0 - dead;
   vec3 O = aAux;
   vec3 HIP_L = vec3(0.1, 0.95, 0.0) + O, HIP_R = vec3(-0.1, 0.95, 0.0) + O, KNEE_L = vec3(0.1, 0.52, 0.03) + O, KNEE_R = vec3(-0.1, 0.52, 0.03) + O;
   vec3 WAIST = vec3(0.0, 1.02, 0.0) + O, NECK = vec3(0.0, 1.61, 0.0) + O, SH_L = vec3(0.225, 1.53, 0.0) + O, SH_R = vec3(-0.225, 1.53, 0.0) + O, EL_L = vec3(0.255, 1.25, 0.03) + O, EL_R = vec3(-0.255, 1.25, 0.03) + O;
   float run = mix(0.55, 0.9, gait);
   float wind = bump(at, 0.0, 0.32, 0.34, 0.46), strike = bump(at, 0.32, 0.48, 0.72, 0.98), hold = bump(at, 0.0, 0.2, 0.85, 1.0);
+  // attack style 1: the shield punches out first, then the blow; hit kinds: 1 stagger, 2 down on one knee, 3 thrown
+  float bash = sty > 0.5 ? bump(at, 0.08, 0.26, 0.36, 0.5) * alive : 0.0;
+  float stg = hk > 0.5 && hk < 1.5 ? hit * alive : 0.0, kneel = hk > 1.5 && hk < 2.5 ? sm(0.0, 0.3, hit) * alive : 0.0, thrown = hk > 2.5 ? hit * alive : 0.0, hf = hk > 1.5 && hk < 2.5 ? 0.0 : hit;
+  float lvP = lvl * (1.0 - rank * 0.85 * (1.0 - lean * 0.75)), pth = ty > 4.5 && ty < 5.5 ? lvP : 0.0; // the levelled sarissa drives forward with both arms
   // ---------------- legs ----------------
   if (b >= 1 && b <= 4) {
     bool L = (b == 1 || b == 3); float pp = ph + (L ? 0.0 : 3.14159);
     float stance = lvl * 0.9 * alive;
-    float th = sin(pp) * run * wk + (L ? 0.32 : -0.18) * stance - 0.12 * hit + 0.18 * lean * (L ? 1.0 : -0.4);
+    float th = sin(pp) * run * wk + (L ? 0.32 : -0.18) * stance - 0.12 * hf + 0.18 * lean * (L ? 1.0 : -0.4) + (L ? 0.45 : -0.2) * bash + (L ? 0.15 : -0.5) * stg + 0.7 * thrown;
     float kn = (0.15 + 0.85 * max(0.0, sin(pp + 1.4))) * wk * (0.7 + 0.6 * gait) + 0.32 * stance + 0.1 * sin(idle * 0.4) * (1.0 - wk) * 0.0;
+    kn += (L ? 0.35 : 0.15) * stg + 0.5 * thrown; th = mix(th, L ? 1.4 : -0.12, kneel); kn = mix(kn, L ? 1.45 : 1.55, kneel);
     th = mix(th, -1.25, dead); kn = mix(kn, 1.9, dead);
     if (b == 3 || b == 4) { apply(p, n, rX(kn), L ? KNEE_L : KNEE_R); }
     apply(p, n, rX(-th), L ? HIP_L : HIP_R);
     return;
   }
   // ---------------- upper body chain ----------------
-  if (b >= 5 && b <= 12) {
+  if ((b >= 5 && b <= 12) || b == 27) { // 27: the weapon (and a carried banner) rides the right arm
     float breathe = sin(idle) * 0.5 + 0.5;
     // local joint first
     if (b == 6 || b == 12) { // head (and crest)
-      vec3 hr = vec3(-0.06 * wk * gait + 0.15 * hit + 0.5 * dead - 0.25 * ch, sin(idle * 0.23 + seed * 3.0) * 0.35 * (1.0 - wk) * alive * (1.0 - lvl * 0.7), 0.0);
+      vec3 hr = vec3(-0.06 * wk * gait + 0.15 * hf + 0.1 * stg + 0.22 * kneel - 0.4 * thrown + 0.5 * dead - 0.25 * ch, sin(idle * 0.23 + seed * 3.0) * 0.35 * (1.0 - wk) * alive * (1.0 - lvl * 0.7), 0.0);
       if (b == 12) { // crest and plume: the horsehair tail lifts and flicks more than the root
         float tl = max(0.0, (NECK.y + 0.3 - p.y) * 0.5 - (p.z - O.z)) ; p.x += sin(uT * 4.3 + seed * 9.0 + p.y * 9.0) * 0.06 * tl * alive; p.z -= tl * (0.15 * wk + 0.25 * gait * wk) * alive;
         apply(p, n, rX(sin(uT * 3.0 + seed * 9.0) * 0.06 + wk * 0.12 * sin(ph * 2.0) + gait * 0.2), NECK + vec3(0.0, 0.32, 0.0)); }
@@ -1265,7 +1270,8 @@ void rig(inout vec3 p, inout vec3 n){
       vec3 ua = vec3(-0.55 - sin(ph) * 0.25 * wk * (1.0 - lvl) - 0.25 * lvl - 1.05 * guard - 0.35 * strike * step(ty, 0.5) + 0.55 * dead, 0.0, 0.22 + 0.25 * dead + 0.15 * guard);
       float fa = -0.95 - 0.25 * lvl + 0.45 * guard + 0.6 * dead, fy = -0.85 * alive; // the forearm runs across the body, through the shield's armband
       if (ty > 1.5 && ty < 2.5) { ua = vec3(-1.45 * hold - 0.35, -0.2 * hold, 0.12); fa = -0.1 * hold - 0.3; fy = 0.0; } // bow arm extended
-      if (ty > 4.5 && ty < 5.5) { ua = vec3(-0.85 - 0.3 * lvl, 0.0, 0.1); fa = -0.7; fy = 0.0; } // second hand on the sarissa
+      if (ty > 4.5 && ty < 5.5) { ua = vec3(-0.85 - 0.3 * lvl + (0.3 * wind - 0.65 * strike) * pth, 0.0, 0.1); fa = -0.7 + 0.35 * strike * pth; fy = 0.0; } // second hand on the sarissa
+      ua.x -= 0.95 * bash + 1.2 * thrown; fa += 0.4 * bash; ua.z += 0.5 * stg + 0.6 * thrown;
       if (b == 8) apply(p, n, E(vec3(fa, fy, 0.0)), EL_L);
       apply(p, n, E(vec3(ua.x, -ua.y, -ua.z)), SH_L);
     }
@@ -1283,17 +1289,22 @@ void rig(inout vec3 p, inout vec3 n){
       } else if (ty < 4.5) { // sling: whirl overhead
         float wh = hold; float a = uT * 22.0; ua = vec3(-2.6 * wh + 0.3 * sin(a) * wh - 0.3, 0.3 * cos(a) * wh, -0.2); fa = -0.2 - 0.3 * wh;
       } else if (ty < 5.5) { // sarissa held low with both hands: rear ranks keep the pike upright
-        float lv = lvl * (1.0 - rank * 0.85); ua = vec3(-0.55 - 0.35 * lv - 0.25 * strike, 0.0, -0.1); fa = -0.85 + 0.3 * lv;
+        float lv = lvP; ua = vec3(-0.55 - 0.35 * lv + (0.3 * wind - 0.65 * strike) * lv - 0.1 * strike, 0.0, -0.1); fa = -0.85 + 0.3 * lv + 0.35 * strike * lv;
       }
       ua.x = mix(ua.x, -2.7 + 0.15 * sin(uT * 11.0 + seed * 5.0), ch * alive); ua.z = mix(ua.z, -0.25, ch);
+      ua.x += 0.3 * stg; ua.z -= 0.45 * stg + 0.5 * thrown; ua.x = mix(ua.x, -2.0, 0.7 * thrown);
       ua = mix(ua, vec3(0.55, 0.0, -0.4), dead); fa = mix(fa, -0.2, dead);
       if (b == 27) {
-        // weapons are modelled upright in the fist; they pivot about the hand
+        // weapons are modelled upright in the fist and pivot about the hand. wd is the angle the weapon should
+        // make with the body (0 upright, + tip forward); the arm's own swing is taken back out so it holds that angle.
         vec3 HAND = EL_R + vec3(0.0, -0.26, 0.04);
-        if (ty > 4.5 && ty < 5.5) { float lv = lvl * (1.0 - rank * 0.85); apply(p, n, rX(1.5 * lv + 0.08 * strike + 0.06 * sin(idle * 0.7) * (1.0 - lv)), HAND); }
-        else if (ty < 0.5) { apply(p, n, rX(0.35 + 1.15 * lvl * (1.0 - wind) + 0.3 * strike), HAND); }
-        else if (ty < 1.5) { apply(p, n, rX(1.1 + 0.4 * strike), HAND); }
-        else if (ty > 2.5 && ty < 3.5) { apply(p, n, rX(1.3), HAND); }
+        float wd = 0.04;
+        if (ty > 4.5 && ty < 5.5) wd = 0.04 + 1.52 * lvP + 0.05 * strike + 0.06 * sin(idle * 0.7) * (1.0 - lvP); // sarissa: level in the front ranks
+        else if (ty < 0.5) wd = 0.1 + 1.5 * lvl + 0.12 * strike; // spear: overhand and level when it is used
+        else if (ty < 1.5) { float up = bump(at, 0.0, 0.3, 0.38, 0.52); wd = 0.25 + 0.3 * lvl - 0.9 * up + 1.4 * strike; } // sword: up and back, then the cut
+        else if (ty > 2.5 && ty < 3.5) wd = 0.15 + 0.25 * lvl + 1.3 * max(bump(at, 0.0, 0.3, 0.34, 0.48), strike); // javelin: aimed over the shoulder
+        wd = mix(wd, -0.15, ch * alive); wd = mix(wd, 1.3, dead);
+        apply(p, n, rX(wd - ua.x - fa), HAND);
       }
       if (b == 10 || b == 27) apply(p, n, rX(fa), EL_R);
       apply(p, n, E(vec3(ua.x, -ua.y, -ua.z)), SH_R);
@@ -1304,8 +1315,8 @@ void rig(inout vec3 p, inout vec3 n){
       apply(p, n, rX(0.08 + 0.12 * wk + 0.45 * gait * wk + 0.05 * sin(uT * 2.1 + seed * 4.0)), NECK + vec3(0.0, -0.05, -0.12));
     }
     // torso about the waist: lean, breathing, twist with the stride, recoil, slump
-    vec3 tr = vec3(0.06 * wk + 0.2 * gait * wk + 0.28 * lean + 0.18 * lvl + 0.025 * breathe - 0.3 * hit + 0.55 * dead + 0.2 * strike * step(ty, 1.5) - 0.12 * ch,
-                   sin(ph) * 0.12 * wk + (ty > 2.5 && ty < 3.5 ? 0.6 * bump(at, 0.0, 0.3, 0.34, 0.48) - 0.4 * strike : 0.0) + (ty > 1.5 && ty < 2.5 ? -0.5 * hold : 0.0), 0.0);
+    vec3 tr = vec3(0.06 * wk + 0.2 * gait * wk + 0.28 * lean + 0.18 * lvl + 0.025 * breathe - 0.3 * hf - 0.25 * stg + 0.25 * kneel - 0.45 * thrown + 0.3 * bash + 0.18 * strike * pth + 0.55 * dead + 0.2 * strike * step(ty, 1.5) - 0.12 * ch,
+                   sin(ph) * 0.12 * wk + (ty > 2.5 && ty < 3.5 ? 0.6 * bump(at, 0.0, 0.3, 0.34, 0.48) - 0.4 * strike : 0.0) + (ty > 1.5 && ty < 2.5 ? -0.5 * hold : 0.0) - 0.35 * bash, (seed > 0.5 ? 0.16 : -0.16) * stg);
     apply(p, n, E(tr), WAIST);
     return;
   }
@@ -2449,9 +2460,16 @@ function killFigs(u, n) {
   const al = u.figs.filter(f => f.alive && !f.lead && !f.crew && !f.std); if (!al.length) al.push(...u.figs.filter(f => f.alive && !f.lead && !f.crew));
   // the front rank goes down first
   al.sort((a, b) => a.rank - b.rank + rr(-0.4, 0.4));
-  for (let i = 0; i < n && al.length; i++) { const f = al.shift(); f.alive = false; f.dead = 0.001; f.fallDir = Math.random() < 0.6 ? 1 : -1; f.fallSide = rr(-0.5, 0.5); f.knock = rr(0.3, 0.9); f.dvar = Math.random(); CORPSES.push([u, f]); if (Math.random() < 0.75) groundMark(f.x, f.z, FIGM[u.m] && FIGM[u.m].mounted ? rr(0.5, 0.8) : rr(0.28, 0.5), Math.random() < 0.6 ? 0x4e160e : 0x3e3226); }
-  if (u.hp <= 0) for (const f of u.figs) if (f.alive) { f.alive = false; f.dead = 0.001; f.fallDir = Math.random() < 0.6 ? 1 : -1; f.fallSide = rr(-0.5, 0.5); f.knock = rr(0.2, 0.6); f.dvar = Math.random(); CORPSES.push([u, f]); }
+  for (let i = 0; i < n && al.length; i++) { const f = al.shift(); fell(u, f, 1); CORPSES.push([u, f]); if (Math.random() < 0.75) groundMark(f.x, f.z, FIGM[u.m] && FIGM[u.m].mounted ? rr(0.5, 0.8) : rr(0.28, 0.5), Math.random() < 0.6 ? 0x4e160e : 0x3e3226); }
+  if (u.hp <= 0) for (const f of u.figs) if (f.alive) { fell(u, f, 0.65); CORPSES.push([u, f]); }
   while (CORPSES.length > 220) { const [, f] = CORPSES.shift(); f.gone = true; }
+}
+// how a man goes down: away from the blow that killed him if there was one, some fast and some slow
+// (visual randomness only: Math.random, never the battle's seeded dice)
+function fell(u, f, kn) {
+  const b = u._blow, R = Math.random; f.alive = false; f.dead = 0.001; f.dvar = R(); f.fallSide = (R() - 0.5) * 1.3;
+  f.fsp = 0.7 + R() * 0.65 + (b ? b.tier * 0.12 : 0); f.knock = (0.3 + R() * 0.6) * kn * (b ? 0.8 + b.tier * 0.45 : 1);
+  if (b) { f.fallDir = (Math.cos(b.ang - f.rot) < 0) === (R() < 0.75) ? -1 : 1; f.blowA = b.ang; } else { f.fallDir = R() < 0.6 ? 1 : -1; f.blowA = null; }
 }
 const CORPSES = [];
 function syncFigs(u) { const want = aliveFigsTarget(u), have = u.figs.filter(f => f.alive && !f.crew).length; if (have > want) killFigs(u, have - want); else if (have < want) { for (const f of u.figs) if (!f.alive && !f.crew && have < want && !f.gone) { f.alive = true; f.dead = 0; f.x = u.vx; f.z = u.vz; } } }
@@ -2476,49 +2494,68 @@ function renderFigs(dt) {
     if (alive(u) && GS.battle) { const bad = ['pike', 'spear', 'cav', 'ele'].includes(u.cls) && groundScore(u, hexOf(u)) < -0.2; u.dis = lerp(u.dis || 0, bad ? 1 : 0, 1 - Math.exp(-dt * 1.6)); }
     const dis = u.dis || 0;
     const eng = alive(u) ? Math.max(engaged(u), u.braced ? 1 : 0, u.cls === 'pike' && GS.battle && GS.phase !== 'idle' ? 0.35 * (1 - dis) : 0) : 0, big = u.mounted || u.cls === 'ele' || u.cls === 'chariot';
+    // a strike in progress: each man's own path through anticipation, contact and recovery (see stkOff)
+    const st = u.stk; if (st) { st.t += sdt; if (st.t >= st.D) u.stk = null; }
+    const sa = st ? Math.sin(st.ang) : 0, ca = st ? Math.cos(st.ang) : 0, sk = 1 - Math.exp(-sdt * 28), rtd = u.routed && alive(u);
     for (const f of u.figs) {
       if (f.gone) continue; const R = FR[f.m]; if (!R) continue;
       if (f.kbx) { f.kbx *= Math.exp(-dt * 3.2); f.kbz *= Math.exp(-dt * 3.2); if (Math.abs(f.kbx) + Math.abs(f.kbz) < 0.003) f.kbx = f.kbz = 0; }
       const press = inMelee && f.alive && !f.crew ? (f.rank < 0.34 ? 0.75 + Math.sin(U_TIME.value * 1.7 + f.seed * 9) * 0.2 : f.rank < 0.67 ? 0.45 : 0.2) : 0;
-      const jx = dis ? Math.sin(f.seed * 37.1) * 0.42 * dis : 0, jz = dis ? Math.cos(f.seed * 53.7) * 0.38 * dis : 0, ox = f.ox + jx, oz = f.oz + jz;
+      // a routed company comes apart: each man a few steps from his file, looking over his shoulder
+      const rs = rtd && !f.crew ? 1.5 : 1, jx = (dis ? Math.sin(f.seed * 37.1) * 0.42 * dis : 0) + (rs > 1 ? Math.sin(f.seed * 91.7) * 0.75 : 0), jz = (dis ? Math.cos(f.seed * 53.7) * 0.38 * dis : 0) + (rs > 1 ? Math.cos(f.seed * 57.3) * 0.7 : 0), ox = f.ox * rs + jx, oz = f.oz * rs + jz;
       const tx = u.vx + ox * c + oz * s + (f.crew ? 0 : ldx) + (f.kbx || 0) + fwx * press, tz = u.vz - ox * s + oz * c + (f.crew ? 0 : ldz) + (f.kbz || 0) + fwz * press;
-      let mvAmt = 0;
+      // strike offset: drawn on top of the man's place, eased so a new or finished strike never jumps
+      let ofx = 0, ofz = 0, osp = 0;
+      if (st && f.alive && !f.crew) { stkOff(u, st, f); ofx = sa * SO.f + ca * SO.s; ofz = ca * SO.f - sa * SO.s; }
+      else SO.f = SO.s = SO.g = SO.ln = SO.p = SO.yaw = SO.gd = 0, SO.ph = -1;
+      if (ofx || ofz || f.sx || f.sz) { const nx = lerp(f.sx || 0, ofx, sk), nz = lerp(f.sz || 0, ofz, sk); osp = sdt > 1e-5 ? Math.hypot(nx - (f.sx || 0), nz - (f.sz || 0)) / sdt : 0; f.vsx = nx - (f.sx || 0); f.vsz = nz - (f.sz || 0); f.sx = nx; f.sz = nz; if (!st && Math.abs(nx) + Math.abs(nz) < 0.002) f.sx = f.sz = 0; }
+      let mvAmt = 0; const px = f.x + (f.sx || 0), pz = f.z + (f.sz || 0);
       if (f.alive) {
         const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), sp = (u.mvSpeed || 7) * (1.05 + (f.br - 0.96)) * SPEED;
         const step = Math.min(d, sp * dt * 1.15); if (d > 0.001) { f.x += dx / d * step; f.z += dz / d * step; }
-        mvAmt = d > 0.06 ? 1 : 0; f.wk = lerp(f.wk, mvAmt, 1 - Math.exp(-dt * 10)); f.gait = lerp(f.gait, mvAmt && (u.mounted && (u.mvSpeed || 7) > 7 || u.charged) ? 1 : 0, 1 - Math.exp(-dt * 4));
-        f.ph += dt * (u.mounted ? 8.5 + 3 * f.gait : u.cls === 'ele' ? 4.5 : 7.5 + 3 * f.gait) * (0.3 + f.wk) * SPEED;
-        const ta = mvAmt && d > 0.25 ? Math.atan2(dx, dz) : (u.faceA ?? u.vrot); let da = ta - f.rot; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; f.rot += clamp(da, -dt * 6 * SPEED, dt * 6 * SPEED);
-        if (f.atOn) { if (f.delay > 0) f.delay -= sdt; else { f.at += sdt / (u.atkDur || 0.6); if (f.at >= 1) { f.at = 0; f.atOn = false; } } }
-        if (inMelee && !f.crew && f.rank < 0.34 && !f.atOn && !GS.busy) { if (Math.random() < dt * 0.5) { f.atOn = true; f.at = 0; f.delay = 0; } else if (Math.random() < dt * 0.4) f.guard = Math.max(f.guard, 0.75); }
-        f.hit = Math.max(0, f.hit - sdt * 2.6); f.cheer = Math.max(0, f.cheer - dt * 0.8); f.guard = Math.max(0, f.guard - sdt * 0.9);
-        f.lvl = lerp(f.lvl, f.crew ? 0 : Math.max(eng, f.atOn ? 1 : 0), 1 - Math.exp(-dt * 3.5)); f.lean = lerp(f.lean, u.charged && mvAmt ? 1 : 0, 1 - Math.exp(-dt * 5));
-        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? 0.06 : 0.22; stepFX(f.x, f.z, big, u); }
+        mvAmt = d > 0.06 || osp > 0.8 ? 1 : 0; f.wk = lerp(f.wk, mvAmt, 1 - Math.exp(-dt * 10)); f.gait = lerp(f.gait, st ? SO.g : mvAmt && (u.mounted && (u.mvSpeed || 7) > 7 || u.charged) ? 1 : 0, 1 - Math.exp(-dt * (st ? 9 : 4)));
+        if (SO.ph >= 0) f.ph = SO.ph; else f.ph += dt * (u.mounted ? 8.5 + 3 * f.gait : u.cls === 'ele' ? 4.5 : 7.5 + 3 * f.gait) * (0.3 + f.wk) * SPEED;
+        // knocked back, a man gives ground still facing the enemy; riding a wheel, he faces where he rides
+        const kb = Math.abs(f.kbx || 0) + Math.abs(f.kbz || 0) > 0.05, rideA = SO.yaw && osp > 2.5;
+        const ta = rideA ? Math.atan2(f.vsx, f.vsz) : mvAmt && d > 0.25 && !kb ? Math.atan2(dx, dz) : rs > 1 && d < 0.4 ? u.vrot + Math.PI + (f.seed - 0.5) * 1.8 + Math.sin(U_TIME.value * 0.9 + f.seed * 20) * 0.5 : (u.faceA ?? u.vrot); let da = ta - f.rot; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const tr = (st ? 12 : 6) * dt * SPEED; f.rot += clamp(da, -tr, tr);
+        if (f.atOn) { if (f.delay > 0) f.delay -= sdt; else { f.at += sdt / (u.atkDur || 0.6); if (f.at >= 1) { f.at = 0; f.atOn = false; f.sty = 0; } } }
+        if (inMelee && !f.crew && f.rank < 0.34 && !f.atOn && !GS.busy) { if (Math.random() < dt * 0.5) { f.atOn = true; f.at = 0; f.delay = 0; f.sty = 0; } else if (Math.random() < dt * 0.4) f.guard = Math.max(f.guard, 0.75); }
+        f.hit = Math.max(0, f.hit - sdt * HIT_DECAY[f.hk || 0]); if (!f.hit) f.hk = 0; f.cheer = Math.max(0, f.cheer - dt * 0.8); f.guard = Math.max(SO.gd, f.guard - sdt * 0.9);
+        f.lvl = lerp(f.lvl, f.crew ? 0 : Math.max(eng, f.atOn || (st && st.k === 'pike') ? 1 : 0), 1 - Math.exp(-dt * (st && st.k === 'pike' ? 9 : 3.5))); f.lean = lerp(f.lean, st ? SO.ln : u.charged && mvAmt ? 1 : 0, 1 - Math.exp(-dt * (st ? 9 : 5)));
+        if (mvAmt && (f.dustT -= dt) <= 0) { f.dustT = big ? (osp > 3 ? 0.05 : 0.06) : osp > 3 ? 0.1 : 0.22; stepFX(px, pz, big, u); }
       } else if (f.dead < 30) f.dead += sdt;
+      if (f.tt > 0) f.tt = Math.max(0, f.tt - sdt);
       if (!onScr || R.n >= R.cap) continue; const i = R.n++;
-      let y = wadeY(f.x, f.z, u), pitch = -f.hit * 0.12, roll = 0, yaw = f.rot + (dis ? Math.sin(f.seed * 19.3) * 0.35 * dis : 0);
+      const hk = f.hk || 0, sc = u.fscale * (u.boss && f.lead ? 1.22 : u.hero && f.lead ? 1.1 : 1);
+      let y = wadeY(px, pz, u), pitch = -f.hit * (hk === 1 ? 0.24 : 0.12) + SO.p, roll = 0, yaw = f.rot + (dis ? Math.sin(f.seed * 19.3) * 0.35 * dis : 0);
       if (u.mounted) { pitch += Math.sin(f.ph * 0.9) * 0.04 * f.wk * (1 + f.gait); y += Math.abs(Math.sin(f.ph * 0.9)) * (0.08 + 0.14 * f.gait) * f.wk; }
       else if (u.cls !== 'ele' && u.cls !== 'siege' && u.cls !== 'chariot') y += Math.abs(Math.sin(f.ph)) * 0.06 * f.wk;
       if (u.routed && f.alive) pitch -= 0.15;
+      if (hk === 2 && f.alive) y -= smooth(0, 0.3, f.hit) * 0.42 * sc; // down on one knee
+      if (f.tt > 0) { const p = 1 - f.tt / 0.55; y += 4 * p * (1 - p) * (f.ta || 0.6); pitch -= Math.sin(Math.PI * p) * 0.55 * (f.ta || 0.6); } // thrown by the crash
       if (!f.alive) {
-        // topple: a quick fall with a small bounce, then lie still
+        // topple: a quick fall with a small bounce, then lie still; some fast, some slow, most away from the blow
         // some men sink to their knees before they fall; others twist as they go down
-        const kn = (f.dvar || 0) < 0.3, t0 = kn ? 0.4 : 0, dd = Math.max(0, f.dead - t0), k = Math.min(1, dd / 0.42), e = k < 1 ? k * k : 1 - Math.sin(Math.min(1, (dd - 0.42) / 0.25) * Math.PI) * 0.06;
-        if (kn && !big) { const kk = Math.min(1, f.dead / 0.2); y -= kk * 0.34 * (1 - k * 0.6); pitch += kk * 0.22 * (1 - k); }
+        const fd = f.dead * (f.fsp || 1), kn = (f.dvar || 0) < 0.3, t0 = kn ? 0.4 : 0, dd = Math.max(0, fd - t0), k = Math.min(1, dd / 0.42), e = k < 1 ? k * k : 1 - Math.sin(Math.min(1, (dd - 0.42) / 0.25) * Math.PI) * 0.06;
+        if (kn && !big) { const kk = Math.min(1, fd / 0.2); y -= kk * 0.34 * (1 - k * 0.6); pitch += kk * 0.22 * (1 - k); }
         yaw += (f.fallSide || 0) * e * 0.8;
         if (big) { roll = e * 1.35 * f.fallDir; y -= e * 0.15; }
-        else { pitch = e * 1.48 * f.fallDir; roll = f.fallSide * e; y += e * 0.08; const back = Math.min(1, f.dead / 0.4) * f.knock; f.x -= Math.sin(f.rot) * back * sdt * (f.fallDir < 0 ? -1.5 : 1.5) * (f.dead < 0.4 ? 1 : 0); f.z -= Math.cos(f.rot) * back * sdt * (f.fallDir < 0 ? -1.5 : 1.5) * (f.dead < 0.4 ? 1 : 0); }
+        else {
+          pitch = e * 1.48 * f.fallDir; roll = f.fallSide * e; y += e * 0.08;
+          if (fd < 0.4) { const back = Math.min(1, fd / 0.4) * f.knock * sdt * (f.fsp || 1) * 1.5; if (f.blowA != null) { f.x += Math.sin(f.blowA) * back; f.z += Math.cos(f.blowA) * back; } else { const sg = f.fallDir < 0 ? -1 : 1; f.x -= Math.sin(f.rot) * back * sg; f.z -= Math.cos(f.rot) * back * sg; } }
+        }
       }
-      const sc = u.fscale * (u.boss && f.lead ? 1.22 : u.hero && f.lead ? 1.1 : 1);
-      _dm.position.set(f.x, y, f.z); _dm.rotation.set(pitch, yaw, roll, 'YXZ'); _dm.scale.set(sc, sc, sc); _dm.updateMatrix();
+      _dm.position.set(px, y, pz); _dm.rotation.set(pitch, yaw, roll, 'YXZ'); _dm.scale.set(sc, sc, sc); _dm.updateMatrix();
       R.b.setMatrixAt(i, _dm.matrix); R.t.setMatrixAt(i, _dm.matrix);
       const fl = G_FLASH.get(u) || 0, br = (f.alive ? f.br * dim * rout : 0.78) * (1 + fl);
       const sd = f.seed || 0; R.b.setColorAt(i, _col.setRGB(br * (1 + 0.06 * Math.sin(sd * 41)), br * (1 + 0.04 * Math.sin(sd * 73)), br * (1 + 0.06 * Math.sin(sd * 29)))); R.t.setColorAt(i, _col.setHex(FAC[u.tint || u.fac].col).multiplyScalar((f.alive ? dim * (u.routed ? 0.55 : 1) : 0.6) * (1 + fl)));
       const A = R.aA.array, Bb = R.aB.array, Cc = R.aC.array, j = i * 4;
-      A[j] = f.ph; A[j + 1] = f.wk; A[j + 2] = atkPose(f.at); A[j + 3] = f.ty + clamp(f.lean, 0, 1) * 0.9;
-      Bb[j] = f.hit; Bb[j + 1] = f.cheer; Bb[j + 2] = f.alive ? 0 : f.dead + 0.001; Bb[j + 3] = f.var;
+      // the attack and hit channels carry their style in the whole part: attack 0 plain, 1 shield bash then blow;
+      // hit 0 flinch, 1 stagger, 2 down on one knee, 3 thrown
+      A[j] = f.ph; A[j + 1] = f.wk; A[j + 2] = atkPose(f.at) + (f.atOn && f.sty ? 2 * f.sty : 0); A[j + 3] = f.ty + clamp(f.lean, 0, 1) * 0.9;
+      Bb[j] = Math.min(1, f.hit) * 0.999 + 2 * (f.alive && !big ? hk : 0); Bb[j + 1] = f.cheer; Bb[j + 2] = f.alive ? 0 : f.dead * (f.fsp || 1) + 0.001; Bb[j + 3] = f.var;
       Cc[j] = f.gait; Cc[j + 1] = f.lvl; Cc[j + 2] = Math.round(f.rank * 3) + f.seed * 0.999; Cc[j + 3] = f.guard;
-      if (f.alive) blobAt(f.x, f.z, big ? (u.cls === 'ele' ? 3.6 : 2.0) * sc : 0.8 * sc, big ? (u.cls === 'ele' ? 4.6 : 3.2) * sc : 0.8 * sc);
+      if (f.alive) blobAt(px, pz, big ? (u.cls === 'ele' ? 3.6 : 2.0) * sc : 0.8 * sc, big ? (u.cls === 'ele' ? 4.6 : 3.2) * sc : 0.8 * sc);
     }
     if (u.hp > 0) {
       if (u === GS.sel) ringAt(u.vx, u.vz, HR * 0.86, 0xfff4d6, u.hy);
@@ -2526,7 +2563,7 @@ function renderFigs(dt) {
       if (u.hero && u.side === 'A') ringAt(u.vx, u.vz, HR * 0.72, 0xe9b93c, u.hy);
     }
   }
-  for (const k in FR) { const R = FR[k]; for (const m of [R.b, R.t]) { m.count = R.n; m.visible = R.n > 0; if (R.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } if (R.n) { R.aA.needsUpdate = true; R.aB.needsUpdate = true; R.aC.needsUpdate = true; } }
+  for (const k in FR) { const R = FR[k]; for (let q = 0; q < 2; q++) { const m = q ? R.t : R.b; m.count = R.n; m.visible = R.n > 0; if (R.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } } if (R.n) { R.aA.needsUpdate = true; R.aB.needsUpdate = true; R.aC.needsUpdate = true; } }
   RING.count = RN; RING.instanceMatrix.needsUpdate = true; if (RING.instanceColor) RING.instanceColor.needsUpdate = true;
   BLOB.count = BN; BLOB.instanceMatrix.needsUpdate = true;
   for (const [u, v] of G_FLASH) { const nv = v - dt * 4; if (nv <= 0) G_FLASH.delete(u); else G_FLASH.set(u, nv); }
@@ -2547,8 +2584,72 @@ async function animMove(u, path) {
   }
   u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
 }
-function figAttack(u, ty, spread = 0.35, dur = 0.6) { u.atkDur = dur; for (const f of u.figs) if (f.alive && !f.crew) { f.atOn = true; f.at = 0; f.delay = Math.random() * spread * (0.4 + f.rank); } }
-function figHit(u, k = 1) { for (const f of u.figs) if (f.alive) { const blk = Math.random() < 0.4; f.hit = Math.min(1, f.hit + k * (blk ? 0.25 : 0.4 + Math.random() * 0.6) * (1.2 - f.rank * 0.6)); if (blk) f.guard = 1; } G_FLASH.set(u, 0.3); }
+function figAttack(u, ty, spread = 0.35, dur = 0.6, sty = 0) { u.atkDur = dur; for (const f of u.figs) if (f.alive && !f.crew) { f.atOn = true; f.at = 0; f.sty = sty; f.delay = Math.random() * spread * (0.4 + f.rank); } }
+// Hit reactions differ man to man: some take it on the shield, most flinch, some stagger back a step, a few
+// in the front rank go down on one knee; a crash throws the nearest off their feet (f.tt, set by animStrike).
+// The blow that caused it (u._blow, left by animStrike) decides how hard; only visual randomness here.
+const HIT_DECAY = [2.6, 1.7, 0.85, 1.2];
+function figHit(u, k = 1) {
+  const b = u._blow, tier = b ? b.tier : 0.5, frac = b ? b.frac : 0.12, big = u.mounted || u.cls === 'ele' || u.cls === 'chariot', R = Math.random;
+  const bx = b ? Math.sin(b.ang) : 0, bz = b ? Math.cos(b.ang) : 0; u._blow = null;
+  for (const f of u.figs) if (f.alive) {
+    const front = 1.2 - Math.min(1, f.rank || 0) * 0.6, sev = k * front * (0.45 + frac * 1.8 + tier * 0.3), r = R();
+    if (f.tt > 0) { f.hk = 3; f.hit = 1; continue; }
+    if (big || f.crew) { f.hk = 0; f.hit = Math.min(1, f.hit + k * (0.4 + R() * 0.6) * front); continue; }
+    const cur = f.hit > 0.3 ? f.hk || 0 : 0;
+    if (r < 0.32 - tier * 0.1) { f.guard = 1; f.hit = Math.max(f.hit, 0.25 * k); if (!cur) f.hk = 0; } // on the shield
+    else if (r < 0.32 + sev * 0.2 && f.rank < 0.5 && !f.lead) { f.hk = 2; f.hit = 1; f.guard = 1; } // down on one knee
+    else if (r < 0.5 + sev * 0.22) { if (cur !== 2) f.hk = 1; f.hit = Math.max(f.hit, 0.6 + R() * 0.4); if (b) { const q = 0.25 + 0.35 * R() * sev; f.kbx = (f.kbx || 0) + bx * q; f.kbz = (f.kbz || 0) + bz * q; } } // staggers back
+    else { if (!cur) f.hk = 0; f.hit = Math.min(1, f.hit + k * (0.4 + R() * 0.6) * front); }
+  }
+  G_FLASH.set(u, 0.3);
+}
+// ---- strikes: each kind of company fights its own way ----
+// st = { k: kind, t, C: contact, D: end, P: reach, ang, ph, W: release }. stkOff writes one man's offset and
+// pose for this moment into SO (forward f, sideways s, gait g, lean ln, pitch p, step phase ph, rides-where-he-faces yaw, shield up gd).
+const SO = { f: 0, s: 0, g: 0, ln: 0, p: 0, ph: -1, yaw: 0, gd: 0 };
+const bmp = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
+function stkOff(u, st, f) {
+  const t = st.t, C = st.C, D = st.D, P = st.P, r = Math.min(1, f.rank || 0), side = f.ox > 0.05 ? 1 : f.ox < -0.05 ? -1 : f.seed < 0.5 ? -1 : 1;
+  SO.f = 0; SO.s = 0; SO.g = 0; SO.ln = 0; SO.p = 0; SO.ph = -1; SO.yaw = 0; SO.gd = 0;
+  switch (st.k) {
+    case 'pike': { // pikes come down level, the block steps off together and leans into one short shove
+      const a0 = 0.16, bk = 0.16 * smooth(0, a0, t);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (P + bk) * ease(k); if (k > 0 && k < 1) SO.ph = st.ph + (t - a0) * 10; }
+      else { const k = clamp((t - C - 0.14) / (D - C - 0.14), 0, 1); SO.f = P * (1 - ease(k)); }
+      SO.f += 0.34 * bmp(t - r * 0.05, C - 0.05, C + 0.01, C + 0.06, C + 0.22); SO.ln = 0.7 * (1 - smooth(C + 0.1, C + 0.35, t)); break;
+    }
+    case 'heavy': case 'spear': case 'foot': { // a crouch behind the shield, a run in, the shield and the blow, then back to the line
+      const sp = st.k === 'spear', a0 = 0.13, bk = (st.k === 'foot' ? 0.06 : 0.14) * smooth(0, a0, t), Pr = P * (1 - r * 0.35);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (Pr + bk) * (sp ? ease(k) : k * k * (3 - 2 * k)); if (sp && k > 0 && k < 1) SO.ph = st.ph + (t - a0) * 9; SO.g = sp ? 0 : 0.6; SO.ln = 0.5; if (st.k !== 'foot') SO.gd = 0.75 * (1 - smooth(C - 0.2, C - 0.08, t)); }
+      else { const k = clamp((t - C - 0.2) / (D - C - 0.2), 0, 1); SO.f = Pr * (1 - ease(k)); }
+      SO.f += (sp ? 0.3 : 0.2) * bmp(t, C - 0.03, C + 0.02, C + 0.08, C + 0.24); break;
+    }
+    case 'cav': case 'lcav': case 'lcavR': { // horses gather, then go from a trot to the gallop; after the shock they wheel out and back
+      const R = st.k === 'lcavR', a0 = 0.12, bk = (R ? 0.15 : 0.35) * smooth(0, a0, t), Pr = P * (1.05 - r * 0.22), tE = R ? st.W : C, ov = R ? 0 : 0.35;
+      SO.g = 1; SO.yaw = 1;
+      if (t < tE) { const k = clamp((t - a0) / (tE - a0), 0, 1); SO.f = -bk + (Pr + bk) * (R ? ease(k) : k * k); SO.ln = 1; SO.p = -0.07 * bmp(t, 0, 0.05, 0.08, 0.16); }
+      else { const w0 = tE + (R ? 0.04 : 0.1), k = clamp((t - w0) / (D - w0), 0, 1); SO.f = (Pr + ov * smooth(tE - 0.02, w0, t)) * (1 - ease(k)); SO.s = side * (st.k === 'cav' ? 1.5 : 2.3) * Math.sin(Math.PI * k); SO.ln = 1 - k; if (!R) SO.p = 0.06 * bmp(t, tE - 0.04, tE, tE + 0.06, tE + 0.2); }
+      break;
+    }
+    case 'ele': { // the beast lifts its head and trunk, then lumbers in and drives its tusks home
+      const a0 = 0.26, bk = 0.32 * smooth(0, a0, t);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (P + bk) * Math.pow(k, 1.6); }
+      else { const k = clamp((t - C - 0.16) / (D - C - 0.16), 0, 1); SO.f = P * (1 - ease(k)); }
+      SO.f += 0.3 * bmp(t, C - 0.04, C + 0.03, C + 0.1, C + 0.3); SO.p = -0.13 * bmp(t, 0.02, 0.14, 0.2, 0.34) + 0.07 * bmp(t, C - 0.1, C, C + 0.08, C + 0.32); break;
+    }
+    case 'chariot': { // the team lunges, the car slews into the line, then backs off
+      const a0 = 0.1, bk = 0.22 * smooth(0, a0, t);
+      if (t < C) { const k = clamp((t - a0) / (C - a0), 0, 1); SO.f = -bk + (P + bk) * k * k; }
+      else { const w0 = C + 0.1, k = clamp((t - w0) / (D - w0), 0, 1); SO.f = (P + 0.4 * smooth(C - 0.02, w0, t)) * (1 - ease(k)); SO.s = side * 1.1 * Math.sin(Math.PI * k); }
+      SO.g = 1; break;
+    }
+    case 'shoot': { // missile men: javelins get a run-up of two strides, slingers a step into the cast
+      const rl = f.rel || C, run = st.sub === 'jav' ? 0.75 : st.sub === 'sling' ? 0.22 : 0;
+      if (run) SO.f = run * bmp(t, rl - 0.34, rl - 0.02, rl + 0.12, rl + 0.5); SO.ln = st.sub === 'jav' ? 0.6 * bmp(t, rl - 0.3, rl - 0.05, rl + 0.05, rl + 0.3) : 0; break;
+    }
+  }
+}
 function figGuard(u) { for (const f of u.figs) if (f.alive) f.guard = 1; }
 function cheer(u) { for (const f of u.figs) if (f.alive) f.cheer = 1; }
 // ---- projectiles ----
@@ -2560,12 +2661,20 @@ function updProjs(dt) {
     const p = PROJS[i]; p.t += dt * SPEED / p.dur; const t = Math.min(1, p.t); p.px = p.x; p.py = p.y; p.pz = p.z;
     p.x = lerp(p.x0, p.x1, t); p.z = lerp(p.z0, p.z1, t); p.y = lerp(p.y0, p.y1, t) + p.arc * 4 * t * (1 - t);
     if (p.t >= 1) { PROJS.splice(i, 1); if ((p.kind === 'arrow' || p.kind === 'jav') && Math.random() < 0.55) stickMissile(p.kind, p.x1 + rr(-0.5, 0.5), p.z1 + rr(-0.5, 0.5), p.x - p.px, p.y - p.py, p.z - p.pz); else if (p.kind === 'stone') groundMark(p.x1, p.z1, 0.8, 0x3a3024); p.onHit && p.onHit(); continue; }
+    if (!NORENDER && PS.a && dt > 0) projStreak(p);
     const m = PROJR[p.kind]; if (!m || cnt[p.kind] >= 200) continue;
     _v3.set(p.x - p.px, p.y - p.py, p.z - p.pz); if (_v3.lengthSq() < 1e-7) _v3.set(0, 0, 1); _v3.normalize(); _q3.setFromUnitVectors(_fz, _v3);
     _dm.position.set(p.x, p.y, p.z); _dm.quaternion.copy(_q3); _dm.scale.set(1, 1, 1); _dm.updateMatrix(); m.setMatrixAt(cnt[p.kind]++, _dm.matrix);
   }
   for (const k in PROJR) { PROJR[k].count = cnt[k]; PROJR[k].instanceMatrix.needsUpdate = true; }
   _dm.rotation.set(0, 0, 0); _dm.quaternion.identity();
+}
+// a faint streak behind every missile so a volley reads as it arcs over: two pooled points a frame, no allocation
+function projStreak(p) {
+  const k = p.kind;
+  for (let q = 0; q < 2; q++) { const w = q * 0.5, x = lerp(p.px, p.x, w), y = lerp(p.py, p.y, w), z = lerp(p.pz, p.z, w);
+    if (k === 'stone') PS.n.emit(x, y, z, 0, 0.2, 0, 0.35, 0.3, 0.55, 0x9a9080, 0.28);
+    else PS.a.emit(x, y, z, 0, 0, 0, k === 'sling' ? 0.1 : 0.13, k === 'jav' ? 0.16 : 0.12, 0.03, k === 'sling' ? 0xd8d0c0 : 0xf2e6c8, k === 'sling' ? 0.6 : 0.5); }
 }
 // ---- floating numbers & banners in world space ----
 const FLO = [];
@@ -2751,7 +2860,7 @@ function trailGeo(kind) {
   const P = [], T = [], I = [], N = 18;
   for (let i = 0; i <= N; i++) {
     const k = i / N;
-    if (kind === 'thrust') { const z = -0.4 + k * 1.9, w = 0.03 + 0.11 * k; P.push(-w, 0, z, w, 0, z); }
+    if (kind === 'thrust') { const z = -0.4 + k * 1.9, w = 0.012 + 0.05 * k; P.push(-w, 0, z, w, 0, z); } // a thin streak, not a plank seen from above
     else { const a = -1.05 + k * 2.1, r0 = 0.55 + 0.25 * (1 - k) * 0.2, r1 = 0.62 + 0.42 * k; P.push(Math.sin(a) * r0, 0, Math.cos(a) * r0, Math.sin(a) * r1, 0, Math.cos(a) * r1); }
     T.push(k, k); if (i < N) { const j = i * 2; I.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); }
   }
@@ -3242,38 +3351,104 @@ async function doAttack(a, d, opts = {}) {
   if (cine) { await wait(0.25); await cineOut(); }
   checkBossPhases();
 }
+// How each kind of company strikes: contact time, end of the recovery, reach (in hex widths), weapon swing length,
+// the knock it gives and how hard it lands (tier). Contact is where the blow, the sound and the hit-stop all meet.
+const STK = {
+  pike: { C: 0.52, D: 0.98, R: 0.27, dur: 0.55, kb: 0.55, tier: 0.7 }, heavy: { C: 0.5, D: 1.0, R: 0.3, dur: 0.72, kb: 0.45, tier: 0.8, bash: 1 },
+  spear: { C: 0.5, D: 0.95, R: 0.3, dur: 0.55, kb: 0.42, tier: 0.6 }, foot: { C: 0.46, D: 0.85, R: 0.3, dur: 0.55, kb: 0.3, tier: 0.4 },
+  cav: { C: 0.58, D: 1.35, R: 0.48, dur: 0.6, kb: 1.0, tier: 1.5 }, lcav: { C: 0.5, D: 1.2, R: 0.42, dur: 0.55, kb: 0.6, tier: 1 },
+  ele: { C: 0.66, D: 1.35, R: 0.38, dur: 0.62, kb: 1.4, tier: 2 }, chariot: { C: 0.56, D: 1.25, R: 0.55, dur: 0.6, kb: 1.25, tier: 2 },
+};
+function strikeKind(x, ranged) {
+  if (ranged) return x.cls === 'siege' ? 'siege' : x.cls === 'lcav' ? 'lcavR' : 'shoot';
+  const c = x.cls; if (c === 'pike' || c === 'ele' || c === 'chariot' || c === 'lcav') return c;
+  if (x.mounted) return 'cav'; if (c === 'heavy' || c === 'hero') return 'heavy'; if (c === 'spear') return 'spear'; return 'foot';
+}
 async function animStrike(x, y, ranged, crit, dmg = 10) {
-  const heavy = !!(x.mounted || x.cls === 'ele' || x.cls === 'chariot'), frac = clamp(dmg / Math.max(1, y.maxhp), 0, 1);
+  const vr = (a, b) => a + (b - a) * Math.random(), kind = strikeKind(x, ranged), S = STK[kind], frac = clamp(dmg / Math.max(1, y.maxhp), 0, 1), kill = dmg >= y.hp, gen = GS.gen, R = Math.random;
+  const ang = Math.atan2(y.vx - x.vx, y.vz - x.vz), heavy = kind === 'cav' || kind === 'ele' || kind === 'chariot';
+  // what the blow was, for the men it lands on: how they react (figHit) and which way the dead fall (killFigs)
+  y._blow = { ang, tier: S ? S.tier : kind === 'siege' ? 1.2 : 0.4, frac, crit, kill };
   // the tell before a critical: a glint on the blade, a war cry, the world holds its breath
   if (crit) { sfx('crit', x.vx, x.vz); battleCry(x); fxBurst(x.vx, x.hy + 2.3, x.vz, 12, 0xfff0b0, 'gold', 0.7); POST.comp.uniforms.uFlash.value = Math.max(POST.comp.uniforms.uFlash.value, 0.12); setSlow(0.4, 0.3); await wait(0.22); }
-  else if ((x.hero || x.boss) && Math.random() < 0.2) battleCry(x);
+  else if ((x.hero || x.boss) && R() < 0.2) battleCry(x);
+  if (GS.gen !== gen) return;
   if (!ranged) {
-    sfx(heavy ? 'gallop' : 'charge', x.vx, x.vz);
-    x.lungeA = Math.atan2(y.vx - x.vx, y.vz - x.vz); const L = HW * (heavy ? 0.5 : 0.38), dur = heavy ? 0.62 : 0.55;
+    const C = S.C, dur = S.dur, P = HW * S.R;
+    x.stk = { k: kind, t: 0, C, D: S.D, P, ang, ph: R() * TAU, W: 0 };
+    sfx(heavy || kind === 'lcav' ? 'gallop' : 'charge', x.vx, x.vz);
+    if (kind === 'ele') for (const f of x.figs) if (f.alive) f.cheer = 0.9; // trunk up
     if (CAM.cine) { const c0 = CAM.cine, d0 = c0.dist; tween(0.7, k => { c0.dist = d0 * (1 - 0.16 * Math.sin(Math.min(1, k * 1.4) * Math.PI / 2)); }); }
-    await tween(heavy ? 0.28 : 0.22, k => { x.lunge = L * k * k; });
-    if (heavy) fxBurst(x.vx + Math.sin(x.lungeA) * L, x.hy + 0.3, x.vz + Math.cos(x.lungeA) * L, 7, 0xa8936f, 'dust', 1.1);
-    figAttack(x, x.a, 0.18, dur); await wait(dur * IMPACT_AT);
+    // the blow is timed so it lands at contact: a shield bash lands at C and the blade a beat after; a plain blow lands at C
+    const tA = Math.max(0, C - (S.bash ? 0.32 : IMPACT_AT) * dur);
+    await wait(tA); if (GS.gen !== gen) return;
+    figAttack(x, x.a, kind === 'pike' ? 0.06 : 0.1, dur, S.bash ? 1 : 0);
+    await wait(C - tA); if (GS.gen !== gen) return;
     // contact
-    const dx = y.vx - x.vx, dz = y.vz - x.vz, D = Math.hypot(dx, dz) || 1, px = -dz / D, pz = dx / D, mx = lerp(x.vx, y.vx, 0.55), mz = lerp(x.vz, y.vz, 0.55);
-    sfx(crit ? 'critHit' : 'clash', y.vx, y.vz); if (Math.random() < 0.65) sfx('shield', y.vx, y.vz); sfx('body', y.vx, y.vz);
-    for (let k = -1; k <= 1; k++) impactFX(mx + px * k * 0.9, y.hy + rr(0.9, 1.45), mz + pz * k * 0.9, crit ? 1 : 0.4 + frac, dmg > 0);
-    const yaw = Math.atan2(dx, dz), kind = x.a === 1 || x.a === 6 ? 'swing' : 'thrust';
-    for (const f of x.figs.filter(f => f.alive && !f.crew).sort((p, q) => p.rank - q.rank).slice(0, crit ? 6 : 3)) spawnTrail(f.x + Math.sin(yaw) * 0.35, GY(f.x, f.z) + (FIGM[x.m] && FIGM[x.m].mounted ? 2.3 : 1.35), f.z + Math.cos(yaw) * 0.35, yaw, kind === 'swing' ? rr(-0.8, 0.8) : 0, kind, crit ? 0xfff0a0 : 0xffe8cc);
-    hitStop(crit ? 0.16 : clamp(0.05 + frac * 0.35, 0.05, 0.13), crit ? [0.3, 0.5] : heavy ? [0.55, 0.25] : null);
-    camKick(dx, dz, (crit ? 0.45 : 0.14) + (heavy ? 0.22 : 0), crit ? 1 : heavy ? 0.6 : 0.2);
-    if (crit || heavy) CAM.shake = Math.max(CAM.shake || 0, crit ? 0.55 : 0.32);
-    knock(y, x.vx, x.vz, (heavy ? 0.85 : 0.3) + (crit ? 0.45 : 0) + frac * 0.8);
-    tween(0.42, k => { x.lunge = L * (1 - ease(k)); });
+    const dx = y.vx - x.vx, dz = y.vz - x.vz, D = Math.hypot(dx, dz) || 1, px = -dz / D, pz = dx / D, cf = heavy ? 0.6 : 0.52, mx = lerp(x.vx, y.vx, cf), mz = lerp(x.vz, y.vz, cf);
+    const crash = kind === 'ele' || kind === 'chariot';
+    if (S.bash) { sfx('shield', y.vx, y.vz); sfx('thud', y.vx, y.vz); }
+    else { sfx(crit ? 'critHit' : 'clash', y.vx, y.vz); if (R() < 0.65) sfx('shield', y.vx, y.vz); sfx('body', y.vx, y.vz); }
+    if (heavy || kind === 'lcav') { sfx('thud', y.vx, y.vz); fxBurst(mx, GY(mx, mz) + 0.3, mz, crash ? 26 : 16, 0xa8936f, 'dust', crash ? 2.8 : 2.1); }
+    else fxBurst(mx, GY(mx, mz) + 0.25, mz, kind === 'pike' ? 9 : 5, 0xa8936f, 'dust', 1.6);
+    const nI = kind === 'pike' ? 4 : 3, wd = kind === 'pike' ? 1.1 : 0.9;
+    for (let k = 0; k < nI; k++) { const o = (k - (nI - 1) / 2) * wd; impactFX(mx + px * o, GY(mx, mz) + (kind === 'pike' ? vr(1.2, 1.6) : vr(0.9, 1.45)), mz + pz * o, (crit ? 1 : 0.4 + frac) * (S.bash ? 0.6 : 1), dmg > 0 && !S.bash); }
+    // weapon streaks on the leading men (none for pikes: the levelled shafts show the thrust themselves)
+    const yaw = Math.atan2(dx, dz), sw = x.a === 1 || x.a === 6 ? 'swing' : 'thrust', trail = () => { for (const f of x.figs.filter(f => f.alive && !f.crew).sort((p, q) => p.rank - q.rank).slice(0, kind === 'pike' ? 0 : crit ? 6 : 3)) { const fx = f.x + (f.sx || 0), fz = f.z + (f.sz || 0); spawnTrail(fx + Math.sin(yaw) * 0.35, GY(fx, fz) + (FIGM[x.m] && FIGM[x.m].mounted ? 2.3 : kind === 'pike' ? 1.5 : 1.35), fz + Math.cos(yaw) * 0.35, yaw, sw === 'swing' ? vr(-0.8, 0.8) : 0, sw, crit ? 0xfff0a0 : 0xffe8cc); } };
+    // hit-stop scaled by the blow: a chip barely catches, a heavy blow holds, a kill holds longest
+    const hs = kill ? (heavy ? 0.2 : 0.17) : crit ? 0.16 : frac < 0.08 ? 0.03 : clamp(0.045 + frac * 0.3, 0.045, 0.12) + (heavy ? 0.03 : 0);
+    hitStop(hs, kill ? null : crit ? [0.3, 0.5] : heavy ? [0.55, 0.25] : null);
+    camKick(dx, dz, (crit ? 0.45 : 0.14) + (heavy ? 0.22 : 0) + (kill ? 0.1 : 0), crit ? 1 : heavy ? 0.6 : kill ? 0.4 : 0.2);
+    if (crit || heavy) CAM.shake = Math.max(CAM.shake || 0, crit ? 0.55 : crash ? 0.45 : 0.32);
+    knock(y, x.vx, x.vz, S.kb + (crit ? 0.45 : 0) + frac * 0.8);
+    // a crash throws the nearest men off their feet
+    const nT = kind === 'ele' ? 3 : kind === 'chariot' ? 2 : kind === 'cav' && (crit || frac > 0.18) ? 1 : 0;
+    if (nT) { const near = y.figs.filter(f => f.alive && !f.crew && !f.lead).sort((p, q) => Math.hypot(p.x - x.vx, p.z - x.vz) - Math.hypot(q.x - x.vx, q.z - x.vz)).slice(0, nT); for (const f of near) { f.tt = 0.55; f.ta = 0.45 + R() * 0.45; f.kbx = (f.kbx || 0) + Math.sin(ang) * (1 + R()); f.kbz = (f.kbz || 0) + Math.cos(ang) * (1 + R()); } }
+    if (S.bash) { // the shield first, the blade after it
+      tween(0.18, () => {}).then(() => { if (GS.gen !== gen) return; sfx(crit ? 'critHit' : 'clash', y.vx, y.vz); sfx('body', y.vx, y.vz); for (let k = -1; k <= 1; k++) impactFX(mx + px * k * 0.9, GY(mx, mz) + vr(0.9, 1.45), mz + pz * k * 0.9, crit ? 1 : 0.4 + frac, dmg > 0); trail(); });
+    } else trail();
+    if (!S.bash) for (const f of y.figs) if (f.alive && f.rank < 0.34 && R() < 0.35) f.guard = 1; // some front men catch it on the shield
   } else {
-    figAttack(x, x.a, 0.2, 0.7); await wait(0.42);
-    const kind = x.cls === 'siege' ? 'stone' : x.a === 2 ? 'arrow' : x.d.m === 'slinger' || x.m === 'slinger' ? 'sling' : 'jav';
-    const tf = y.figs.filter(f => f.alive); let done = 0; const n = x.cls === 'siege' ? 1 : x.figs.filter(f => f.alive).length;
-    await new Promise(res => { for (let i = 0; i < n; i++) { const f = x.figs.filter(f => f.alive)[i] || x.figs[0], t = tf[i % Math.max(1, tf.length)] || { x: y.vx, z: y.vz }; setTimeout(() => shoot(kind, [f.x, GY(f.x, f.z) + 1.6, f.z], [t.x + rr(-0.3, 0.3), GY(t.x, t.z) + 0.9, t.z + rr(-0.3, 0.3)], (Math.hypot(t.x - f.x, t.z - f.z) / (kind === 'stone' ? 16 : 26) + 0.25) / SPEED, () => { if (kind === 'stone') { fxBurst(t.x, GY(t.x, t.z) + 0.5, t.z, 12, 0xa08c70, 'dust', 1.4); sfx('thud', t.x, t.z); } if (++done >= n) res(); }), i * 70 / SPEED); } });
+    // a volley: shooters draw or whirl, loose one after another, and the missiles arc down among the defenders
+    const pk = kind === 'siege' ? 'stone' : x.a === 2 ? 'arrow' : x.d.m === 'slinger' || x.m === 'slinger' ? 'sling' : 'jav';
+    const shooters = x.figs.filter(f => f.alive && !f.crew), n = kind === 'siege' ? 1 : shooters.length;
+    const dur = pk === 'arrow' ? 0.75 : pk === 'sling' ? 0.8 : pk === 'stone' ? 0.7 : 0.6, stag = pk === 'arrow' ? 0.055 : pk === 'stone' ? 0 : 0.07;
+    const W = kind === 'lcavR' ? 0.42 : 0, rel = []; // horsemen ride in before they throw
+    x.atkDur = dur;
+    for (let i = 0; i < shooters.length; i++) { const f = shooters[i]; f.atOn = true; f.at = 0; f.sty = 0; f.delay = Math.max(0, W - 0.52 * dur) + i * stag + R() * 0.04; f.rel = f.delay + 0.52 * dur; rel.push(f); }
+    if (kind === 'siege') { figAttack(x, x.a, 0.1, dur); for (const f of x.figs) f.rel = 0.42; }
+    rel.sort((p, q) => p.rel - q.rel);
+    const last = n ? (kind === 'siege' ? 0.42 : rel[n - 1].rel) : 0;
+    x.stk = { k: kind === 'lcavR' ? 'lcavR' : 'shoot', sub: pk, t: 0, C: last, D: kind === 'lcavR' ? W + 0.95 : last + 0.6, P: HW * (kind === 'lcavR' ? 0.36 : 0), ang, ph: 0, W };
+    const tf = y.figs.filter(f => f.alive && !f.crew); let done = 0, fired = 0, shields = false;
+    const hitFig = t => { // each missile that lands: a man ducks behind his shield, flinches, or staggers
+      if (!t.alive || GS.gen !== gen) return; const r = R();
+      if (r < 0.4) { t.guard = 1; if (pk !== 'stone' && R() < 0.5) fxBurst(t.x, GY(t.x, t.z) + 1.3, t.z, 2, 0xffd28a, 'spark'); }
+      else if (y.mounted || y.cls === 'ele' || y.cls === 'chariot') t.hit = Math.max(t.hit, 0.5);
+      else { t.hk = r < 0.62 ? 1 : 0; t.hit = Math.max(t.hit, 0.5 + R() * 0.4); impactFX(t.x, GY(t.x, t.z) + 1.2, t.z, 0.15, true); }
+    };
+    await new Promise(res => {
+      if (!n) return res();
+      const fire = i => {
+        const f = kind === 'siege' ? x.figs[0] : rel[i], t = tf.length ? tf[(i * 3 + (R() * 2 | 0)) % tf.length] : null, fx = f.x + (f.sx || 0), fz = f.z + (f.sz || 0);
+        const tx = (t ? t.x : y.vx) + (R() - 0.5) * (pk === 'stone' ? 0.4 : 0.9), tz = (t ? t.z : y.vz) + (R() - 0.5) * (pk === 'stone' ? 0.4 : 0.9), up = x.mounted ? 2.5 : pk === 'stone' ? 2.4 : 1.6;
+        if (i === 0) sfx(pk === 'arrow' ? 'bow' : 'throw', x.vx, x.vz); else if (R() < 0.3) sfx(pk === 'arrow' ? 'bow' : 'throw', x.vx, x.vz);
+        const fl = (Math.hypot(tx - fx, tz - fz) / (pk === 'stone' ? 16 : pk === 'sling' ? 34 : 26) + (pk === 'sling' ? 0.15 : 0.25)) / SPEED;
+        shoot(pk, [fx, GY(fx, fz) + up, fz], [tx, GY(tx, tz) + (t ? 0.9 : 0.6), tz], fl, () => {
+          if (pk === 'stone') { fxBurst(tx, GY(tx, tz) + 0.5, tz, 12, 0xa08c70, 'dust', 1.4); sfx('thud', tx, tz); for (const o of tf) if (o.alive && Math.hypot(o.x - tx, o.z - tz) < 1.6) { o.tt = 0.5; o.ta = 0.4; } }
+          else { if (R() < 0.5) fxBurst(tx, GY(tx, tz) + 0.15, tz, 1, 0xa8936f, 'dust', 0.3); if (pk === 'sling' && R() < 0.4) sfx('thud', tx, tz); }
+          if (t) hitFig(t);
+          if (++done >= n) res();
+        });
+      };
+      // releases follow the game clock (and so hit-stop, Fast and Hurry); shields come up as the volley rises
+      tween(last + 0.001, k => { const T = k * (last + 0.001); while (fired < n && (kind === 'siege' ? 0.42 : rel[fired].rel) <= T) fire(fired++); if (!shields && fired && T > (kind === 'siege' ? 0.42 : rel[0].rel) + 0.12) { shields = true; for (const o of tf) if (o.alive && R() < 0.6) o.guard = 1; } });
+    });
   }
 }
 let SLOW = null;
-function setSlow(k, dur) { SLOW = { k, t: dur }; }
+// a slow-motion asked for during a hit-stop freeze waits until the freeze ends, so a kill still holds on the blow
+function setSlow(k, dur) { if (SLOW && SLOW.k < 0.1 && SLOW.t > 0) { SLOWQ = [[k, dur]]; return; } SLOW = { k, t: dur }; }
 // ---- structures, fire ----
 async function attackGate(a, g) {
   a.facing = dirTo(hexOf(a), g); a.vrot = DIRANG[a.facing];
