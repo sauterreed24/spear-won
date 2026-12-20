@@ -65,6 +65,11 @@ static func ready_data() -> bool:
 		textures[k] = load(DIR + "body_%s.%s" % [k, "png" if k == "normal" else "jpg"])
 	return true
 
+## let go of the shared meshes and textures before the engine shuts its servers down; GDScript frees
+## static variables after that, and freeing GPU resources then corrupts memory on exit
+static func release() -> void:
+	meta = {}; anim_tex = null; meshes = {}; shader = null; textures = {}; clips = {}; kit_names = []
+
 static func has_kit(kit: String) -> bool:
 	return ready_data() and meta.kits.has(kit) and not kit.ends_with("@far")
 
