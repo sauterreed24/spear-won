@@ -13,12 +13,12 @@ Blender is free (GPL; what you make with it belongs to you). It installs on the 
 | Need | Source | Licence | Reachable from the cloud |
 |---|---|---|---|
 | Human bodies: men of any build and age, with rig and skin textures | [MakeHuman / MPFB2](https://github.com/makehumancommunity/mpfb2) base mesh, shape targets, rigs, skins | CC0 (assets); the add-on code is GPL but its output isn't covered | Yes (GitHub) |
-| Ground, rock, sand, cloth, metal, wood, plaster materials | [Poly Haven](https://polyhaven.com/license) textures | CC0 | Needs the host allowed |
-| Skies and lighting | Poly Haven HDRIs | CC0 | Needs the host allowed |
-| Rocks, logs, some plants and props | Poly Haven models | CC0 | Needs the host allowed |
-| More materials (bronze, linen, leather, terracotta) | [ambientCG](https://ambientcg.com) | CC0 | Needs the host allowed |
-| Animations: walk, run, attack, hit, die, idle | [Quaternius Universal Animation Library](https://quaternius.com) | CC0 | Needs the host allowed |
-| Animals as a starting point (horse) | Quaternius animal packs | CC0 | Needs the host allowed |
+| Ground, rock, sand, cloth, metal, wood, plaster materials | [Poly Haven](https://polyhaven.com/license) textures | CC0 | Yes |
+| Skies and lighting | Poly Haven HDRIs | CC0 | Yes |
+| Rocks, logs, some plants and props | Poly Haven models | CC0 | Yes |
+| More materials (bronze, linen, leather, terracotta) | [ambientCG](https://ambientcg.com) | CC0 | Yes |
+| Animations: walk, run, attack, hit, die, idle | [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), parts 1 and 2, free Standard tier only (the Pro tier is paid and not used) | CC0 | Site yes; the files download through itch.io, which still needs allowing when R3 reaches animation |
+| Animals as a starting point (horse) | [Quaternius Ultimate Animated Animals](https://quaternius.com/packs/ultimateanimatedanimals.html) | CC0 | Same as above |
 | Fonts | Marcellus SC, Alegreya Sans | SIL Open Font License | Already in the game |
 | Music and sound | The web build's own music and sound | Already cleared for the web build | Already in the repo |
 
