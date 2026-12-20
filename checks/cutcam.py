@@ -2,7 +2,7 @@ import asyncio, sys, json, os, pathlib
 # Battle scenes staged in cluttered places: forest edges, rocky hills, beside towns and walls.
 # For each one it checks the camera is above the ground, not inside or right beside a rock, tree or building,
 # and that both companies are on the screen; it saves a screenshot of each.
-# usage: python3 checks/cutcam.py W H mouse|touch OUTDIR [scenes per map]    CHECKS=1 also runs overlap, hudclash and fontsize on each
+# usage: python3 checks/cutcam.py W H mouse|touch OUTDIR [scenes per map]    CHECKS=1 also runs overlap, hudclash and fontsize on each; MAPS=eryx,warsyr,warcar picks the maps
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / 'dist' / 'test.html').as_uri()
@@ -51,12 +51,14 @@ async def main():
         maps = [('eryx', "store.set('sw-hints', {}); store.set('sw-tut', 1); store.set('sw-wtut2', 1); newCampaign(); CAMP.name = 'Menon'; CAMP.ch = 1; $('title').classList.remove('on'); GS.auto = false; SPEED = 1; QUALITY = window.innerWidth < 700 ? 'high' : 'ultra'; applyQuality(); runChapter(1); 1"),
                 ('warsyr', "GS.over = true; startWar('syr', 'm', 'mac'); 1"),
                 ('warcar', "GS.over = true; startWar('car', 'l', 'mac'); 1")]
+        only = os.environ.get('MAPS')  # e.g. MAPS=eryx,warsyr
         for name, start in maps:
+            if only and name not in only.split(','): continue
             await ev(start); await pg.wait_for_timeout(2500); await ev(READY)
             n = await ev(SPOTS.replace('__N', str(N)))
             for k in range(n):
                 await ev(READY); desc = await ev(STAGE + '(' + str(k) + ')')
-                await pg.wait_for_timeout(400)
+                await pg.wait_for_timeout(1500) # let the soldiers settle into their new places
                 await ev("doAttack(window.__A, window.__D); 1")
                 for i in range(60):
                     if await ev("!!(CAM.cine && CAM.cine.k >= 1 && CAM.cine.dir > 0)"): break
