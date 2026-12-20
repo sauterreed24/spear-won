@@ -150,8 +150,18 @@ func wait(t: float) -> void:
 	await get_tree().create_timer(t / spd).timeout
 
 func play(evs: Array) -> void:
-	for e in evs:
-		await _play_one(e)
+	var i := 0
+	while i < evs.size():
+		# companies that march one after another (standing orders, an advancing line) march together
+		var j := i
+		while j < evs.size() and (evs[j].e == "move" or (evs[j].e == "face" and j > i)): j += 1
+		var moves := evs.slice(i, j).filter(func(x): return x.e == "move")
+		if moves.size() > 1:
+			await _play_together(evs.slice(i, j))
+			i = j
+			continue
+		await _play_one(evs[i])
+		i += 1
 	_pull_back()
 	_sync()
 	if _end_event.size():
@@ -159,6 +169,25 @@ func play(evs: Array) -> void:
 		_end_event = {}
 		await wait(0.6)
 		finished.emit(won)
+
+func _play_together(group: Array) -> void:
+	var mid := Vector3.ZERO
+	var k := 0
+	for e in group:
+		if e.e == "move" and nodes.has(int(e.id)): mid += nodes[int(e.id)].position; k += 1
+	if k > 0 and b.phase != "player": await _follow(mid / k)
+	var left := [0]
+	for e in group:
+		if e.e != "move": continue
+		left[0] += 1
+		var run := func():
+			await _play_one(e, false)
+			left[0] -= 1
+		run.call()
+		await wait(0.12)
+	while left[0] > 0: await get_tree().process_frame
+	for e in group:
+		if e.e == "face": await _play_one(e)
 
 func _on_screen(p: Vector3) -> bool:
 	if rig.cam.is_position_behind(p): return false
@@ -191,7 +220,7 @@ func _pull_back() -> void:
 	rig._goal_yaw = _saved_view.y
 	_saved_view = {}
 
-func _play_one(e: Dictionary) -> void:
+func _play_one(e: Dictionary, follow := true) -> void:
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal"]):
 		_pull_back()
 		await wait(0.3)
@@ -210,10 +239,11 @@ func _play_one(e: Dictionary) -> void:
 				n.set_facing(int(e.facing), true)
 				return
 			var u := b.unit_by_id(int(e.id))
-			if u and u.side != "A": await _follow(n.position)
+			if follow and u and u.side != "A": await _follow(n.position)
 			var step := 0.16 if n.info.mounted else 0.22
-			if not n.men.is_empty(): step = 0.42
-			n.anim_move(true)
+			# real men cover a hex (4.5 m) at a run; horses faster
+			if not n.men.is_empty(): step = 0.5 if n.info.mounted else 0.62
+			n.anim_move(true, HexMap.HW / step)
 			var steps: AudioStreamPlayer3D = null
 			if not preview:
 				if n.info.mounted: Audio.sfx("gallop", n.position)
@@ -222,11 +252,13 @@ func _play_one(e: Dictionary) -> void:
 				var p: Array = path[i]
 				var to := field.cell_pos(b.map.hex_at(int(p[0]), int(p[1])))
 				var dirv := to - n.position
+				var tw := create_tween()
 				if dirv.length() > 0.01:
 					var ang := atan2(dirv.x, dirv.z) + PI
-					n.body.rotation.y = lerp_angle(n.body.rotation.y, ang, 1.0)
-				var tw := create_tween()
-				tw.tween_property(n, "position", to, step / spd)
+					var from := n.body.rotation.y
+					var to_a := from + wrapf(ang - from, -PI, PI)
+					tw.parallel().tween_property(n.body, "rotation:y", to_a, minf(0.18, step * 0.4) / spd)
+				tw.parallel().tween_property(n, "position", to, step / spd)
 				if n.men.is_empty(): _bob(n, step / spd)
 				await tw.finished
 			n.anim_move(false)

@@ -180,8 +180,9 @@ func _grow(b: Batch, cap: int) -> void:
 	var old := b.xf.size()
 	b.xf.resize(cap)
 	b.color.resize(cap)
-	var st := Image.create(cap, 1, false, Image.FORMAT_RGBAF)
-	if b.state: st.blit_rect(b.state, Rect2i(0, 0, old, 1), Vector2i.ZERO)
+	var st := Image.create(cap, 2, false, Image.FORMAT_RGBAF)
+	if b.state: st.blit_rect(b.state, Rect2i(0, 0, old, 2), Vector2i.ZERO)
+	for i in range(old, cap): st.set_pixel(i, 1, Color(1, 1, 0, 0))
 	b.state = st
 	b.state_tex = ImageTexture.create_from_image(st)
 	b.mat.set_shader_parameter("state_tex", b.state_tex)
@@ -228,14 +229,17 @@ func transform_of(h: int) -> Transform3D:
 
 ## start a clip now, or `delay` seconds from now (the current clip holds until then), crossfading
 ## from whatever was playing. `phase` starts a looping clip part way through so men don't move in step.
-func play(h: int, clip: String, delay := 0.0, phase := 0.0) -> void:
+## `rate` plays it faster or slower (a run matched to the ground a company covers).
+func play(h: int, clip: String, delay := 0.0, phase := 0.0, rate := 1.0) -> void:
 	var b: Batch = blist[h >> 16]
 	var i := h & 0xffff
 	var cur := b.state.get_pixel(i, 0)
-	if cur.r == clips[clip] and clip in ["idle", "march", "run", "ready", "idle_free", "march_free", "aim"] and delay == 0.0:
+	var cr := b.state.get_pixel(i, 1)
+	if cur.r == clips[clip] and is_equal_approx(cr.r, rate) and clip in ["idle", "march", "run", "ready", "idle_free", "march_free", "aim"] and delay == 0.0:
 		return     # already looping this clip
-	_set_state(b, i, clips[clip], now() + delay - phase, cur.r, cur.g)
+	_set_state(b, i, clips[clip], now() + delay - phase / rate, cur.r, cur.g, rate, cr.r)
 
-func _set_state(b: Batch, i: int, packed: float, start: float, prev: float, prev_t: float) -> void:
+func _set_state(b: Batch, i: int, packed: float, start: float, prev: float, prev_t: float, rate := 1.0, prev_rate := 1.0) -> void:
 	b.state.set_pixel(i, 0, Color(packed, start, prev, prev_t))
+	b.state.set_pixel(i, 1, Color(rate, prev_rate, 0, 0))
 	b.dirty = true

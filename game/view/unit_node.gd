@@ -215,11 +215,23 @@ func anim(clip: String, spread := 0.0, front := 0, others := "") -> void:
 		crowd.play(m.h, c, randf() * spread)
 
 ## the company moves: march (or run) in step-ish, then stand
-func anim_move(on: bool) -> void:
+## ground speeds of the motion-captured cycles, measured from the feet (tools/art/humans.py clips)
+const WALK_MPS := 1.0
+const RUN_MPS := 2.7
+
+## speed: metres a second the company covers; the men walk or run with their stride matched to it
+func anim_move(on: bool, speed := 0.0) -> void:
 	if men.is_empty(): return
-	var walk := "march" if kit not in ["archer", "slinger"] else "march_free"
+	var clip := "march" if kit not in ["archer", "slinger"] else "march_free"
+	var rate := 1.0
+	if on and speed > 0.0:
+		if speed > WALK_MPS * 1.8:
+			clip = "run"
+			rate = clampf(speed / RUN_MPS, 0.8, 1.9)
+		else:
+			rate = clampf(speed / WALK_MPS, 0.7, 1.6)
 	for m in men:
-		if m.alive: crowd.play(m.h, walk if on else _idle_clip(), 0.0, randf() * 0.4 if on else 0.0)
+		if m.alive: crowd.play(m.h, clip if on else _idle_clip(), 0.0, randf() * 0.4 if on else 0.0, rate if on else 1.0)
 
 func attack_clip(ranged: bool) -> String:
 	match kit:
