@@ -22,7 +22,7 @@ function mkUnit(t, side, q, r, o = {}) {
   else { const L = u.lvl - 1; u.maxhp = Math.round(d.hp + L * (4 + d.gr[0] / 25)); u.atk = Math.round(d.atk + L * (0.6 + d.gr[1] / 100)); u.def = Math.round(d.def + L * (0.4 + d.gr[2] / 120)); }
   if (o.scale) { u.maxhp = Math.round(u.maxhp * o.scale); u.atk = Math.round(u.atk * (0.5 + o.scale / 2)); }
   u.hp = o.hp ? Math.min(o.hp, u.maxhp) : u.maxhp; u.mv = B ? B.mv : d.mv; u.rng = (B && B.r) || d.r;
-  if (u.hero && side === 'A') { const rk = heroRank(u.lvl); if (rk.mounted) { u.m = 'heroM'; u.mv = 12; } if (hasSkill('v1')) u.def += 3; }
+  if (u.hero && side === 'A') { const rk = heroRank(u.lvl); if (rk.mounted && !(GS.war && GS.war.lead)) { u.m = 'heroM'; u.mv = 12; } if (hasSkill('v1')) u.def += 3; }
   u.mounted = !!FIGM[u.m] && FIGM[u.m].mounted;
   const h = hexAt(q, r); u.vx = h.x; u.vz = h.z; u.hy = h.y; u.vrot = DIRANG[u.facing];
   makeFigs(u); GS.units.push(u); occ.set(h.i, u); return u;
@@ -116,7 +116,7 @@ function applyDamage(d, dmg, src, flank) {
   d.mor -= (dmg * 0.45 + (flank === 1 ? 8 : flank === 2 ? 16 : 0) + (src && src.d.shock && !src.shocked ? 15 : 0)) * (hasTr(d, 'steady') ? 0.65 : 1);
   if (src && src.d.shock) src.shocked = true;
   if (d.hp <= 0) return die(d, src);
-  if (d.mor <= 0 && !d.routed && !d.boss && !d.hero) { d.routed = true; d.mor = 0; floatTxt(d.vx, d.hy + 3.2, d.vz, 'ROUTED', 'warn'); chron(`${d.name} broke and ran`, d.side === 'A' ? 'bad' : 'good'); for (const n of neighbors(hexOf(d))) { const o = unitAt(n); if (o && o.side === d.side && !o.routed) o.mor -= 12; } }
+  if (d.mor <= 0 && !d.routed && !d.boss && !d.hero) { d.routed = true; d.mor = 0; floatTxt(d.vx, d.hy + 3.2, d.vz, 'ROUTED', 'rout'); chron(`${d.name} broke and ran`, d.side === 'A' ? 'bad' : 'good'); for (const n of neighbors(hexOf(d))) { const o = unitAt(n); if (o && o.side === d.side && !o.routed) o.mor -= 12; } }
   syncFigs(d);
 }
 function die(d, src) {
@@ -124,7 +124,7 @@ function die(d, src) {
   for (const o of GS.units) if (alive(o) && o.side === d.side && hdist(o, d) <= 2) o.mor -= 10;
   if (d.boss) { for (const o of GS.units) if (alive(o) && o.side === d.side) { o.mor -= 35; } bigBanner(d.name + ' has fallen', 'gold'); music('victoryStab'); }
   if (src && alive(src) && src.rec && !src.hero && d.boss && !src.rec.epi) { src.rec.epi = 'Bane of ' + BOSS[d.boss].n; src.rec.name = (src.rec.name || src.d.n) + ', ' + src.rec.epi; src.name = src.rec.name; floatTxt(src.vx, src.hy + 4.5, src.vz, src.rec.epi, 'crit'); }
-  if (src && alive(src)) { src.kills = (src.kills || 0) + 1; if (src.rec && !src.hero && src.kills >= 6 && !src.rec.vet && !src.rec.epi) { src.rec.vet = 1; const e = pick(['the Unbroken', 'the Hammer', 'the Old Shields', 'the Grey Wolves', 'the Bronze Wall', 'the Hydaspes Men']); src.rec.name = (src.rec.name || src.d.n) + ', ' + e; src.name = src.rec.name; floatTxt(src.vx, src.hy + 4.5, src.vz, 'Earned a name: ' + e, 'crit'); } gainXP(src, d.boss ? 100 : 30); src.mor = Math.min(src.morMax, src.mor + 10); if (src.side === 'A') { GS.mom = Math.min(6, GS.mom + 1); if (src.hero && hasSkill('v5')) for (const o of GS.units) if (alive(o) && o.side === 'A' && hdist(o, src) <= 2) o.mor = Math.min(o.morMax, o.mor + 20); } }
+  if (src && alive(src)) { src.kills = (src.kills || 0) + 1; if (src.rec && !src.hero && src.kills >= 6 && !src.rec.vet && !src.rec.epi) { src.rec.vet = 1; const e = pick(['the Unbroken', 'the Hammer', 'the Old Shields', 'the Grey Wolves', 'the Bronze Wall', 'the Hydaspes Men']); src.rec.name = (src.rec.name || src.d.n) + ', ' + e; src.name = src.rec.name; floatTxt(src.vx, src.hy + 4.5, src.vz, 'Now called ' + e, 'crit'); } gainXP(src, d.boss ? 100 : 30); src.mor = Math.min(src.morMax, src.mor + 10); if (src.side === 'A') { GS.mom = Math.min(6, GS.mom + 1); if (src.hero && hasSkill('v5')) for (const o of GS.units) if (alive(o) && o.side === 'A' && hdist(o, src) <= 2) o.mor = Math.min(o.morMax, o.mor + 20); } }
   if (d.side === 'A' && !d.hero) GS.lost = (GS.lost || 0) + 1; if (d.side === 'A' && d.rec && !d.hero) GS.lostOwn = (GS.lostOwn || 0) + 1; if (d.side === 'B') GS.slain = (GS.slain || 0) + 1;
   GS.battle && GS.battle.onDeath && GS.battle.onDeath(d);
   if (GS.war) warOnDeath(d);
@@ -146,7 +146,10 @@ function levelUp(u) {
 const QUEUE_LV = [];
 // ---- strike resolution (animated) ----
 async function doAttack(a, d, opts = {}) {
-  const aHex = hexOf(a), ranged = hdist(aHex, hexOf(d)) > 1; a.facing = dirTo(aHex, hexOf(d)); a.vrot = DIRANG[a.facing]; if (!ranged) { d.facing = dirTo(hexOf(d), aHex); }
+  const aHex = hexOf(a), ranged = hdist(aHex, hexOf(d)) > 1; a.facing = dirTo(aHex, hexOf(d)); a.vrot = DIRANG[a.facing];
+  // the defender turns to meet the attacker only once the attacker's blow has landed, so a flank or rear
+  // attack gets the bonus the forecast promised (turning first used to cancel it)
+  const dTurn = ranged ? null : dirTo(hexOf(d), aHex);
   const fc = forecast(a, d);
   const cine = await cineIn(a, d); await bossMeet(a, d);
   if (opts.rush) a.rushNow = true; if (opts.wedge) a.wedgeNow = true; if (opts.trample) a.trampleNow = true;
@@ -154,15 +157,18 @@ async function doAttack(a, d, opts = {}) {
     if (!alive(x) || !alive(y)) return;
     const r = calc(x, y, hexOf(x), ranged, isCounter); let dmg = Math.round(r.dmg * rr(0.92, 1.08)); const crit = Math.random() * 100 < r.crit; if (crit) dmg = Math.round(dmg * 1.6);
     await animStrike(x, y, ranged, crit, dmg);
-    if (x === a && !isCounter) a.lastDmg = dmg; applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
+    if (x === a && !isCounter) { a.lastDmg = dmg; if (dTurn != null) d.facing = dTurn; } applyDamage(y, dmg, x, r.flank); gainXP(x, dmg * 0.45 * clamp(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (x.side === 'A' && y.boss ? 10 : 0));
     figHit(y, crit ? 1.4 : 1); floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 0.5, y.vz, (crit ? 'CRIT ' : '') + '-' + dmg, crit ? 'crit' : y.side === 'A' ? 'hurtA' : 'hurt');
+    // a blow to the side or back lands harder, and should feel it: a label, a deeper drum and a jolt of the camera
+    if (r.flank) { floatTxt(y.vx, y.hy + (FIGM[y.m] ? FIGM[y.m].h : 2.5) + 1.7, y.vz, r.flank === 2 ? 'REAR' : 'FLANK', 'flank'); sfx(r.flank === 2 ? 'rear' : 'flank', y.vx, y.vz); CAM.shake = Math.max(CAM.shake || 0, r.flank === 2 ? 0.38 : 0.22); }
     if (crit) { POST.comp.uniforms.uFlash.value = 0.25; }
-    if (!alive(y)) { CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
+    if (!alive(y)) { floatTxt(y.vx, y.hy + 3.6, y.vz, 'DESTROYED', y.side === 'A' ? 'killA' : 'kill'); CAM.shake = Math.max(CAM.shake || 0, y.boss || y.hero ? 0.7 : 0.4); setSlow(0.3, y.boss ? 0.9 : 0.45); fxBurst(y.vx, y.hy + 0.4, y.vz, y.boss ? 30 : 18, 0x9b8a6c, 'dust', 2.2); if (x.side === 'A') cheer(x); }
     if (opts.fire && x === a) igniteHex(hexOf(y));
-    await wait(crit ? 0.55 : 0.35);
+    await wait((crit ? 0.55 : 0.35) * (GS.phase === 'player' || PACE.classic ? 1 : 0.6));
   };
   if (fc.vantage && canCounter(d, a, aHex)) { await strikeOnce(d, a, true); await strikeOnce(a, d, false); }
   else { await strikeOnce(a, d, false); if (alive(d) && canCounter(d, a, aHex)) await strikeOnce(d, a, true); }
+  if (dTurn != null && alive(d)) d.facing = dTurn; // facing the attacker afterwards, as before
   a.rushNow = false; a.wedgeNow = false; a.trampleNow = false; if (opts.rush) d.mor -= 10; if (opts.wedge) d.mor -= 15;
   // splash abilities: the javelin storm falls around the target, the elephant tramples everything beside it
   if ((opts.volley || opts.trample) && alive(a)) {
@@ -215,7 +221,7 @@ async function attackGate(a, g) {
   if (hdist(hexOf(a), g) > 1) { figAttack(a, a.a, 0.1, 0.7); await wait(0.4); await new Promise(res => shoot(a.cls === 'siege' ? 'stone' : 'arrow', [a.vx, a.hy + 2, a.vz], [g.x, g.y + 1.5, g.z], 0.9 / SPEED, res)); }
   else { a.lungeA = Math.atan2(g.x - a.vx, g.z - a.vz); await tween(0.2, k2 => { a.lunge = HW * 0.3 * k2; }); figAttack(a, 0, 0.2, 0.5); await wait(0.3); tween(0.3, k2 => { a.lunge = HW * 0.3 * (1 - k2); }); }
   g.gate.hp -= dmg; fxBurst(g.x, g.y + 1.5, g.z, 16, 0xa08c70, 'dust', 1.5); sfx('thud', g.x, g.z); CAM.shake = 0.3;
-  floatTxt(g.x, g.y + 4, g.z, g.gate.hp > 0 ? `Gate -${dmg} (${Math.max(0, g.gate.hp)} left)` : 'THE GATE BREAKS', g.gate.hp > 0 ? 'hurt' : 'big');
+  floatTxt(g.x, g.y + 4, g.z, g.gate.hp > 0 ? `Gate -${dmg} (${Math.max(0, g.gate.hp)} left)` : 'GATE BROKEN', g.gate.hp > 0 ? 'hurt' : 'big');
   if (g.gate.hp <= 0) { makeStruct(g); sfx('collapse'); GS.battle && GS.battle.onGate && GS.battle.onGate(g); }
   gainXP(a, 15); await wait(0.4);
 }
@@ -269,7 +275,7 @@ async function routedFlee(side) {
 async function endPlayerTurn() {
   if (GS.phase !== 'player' || GS.busy) return; const gen = GS.gen; GS.busy = true; GS.sel = null; clearFlags(0); flagTex.needsUpdate = true;
   const pend = sideUnits('A').filter(u => !u.acted && !u.hero && !u.routed && u.paid == null); for (const u of sideUnits('A')) if (u.paid != null) u.acted = true;
-  if (pend.length) { GS.phase = 'drill'; await turnBanner('Standing orders', `${pend.length} unit${pend.length > 1 ? 's' : ''} act on their orders`); for (const u of pend) { if (GS.over || GS.gen !== gen) break; if (!alive(u)) continue; await aiUnit(u, u.order); } }
+  if (pend.length) { GS.phase = 'drill'; await turnBanner('Standing orders', `${pend.length} compan${pend.length > 1 ? 'ies' : 'y'} on standing orders`); for (const u of pend) { if (GS.over || GS.gen !== gen) break; if (!alive(u)) continue; await aiUnit(u, u.order); } }
   GS.mom = Math.min(6, GS.mom + GS.cp); GS.cp = 0;
   if (GS.gen !== gen) return; GS.busy = false; if (checkEnd()) return; await startTurn('B');
 }
@@ -331,7 +337,7 @@ function nearestDist(h, list) { let m = 99; for (const f of list) m = Math.min(m
 async function moveUnit(u, h, rg) {
   rg = rg || moveRange(u); const p = pathTo(rg, h); if (!p) return; const start = hexOf(u); placeUnit(u, h);
   u.movedNow = p.length > 1; if (u.d.charge && p.length >= 4) u.charged = true;
-  if (GS.follow && (u.side !== 'A' || GS.phase === 'drill')) { CAM.tx = lerp(CAM.tx, u.vx, 0.6); CAM.tz = lerp(CAM.tz, u.vz, 0.6); }
+  if (GS.follow && !u.__still && (u.side !== 'A' || GS.phase === 'drill')) { CAM.tx = lerp(CAM.tx, u.vx, 0.6); CAM.tz = lerp(CAM.tz, u.vz, 0.6); }
   await animMove(u, p); u.facing = p.length > 1 ? dirTo(p[p.length - 2], p[p.length - 1]) : u.facing; u.vrot = DIRANG[u.facing];
   if (GS.war) warOnMove(u, h);
   if (GS.battle && GS.battle.onMove) await GS.battle.onMove(u, h);
@@ -375,7 +381,7 @@ async function bossTurn(b) {
 function checkEnd() {
   if (GS.over || !GS.battle) return GS.over;
   const hero = heroOf('A');
-  if (!hero && !GS.war) { GS.over = true; onBattleEnd(false, 'Menon has fallen.'); return true; }
+  if (!hero && !GS.war) { GS.over = true; onBattleEnd(false, `${GS.heroName || 'Menon'} is dead.`); return true; }
   const r = GS.battle.check ? GS.battle.check() : null;
   if (r === 'win') { GS.over = true; onBattleEnd(true); return true; }
   if (r === 'lose') { GS.over = true; onBattleEnd(false, GS.battle.loseText || 'The army is broken.'); return true; }

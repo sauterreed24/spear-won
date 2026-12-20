@@ -50,7 +50,7 @@ function say(lines) {
     const box = $('dlg'); let i = 0, typing = null;
     const show = () => {
       if (i >= lines.length) { box.style.display = 'none'; box.onclick = null; DLG = null; document.body.classList.remove('talking'); res(); return; }
-      const L = lines[i], side = ['menon', 'alexander', 'ptolemy', 'agathocles', 'akestes', 'scout', 'syr'].includes(L.c) && !L.r ? 'left' : 'right';
+      const L = lines[i], side = (GS.war ? L.c === heroPort() : ['menon', 'alexander', 'ptolemy', 'agathocles', 'akestes', 'scout', 'syr'].includes(L.c)) && !L.r ? 'left' : 'right';
       box.className = side === 'right' ? 'right' : ''; box.style.display = 'flex';
       box.querySelector('.pt').innerHTML = portrait(L.c); box.querySelector('.pt').style.borderColor = (CHARS[L.c] || {}).crest || 'var(--terra)';
       box.querySelector('.nm').innerHTML = esc(charName(L.c)) + (L.sub ? `<small>${esc(L.sub)}</small>` : '');
@@ -72,7 +72,8 @@ function choose(c, prompt, opts) {
 }
 // ---- banners, modal ----
 let bannerT = 0;
-function turnBanner(t, s, cls = '') { const b = $('banner'); b.className = 'on ' + cls; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; sfx('turn'); clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 1100 / Math.max(1, SPEED)); return wait(GS.quick ? 0.5 : 1.0); }
+function turnBanner(t, s, cls = '') { const b = $('banner'); b.className = 'on ' + cls; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; sfx('turn'); clearTimeout(bannerT); const short = !PACE.classic && (t === 'Enemy phase' || t === 'Standing orders'); // "Your orders" keeps its full second: it is the cue that you are back
+  bannerT = setTimeout(() => b.className = '', (short ? 700 : 1100) / Math.max(1, SPEED * PACE.k())); return wait(GS.quick ? 0.5 : short ? 0.6 : 1.0); }
 function bigBanner(t, cls) { const b = $('banner'); b.className = 'on ' + (cls || ''); b.querySelector('b').textContent = t; b.querySelector('span').textContent = ''; clearTimeout(bannerT); bannerT = setTimeout(() => b.className = '', 1400); }
 function modal(html, buttons) {
   if (GS.auto) { GS.autoLog && GS.autoLog.push('MODAL ' + html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 140)); return Promise.resolve(GS.autoModal != null ? GS.autoModal : buttons.length - 1); }
@@ -81,6 +82,7 @@ function modal(html, buttons) {
 async function flushLevelUps() {
   while (QUEUE_LV.length) {
     const q = QUEUE_LV.shift(), u = q.u;
+    if (q.rank && GS.war && GS.war.lead) { await modal(`<h3>${esc(u.name)} \u00b7 more authority</h3><p>Command ${q.rank.cp} points a turn, radius ${q.rank.rad} hexes.</p>`, [{ t: 'Continue', c: 'gold' }]); continue; }
     if (q.rank) { await modal(`<h3>${esc(u.name)} is promoted</h3><p style="font:400 22px var(--hd);color:var(--cream)">${q.rank.n}</p><p>${q.rank.d}. Command ${q.rank.cp} points a turn, radius ${q.rank.rad} hexes${q.rank.mounted ? ', and a horse' : ''}.</p>`, [{ t: 'For the king', c: 'gold' }]); if (q.rank.mounted && u.m !== 'heroM') { u.m = 'heroM'; u.mv = 12; u.mounted = true; makeFigs(u); } continue; }
     const g = q.gains; floatTxt(u.vx, u.hy + 4, u.vz, 'LEVEL ' + u.lvl, 'lv');
     await modal(`<h3>${esc(u.name)} · Level ${u.lvl}</h3><div class="gains"><div><b>+${g.hp}</b><span>Strength</span></div><div><b>+${g.atk}</b><span>Attack</span></div><div><b>+${g.def}</b><span>Defence</span></div></div>${u.hero ? '<p>+1 skill point. Spend it in camp.</p>' : q.promo && u.lvl === 5 ? '<p>Ready for promotion. Choose a new class in camp.</p>' : ''}`, [{ t: 'Continue', c: 'gold' }]);
@@ -93,13 +95,15 @@ function renderTop() {
   $('objT').textContent = typeof B.obj === 'function' ? B.obj() : B.obj || '';
   $('cpP').innerHTML = Array.from({ length: GS.cpMax }, (_, i) => `<i class="${i < GS.cp ? 'on' : ''}"></i>`).join('');
   $('momP').innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < GS.mom ? 'on' : ''}"></i>`).join('');
+  document.body.classList.toggle('inwar', !!GS.war);
   $('goldW').style.display = GS.war ? '' : 'none'; if (GS.war) { const n = netIncome('A'); $('goldT').innerHTML = `${COIN}${DR(GS.war.gold.A)} <small style="font-size:12px;color:${n >= 0 ? 'var(--ok)' : 'var(--bad)'}">${n >= 0 ? '+' : ''}${DR(n)}</small>`; }
   const boss = GS.units.find(u => u.boss && alive(u) && (u.seen || hdist(u, heroOf('A') || u) < 99));
+  document.body.classList.toggle('bossup', !!boss);
   if (boss) { $('boss').style.display = 'block'; $('bossN').textContent = boss.name; $('bossT').textContent = `${boss.title} · ${Math.ceil(boss.hp)}/${boss.maxhp}`; $('bossB').style.width = (boss.hp / boss.maxhp * 100) + '%'; } else $('boss').style.display = 'none';
   $('endT').disabled = GS.phase !== 'player' || GS.busy;
 }
 // ---- unit card ----
-const clsIcon = u => (u.hero || u.boss) ? portrait(u.hero ? (u.t === 'agathocles' ? 'agathocles' : 'menon') : BOSS[u.boss].port) : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a201a"/><text x="20" y="26" text-anchor="middle" font-size="16" font-family="Marcellus SC" fill="${FAC[u.fac].css}">${u.name[0]}</text></svg>`;
+const clsIcon = u => (u.hero || u.boss) ? portrait(u.hero ? (u.t === 'agathocles' ? 'agathocles' : u.side === 'A' ? heroPort() : 'menon') : BOSS[u.boss].port) : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#2a201a"/><text x="20" y="26" text-anchor="middle" font-size="16" font-family="Marcellus SC" fill="${FAC[u.fac].css}">${u.name[0]}</text></svg>`;
 function renderCard() {
   const el = $('card'), u = UI.info || GS.sel;
   if (!u || !alive(u)) { el.classList.remove('on'); return; }
@@ -113,19 +117,20 @@ function renderCard() {
   html += `<div class="st"><span>Str <b class="num">${Math.ceil(u.hp)}/${u.maxhp}</b></span><span>Atk <b>${u.atk}</b></span><span>Def <b>${u.def}</b></span><span>Move <b>${Math.floor((u.mv + (u.mvBuff || 0)) / 2)}</b></span><span>Range <b>${mn === mx ? mx : mn + '\u2013' + mx}</b></span><span>Morale <b>${Math.max(0, Math.round(u.mor))}</b></span></div>`;
   html += `<div class="who">${TER[h.t].n}${TER[h.t].def ? ` · defence ${TER[h.t].def > 0 ? '+' : ''}${Math.round(TER[h.t].def * 100)}%` : ''}${own && !u.hero ? ` · order costs ${inRadius(u) ? 1 : 2} command` : ''}</div>`;
   if (u.boss) html += `<div class="who desc" style="color:#ffb0a0">${BOSS[u.boss].abil.map(a => ABIL_TXT[a]).filter(Boolean).join(' ')}</div>`;
-  else html += `<div class="who desc">${esc(u.d.desc || '')}</div>`;
+  else html += `<div class="who desc">${esc(u.desc || u.d.desc || '')}</div>`;
   if (own && !u.hero) html += `<div class="chips" id="ordC">${Object.keys(ORDERS).map(k => `<button data-o="${k}" aria-pressed="${u.order === k}" title="${ORDERS[k].d}">${ORDERS[k].n}</button>`).join('')}</div>`;
   el.innerHTML = html;
 }
-const ABIL_TXT = { oath: 'Shield oath: below 60% his guards harden.', ships: 'Calls ships with reinforcements when hurt.', storm: 'Javelin storm every other turn, two hexes around him.', twice: 'Moves twice a turn.', favor: 'Heals 25 each turn on the sanctuary.', rocks: 'Rolls stones from the walls.', scythe: 'Scythed wheels cut every unit beside him.', whip: 'When hurt, his chariots move further.', fire: 'Sets the field on fire when hurt.', reserves: 'Commits his reserves when badly hurt.', stampede: 'When hurt, his elephants stampede.' };
+const ABIL_TXT = { oath: 'Below 60% strength, his guards within 2 hexes get +30% defence for 2 turns.', ships: 'Below 35% strength, ships bring him fresh troops.', storm: 'Every other turn, javelins hit every enemy company within 2 hexes.', twice: 'Moves twice a turn.', favor: 'Heals 25 a turn on the sanctuary.', rocks: 'Every other turn, stones from the walls hit up to 3 companies for 12.', scythe: 'His scythes hit every company beside him for 9.', whip: 'Below 60% strength, his chariots move 2 hexes further.', fire: 'Below 60% strength, he sets the ground around you on fire.', reserves: 'Below 35% strength, he sends in his reserves.', stampede: 'Below 60% strength, his elephants stampede.' };
 // ---- forecast ----
 function showForecast(a, d, h, opts = {}) { document.body.classList.add('fcopen');
   const f = forecast(a, d, h), el = $('fc'); const aAfter = f.c ? Math.max(0, a.hp - f.c.dmg) : a.hp;
   const modTxt = f.a.mods.map(([n, k]) => `<span class="${k >= 1 ? 'up' : 'dn'}">${esc(n)} ${k >= 1 ? '+' : '\u2212'}${Math.round(Math.abs(k - 1) * 100)}%</span>`).join('');
-  el.innerHTML = `<div class="vs"><div class="side"><b>${esc(a.name)}</b><span class="num">${Math.ceil(a.hp)} \u2192 <b class="big" style="display:inline;color:${aAfter <= 0 ? 'var(--bad)' : 'var(--cream)'}">${Math.ceil(aAfter)}</b></span><div class="small">Deals <b style="color:var(--cream)">${f.lo}\u2013${f.hi}</b> · crit ${f.a.crit}%</div>${f.dieP > 0.005 ? `<div class="small" style="color:var(--bad)">Risk of losing them ${pct(f.dieP)}</div>` : ''}</div><div class="mid">${f.ranged ? 'Volley' : 'Melee'}${f.vantage ? '<br><span style="color:var(--bad)">They strike first</span>' : ''}</div><div class="side r"><b>${esc(d.name)}</b><span class="num"><b class="big" style="display:inline;color:${f.killP >= 0.995 ? 'var(--ok)' : 'var(--cream)'}">${Math.max(0, Math.ceil(d.hp) - f.hi)}${f.hi !== f.lo && Math.max(0, Math.ceil(d.hp) - f.lo) !== Math.max(0, Math.ceil(d.hp) - f.hi) ? '\u2013' + Math.max(0, Math.ceil(d.hp) - f.lo) : ''}</b> \u2190 ${Math.ceil(d.hp)}</span><div class="small">${f.killP > 0.005 ? `<b style="color:var(--ok)">Kill ${pct(f.killP)}</b> · ` : ''}${f.c ? `Counters <b style="color:var(--cream)">${Math.round(f.c.dmg * 0.92)}\u2013${Math.round(f.c.dmg * 1.08)}</b>` : 'No counter'}</div></div></div><div class="mods">${modTxt || '<span>No modifiers</span>'}</div><div class="row" style="justify-content:flex-end"><button class="btn" id="fcNo">Back</button><button class="btn gold" id="fcGo">${opts.label || 'Strike'}</button></div>`;
+  el.innerHTML = `<div class="vs"><div class="side"><b>${esc(a.name)}</b><span class="num">${Math.ceil(a.hp)} \u2192 <b class="big" style="display:inline;color:${aAfter <= 0 ? 'var(--bad)' : 'var(--cream)'}">${Math.ceil(aAfter)}</b></span><div class="small">Deals <b style="color:var(--cream)">${f.lo}\u2013${f.hi}</b> · crit ${f.a.crit}%</div>${f.dieP > 0.005 ? `<div class="small" style="color:var(--bad)">Risk of losing them ${pct(f.dieP)}</div>` : ''}</div><div class="mid">${f.ranged ? 'Volley' : 'Melee'}${f.vantage ? '<br><span style="color:var(--bad)">They strike first</span>' : ''}</div><div class="side r"><b>${esc(d.name)}</b><span class="num"><b class="big" style="display:inline;color:${f.killP >= 0.995 ? 'var(--ok)' : 'var(--cream)'}">${Math.max(0, Math.ceil(d.hp) - f.hi)}${f.hi !== f.lo && Math.max(0, Math.ceil(d.hp) - f.lo) !== Math.max(0, Math.ceil(d.hp) - f.hi) ? '\u2013' + Math.max(0, Math.ceil(d.hp) - f.lo) : ''}</b> \u2190 ${Math.ceil(d.hp)}</span><div class="small">${f.killP > 0.005 ? `<b style="color:var(--ok)">Kill ${pct(f.killP)}</b> · ` : ''}${f.c ? `Counters <b style="color:var(--cream)">${Math.round(f.c.dmg * 0.92)}\u2013${Math.round(f.c.dmg * 1.08)}</b>` : 'No counter'}</div></div></div><div class="mods">${modTxt || '<span>No modifiers</span>'}</div><div class="row" style="justify-content:flex-end"><button class="btn" id="fcNo">Back</button>${opts.alt ? `<button class="btn" id="fcAlt">${esc(opts.alt.label)}</button>` : ''}<button class="btn gold" id="fcGo">${opts.label || 'Strike'}</button></div>`;
   el.style.display = 'block';
   $('fcNo').onclick = () => { sfx('click'); hideForecast(); UI.plan = null; if (UI.mode === 'target') { UI.mode = UI.moved ? 'act' : 'move'; } refreshFlags(); uiDirty = true; };
   $('fcGo').onclick = () => { hideForecast(); opts.go && opts.go(); };
+  if (opts.alt) $('fcAlt').onclick = () => { sfx('click'); opts.alt.go(); }; // switch the order shown, nothing spent
 }
 function hideForecast() { $('fc').style.display = 'none'; document.body.classList.remove('fcopen'); }
 // ---- action row ----
@@ -172,15 +177,6 @@ let OV, OX;
 function drawOverlay() {
   const dpr = OV.dpr || 1; OX.setTransform(dpr, 0, 0, dpr, 0, 0); OX.clearRect(0, 0, innerWidth, innerHeight);
   if (!GS.battle || CAM.cine) return; const zk = clamp(40 / CAM.dist, 0.65, 1.3);
-  for (const u of GS.units) {
-    if (!alive(u)) continue; const s = toScreen(u.vx, u.hy + (FIGM[u.m] ? FIGM[u.m].h : 2.5) * (u.boss ? 1.25 : 1) + 0.6, u.vz); if (!s) continue;
-    const w = (u.boss ? 54 : 34) * zk, x = s[0] - w / 2, y = s[1];
-    OX.fillStyle = 'rgba(15,10,8,.8)'; OX.fillRect(x - 1, y - 1, w + 2, 7);
-    OX.fillStyle = u.side === 'A' ? (u.ally ? '#45c0e0' : '#86c95c') : u.side === 'N' ? '#c2ae86' : '#e0475a'; OX.fillRect(x, y, w * u.hp / u.maxhp, 3.5);
-    OX.fillStyle = '#eabd45'; OX.fillRect(x, y + 4, w * clamp(u.mor / u.morMax, 0, 1), 1.5);
-    OX.font = `800 ${Math.round(10 * zk + 1)}px "Alegreya Sans",sans-serif`; OX.textAlign = 'right'; OX.fillStyle = u.side === 'A' ? '#f6ead0' : '#ffc0b0'; OX.fillText(u.boss ? '\u2655' : u.hero ? '\u2605' : u.lvl, x - 3, y + 6);
-    if (u.routed) { OX.textAlign = 'center'; OX.fillStyle = '#ffb35c'; OX.fillText('ROUTED', s[0], y - 4); }
-    else if (u.side === 'A' && GS.phase === 'player' && !u.acted && !u.hero && !u.ally) { OX.textAlign = 'left'; OX.fillStyle = '#c4b296'; OX.fillText(ORDERS[u.order].n[0], x + w + 3, y + 6); }
-  }
-  if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.own === 'A' ? '#9a74ff' : h.own === 'B' ? FAC[GS.war.foe].css : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
+  unitMarkers(zk); // 84-hud.js: badge, type icon and strength bar over every company
+  if (GS.war) { OX.textAlign = 'center'; OX.font = '400 13px "Marcellus SC",serif'; for (const h of MAP.hex) if (h.t === 'town') { const s = toScreen(h.x, h.y + 4.2, h.z); if (!s) continue; OX.fillStyle = 'rgba(15,10,8,.7)'; const tw = OX.measureText(h.name).width + 10; OX.fillRect(s[0] - tw / 2, s[1] - 11, tw, 15); OX.fillStyle = h.side === 'A' ? '#6fb6ff' : h.side === 'B' ? '#ff7a66' : '#c2ae86'; OX.fillText(h.name, s[0], s[1]); } }
 }

@@ -93,15 +93,22 @@ function botWarEconomy() {
     const b = W.bld[t.i];
     const plan = [['market', 1], ['barracks', 2], ['hall', 2], ['stables', 1], ['market', 2], ['hall', 3], ['barracks', 3], ['stables', 2], ['gymnasion', 1], ['walls', 1]];
     for (const [k, lv] of plan) { if (!bldAllowed(k, fac, t)) continue; if ((b[k] || 0) < lv) { if ((b[k] || 0) >= bldMax(k, b)) continue; const c = bldCost(k, (b[k] || 0) + 1, fac); if (W.gold.A >= c + 120) { W.gold.A -= c; b[k] = (b[k] || 0) + 1; if (k === 'hall') makeStruct(t); } break; } }
-    const opts = warCanRecruit(fac, b).map(x => x[0]).reverse();
-    let made = 0; for (const k of opts) { if (sideUnits('A').length >= 16 || netIncome('A') < -10 || made >= 2) break; if (W.gold.A >= unitCost(k, fac, b) + 60) { warRecruit('A', t, k); made++; } }
+    // recruit like a sensible player: the best company it can afford, keeping the army mixed, with no more than a third of the army light or missile troops
+    const light = k => ['skirm', 'missile'].includes(UT[k].cls), opts = warCanRecruit(fac, b).map(x => x[0]).filter(k => UT[k].cls !== 'siege');
+    for (let made = 0; made < 2; made++) {
+      if (sideUnits('A').length >= 16 || netIncome('A') < -10) break; const army = sideUnits('A').filter(u => !u.hero), nl = army.filter(u => light(u.t)).length;
+      const ok = opts.filter(k => W.gold.A >= unitCost(k, fac, b) + 60 && (!light(k) || nl < (army.length + 1) / 3));
+      const val = k => unitCost(k, fac, b) * Math.max(0.3, 1 - 0.12 * army.filter(u => u.t === k).length); // a mixed army, as a player would raise
+      const k = ok.sort((x, y) => val(y) - val(x))[0]; if (!k || !warRecruit('A', t, k)) break;
+    }
   }
   { const h = heroOf('A'); if (h && !h.acted) { const t = envoyTowns(h)[0]; if (t && W.gold.A > envoyCost(t) + 150) { W.gold.A -= 0; BOT.env = (BOT.env || 0) + 1; sendEnvoys(h, t); } } }
   const h = heroOf('A'); if (h && !h.acted && canFoundAt(hexOf(h)) && W.gold.A > foundCost('A') + 400 && W.founded < 2) { if (foundCity('A', hexOf(h))) BOT.founded = (BOT.founded || 0) + 1; }
 }
-async function botWar(foe, size, diff) {
+{ const _we = warEnd; warEnd = async function (win) { BOT.why = GS.war && GS.war.why; return _we(win); }; }
+async function botWar(foe, size, diff, pfac) {
   GS.auto = true; GS.autoModal = 0; GS.autoLog = []; GS.diff = diff; GS.heroName = 'Menon'; GS.cineMode = 'off'; SPEED = 40; NORENDER = true; BOT.results = [];
-  startWar(foe, size); await realSleep(1500); const t0 = performance.now(); const hist = [];
+  startWar(foe, size, pfac || 'mac'); await realSleep(1500); const t0 = performance.now(); const hist = [];
   while (performance.now() - t0 < (BOT.cap || 300000)) {
     await realSleep(20); if (!GS.war) break;
     if (GS.phase === 'player' && !GS.busy && !GS.over) {
@@ -114,7 +121,7 @@ async function botWar(foe, size, diff) {
       await botTurn(); if (!GS.over && GS.phase === 'player') await endPlayerTurn();
     }
   }
-  return { results: BOT.results, hist: hist.filter((x, i) => i % 3 === 0 || i === hist.length - 1), turn: GS.turn, secs: Math.round((performance.now() - t0) / 1000) };
+  return { results: BOT.results, why: BOT.why, hist: hist.filter((x, i) => i % 3 === 0 || i === hist.length - 1), turn: GS.turn, secs: Math.round((performance.now() - t0) / 1000) };
 }
 async function adv(sec, step = 1 / 30) { PAUSED = true; const n = Math.ceil(sec / step); for (let i = 0; i < n; i++) { tick(step, false); await realSleep(0); } tick(0.0001, true); return GS.phase; }
 async function until(fn, max = 30) { PAUSED = true; for (let i = 0; i < max * 30 && !fn(); i++) { tick(1 / 30, false); await realSleep(0); } tick(0.0001, true); return !!fn(); }

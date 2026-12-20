@@ -140,12 +140,12 @@ function tween(dur, fn) { return new Promise(res => TWEENS.push({ t: 0, dur: Mat
 function updTweens(dt) { for (let i = TWEENS.length - 1; i >= 0; i--) { const w = TWEENS[i]; w.t += dt * SPEED; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k >= 1) { TWEENS.splice(i, 1); w.res(); } } }
 const wait = s => tween(s, () => {});
 async function animMove(u, path) {
-  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1);
+  u.mvSpeed = (u.mounted ? 10 : u.cls === 'siege' ? 3.5 : 6.5) * (u.__slog || 1) * (u.__pace || 1);
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1], b = path[i]; const ang = Math.atan2(b.x - a.x, b.z - a.z); u.vrot = ang; u.faceA = ang;
     const d = Math.hypot(b.x - a.x, b.z - a.z); const x0 = u.vx, z0 = u.vz;
     await tween(d / u.mvSpeed * (GS.quick ? 0.6 : 1), k => { u.vx = lerp(x0, b.x, k); u.vz = lerp(z0, b.z, k); u.hy = GY(u.vx, u.vz); });
-    if (GS.follow) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
+    if (GS.follow && !u.__still) { CAM.tx = lerp(CAM.tx, u.vx, 0.5); CAM.tz = lerp(CAM.tz, u.vz, 0.5); }
   }
   u.faceA = null; if (!u.__slog || u.__slog === 1) await wait(0.15);
 }
@@ -171,8 +171,30 @@ function updProjs(dt) {
 }
 // ---- floating numbers & banners in world space ----
 const FLO = [];
-function floatTxt(x, y, z, txt, cls) { if (!FXL) return; { let k = 0; for (const f of FLO) if (f.t < 0.9 && Math.abs(f.x - x) < 1.6 && Math.abs(f.z - z) < 1.6 && Math.abs(f.y - y - k * 1.15) < 1.1) k++; y += k * 1.15; } const el = document.createElement('div'); el.className = 'flo ' + (cls || ''); el.textContent = txt; FXL.appendChild(el); FLO.push({ el, x, y, z, t: 0, life: cls === 'big' ? 1.8 : 1.3 }); }
-function updFloats(dt) { for (let i = FLO.length - 1; i >= 0; i--) { const f = FLO[i]; f.t += dt; if (f.t > f.life) { f.el.remove(); FLO.splice(i, 1); continue; } const s = toScreen(f.x, f.y + f.t * 1.6, f.z); if (!s) { f.el.style.display = 'none'; continue; } f.el.style.display = ''; if (f.w == null) f.w = f.el.offsetWidth; const hw = f.w / 2 + 8; s[0] = Math.max(hw, Math.min(innerWidth - hw, s[0])); f.el.style.transform = `translate(${s[0]}px,${s[1]}px) translate(-50%,-50%) scale(${f.t < 0.12 ? 0.6 + f.t * 4 : 1})`; f.el.style.opacity = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1; } }
+function floatTxt(x, y, z, txt, cls) { if (!FXL) return; { let k = 0; for (const f of FLO) if (f.t < 0.9 && Math.abs(f.x - x) < 1.6 && Math.abs(f.z - z) < 1.6 && Math.abs(f.y - y - k * 1.15) < 1.1) k++; y += k * 1.15; } const el = document.createElement('div'); el.className = 'flo ' + (cls || ''); el.textContent = txt; FXL.appendChild(el); FLO.push({ el, x, y, z, t: 0, life: cls === 'big' || cls === 'flank' || cls === 'kill' || cls === 'killA' || cls === 'rout' ? 2.2 : 1.7 }); }
+const FLOTOP = { y: 0, t: 0, ids: ['topL', 'topC', 'topR', 'boss'] }; // floating text stays below the top panels
+function floTop(dt) { if ((FLOTOP.t -= dt) > 0) return FLOTOP.y; FLOTOP.t = 0.5; let y = 0; for (const id of FLOTOP.ids) { const e = document.getElementById(id); if (!e || !e.offsetParent || getComputedStyle(e).visibility === 'hidden') continue; const b = e.getBoundingClientRect().bottom; if (b > y && b < innerHeight * 0.4) y = b; } return (FLOTOP.y = y); }
+function floFits(f, i, sx, y, top) { if (top && y - f.h / 2 < top) return false; for (let j = 0; j < i; j++) { const g = FLO[j]; if (g.on && Math.abs(sx - g.sx) < (f.w + g.w) / 2 + 4 && Math.abs(y - g.sy) < (f.h + g.h) / 2 + 4) return false; } return true; }
+function updFloats(dt) {
+  const top = FLO.length ? floTop(dt) : 0;
+  for (let i = FLO.length - 1; i >= 0; i--) { const f = FLO[i]; f.t += dt; if (f.t > f.life) { f.el.remove(); FLO.splice(i, 1); } }
+  // place each in the order it appeared; a later one never lands on an earlier one or under the top panels
+  for (let i = 0; i < FLO.length; i++) {
+    const f = FLO[i], s = toScreen(f.x, f.y + f.t * 1.6, f.z); f.on = !!s; if (!s) continue;
+    if (f.w == null) { f.el.style.display = ''; f.w = f.el.offsetWidth; f.h = f.el.offsetHeight; }
+    const hw = f.w / 2 + 8; const sx = Math.max(hw, Math.min(innerWidth - hw, s[0])); let sy = top ? Math.max(top + f.h / 2 + 4, s[1]) : s[1];
+    if (!floFits(f, i, sx, sy, top)) { // the free spot nearest where it wants to be, just above or below an earlier one
+      let best = sy, bd = Infinity;
+      for (let j = 0; j < i; j++) { const g = FLO[j]; if (!g.on) continue; for (let k = 0; k < 2; k++) { const c = k ? g.sy + (f.h + g.h) / 2 + 6 : g.sy - (f.h + g.h) / 2 - 6, d = Math.abs(c - sy) + (c > sy ? 1 : 0); if (d < bd && floFits(f, i, sx, c, top)) { bd = d; best = c; } } }
+      sy = best;
+    }
+    f.sx = sx; f.sy = sy;
+  }
+  for (let i = 0; i < FLO.length; i++) {
+    const f = FLO[i]; if (!f.on) { f.el.style.display = 'none'; continue; } f.el.style.display = '';
+    f.el.style.transform = `translate(${f.sx}px,${f.sy}px) translate(-50%,-50%) scale(${f.t < 0.12 ? 0.6 + f.t * 4 : 1})`; f.el.style.opacity = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1;
+  }
+}
 const _pp = new THREE.Vector3();
 function toScreen(x, y, z) { _pp.set(x, y, z).project(camera); if (_pp.z > 1) return null; return [(_pp.x + 1) / 2 * innerWidth, (1 - _pp.y) / 2 * innerHeight]; }
 // ---- camera ----
@@ -202,20 +224,36 @@ const _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vect
 function lerpAng(a, b, t) { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * t; }
 function panCam(dx, dz) { const c = Math.cos(CAM.yaw), s = Math.sin(CAM.yaw); CAM.tx += dx * c + dz * s; CAM.tz += -dx * s + dz * c; }
 function segDist(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, L = vx * vx + vz * vz || 1, t = clamp(((px - ax) * vx + (pz - az) * vz) / L, 0, 1); return Math.hypot(px - ax - vx * t, pz - az - vz * t); }
-function cineYaw(a, b, R) {
-  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2; let best = ang + 1.3, bs = 1e9;
-  for (const off of [1.3, -1.3, 0.95, -0.95, 1.75, -1.75, 2.3, -2.3]) {
-    const y = ang + off, cx = mx + Math.sin(y) * R, cz = mz + Math.cos(y) * R; let sc = Math.abs(Math.abs(off) - 1.3) * 0.8;
-    for (const u of GS.units) { if (!alive(u) || u === a || u === b) continue; const d = segDist(u.vx, u.vz, cx, cz, mx, mz); if (d < 3.2) sc += (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3); }
-    for (let k = 0.2; k < 0.9; k += 0.15) { const [q, r] = wAx(lerp(mx, cx, k), lerp(mz, cz, k)), h = hexAt(q, r); if (h && (h.t === 'forest' || h.t === 'town' || h.t === 'wall' || h.big)) sc += 2.2; }
-    if (sc < bs) { bs = sc; best = y; }
+// the battle-scene camera tries angles (and, if every low one is blocked, a higher one) around the pair and
+// keeps the clearest: other companies, trees, buildings and the ground itself in the line of sight count against it
+const CINE = { pitch: 0.36 };
+const SIGHT_H = { forest: 4.5, town: 3.5, fort: 5.5, temple: 4.5, camp: 1.6, wall: 3.5, gate: 4.5, ruin: 1.8 };
+function cineBlock(a, b, mx, mz, yaw, R, pitch) {
+  const cp = Math.cos(pitch), cx = mx + Math.sin(yaw) * cp * R, cz = mz + Math.cos(yaw) * cp * R;
+  const my = Math.max(0, GY(mx, mz)) * 0.8 + 1.2, cy = my + Math.sin(pitch) * R; let sc = 0;
+  for (const u of GS.units) { if (!alive(u) || u === a || u === b) continue; const d = segDist(u.vx, u.vz, cx, cz, mx, mz); if (d < 3.2) sc += (3.2 - d) * (u.mounted || u.cls === 'ele' ? 2 : 1.3); }
+  for (let k = 0.12; k < 0.95; k += 0.08) {
+    const px = lerp(mx, cx, k), pz = lerp(mz, cz, k), [q, r] = wAx(px, pz), h = hexAt(q, r);
+    const top = GY(px, pz) + (h ? (h.big ? 6 : SIGHT_H[h.t] || 0) : 0);
+    if (top > lerp(my, cy, k) - 0.4) sc += k < 0.5 ? 2.6 : 1.6; // close to the fighters a block hides more of them
   }
-  return best;
+  return sc;
+}
+function cineYaw(a, b, R) {
+  const ang = Math.atan2(b.vx - a.vx, b.vz - a.vz), mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2; let best = ang + 1.3, bs = 1e9, bp = 0.36;
+  for (const pitch of [0.36, 0.62]) {
+    for (const off of [1.3, -1.3, 0.95, -0.95, 1.75, -1.75, 2.3, -2.3]) {
+      const y = ang + off, sc = Math.abs(Math.abs(off) - 1.3) * 0.8 + (pitch > 0.4 ? 2.5 : 0) + cineBlock(a, b, mx, mz, y, R, pitch);
+      if (sc < bs) { bs = sc; best = y; bp = pitch; }
+    }
+    if (bs < 1.5) break; // a clear low view: no need to look over the top
+  }
+  CINE.pitch = bp; CINE.score = bs; return best;
 }
 async function cineIn(a, b) {
-  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A' && b.side !== 'A')) return false;
+  if (GS.cineMode === 'off' || (GS.cineMode === 'mine' && a.side !== 'A')) return false; // 'mine': only when one of yours strikes
   const mx = (a.vx + b.vx) / 2, mz = (a.vz + b.vz) / 2, dist = 11.5 + (a.mounted || b.mounted ? 3 : 0) + (a.cls === 'ele' || b.cls === 'ele' ? 4 : 0) + Math.max(0, Math.hypot(b.vx - a.vx, b.vz - a.vz) - HW) * 0.8;
-  CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: 0.36, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
+  CAM.cine = { tx: mx, tz: mz, yaw: cineYaw(a, b, dist), pitch: CINE.pitch, dist, k: 0, dir: 1, dur: 0.55, ly: 1.2 };
   document.body.classList.add('cine'); await wait(0.5); return true;
 }
 async function cineOut() { document.body.classList.remove('cine'); if (!CAM.cine) return; CAM.cine.dir = -1; CAM.cine.dur = 0.5; await wait(0.35); }

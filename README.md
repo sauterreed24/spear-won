@@ -41,9 +41,23 @@ Needs Python 3, Playwright (`pip install playwright` then `playwright install ch
 |---|---|
 | `python3 tools/run.py @checks/adv.js` | 10 adversarial rule checks (hiding AI, supplies, kill odds, saves, sieges, envoys, rain, quitting mid-turn, undo) |
 | `python3 tools/run.py @checks/fuzz.js` | Random actions with invariant checks; must end with 0 errors |
+| `python3 tools/run.py @checks/pace.js` | Times enemy turns, with and without Hurry, and checks that quicker pacing leaves battles unchanged |
+| `python3 tools/run.py @checks/deeds.js` | Deeds: what a story battle or a war earns, the end-screen list, the Deeds page, and old or broken deed data |
+| `python3 tools/run.py @checks/duels.js` | Duels: each general's habit, learning it by fighting him, Read him with Momentum, pressing the attack, and broken duel records |
+| `python3 tools/run.py @checks/firstrun.js` | A new player's first run: taps and words before the first order, the opening view, the field prompts. Needs a fresh browser |
+| `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/overlap.js"` | Text that overlaps or spills inside a panel, on whatever screen the steps reach |
+| `python3 tools/shot.py 844 390 touch "js:..." "js:@checks/hudclash.js"` | Battle panels that cover each other (card, forecast, prompts, the commander's bar) |
+| `python3 tools/shot.py 1600 900 mouse "js:@checks/firstrun.js" "js:@checks/flank.js"` | Flank and rear attacks deal the damage the forecast shows |
 | `tools/campaign.sh 1 0000000 vet-a` | Bot plays the full story (DIFF 0.8 Recruit, 1 Veteran, 1.25 Companion; one digit per story choice) |
-| `tools/war.sh carthage normal 1` | Bot plays one War game |
+| `tools/war.sh car m 1` | Bot plays one War game as Macedon against Carthage on a medium island, Veteran. Powers: `mac car rom syr`; sizes `s m l`; a fourth argument picks the bot's power, e.g. `tools/war.sh mac l 1 rom` |
+| `tools/matrix.sh /tmp/mx 4 m 1` | Bot plays every War pairing (each power against each other power) REPS times and prints a win table by player power and by enemy power. Arguments: output folder, reps, size, difficulty, games at once. Run it again on the same folder to reprint the table |
+| `python3 tools/run.py @checks/warwin.js` | War as each power: seats, generals and armies for all 12 pairings, the three ways a war ends, and the wording |
 | `python3 tools/shot.py 1280 720 mouse "js:..." "shot:/tmp/a.png"` | Scripted screenshots at any size, mouse or touch |
+| `python3 tools/scenes.py 390 844 touch OUT phone-` | Screenshots of the screens players see most: dialogue, map, selected, forecast, cutaway, enemy phase, War map, town. `CHECKS=1` also runs overlap, hudclash and fontsize on each |
+| `python3 tools/shot.py 390 844 touch "js:..." "js:@checks/fontsize.js"` | Visible text under 11 px |
+| `python3 tools/run.py @checks/perf.js` | Draw calls, triangles and frame time on the heaviest story map and a large War island (`window.__PQ` picks the quality) |
+| `python3 tools/run.py "window.__SAVE = $(cat checks/fixtures/save-b229860.json); $(cat checks/oldsave.js)"` | A save from an older build opens in camp and plays two turns |
+| `tools/premerge.sh OUT [quick]` | Build, adv, fuzz (story and war), old save, voice, then both story paths on Veteran and Companion and three War games; prints a summary |
 
 The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts belong in `checks/`, never in `test/`, because everything in `test/` is bundled into the test page.
 
@@ -72,11 +86,15 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 | `60-modes.js` | Story campaign, camp, campaign map, menus |
 | `65-war.js` | War mode |
 | `66-wardepth.js` | Sieges, supply, envoys, unrest |
+| `68-deeds.js` | Deeds: goals that carry from one game to the next, saved under `sw-deeds` |
 | `70-ui.js` | HUD, dialogue, portraits, forecast, overlays |
 | `71-info.js` | Unit and building encyclopaedia |
 | `72-lore.js` | The Library |
 | `74-act2.js` | Act II: Africa |
+| `79-duels.js` | Duel habits for each general, and what you have learned about them (`sw-duels`) |
 | `80-input.js` | Taps, orders, duels, camera, keys |
+| `83-phone.js` | Phone layout: folding unit card, short field prompts, thin War boss bar |
+| `84-hud.js` | Slim phone top bar, one-line unit card, town sheet, toasts, unit badges |
 | `85-audio.js` | Audio engine and synthesized effects |
 | `86-tracks.js` | Recorded score with seamless loops |
 | `87-ambience.js` | Wind, surf, insects, birds |

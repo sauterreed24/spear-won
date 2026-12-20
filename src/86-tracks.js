@@ -38,7 +38,7 @@ function trkWant() {
   if (!AU.on || !AU.musicOn) return null; const m = AU.mood;
   if (m === 'menu') return 'theme'; if (m === 'camp') return 'camp';
   if (m === 'duel' || (m === 'battle' && AU.bossLock)) return 'boss';
-  if (m === 'battle') return GS.phase === 'enemy' ? 'carthage' : GS.war && !warTense() ? 'war' : 'orders';
+  if (m === 'battle') return GS.phase === 'enemy' && !(GS.war && GS.war.pfac === 'car') ? 'carthage' : GS.war && !warTense() ? 'war' : 'orders';
   return null;
 }
 function trkUpdate() {

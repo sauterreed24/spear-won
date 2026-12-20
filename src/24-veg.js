@@ -59,17 +59,20 @@ let BIRDS = null;
 function buildBirds() {
   const g = new THREE.BufferGeometry(); const v = [0, 0, 0.35, 0, 0.04, -0.3, -1, 0.3, -0.12, 0, 0, 0.35, 1, 0.3, -0.12, 0, 0.04, -0.3, -1, 0.3, -0.12, -0.55, 0.12, 0.05, 0, 0, 0.35, 1, 0.3, -0.12, 0, 0, 0.35, 0.55, 0.12, 0.05];
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-  const N = 22, m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0x2b2724, side: THREE.DoubleSide, fog: true }), N); m.frustumCulled = false; WORLD.add(m);
+  // dark wingtips, pale body: tinted per bird, so gulls read white and swifts dark instead of as black shards from above
+  const vc = []; for (let i = 0; i < v.length; i += 3) { const k = Math.abs(v[i]) > 0.9 ? 0.35 : Math.abs(v[i]) > 0.4 ? 0.8 : 1; vc.push(k, k, k); } g.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3));
+  const N = 22, m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, fog: true }), N); m.frustumCulled = false; WORLD.add(m);
   const R = mulberry32(9), G = geoOf(); const coast = (G.sea && G.sea.length) || G.seaY < -10;
-  BIRDS = { m, b: [] }; for (let i = 0; i < N; i++) { const fl = i < N / 2 ? 0 : 1; BIRDS.b.push({ fl, a: R() * TAU, r: (fl ? 34 : 52) + R() * 14, y: (fl ? 17 : 24) + R() * 6, sp: (0.07 + R() * 0.05) * (R() < 0.5 ? 1 : -1) * (fl ? 1.6 : 1), ph: R() * 10, s: fl ? 0.42 : (coast ? 0.75 : 0.55), cx: MCX + (fl ? 20 : -15), cz: MCZ + (fl ? -10 : 12) }); }
+  BIRDS = { m, b: [] }; for (let i = 0; i < N; i++) { const fl = i < N / 2 ? 0 : 1; BIRDS.b.push({ fl, a: R() * TAU, r: (fl ? 34 : 52) + R() * 14, y: (fl ? 8 : 11) + R() * 4, sp: (0.07 + R() * 0.05) * (R() < 0.5 ? 1 : -1) * (fl ? 1.6 : 1), ph: R() * 10, s: fl ? 0.3 : (coast ? 0.5 : 0.4), cx: MCX + (fl ? 20 : -15), cz: MCZ + (fl ? -10 : 12) }); }
+  { const c = new THREE.Color(); BIRDS.b.forEach((b, i) => m.setColorAt(i, c.setHex(b.fl ? 0x3b342d : 0xf1eee6))); m.instanceColor.needsUpdate = true; }
 }
 const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3();
 function flyBirds(dt, t) {
   if (!BIRDS) return;
-  BIRDS.b.forEach((b, i) => { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.7, y = b.y + Math.sin(t * 0.3 + b.ph) * 2;
+  BIRDS.b.forEach((b, i) => { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.r, z = b.cz + Math.sin(b.a) * b.r * 0.7, y = Math.max(b.y + Math.sin(t * 0.3 + b.ph) * 2, GY(x, z) + 4); // never through a hillside
     const glide = b.fl ? 0.2 : Math.max(0, Math.sin(t * 0.25 + b.ph)), flap = Math.sin(t * (b.fl ? 16 : 7) + b.ph * 3) * (1 - glide * 0.85);
     const head = Math.atan2(-Math.sin(b.a) * Math.sign(b.sp), Math.cos(b.a) * Math.sign(b.sp) * 0.7);
-    _be.set(0, head, -Math.sign(b.sp) * 0.35); _bq.setFromEuler(_be); _bm.compose(_bv.set(x, y, z), _bq, _bs.set(b.s, b.s * (0.25 + flap * 1.1), b.s)); BIRDS.m.setMatrixAt(i, _bm); });
+    _be.set(0, head, -Math.sign(b.sp) * 0.35); _bq.setFromEuler(_be); _bm.compose(_bv.set(x, y, z), _bq, _bs.set(b.s, b.s * (0.2 + flap * 0.7), b.s)); BIRDS.m.setMatrixAt(i, _bm); });
   BIRDS.m.instanceMatrix.needsUpdate = true;
 }
 function wheatTuft() { const R = mulberry32(19), L = []; for (let i = 0; i < 11; i++) { const x = (R() - 0.5) * 0.5, z = (R() - 0.5) * 0.5, h = 0.55 + R() * 0.25, lx = (R() - 0.5) * 0.3, lz = (R() - 0.5) * 0.3; L.push(P(cyl(0.008, 0.012, 3), 0xc9ad5a, [x, h / 2, z], [lx, 0, lz], [1, h, 1])); L.push(P(GEO.sph, i % 3 ? 0xd9bd68 : 0xcaa850, [x + lz * h * 0.5, h, z - lx * h * 0.5], [lx, 0, lz], [0.025, 0.09, 0.025])); } return merge(L); }

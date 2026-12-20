@@ -1,4 +1,4 @@
-// Random-action fuzzer with invariant checks. Set window.__FZ = { kind: "story"|"war", ch, steps, seed, diff } first to change the run.
+// Random-action fuzzer with invariant checks. Set window.__FZ = { kind: "story"|"war", ch, steps, seed, diff, foe, pfac, size } first to change the run.
 (async()=>{
   const MODE = window.__FZ || { kind: 'story', ch: 0, steps: 400, seed: 1 };
   let seed = MODE.seed || 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; const pk = a => a[Math.floor(rnd() * a.length)];
@@ -32,17 +32,37 @@
     for (const r of CAMP.roster) { r.lvl = Math.max(r.lvl, 1 + MODE.ch); } CAMP.hero.lvl = 1 + MODE.ch * 2; CAMP.sup = { kit: 3, wine: 2, pitch: 2 };
     const slots = CHAPTERS[MODE.ch].slots; CAMP.roster.forEach((r, i) => r.dep = i < slots);
     runChapter(MODE.ch);
-  } else { startWar(MODE.foe || 'car', MODE.size || 's'); }
+  } else { startWar(MODE.foe || 'car', MODE.size || 's', MODE.pfac || 'mac'); }
   { const t0 = performance.now(); while (!(GS.battle && GS.phase === 'player' && !GS.busy) && performance.now() - t0 < 30000) await realSleep(50); }
   if (MODE.tank) { const h = heroOf('A'); if (h) { h.maxhp = h.hp = 5000; h.def += 30; } }
   check('start');
+  // a duel waits for the player to choose a stance; choose one at random, as a player would
+  let duelWatch = true;
+  (async () => { while (duelWatch) { await realSleep(40); const el = $('duel'); if (el.style.display !== 'flex') continue; const bs = [...el.querySelectorAll('[data-s]')].filter(b => b.onclick); if (bs.length) { bs[Math.floor(Math.random() * bs.length)].click(); did('duel round'); } } })();
   for (let step = 0; step < MODE.steps && !GS.over; step++) {
     if (GS.phase !== 'player' || GS.busy) { await settle(); if (GS.over) break; continue; }
     const r = rnd(); let tag = '';
     try {
       const mine = sideUnits('A').filter(u => canOrder(u) && !u.ally);
       if (r < 0.06 || !mine.length) { tag = 'end'; GS.auto = true; await endPlayerTurn(); await settle(60000); }
-      else if (r < 0.09) { tag = 'toggles'; toggleChron(); toggleIntent(); toggleDanger(); toggleChron(false); computeIntent(true); renderCard(); renderActs(); }
+      else if (r < 0.085 && typeof PACE !== 'undefined') { // end the turn and press Hurry while the enemy moves, as a player would (button or Space)
+        tag = 'end+hurry'; GS.auto = true; const go = endPlayerTurn(); const t0 = performance.now();
+        while (GS.phase !== 'enemy' && GS.phase !== 'drill' && !GS.over && performance.now() - t0 < 20000) await realSleep(10);
+        GS.auto = false; uiDirty = true; await realSleep(40);
+        const space = rnd() >= 0.5, talking = !!DLG || $('modal').style.display === 'flex' || $('duel').style.display === 'flex'; // Space advances talk instead, by design
+        const pre = PACE.on; // Hurry sticks for the battle, so it may already be on; then the button turns it off and Space leaves it on
+        const moving = canHurry(); // at test speed the enemy turn can finish inside the pause above; then the tap ends the next turn, as it should
+        if (space) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); else $('endT').click();
+        if (!moving) { /* nothing to judge */ }
+        else if (pre && !space) { if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && PACE.on) bad(`Hurrying did not go back to normal speed (button "${$('endT').textContent}")`); }
+        else if ((GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && !PACE.on && !(space && talking)) bad(`Hurry did not switch on (${space ? 'Space' : 'button'}, talking ${talking}, button "${$('endT').textContent}" disabled ${$('endT').disabled})`);
+        while ((GS.busy || GS.phase === 'enemy' || GS.phase === 'drill') && !GS.over && performance.now() - t0 < 60000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
+        GS.auto = true; let done = false; go.then(() => done = true, () => done = true); // a message left open while we watched gets the tap a player would give it
+        while (!done && !GS.over && performance.now() - t0 < 90000) { await realSleep(25); if ($('modal').style.display === 'flex') $('modalIn').querySelector('.mbtn').click(); else if ($('dlg').style.display === 'flex') $('dlg').click(); }
+        if (!done && !GS.over) bad('turn never finished after Hurry: phase ' + GS.phase + ', busy ' + GS.busy + ', modal ' + $('modal').style.display + ' ' + ($('modalIn').textContent || '').slice(0, 80));
+        await settle(60000); if (PACE.on) bad('Hurry still on in the player turn');
+      }
+      else if (r < 0.115) { tag = 'toggles'; toggleChron(); toggleIntent(); toggleDanger(); toggleChron(false); computeIntent(true); renderCard(); renderActs(); }
       else {
         const u = pk(mine); selectUnit(u); tag = 'sel';
         const p = rnd();
@@ -62,5 +82,6 @@
     } catch (e) { bad(`exception in ${tag}: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); }
     did(tag || 'none'); check(tag);
   }
+  duelWatch = false;
   return JSON.stringify({ mode: MODE, turn: GS.turn, over: GS.over, units: sideUnits('A').length + '/' + sideUnits('B').length, counts, errs });
 })()

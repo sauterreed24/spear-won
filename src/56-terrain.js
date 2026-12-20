@@ -2,7 +2,7 @@
 // a = attacking from this ground, d = defending on it. Drawn from how these troops actually fought.
 const OPEN = new Set(['plain', 'meadow', 'farm', 'road', 'sand', 'camp']);
 const GROUND = {
-  pike: { forest: [0.7, 0.75, 'Pikes tangled in the trees'], hill: [0.82, 0.85, 'The line breaks on the slope'], marsh: [0.7, 0.75, 'Pikes in the marsh'], river: [0.7, 0.72, 'Pikes in the water'], ford: [0.78, 0.8, 'Pikes in the water'], town: [0.75, 0.8, 'No room for the pikes'], ruin: [0.75, 0.8, 'No room for the pikes'], temple: [0.78, 0.82, 'No room for the pikes'], fort: [0.88, 0.95, 'Cramped behind walls'] },
+  pike: { forest: [0.7, 0.75, 'Pikes caught in the trees'], hill: [0.82, 0.85, 'The line breaks on the slope'], marsh: [0.7, 0.75, 'Pikes in the marsh'], river: [0.7, 0.72, 'Pikes in the water'], ford: [0.78, 0.8, 'Pikes in the water'], town: [0.75, 0.8, 'No room for the pikes'], ruin: [0.75, 0.8, 'No room for the pikes'], temple: [0.78, 0.82, 'No room for the pikes'], fort: [0.88, 0.95, 'Cramped behind walls'] },
   spear: { forest: [0.85, 0.9, 'Shield wall broken by trees'], marsh: [0.8, 0.85, 'Bad footing'], river: [0.82, 0.85, 'Fighting in the water'], ford: [0.9, 0.9, 'Fighting in the water'] },
   heavy: { town: [1.1, 1.05, 'Close work suits them'], ruin: [1.1, 1.05, 'Close work suits them'], fort: [1.1, 1, 'Close work suits them'], temple: [1.05, 1.05, 'Close work suits them'], hill: [1.05, 1, 'Sure on rough ground'], marsh: [0.82, 0.85, 'Bad footing'], river: [0.88, 0.88, 'Fighting in the water'] },
   skirm: { forest: [1.2, 1.25, 'At home in the woods'], hill: [1.15, 1.2, 'At home in the hills'], marsh: [1.1, 1.15, 'Light enough for the marsh'], ruin: [1.1, 1.15, 'Cover among the stones'], plain: [1, 0.9, 'Exposed in the open'], meadow: [1, 0.9, 'Exposed in the open'], farm: [1, 0.92, 'Exposed in the open'], sand: [1, 0.9, 'Exposed in the open'] },
@@ -55,23 +55,23 @@ function groundLine(u, h) {
 }
 // a plain-words summary of where each kind of troops is strong or weak, for the info panels
 const GROUND_SUM = {
-  pike: ['Level open ground.', 'Woods, hills, marsh, rivers, towns and ruins break the line: much weaker there, and the pike wall is lost.'],
+  pike: ['Level open ground.', 'Woods, hills, marsh, rivers, towns and ruins. The pike wall falls apart there.'],
   spear: ['Open ground and hills.', 'Woods, marsh and rivers break up the shield wall.'],
-  heavy: ['Towns, ruins, forts and broken ground: close work.', 'Marsh and rivers.'],
-  skirm: ['Woods, hills, marsh and ruins.', 'Open plains, where horsemen can catch them.'],
+  heavy: ['Towns, ruins, forts and broken ground. They like close work.', 'Marsh and rivers.'],
+  skirm: ['Woods, hills, marsh and ruins.', 'Open plains. Horsemen catch them there.'],
   missile: ['Hills, and towns with walls to shoot from.', 'Marsh and rivers.'],
   cav: ['Open plains, meadows and roads.', 'Woods, marsh, rivers, towns and steep hills. Mud after rain.'],
-  lcav: ['Open ground, where they can wheel away.', 'Woods, marsh and streets.'],
+  lcav: ['Open ground, with room to wheel away.', 'Woods, marsh and streets.'],
   ele: ['Open, level ground.', 'Woods, marsh, slopes and streets. Mud after rain.'],
-  chariot: ['Flat, level, firm ground.', 'Anything else. Cannot enter woods, hills or marsh at all.'],
-  siege: ['Anywhere it can be set up.', 'Marsh and rivers.'],
+  chariot: ['Flat, firm ground.', 'Anything else. They can\'t enter woods, hills or marsh.'],
+  siege: ['Most ground.', 'Marsh and rivers.'],
 };
 {
   const _info = infoHTML;
   infoHTML = function (key) {
     let html = _info(key); const [kind, k] = key.split(':'); if (kind !== 'u' || !UT[k]) return html;
     const s = GROUND_SUM[UT[k].cls]; if (!s) return html;
-    return html.replace(/<\/div>\s*$/, `<p class="ih" style="font-style:normal"><b style="color:var(--cream)">Ground.</b> Strong on ${s[0].charAt(0).toLowerCase() + s[0].slice(1)} Weak in ${s[1].charAt(0).toLowerCase() + s[1].slice(1)}</p></div>`);
+    return html.replace(/<\/div>\s*$/, `<p class="ih" style="font-style:normal"><b style="color:var(--cream)">Ground.</b> Good on ${s[0].charAt(0).toLowerCase() + s[0].slice(1)} Bad in ${s[1].charAt(0).toLowerCase() + s[1].slice(1)}</p></div>`);
   };
   const _card = renderCard;
   renderCard = function () {
@@ -121,7 +121,7 @@ function groundTip(t) {
   const good = [], bad = [];
   for (const c in GROUND) { const e = GROUND[c][t]; if (!e) continue; const s = e[0] + e[1] - 2; if (s > 0.04) good.push(CLS[c].toLowerCase()); else if (s < -0.04) bad.push(CLS[c].toLowerCase()); }
   const out = []; if (good.length) out.push(`<span style="color:var(--ok)">Suits ${good.join(', ')}</span>`); if (bad.length) out.push(`<span style="color:#f0a493">Bad for ${bad.join(', ')}</span>`);
-  if (TER[t].water && wxWet()) out.push('<span style="color:#9fd0ff">Swollen by the rain: slower to cross</span>');
+  if (TER[t].water && wxWet()) out.push('<span style="color:#9fd0ff">Swollen by rain. Slower to cross.</span>');
   return out.join('<br>');
 }
 {
@@ -148,11 +148,11 @@ function concealed(u) { if (!u || u.side !== 'A' || u.revealed || !FOOT.has(u.cl
     if (r && r.foes) r.foes = GS.units.filter(o => alive(o) && o.side !== u.side && !hid.includes(o)); return r;
   };
   const _atk = doAttack;
-  doAttack = async function (a, d, opts) { const amb = concealed(a) && !a.ambush; if (amb) { a.ambush = true; chron(`${a.name} struck from hiding in the woods.`, 'good'); } try { return await _atk(a, d, opts); } finally { if (amb) a.ambush = false; a.revealed = true; } };
+  doAttack = async function (a, d, opts) { const amb = concealed(a) && !a.ambush; if (amb) { a.ambush = true; chron(`${a.name} attacked from the woods.`, 'good'); } try { return await _atk(a, d, opts); } finally { if (amb) a.ambush = false; a.revealed = true; } };
   const _dt = depthTurn;
   depthTurn = function (u) { _dt(u); if (u.side === 'A') u.revealed = false; };
   const _card = renderCard;
-  renderCard = function () { _card(); const el = $('card'), u = UI.info || GS.sel; if (!u || !alive(u) || !el.classList.contains('on') || !concealed(u)) return; const st = el.querySelector('.st'); if (st) st.insertAdjacentHTML('afterend', '<div class="who" style="color:#a9e07e">Hidden in the woods: the enemy cannot see them from more than two hexes away. Their first blow is an ambush.</div>'); };
+  renderCard = function () { _card(); const el = $('card'), u = UI.info || GS.sel; if (!u || !alive(u) || !el.classList.contains('on') || !concealed(u)) return; const st = el.querySelector('.st'); if (st) st.insertAdjacentHTML('afterend', '<div class="who" style="color:#a9e07e">Hidden in the woods. The enemy can\'t see them from more than 2 hexes away. Their first blow is an ambush.</div>'); };
 }
 // ---- slow going: companies slog through marsh and rivers ----
 {

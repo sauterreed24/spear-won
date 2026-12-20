@@ -2,7 +2,8 @@
 //   python3 tools/shot.py 390 844 touch "js:<get to a screen>" "js:@checks/overlap.js"
 (()=>{
   const vis = el => { const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const cont = el => { let p = el.parentElement; while (p && p !== document.body) { const s = getComputedStyle(p); if (s.position === 'fixed' || s.position === 'absolute') return p; p = p.parentElement; } return document.body; };
+  // a fixed, absolute or sticky box is its own layer: text is only compared within one layer
+  const cont = el => { let p = el.parentElement; while (p && p !== document.body) { const s = getComputedStyle(p); if (s.position === 'fixed' || s.position === 'absolute' || s.position === 'sticky') return p; p = p.parentElement; } return document.body; };
   const name = el => (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '') + '<' + el.tagName.toLowerCase() + '>';
   const items = [];
   const out = [];

@@ -7,12 +7,12 @@ function joinTown(t, side) {
   if (o && o.side === 'N') { o.side = side; o.ai = side === 'A' ? null : 'hold'; o.guard = side === 'A' ? 0 : 1; o.acted = true; o.order = 'hold'; }
   t.side = side; t.own = fac; t.fav = null; t.unrest = 0; makeStruct(t);
   bigBanner(`${t.name} joins ${FAC[fac].n}`, side === 'A' ? 'gold' : 'red'); sfx('horn'); fxBurst(t.x, t.y + 2, t.z, 40, 0xeabd45, 'gold', 2.4);
-  W.log.push(`Turn ${GS.turn}: ${t.name} joined ${FAC[fac].n} by treaty`); chron(`${t.name} sent its oath and its militia to ${FAC[fac].n}.`, side === 'A' ? 'good' : 'bad');
+  W.log.push(`Turn ${GS.turn}: ${t.name} joined ${FAC[fac].n} by treaty`); chron(`${t.name} swore an oath to ${FAC[fac].n} and sent its militia.`, side === 'A' ? 'good' : 'bad');
 }
 function afterCapture(t, prev) {
   const b = GS.war.bld[t.i]; t.unrest = prev === 'N' ? 2 : 3; t.capT = GS.turn; t.siege = null; t.fav = null;
   if (b && b.walls > 0 && t.__stormed) { b.walls--; } t.__stormed = false;
-  chron(`${t.name} fell to ${FAC[t.own].n}. The townspeople will be restless for a while.`, t.side === 'A' ? 'good' : 'bad');
+  chron(`${t.name} fell to ${FAC[t.own].n}. For a few turns it pays half and may revolt.`, t.side === 'A' ? 'good' : 'bad');
 }
 {
   const _onMove = warOnMove;
@@ -23,8 +23,8 @@ function afterCapture(t, prev) {
       if (h.siege && h.siege.side === u.side) return;
       h.siege = { side: u.side, left: walls + (h.cap ? 1 : 0) }; const n = h.siege.left;
       if (u.side === 'A' && !u.hero) u.order = 'hold';
-      bigBanner(`Siege of ${h.name}: hold it ${n} turn${n > 1 ? 's' : ''}`, u.side === 'A' ? 'gold' : 'red'); sfx('horn');
-      chron(`${chronName(u)} laid siege to ${h.name}. The walls hold out for ${n} turn${n > 1 ? 's' : ''} unless the besiegers are driven off.`, u.side === 'A' ? 'gold' : 'bad');
+      bigBanner(`Siege of ${h.name}. ${n} turn${n > 1 ? 's' : ''} to go`, u.side === 'A' ? 'gold' : 'red'); sfx('horn');
+      chron(`${chronName(u)} laid siege to ${h.name}. The town falls in ${n} turn${n > 1 ? 's' : ''} unless the besiegers are driven off.`, u.side === 'A' ? 'gold' : 'bad');
       return;
     }
     const prev = h.side; _onMove(u, h); afterCapture(h, prev);
@@ -47,12 +47,12 @@ function afterCapture(t, prev) {
       // restless towns may throw out a garrison that is not there
       for (const t of W.towns) if (t.side === side && t.unrest > 0 && t.capT !== GS.turn) {
         t.unrest--; const held = unitAt(t) && unitAt(t).side === side, near = neighbors(t).some(n => { const o = unitAt(n); return o && o.side === side; });
-        if (!held && !near && !t.cap && Math.random() < 0.12) { t.side = 'N'; t.own = 'neu'; t.unrest = 0; makeStruct(t); if (!unitAt(t)) mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 }); bigBanner(`${t.name} rises and shuts its gates`, side === 'A' ? 'red' : 'gold'); chron(`${t.name} rose against ${FAC[side === 'A' ? W.pfac : W.foe].n} and declared itself free.`, side === 'A' ? 'bad' : 'good'); W.log.push(`Turn ${GS.turn}: ${t.name} revolted`); }
+        if (!held && !near && !t.cap && Math.random() < 0.12) { t.side = 'N'; t.own = 'neu'; t.unrest = 0; makeStruct(t); if (!unitAt(t)) mkUnit('militia', 'N', t.q, t.r, { fac: 'neu', guard: 1, ai: 'hold', lvl: 2 }); bigBanner(`${t.name} revolts`, side === 'A' ? 'red' : 'gold'); chron(`${t.name} threw out ${FAC[side === 'A' ? W.pfac : W.foe].n} and declared itself free.`, side === 'A' ? 'bad' : 'good'); W.log.push(`Turn ${GS.turn}: ${t.name} revolted`); }
       }
       // supply: armies far from their own towns go hungry
       let hungry = 0;
       for (const u of sideUnits(side)) { if (u.side === 'N') continue; const d = nearestOwnTown(u); u.oos = d > SUPPLY_R; if (u.oos) { const v = Math.max(3, Math.round(u.maxhp * 0.06)); u.hp = Math.max(1, u.hp - v); u.mor -= 5; syncFigs(u); floatTxt(u.vx, u.hy + 3.2, u.vz, 'Hungry -' + v, 'hurt'); hungry++; } }
-      if (hungry && side === 'A') chron(`${hungry} compan${hungry > 1 ? 'ies are' : 'y is'} more than ${SUPPLY_R} hexes from any of your towns and went hungry.`, 'bad');
+      if (hungry && side === 'A') chron(`${hungry} compan${hungry > 1 ? 'ies were' : 'y was'} more than ${SUPPLY_R} hexes from your towns. Hunger cost them strength and morale.`, 'bad');
     }
     return _turn(side);
   };
@@ -61,7 +61,7 @@ function afterCapture(t, prev) {
     _ai(); const W = GS.war, P = PERS[W.foe] || PERS.car;
     for (const u of sideUnits('B')) { const h = hexOf(u); if (h.t === 'town' && h.siege && h.siege.side === 'B') { u.ai = 'hold'; u.sieging = true; } else if (u.sieging) { u.ai = null; u.sieging = false; } }
     // the enemy courts the neutral towns too; a merchant city does it most
-    const court = { car: 0.55, rom: 0.3, syr: 0.35 }[W.foe] || 0.3, neu = W.towns.filter(t => t.side === 'N');
+    const court = { car: 0.55, rom: 0.3, syr: 0.35, mac: 0.4 }[W.foe] || 0.3, neu = W.towns.filter(t => t.side === 'N');
     if (neu.length && Math.random() < court) { const t = neu.sort((a, b) => hdist(a, W.capB) - hdist(b, W.capB))[0], c = 50 + 20 * ((t.env && t.env.B) || 0); if (W.gold.B > c + warUpkeep('B') * 2 + 80) { W.gold.B -= c; t.fav = t.fav || { A: 0, B: 0 }; t.env = t.env || { A: 0, B: 0 }; t.env.B++; t.fav.B += 30; t.fav.A = Math.max(0, t.fav.A - 10); chron(`Envoys from ${FAC[W.foe].n} brought gifts to ${t.name}.`, 'foe'); if (t.fav.B >= 100) joinTown(t, 'B'); } }
   };
 }
@@ -70,7 +70,7 @@ function envoyTowns(u) { if (!GS.war || !u || !u.hero || u.side !== 'A') return 
 async function sendEnvoys(u, t) {
   const W = GS.war, c = envoyCost(t); if (W.gold.A < c) return; W.gold.A -= c; t.fav = t.fav || { A: 0, B: 0 }; t.env = t.env || { A: 0, B: 0 }; t.env.A++;
   const gain = 34 + (hdist(u, t) <= 1 ? 8 : 0) + Math.round(Math.max(0, u.lvl - 4) * 1.5); t.fav.A += gain; t.fav.B = Math.max(0, t.fav.B - 12);
-  sfx('coin'); floatTxt(t.x, t.y + 4.5, t.z, `Goodwill +${gain}`, 'heal'); chron(`${u.name} sent envoys and silver to ${t.name}. Goodwill ${Math.min(100, t.fav.A)} in 100.`, 'gold');
+  sfx('coin'); floatTxt(t.x, t.y + 4.5, t.z, `Goodwill +${gain}`, 'heal'); chron(`${u.name} sent envoys and silver to ${t.name}. Goodwill is ${Math.min(100, t.fav.A)} of 100.`, 'gold');
   u.acted = true; if (t.fav.A >= 100) joinTown(t, 'A'); await finishUnit(u);
 }
 {
@@ -97,8 +97,8 @@ async function sendEnvoys(u, t) {
   const _th = townHTML;
   townHTML = function (h) {
     let html = _th(h); const W = GS.war, b = W.bld[h.i], S = supStore(), n = supCount();
-    const notes = []; if (h.unrest > 0) notes.push(`Restless for ${h.unrest} more turn${h.unrest > 1 ? 's' : ''}: income halved, and with no company in or beside the town it may revolt.`); if (h.siege) notes.push(`Under siege: income halved. ${h.siege.left} turn${h.siege.left > 1 ? 's' : ''} until it falls.`);
-    const qm = (b.market || 0) > 0 ? `<p class="tl">Quartermaster</p><div class="opts">${Object.entries(SUP).map(([k, d]) => `<button class="opt bld" data-wsup="${k}" ${W.gold.A < d.cost || n >= SUP_MAX ? 'aria-disabled="true"' : ''}><b>${d.n}</b><small>${COIN}${DR(d.cost)} · carried ${S[k] || 0}</small></button>`).join('')}</div>` : `<p class="small" style="margin-top:10px">Build a market here to buy supplies for the army.</p>`;
+    const notes = []; if (h.unrest > 0) notes.push(`Restless for ${h.unrest} more turn${h.unrest > 1 ? 's' : ''}. Income is halved, and it may revolt if no company is in or next to it.`); if (h.siege) notes.push(`Under siege. Income is halved and it falls in ${h.siege.left} turn${h.siege.left > 1 ? 's' : ''}.`);
+    const qm = (b.market || 0) > 0 ? `<p class="tl">Quartermaster</p><div class="opts">${Object.entries(SUP).map(([k, d]) => `<button class="opt bld" data-wsup="${k}" ${W.gold.A < d.cost || n >= SUP_MAX ? 'aria-disabled="true"' : ''}><b>${d.n}</b><small>${COIN}${DR(d.cost)} · carried ${S[k] || 0}</small></button>`).join('')}</div>` : `<p class="small" style="margin-top:10px">Build an agora here to buy supplies for the army.</p>`;
     html = html.replace('<div class="tgrid">', `${notes.length ? `<p class="dn" style="margin:4px 0 8px">${notes.join(' ')}</p>` : ''}<div class="tgrid">`);
     const i = html.lastIndexOf('<p class="tl">Build</p>'); if (i >= 0) html = html.slice(0, i) + qm + html.slice(i);
     return html;
@@ -112,7 +112,7 @@ async function sendEnvoys(u, t) {
 {
   const _atk = doAttack;
   doAttack = async function (a, d, opts) {
-    if (GS.war && d.side === 'N' && a.side !== 'N') { const t = GS.war.towns.find(t => t.side === 'N' && hdist(t, d) <= 1); if (t && t.fav && t.fav[a.side] > 0) { t.fav[a.side] = Math.max(0, t.fav[a.side] - 60); chron(`${t.name} will not forget that ${FAC[a.side === 'A' ? GS.war.pfac : GS.war.foe].n} attacked it. Goodwill falls to ${t.fav[a.side]}.`, a.side === 'A' ? 'bad' : ''); } }
+    if (GS.war && d.side === 'N' && a.side !== 'N') { const t = GS.war.towns.find(t => t.side === 'N' && hdist(t, d) <= 1); if (t && t.fav && t.fav[a.side] > 0) { t.fav[a.side] = Math.max(0, t.fav[a.side] - 60); chron(`${t.name} saw ${FAC[a.side === 'A' ? GS.war.pfac : GS.war.foe].n} attack its militia. Goodwill falls to ${t.fav[a.side]}.`, a.side === 'A' ? 'bad' : ''); } }
     return _atk(a, d, opts);
   };
 }

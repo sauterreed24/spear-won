@@ -73,6 +73,8 @@ function sfx(name, x, z) {
     case 'charge': nz(t, 'lowpass', 400, 0.8, 0.45, 0.2 * v, F); tn('sine', 80, 50, 0.3, 0.2 * v); break;
     case 'bow': for (let i = 0; i < 3; i++) { tn('triangle', 320 + i * 20, 150, 0.12, 0.08 * v, i * 0.05); nz(t + 0.1 + i * 0.05, 'highpass', 2500, 1, 0.25, 0.05 * v, F); } break;
     case 'throw': nz(t, 'bandpass', 800, 1.5, 0.3, 0.16 * v, F); break;
+    case 'flank': tn('sine', 150, 48, 0.42, 0.34 * v); nz(t, 'lowpass', 900, 1, 0.35, 0.3 * v, F); break; // a drum-like blow from the side
+    case 'rear': tn('sine', 120, 36, 0.55, 0.42 * v); tn('sine', 150, 44, 0.4, 0.3 * v, 0.09); nz(t, 'lowpass', 700, 1, 0.5, 0.36 * v, F); break;
     case 'thud': tn('sine', 75, 35, 0.35, 0.4 * v); nz(t, 'lowpass', 600, 1, 0.3, 0.3 * v, F); break;
     case 'crit': tn('sawtooth', 120, 40, 0.5, 0.18); nz(t, 'lowpass', 1200, 0.8, 0.6, 0.35, F); break;
     case 'critHit': for (let i = 0; i < 4; i++) nz(t + i * 0.03, 'bandpass', 3200 + Math.random() * 2000, 5, 0.18, 0.4, F); tn('sine', 60, 30, 0.6, 0.45); break;

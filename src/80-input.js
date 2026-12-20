@@ -22,7 +22,7 @@ function selectUnit(u) {
 function cost(u) { return u.hero ? 0 : inRadius(u) ? 1 : 2; }
 function pay(u) {
   if (u.paid != null) return true; const c = cost(u);
-  if (GS.cp < c) { bigBanner(`Not enough command (${c} needed)`, 'red'); sfx('click'); return false; }
+  if (GS.cp < c) { bigBanner(`Need ${c} command`, 'red'); sfx('click'); return false; }
   GS.cp -= c; u.paid = c; uiDirty = true; return true;
 }
 async function commitMove(u, h) {
@@ -36,7 +36,13 @@ function planAttack(u, t) {
   if (!best) return;
   UI.plan = { dest: best, t, path: best !== cur ? pathTo(UI.range, best) : [cur] }; UI.mode = 'target'; refreshFlags();
   const opts = UI.opts || {};
-  showForecast(u, t, best, { label: opts.rush ? 'Shield rush' : opts.fire ? 'Loose fire arrows' : opts.wedge ? 'Wedge charge' : opts.volley ? 'Javelin storm' : opts.trample ? 'Trample' : 'Strike', go: async () => {
+  // the company's special order, when it can strike this target, is one tap away inside the forecast
+  const ab = u.d.ab, cur0 = hexOf(u), adj = hdist(cur0, t) === 1, inReach = targetsFrom(u, cur0).includes(t);
+  const can = ab && ab !== 'brace' && !u.cd[ab] && !GS.busy && (['rush', 'wedge', 'trample'].includes(ab) ? adj : ['fire', 'volley'].includes(ab) && inReach);
+  const plain = !UI.opts || !Object.keys(UI.opts).length;
+  const alt = can && plain ? { label: AB_NAME[ab], go: () => { UI.opts = { [ab]: true }; if (ab === 'wedge') u.wedgeNow = true; if (ab === 'trample') u.trampleNow = true; planAttack(u, t); } }
+    : !plain && UI.opts[ab] ? { label: 'Plain strike', go: () => { UI.opts = null; u.wedgeNow = u.trampleNow = false; planAttack(u, t); } } : null;
+  showForecast(u, t, best, { alt, label: opts.rush ? 'Shield rush' : opts.fire ? 'Loose fire arrows' : opts.wedge ? 'Wedge charge' : opts.volley ? 'Javelin storm' : opts.trample ? 'Trample' : 'Strike', go: async () => {
     if (!pay(u)) return; GS.busy = true; clearFlags(0); flagTex.needsUpdate = true;
     if (best !== hexOf(u)) await moveUnit(u, best, UI.range);
     if (opts.rush) u.cd.rush = 2; if (opts.fire) u.cd.fire = 3; if (opts.wedge) u.cd.wedge = 3; if (opts.volley) u.cd.volley = 3; if (opts.trample) u.cd.trample = 3;
@@ -77,9 +83,9 @@ async function doAct(k) {
   if (k === 'atk') { UI.mode = 'target'; UI.opts = null; refreshFlags(); bigBanner('Choose a target', ''); return; }
   if (k === 'rush') { UI.mode = 'target'; UI.opts = { rush: true }; refreshFlags(); bigBanner('Choose who to rush', ''); return; }
   if (k === 'wedge') { UI.mode = 'target'; UI.opts = { wedge: true }; u.wedgeNow = true; refreshFlags(); bigBanner('Choose who to charge', ''); return; }
-  if (k === 'volley') { UI.mode = 'target'; UI.opts = { volley: true }; refreshFlags(); bigBanner('Choose where the javelins fall', ''); return; }
+  if (k === 'volley') { UI.mode = 'target'; UI.opts = { volley: true }; refreshFlags(); bigBanner('Choose where to throw', ''); return; }
   if (k === 'trample') { UI.mode = 'target'; UI.opts = { trample: true }; u.trampleNow = true; refreshFlags(); bigBanner('Choose who to trample', ''); return; }
-  if (k === 'fire') { UI.mode = 'target'; UI.opts = { fire: true }; refreshFlags(); bigBanner('Choose a target to burn', ''); return; }
+  if (k === 'fire') { UI.mode = 'target'; UI.opts = { fire: true }; refreshFlags(); bigBanner('Choose what to burn', ''); return; }
   if (k === 'brace') { if (!pay(u)) return; u.braced = true; floatTxt(u.vx, u.hy + 3, u.vz, 'Braced', 'warn'); cheer(u); await finishUnit(u); return; }
   if (k === 'wait') { await finishUnit(u); return; }
   if (k === 'undo') { const o = UI.origin; placeUnit(u, o); u.vx = o.x; u.vz = o.z; u.hy = o.y; for (const f of u.figs) { f.x = u.vx + f.ox; f.z = u.vz + f.oz; } GS.cp += u.paid || 0; u.paid = null; u.movedNow = false; u.charged = false; selectUnit(u); return; }
@@ -96,23 +102,32 @@ async function doAct(k) {
 // ---- duels ----
 async function startDuel(h, b) {
   GS.busy = true; GS.duelUsed[b.id + ':' + (b.ph || 0)] = true; const B = BOSS[b.boss], el = $('duel'); deselect(); h.facing = dirTo(hexOf(h), hexOf(b)); h.vrot = DIRANG[h.facing]; b.facing = dirTo(hexOf(b), hexOf(h)); b.vrot = DIRANG[b.facing];
-  CAM.cine = { tx: (h.vx + b.vx) / 2, tz: (h.vz + b.vz) / 2, yaw: cineYaw(h, b, 13), pitch: 0.36, dist: 13 + (b.mounted || b.cls === 'ele' || b.cls === 'chariot' ? 3 : 0), k: 0, dir: 1, dur: 0.7, ly: 1.3 }; document.body.classList.add('cine'); music('duel');
-  await say([{ c: 'menon', t: pick(['{H} steps out of the line. \u201cYou and me. Here.\u201d', '\u201cLet the armies watch, general.\u201d', '\u201cNo more hiding behind your men.\u201d']) }, { c: B.port, t: '\u201c' + (MEET[b.boss] || 'Come, then, Macedonian.') + '\u201d' }]);
+  CAM.cine = { tx: (h.vx + b.vx) / 2, tz: (h.vz + b.vz) / 2, yaw: cineYaw(h, b, 13), pitch: CINE.pitch, dist: 13 + (b.mounted || b.cls === 'ele' || b.cls === 'chariot' ? 3 : 0), k: 0, dir: 1, dur: 0.7, ly: 1.3 }; document.body.classList.add('cine'); music('duel');
+  await say([{ c: heroPort(), t: pick(['{H} steps out of the line. \u201cYou and me. Here.\u201d', '\u201cLet the armies watch, general.\u201d', '\u201cNo more hiding behind your men.\u201d']) }, { c: B.port, t: '\u201c' + (meetLine(b.boss) || 'Come, then.') + '\u201d' }]);
   el.style.display = 'flex'; const upd = () => { $('duA').textContent = `${GS.heroName || 'Menon'} ${Math.ceil(h.hp)}`; $('duB').textContent = `${b.name} ${Math.ceil(b.hp)}`; }; upd();
-  const beats = { strike: 'feint', feint: 'guard', guard: 'strike' }, keys = Object.keys(beats);
+  const beats = DBEATS, keys = DSTANCE, H = DHABIT[b.boss], rd = $('duRead');
+  $('duHab').textContent = !H ? '' : duelKnown(b.boss) ? H[1] : `${b.name} fights the same way every time. Duel him once and you'll see it.`; // a general you have fought before has no secrets
+  const m = { round: 0, last: null, held: false, hurt: false, you: null, low: false, ahead: false }; let streak = 0;
   for (let round = 0; round < 3 && alive(b) && h.hp > 1; round++) {
-    const lowHp = b.hp / b.maxhp < 0.4, stance = Math.random() < (lowHp ? 0.45 : 0.33) ? 'guard' : pick(keys);
+    m.round = round; m.low = b.hp / b.maxhp < 0.5; m.ahead = b.hp / b.maxhp > h.hp / h.maxhp;
+    const stance = duelStance(b, m);
     const acc = hasSkill('v4') ? 0.9 : 0.72 - B.deceive * 0.4, shown = Math.random() < acc ? stance : pick(keys.filter(k => k !== stance));
     $('duRes').textContent = `Round ${round + 1}`; $('duTell').textContent = B.tells[shown];
+    // Momentum buys one sure read a round: the tell becomes the truth
+    const canRead = () => GS.mom >= 1 && $('duTell').textContent !== B.tells[stance] + ' You are sure of it.';
+    rd.hidden = !canRead(); rd.textContent = `Read him \u00b7 1 of ${GS.mom} momentum`; rd.title = "Spend 1 momentum to see his real stance this round";
+    rd.onclick = () => { if (!canRead()) return; GS.mom -= 1; uiDirty = true; sfx('click'); $('duTell').textContent = B.tells[stance] + ' You are sure of it.'; rd.hidden = true; };
     const pickS = await new Promise(res => { el.querySelectorAll('[data-s]').forEach(x => x.onclick = () => res(x.dataset.s)); });
-    el.querySelectorAll('[data-s]').forEach(x => x.onclick = null);
+    el.querySelectorAll('[data-s]').forEach(x => x.onclick = null); rd.onclick = null; rd.hidden = true;
+    m.last = stance; m.you = pickS; m.held = beats[pickS] !== stance; m.hurt = beats[pickS] === stance;
     figAttack(h, h.a, 0.05, 0.55); figAttack(b, b.a, 0.05, 0.55); await wait(0.32); sfx('duel'); fxBurst((h.vx + b.vx) / 2, h.hy + 1.6, (h.vz + b.vz) / 2, 20, 0xffd28a, 'spark'); CAM.shake = 0.5;
-    if (beats[pickS] === stance) { const d = Math.round(h.atk * 1.5 * (hasSkill('v4') ? 1.3 : 1)); $('duRes').textContent = pickS === 'guard' ? 'Parried and struck!' : pickS === 'feint' ? 'Feint, then the blade!' : 'Clean hit!'; figHit(b, 1.4); floatTxt(b.vx, b.hy + 3.5, b.vz, '-' + d, 'crit'); POST.comp.uniforms.uFlash.value = 0.2; setSlow(0.25, 0.5); applyDamage(b, d, h); gainXP(h, 20); }
-    else if (pickS === stance) { $('duRes').textContent = 'Steel on steel'; figHit(b, 0.6); figHit(h, 0.6); applyDamage(b, 10, h); h.hp = Math.max(1, h.hp - 10); floatTxt(b.vx, b.hy + 3.5, b.vz, '-10', 'hurt'); floatTxt(h.vx, h.hy + 3, h.vz, '-10', 'hurtA'); }
-    else { const d = Math.round(b.atk * 1.1 * (0.6 + 0.4 * (GS.diff || 1))); $('duRes').textContent = 'You are wounded'; figHit(h, 1.4); h.hp = Math.max(1, h.hp - d); syncFigs(h); floatTxt(h.vx, h.hy + 3, h.vz, '-' + d, 'hurtA'); }
+    if (beats[pickS] === stance) { streak++; const d = Math.round(h.atk * 1.5 * (hasSkill('v4') ? 1.3 : 1) * (streak > 1 ? 1.25 : 1)); $('duRes').textContent = streak > 1 ? 'Pressing the attack!' : pickS === 'guard' ? 'Parried and struck!' : pickS === 'feint' ? 'Feint, then the blade!' : 'Clean hit!'; figHit(b, 1.4); floatTxt(b.vx, b.hy + 3.5, b.vz, '-' + d, 'crit'); POST.comp.uniforms.uFlash.value = 0.2; setSlow(0.25, 0.5); applyDamage(b, d, h); gainXP(h, 20); }
+    else if (pickS === stance) { streak = 0; $('duRes').textContent = 'Steel on steel'; figHit(b, 0.6); figHit(h, 0.6); applyDamage(b, 10, h); h.hp = Math.max(1, h.hp - 10); floatTxt(b.vx, b.hy + 3.5, b.vz, '-10', 'hurt'); floatTxt(h.vx, h.hy + 3, h.vz, '-10', 'hurtA'); }
+    else { streak = 0; const d = Math.round(b.atk * 1.1 * (0.6 + 0.4 * (GS.diff || 1))); $('duRes').textContent = 'You are wounded'; figHit(h, 1.4); h.hp = Math.max(1, h.hp - d); syncFigs(h); floatTxt(h.vx, h.hy + 3, h.vz, '-' + d, 'hurtA'); }
     upd(); await wait(1.0);
   }
-  el.style.display = 'none'; $('duTell').textContent = ''; await cineOut(); if (alive(b)) music('battle');
+  if (H && duelLearn(b.boss)) { $('duRes').textContent = `You know ${b.name} now`; $('duTell').textContent = ''; $('duHab').textContent = H[1]; chron(`Learned in the duel. ${H[1]}`, 'good'); await wait(GS.auto ? 0.3 : 2.4); }
+  el.style.display = 'none'; $('duTell').textContent = ''; $('duHab').textContent = ''; await cineOut(); if (alive(b)) music('battle');
   if (alive(b) && alive(h)) { // both fighters fall back to their lines
     let back = null, bs = -1e9; for (const n of neighbors(hexOf(h))) { if (unitAt(n) || stepCost(h, n) >= 99 || hdist(n, b) <= 1) continue; const s = hdist(n, b) * 2 + sideUnits('A').filter(o => hdist(o, n) <= 1).length; if (s > bs) { bs = s; back = n; } }
     if (back) { floatTxt(h.vx, h.hy + 3, h.vz, 'Falls back', 'warn'); await moveUnit(h, back, new Map([[hexOf(h).i, { c: 0, prev: null, h: hexOf(h) }], [back.i, { c: 1, prev: hexOf(h), h: back }]])); h.facing = dirTo(hexOf(h), hexOf(b)); h.vrot = DIRANG[h.facing]; }
