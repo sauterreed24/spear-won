@@ -15,6 +15,7 @@ var rig: CamRig
 var hud: Hud
 var nodes: Dictionary = {}       ## unit id -> UnitNode
 var preview := false
+var preview_orbit := true        ## the slow sway of the camera behind the menus
 var spd := 1.0
 var busy := false
 var touch := false
@@ -81,7 +82,7 @@ func _process(delta: float) -> void:
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
 	for n in _badges:
 		if is_instance_valid(n): (n as Node3D).scale = Vector3.ONE * ls
-	if preview:
+	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
 		rig._goal_yaw = base + sin(_orbit) * 0.5

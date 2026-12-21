@@ -48,3 +48,11 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Companies that march one after another march together.** Standing orders and advancing lines used to move one company at a time; now they start a beat apart and move at once, which cuts the wait between turns.
 - **Exit cleanup lives in an always-loaded node.** Freeing the shared soldier data before shutdown fixed a crash on quit that also hit the test runner.
 - **The web build now carries the soldier and horse data files** (the export filter lists them; they are raw binary tables Godot doesn't import on its own). The web download is about 86 MB of game data plus 40 MB of engine. GitHub refuses single files over 100 MB, so before the web build grows much more it needs splitting (a second pack loaded on demand) or lighter skies and music for the web only.
+
+## R3b
+
+- Campaign before polish: Reed asked for the most fun game, and one polished battle is not a game, so Act I and the camp come before the last coat on the Beach.
+- The camp sits over a live view of the next battlefield with the enemy in place, so choosing who marches is planning against what the scouts see. A "Look over the field" button hides the camp and frees the camera.
+- A lost battle restores the campaign from the camp save before counting the defeat, so a company's levels and doctrines can't be farmed by losing.
+- Eryx's road choice happens in camp before the march, as in the web build; the storm road rebuilds the backdrop so you see the walls you chose.
+- Act I's end is a stopping point until Act II lands; the save stays at chapter 5 and carries over.

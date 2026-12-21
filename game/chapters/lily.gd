@@ -1,0 +1,102 @@
+class_name ChapterLily
+extends Scenario
+## Chapter IV. The Walls of Lilybaeum, autumn 322 BC, night: engines against the gate, Hamilcar in the citadel.
+## Ported from src/60-modes.js BATTLES.lily.
+
+var boss: Unit
+
+func id() -> String: return "lily"
+func objective() -> String: return "Breach the walls and defeat Hamilcar"
+func enemy_name() -> String: return "The garrison of Lilybaeum"
+
+func _flag(k: String) -> bool: return camp != null and camp.flag(k)
+
+func setup() -> void:
+	var rows := PackedStringArray([
+		"SSSSSSWhh...ff..,...",
+		"SSSTTTW.....f..r....",
+		"SSTTTTW....,...r..,.",
+		"SSTFTTW.....r.r.....",
+		"SSTTTTG...r...r....,",
+		"SSSTTTW.rr.......f..",
+		"SSTTTTW..,.ff.......",
+		"SSTTTTW....fff..,...",
+		"SSSTTT" + ("G" if _flag("bostarSpared") else "W") + ".....f....C..",
+		"SSSsssW.....,.......",
+		"SSSSssW......,....f.",
+		"SSSSSSS............."])
+	battle.map = HexMap.parse(rows, "lily")
+	for c in battle.map.cells:
+		if c.t in ["town", "wall", "gate", "fort"]: c.own = "car"; c.style = "punic"
+	at(3, 3).big = "citadel"; at(3, 3).big_s = 0.5
+	var g := at(6, 4)
+	g.gate_hp = roundi(240 * battle.diff); g.gate_side = "B"
+	if _flag("bostarSpared"):
+		var sg := at(6, 8)
+		sg.gate_hp = 50; sg.gate_side = "B"; sg.name = "Sea gate"
+	at(17, 8).own = "mac"
+	spawn_roster(spots([[16, 7], [15, 6], [15, 8], [14, 7], [16, 9], [13, 6], [13, 8], [14, 9], [17, 6], [12, 7]]), 9)
+	F("lithobolos", 12, 5, {"lvl": 3}); F("lithobolos", 12, 9, {"lvl": 3})
+	if _flag("agaBetrayed"):
+		F("hoplite", 14, 4, {"fac": "syr", "lvl": 4}); F("hoplite", 14, 10, {"fac": "syr", "lvl": 4})
+	if _flag("elyAlly"): F("elymian", 17, 10, {"fac": "ely", "lvl": 4})
+	boss = E("sacred", 3, 3, {"boss": "hamilcar", "guard": 2})
+	for row in [["sacred", 4, 4, 3], ["sacred", 4, 2, 3], ["libyan", 5, 3, 3], ["libyan", 5, 5, 3], ["libyan", 5, 7, 3], ["slinger", 4, 6, 5],
+			["slinger", 3, 5, 5], ["slinger", 4, 8, 5], ["elephant", 3, 6, 4], ["libyan", 8, 2, 0], ["iberian", 9, 6, 0], ["slinger", 8, 9, 0]]:
+		E(row[0], row[1], row[2], {"lvl": Lv(4), "guard": row[3]})
+	state.boss = boss.id
+
+func relink() -> void:
+	boss = battle.unit_by_id(int(state.boss))
+
+func intro_lines() -> Array:
+	var out := [
+		{"c": "alexander", "t": "Lilybaeum. Old Dionysius of Syracuse tried these walls fifty years ago and went home. They're thicker now. Diades says his engines don't care."},
+		{"c": "hamilcar", "sub": "Commander of Lilybaeum", "t": "King Alexander. Take gold and a treaty cut in bronze, and go home. I make that offer once."},
+		{"c": "alexander", "t": "Darius offered me half of Asia and his daughter. I didn't take those either."},
+		{"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it."}]
+	if _flag("bostarSpared"): out.append({"c": "ptolemy", "t": "Your prisoner talked. The tower by the sea gate is cracked at the footings. One good stone and it comes down."})
+	if _flag("agaHired"): out.append({"c": "agathocles", "t": "Keep them busy at the main gate, {H}. I know another way in."})
+	out.append({"c": "menon", "t": "Engines forward. When the gate goes, the Silver Shields go in first."})
+	return out
+
+func on_turn(t: int, side: String) -> void:
+	if t == 3 and side == "A" and _flag("agaHired") and not state.get("aga"):
+		state.aga = 1
+		say([{"c": "agathocles", "t": "Did you really think I'd wait for a gate? Campanians, up the harbour stairs!"}])
+		reinforce([[4, 9, "agathocles", "A", {"ally": true, "fac": "syr", "lvl": 6}], [3, 9, "campanian", "A", {"ally": true, "fac": "cam", "lvl": 5}]])
+	if t == 2 and side == "B" and _flag("looted") and not state.get("reb"):
+		state.reb = 1
+		say([{"c": "akestes", "t": "For the goddess you robbed!"}])
+		reinforce([[19, 0, "elymian", "B", {"fac": "reb", "lvl": Lv(4)}], [18, 0, "elymian", "B", {"fac": "reb", "lvl": Lv(4)}], [19, 1, "militia", "B", {"fac": "reb", "lvl": Lv(4)}]])
+	if t == 5 and side == "B" and not _flag("agaBetrayed") and not state.get("fleet"):
+		state.fleet = 1
+		say([{"c": "scout", "t": "Punic ships in the harbour! They're landing marines."}])
+		reinforce([[2, 9, "libyan", "B", {"lvl": Lv(4)}], [3, 10, "iberian", "B", {"lvl": Lv(4)}]])
+
+func on_boss_phase(_b: Unit, ph: int) -> void:
+	if ph == 1: say([{"c": "hamilcar", "t": "Fire the fields. Let them fight in the smoke."}])
+	if ph == 2: say([{"c": "hamilcar", "t": "Sacred Band of the citadel, to me. Now!"}])
+
+func reserves(_b: Unit) -> void:
+	reinforce([[2, 3, "sacred", "B", {"lvl": Lv(5)}], [2, 4, "sacred", "B", {"lvl": Lv(5)}]])
+
+func on_gate(_g: Cell) -> void:
+	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
+
+func check() -> String:
+	return "win" if not boss.alive() else ""
+
+func outro() -> Dictionary:
+	return {"lines": [
+		{"c": "hamilcar", "t": "Do what you like with me. The Council will do worse."},
+		{"c": "alexander", "t": "Western Sicily is spear-won. {H}, kneel. Now stand up. You're a Companion of the King."},
+		{"c": "ptolemy", "t": "The men are already asking what's in the city for them."}],
+		"prompt": "The army is waiting for your word on Lilybaeum.",
+		"options": [{"t": "Spare the city", "s": "The Punic towns of Sicily open their gates to you."},
+			{"t": "Sack Lilybaeum", "s": "+6,000 drachmae. Every Punic city will fight you to the end."}]}
+
+func choose(i: int) -> Dictionary:
+	if i == 0: camp.data.flags.mercy = 1
+	else: camp.data.flags.sacked = 1
+	return {"lines": [], "talents": 600 if i else 200, "unlock": ["elephantM"], "log": "Sacked Lilybaeum" if i else "Spared Lilybaeum", "act_end": true}

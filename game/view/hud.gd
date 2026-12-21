@@ -50,6 +50,7 @@ var chron_text: RichTextLabel
 var modal: Control
 var narrow := false
 var auto := false   ## tests and the bot: dialogue and choices answer themselves
+var talk_only := false   ## outside battle (the camp): only dialogue, choices and banners
 
 func _ready() -> void:
 	UIKit.init()
@@ -62,6 +63,9 @@ func _ready() -> void:
 	_build_chron()
 	_build_banner()
 	_build_dialogue()
+	if talk_only:
+		for c in [top, card, forecast, tip, chron, warn]: c.visible = false
+		top.modulate.a = 0
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 

@@ -110,3 +110,125 @@ func gain_xp_hero(n: int) -> void:
 	H.xp += n
 	while H.xp >= 100:
 		H.xp -= 100; H.lvl += 1; H.hp += 6; H.atk += 2; H.def += 1; H.sp += 1
+
+# ------------------------------------------------------------------ the camp between battles (src/60-modes.js openCamp)
+
+const SUP_MAX := 8
+
+## how many companies may march into the next battle
+func slots() -> int:
+	var meta: Dictionary = CHAPTERS[clampi(int(data.ch), 0, CHAPTERS.size() - 1)]
+	return int(meta.slots) + (1 if "t5" in data.hero.skills else 0)
+
+func deployed() -> int:
+	var n := 0
+	for r in data.roster:
+		if r.get("dep", true): n += 1
+	return n
+
+func recruit_cost(k: String) -> int:
+	return roundi(float(DB.unit(k).get("cost", 100)) * (0.85 if "t3" in data.hero.skills else 1.0))
+
+func can_recruit(k: String) -> bool:
+	return k in data.unlocked and int(data.talents) >= recruit_cost(k)
+
+func recruit(k: String) -> Dictionary:
+	if not can_recruit(k): return {}
+	data.talents = int(data.talents) - recruit_cost(k)
+	var r := rec(k, 1, {"dep": deployed() < slots()})
+	data.roster.append(r)
+	return r
+
+## march or rest a company; returns false when the line is full
+func toggle_dep(r: Dictionary) -> bool:
+	if not r.get("dep", true) and deployed() >= slots(): return false
+	r.dep = not r.get("dep", true)
+	return true
+
+func promotions(r: Dictionary) -> Array:
+	var d := DB.unit(r.t)
+	if int(r.lvl) < 5 or not d.get("promo"): return []
+	return d.promo
+
+func promote(r: Dictionary, p: String) -> void:
+	var a := DB.unit(r.t)
+	var b := DB.unit(p)
+	r.t = p
+	r.hp = int(r.hp) + int(b.hp) - int(a.hp); r.atk = int(r.atk) + int(b.atk) - int(a.atk); r.def = int(r.def) + int(b.def) - int(a.def)
+	if r.get("name", a.n) == a.n: r.name = b.n
+
+func sup_count() -> int:
+	var n := 0
+	for k in data.sup: n += int(data.sup[k])
+	return n
+
+func can_buy_sup(k: String) -> bool:
+	return sup_count() < SUP_MAX and int(data.talents) >= int(DB.data().supplies[k].cost)
+
+func buy_sup(k: String) -> bool:
+	if not can_buy_sup(k): return false
+	data.talents = int(data.talents) - int(DB.data().supplies[k].cost)
+	data.sup[k] = int(data.sup.get(k, 0)) + 1
+	return true
+
+func can_learn(k: String) -> bool:
+	var H: Dictionary = data.hero
+	if int(H.sp) <= 0 or k in H.skills: return false
+	for q in DB.skill(k).req:
+		if not q in H.skills: return false
+	return true
+
+func learn(k: String) -> bool:
+	if not can_learn(k): return false
+	data.hero.skills.append(k)
+	data.hero.sp = int(data.hero.sp) - 1
+	return true
+
+## after a won battle: pay, honours (a quick win and an army brought home whole), spoils, the next chapter.
+## `res` is what the scenario's choose() returned. Returns a summary for the victory screen.
+func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictionary:
+	absorb(b)
+	var meta := chapter_meta()
+	var pay := roundi(float(res.get("talents", 0)) * (1.2 if "t1" in data.hero.skills else 1.0))
+	data.talents = int(data.talents) + pay
+	for k in res.get("unlock", []):
+		if not k in data.unlocked: data.unlocked.append(k)
+	if str(res.get("log", "")) != "": data.log.append(res.log)
+	gain_xp_hero(40)
+	var swift := b.turn <= int(meta.get("par", 99))
+	var whole := b.lost_own <= 0
+	data.talents = int(data.talents) + (50 if swift else 0) + (50 if whole else 0)
+	data.stars[meta.id] = maxi(int(data.stars.get(meta.id, 0)), (1 if swift else 0) + (1 if whole else 0))
+	var spoils := []
+	var second := "" if rng_pick >= 0.55 else ("wine" if rng_pick < 0.275 else "pitch")
+	for k in ["kit", second]:
+		if k != "" and sup_count() < SUP_MAX:
+			data.sup[k] = int(data.sup.get(k, 0)) + 1
+			spoils.append(DB.data().supplies[k].n)
+	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "spoils": spoils,
+		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "chapter": meta.n}
+	data.ch = int(data.ch) + 1
+	return out
+
+## a sensible player's spending in camp, for the bot campaign (test/bot.js botCamp)
+func bot_camp() -> void:
+	var H: Dictionary = data.hero
+	for k in ["c1", "v1", "c2", "c4", "v2", "s1", "c3", "s2", "v3", "v4", "c5", "s3", "v5", "s4", "s5"]:
+		if int(H.sp) <= 0: break
+		learn(k)
+	for r in data.roster:
+		var p := promotions(r)
+		if p.size(): promote(r, p[0])
+	var s := slots()
+	for g in 6:
+		if data.roster.size() >= s: break
+		var pick := ""
+		for k in ["companion", "hypaspist", "archer", "phalanx", "elymian", "prodromoi", "agrianian"]:
+			if can_recruit(k): pick = k; break
+		if pick == "": break
+		recruit(pick)
+	data.roster.sort_custom(func(a, b2): return int(a.lvl) > int(b2.lvl))
+	for i in data.roster.size(): data.roster[i].dep = i < s
+	for k in ["kit", "kit", "wine", "kit", "pitch", "kit"]:
+		if sup_count() >= SUP_MAX or int(data.talents) < int(DB.data().supplies[k].cost) + 100: break
+		buy_sup(k)

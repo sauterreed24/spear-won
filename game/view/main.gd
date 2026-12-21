@@ -1,7 +1,6 @@
 class_name Main
 extends Node
-## The game's front door: the title over a live view of the Beach, then the battle, then the outcome.
-## R2 plays Chapter I with placeholder figures; the full campaign comes back in later milestones.
+## The game's front door: the title over a live battlefield, then the campaign: battle, victory, camp, march.
 
 const BATTLE_SAVE := "user://battle-in-progress.json"
 
@@ -53,17 +52,33 @@ func _root_ui() -> Control:
 
 # ------------------------------------------------------------------ title
 
-func _title() -> void:
-	_clear()
-	var c := Campaign.create()
-	var sc := Chapters.make("beach")
-	var pb := sc.build(c, 1.0, 1)
+## a live battlefield behind the menus: the chapter the campaign is at, or the Beach for a new player
+func _backdrop(c: Campaign, key: String) -> void:
+	var sc := Chapters.make(key)
+	var pb := sc.build(c, float(c.data.get("diff", 1.0)), 1)
 	pb.take_events()
 	view = BattleView.new()
 	add_child(view)
 	view.setup(pb, c, true)
 	view.rig.dist *= 0.8
 	view.rig._goal_dist = view.rig.dist
+
+## dialogue and choices outside battle
+func _talker() -> Hud:
+	var h := Hud.new()
+	h.talk_only = true
+	h.hero_name = camp.data.name if camp else "Menon"
+	ui.add_child(h)
+	return h
+
+func _title() -> void:
+	_clear()
+	var saved := Campaign.load_from()
+	if saved and int(saved.data.ch) < Campaign.CHAPTERS.size() and int(saved.data.ch) > 0:
+		var id: String = saved.chapter_meta().id
+		_backdrop(saved, Chapters.key_for(id, saved.data.flags) if Chapters.make(Chapters.key_for(id, saved.data.flags)) else "beach")
+	else:
+		_backdrop(Campaign.create(), "beach")
 	Audio.music("theme")
 	Audio.ambience(0.45, 0.6)
 	ui = _root_ui()
@@ -95,11 +110,20 @@ func _title() -> void:
 	vb.add_child(HSeparator.new())
 	if FileAccess.file_exists(BATTLE_SAVE):
 		vb.add_child(UIKit.button("Continue the battle", _continue, 22))
-	var ch := UIKit.title("Chapter I. The Beach at Lilybaeum", 20, UIKit.GOLD)
-	ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(ch)
+	elif saved and int(saved.data.ch) > 0:
+		var ch := int(saved.data.ch)
+		if ch < Campaign.CHAPTERS.size() and Chapters.ported().has(Campaign.CHAPTERS[ch].id):
+			vb.add_child(UIKit.button("Continue the campaign\n%s" % Campaign.CHAPTERS[ch].n, func(): camp = saved; diff = float(saved.data.get("diff", 1.0)); _open_camp(), 20))
+		else:
+			var done := UIKit.label("Act I is won. Act II, Africa, comes in the next update. Your campaign is saved and will carry over.", 15, UIKit.GOLD)
+			done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vb.add_child(done)
+	var nc := UIKit.title("New campaign" if saved else "Chapter I. The Beach at Lilybaeum", 20, UIKit.GOLD)
+	nc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(nc)
 	for d in [["Recruit", 0.8, "Forgiving. The enemy hits softer."], ["Veteran", 1.0, "The game as intended."], ["Companion", 1.25, "Hard. Extra Numidians and sharper blows."]]:
-		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_battle(d[1]), 18)
+		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_campaign(d[1]), 18)
 		bt.custom_minimum_size.y = 60
 		vb.add_child(bt)
 	var gfx := UIKit.button("Graphics: %s" % Quality.NAMES[Quality.get_level()], func(): pass, 15)
@@ -118,22 +142,103 @@ func _title() -> void:
 		else: Audio.set_music(true); Audio.set_sfx(true)
 		snd.text = snd_text.call())
 	vb.add_child(snd)
-	var note := UIKit.label("Godot rebuild, milestone R3a: real soldiers drawn as crowds. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
+	var note := UIKit.label("Godot rebuild, milestone R3b: Act I, the Sicilian campaign. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(note)
 
-# ------------------------------------------------------------------ battle
+## a centred panel with a heading, paragraphs and buttons; returns the button picked
+func _modal(heading: String, paras: Array, buttons: Array, accent := UIKit.GOLD) -> int:
+	var c := _root_ui()
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(center)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.96), accent, 2, 14, 24))
+	center.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	vb.custom_minimum_size.x = minf(600.0, get_viewport().get_visible_rect().size.x - 60)
+	p.add_child(vb)
+	var t := UIKit.title(heading, 36, accent)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(t)
+	for para in paras:
+		var r := UIKit.rich(18)
+		r.text = str(para)
+		vb.add_child(r)
+	var picked := [-1]
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 12)
+	vb.add_child(hb)
+	for i in buttons.size():
+		var bt := UIKit.button(str(buttons[i]), func(): picked[0] = i, 20)
+		bt.custom_minimum_size = Vector2(170, 48)
+		if i == buttons.size() - 1: bt.add_theme_color_override("font_color", UIKit.GOLD)
+		hb.add_child(bt)
+	while picked[0] < 0:
+		await get_tree().process_frame
+	Audio.sfx("click")
+	c.queue_free()
+	return picked[0]
 
-func _new_battle(d: float) -> void:
+# ------------------------------------------------------------------ campaign
+
+func _new_campaign(d: float) -> void:
 	diff = d
 	camp = Campaign.create()
+	camp.data.diff = d
 	DirAccess.remove_absolute(BATTLE_SAVE)
+	camp.save()
+	for page in Story.prologue(camp.data.name):
+		await _modal(page.h, page.p, ["To the beach"])
 	_start(camp)
+
+## the camp before the next chapter: the road to Eryx, the evening's talk, then the camp screen
+func _open_camp() -> void:
+	_clear()
+	diff = float(camp.data.get("diff", 1.0))
+	var meta := camp.chapter_meta()
+	var id: String = meta.id
+	_backdrop(camp, Chapters.key_for(id, camp.data.flags))
+	view.rig.dist *= 0.85
+	view.rig._goal_dist = view.rig.dist
+	Audio.music("theme")
+	Audio.ambience(0.5, 0.3)
+	ui = _root_ui()
+	var talk := _talker()
+	if id == "eryx" and not camp.data.flags.has("eryxPath"):
+		await talk.say(Story.eryx_lines(camp.data.flags))
+		var i := await talk.choose("The road to Eryx", "Eryx, or its gold?", Story.ERYX_OPTIONS)
+		camp.data.flags.eryxPath = "eryxB" if i == 1 else "eryxA"
+		camp.save()
+		if i == 1: _open_camp(); return   # the storm road has its own field
+	if not camp.data.flags.has("int_" + id):
+		var lines := Story.interlude(id, camp.data.flags)
+		if lines.size():
+			await talk.say(lines)
+		camp.data.flags["int_" + id] = 1
+		camp.save()
+	var cs := CampScreen.new(camp, "%s. %s" % [meta.n, meta.date])
+	ui.add_child(cs)
+	cs.march.connect(func(): camp.save(); _start(camp))
+	cs.to_title.connect(_title)
+	cs.scouting.connect(func(on: bool):
+		view.preview_orbit = not on
+		view.rig.enabled = on)
 
 func _start(c: Campaign) -> void:
 	_clear()
-	var sc := Chapters.make(Campaign.CHAPTERS[int(c.data.ch)].id)
+	camp = c
+	diff = float(c.data.get("diff", diff))
+	var meta := c.chapter_meta()
+	var sc := Chapters.make(Chapters.key_for(meta.id, c.data.flags))
 	var bt := sc.build(c, diff, randi() % 1000000 + 1)
 	bt.take_events()
 	view = BattleView.new()
@@ -144,7 +249,7 @@ func _start(c: Campaign) -> void:
 	Audio.ambience(0.55, 0.45)
 	var intro := []
 	for l in sc.intro_lines(): intro.append(l)
-	view.hud.banner(Campaign.CHAPTERS[bt.chapter].n, Campaign.CHAPTERS[bt.chapter].date, "gold")
+	view.hud.banner(meta.n, meta.date, "gold")
 	await get_tree().create_timer(1.6).timeout
 	view.begin(intro)
 
@@ -174,55 +279,54 @@ func _on_finished(won: bool) -> void:
 	var sc: Scenario = b.scenario
 	var hud := view.hud
 	Audio.sting("victory" if won else "defeat")
-	if won:
-		var o := sc.outro()
-		await hud.say(o.lines)
-		var ops := []
-		for x in o.options: ops.append([x.t, x.s])
-		var i := 0
-		if ops.size(): i = await hud.choose("Victory", o.prompt, ops)
-		var res := sc.choose(i)
-		await hud.say(res.lines)
-		camp.absorb(b)
-		camp.data.talents = int(camp.data.talents) + int(res.talents)
-		for k in res.unlock:
-			if not k in camp.data.unlocked: camp.data.unlocked.append(k)
-		camp.data.log.append(res.log)
-		camp.save()
-	else:
-		var id: String = Campaign.CHAPTERS[b.chapter].id
+	if not won:
+		# the campaign goes back to how it was before the battle, and the next try is a little easier
+		var id: String = camp.chapter_meta().id
+		var back := Campaign.load_from()
+		if back: camp = back
 		camp.data.fails[id] = int(camp.data.fails.get(id, 0)) + 1
-	_end_screen(won, b)
+		camp.save()
+		var nf := int(camp.data.fails[id])
+		var paras := [b.end_text + " You can fight this chapter again."]
+		if nf <= 2: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ("one level" if nf == 1 else "two levels"))
+		paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
+		var k := await _modal("Defeat", paras, ["Retreat to camp", "Fight again"], UIKit.RED)
+		if k == 1: _start(camp)
+		elif int(camp.data.ch) == 0: _title()
+		else: _open_camp()
+		return
+	var o := sc.outro()
+	await hud.say(o.lines)
+	var ops := []
+	for x in o.options: ops.append([x.t, x.s])
+	var i := 0
+	if ops.size(): i = await hud.choose("Victory", o.prompt, ops)
+	var res := sc.choose(i)
+	await hud.say(res.lines)
+	var sm := camp.win_battle(b, res)
+	camp.save()
+	var paras := []
+	if str(sm.log) != "": paras.append(str(sm.log) + ".")
+	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Won on turn %d (par %d)" % [sm.turns, sm.par], "[color=#eabd45]+500[/color]" if sm.swift else ""])
+	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Companies were broken", "[color=#eabd45]+500[/color]" if sm.whole else ""])
+	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].   Companies lost [b]%d[/b]." % [CampScreen._dr(int(sm.pay)), b.slain, b.lost])
+	if sm.unlock.size():
+		var names := []
+		for k in sm.unlock: names.append(DB.unit(k).n)
+		paras.append("You can now recruit %s." % " and ".join(names))
+	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
+	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "To camp"])
+	if sm.act_end:
+		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
+		lines.append_array(Story.act_one_end(camp.data.flags))
+		lines.append("[color=#eabd45]Act II begins in Africa. Your choices carry over. It comes in the next update.[/color]")
+		await _modal("Act I · Sicily is spear-won", lines, ["Back to the title"])
+		_title()
+		return
+	_open_camp()
 
-func _end_screen(won: bool, b: Battle) -> void:
-	var c := _root_ui()
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.add_child(center)
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.96), UIKit.GOLD if won else UIKit.RED, 2, 14, 24))
-	center.add_child(p)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	vb.custom_minimum_size.x = minf(520.0, get_viewport().get_visible_rect().size.x - 90)
-	p.add_child(vb)
-	var t := UIKit.title("The fort is taken" if won else "Defeat", 44, UIKit.GOLD if won else UIKit.RED)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(t)
-	var s := UIKit.rich(18)
-	var txt := ""
-	if won: txt = "Bostar's garrison is broken and the harbour road is open. You won on turn %d.\n" % b.turn
-	else: txt = b.end_text + "\n"
-	txt += "Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost]
-	if won: txt += "\n\nThe next chapters, the camp and the campaign come across in later milestones. For now, try the Beach on another difficulty."
-	s.text = txt
-	vb.add_child(s)
-	vb.add_child(UIKit.button("Fight it again", func(): c.queue_free(); _new_battle(diff), 20))
-	vb.add_child(UIKit.button("Back to the title", func(): c.queue_free(); _title(), 18))
+static func _honour(ok: bool) -> String:
+	return "[color=#eabd45]◆[/color]" if ok else "[color=#6b5a48]◇[/color]"
 
 # ------------------------------------------------------------------ screenshots for the milestone notes
 
@@ -240,6 +344,14 @@ func _capture(args: Array) -> void:
 		return
 	if what == "clash":
 		await _clash(out)
+		get_tree().quit()
+		return
+	if what == "camp":
+		await _camp_shots(out)
+		get_tree().quit()
+		return
+	if what == "play":
+		await _play_shots(out, args[args.find("--capture") + 3], int(args[args.find("--capture") + 4]))
 		get_tree().quit()
 		return
 	if what == "title":
@@ -301,6 +413,66 @@ func _capture(args: Array) -> void:
 		await _frames(10)
 		await _shot(out + "/dialogue.png")
 	get_tree().quit()
+
+## the camp before Eryx with a seasoned roster: the army, recruit and Menon tabs
+func _camp_shots(out: String) -> void:
+	camp = Campaign.create()
+	camp.data.ch = 1
+	camp.data.talents = 900
+	camp.data.unlocked.append("prodromoi")
+	camp.data.flags = {"bostarSpared": 1, "eryxPath": "eryxA", "int_eryx": 1}
+	camp.data.roster[0].lvl = 5; camp.data.roster[0].kills = 4; camp.data.roster[0].tr = ["rally"]
+	camp.data.roster[2].lvl = 3; camp.data.roster[2].kills = 2
+	camp.data.hero.lvl = 3; camp.data.hero.sp = 2; camp.data.hero.skills = ["c1"]
+	_open_camp()
+	await _frames(60)
+	await _shot(out + "/camp-army.png")
+	var cs: CampScreen = null
+	for c in ui.get_children(): if c is CampScreen: cs = c
+	for t in ["recruit", "hero", "stores"]:
+		cs.tab = t
+		cs.refresh()
+		await _frames(10)
+		await _shot(out + "/camp-%s.png" % t)
+
+## a playtest through the real battle screen: the bot plays chapter `key` (campaign chapter index `ch`)
+## with a camp grown the way a player would grow it, and a picture is taken at the start of each turn
+func _play_shots(out: String, key: String, ch: int) -> void:
+	camp = Campaign.create()
+	camp.data.talents = 300 * ch + 200
+	for k in ["companion", "elymian", "prodromoi", "lithobolos"].slice(0, ch + 1): camp.data.unlocked.append(k)
+	camp.data.flags = {"bostarSpared": 1, "elyAlly": 1 if key != "eryxB" else 0, "agaHired": 1}
+	for i in ch:
+		camp.data.ch = i
+		camp.bot_camp()
+		for r in camp.data.roster: r.lvl = mini(5, int(r.lvl) + 1)
+	camp.data.ch = ch
+	camp.bot_camp()
+	var sc := Chapters.make(key)
+	var bt := sc.build(camp, 1.0, 11)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.hud.auto = true
+	view.spd = 4.0
+	await _frames(30)
+	await _shot(out + "/%s-t0.png" % key)
+	bt.start()
+	await view.play(bt.take_events())
+	var bot := Bot.new(bt)
+	while not bt.over and bt.turn <= 14:
+		view._refresh()
+		await _frames(10)
+		await _shot(out + "/%s-t%d.png" % [key, bt.turn])
+		bot.turn()
+		await view.play(bt.take_events())
+		if bt.over: break
+		await view._end_turn()
+	await _frames(10)
+	await _shot(out + "/%s-end.png" % key)
+	print("PLAY %s: %s on turn %d, lost %d, slain %d" % [key, "won" if bt.won else "lost", bt.turn, bt.lost, bt.slain])
 
 func _find_fight(bt: Battle) -> Array:
 	for a in bt.side_units("A"):
