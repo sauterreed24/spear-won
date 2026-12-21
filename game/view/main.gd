@@ -126,6 +126,7 @@ func _title() -> void:
 		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_campaign(d[1]), 18)
 		bt.custom_minimum_size.y = 60
 		vb.add_child(bt)
+	vb.add_child(UIKit.button("The Library: the history behind the game", func(): _library(), 15))
 	var gfx := UIKit.button("Graphics: %s" % Quality.NAMES[Quality.get_level()], func(): pass, 15)
 	gfx.pressed.connect(func():
 		Quality.set_level((Quality.get_level() + 1) % 3, get_viewport())
@@ -354,6 +355,18 @@ func _capture(args: Array) -> void:
 		return
 	if what == "play":
 		await _play_shots(out, args[args.find("--capture") + 3], int(args[args.find("--capture") + 4]))
+		get_tree().quit()
+		return
+	if what == "library":
+		_title()
+		var c := _root_ui()
+		var lib := LibraryScreen.new("lastplans")
+		c.add_child(lib)
+		await _frames(20)
+		await _shot(out + "/library.png")
+		lib._open("alexander")
+		await _frames(10)
+		await _shot(out + "/library-alexander.png")
 		get_tree().quit()
 		return
 	if what == "title":
@@ -641,6 +654,17 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	elif k == KEY_ESCAPE and view and not view.preview and not view.b.over:
 		_pause_menu()
 
+# ------------------------------------------------------------------ the Library
+
+## the Library over whatever is on screen; returns when it is closed
+func _library(over_pause := false, start := "fork") -> void:
+	var c := _root_ui()
+	if over_pause: c.process_mode = Node.PROCESS_MODE_ALWAYS
+	var lib := LibraryScreen.new(start)
+	c.add_child(lib)
+	await lib.closed
+	c.queue_free()
+
 # ------------------------------------------------------------------ the pause menu
 
 var _paused := false
@@ -685,6 +709,7 @@ func _pause_menu() -> void:
 	var mus: Button = add.call("Music: %s" % ("on" if Audio.music_on else "off"), "music")
 	var snd: Button = add.call("Sound: %s" % ("on" if Audio.sfx_on else "off"), "sound")
 	vb.add_child(HSeparator.new())
+	add.call("The Library", "library")
 	add.call("Start this battle over", "restart")
 	add.call("Save and leave to the title", "quit")
 	while true:
@@ -704,6 +729,11 @@ func _pause_menu() -> void:
 			"sound":
 				Audio.set_sfx(not Audio.sfx_on)
 				snd.text = "Sound: %s" % ("on" if Audio.sfx_on else "off")
+				continue
+			"library":
+				c.visible = false
+				await _library(true)
+				c.visible = true
 				continue
 		break
 	c.queue_free()

@@ -43,6 +43,11 @@ static func init() -> void:
 	theme.set_color("default_color", "RichTextLabel", CREAM)
 	theme.set_font("bold_font", "RichTextLabel", bold_font)
 	theme.set_font("normal_font", "RichTextLabel", body_font)
+	# no italic cut ships with the game, so italics are the regular face leaned over
+	var it := FontVariation.new()
+	it.base_font = body_font
+	it.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)
+	theme.set_font("italics_font", "RichTextLabel", it)
 	theme.set_font("font", "Button", bold_font)
 	theme.set_font_size("font_size", "Button", 18)
 	theme.set_color("font_color", "Button", CREAM)

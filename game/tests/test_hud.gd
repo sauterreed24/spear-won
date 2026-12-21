@@ -30,3 +30,24 @@ func test_click_anywhere_advances_dialogue() -> void:
 	hud.dlg.gui_input.emit(_click())
 	assert_true(done[0], "a click on the box closes the last line")
 	assert_false(hud.dlg_catch.is_visible_in_tree(), "and the click layer goes away")
+
+func test_the_library_opens_every_entry_and_every_link_leads_somewhere() -> void:
+	var d := LibraryScreen.data()
+	assert_gt(d.entries.size(), 50, "the Library has its shelves")
+	var ids := {}
+	for e in d.entries: ids[e.id] = true
+	var cats := {}
+	for c in d.cats: cats[c.k] = true
+	for e in d.entries:
+		assert_true(cats.has(e.cat), "%s sits on a shelf" % e.id)
+		assert_gt(str(e.b).length(), 80, "%s has a body" % e.id)
+		for r in e.rel: assert_true(ids.has(r), "%s links to %s, which exists" % [e.id, r])
+	var lib := LibraryScreen.new("carthage")
+	add_child_autofree(lib)
+	await wait_physics_frames(2)
+	for e in d.entries: lib._open(e.id)
+	assert_eq(lib.current, d.entries[d.entries.size() - 1].id)
+	lib.query = "elephant"
+	lib._fill_list()
+	assert_lt(lib._buttons.size(), d.entries.size(), "search narrows the list")
+	assert_gt(lib._buttons.size(), 0, "search finds the elephants")

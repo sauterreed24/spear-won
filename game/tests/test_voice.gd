@@ -53,5 +53,6 @@ func test_player_text_follows_the_house_voice() -> void:
 			if line.strip_edges().begins_with("#"): continue
 			for m in _strings.search_all(line): _check("%s:%d" % [f, i + 1], m.get_string(1), out)
 	_walk_json("rules.json", DB.data(), out)
+	_walk_json("library.json", LibraryScreen.data(), out)
 	for o in out: gut.p(o)
 	assert_eq(out.size(), 0, "player-facing text with voice problems (listed above)")

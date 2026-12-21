@@ -1,0 +1,907 @@
+{
+ "cats": [
+  {
+   "k": "time",
+   "n": "Two Timelines"
+  },
+  {
+   "k": "powers",
+   "n": "Peoples and Powers"
+  },
+  {
+   "k": "leaders",
+   "n": "Leaders"
+  },
+  {
+   "k": "places",
+   "n": "Places"
+  },
+  {
+   "k": "war",
+   "n": "Armies and Arms"
+  },
+  {
+   "k": "life",
+   "n": "Gods, Money and Custom"
+  }
+ ],
+ "entries": [
+  {
+   "id": "fork",
+   "cat": "time",
+   "t": "The Fork in the Road",
+   "sub": "Babylon, June 323 BC",
+   "b": "In late May or early June of 323 BC, Alexander III of Macedon spent a long night drinking at the house of his friend Medius and fell ill. The royal diaries, as later writers quote them, describe a fever that climbed for days. The king kept bathing, sacrificing and giving his officers orders about the coming voyage. Then he could no longer speak. The army filed past his bed one man at a time. He died on the 10th or 11th of June, a month short of his thirty-third birthday.\n\nAncient writers argued about the cause. Some blamed poison, sent by Antipater through his son Iollas, who was the king’s cupbearer. Modern guesses include malaria, typhoid and pancreatitis. Others think his body was simply worn out by old wounds, heavy drinking and grief for Hephaestion, his closest friend, who had died the autumn before.",
+   "h": "He named no clear heir. The army proclaimed two kings, his half-brother Philip Arrhidaeus and his son by Roxane, who wasn’t born yet. The generals ruled in their names. Within two years the generals were at war with each other, and the empire never came back together.",
+   "a": "On the eleventh night the fever breaks. Alexander asks for bread, then for his maps. By the spring of 322 the fleet from his Last Plans is built and at sea.",
+   "pl": "",
+   "rel": [
+    "lastplans",
+    "diadochi",
+    "alexander"
+   ],
+   "por": ""
+  },
+  {
+   "id": "lastplans",
+   "cat": "time",
+   "t": "The Last Plans",
+   "sub": "Diodorus of Sicily, Library 18.4",
+   "b": "After Alexander died, Perdiccas, now regent, found written notes among the king’s papers, the [i]hypomnemata[/i]. Diodorus wrote about them three centuries later, working from older sources. This is his list.\n\n[indent]◆ A thousand warships bigger than triremes, to be built in Phoenicia, Syria, Cilicia and Cyprus, for a war on the Carthaginians and the other peoples along the coasts of Libya, Iberia and Sicily.[/indent]\n[indent]◆ A military road along the coast of Africa all the way to the Pillars of Heracles, with harbours and shipyards along it.[/indent]\n[indent]◆ Six great temples at 1,500 talents each, and a tomb for his father Philip as big as the greatest pyramid in Egypt.[/indent]\n[indent]◆ New cities, and people moved between Asia and Europe, so the two continents would be tied together by marriage and kinship.[/indent]\n\nSome historians doubt the list is genuine, or think Perdiccas made it sound wilder so the army would vote it down. Most accept that Alexander really was planning a western campaign. Shipbuilding had already started at Babylon, and a fleet was being gathered when he died.",
+   "h": "Perdiccas read the plans to the army. The Macedonians voted them down as too expensive and too ambitious, and the plans were dropped.",
+   "a": "Alexander is alive to read the plans to the army himself. Nobody votes against him.",
+   "pl": "",
+   "rel": [
+    "fork",
+    "carthage",
+    "alexander"
+   ],
+   "por": ""
+  },
+  {
+   "id": "opis",
+   "cat": "time",
+   "t": "The Sons of Opis",
+   "sub": "Opis on the Tigris, summer 324 BC",
+   "b": "In 324 BC, at Opis on the Tigris, Alexander announced that he would send home the Macedonian veterans who were too old or too badly wounded to serve. The army took it as an insult. They had watched him dress like a Persian, train thirty thousand young Persians to fight the Macedonian way, and give Persian nobles places among the Companions. Now, they shouted, he could go and fight his wars with his father Ammon.\n\nAlexander jumped down from the platform and had thirteen of the ringleaders arrested. Then he gave them a furious speech. His father Philip, he said, had found them as shepherds dressed in skins and made them masters of the world. After that he shut himself in his tent for three days and started handing Macedonian commands to Persians.\n\nThe soldiers broke first. They came to his tent, threw down their weapons and begged to be let in. One old cavalry officer complained that the king let Persians kiss him as kinsmen and never a Macedonian. Alexander told him he counted them all as his kinsmen, and kissed every man who came forward.\n\nHe ended the quarrel with a banquet for nine thousand guests, Macedonians and Persians together, where he prayed for [i]homonoia[/i], concord between the two peoples, and for partnership in rule. This game takes its name from that army, the men who mutinied at Opis and were forgiven. In this story they follow him west.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "alexander",
+    "macedon"
+   ],
+   "por": ""
+  },
+  {
+   "id": "realtime",
+   "cat": "time",
+   "t": "What Really Happened: 323 to 264 BC",
+   "sub": "The western Mediterranean without Alexander",
+   "b": "[indent]◆ [b]323[/b] Alexander dies at Babylon. The Greeks of the south rise against Macedon in the Lamian War.[/indent]\n[indent]◆ [b]322[/b] Antipater beats the Greeks at Crannon. Athens loses its democracy and its fleet.[/indent]\n[indent]◆ [b]321[/b] In Italy, a Samnite army under Gavius Pontius traps two Roman consuls in the pass of the Caudine Forks. The Romans surrender and are sent under the yoke.[/indent]\n[indent]◆ [b]319 to 317[/b] Agathocles gets back into Syracuse with help from the Carthaginian governor Hamilcar. In 317 he massacres the oligarchs of the Six Hundred and makes himself master of the city.[/indent]\n[indent]◆ [b]311[/b] Carthage beats Agathocles at the river Himera and besieges Syracuse.[/indent]\n[indent]◆ [b]310[/b] Agathocles slips out of the harbour with sixty ships, lands in Africa, burns his own fleet so his men can’t run, and marches on Carthage. He beats Hanno and Bomilcar outside Tunis.[/indent]\n[indent]◆ [b]307 to 306[/b] The African war falls apart. Agathocles leaves his army behind in Africa and makes peace with Carthage.[/indent]\n[indent]◆ [b]304[/b] Agathocles calls himself king, as Alexander’s generals in the east have already done.[/indent]\n[indent]◆ [b]301[/b] At Ipsus in Phrygia, Antigonus the One-Eyed is killed, and Alexander’s empire is divided for good.[/indent]\n[indent]◆ [b]289[/b] Agathocles dies. His Campanian mercenaries, the Mamertines, seize Messana.[/indent]\n[indent]◆ [b]280 to 275[/b] Pyrrhus of Epirus fights Rome in Italy and Carthage in Sicily. He fails to take Lilybaeum.[/indent]\n[indent]◆ [b]264[/b] Rome sends an army across the straits to help the Mamertines of Messana. The First Punic War begins. Rome and Carthage fight on and off from here until Rome destroys Carthage in 146.[/indent]",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "agathocles",
+    "rome",
+    "carthage"
+   ],
+   "por": ""
+  },
+  {
+   "id": "alttime",
+   "cat": "time",
+   "t": "What Happens in This Story",
+   "sub": "The alternate timeline",
+   "b": "[indent]◆ [b]Summer 323[/b] The fever breaks. Alexander recovers at Babylon.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king notices a hypaspist file leader named Menon.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "fork",
+    "livy"
+   ],
+   "por": ""
+  },
+  {
+   "id": "livy",
+   "cat": "time",
+   "t": "Livy’s Question",
+   "sub": "If Alexander had turned west",
+   "b": "Livy asked this first. Around 25 BC the Roman historian broke off his history of the Samnite wars to ask what would have happened if Alexander had lived and invaded Italy. His answer, in Book 9, was patriotic. Rome had dozens of commanders as good as Alexander, legions it could replace after every defeat, and a Senate that never gave up. Livy thought Alexander would have found Italy much harder than Persia.\n\nLater writers were less sure. The Greek historian Arrian repeats a story he didn’t believe himself, that Roman envoys came to Babylon in 323 to meet the king, and that Alexander saw how they carried themselves and predicted Rome would be great.\n\nI start from the same question. I just send Alexander first where his own plans pointed, at Carthage.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "rome",
+    "lastplans"
+   ],
+   "por": ""
+  },
+  {
+   "id": "diadochi",
+   "cat": "time",
+   "t": "The Successors",
+   "sub": "The generals who split the empire",
+   "b": "In real history, Alexander’s generals spent the forty years after his death tearing his empire apart. In this story they are still his officers and have no kingdoms to fight over.\n\n[b]Perdiccas[/b], the senior officer at Babylon, became regent and was murdered by his own officers in Egypt in 321. [b]Antipater[/b], the old regent of Macedon, held Greece until he died in 319. [b]Craterus[/b], the army’s favourite, was killed in battle in Asia Minor in 321. [b]Antigonus the One-Eyed[/b] came closest to putting the empire back together and died at Ipsus in 301. [b]Seleucus[/b], who had commanded the royal hypaspists in India, built a kingdom from Syria to Afghanistan. [b]Lysimachus[/b] took Thrace. [b]Cassander[/b], Antipater’s son, took Macedon and had Alexander’s mother, widow and son killed. [b]Ptolemy[/b] took Egypt, and his family ruled it until Cleopatra.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "ptolemy",
+    "fork"
+   ],
+   "por": ""
+  },
+  {
+   "id": "macedon",
+   "cat": "powers",
+   "t": "Macedon and the Empire of Alexander",
+   "sub": "Kingdom of the Argeads",
+   "b": "In 359 BC Macedon was a poor northern kingdom of shepherds and horse-breeders, and the Greeks to the south hardly counted it as Greek. Philip II changed that in twenty-three years. He gave the infantry the long sarissa and drilled them into a professional phalanx. He turned the nobles into the Companion cavalry and took the gold mines of Mount Pangaion. By 338 he had beaten Athens and Thebes at Chaeronea.\n\nHis son Alexander, king at twenty, crossed into Asia in 334 with about 37,000 men. In eleven years he beat the Persian Empire in three great battles, took Tyre and Gaza, was hailed as pharaoh in Egypt, crossed the Hindu Kush and fought his way to the river Beas in the Punjab. There his worn-out army refused to go any further.\n\nBy 323 the empire ran from the Adriatic to the Indus and from the Danube to the Nile. Macedonian officers and Persian satraps governed it side by side. The army and the king held it together.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Macedon has the best heavy cavalry and the best phalanx in the world, paid for with the treasure of Persia. Its pikemen are Macedonian levies and cost less than the elite companies. The Gymnasion trains every new company one level higher. New cities cost less, because Philip and Alexander founded them by the dozen. If you play Macedon, you hold Heraclea under the officer you named. If you play anyone else, Ptolemy leads the Macedonian army against you.",
+   "rel": [
+    "alexander",
+    "phalanx",
+    "companions"
+   ],
+   "por": ""
+  },
+  {
+   "id": "carthage",
+   "cat": "powers",
+   "t": "Carthage",
+   "sub": "Qart-hadasht, “the New City”",
+   "b": "Carthage was founded from Tyre, by tradition in 814 BC, on a peninsula in the gulf of Tunis. By the fourth century it was the richest city in the western Mediterranean. The money came from sea trade that reached from Gades in Spain to Egypt, from silver and tin, and from the farms of its African hinterland. Carthaginian landowners wrote farming handbooks that the Romans later translated.\n\nThe city was a republic. Two elected magistrates, the [i]suffetes[/i], presided over a council of elders from the great families, and a popular assembly settled what the council couldn’t agree on. A court of a Hundred and Four judges kept watch on the generals, and Carthage was notorious for crucifying commanders who lost. Aristotle praised its constitution as one of the best in the world.\n\nIts armies were built differently from Greek ones. Citizens served in the Sacred Band and as officers, but most of the soldiers were Libyan subjects, Numidian allies, and mercenaries from Iberia, the Balearic Islands, Gaul, Campania and Greece. Carthage paid well. It could buy a new army faster than most states could raise one.\n\nEvery year it sent offerings to the temple of Melqart at Tyre, its mother city.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Carthage earns a quarter more from its towns than anyone else and can hire mercenaries without barracks, but mercenaries cost more to keep. Its Harbour boosts coastal towns. The war elephants are alternate history. Carthage didn’t field them until the 260s BC. If you play Carthage, you hold Lilybaeum and Hamilcar leads your army.",
+   "rel": [
+    "punicsicily",
+    "sacredband",
+    "gods",
+    "hamilcar"
+   ],
+   "por": ""
+  },
+  {
+   "id": "punicsicily",
+   "cat": "powers",
+   "t": "Punic Sicily",
+   "sub": "The Carthaginian province, the “epikrateia”",
+   "b": "Phoenicians traded in western Sicily from the eighth century BC, out of three towns. There was Motya on its little island, Panormus with its big harbour, and Solus. As Greek colonies spread over the rest of the island, the Phoenician towns came under the protection of Carthage.\n\nFor two hundred years Greeks and Carthaginians fought over Sicily. Carthage destroyed Selinus and Himera in 409 and Acragas in 406, and besieged Syracuse itself. Dionysius of Syracuse destroyed Motya in 397. Treaty after treaty set the border on the river Halycus. Carthage kept the west of the island and the Greeks kept the east.\n\nBy 322 the Carthaginian province held Lilybaeum, Panormus, Solus and the resettled ruins of Selinus. The Elymian towns of Segesta and Eryx were usually its allies. A Carthaginian governor commanded there with a garrison of citizens and mercenaries.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "lilybaeum",
+    "halycus",
+    "elymians",
+    "motya"
+   ],
+   "por": ""
+  },
+  {
+   "id": "syracuse",
+   "cat": "powers",
+   "t": "Syracuse",
+   "sub": "The greatest Greek city of the west",
+   "b": "Corinthian colonists founded Syracuse in 733 BC on the island of Ortygia, which had the spring of Arethusa and a harbour on each side. By the fifth century the city was bigger than Athens. Its tyrants Gelon and Hieron beat Carthage at Himera in 480 and the Etruscans at sea off Cumae in 474. In 413 Syracuse wiped out the great Athenian expedition sent to conquer it.\n\nDionysius I ruled the city from 405 to 367 and turned it into an arsenal. He walled the whole plateau of Epipolae and built the fortress of Euryalus. He also hired engineers who, according to Diodorus, invented the arrow-firing catapult in 399 BC and built the first quinqueremes. He fought four wars against Carthage and never drove it off the island.\n\nAfter years of civil war, the Corinthian Timoleon freed Syracuse from its tyrants in 344, beat Carthage at the river Crimissus, and set up a moderate democracy. By 322 that had turned into an oligarchy, run by a council of Six Hundred rich men under Sosistratus and Heraclides. One of the men they had already exiled was a young officer named Agathocles.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Syracuse is rich. It builds walls and siege engines cheaply and keeps its hoplites well. Its old problem is civil strife, so every turn there is a small chance one of its towns rises against it. That goes for you too if you play Syracuse, under Sosistratus, from the city itself.",
+   "rel": [
+    "sosistratus",
+    "agathocles",
+    "siege"
+   ],
+   "por": ""
+  },
+  {
+   "id": "rome",
+   "cat": "powers",
+   "t": "Rome",
+   "sub": "A republic on the Tiber",
+   "b": "In 322 BC Rome was a tough, ambitious city in central Italy, and not yet a power anywhere else. Gauls had sacked it around 390. Between 340 and 338 it broke the Latin League and gave the members Roman citizenship or alliance. In 322 it was four years into a long war with the Samnites, the hill peoples of the southern Apennines. Its worst humiliation in that war came the next year, at the Caudine Forks.\n\nRome was governed by two consuls elected each year, a Senate of former magistrates, and the assemblies of the people. Its army was a militia of citizen farmers who served when called. During the Samnite wars it changed from a Greek-style phalanx into the flexible legion of maniples. These were lines of small units that could open and close, fighting in the order of [i]hastati[/i], [i]principes[/i] and [i]triarii[/i].\n\nRome had almost no navy until 311, but it knew Carthage well. The two cities signed treaties in 509 and 348 BC dividing up their trade, and they were on friendly terms in 322.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Levies cost less to raise and to keep, and routed Roman companies rally where others would run. Roman cavalry is weak, and Rome gets no bonus from the sea. The legions here are a little early, since the full manipular system is better attested somewhat after 322. Rome holding Messana is alternate history. The Romans first crossed to Sicily in 264 BC to help Messana, and that started the First Punic War.",
+   "rel": [
+    "postumius",
+    "legion",
+    "livy"
+   ],
+   "por": ""
+  },
+  {
+   "id": "elymians",
+   "cat": "powers",
+   "t": "The Elymians",
+   "sub": "Segesta, Eryx and Entella",
+   "b": "The Elymians lived in the hills of western Sicily. Their main towns were Segesta, with its great unfinished Doric temple, Eryx on its mountain, and Entella. They claimed descent from Trojans who escaped the fall of Troy, and the Athenian historian Thucydides repeats the story. Roman writers later made a lot of it, since Rome claimed Trojan ancestors too.\n\nThey had their own language, written in Greek letters, and borrowed Greek styles freely, but they usually sided with Carthage against the Greek cities. Segesta’s quarrel with its neighbour Selinus is what brought the Athenian expedition to Sicily in 415, and the great Carthaginian invasion of 409.",
+   "h": "",
+   "a": "Akestes the priest and Entellos the warden are invented. Their names come from the Aeneid. Acestes was the Trojan-born king of Eryx who took in Aeneas, and Entellus was his old champion boxer.",
+   "pl": "",
+   "rel": [
+    "eryx",
+    "punicsicily"
+   ],
+   "por": "akestes"
+  },
+  {
+   "id": "sicels",
+   "cat": "powers",
+   "t": "Sicels and Sicans",
+   "sub": "The first Sicilians",
+   "b": "Before the Greeks and Phoenicians came, Sicily belonged to native peoples. The Sicans held the west and centre. The Sicels, who gave the island its name, held the east. Greek colonists took their coasts and pushed them up into the hills. Some Sicel towns became Greek in all but name. Others fought back. In the 450s a Sicel leader named Ducetius built a league of native towns and nearly drove the Greeks out of the interior.\n\nBy the fourth century the Sicels supplied soldiers and allies to whoever paid best, Greek or Carthaginian.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "syracuse"
+   ],
+   "por": ""
+  },
+  {
+   "id": "numidians",
+   "cat": "powers",
+   "t": "The Numidians",
+   "sub": "Horsemen of the African interior",
+   "b": "The Numidians were Berber peoples who lived west of Carthage, in what is now Algeria and Tunisia. They rode small, hardy horses with no saddle and no bridle, and steered with a rope around the neck, a stick and their knees. They fought with javelins and light shields. They would ride in, throw, wheel away and come back again. No cavalry in the ancient world was better at it.\n\nCarthage hired Numidian chiefs and their riders and married noble daughters into their families, but never fully trusted them. Much later, in the Second Punic War, the Numidian king Masinissa changed sides and helped Rome win at Zama.",
+   "h": "",
+   "a": "Ailymas takes his name from Aelymas, a Libyan king who allied himself with Agathocles in Africa in 307 BC, then changed sides and was killed in battle.",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "cavalry"
+   ],
+   "por": "ailymas"
+  },
+  {
+   "id": "libyans",
+   "cat": "powers",
+   "t": "The Libyans",
+   "sub": "Carthage’s subjects in Africa",
+   "b": "The farming peoples around Carthage paid it heavy tribute in grain and men. Libyan infantry, spearmen with large shields, were the steady core of most Carthaginian armies. They were tough and well drilled, and they hated their masters. The Libyans revolted in 396, and again after the First Punic War, that time far more savagely.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "carthage"
+   ],
+   "por": ""
+  },
+  {
+   "id": "mercs",
+   "cat": "powers",
+   "t": "Mercenaries of the West",
+   "sub": "Iberians, Balearic slingers, Celts and Campanians",
+   "b": "[b]Iberians[/b] fought in Carthage’s armies from the fifth century on. Some carried long oval shields and some small round ones, and many fought with a short curved cutting sword, the [i]falcata[/i].\n\n[b]Balearic slingers[/b] came from Mallorca and Menorca. Boys there, it was said, had to knock their bread off a post with a sling before they were allowed to eat it. They were in Carthaginian service at the siege of Acragas in 406 and were feared in every war after.\n\n[b]Celts[/b] from Gaul and northern Italy hired themselves out to Syracuse and Carthage alike from the early fourth century.\n\n[b]Campanians[/b], Oscan-speaking soldiers from the plain around Capua, served all over Sicily, and they were hard to control. In 289 Agathocles’ old Campanian mercenaries seized Messana and called themselves the Mamertines, “Sons of Mars”. What they did there led, step by step, to the First Punic War.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "agathocles"
+   ],
+   "por": ""
+  },
+  {
+   "id": "epirus",
+   "cat": "powers",
+   "t": "Epirus and the Greeks of Italy",
+   "sub": "Tarentum, Croton and the Molossian kings",
+   "b": "Southern Italy had so many Greek cities that it was called Magna Graecia, Great Greece. The richest was Tarentum, a Spartan colony with a fine harbour. It had a habit of hiring kings from across the sea to fight its wars against the Italian hill peoples.\n\nIn 334 Tarentum hired Alexander of Epirus, brother of Olympias, which made him Alexander the Great’s uncle. He won a run of victories in Italy before he was killed at Pandosia around 331. Fifty years later his young kinsman Pyrrhus came at Tarentum’s call to fight Rome. He won his battles but lost so many men doing it that we still call a win like that a Pyrrhic victory.\n\nIn this story, Epirus is where Alexander gathers his fleet before crossing the Ionian Sea.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "rome",
+    "realtime"
+   ],
+   "por": ""
+  },
+  {
+   "id": "alexander",
+   "cat": "leaders",
+   "t": "Alexander the Great",
+   "sub": "Alexander III of Macedon, born 356 BC",
+   "b": "Son of Philip II and Olympias of Epirus, taught by Aristotle, king at twenty. Plutarch says he slept with a copy of the Iliad and a dagger under his pillow. He modelled himself on Achilles, from whom his mother’s family claimed descent. His father’s line claimed Heracles.\n\nHe led from the front and was wounded again and again. At the Granicus a Persian axe split his helmet. In India he jumped down alone into a town of the Malli and took an arrow through the lung. His soldiers worshipped him for it. He was generous with money and honours and quick to forgive, and he had a terrible temper. In 328, in a drunken quarrel, he killed his friend Cleitus, who had saved his life at the Granicus. Afterwards he lay in his tent for three days and wouldn’t eat.\n\nArrian keeps using the Greek word [i]pothos[/i], longing, for what drove him. Usually he means the urge to see what was on the other side of the next river.",
+   "h": "",
+   "a": "He comes out of the fever of 323 thinner and quieter, and more impatient than ever. In this story he is thirty-four. He has never lost a battle.",
+   "pl": "",
+   "rel": [
+    "fork",
+    "opis",
+    "macedon"
+   ],
+   "por": "alexander"
+  },
+  {
+   "id": "ptolemy",
+   "cat": "leaders",
+   "t": "Ptolemy, son of Lagus",
+   "sub": "Bodyguard of the King, born about 367 BC",
+   "b": "A Macedonian noble who grew up with Alexander. He was exiled with four other friends after a court quarrel with Philip in 337, and Alexander called them all back when he became king. In 330 Ptolemy became one of the seven Bodyguards, the king’s inner circle of commanders, and he served on every front from Bactria to India.\n\nHe was shrewd and patient, and he let other men take the wild risks. After Alexander died he took Egypt. He also took the king’s body while it was on its way to Macedon and buried it in Egypt instead. The dynasty he founded lasted three hundred years. He wrote a history of Alexander’s campaigns too. It is lost, but Arrian used it as his main source, so much of what we know about Alexander’s battles comes from Ptolemy.",
+   "h": "",
+   "a": "With no empire to divide, Ptolemy is the king’s right hand in the west. He is dry and careful, and he keeps an eye on newcomers, you included. In War mode, if you play another power, he commands the Macedonian army in Sicily.",
+   "pl": "",
+   "rel": [
+    "diadochi"
+   ],
+   "por": "ptolemy"
+  },
+  {
+   "id": "menon",
+   "cat": "leaders",
+   "t": "Menon",
+   "sub": "File leader of the hypaspists",
+   "b": "Menon is invented. The name was common in the Greek world. There was a Menon of Pharsalus, for one, who appears in Xenophon’s account of the march of the Ten Thousand and gave his name to one of Plato’s dialogues.\n\nA file leader, a [i]dekadarches[/i] or [i]lochagos[/i], stood at the front of a file of men in the phalanx and commanded it. The ranks you climb in the game, from file leader up to strategos and Companion of the King, follow the real chain of command in Alexander’s army. No real officer went up it that fast.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "hypaspists"
+   ],
+   "por": "menon"
+  },
+  {
+   "id": "diades",
+   "cat": "leaders",
+   "t": "Diades of Pella",
+   "sub": "Siege engineer",
+   "b": "Diades learned his trade from Polyidus the Thessalian, who built Philip’s siege engines. He served Alexander at Tyre and later wrote a handbook on siege craft. The Roman architect Vitruvius credits him with siege towers that came apart in sections for carrying, the ram on rollers, the borer for undermining walls, and the boarding bridge. Engineers like him are how the Macedonians kept taking cities that had never fallen before.\n\nIn the game, his engines are the stone-throwers and rams you bring against Eryx and Lilybaeum.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "siege"
+   ],
+   "por": ""
+  },
+  {
+   "id": "agathocles",
+   "cat": "leaders",
+   "t": "Agathocles",
+   "sub": "Born 361 BC at Thermae, in Sicily",
+   "b": "Agathocles was the son of Carcinus, a potter exiled from Rhegium. He grew up in Syracuse, learned his father’s trade and became a soldier. He was powerfully built, clever and funny, and utterly ruthless. Even as king he kept clay cups on the table next to the gold ones. He said it was so he wouldn’t forget where he came from.\n\nHe made his name fighting for Syracuse in southern Italy. Then he fell out with the oligarchs of the Six Hundred, was exiled more than once, and spent years as a mercenary captain in Italy. The Carthaginian governor Hamilcar helped bring him back to Syracuse. In 317 Agathocles massacred the oligarchs and took power.\n\nHis big gamble came in 310. Carthage was besieging Syracuse. He broke out of the harbour, landed in Africa, burned his ships and marched on Carthage. No Greek had ever brought a war to its gates before.",
+   "h": "The African war failed. Agathocles made peace with Carthage in 306, called himself king in 304, and died in 289, possibly poisoned. He left no dynasty.",
+   "a": "In 322 he is thirty-nine, in exile and short of work. An invading king with money to spend suits him fine.",
+   "pl": "",
+   "rel": [
+    "syracuse",
+    "hamilcar",
+    "mercs"
+   ],
+   "por": "agathocles"
+  },
+  {
+   "id": "hamilcar",
+   "cat": "leaders",
+   "t": "Hamilcar",
+   "sub": "Governor of Punic Sicily",
+   "b": "Hamilcar was the Carthaginian commander in Sicily in the years around 320 BC, and more of a politician than a soldier. When Syracuse split into civil war between the Six Hundred and the exiles, he chose to mediate. In 319 or 318 he helped Agathocles back into the city, by some accounts after the two swore an oath to support each other. He probably hoped to keep Syracuse weak and divided.\n\nIt went badly wrong. Agathocles turned on his rivals and then on Carthage’s allies. Justin says the Council in Carthage condemned Hamilcar in a secret vote, and that he died before the sentence could be announced.\n\nThe great Carthaginian families used the same few names over and over. Another Hamilcar, son of Gisco, beat Agathocles at the Himera in 311 and died outside Syracuse in 309. Hamilcar Barca, Hannibal’s father, lived two generations later.",
+   "h": "",
+   "a": "Hamilcar holds Lilybaeum against Alexander. If he loses it he answers to the Hundred and Four, and he knows what they do to beaten generals.",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "lilybaeum",
+    "agathocles"
+   ],
+   "por": "hamilcar"
+  },
+  {
+   "id": "sosistratus",
+   "cat": "leaders",
+   "t": "Sosistratus and Heraclides",
+   "sub": "Leaders of the Six Hundred",
+   "b": "We know little about the two men who ran Syracuse in the 320s beyond what Agathocles’ enemies and admirers wrote. Diodorus calls them men who had spent their lives in plots, murders and great impieties. They led a Syracusan expedition to help Croton in Italy. Young Agathocles fought brilliantly there and was denied the prize for valour. He accused them of aiming at tyranny, and they had him exiled.\n\nAfter Agathocles’ coup in 317 the surviving oligarchs fled. Sosistratus turns up later leading the exiles against him.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "syracuse",
+    "agathocles"
+   ],
+   "por": "sosistratus"
+  },
+  {
+   "id": "hanno",
+   "cat": "leaders",
+   "t": "Hanno and Bomilcar",
+   "sub": "Generals of Carthage",
+   "b": "When Agathocles landed in Africa in 310, Carthage gave its army to two commanders from rival families, Hanno and Bomilcar. They met him near Tunis, at the place later called White Tunis. Hanno charged with the Sacred Band and was killed. Bomilcar saw him fall and retreated. Some said he did it on purpose. Two years later, in 308, Bomilcar tried to make himself tyrant of Carthage with a few thousand soldiers. He was crucified in the city’s main square.",
+   "h": "",
+   "a": "Act II replays White Tunis with Alexander in Agathocles’ place. Hanno still leads from the front. Bomilcar has the right wing again, and he is in no hurry.",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "sacredband",
+    "whitetunis"
+   ],
+   "por": ""
+  },
+  {
+   "id": "postumius",
+   "cat": "leaders",
+   "t": "Spurius Postumius Albinus",
+   "sub": "Consul of Rome in 334 and 321 BC",
+   "b": "In 321, as consul with Titus Veturius, Postumius marched two Roman armies into the narrow pass of the Caudine Forks to relieve a town said to be under siege. The Samnite general Gavius Pontius had set a trap. Both ends of the pass were blocked, and the Romans surrendered. Every soldier was stripped of his arms and armour and made to walk under a yoke of spears.\n\nBack in Rome, Postumius told the Senate that the peace he had sworn didn’t bind the Roman people, and offered to be handed over to the Samnites in chains. The Samnites wouldn’t take him.",
+   "h": "",
+   "a": "In War mode he leads Rome’s armies in Sicily.",
+   "pl": "",
+   "rel": [
+    "rome"
+   ],
+   "por": "postumius"
+  },
+  {
+   "id": "invented",
+   "cat": "leaders",
+   "t": "Bostar, Gisgo and the Others",
+   "sub": "Invented characters with real names",
+   "b": "[b]Bostar[/b] and [b]Gisgo[/b] are invented commanders with common Punic names. Bostar is the Greek and Roman form of Bodashtart, “in the hand of Astarte”. Several Carthaginian generals were called Gisgo, or Gisco.\n\n[b]Ailymas[/b] borrows the name of a real Libyan king who fought for and against Agathocles. [b]Naravas[/b] is named after a Numidian noble who changed sides to help Hamilcar Barca in the Mercenary War around 240 BC. [b]Hasdrubal[/b], the suffete who defends Carthage, is invented. His name means “Baal is my help”, and it was one of the commonest in the city. [b]Akestes[/b] and [b]Entellos[/b] come from the Aeneid. The [b]scout[/b] rides with the [i]prodromoi[/i], the Macedonian light horse who went ahead of the army.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "numidians",
+    "elymians"
+   ],
+   "por": "bostar"
+  },
+  {
+   "id": "lilybaeum",
+   "cat": "places",
+   "t": "Lilybaeum",
+   "sub": "Modern Marsala, westernmost point of Sicily",
+   "b": "When Dionysius of Syracuse destroyed Motya in 397, the survivors were moved to Cape Lilybaeum, the westernmost point of Sicily, a day’s sail from Africa. Carthage made it the best-defended fortress it had on the island. On the landward side there was a wall with many towers and a ditch that Diodorus says was sixty cubits wide, about 27 metres. The harbours were guarded by shoals that only local pilots knew.\n\nDionysius tried to take it in 368 and failed. Pyrrhus besieged it for two months in 277 and gave up. Rome besieged it for nine years in the First Punic War and never took it by force. Carthage handed it over in the peace of 241.",
+   "h": "",
+   "a": "This time Alexander is outside the walls, with Diades and his engines.",
+   "pl": "",
+   "rel": [
+    "motya",
+    "hamilcar",
+    "siege"
+   ],
+   "por": ""
+  },
+  {
+   "id": "eryx",
+   "cat": "places",
+   "t": "Eryx",
+   "sub": "Modern Erice, 750 metres above the sea",
+   "b": "A town on a steep mountain over the west coast, with one of the most famous sanctuaries in the Mediterranean on the summit. The goddess there was Astarte to the Phoenicians, Aphrodite to the Greeks, and later Venus Erycina to the Romans. Sailors could see her temple from far out at sea, and its fire burned all night.\n\nThe sanctuary was known for its doves. Every year, at the festival the Greeks called the Anagogia, the doves left the mountain and the goddess was said to go with them to Africa. Nine days later, at the Katagogia, they came back with her, led by a single dove that some said was red.\n\nBelow the mountain, to the west, a spit of land curves out into the sea like a sickle. The Greeks called it Drepanon, “the sickle”. Carthage built a fortified port there in 260 BC. In 322 it is still just a headland.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "elymians",
+    "gods"
+   ],
+   "por": ""
+  },
+  {
+   "id": "motya",
+   "cat": "places",
+   "t": "Motya",
+   "sub": "The island city in the lagoon",
+   "b": "A Phoenician town on a small island in the lagoon north of Lilybaeum, joined to the shore by a causeway. In 398 BC Dionysius of Syracuse built a mole out to the island, brought up siege towers six storeys high and his engineers’ new catapults, and stormed it. The defenders fought for it street by street and house by house. Motya was never rebuilt as a city, and its people moved to Lilybaeum.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "lilybaeum",
+    "siege"
+   ],
+   "por": ""
+  },
+  {
+   "id": "panormus",
+   "cat": "places",
+   "t": "Panormus",
+   "sub": "Modern Palermo",
+   "b": "The Greeks called it Panormos, “all harbour”, for its sheltered bay. The Phoenicians who lived there called it Ziz, and that name is on its coins. By the fourth century it was the largest Punic city in Sicily and the centre of Carthaginian power on the north coast.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "punicsicily"
+   ],
+   "por": ""
+  },
+  {
+   "id": "halycus",
+   "cat": "places",
+   "t": "The River Halycus",
+   "sub": "Modern Platani",
+   "b": "A river in the south-west of Sicily that reaches the sea near Heraclea Minoa. Treaty after treaty, after Dionysius’ wars and again after Timoleon’s victory in 339, made it the border between Carthaginian Sicily to the west and the Greek cities to the east. Taking an army across it meant war.",
+   "h": "",
+   "a": "Gisgo’s chariots wait on its western bank.",
+   "pl": "",
+   "rel": [
+    "punicsicily",
+    "chariots"
+   ],
+   "por": ""
+  },
+  {
+   "id": "syracusecity",
+   "cat": "places",
+   "t": "The City of Syracuse",
+   "sub": "Ortygia, Achradina and Epipolae",
+   "b": "The old town of Syracuse was on the island of Ortygia, between the Great Harbour and the Small Harbour, joined to the mainland by a causeway. The city spread over the mainland quarters of Achradina, Tyche and Neapolis. Behind them Dionysius I walled in the whole limestone plateau of Epipolae, twenty-seven kilometres of wall. At the plateau’s western tip he built the fortress of Euryalus, with deep ditches cut in the rock and tunnels for sorties. You can still walk through its ruins.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "syracuse"
+   ],
+   "por": ""
+  },
+  {
+   "id": "carthagecity",
+   "cat": "places",
+   "t": "The City of Carthage",
+   "sub": "The Byrsa and the harbours",
+   "b": "Carthage stood on a peninsula joined to the mainland by a narrow isthmus, and a great wall closed the isthmus off. In the middle was the Byrsa hill, the citadel, with the temple of Eshmun on top. The harbours lay below. Carthage is famous for its later double harbour, a rectangular merchant basin leading into a round naval harbour with sheds for warships and the admiral’s island in the middle. Archaeologists date it to the third or second century BC, so in 322 it may not have existed in that form yet.\n\nNear the harbours was the sacred precinct that modern scholars call the tophet. For centuries, urns holding the burnt bones of infants and young animals were buried there under stones dedicated to Baal Hammon and Tanit. Greek and Roman writers said Carthage sacrificed its children. Scholars still argue over how often, and what the burials mean.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "gods"
+   ],
+   "por": ""
+  },
+  {
+   "id": "tyre",
+   "cat": "places",
+   "t": "Tyre",
+   "sub": "Mother city of Carthage",
+   "b": "An island city off the coast of Phoenicia, home of the god Melqart. In 332 Alexander asked to sacrifice in Melqart’s temple. The Tyrians wouldn’t let him into the city, so he besieged it for seven months and built a mole out to the island. The mole still joins it to the mainland today. Carthage promised help and sent none. When the city fell, the Carthaginian envoys who had come for Melqart’s festival were found in the temple, and Alexander spared them.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "gods",
+    "alexander"
+   ],
+   "por": ""
+  },
+  {
+   "id": "capebon",
+   "cat": "places",
+   "t": "Cape Hermaeum",
+   "sub": "Cape Bon, the nearest point of Africa to Sicily",
+   "b": "The long peninsula that reaches out from Africa toward Sicily, about 140 kilometres from the Sicilian coast. The Greeks named its tip after Hermes. Its farmland was some of the richest around Carthage, full of villas, vineyards and olive groves owned by the city’s great families.\n\nIn August of 310 BC Agathocles slipped out of Syracuse with sixty ships and landed on this coast at a place called the Quarries. He dedicated his fleet to Demeter and Persephone, the goddesses of Sicily, and burned it on the beach, so his men knew the only way home was through Carthage.",
+   "h": "",
+   "a": "Alexander’s army lands here eleven years earlier, and you decide whether to burn the ships.",
+   "pl": "",
+   "rel": [
+    "agathocles",
+    "whitetunis"
+   ],
+   "por": ""
+  },
+  {
+   "id": "whitetunis",
+   "cat": "places",
+   "t": "White Tunis",
+   "sub": "Tunis, on the lake south-west of Carthage",
+   "b": "Tunis was a small town on the shore of the lake behind Carthage, close enough that you could see the city across the water from its walls. The Greeks called it White Tunis, probably for its whitewashed walls.\n\nThis is where the Carthaginians first met Agathocles in battle, in 310 BC. Their Council gave the army to two commanders from rival families, Hanno and Bomilcar. Hanno led the Sacred Band in the centre and was killed. Bomilcar, on the other wing, pulled his men back when he saw Hanno fall. Some called it good sense. Others said he was already plotting to make himself master of the city. Agathocles took the Carthaginian camp. Diodorus says he found thousands of handcuffs there, brought along for the prisoners the Carthaginians expected to take.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "hanno",
+    "agathocles",
+    "carthagecity"
+   ],
+   "por": ""
+  },
+  {
+   "id": "pillars",
+   "cat": "places",
+   "t": "The Pillars of Heracles",
+   "sub": "The straits of Gibraltar",
+   "b": "The two headlands at the western mouth of the Mediterranean, Calpe in Europe and Abila in Africa. Heracles was said to have set them up on his way to steal the cattle of Geryon. Past them lay Ocean. Just outside stood Gades, modern Cádiz, a Phoenician city older than Carthage. Its temple of Melqart was so famous that Hannibal went there to pray before he set out for Italy.\n\nThe Last Plans named the Pillars as the end of Alexander’s road along Africa. He would have wanted to put up a pillar of his own next to the ones his ancestor Heracles raised. He had already set up twelve altars on the Hyphasis to mark where he turned back.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "lastplans"
+   ],
+   "por": ""
+  },
+  {
+   "id": "phalanx",
+   "cat": "war",
+   "t": "The Macedonian Phalanx",
+   "sub": "Pezhetairoi, the Foot Companions",
+   "b": "Philip’s infantry carried the sarissa, a pike of cornel wood with an iron head and a bronze butt-spike. It was about five and a half metres long in Alexander’s time and got longer later. It took both hands, so the shield was a small bronze-faced [i]pelte[/i] hung from the neck and shoulder.\n\nDrawn up sixteen deep, the phalanx had the pikes of its first five ranks sticking out in front. Nothing could push through it head-on. It was weak on the flanks and in the rear, though, and rough ground broke up its line. Alexander used it to pin the enemy in place while his cavalry hit them from the side.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "hypaspists",
+    "companions"
+   ],
+   "por": ""
+  },
+  {
+   "id": "hypaspists",
+   "cat": "war",
+   "t": "Hypaspists and Silver Shields",
+   "sub": "The king’s guard infantry",
+   "b": "The hypaspists, “shield-bearers”, were three thousand picked Macedonian infantry. The first thousand were the royal guard, the [i]agema[/i]. They fought on the right of the phalanx, next to the cavalry. They could fight as hoplites with spear and big shield, and the king sent them wherever he needed fit, disciplined men, up a cliff, across a river or over a wall.\n\nIn India, around 327, they started carrying shields faced with silver and became known as the Argyraspides, the Silver Shields. After Alexander’s death they were still fighting in their sixties and seventies, and still unbeaten, until 316. That year they handed their own general Eumenes over to his enemy Antigonus to get their captured baggage back.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "phalanx",
+    "menon"
+   ],
+   "por": ""
+  },
+  {
+   "id": "companions",
+   "cat": "war",
+   "t": "The Companion Cavalry",
+   "sub": "Hetairoi",
+   "b": "The Macedonian nobility on horseback. They carried a long cornel-wood lance, the [i]xyston[/i], and wore a cuirass and helmet, with no shield. They fought in squadrons of about two hundred, with the royal squadron leading, and charged in a wedge. Philip took the wedge from the Thracians and Scythians. It let them punch through a gap and turn fast.\n\nAt Gaugamela Alexander led them straight at a gap that opened in the Persian line and drove Darius from the field. There were no stirrups yet. The riders held on with their knees and thighs.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "cavalry"
+   ],
+   "por": ""
+  },
+  {
+   "id": "cavalry",
+   "cat": "war",
+   "t": "Light Horse of the West",
+   "sub": "Prodromoi, Numidians and Punic cavalry",
+   "b": "The Macedonian [i]prodromoi[/i], “those who run ahead”, scouted for the army and sometimes carried the sarissa on horseback. Carthaginian citizens and Libyans made up a heavier cavalry with spear and shield. The Numidians rode light, threw javelins and never stood still long enough to be caught. The Greek cities of Sicily, Syracuse most of all, had good horsemen of their own, the sons of rich families.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "numidians",
+    "companions"
+   ],
+   "por": ""
+  },
+  {
+   "id": "skirm",
+   "cat": "war",
+   "t": "Archers, Slingers and Javelins",
+   "sub": "The light troops",
+   "b": "Alexander’s best light infantry were the Agrianians, javelin men from the upper Strymon valley in Thrace. He sent them first into every hard place and trusted them as much as any Macedonian. Cretan archers, the best in the Greek world, shot for him for pay.\n\nCarthage relied on Balearic slingers. Their lead or stone bullets carried further than most arrows and could crack a helmet. The Elymians and Sicels fought as javelin men in their hills. In this game, woods block missiles at range unless the shooter is on high ground. Infantry standing shoulder to shoulder in a line defends better than a company on its own.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "mercs"
+   ],
+   "por": ""
+  },
+  {
+   "id": "sacredband",
+   "cat": "war",
+   "t": "The Sacred Band of Carthage",
+   "sub": "Citizen elite",
+   "b": "An elite corps of Carthaginian citizens, about 2,500 men according to Diodorus, picked for wealth, birth and courage and armed with white shields. They were wiped out almost to the last man at the Crimissus in 339. Timoleon caught the Carthaginian army crossing the river just as a thunderstorm drove hail and rain into their faces.\n\nCarthage rebuilt the corps. It fought Agathocles in Africa in 310, and Hanno died at its head.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "hanno"
+   ],
+   "por": ""
+  },
+  {
+   "id": "chariots",
+   "cat": "war",
+   "t": "Chariots and Elephants",
+   "sub": "Carthage’s heavy shock troops",
+   "b": "Carthage still used four-horse war chariots in the fourth century. Plutarch and Diodorus put them at the front of its army at the Crimissus in 339, and they faced Agathocles in Africa in 310. On flat, open ground they were deadly. Against a steady line of pikes they were helpless, and that is how Alexander beat Darius’ scythed chariots at Gaugamela.\n\nWar elephants came later. Carthage first used them in Sicily in 262 BC, against the Romans at Acragas, almost certainly after seeing them in the armies of Pyrrhus and the Hellenistic kings. In this game Carthage fields them sixty years early. Alexander, who captured Porus’ elephants in India, has a few of his own.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "carthage",
+    "halycus"
+   ],
+   "por": ""
+  },
+  {
+   "id": "hoplites",
+   "cat": "war",
+   "t": "Hoplites of Sicily",
+   "sub": "Citizen spearmen",
+   "b": "For three centuries the hoplite was the backbone of Greek warfare. He was a citizen farmer with a big round shield, a thrusting spear and as much bronze armour as he could afford. Hoplites fought shoulder to shoulder, each man’s shield half covering his neighbour. They were steady and brave but slow, and helpless against cavalry on their flanks. Syracuse kept a large hoplite army and stiffened it with mercenaries.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "syracuse"
+   ],
+   "por": ""
+  },
+  {
+   "id": "legion",
+   "cat": "war",
+   "t": "The Roman Legion in 322",
+   "sub": "From phalanx to maniples",
+   "b": "Early Rome fought in a phalanx like the Greeks. During the long wars with the Samnites in the rough Apennines it switched to a looser formation of maniples, “handfuls”. These were companies of about 120 men, drawn up in three lines with gaps between them like the squares of a chessboard. Young men fought in front as [i]hastati[/i], men in their prime behind them as [i]principes[/i], and veterans at the back as [i]triarii[/i], who knelt behind their shields until they were needed.\n\nNobody knows exactly when the change happened. It was probably well under way by 315. The light troops called [i]velites[/i] weren’t organised until 211 BC, so in this game they stand in for the legion’s earlier light-armed skirmishers.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "rome",
+    "postumius"
+   ],
+   "por": ""
+  },
+  {
+   "id": "siege",
+   "cat": "war",
+   "t": "Siege Craft",
+   "sub": "Catapults, towers and rams",
+   "b": "Dionysius of Syracuse’s engineers built the first arrow-firing catapults in 399 BC. They were crossbows on stands, drawn back with a winch. Around 340 Philip’s engineers made them far more powerful with torsion, using springs of twisted sinew or hair, and built stone-throwers that could knock down battlements.\n\nAlexander’s engineers took Tyre, Gaza and the hill fortresses of Bactria. They used towers that rolled up to the walls, rams with roofs against stones and fire, and borers that picked the walls apart. Defenders fought back with fire, boiling sand, hooks to snatch the rams, and new walls built behind the breach.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In the game.[/b] In War mode a walled town does not fall the moment you march in. A company has to hold it for as many turns as its walls have levels, plus one for a capital. An engine within two hexes takes a turn off the siege every turn. If the besiegers leave or die, the siege is lifted.",
+   "rel": [
+    "diades",
+    "motya",
+    "supply"
+   ],
+   "por": ""
+  },
+  {
+   "id": "weather",
+   "cat": "war",
+   "t": "Weather and War",
+   "sub": "Mist, rain and the storm at the Crimissus",
+   "b": "Ancient generals worried about the weather nearly as much as about the enemy. Rain soaked bowstrings and slings until they went slack. It turned fields to mud under the cavalry and made it almost impossible to set anything on fire. Mist hid armies from scouts and let an ambush get close. In 217 BC Hannibal used a morning mist on the shore of Lake Trasimene to destroy a Roman army that never saw him coming.\n\nThe most famous storm in Sicilian warfare broke over the river Crimissus in 339 BC. Timoleon attacked the Carthaginians as they were crossing the river, just as a thunderstorm drove rain and hail into their faces. The Sacred Band, weighed down by armour and stuck in the mud of the banks, was cut to pieces. Plutarch says many of the Carthaginians drowned in the flooded river.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In the game.[/b] Mist cuts missile damage by 15%, rain by 20% and a storm by 30%, and nothing will burn in rain or storm. River mist hangs over the Halycus, sea mist over the landing in Africa, and a storm comes in off the sea for the assault on Carthage. In War mode the weather changes every few turns.",
+   "rel": [
+    "sacredband",
+    "skirm"
+   ],
+   "por": ""
+  },
+  {
+   "id": "ships",
+   "cat": "war",
+   "t": "Warships",
+   "sub": "Triremes, fours and fives",
+   "b": "The standard Greek warship was the trireme. It was about 37 metres long, with 170 rowers in three tiers, and built to ram. According to Aristotle, as Pliny quotes him, the Carthaginians invented the “four”, the quadrireme. Dionysius of Syracuse invented the “five”, the quinquereme. Both had more men to each oar and decks big enough for marines and catapults.\n\nThe thousand ships of Alexander’s Last Plans were to be bigger than triremes. The galleys you see beached at Lilybaeum and patrolling the coasts are his fours and fives.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "lastplans"
+   ],
+   "por": ""
+  },
+  {
+   "id": "ground",
+   "cat": "war",
+   "t": "Choosing the Ground",
+   "sub": "Why generals fought where they did",
+   "b": "Every ancient general picked his ground before he picked anything else. Polybius, who wrote the best account of how the Roman legion beat the Macedonian phalanx, put it simply. The phalanx can’t be beaten from the front on level, open ground, and almost no ground is level and open. At Cynoscephalae in 197 BC the ridges broke the Macedonian line in two, and Roman maniples climbed into the gap.\n\nRivers were the worst place to fight. At the Granicus in 334 Alexander’s horsemen had to ride down one bank, through the water and up the other side into a line of Persian cavalry waiting at the top. At Issus the next year the Persians lined the far bank of the Pinarus and built stockades where the slope was easy.\n\nHorses and elephants need firm, open ground. Before Gaugamela, Darius had the plain levelled so his scythed chariots would have a clean run. Light infantry wanted the opposite. Thracian and Agrianian javelinmen did their best work in woods and on hillsides where cavalry and heavy infantry couldn’t follow, and Hannibal hid two thousand men in an overgrown streambed at the Trebia.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In the game.[/b] Every kind of company fights better on some ground and worse on others. A phalanx in woods, marsh, rivers or streets loses its pike wall and fights far worse. Cavalry and elephants want open plains and suffer in woods, streets and water, and rain turns open fields to mud for them. Skirmishers fight best in woods and hills and are exposed in the open. Heavy infantry likes close work in towns and ruins. Attacking uphill or out of a river costs you, and a charge needs open ground. Foot soldiers in woods with no enemy next to them can’t be seen from more than two hexes away, and their first blow from hiding is an ambush. Rain swells rivers, fords and marsh, so they take longer to cross. Select a company and the map marks the hexes it can reach with green arrows for good ground and red for bad. The unit card and the forecast give the exact numbers.",
+   "rel": [
+    "phalanx",
+    "companions",
+    "weather",
+    "longfight"
+   ],
+   "por": ""
+  },
+  {
+   "id": "longfight",
+   "cat": "war",
+   "t": "The Long Fight",
+   "sub": "Tired men, fresh lines",
+   "b": "Infantry battles could go on for hours, and nobody can fight hand to hand that long. The front ranks pushed and stabbed, then fell back a pace to breathe. The lines drifted apart and closed again. Whoever had fresh men to feed into the gap usually won.\n\nThe Roman legion was built around this. Its three lines stood with gaps between the maniples. When the hastati in front were spent they fell back through those gaps and the principes took their place. If the principes failed, the veterans of the third line got up from behind their shields. Livy says that when things were desperate, Romans said the matter had come down to the triarii.\n\nA phalanx sixteen deep did the same job with depth. The men behind leaned on the men in front and stepped forward over the fallen.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In the game.[/b] Every fight adds fatigue. At 50 a company is tired and fights 10% worse. At 80 it is exhausted. Companies out of contact recover quickly. A fresh company standing next to one that is engaged can relieve it. They swap places, and the tired men fall back and get a little morale and breath back.",
+   "rel": [
+    "legion",
+    "phalanx",
+    "hoplites"
+   ],
+   "por": ""
+  },
+  {
+   "id": "supply",
+   "cat": "war",
+   "t": "Bread and Water",
+   "sub": "How an ancient army ate",
+   "b": "An army on the march needed roughly a kilo and a half of grain per man per day, more for the horses, and water for all of them. Whatever it couldn’t carry it had to take from the country it was in, and no district can feed an army for long.\n\nPhilip II made his army lighter than any Greek army before it. Frontinus says he banned carts, allowed one servant for every ten foot soldiers, and made the men carry their own flour, enough for thirty days. Alexander kept the rule. He planned his campaigns around harvests, rivers and the ports where his fleet could meet him. The one time he ignored all of that, crossing the Gedrosian desert in 325, he lost a large part of the army.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In the game.[/b] In War mode a company more than six hexes from any of your towns goes hungry and loses strength every turn. Founding a city moves the supply line forward.",
+   "rel": [
+    "ships",
+    "money"
+   ],
+   "por": ""
+  },
+  {
+   "id": "gifts",
+   "cat": "war",
+   "t": "Gifts and Oaths",
+   "sub": "Winning towns without a siege",
+   "b": "Sicily was full of small towns that changed sides when it suited them. Greek, Sicel, Elymian and Punic communities lived side by side, and in every war both sides sent envoys round the towns as busily as they sent armies. Carthage, with more silver than anyone, often found it cheaper to pay a town than to storm it.\n\nPhilip of Macedon is supposed to have said he could take any fortress if a donkey loaded with gold could get up to the gate. Plutarch and Cicero both report the remark, and Philip spent a great deal of gold that way.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In the game.[/b] In War mode, with your officer within three hexes of a free town, you can send envoys. Each mission costs more than the last and adds goodwill. At 100 the town joins you with its militia. The enemy sends envoys too, Carthage more than anyone. Attacking a town you are courting costs you most of the goodwill you have built there.",
+   "rel": [
+    "money",
+    "punicsicily"
+   ],
+   "por": ""
+  },
+  {
+   "id": "gods",
+   "cat": "life",
+   "t": "Gods of Two Worlds",
+   "sub": "Melqart and Heracles, Astarte and Aphrodite",
+   "b": "The Greeks recognised their own gods in the gods of the Phoenicians. Melqart, “King of the City”, the god of Tyre, was their Heracles, and Alexander, who claimed Heracles as an ancestor, wanted to sacrifice to him. Astarte was their Aphrodite. They matched Baal Hammon, the chief god of Carthage, with Cronus, and called his consort Tanit, the face of Baal, Hera. Eshmun, a god of healing, was Asclepius.\n\nMacedonians swore by Zeus and Heracles. They went into battle shouting the war cry [i]alalalai[/i] and calling on Enyalios, an old name for the war god. Before a battle Alexander sacrificed to Phobos, Fear.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "eryx",
+    "tyre",
+    "carthagecity"
+   ],
+   "por": ""
+  },
+  {
+   "id": "money",
+   "cat": "life",
+   "t": "Drachmae and Talents",
+   "sub": "Money in the game and in history",
+   "b": "The drachma was a silver coin of about 4.3 grams, on the Athenian standard that Alexander used across his empire. Six obols made a drachma, a hundred drachmae a mina, and sixty minae a talent. A talent weighed about 26 kilograms of silver, more than one man could carry far. In the fourth century a skilled worker or a hired soldier might earn something like a drachma a day.\n\nCarthage struck its own coins in Sicily from the late fifth century. They were silver tetradrachms with the head of Tanit or of Heracles, a horse or a palm tree, which was the badge of Carthage, and Punic letters naming the city or the army. Alexander captured perhaps 180,000 talents from the treasuries of Persia, which is how he could pay for a thousand ships.\n\nIn the game, all prices are in drachmae.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "lastplans"
+   ],
+   "por": ""
+  },
+  {
+   "id": "customs",
+   "cat": "life",
+   "t": "Oaths, Prisoners and Plunder",
+   "sub": "The customs of war",
+   "b": "Ancient war had rules, even if they were often broken. Heralds were sacred and could not be harmed. The dead were handed back under truce for burial, and refusing that was an outrage. A city that surrendered could usually expect mercy. If it had to be taken by storm, its people might be killed or sold as slaves, as happened at Tyre, Gaza and Thebes.\n\nTemples were supposed to be safe. Robbing one was sacrilege, and the gods were expected to punish it. When the Phocians seized the treasures of Delphi in the 350s, Philip hunted them down and made his name as Apollo’s avenger. At Eryx you get to decide what happens to the temple treasury.",
+   "h": "",
+   "a": "",
+   "pl": "",
+   "rel": [
+    "eryx"
+   ],
+   "por": ""
+  }
+ ]
+}
