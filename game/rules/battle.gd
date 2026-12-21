@@ -825,7 +825,9 @@ func start_turn(side: String) -> void:
 		routed_flee("A")
 	else:
 		phase = "enemy"
-		if scenario: scenario.on_turn(turn, "B")
+		if scenario:
+			Roads.turn(scenario, turn, "B")
+			scenario.on_turn(turn, "B")
 		if over: return
 		emit("turn", {"side": "B", "n": turn, "name": scenario.enemy_name() if scenario else "The enemy moves"})
 		run_ai("B")

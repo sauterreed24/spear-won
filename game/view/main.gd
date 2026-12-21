@@ -170,7 +170,7 @@ func _title() -> void:
 		snd.text = snd_text.call())
 	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sr.add_child(snd)
-	var note := UIKit.label("Godot rebuild, milestone R3e: the story campaign and the War for Sicily. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
+	var note := UIKit.label("Godot rebuild: the story campaign and the War for Sicily. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.visible = not short
@@ -235,6 +235,8 @@ func _open_camp() -> void:
 	diff = float(camp.data.get("diff", 1.0))
 	var meta := camp.chapter_meta()
 	var id: String = meta.id
+	if int(camp.data.ch) > 0 and not camp.data.flags.has("map_" + id) and not camp.data.flags.has("int_" + id):
+		await _open_map()
 	_backdrop(camp, Chapters.key_for(id, camp.data.flags))
 	view.rig.dist *= 0.85
 	view.rig._goal_dist = view.rig.dist
@@ -262,6 +264,17 @@ func _open_camp() -> void:
 		view.preview_orbit = not on
 		view.rig.enabled = on)
 
+## the campaign map: where the army is, what is won, and which road to take to the next battle
+func _open_map() -> void:
+	ui = _root_ui()
+	Audio.music("theme")
+	Audio.ambience(0.4, 0.2)
+	var map := RoadMap.new(camp)
+	ui.add_child(map)
+	await map.arrived
+	ui.queue_free()
+	ui = null
+
 func _start(c: Campaign) -> void:
 	_clear()
 	camp = c
@@ -279,6 +292,7 @@ func _start(c: Campaign) -> void:
 	Audio.ambience(0.55, 0.45)
 	var intro := []
 	for l in sc.intro_lines(): intro.append(l)
+	intro.append_array(Roads.arrival(c, meta.id))
 	view.hud.banner(meta.n, meta.date, "gold")
 	await get_tree().create_timer(1.6).timeout
 	view.begin(intro)
@@ -488,6 +502,12 @@ func _capture(args: Array) -> void:
 		await _look_shot(out, args.slice(args.find("--capture") + 3))
 		get_tree().quit()
 		return
+	if what == "map":
+		# map [chapter ids...]: the campaign map before each chapter, with a road pointed at and on the march
+		await _map_shots(out, args.slice(args.find("--capture") + 3))
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
 	if what == "carthage":
 		await _carthage_shots(out)
 		get_tree().quit()
@@ -680,6 +700,48 @@ func _camp_shots(out: String) -> void:
 		cs.refresh()
 		await _frames(10)
 		await _shot(out + "/camp-%s.png" % t)
+
+func _map_shots(out: String, only: Array) -> void:
+	if "flow" in only:
+		# the whole way from a victory to the next battle, as a player clicks through it
+		camp = Campaign.create()
+		camp.data.ch = 4
+		_open_camp()
+		await _frames(20)
+		var m: RoadMap = ui.get_child(0)
+		m.pick(1)
+		m._march()
+		await get_tree().create_timer(2.0).timeout
+		await _shot(out + "/flow-sea.png")
+		await m.arrived
+		await get_tree().create_timer(2.5).timeout
+		await _shot(out + "/flow-talk.png")
+		print("FLOW ui children ", ui.get_children(), " road ", Roads.picked(camp, "landing"))
+		_start(camp)
+		await get_tree().create_timer(9.0).timeout
+		await _shot(out + "/flow-battle.png")
+		print("FLOW late ", view.b.scenario.state.get("late"))
+		return
+	for ch in range(1, Campaign.CHAPTERS.size()):
+		var id: String = Campaign.CHAPTERS[ch].id
+		if only.size() and not id in only: continue
+		camp = Campaign.create()
+		camp.data.ch = ch
+		ui = _root_ui()
+		var t0 := Time.get_ticks_msec()
+		var map := RoadMap.new(camp)
+		ui.add_child(map)
+		await _frames(4)
+		print("MAP %s made in %d ms" % [id, Time.get_ticks_msec() - t0])
+		await _shot(out + "/map-%s.png" % id)
+		map.pick(Roads.of(id).size() - 1)
+		map.walking = true
+		map._go_t = 0.55
+		await _frames(2)
+		await _shot(out + "/map-%s-march.png" % id)
+		ui.queue_free()
+		ui = null
+		await _frames(2)
 
 ## a playtest through the real battle screen: the bot plays chapter `key` (campaign chapter index `ch`)
 ## with a camp grown the way a player would grow it, and a picture is taken at the start of each turn
@@ -980,6 +1042,8 @@ func _shot(path: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("saved ", path)
+	# in a browser the check takes its own picture of the page, so hold still for it
+	if OS.has_feature("web"): await get_tree().create_timer(3.0).timeout
 
 ## frame cost report for the battle view: draw calls, objects, triangles, script time and picking
 func _perf(out: String) -> void:

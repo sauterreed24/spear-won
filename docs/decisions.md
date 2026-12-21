@@ -162,3 +162,13 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Taking all three brings Hasdrubal down with everyone he has left.** Otherwise clearing the city would be the safe answer every time. It also means Menon can only call him out to a duel once he's down or wounded.
 - **The stables give you an elephant.** They pay for the detour at once, and an early prize teaches the player to look for the other two. The wall of Carthage really did hold stables for 300 elephants (Appian, Libyca 95).
 - **Copper light under the storm.** One flat blue-grey made the city unreadable. The sun has got under the edge of the cloud for the last battle, as the art direction always said.
+
+## R6: the road
+
+- **A road is chosen before the evening's talk and the camp,** so you know what you're walking into when you hire and spend. What it pays goes into the war chest at once.
+- **Every road helps with one thing and hurts with another, and says so in the same numbers the battle uses.** A map that hints would make the choice a guess.
+- **Companies you get ahead of arrive on turn 3.** Turn 4 was too kind: half the African battles were already won by then, so they never fought at all.
+- **The road stays taken if you lose the battle and try again.** The money has been spent by then, and a free second pick would turn the choice into trial and error.
+- **The map is painted in code as a red-figure cup:** clay land, black sea, a running key round the rim. It matches the portraits, stays sharp on any screen and adds nothing to the download.
+- **Coasts are drawn as they lay in 321 BC where we know better.** The gulf of Utica was still open water, and Carthage stands between two lakes.
+- **The web check can open any capture scene in the browser,** so screens deep in the campaign get the same test as the title.

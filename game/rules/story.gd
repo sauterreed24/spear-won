@@ -38,8 +38,10 @@ static func interlude(id: String, f: Dictionary) -> Array:
 		"landing":
 			return [
 				{"c": "alexander", "t": "At Siwa the priest of Ammon greeted me as son of the god. That was Africa too, {H}. I'd like to think he's watching."},
-				{"c": "ptolemy", "t": "Maybe. Three Carthaginian ships have been following us since dawn, so someone is."},
-				{"c": "menon", "t": "Let them watch. We'll be ashore by noon."},
+				{"c": "ptolemy", "t": "I hope he's the only one. We haven't seen a sail since Cossyra."} if int(f.get("road_landing", 0)) == 1
+					else {"c": "ptolemy", "t": "Maybe. Three Carthaginian ships have been following us since dawn, so someone is."},
+				{"c": "menon", "t": "Then let's be ashore before anyone looks."} if int(f.get("road_landing", 0)) == 1
+					else {"c": "menon", "t": "Let them watch. We'll be ashore by tomorrow."},
 				{"c": "ptolemy", "t": "They know what happened at Lilybaeum. Don't expect anyone here to open a gate for us."} if f.get("sacked")
 					else {"c": "ptolemy", "t": "They know you spared Lilybaeum. Some of the Libyan towns may decide Carthage isn't worth dying for."}]
 		"tunis":

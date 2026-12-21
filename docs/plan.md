@@ -6,12 +6,26 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 is on main. Now: R5** (below).
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 and R5 are on main. Now: R6** (below).
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R6. The road (started Dec 21, late night)
+
+Between battles the story is a few lines of talk and a camp menu. You never see where the army is, how far it has come or what Carthage still holds, and nothing you do on the way matters.
+
+- **A campaign map**, painted like the portraits: clay land on black glaze, from Panormus to Carthage. It opens after every victory. Won fields stay marked, and the army walks (or sails) to the next one while you watch.
+- **Two roads to most battles.** Each has a price and changes the field you arrive on: money or time, tired men or a stronger enemy, seen or unseen. What each road does is written on it before you choose.
+- Decision it gives the player: which trouble to bring to the next battle. The coast road to the Halycus fills the war chest and lets Gisgo bring up another company. The hill road by night catches him short, with tired men.
+- Proof: the bot plays the whole story down each set of roads, neither set is the plainly better one, tests for every road's effect, captures.
+
+Progress:
+
+- The rules, the map and the march are done. Eryx has one road, because its choice is the talk that follows ("Eryx, or its gold?").
+- Someone in the camp mentions the road you took when the battle opens, and the talk on the ships changes if you went by Cossyra.
 
 ## R5. Ready for battle (started Dec 21, late night)
 
@@ -146,6 +160,6 @@ Find where battles go flat (Reed's playtest plus bot logs) and fix the battle de
 
 The remaining story chapters, camp, the campaign map and lasting choices, War mode with its four powers, Deeds, the Library.
 
-## R6. Steam
+## R7. Steam
 
 GodotSteam, achievements from the Deeds, cloud saves, controller support, settings and scalability, Windows, Mac and Linux builds, the store page and trailer (Reed approves anything public), and the CC0 re-render of the Sonatina parts of the score. Phones after that.

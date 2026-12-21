@@ -16,8 +16,10 @@ func _init() -> void:
 	var c := Campaign.create()
 	var pi := 0
 	while int(c.data.ch) < Campaign.CHAPTERS.size():
-		c.bot_camp()
 		var id: String = c.chapter_meta().id
+		var way := OS.get_environment("ROADS")   # which road to take every time: 0, 1 or r (random)
+		if way != "": Roads.take(c, id, randi() % 2 if way == "r" else int(way))
+		c.bot_camp()
 		if id == "eryx":
 			c.data.flags.eryxPath = "eryxB" if pi < picks.length() and picks[pi] == "1" else "eryxA"
 			pi += 1
