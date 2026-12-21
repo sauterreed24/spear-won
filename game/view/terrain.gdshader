@@ -25,6 +25,11 @@ uniform vec3 tint_dirt : source_color = vec3(1.0);
 uniform vec3 tint_rock : source_color = vec3(1.0);
 uniform vec3 tint_farm : source_color = vec3(1.0, 0.92, 0.6);
 uniform vec3 grade_far : source_color = vec3(0.86, 0.84, 0.78);
+// the storm soaks everything; braziers and torches throw warm pools on the ground at night
+uniform float wet_all = 0.0;
+uniform int n_fires = 0;
+uniform vec4 fire_pos[24];
+uniform vec4 fire_col = vec4(1.0, 0.55, 0.22, 1.0);
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -182,6 +187,15 @@ void fragment() {
 	col *= mix(1.0, 0.6, wet);
 	col = mix(col, col * vec3(0.92, 0.97, 1.02), wet);
 	rough = mix(rough, 0.28, wet);
+	// rain-soaked ground: darker, with a sheen in the hollows
+	col *= mix(1.0, 0.68, wet_all);
+	rough = mix(rough, mix(0.45, 0.2, mn2.g), wet_all * 0.85);
+	vec3 fire = vec3(0.0);
+	for (int i = 0; i < n_fires; i++) {
+		vec3 d = fire_pos[i].xyz - wpos;
+		float k = 1.0 - smoothstep(0.0, fire_pos[i].w, length(d));
+		fire += vec3(k * k * (0.85 + 0.15 * sin(TIME * 9.0 + float(i) * 2.1)));
+	}
 
 	// detail normal in world space: texture x runs along +x, texture up along -z
 	vec3 T = normalize(vec3(1.0, 0.0, 0.0) - N * N.x);
@@ -194,7 +208,7 @@ void fragment() {
 	float gfade = smoothstep(12.0, 22.0, dist) * inside;
 	vec4 ov = hex_overlay(wpos.xz, gfade);
 	ALBEDO = mix(col, ov.rgb, ov.a * 0.8);
-	EMISSION = ov.rgb * ov.a * 0.3 * step(0.2, dot(ov.rgb, vec3(1.0)));
+	EMISSION = ov.rgb * ov.a * 0.3 * step(0.2, dot(ov.rgb, vec3(1.0))) + col * fire_col.rgb * fire * fire_col.a;
 	// far ground seen at a grazing angle should not pick up a sheen of sky
 	float fs = smoothstep(25.0, 90.0, dist);
 	ROUGHNESS = mix(clamp(rough, 0.25, 1.0), 1.0, fs);

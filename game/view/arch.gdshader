@@ -1,0 +1,141 @@
+shader_type spatial;
+// Every building on the field: walls, towers, gates, houses, temples, tents. One material for all of
+// them. Each face carries its texture layer in UV.x (layers in tools/art/env/build_arch_textures.py; 9 is
+// a plain colour from the vertex colour) and a tint in COLOR. Textures are laid in the piece's own axes
+// at true scale (world position turned into the piece's frame), so courses stay level, tiles run down a
+// roof, and a wall stretched along its run joins the next module without a seam.
+// Grime rises from the foot of every wall; in the storm everything darkens and shines wet; at night the
+// braziers and torches light the stone round them (warm pools from a short list of fire points); tall
+// pieces between the camera and the fight thin out like the trees.
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+#include "res://view/see_through.gdshaderinc"
+
+uniform sampler2DArray arch_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray arch_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
+uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = sway phase
+uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
+uniform float wet = 0.0;             // storm: darker, glossier
+uniform float sway = 0.0;            // wind on cloth (banners, awnings)
+uniform vec3 grime_col : source_color = vec3(0.42, 0.36, 0.3);
+// fire points (xyz, radius) and their light (rgb, strength), up to 24, set by the field at night
+uniform int n_fires = 0;
+uniform vec4 fire_pos[24];
+uniform vec4 fire_col = vec4(1.0, 0.55, 0.22, 1.0);
+
+// metres per texture repeat for each layer
+const float SCALE[8] = float[8](2.6, 3.2, 2.2, 2.4, 3.4, 1.6, 1.8, 1.4);
+
+varying vec3 wpos;
+varying vec3 tpos;     // world position in the piece's frame
+varying vec3 tnrm;     // normal in the piece's frame
+varying flat float layer;
+varying float local_y;
+varying vec3 itint;
+
+void vertex() {
+	layer = floor(UV.x);
+	vec3 bx = MODEL_MATRIX[0].xyz;
+	vec3 by = MODEL_MATRIX[1].xyz;
+	vec3 bz = MODEL_MATRIX[2].xyz;
+	mat3 R = mat3(normalize(bx), normalize(by), normalize(bz));
+	// cloth sways: flag in UV.y, more toward the free (lower) end
+	if (UV.y > 0.5 && sway > 0.0) {
+		float ph = use_custom ? INSTANCE_CUSTOM.a * 6.28 : 0.0;
+		float k = clamp(-VERTEX.y / 1.7, 0.0, 1.0);
+		VERTEX.z += sin(TIME * 2.3 + ph + VERTEX.x * 1.7 - VERTEX.y * 2.0) * 0.12 * k * sway;
+		VERTEX.x += sin(TIME * 1.7 + ph) * 0.05 * k * sway;
+	}
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	tpos = transpose(R) * wpos;
+	tnrm = normalize(transpose(R) * normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	local_y = VERTEX.y;
+	itint = use_custom ? INSTANCE_CUSTOM.rgb : vec3(1.0);
+}
+
+vec3 unpack_n(vec4 t) {
+	vec2 xy = t.xy * 2.0 - 1.0;
+	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
+}
+
+void fragment() {
+	if (see_through > 0.0 && local_y > 1.2 && see_through_cut(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX)) discard;
+	vec3 N = normalize(tnrm);
+	vec3 col;
+	vec3 n_obj = N;
+	float rough = 0.85;
+	float ao = 1.0;
+	int li = int(layer + 0.5);
+	if (li >= 8) {
+		col = COLOR.rgb;
+		rough = 0.8;
+	} else {
+		float s = 1.0 / SCALE[li];
+		vec3 w = pow(abs(N), vec3(6.0));
+		w /= (w.x + w.y + w.z);
+		vec4 a = vec4(0.0);
+		vec4 nx = vec4(0.5, 0.5, 0.8, 1.0);
+		vec3 nn = vec3(0.0);
+		// three planar reads (skipped where they don't count); v runs down so stone courses stand upright
+		if (w.x > 0.02) {
+			vec2 uv = vec2(tpos.z * sign(N.x), -tpos.y) * s;
+			vec4 t = texture(arch_normal, vec3(uv, layer));
+			a += texture(arch_albedo, vec3(uv, layer)) * w.x;
+			vec3 tn = unpack_n(t);
+			nn += vec3(tn.z * sign(N.x), tn.y, tn.x * sign(N.x)) * w.x;
+			rough += (t.z - 0.85) * w.x; ao += (t.w - 1.0) * w.x;
+		}
+		if (w.z > 0.02) {
+			vec2 uv = vec2(-tpos.x * sign(N.z), -tpos.y) * s;
+			vec4 t = texture(arch_normal, vec3(uv, layer));
+			a += texture(arch_albedo, vec3(uv, layer)) * w.z;
+			vec3 tn = unpack_n(t);
+			nn += vec3(-tn.x * sign(N.z), tn.y, tn.z * sign(N.z)) * w.z;
+			rough += (t.z - 0.85) * w.z; ao += (t.w - 1.0) * w.z;
+		}
+		if (w.y > 0.02) {
+			vec2 uv = tpos.xz * s;
+			vec4 t = texture(arch_normal, vec3(uv, layer));
+			a += texture(arch_albedo, vec3(uv, layer)) * w.y;
+			vec3 tn = unpack_n(t);
+			nn += vec3(tn.x, tn.z * sign(N.y), -tn.y) * w.y;
+			rough += (t.z - 0.85) * w.y; ao += (t.w - 1.0) * w.y;
+		}
+		col = a.rgb * COLOR.rgb;
+		// lean the face normal toward the texture's, gently: these are large flat faces
+		n_obj = normalize(mix(N, normalize(nn), 0.75));
+	}
+	col *= itint;
+	// large, soft blotches of weathering so a long wall never repeats
+	vec4 mn = texture(macro_noise, wpos.xz * 0.021 + wpos.y * 0.013);
+	col *= 0.9 + mn.r * 0.2;
+	// grime and rising damp at the foot, dust kicked up against the base
+	float g = 1.0 - smoothstep(0.0, 1.8 + mn.g, local_y);
+	col = mix(col, col * grime_col * 1.6, g * 0.55);
+	// water runs down from ledges: faint streaks on vertical faces
+	float streak = smoothstep(0.55, 0.9, texture(macro_noise, vec2(tpos.x * 0.6 + tpos.z * 0.6, tpos.y * 0.05)).b) * (1.0 - abs(N.y));
+	col *= 1.0 - streak * 0.12;
+	// the storm: wet stone is darker and catches the light
+	col *= mix(1.0, 0.62 + 0.25 * N.y, wet);
+	rough = mix(clamp(rough, 0.35, 1.0), 0.22 + 0.2 * (1.0 - N.y), wet);
+	// fire light from nearby braziers and torches, fading with distance and facing
+	vec3 wn = normalize(mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)) * n_obj);
+	vec3 fire = vec3(0.0);
+	for (int i = 0; i < n_fires; i++) {
+		vec3 d = fire_pos[i].xyz - wpos;
+		float r = fire_pos[i].w;
+		float l = length(d);
+		float k = 1.0 - smoothstep(0.0, r, l);
+		k *= k;
+		float face = clamp(dot(wn, d / max(l, 1e-3)) * 0.7 + 0.3, 0.0, 1.0);
+		fire += k * face * (0.85 + 0.15 * sin(TIME * 9.0 + float(i) * 2.1));
+	}
+	ALBEDO = col;
+	EMISSION = col * fire_col.rgb * fire * fire_col.a;
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	ROUGHNESS = rough;
+	SPECULAR = mix(0.3, 0.5, wet);
+	AO = clamp(ao, 0.0, 1.0);
+	AO_LIGHT_AFFECT = 0.3;
+}

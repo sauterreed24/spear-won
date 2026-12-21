@@ -43,7 +43,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	Field.quality = Quality.get_level()
 	field = Field.new()
 	add_child(field)
-	field.build(b.map, meta.get("tod", "dawn"))
+	field.build(b.map, meta.get("tod", "dawn"), b.weather)
 	# every soldier of the battle, drawn in batches
 	crowd = Crowd.new()
 	add_child(crowd)
@@ -390,6 +390,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"gate":
 			var c: Cell = b.map.cells[int(e.i)]
 			Audio.sfx("collapse" if e.broken else "thud", field.cell_pos(c))
+			Structures.set_gate_state(field, c)
 			_pop(field.cell_pos(c) + Vector3(0, 3, 0), "Gate broken" if e.broken else "Gate %d" % int(e.hp), UIKit.GOLD)
 			await wait(0.3)
 		"chron":

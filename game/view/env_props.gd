@@ -1,11 +1,10 @@
 class_name EnvProps
 extends RefCounted
-## Everything that stands on the battlefield's ground: olive trees and scrub, grass tufts, rocks, the
-## fort, the camp and houses. Repeated things are MultiMeshes (one draw per kind of thing), placed from
+## Everything that grows or lies on the battlefield's ground: olive trees and scrub, grass tufts, rocks
+## and scree. Buildings are in Structures. Repeated things are MultiMeshes (one draw per kind of thing), placed from
 ## each hex's terrain with a fixed seed so the field looks the same every time it is built.
 
 const PROPS := "res://assets/env/props/"
-const BUILD := "res://assets/env/structures/"
 
 ## prop density for each Field.quality
 const DENSITY := [0.45, 1.0, 1.5]
@@ -45,11 +44,16 @@ static func build(f: Field) -> void:
 				if r.randf() < 0.6:
 					shrubs.append(_xf(f, ctr + _ring(r, 1.4, 2.3), r.randf_range(0.6, 1.0), r.randf() * TAU))
 			"mount":
-				for k in 4:
-					var p := ctr + _ring(r, 0.0, 2.3)
-					rocks.append([r.randi_range(0, 1), _xf(f, p, r.randf_range(0.7, 1.6), r.randf() * TAU, true)])
-				if r.randf() < 0.5:
-					shrubs.append(_xf(f, ctr + _ring(r, 0.8, 2.2), r.randf_range(0.5, 0.9), r.randf() * TAU))
+				# crags near the crest, scree spilling down the flanks, a little maquis in the gullies
+				for k in 3:
+					var p := ctr + _ring(r, 0.0, 1.6)
+					rocks.append([r.randi_range(0, 1), _xf(f, p, r.randf_range(1.4, 2.6), r.randf() * TAU, true)])
+				for k in int(9 * dens):
+					var p := ctr + _ring(r, 1.2, 3.2)
+					rocks.append([r.randi_range(0, 1), _xf(f, p, r.randf_range(0.12, 0.35), r.randf() * TAU, true)])
+				for k in 2:
+					if r.randf() < 0.6:
+						shrubs.append(_xf(f, ctr + _ring(r, 1.6, 2.8), r.randf_range(0.5, 0.9), r.randf() * TAU))
 			"plain", "meadow":
 				if r.randf() < 0.1:
 					trees.append([r.randi_range(0, 2), _xf(f, ctr + _ring(r, 1.8, 2.3), r.randf_range(0.75, 1.0), r.randf() * TAU)])
@@ -60,9 +64,6 @@ static func build(f: Field) -> void:
 			"sand":
 				if r.randf() < 0.25:
 					rocks.append([r.randi_range(0, 1), _xf(f, ctr + _ring(r, 0.8, 2.3), r.randf_range(0.25, 0.6), r.randf() * TAU, true)])
-			"fort": _fort(f, c)
-			"camp": _camp(f, c)
-			"town", "temple", "ruin": _house(f, c)
 		# grass tufts
 		var g := 0
 		match c.t:
@@ -268,128 +269,3 @@ static func _grass_multi(f: Field, xf: Array[Transform3D], cols: Array[Color]) -
 	mi.material_override = sm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.add_child(mi)
-
-# ------------------------------------------------------------------ buildings
-
-static func _tex_mat(name: String, tint: Color, scale: float, rough := 0.9) -> StandardMaterial3D:
-	var key := "%s|%s|%s" % [name, tint.to_html(), scale]
-	if _mat_cache.has(key): return _mat_cache[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(BUILD + name + "_diff.jpg")
-	m.albedo_color = tint
-	m.normal_enabled = true
-	m.normal_texture = load(BUILD + name + "_nor.jpg")
-	m.normal_scale = 0.8
-	m.roughness = rough
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_triplanar_sharpness = 4.0
-	m.uv1_scale = Vector3.ONE * scale
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	_mat_cache[key] = m
-	return m
-
-static func _plain_mat(c: Color) -> StandardMaterial3D:
-	var key := "plain|" + c.to_html()
-	if _mat_cache.has(key): return _mat_cache[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.85
-	_mat_cache[key] = m
-	return m
-
-## collects boxes and prisms per material, then makes one mesh with a surface per material
-class Builder:
-	var parts: Dictionary = {}   # Material -> SurfaceTool
-	func add(mesh: PrimitiveMesh, xf: Transform3D, mat: Material) -> void:
-		if not parts.has(mat):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			parts[mat] = st
-		(parts[mat] as SurfaceTool).append_from(mesh, 0, xf)
-	func box(size: Vector3, pos: Vector3, mat: Material, rot := 0.0) -> void:
-		var b := BoxMesh.new(); b.size = size
-		add(b, Transform3D(Basis(Vector3.UP, rot), pos), mat)
-	func commit(parent: Node3D, pos: Vector3) -> MeshInstance3D:
-		var mesh := ArrayMesh.new()
-		for mat in parts:
-			var st: SurfaceTool = parts[mat]
-			st.commit(mesh)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-		var mi := MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.position = pos
-		parent.add_child(mi)
-		return mi
-
-static func _fort(f: Field, c: Cell) -> void:
-	var stone := _tex_mat("large_sandstone_blocks_01", Color(1.0, 0.97, 0.9) if c.style == "punic" else Color(0.95, 0.9, 0.82), 0.45)
-	var wood := _tex_mat("rough_wood", Color(0.75, 0.62, 0.5), 0.8)
-	var b := Builder.new()
-	# a ring wall of six stretches with a gap at the gate, merlons along the top, and a square tower
-	var R := 2.1
-	for i in 6:
-		if i == 1: continue
-		var a := deg_to_rad(60 * i)
-		var p := Vector3(sin(a), 0, cos(a)) * R
-		b.box(Vector3(2.45, 1.5, 0.5), p + Vector3(0, 0.55, 0), stone, a)
-		for m in 4:
-			var off := (m - 1.5) * 0.6
-			var mp := p + Vector3(cos(a), 0, -sin(a)) * off + Vector3(0, 1.45, 0)
-			b.box(Vector3(0.32, 0.3, 0.52), mp, stone, a)
-	b.box(Vector3(1.6, 3.8, 1.6), Vector3(-1.2, 1.6, -0.9), stone)
-	for m in 4:
-		var a := deg_to_rad(90 * m + 45)
-		b.box(Vector3(0.36, 0.38, 0.36), Vector3(-1.2 + sin(a) * 0.62, 3.65, -0.9 + cos(a) * 0.62), stone)
-	# gate posts and a lintel of timber at the gap
-	var ga := deg_to_rad(60)
-	var gp := Vector3(sin(ga), 0, cos(ga)) * R
-	var side := Vector3(cos(ga), 0, -sin(ga))
-	b.box(Vector3(0.22, 1.9, 0.22), gp + side * 0.75 + Vector3(0, 0.75, 0), wood, ga)
-	b.box(Vector3(0.22, 1.9, 0.22), gp - side * 0.75 + Vector3(0, 0.75, 0), wood, ga)
-	b.box(Vector3(1.8, 0.2, 0.3), gp + Vector3(0, 1.65, 0), wood, ga)
-	var n := b.commit(f, f.cell_pos(c) + Vector3(0, -0.2, 0))
-	n.name = "Fort"
-	if c.own != "": _flag(f, f.cell_pos(c) + Vector3(-1.2, 3.4, -0.9), c.own, 2.6)
-
-static func _flag(f: Field, base: Vector3, own: String, h: float) -> void:
-	var b := Builder.new()
-	var cy := CylinderMesh.new(); cy.top_radius = 0.035; cy.bottom_radius = 0.045; cy.height = h; cy.radial_segments = 6
-	b.add(cy, Transform3D(Basis(), Vector3(0, h * 0.5, 0)), _tex_mat("rough_wood", Color(0.7, 0.58, 0.45), 1.0))
-	b.box(Vector3(0.04, 0.7, 1.1), Vector3(0, h - 0.4, 0.56), _plain_mat(Field.fac_color(own)))
-	b.commit(f, base).name = "Flag"
-
-static func _camp(f: Field, c: Cell) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = c.i * 31 + 7
-	var linen := _tex_mat("rough_linen", Color(0.82, 0.74, 0.6), 1.6)
-	var wood := _tex_mat("rough_wood", Color(0.72, 0.6, 0.48), 0.8)
-	var b := Builder.new()
-	for k in 3:
-		var pr := PrismMesh.new(); pr.size = Vector3(1.3, 1.1, 1.7)
-		var a := deg_to_rad(120 * k + 90 + r.randf_range(-15, 15))
-		b.add(pr, Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * 1.85, 0.5, cos(a) * 1.85)), linen)
-		var cy := CylinderMesh.new(); cy.top_radius = 0.03; cy.bottom_radius = 0.03; cy.height = 1.35; cy.radial_segments = 5
-		b.add(cy, Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * 1.85, 0.62, cos(a) * 1.85) + Vector3(cos(a), 0, -sin(a)) * 0.0), wood)
-	# a ring of stones round a cold hearth and a stack of stakes
-	for k in 7:
-		var a := TAU * k / 7
-		var sp := SphereMesh.new(); sp.radius = 0.11; sp.height = 0.16; sp.radial_segments = 6; sp.rings = 3
-		b.add(sp, Transform3D(Basis(), Vector3(cos(a) * 0.38 + 0.4, 0.04, sin(a) * 0.38 - 0.3)), _tex_mat("large_sandstone_blocks_01", Color(0.8, 0.76, 0.7), 1.0))
-	for k in 5:
-		var cy := CylinderMesh.new(); cy.top_radius = 0.04; cy.bottom_radius = 0.05; cy.height = 1.6; cy.radial_segments = 5
-		b.add(cy, Transform3D(Basis(Vector3(0, 0, 1), PI / 2).rotated(Vector3.UP, 0.3 + k * 0.05), Vector3(-0.6, 0.06 + k * 0.09, 0.8 + k * 0.02)), wood)
-	b.commit(f, f.cell_pos(c)).name = "Camp"
-	if c.own != "": _flag(f, f.cell_pos(c) + Vector3(1.4, 0, -1.2), c.own, 3.2)
-
-static func _house(f: Field, c: Cell) -> void:
-	var plaster := _tex_mat("white_plaster_rough_01", Color(1.0, 0.97, 0.9), 0.6)
-	var tiles := _tex_mat("clay_roof_tiles", Color(1.0, 0.9, 0.85), 0.7)
-	var b := Builder.new()
-	for k in 3:
-		var a := deg_to_rad(120 * k + 30)
-		var p := Vector3(sin(a) * 1.8, 0, cos(a) * 1.8)
-		b.box(Vector3(1.4, 1.3, 1.2), p + Vector3(0, 0.6, 0), plaster, a)
-		var pr := PrismMesh.new(); pr.size = Vector3(1.55, 0.45, 1.35)
-		b.add(pr, Transform3D(Basis(Vector3.UP, a), p + Vector3(0, 1.47, 0)), tiles)
-	b.commit(f, f.cell_pos(c)).name = "Houses"
