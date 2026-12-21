@@ -48,7 +48,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	field = Field.new()
 	add_child(field)
 	var tod: String = meta.get("tod", "dawn")
-	if b.mode == "war": tod = str(b.scenario.state.get("tod", "day"))
+	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
 	field.build(b.map, tod, b.weather)
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
@@ -235,6 +235,16 @@ func title_view() -> void:
 	_title_low = true
 	rig.snap()
 
+## the setup screen of a single battle: from behind your line, looking at his, swaying a little
+func setup_view() -> void:
+	var a := _centre("A")
+	var z := _centre("B")
+	rig.frame_lines(a, z, 58.0)
+	rig._goal_target = a.lerp(z, 0.35)
+	_title_yaw = rig._goal_yaw
+	_title_low = true
+	rig.snap()
+
 func _centre(side: String) -> Vector3:
 	var p := Vector3.ZERO
 	var n := 0
@@ -303,6 +313,23 @@ func _spawn(v: Dictionary, animate: bool) -> UnitNode:
 		tw.tween_property(n, "position:y", field.cell_pos(c).y, 0.45 / spd).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		tw.tween_property(n, "scale", Vector3.ONE, 0.3 / spd)
 	return n
+
+## a different pair of armies on the same ground (the setup screen's view)
+func swap_armies(other: Battle) -> void:
+	for id: int in nodes:
+		var n: UnitNode = nodes[id]
+		for m in n.men:
+			if m.has("gone"): continue
+			if n.beasts:
+				for h: int in m.rig.handles(): crowd.remove(h)
+				continue
+			crowd.remove(int(m.h))
+			if m.has("hh"): crowd.remove(int(m.hh))
+		n.men.clear()
+		n.queue_free()
+	nodes.clear()
+	b = other
+	for u in b.units: if u.alive(): _spawn(b.unit_view(u), false)
 
 func _sync() -> void:
 	for u in b.units:
@@ -1353,6 +1380,10 @@ func _autosave() -> void:
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
 		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))
+		return
+	if b.mode == "field":
+		var ff := FileAccess.open(Main.FIELD_SAVE, FileAccess.WRITE)
+		if ff: ff.store_string(JSON.stringify({"battle": b.to_dict()}))
 		return
 	var f := FileAccess.open(Main.BATTLE_SAVE, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify({"camp": camp.data, "battle": b.to_dict()}))

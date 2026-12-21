@@ -43,7 +43,7 @@ func _ready() -> void:
 	cols.add_theme_constant_override("separation", 22)
 	sc.add_child(cols)
 	var got: Dictionary = Deeds.data().got
-	for g in [["Story", "The story"], ["War", "The War for Sicily"]]:
+	for g in [["Story", "The story"], ["Field", "Single battles"], ["War", "The War for Sicily"]]:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 4)

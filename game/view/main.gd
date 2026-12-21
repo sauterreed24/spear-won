@@ -4,12 +4,15 @@ extends Node
 
 const BATTLE_SAVE := "user://battle-in-progress.json"
 const WAR_SAVE := "user://war-in-progress.json"
+const FIELD_SAVE := "user://field-in-progress.json"
 
 var view: BattleView
 var ui: Control
 var layer: CanvasLayer
 var camp: Campaign
 var diff := 1.0
+
+var _capturing := false
 
 func _ready() -> void:
 	UIKit.init()
@@ -22,6 +25,7 @@ func _ready() -> void:
 	add_child(layer)
 	var args := OS.get_cmdline_user_args()
 	if "--capture" in args:
+		_capturing = true
 		_capture.call_deferred(args)
 		return
 	_title()
@@ -124,19 +128,37 @@ func _title() -> void:
 	var nc := UIKit.title("New campaign" if saved else "Chapter I. The Beach at Lilybaeum", 20, UIKit.GOLD)
 	nc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(nc)
-	for d in [["Recruit", 0.8, "Forgiving. The enemy hits softer."], ["Veteran", 1.0, "The game as intended."], ["Companion", 1.25, "Hard. Extra Numidians and sharper blows."]]:
-		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_campaign(d[1]), 18)
-		bt.custom_minimum_size.y = 60
-		vb.add_child(bt)
+	var pair := func(items: Array, px: int, h: float) -> void:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		vb.add_child(row)
+		for it: Array in items:
+			var bt := UIKit.button(it[0], it[1], px)
+			bt.custom_minimum_size.y = h
+			bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bt.size_flags_stretch_ratio = 1.0
+			if it.size() > 2: bt.tooltip_text = it[2]
+			row.add_child(bt)
+	pair.call([["Recruit", func(): _new_campaign(0.8), "Forgiving. The enemy hits softer."], ["Veteran", func(): _new_campaign(1.0), "The game as intended."],
+		["Companion", func(): _new_campaign(1.25), "Hard. Extra Numidians and sharper blows."]], 18, 50)
+	var dn := UIKit.label("Recruit is forgiving, Veteran is the game as intended and Companion is hard.", 14, UIKit.MUTED)
+	dn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(dn)
 	vb.add_child(HSeparator.new())
-	var wt := UIKit.title("War for Sicily", 20, UIKit.GOLD)
-	wt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(wt)
-	if FileAccess.file_exists(WAR_SAVE):
-		vb.add_child(UIKit.button("Continue the war", _continue_war, 18))
-	var wb := UIKit.button("A new war\nPlay Macedon, Carthage, Rome or Syracuse for the whole island", _war_setup, 16)
-	wb.custom_minimum_size.y = 56
-	vb.add_child(wb)
+	for m: Array in [["War for Sicily", "Macedon, Carthage, Rome or Syracuse, for the whole island.", WAR_SAVE, "Continue the war", _continue_war, "A new war", func(): _war_setup()],
+			["A single battle", "Pick the ground, buy an army and fight.", FIELD_SAVE, "Continue it", _continue_field, "Set one up", func(): _field_setup()]]:
+		var wt := UIKit.title(m[0], 20, UIKit.GOLD)
+		wt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(wt)
+		var wl := UIKit.label(m[1], 14, UIKit.MUTED)
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(wl)
+		var its := [[m[5], m[6]]]
+		if FileAccess.file_exists(m[2]): its.push_front([m[3], m[4]])
+		pair.call(its, 17, 42)
+	vb.add_child(HSeparator.new())
 	var lr := HBoxContainer.new()
 	lr.add_theme_constant_override("separation", 8)
 	vb.add_child(lr)
@@ -170,7 +192,7 @@ func _title() -> void:
 		snd.text = snd_text.call())
 	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sr.add_child(snd)
-	var note := UIKit.label("Godot rebuild: the story campaign and the War for Sicily. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
+	var note := UIKit.label("The story, the War for Sicily and single battles. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.visible = not short
@@ -418,6 +440,73 @@ func _war_setup(cfg := {}) -> void:
 		var keep := {"pfac": ws.pfac, "foe": ws.foe, "diff": ws.diff, "size": s, "seed": seed_v}
 		_war_setup(keep))
 
+# ------------------------------------------------------------------ single battles
+
+func _field_setup(cfg := {}, page := 0) -> void:
+	_clear()
+	if cfg.is_empty(): cfg = FieldSetup.fresh()
+	var pb := FieldBattle.create(cfg)
+	view = BattleView.new()
+	add_child(view)
+	view.setup(pb, Campaign.create(), true)
+	# the armies stand in the part of the window the panel leaves free
+	view.setup_view()
+	if get_viewport().get_visible_rect().size.x > 1200: view.rig.cam.h_offset = -view.rig.dist * 0.3
+	Audio.music("theme")
+	Audio.ambience(0.45, 0.5)
+	ui = _root_ui()
+	var fs := FieldSetup.new(cfg, page)
+	ui.add_child(fs)
+	fs.back.connect(_title)
+	fs.ground.connect(func(c: Dictionary): _field_setup(c, fs.page))
+	fs.armies.connect(func(c: Dictionary): view.swap_armies(FieldBattle.create(c)))
+	fs.begin.connect(_start_field)
+
+func _start_field(cfg: Dictionary) -> void:
+	_clear()
+	DirAccess.remove_absolute(FIELD_SAVE)
+	camp = Campaign.create()
+	diff = float(cfg.diff)
+	var bt := FieldBattle.create(cfg, _officer())
+	_field_view(bt)
+	view.hud.banner(FieldBattle.FIELDS[cfg.field].n, "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[cfg.foe].n], "gold")
+	await get_tree().create_timer(1.6).timeout
+	view.begin(bt.scenario.intro_lines())
+
+func _field_view(bt: Battle) -> void:
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.finished.connect(_on_field_finished)
+	view.hud.menu_pressed.connect(_pause_menu)
+	Audio.music("orders")
+	Audio.ambience(0.55, 0.45)
+
+func _continue_field() -> void:
+	var o = JSON.parse_string(FileAccess.get_file_as_string(FIELD_SAVE))
+	if not o is Dictionary or not o.has("battle"): _title(); return
+	_clear()
+	camp = Campaign.create()
+	var bt := Battle.from_dict(o.battle)
+	diff = bt.diff
+	_field_view(bt)
+	view.resume()
+
+func _on_field_finished(won: bool) -> void:
+	DirAccess.remove_absolute(FIELD_SAVE)
+	var b := view.b
+	var c: Dictionary = FieldBattle.tidy(b.scenario.state.cfg)
+	Audio.sting("victory" if won else "defeat")
+	var paras := ["%s's army has had enough. The field is yours." % DB.boss(FieldBattle.boss_of(c.foe)).n if won else b.end_text]
+	paras.append("Enemy companies broken: [b]%d[/b] of %d   Your companies lost: [b]%d[/b] of %d" % [b.slain, int(b.scenario.state.foes_all), b.lost, c.army.size()])
+	paras.append("\n".join(Deeds.report(Deeds.field(b, won), "Field")))
+	var k := await _modal("Victory" if won else "Defeat", paras, ["Fight it again", "Another battle", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
+	if k == 0: _start_field(c)
+	elif k == 1:
+		c.seed = randi() % 1000000 + 1
+		_field_setup(c)
+	else: _title()
+
 func _war_backdrop(size: String, seed_v: int) -> void:
 	var pb := War.create("mac", "car", size, 1.0, seed_v)
 	pb.take_events()
@@ -528,6 +617,11 @@ func _capture(args: Array) -> void:
 	if what == "men":
 		if "battle" in args.slice(args.find("--capture") + 3): await _men_battle(out)
 		else: await _men_shots(out)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "field":
+		await _field_shots(out)
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
@@ -786,6 +880,30 @@ func _men_shots(out: String) -> void:
 	f.farewell(camp)
 	await _frames(6)
 	await _shot(out + "/men-farewell.png")
+
+## a single battle: both setup pages, then Rome's line on the north bank
+func _field_shots(out: String) -> void:
+	seed(3)
+	var c := FieldSetup.fresh()
+	c.merge({"field": "tunis", "end": 1, "pfac": "rom", "foe": "mac", "tod": "dusk", "seed": 12}, true)
+	c.army = FieldBattle.buy("rom", 1000, 5)
+	for p in 2:
+		_field_setup(c, p)
+		await _frames(30)
+		await _shot(out + "/field-%s.png" % ["ground", "army"][p])
+	_clear()
+	await _frames(2)
+	camp = Campaign.create()
+	var bt := FieldBattle.create(c)
+	_field_view(bt)
+	view.hud.auto = true
+	bt.auto = true
+	bt.start()
+	bt.take_events()
+	view.view_lines(true)
+	view._select(bt.side_units("A")[1])
+	await _frames(20)
+	await _shot(out + "/field-battle.png")
 
 ## a company marching under strength with a wreath, its captain on the card and in a bubble
 func _men_battle(out: String) -> void:
@@ -1266,7 +1384,7 @@ func _pause_menu() -> void:
 	var t := UIKit.title("Battle paused", 32, UIKit.GOLD)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var sub := UIKit.label("%s, turn %d" % ["War for Sicily" if view.b.mode == "war" else camp.chapter_meta().n, view.b.turn], 16, UIKit.MUTED)
+	var sub := UIKit.label("%s, turn %d" % ["War for Sicily" if view.b.mode == "war" else FieldBattle.FIELDS[view.b.scenario.state.cfg.field].n if view.b.mode == "field" else camp.chapter_meta().n, view.b.turn], 16, UIKit.MUTED)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(sub)
 	var picked := [""]
@@ -1278,6 +1396,7 @@ func _pause_menu() -> void:
 	(add.call("Back to the battle", "resume") as Button).add_theme_color_override("font_color", UIKit.GOLD)
 	vb.add_child(HSeparator.new())
 	var gfx: Button = add.call("Graphics: %s" % Quality.NAMES[Quality.get_level()], "gfx")
+	if Quality.step > 0: gfx.text += "\nDrawn a little coarser to keep it smooth"
 	var mus: Button = add.call("Music: %s" % ("on" if Audio.music_on else "off"), "music")
 	var snd: Button = add.call("Sound: %s" % ("on" if Audio.sfx_on else "off"), "sound")
 	vb.add_child(HSeparator.new())
@@ -1325,6 +1444,11 @@ func _pause_menu() -> void:
 				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1})
 			"quit": _title()
 		return
+	if view.b.mode == "field":
+		match picked[0]:
+			"restart": _start_field(FieldBattle.tidy(view.b.scenario.state.cfg))
+			"quit": _title()
+		return
 	match picked[0]:
 		"restart":
 			# back to the camp as it stood before the battle; no defeat is counted
@@ -1336,7 +1460,14 @@ func _pause_menu() -> void:
 			# the battle saves itself at the start of each of your turns, so Continue picks it up there
 			_title()
 
+var _watched: BattleView
+
 func _process(_d: float) -> void:
+	if view != _watched:
+		_watched = view
+		Quality.rest()
+	elif view and is_instance_valid(view) and not view.preview and not _paused and not _capturing and DisplayServer.window_is_focused():
+		Quality.watch(_d, get_viewport())
 	if _fps and _fps.visible:
 		_fps.text = "%d fps  %.1f ms  %s" % [Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()), Quality.NAMES[Quality.get_level()]]
 

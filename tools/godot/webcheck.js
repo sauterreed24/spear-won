@@ -40,7 +40,7 @@ const srv = http.createServer((q, r) => {
     await p.goto(`http://localhost:${srv.address().port}/`);
     await p.waitForFunction(() => { const s = document.getElementById('status'); return !s || getComputedStyle(s).visibility === 'hidden' || getComputedStyle(s).display === 'none'; }, null, { timeout: left() });
     await p.waitForTimeout(6000); await shot('web-title');
-    await p.mouse.click(640, 352); await p.waitForTimeout(9000); await shot('web-letter');
+    await p.mouse.click(640, 297); await p.waitForTimeout(9000); await shot('web-letter');
     await p.mouse.click(640, 482); await p.waitForTimeout(14000); await shot('web-battle');
     }
   } catch (e) { ok = false; console.log('stopped at', secs(), String(e).split('\n')[0]); }

@@ -6,12 +6,23 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4, R5 and R6 are on main. Now: R7** (below).
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R8 are on main.** The next plan goes at the top of the list below.
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R8. Any field, any army (started Dec 21, late night)
+
+The story is seven battles long and a war takes an evening. There was nothing to play in twenty minutes, and Rome could only be met on the war map.
+
+- **A single battle.** Pick one of five fields from the story, either end of it, any two of the four powers, the hour, the weather and the size of the armies.
+- **The enemy buys first.** Your scouts count what he bought and say whether he'll wait or come at you. Then you spend the same purse, on many companies or on fewer veterans.
+- **He fights like a general:** he waits on good ground, keeps a third of his army back as a second line, and sends it in on turn 3 or when a quarter of his men are gone.
+- **A watch on the frame rate.** Under 40 frames a second the field is drawn a step coarser, never the text, unless the player picked a graphics level himself.
+- Decision it gives the player: what to buy against an army you've seen, on ground you chose.
+- Proof: the bot over every field, end and power on two difficulties, a test that presses the setup buttons and plays the battle through the real screen, captures.
 
 ## R7. The men (started Dec 21, late night)
 

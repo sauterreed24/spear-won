@@ -42,6 +42,43 @@ static func apply(vp: Viewport) -> void:
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][q], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 
+## Keeping it smooth on machines nobody has measured. Unless the player has picked a level himself, a battle
+## that runs under FLOOR frames a second for a few seconds draws the field a step coarser (never the text),
+## and a machine that is still slow at the coarsest step starts its next battle on Low.
+const FLOOR := 40.0
+const STEPS := [1.0, 0.85, 0.7]
+static var step := 0
+static var _t := 0.0
+static var _n := 0
+static var _warm := 0.0
+
+static func picked() -> bool:
+	var cf := ConfigFile.new()
+	return cf.load(PATH) == OK and cf.has_section_key("graphics", "level")
+
+## call when a battle opens: loading is slow on every machine and says nothing about the fight
+static func rest() -> void: _t = 0.0; _n = 0; _warm = 0.0
+
+## call every frame of a battle. True when it has just turned something down
+static func watch(delta: float, vp: Viewport) -> bool:
+	_warm += delta
+	if _warm < 6.0: return false
+	_t += delta; _n += 1
+	if _t < 4.0: return false
+	var fps := _n / _t
+	_t = 0.0; _n = 0
+	if fps >= FLOOR or picked(): return false
+	if step < STEPS.size() - 1:
+		step += 1
+		vp.scaling_3d_scale = minf(vp.scaling_3d_scale, STEPS[step])
+		return true
+	if get_level() > 0 and fps < FLOOR * 0.75:
+		level = 0
+		apply(vp)
+		vp.scaling_3d_scale = minf(vp.scaling_3d_scale, STEPS[step])
+		return true
+	return false
+
 ## how far from the camera a company switches to its lighter soldiers
 static func far_at() -> float:
 	return [26.0, 42.0, 70.0][get_level()]

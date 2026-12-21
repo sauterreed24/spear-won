@@ -15,6 +15,10 @@ const LIST := [
 	{"id": "burn", "g": "Story", "n": "Fire on the Byrsa", "d": "Finish the story with Carthage burned."},
 	{"id": "laurels", "g": "Story", "n": "Full honours", "d": "Finish the story with both honours in every battle."},
 	{"id": "comp", "g": "Story", "n": "Companion of the King", "d": "Finish the story on Companion."},
+	{"id": "b_win", "g": "Field", "n": "A free afternoon", "d": "Win a single battle."},
+	{"id": "b_rom", "g": "Field", "n": "Too early for this", "d": "Beat Macedon as Rome in a single battle."},
+	{"id": "b_poor", "g": "Field", "n": "Change from the purse", "d": "Win a single battle with 2,000 drachmae unspent."},
+	{"id": "b_up", "g": "Field", "n": "Uphill", "d": "Beat an enemy who holds the height at Eryx."},
 	{"id": "w_win", "g": "War", "n": "Spear-won", "d": "Win a war."},
 	{"id": "w_mac", "g": "War", "n": "For Macedon", "d": "Win a war as Macedon."},
 	{"id": "w_car", "g": "War", "n": "For Carthage", "d": "Win a war as Carthage."},
@@ -114,6 +118,16 @@ static func war(b: Battle, won: bool) -> Array:
 		d.best[pfac] = mini(int(d.best.get(pfac, 999)), b.turn)
 		save(d)
 		if POWERS.all(func(k): return k == pfac or d.got.has("w_" + k)): ids.append("w_four")
+	return gain(ids)
+
+## the end of a single battle
+static func field(b: Battle, won: bool) -> Array:
+	if not won: return []
+	var c: Dictionary = b.scenario.state.cfg
+	var ids := ["b_win"]
+	if c.pfac == "rom" and c.foe == "mac": ids.append("b_rom")
+	if int(c.purse) - FieldBattle.total(c.army) >= 200: ids.append("b_poor")
+	if c.field == "eryxA" and int(c.end) == 1: ids.append("b_up")
 	return gain(ids)
 
 ## the lines for an end screen: the deeds just done, then the next goal

@@ -13,6 +13,7 @@ static func make(id: String) -> Scenario:
 		"tunis": return ChapterTunis.new()
 		"byrsa": return ChapterByrsa.new()
 		"war": return War.new()
+		"field": return FieldBattle.new()
 	return null
 
 ## the scenario id to build for campaign chapter `id` given the flags so far

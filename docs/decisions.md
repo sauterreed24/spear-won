@@ -185,3 +185,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Refusals and broken promises lower the ceiling on morale for the whole battle.** Lower starting morale alone is gone by turn 3.
 - **Captains shout at most once a turn and never the same thing twice in a battle.** It should be a surprise each time.
 - **No captains in War mode.** Its companies are raised and spent by the dozen.
+
+## R8: any field, any army
+
+- **You see the enemy's army before you buy yours.** Buying blind would make it a guess. He gets a purse a third bigger to make up for it.
+- **On Companion his men hit harder and his purse is a little smaller than on Veteran.** Both at once lost the bot 109 battles of 120.
+- **You can fight from either end of a field.** It doubles the battles and costs nothing to draw. Crossing the Halycus from the north is the hardest, so the enemy there has 16% less to spend.
+- **No walled cities yet.** Storming Lilybaeum needs its own rules about who holds the gate.
+- **The frame-rate watch lowers the sharpness of the field first and the graphics level last.** The first is hard to notice in a battle. A level the player picked himself is never touched.
+- **The title menu puts the three difficulties in one row.** With a third way to play it had grown past the bottom of a 720p window.
