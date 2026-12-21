@@ -4,12 +4,32 @@ Reed chose Godot 4 on Dec 19, 2026. It is free, runs on his laptop, and Claude C
 
 Claude Code updates this file at the start of each milestone.
 
-## Where things stand (Dec 20, 2026)
+## Where things stand (Dec 21, 2026)
+
+- **R3a is done and merged.** Real soldiers, horses, terrain and sound; the frame rate fixed. Now on R3b, Act I.
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **Now: R3a** (below), then the rest of R3, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## The long run (from Dec 21)
+
+Reed asked for persistent work over a long horizon: play it, review it, merge to main in steps, and make it the most fun game it can be. So the order changes. A single polished battle is not a game. The story campaign is where the fun is (choices that carry, an army that grows, generals who fight differently), so the remaining chapters come before the last coat of polish on the Beach, and the art each chapter needs is built alongside it. Each step below is merged to main and playable at spear-won.vercel.app/new/ when it lands.
+
+1. **R3b. Act I, the Sicilian campaign.** Eryx (two ways to take the mountain), the River Halycus and the siege of Lilybaeum, with the camp between battles: your companies carry over with their levels and scars, you hire and retrain with the drachmae you win, buy supplies, and the choices you made (Bostar, the treasury, Agathocles) change who stands beside you and who comes for you. New art: real walls, gates, towers, temples and Punic houses; war elephants, chariots and the stone-thrower; night, mist and dusk light for each chapter.
+2. **R3c. Act II, Africa.** The landing at Cape Hermaeum, the White Tunis and the walls of Carthage, with elephants in numbers and the storm.
+3. **R3d. Heroes.** Duels between Menon and the enemy generals, portraits for every speaking character, the Library.
+4. **R3e. War mode.** The sandbox for Sicily with its four powers.
+5. Playtest and polish pass after each: I play every chapter through the real screen with a bot and by hand-picked moves, look at the captures, and fix what reads badly or plays flat.
+
+## R3b. Act I (started Dec 21)
+
+- **Three new battles.** The Mountain of Eryx (side with the Elymians and hold the sanctuary for eight turns against Numidian riders, or storm it with a stone-thrower against the gate), the River Halycus (pikes at the fords against Gisgo's chariots, with Agathocles and his Campanians beside you), and the Walls of Lilybaeum (two engines against a gate that takes a beating while slingers, an elephant and the Sacred Band hold the walls; if you spared Bostar, the sea gate is cracked).
+- **The camp.** Between battles: your roster with each company's level, wounds and kills; pick who marches (slots grow each chapter); spend drachmae to hire new companies you've unlocked, heal, or buy supplies (field kits, wine, pitch); Menon's skills. The story interludes play here.
+- **Choices that carry.** Bostar spared opens the sea gate at Lilybaeum. The Elymians as allies send javelins to the Halycus and to the walls; loot their treasury and they come for you instead. Hire Agathocles and he climbs the harbour stairs; sell him to Syracuse and you get hoplites and a fleet but lose him.
+- **Art.** Fortifications and town buildings modelled in Blender in the art direction's style (dressed limestone for Greek and Elymian work, mud brick and white plaster for Punic), gates that break, a temple on Eryx and a citadel at Lilybaeum. War elephants with towers and crews, chariots with two-horse teams, the stone-thrower with its crew. Night at Lilybaeum with torches, river mist at the Halycus, noon glare at Eryx.
+- **Decisions it gives the player.** At Eryx: whose side, and so hold a doorway or break one. At the Halycus: meet chariots in the water where they're slow, or on the bank where your pikes are set. At Lilybaeum: where to spend the engines (gate or towers), and when to send the Silver Shields through. Between battles: who marches, who rests, and what to spend on.
 
 ## R3a. Smooth and real (started Dec 20)
 

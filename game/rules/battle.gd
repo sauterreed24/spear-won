@@ -1349,8 +1349,8 @@ func use_skill(k: String) -> bool:
 func to_dict() -> Dictionary:
 	var cells := []
 	for c in map.cells:
-		if c.fire or c.gate_hp or c.gate_side != "" or c.own != "" or c.style != "" or c.name != "":
-			cells.append({"i": c.i, "fire": c.fire, "gate_hp": c.gate_hp, "gate_side": c.gate_side, "own": c.own, "style": c.style, "name": c.name})
+		if c.fire or c.gate_hp or c.gate_side != "" or c.own != "" or c.style != "" or c.name != "" or c.big != "":
+			cells.append({"i": c.i, "fire": c.fire, "gate_hp": c.gate_hp, "gate_side": c.gate_side, "own": c.own, "style": c.style, "name": c.name, "big": c.big, "big_s": c.big_s})
 	var us := []
 	for u in units: us.append(u.to_dict())
 	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
@@ -1366,6 +1366,7 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 	for c in o.cells:
 		var cell: Cell = b.map.cells[int(c.i)]
 		cell.fire = int(c.fire); cell.gate_hp = int(c.gate_hp); cell.gate_side = c.gate_side; cell.own = c.own; cell.style = c.style; cell.name = c.name
+		cell.big = c.get("big", ""); cell.big_s = float(c.get("big_s", 0.0))
 	var by_uid := {}
 	for r in roster: by_uid[r.get("uid", "")] = r
 	for ud in o.units:

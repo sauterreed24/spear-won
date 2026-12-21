@@ -15,6 +15,8 @@ var name: String = ""
 var gate_hp: int = 0      ## > 0 while a gate stands
 var gate_side: String = ""
 var edge: bool = false
+var big: String = ""      ## a landmark the view builds large over this hex ("eryx" temple, "citadel")
+var big_s: float = 0.0    ## its scale hint
 
 func ter() -> Dictionary: return DB.ter(t)
 func cost() -> int: return int(ter().c)
