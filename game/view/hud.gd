@@ -355,6 +355,8 @@ func show_tip(c: Cell) -> void:
 	if float(t.def): s += " · defence %+d%%" % roundi(float(t.def) * 100)
 	if t.has("heal"): s += " · heals %d" % int(t.heal)
 	if c.fire: s += " · burning"
+	if c.has_gate(): s += "\n[color=#eabd45]Gate, strength %d.[/color] %s" % [c.gate_hp, "Any company can batter it from next to it. Stone-throwers do far more, from range." if c.gate_side != "A" else "Ours."]
+	elif c.t == "gate" and c.gate_side != "": s += "\n[color=#eabd45]The gate is broken.[/color] Companies can march through."
 	tip_l.text = s
 	tip.visible = true
 	tip.size = Vector2.ZERO

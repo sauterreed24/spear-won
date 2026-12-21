@@ -54,3 +54,33 @@ func test_select_shows_reach_and_marches() -> void:
 	assert_eq(b.hex_of(u), dest, "the march happened")
 	assert_true(v.moved and v.mode == "act", "and the company waits for its next order")
 	assert_eq(v.nodes[u.id].position.distance_to(v.field.cell_pos(dest)) < 0.01, true, "the figures stand on the new hex")
+
+func test_a_company_can_batter_a_gate_from_the_screen() -> void:
+	var camp := Campaign.create()
+	camp.data.ch = 1
+	var sc := Chapters.make("eryxB")
+	var b := sc.build(camp, 1.0, 5)
+	b.take_events()
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(b, camp)
+	v.hud.auto = true
+	v.spd = 400.0
+	b.start()
+	await v.play(b.take_events())
+	var g := b.map.at(9, 4)
+	assert_true(g.has_gate())
+	# put the hypaspists two hexes below the gate, clear of everyone, and order the blow from the screen
+	var u: Unit = null
+	for x in b.side_units("A"): if x.t == "hypaspist": u = x; break
+	var spot := b.map.at(9, 6)
+	if b.unit_at(spot): b.remove_unit(b.unit_at(spot))
+	b.place_unit(u, spot)
+	b.cp = 3
+	await v._select(u)
+	assert_true(v.atk_set.has(g.i), "the gate is in reach")
+	var hp0 := g.gate_hp
+	await v._hit_gate(u, g)
+	assert_lt(g.gate_hp, hp0, "the gate took damage")
+	assert_true(u.acted)
+	assert_eq(HexMap.dist(b.hex_of(u), g), 1, "they marched up to it")

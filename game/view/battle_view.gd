@@ -584,6 +584,7 @@ func _on_tap(sp: Vector2) -> void:
 		if o == u: _deselect(); return
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
 		if o and o.side != "A" and h and atk_set.has(h.i): _plan_attack(u, o); return
+		if not o and h and _enemy_gate(h) and atk_set.has(h.i): await _hit_gate(u, h); return
 		if h and not o and rg.has(h.i):
 			if not touch or (plan.get("dest") == h and not plan.has("t")):
 				await _commit_move(u, h)
@@ -601,6 +602,7 @@ func _on_tap(sp: Vector2) -> void:
 	if u and (mode == "act" or (mode == "target" and moved)):
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
 		if o and o.side != "A" and o in b.targets_from(u, b.hex_of(u)): _plan_attack(u, o); return
+		if not o and h and _enemy_gate(h) and h in b.struct_targets(u, b.hex_of(u)): await _hit_gate(u, h); return
 		if o and b.can_order(o) and o != u: await _select(o); return
 		if o and o != u: info_unit = o; _refresh()
 		return
@@ -612,6 +614,29 @@ func _on_tap(sp: Vector2) -> void:
 	hud.show_tip(h)
 
 # ------------------------------------------------------------------ orders
+
+func _enemy_gate(c: Cell) -> bool: return c != null and c.has_gate() and c.gate_side != "A"
+
+## batter a gate: from where the company stands if it can, else the nearest hex in its march that reaches
+func _hit_gate(u: Unit, g: Cell) -> void:
+	if busy: return
+	var dest: Cell = null
+	if g in b.struct_targets(u, b.hex_of(u)): dest = b.hex_of(u)
+	elif not moved and u.cls != "siege":
+		var bd := 1e9
+		for k in rg:
+			var c: Cell = rg[k].h
+			if b.unit_at(c) and c != b.hex_of(u): continue
+			if not g in b.struct_targets(u, c): continue
+			var d: float = rg[k].c
+			if d < bd: bd = d; dest = c
+	if not dest: hud.banner("Out of reach", "Get closer to the gate"); return
+	busy = true
+	var ok := b.order_gate(u, g, dest if dest != b.hex_of(u) else null)
+	_clear_sel()
+	if ok: await play(b.take_events())
+	busy = false
+	await _after()
 
 func _select(u: Unit) -> void:
 	if sel and moved and sel != u and not sel.acted:
@@ -792,8 +817,10 @@ func _marks() -> void:
 		for i in atk_set:
 			var o := b.unit_at(b.map.cells[i])
 			if o and o.side != "A": field.mark(b.map.cells[i], "target", "range")
+			elif _enemy_gate(b.map.cells[i]): field.mark(b.map.cells[i], "target", "range")
 	else:
 		for t in b.targets_from(sel, b.hex_of(sel)): field.mark(b.hex_of(t), "target", "range")
+		for g in b.struct_targets(sel, b.hex_of(sel)): field.mark(g, "target", "range")
 	field.mark(b.hex_of(sel), "sel", "range")
 
 func _refresh() -> void:
