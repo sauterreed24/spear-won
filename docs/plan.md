@@ -4,14 +4,24 @@ Reed chose Godot 4 on Dec 19, 2026. It is free, runs on his laptop, and Claude C
 
 Claude Code updates this file at the start of each milestone.
 
-## Where things stand (Dec 21, 2026)
+## Where things stand (Dec 21, 2026, night)
 
-- **R3a is done and merged.** Real soldiers, horses, terrain and sound; the frame rate fixed. Now on R3b, Act I.
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **Now: R4** (below).
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R4. A game that teaches itself, and battles with choices (started Dec 21, night)
+
+Acts I and II, War, the walls and the beasts are on main. What a new player meets now is a hard first battle with no teaching, enemy turns they have to sit through at full length, and nothing to aim for beyond the next win. And some battles end before they've asked anything of you. R4 fixes all three, in three parts built side by side:
+
+- **The field teaches the rules** (port of the web build's field prompts). Each rule is explained once, on the field, the first time it matters: marching, command, the forecast, flanks, standing orders, special orders, woods, threat badges, ground, fatigue and relief, supplies, weather, the chronicle; and in War money, towns, new cities, skills, sieges, supply, envoys, unrest. A prompt never blocks play. Every prompt can be read again from the pause menu (Field manual).
+- **Hurry.** While the enemy moves, End turn becomes Hurry: the enemy's turn plays three times faster and skips close-ups. Only the show speeds up; every roll is the same.
+- **Deeds** (port of the web build's deeds): goals that carry from one game to the next (win a battle without losing a company, spare Bostar and take the sea gate, win a war as each power, and the rest), shown on the title screen and announced when earned.
+- **Depth pass on the story battles.** Each battle has to ask a real question before it can be won. Known problems: the Landing can end in two turns if Menon rides straight at Naravas, and Eryx A and the Halycus end in three turns for the bot. For each chapter I name the decision it gives the player, play it with the bot and by hand-picked moves, and change the map, the enemy plan or the objective until the decision is there.
+- Decisions it gives the player: at the Landing, whether to hold the beachhead or strike at Naravas before the elephants are ashore; at Eryx and the Halycus, the ones named in R3b, made to last long enough to matter; and across games, which deed to chase this time.
 
 ## R3b. The Beach as a place (started Dec 20, afternoon)
 
