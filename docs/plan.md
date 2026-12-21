@@ -23,6 +23,11 @@ Acts I and II, War, the walls and the beasts are on main. What a new player meet
 - **Depth pass on the story battles.** Each battle has to ask a real question before it can be won. Known problems: the Landing can end in two turns if Menon rides straight at Naravas, and Eryx A and the Halycus end in three turns for the bot. For each chapter I name the decision it gives the player, play it with the bot and by hand-picked moves, and change the map, the enemy plan or the objective until the decision is there.
 - Decisions it gives the player: at the Landing, whether to hold the beachhead or strike at Naravas before the elephants are ashore; at Eryx and the Halycus, the ones named in R3b, made to last long enough to matter; and across games, which deed to chase this time.
 
+### R4 progress (Dec 21, late)
+
+- **Done:** field prompts and the Field manual, Hurry, Deeds (22 goals); generals who command from behind their line and won't duel until they come on; Eryx A in waves; the Landing rebalanced for the battered-army route.
+- Bot results on Veteran after the change, ten games each from a real campaign: Beach 9/10 in 4 to 8 turns, Eryx A 10/10 in 4 to 6 (was 3 to 4), Eryx B 10/10 in 8 to 10, Halycus 10/10 in 3 to 9 (was 3 to 6), Lilybaeum 10/10 in 7 to 11, Landing 10/10 in 4 to 6 (7/10 on the battered route), Tunis 10/10 in 4 to 7 (was 6/10), Carthage 10/10 in 5 to 7.
+
 ## R3b. The Beach as a place (started Dec 20, afternoon)
 
 R3a put real men on real ground. The things they fight over are still boxes: Bostar's fort is a ring of textured blocks, the Macedonian camp three prisms, and an army that has just landed from the sea has no ships. The art direction's dawn mist and the beacons the scout talks about in the first line of the chapter aren't there.
