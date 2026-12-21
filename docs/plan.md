@@ -23,6 +23,14 @@ Reed asked for persistent work over a long horizon: play it, review it, merge to
 4. **R3e. War mode.** The sandbox for Sicily with its four powers.
 5. Playtest and polish pass after each: I play every chapter through the real screen with a bot and by hand-picked moves, look at the captures, and fix what reads badly or plays flat.
 
+## Progress on the long run (Dec 21, evening)
+
+- Act I and Act II are both ported and on the working branch: all seven story battles, the camp, the choices that carry, and the endings. The test bot wins the whole story on Veteran down both choice paths.
+- Brought forward from R3d: duels, red-figure portraits for every speaker, and the Library (58 entries, searchable). Also a pause menu in battle.
+- Fixed in playtest: Diades' engines parked out of range at Lilybaeum, so the gate took 17 turns. It now falls around turn 5.
+- Waiting on: the modelled walls, gates and buildings, and the elephants, chariots and stone-thrower. Act I goes to main once the walls draw, because Lilybaeum is confusing without them; Act II goes with it.
+- Noted for the depth pass: the Landing can end in two turns if Menon rides straight at Naravas.
+
 ## R3b. Act I (started Dec 21)
 
 - **Three new battles.** The Mountain of Eryx (side with the Elymians and hold the sanctuary for eight turns against Numidian riders, or storm it with a stone-thrower against the gate), the River Halycus (pikes at the fords against Gisgo's chariots, with Agathocles and his Campanians beside you), and the Walls of Lilybaeum (two engines against a gate that takes a beating while slingers, an elephant and the Sacred Band hold the walls; if you spared Bostar, the sea gate is cracked).
