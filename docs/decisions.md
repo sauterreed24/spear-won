@@ -74,6 +74,7 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - Burning the ships raises every company a level, as in the web build. Keeping the fleet pays 3,000 drachmae and lands marines in Carthage's harbour on turn 3.
 - The test bot walks Menon up to a general and calls him out when he is fresh, as the web build's bot did; and a company with nothing else in reach batters a gate. Without that the bot sat under a gate at Lilybaeum with five strength left for thirty turns.
 - A duel can break a general but not finish him: below a fifth of his strength he gives ground and the battle has to finish him. One lucky duel was ending the Landing on turn 2. Now the decision is when to spend Menon's duel, softening a general before the charge that kills him.
+- Winning a duel shakes the general's army: if he loses a quarter of his strength and more than Menon did, every company of his loses heart, those near him most. Since a duel can't kill him any more, this is what makes calling him out worth Menon's turn.
 
 ## December 2026: after R3a
 

@@ -48,6 +48,8 @@ var streak := 0
 var stance := ""        ## the general's real stance this round
 var tell := ""          ## the stance his tell shows
 var sure := false       ## a read was bought this round
+var boss_hp0 := 0.0     ## strength at the start of the duel, to judge who won it
+var hero_hp0 := 0.0
 var m := {"round": 0, "last": "", "held": false, "hurt": false, "you": "", "low": false, "ahead": false}
 
 static var _seen: Dictionary = {}
@@ -55,6 +57,7 @@ static var _loaded := false
 
 func _init(battle: Battle, h: Unit, g: Unit) -> void:
 	b = battle; hero = h; boss = g
+	boss_hp0 = g.hp; hero_hp0 = h.hp
 	b.duel_used["%d:%d" % [g.id, g.ph]] = true
 
 ## Menon can call this general out: standing next to him, and not yet this phase of the fight
@@ -185,6 +188,8 @@ func resolve(pick: String) -> Dictionary:
 func finish() -> Dictionary:
 	var learned := HABIT.has(boss.boss) and learn(boss.boss)
 	if learned: b.log_chron("Learned in the duel. " + HABIT[boss.boss][1], "good")
+	var broke := won()
+	if broke: _waver()
 	var back: Cell = null
 	if boss.alive() and hero.alive():
 		var bs := -1e9
@@ -203,7 +208,27 @@ func finish() -> Dictionary:
 	hero.acted = true
 	b.check_boss_phases()
 	b.after_action()
-	return {"learned": learned, "fell_back": back != null}
+	return {"learned": learned, "fell_back": back != null, "broke": broke}
+
+## Menon won the duel: the general lost a quarter of his strength, and more of it than Menon did
+func won() -> bool:
+	if not boss.alive() or not hero.alive(): return false
+	var his := (boss_hp0 - boss.hp) / boss.maxhp
+	return his >= 0.25 and his > (hero_hp0 - hero.hp) / hero.maxhp
+
+## Beaten in front of his army: every company of his loses heart, most of all those around him
+func _waver() -> void:
+	var at := b.hex_of(boss)
+	for o in b.units:
+		if not o.alive() or o.side != boss.side or o == boss or o.routed: continue
+		var near := HexMap.dist(b.hex_of(o), at) <= 2
+		o.mor -= 30 if near else 15
+		if o.mor <= 0 and not o.boss and not o.hero:
+			o.mor = 0; o.routed = true
+			b.emit("rout", {"id": o.id})
+			b.log_chron("%s broke and ran" % o.name, "good")
+	b.log_chron("%s gave ground to %s in front of his army. His line wavers." % [boss.name, hero.name], "gold")
+	b.emit("banner", {"text": boss.name + " gives ground", "sub": "His army saw it. Their nerve is shaken.", "kind": "gold"})
 
 ## the bot's duel: trust the tell, buying a read when it can spare the momentum
 func auto_pick() -> String:

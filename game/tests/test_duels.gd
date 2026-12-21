@@ -78,3 +78,17 @@ func test_a_duel_breaks_a_general_but_never_finishes_him() -> void:
 		D.resolve(Duel.BEATER["strike"])
 	assert_true(g.alive(), "the general is still standing")
 	assert_almost_eq(g.hp, g.maxhp * Duel.SPARE, 1.0, "he gives ground at a fifth of his strength")
+
+func test_beating_a_general_in_a_duel_shakes_his_whole_army() -> void:
+	var b := T.beach(1.0, 77)
+	var hero: Unit = b.hero_of("A")
+	var boss: Unit = null
+	for u in b.units: if u.boss != "": boss = u
+	var before := {}
+	for u in b.units: if u.side == boss.side and u != boss: before[u.id] = u.mor
+	var D := Duel.new(b, hero, boss)
+	boss.hp -= boss.maxhp * 0.3   # he lost the exchanges
+	var out := D.finish()
+	assert_true(out.broke, "Menon won the duel")
+	for u in b.units:
+		if before.has(u.id) and u.alive(): assert_lt(u.mor, before[u.id], "%s lost heart" % u.name)
