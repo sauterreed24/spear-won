@@ -19,7 +19,7 @@ uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float wet = 0.0;             // storm: darker, glossier
 uniform float sway = 0.0;            // wind on cloth (banners, awnings)
 uniform float windows = 0.0;        // dusk and night: lamplight in some of the windows and slits
-uniform int debug_view = 0;         // art checks: 1 vertex colour, 2 texture, 3 instance tint, 4 layer
+uniform int debug_view = 0;         // art checks: 1 vertex colour, 2 texture, 3 instance tint, 4 layer, 5 normal
 uniform vec3 grime_col : source_color = vec3(0.42, 0.36, 0.3);
 // fire points (xyz, radius) and their light (rgb, strength), up to 24, set by the field at night
 uniform int n_fires = 0;
@@ -39,6 +39,11 @@ varying flat float layer;
 varying float local_y;
 varying vec3 itint;
 varying float iphase;
+// the piece's axes in the world; MODEL_MATRIX in fragment() leaves out the MultiMesh instance, so
+// they come from vertex()
+varying vec3 ax;
+varying vec3 ay;
+varying vec3 az;
 
 void vertex() {
 	layer = floor(UV.x);
@@ -46,6 +51,7 @@ void vertex() {
 	vec3 by = MODEL_MATRIX[1].xyz;
 	vec3 bz = MODEL_MATRIX[2].xyz;
 	mat3 R = mat3(normalize(bx), normalize(by), normalize(bz));
+	ax = R[0]; ay = R[1]; az = R[2];
 	// cloth sways: flag in UV.y (stored flipped), more toward the free (lower) end
 	if (UV.y < 0.5 && sway > 0.0) {   // glTF flips v: the flag 1 arrives as 0
 		float ph = use_custom ? INSTANCE_CUSTOM.a * 6.28 : 0.0;
@@ -128,7 +134,7 @@ void fragment() {
 	col *= mix(1.0, 0.62 + 0.25 * N.y, wet);
 	rough = mix(clamp(rough, 0.35, 1.0), 0.22 + 0.2 * (1.0 - N.y), wet);
 	// fire light from nearby braziers and torches, fading with distance and facing
-	vec3 wn = normalize(mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)) * n_obj);
+	vec3 wn = normalize(mat3(normalize(ax), normalize(ay), normalize(az)) * n_obj);
 	vec3 fire = vec3(0.0);
 	for (int i = 0; i < n_fires; i++) {
 		vec3 d = fire_pos[i].xyz - wpos;
@@ -151,6 +157,7 @@ void fragment() {
 	if (debug_view == 2) { vec3 tx = vec3(0.0); if (li < 8) tx = texture(arch_albedo, vec3(tpos.xy * 0.3, layer)).rgb; ALBEDO = tx; }
 	if (debug_view == 3) ALBEDO = itint;
 	if (debug_view == 4) ALBEDO = vec3(layer / 9.0, fract(UV.y), 0.0);
+	if (debug_view == 5) { ALBEDO = wn * 0.5 + 0.5; EMISSION = ALBEDO; }
 	EMISSION = col * fire_col.rgb * fire * fire_col.a + lamp;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ROUGHNESS = rough;

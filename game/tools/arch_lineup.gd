@@ -52,7 +52,8 @@ func _run() -> void:
 		mm.use_colors = true   # the Compatibility renderer multiplies COLOR by the instance colour, so set it
 		mm.mesh = m
 		mm.instance_count = 1
-		mm.set_instance_transform(0, Transform3D(Basis(), Vector3(x - m.get_aabb().get_center().x, 0, 0)))
+		var spin := deg_to_rad(float(centres.size() * 90)) if "spin" in args else 0.0
+		mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, spin), Vector3(x - m.get_aabb().get_center().x, 0, 0)))
 		mm.set_instance_custom_data(0, Color(1, 1, 1, 0.5))
 		mm.set_instance_color(0, Color.WHITE)
 		if "single" in args:

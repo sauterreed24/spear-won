@@ -725,7 +725,7 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 		return p
 	# tents round the back of the hex, doors toward the middle
 	# (a company's tents at the hex's scale: smaller than life, so the men in the camp still show)
-	var tents := [[-150.0, 1.45, 1], [-90.0, 1.5, 0], [-30.0, 1.45, 0], [150.0, 1.5, 0]]
+	var tents := [[-150.0, 1.6, 1], [-90.0, 1.5, 0], [-30.0, 1.6, 0], [160.0, 1.7, 0]]
 	for t in tents:
 		var a := deg_to_rad(t[0])
 		var p: Vector3 = here.call(cos(a) * t[1], sin(a) * t[1])
@@ -738,9 +738,9 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 	# the standard in the middle-front, in the army's colour
 	_banner(batch, here.call(0.9, 1.2), yaw, c.own if c.own != "" else "mac", 1.0)
 	# a palisade on a bank behind the tents
-	# along the back and side edges of the hex (the two front edges stay open), so it never stands in a
-	# neighbour's square
-	for k in 4:
+	# along the two back edges of the hex, so it never stands in a neighbour's square and the camp stays
+	# open to the field
+	for k: int in [1, 2]:
 		var a := yaw_edge(k)
 		var p: Vector3 = here.call(cos(a) * 2.3, sin(a) * 2.3)
 		if p.y < Field.WATER_Y + 0.15: continue

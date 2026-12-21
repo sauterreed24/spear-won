@@ -757,12 +757,12 @@ func _build_light() -> void:
 			# the Halycus at dusk: an orange sun low behind the far bank, purple shade, mist in the river bed
 			_aim_sun(348.0, 9.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 348.0)
-			sun.light_color = Color("#ff8a48")
-			sun.light_energy = 1.15
+			sun.light_color = Color("#ff8248")
+			sun.light_energy = 0.95
 			sun.shadow_opacity = 0.9
 			pano.energy_multiplier = 0.6
-			e.ambient_light_energy = 0.62
-			e.tonemap_exposure = 0.82
+			e.ambient_light_energy = 0.6
+			e.tonemap_exposure = 0.74
 			e.tonemap_white = 4.0
 			e.fog_light_color = Color("#8e7f92")
 			e.fog_density = 0.0048
@@ -952,15 +952,15 @@ func _build_mist() -> void:
 		for c in wet_cells:
 			var w := _ctr[c.i]
 			x0 = minf(x0, w.x); x1 = maxf(x1, w.x); z0 = minf(z0, w.y); z1 = maxf(z1, w.y)
-		x0 -= 12.0; x1 += 12.0; z0 -= 10.0; z1 += 10.0
+		x0 -= 15.0; x1 += 15.0; z0 -= 14.0; z1 += 14.0
 	var layers: int = [1, 2, 3][clampi(quality, 0, 2)]
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://view/mist.gdshader")
 	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
-	var col := Color("#a99aa4") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
+	var col := Color("#c4b2bc") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
 	mat.set_shader_parameter("tint", col)
 	for L in layers:
-		var y := WATER_Y + 0.3 + L * 0.7
+		var y := WATER_Y + 0.35 + L * 0.85
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var stp := 1.5
@@ -976,7 +976,7 @@ func _build_mist() -> void:
 				if not low:
 					var dmin := 1e9
 					for c in wet_cells: dmin = minf(dmin, Vector2(x, z).distance_squared_to(_ctr[c.i]))
-					prox = 1.0 - smoothstep(2.0, 8.5, sqrt(dmin))
+					prox = 1.0 - smoothstep(3.0, 13.0, sqrt(dmin))
 				var above := smoothstep(0.0, 1.0, y - height_at(x, z))
 				a[j * nx + i] = prox * above
 		for j in nz - 1:

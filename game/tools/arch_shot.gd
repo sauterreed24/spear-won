@@ -2,6 +2,7 @@ extends SceneTree
 ## Captures of the architecture and chapter moods, for art work.
 ## xvfb-run godot --path game --rendering-driver opengl3 --resolution 1600x900 -s res://tools/arch_shot.gd -- \
 ##     <out_dir> <map> <quality> <shot> [<shot> ...] [gate=<col>,<row>,<frac>] [perf] [nounits]
+## nosee keeps every building whole (no see-through cut round the point the camera looks at).
 ## map is a key of tools/arch_scene.gd MAPS (lily, eryx, halycus, carthage, beach).
 ## A shot is name@col,row,dist,pitch,yaw[,height]: the camera looks at the centre of that hex from dist metres,
 ## pitch degrees above the ground, yaw degrees round from the south (0 looks north up the map).
@@ -19,6 +20,7 @@ func _run() -> void:
 	var out: String = args[0]
 	var which: String = args[1]
 	Field.quality = int(args[2])
+	Quality.level = int(args[2])   # BattleView reads the level from here
 	var camp := Campaign.create()
 	camp.data.ch = int(ArchScene.MAPS[which].ch)
 	var sc := ArchScene.new()
@@ -52,6 +54,11 @@ func _run() -> void:
 			acc += Vector3(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		print("ARCHPERF map=%s q=%d draw_calls=%.0f objects=%.0f triangles=%.0f frame_ms=%.1f" % [which, Field.quality, acc.x / 20, acc.y / 20, acc.z / 20, (Time.get_ticks_usec() - t1) / 20000.0])
 		var tri := 0
+		var n_arch := 0
+		for ch in v.field.get_children():
+			if ch.name.begins_with("Arch_"): n_arch += 1
+			if ch.name.begins_with("Gate_"): n_arch += 4
+		print("ARCHPERF architecture_meshes=%d (each one draw, plus its shadow passes)" % n_arch)
 		for ch in v.field.get_children():
 			if ch is MultiMeshInstance3D and ch.name.begins_with("Arch_"):
 				var mm: MultiMesh = ch.multimesh
@@ -81,7 +88,8 @@ func _cam(b: Battle, spec: String) -> void:
 	v.rig.target = t
 	v.rig.cam.position = t + off
 	v.rig.cam.look_at(t, Vector3.UP)
-	RenderingServer.global_shader_parameter_set("focus_pt", t)
+	# "nosee" turns off the see-through cut, for a clean look at a building itself
+	RenderingServer.global_shader_parameter_set("focus_pt", Vector3(0, -2000, 0) if "nosee" in OS.get_cmdline_user_args() else t)
 
 func _frames(n: int) -> void:
 	for i in n: await process_frame
