@@ -81,7 +81,7 @@ func _run() -> void:
 	await _wait(0.4)
 	await _shot(out + "/beasts-chariot-charge.png")
 	# the engine shoots at the nearest chariots: the arms snap forward and the stone flies; one car goes over
-	_look(eng.position * 0.55 + tgt.position * 0.45 + Vector3(0, 2.0, 0), eng.position.distance_to(tgt.position) * 0.8 + 9.0, 13, _facing(eng) + PI / 2)
+	_look(eng.position * 0.4 + tgt.position * 0.6 + Vector3(0, 2.0, 0), eng.position.distance_to(tgt.position) * 0.75 + 8.0, 13, _facing(eng) + PI / 2)
 	await _frames(4)
 	var hp := float(made[1].maxhp) * 0.6
 	v._play_one({"e": "strike", "a": made[3].id, "d": made[1].id, "ranged": true, "crit": false, "flank": 0, "dmg": 6, "hp": hp})
@@ -98,7 +98,7 @@ func _run() -> void:
 		await _frames(1)
 	await _shot(out + "/beasts-stone.png")
 	while is_instance_valid(rock): await _frames(1)
-	await _wait(0.3)
+	await _wait(0.25)
 	await _shot(out + "/beasts-stone-lands.png")
 	_look(tgt.position + Vector3(0, 1.0, 0), 12.0, 16, _facing(tgt) + 1.2)
 	await _wait(1.6)

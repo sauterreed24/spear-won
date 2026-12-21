@@ -493,8 +493,44 @@ func _stone(a: UnitNode, d: UnitNode) -> void:
 	rock.queue_free()
 	Audio.sfx("collapse", to, 0.0)
 	Audio.sfx("body", to, -2.0)
-	_impact(to, 2.4, false)
-	_burst(to + Vector3(0, 0.2, 0), 10, Color(0.45, 0.4, 0.33, 0.9), 0.12, 0.8, 6.0, 0.0, 0.6)
+	# a low cloud of earth rolling out from the strike, and clods thrown high
+	_stone_dust(to, 28, Color(0.47, 0.4, 0.31, 0.7), 1.3, 1.9, 3.2, -0.3, 1.6, 50.0)
+	_stone_dust(to + Vector3(0, 0.2, 0), 16, Color(0.3, 0.25, 0.2, 1.0), 0.16, 1.1, 7.5, -9.8, 0.5, 35.0)
+
+## the stone's dust: like _burst but kept for its whole life in game time, so slow motion doesn't cut it short
+func _stone_dust(p: Vector3, n: int, col: Color, size: float, life: float, speed: float, grav: float, spread: float, cone: float) -> void:
+	var ps := CPUParticles3D.new()
+	ps.one_shot = true
+	ps.amount = n
+	ps.lifetime = life
+	ps.explosiveness = 0.92
+	ps.randomness = 0.5
+	ps.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	ps.emission_sphere_radius = spread * 0.5
+	ps.direction = Vector3.UP
+	ps.spread = cone
+	ps.initial_velocity_min = speed * 0.45
+	ps.initial_velocity_max = speed
+	ps.gravity = Vector3(0, grav, 0)
+	ps.damping_min = 0.8; ps.damping_max = 2.5
+	ps.scale_amount_min = 0.6; ps.scale_amount_max = 1.5
+	var fade := Gradient.new()
+	fade.set_color(0, col)
+	fade.set_color(1, Color(col, 0.0))
+	ps.color_ramp = fade
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := StandardMaterial3D.new()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	q.material = m
+	ps.mesh = q
+	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ps)
+	ps.global_position = p
+	ps.emitting = true
+	get_tree().create_timer(life + 0.5).timeout.connect(ps.queue_free)
 
 ## where blows land: bronze sparks and a puff of dust kicked up from the ground
 func _impact(p: Vector3, k := 1.0, sparks := true) -> void:

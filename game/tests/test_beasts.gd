@@ -109,6 +109,9 @@ func test_companies_build_and_lose_their_beasts() -> void:
 		n._process(0.016)
 		for cm: Dictionary in rig.crew:
 			assert_lt(crowd.transform_of(cm.h).origin.distance_to(rig.xf.origin), 6.0, t + ": the crew stay with their beast")
+		if n.men.size() > 1:
+			n.set_hp(30.0 * ((n.men.size() - 1.0) / n.men.size() - 0.05))
+			assert_eq(n.men.filter(func(m: Dictionary) -> bool: return m.alive).size(), n.men.size() - 1, t + ": a heavy blow brings one down")
 		n.set_hp(0.0)
 		assert_eq(n.men.filter(func(m: Dictionary) -> bool: return m.alive).size(), 0, t + ": every beast falls")
 		assert_false(rig.alive, t + ": the rig is down")
