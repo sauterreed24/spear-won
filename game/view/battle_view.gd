@@ -353,6 +353,22 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			tw.tween_property(n, "position:y", n.position.y - 2.5, 0.7 / spd)
 			tw.tween_callback(n.queue_free)
 			await wait(0.5)
+		"leave":
+			# a wing marches off the west edge of the field and is gone
+			var west := field.cell_pos(b.map.at(0, 0)) - field.cell_pos(b.map.at(1, 0))
+			var tw: Tween = null
+			for id in e.ids:
+				var n: UnitNode = nodes.get(int(id))
+				if not n: continue
+				nodes.erase(int(id))
+				n.anim_move(true, HexMap.HW / 0.4)
+				var to := n.position + west.normalized() * (n.position.distance_to(field.cell_pos(b.map.at(0, b.hex_of(b.unit_by_id(int(id))).row))) + HexMap.HW * 6.0)
+				n.body.rotation.y = atan2(west.x, west.z) + PI
+				tw = create_tween()
+				tw.tween_property(n, "position", to, 1.8 / spd).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+				tw.parallel().tween_property(n.ring, "transparency", 1.0, 1.0 / spd)
+				tw.tween_callback(n.queue_free)
+			if tw: await tw.finished
 		"level":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: Audio.sfx("level"); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)

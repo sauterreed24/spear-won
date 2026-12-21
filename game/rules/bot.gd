@@ -28,25 +28,63 @@ func threat_map(h: Unit) -> Dictionary:
 		for i in seen: M[i] = M.get(i, 0.0) + dmg
 	return M
 
+## hit a gate from where the company stands, or from the nearest hex it can reach that touches one
+func _batter(u: Unit, rg: Dictionary) -> bool:
+	var here := b.hex_of(u)
+	var gs := b.struct_targets(u, here)
+	if gs.size(): return b.order_gate(u, gs[0])
+	var best: Cell = null
+	var bc := 1 << 30
+	var bg: Cell = null
+	for k in rg:
+		var vh: Cell = rg[k].h
+		var g2 := b.struct_targets(u, vh)
+		if g2.size() and int(rg[k].c) < bc: bc = int(rg[k].c); best = vh; bg = g2[0]
+	if best: return b.order_gate(u, bg, best)
+	return false
+
+func _duel(h: Unit, g: Unit) -> void:
+	var D := Duel.new(b, h, g)
+	while D.next_round(): D.resolve(D.auto_pick())
+	D.finish()
+	duels_fought += 1
+
 func hero_turn(h: Unit) -> void:
 	# call the general out when Menon is fresh enough to take a bad round
 	var g := Duel.can_start(b, h) if duels else null
 	if g and h.hp > h.maxhp * 0.5:
-		var D := Duel.new(b, h, g)
-		while D.next_round(): D.resolve(D.auto_pick())
-		D.finish()
-		duels_fought += 1
+		_duel(h, g)
 		return
 	if h.hp < h.maxhp * 0.45 and b.sup.get("kit", 0) > 0 and not h.acted:
 		b.use_sup(h, "kit")
 		if h.acted: return
 	var foes: Array[Unit] = []
 	for o in b.units:
-		if o.alive() and o.side != "A": foes.append(o)
+		if o.alive() and o.side != "A" and o.ai != "watch": foes.append(o)
 	var TM := threat_map(h)
 	var risk := func(x: Cell) -> float: return TM.get(x.i, 0.0)
 	var safe := func(x: Cell, extra: float) -> bool: return h.hp - extra - risk.call(x) > h.maxhp * 0.3
 	var rg := b.move_range(h)
+	# a fresh Menon walks up to the general and calls him out, as the web build's bot did (test/bot.js botHero)
+	if duels and h.hp > h.maxhp * 0.7:
+		for o in foes:
+			if o.boss == "" or b.duel_used.has("%d:%d" % [o.id, o.ph]): continue
+			for n in b.map.neighbors(b.hex_of(o)):
+				if rg.has(n.i) and not b.unit_at(n) and safe.call(n, 35.0):
+					var moved := n != b.hex_of(h)
+					if moved: b.move_unit(h, n, rg)
+					var g2 := Duel.can_start(b, h)
+					if g2:
+						_duel(h, g2)
+						return
+					if moved:   # walked up but can't call him out after all: that was the move
+						h.acted = true
+						b.after_action()
+						return
+					break
+			break
+	if h.acted: return
+	rg = b.move_range(h)
 	var best = null
 	var bs := 5.0
 	for k in rg:
@@ -106,9 +144,11 @@ func turn() -> void:
 		var can := false
 		for k in rg:
 			var vh: Cell = rg[k].h
-			if b.targets_from(u, vh).size() or ((u.cls == "siege" or u.d.has("struct")) and b.struct_targets(u, vh).size()): can = true; break
+			if b.targets_from(u, vh).filter(func(o: Unit) -> bool: return o.ai != "watch").size() or ((u.cls == "siege" or u.d.has("struct")) and b.struct_targets(u, vh).size()): can = true; break
 		if not can and u.cls == "siege" and b.cp >= b.cost(u):
 			b.pay(u); b.ai_unit(u, "advance"); b.after_action(); continue
+		# nothing to fight in reach but a gate: batter it, as a player stuck under the walls would
+		if not can and b.cp >= b.cost(u) and _batter(u, rg): continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
 

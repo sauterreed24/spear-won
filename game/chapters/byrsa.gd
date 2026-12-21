@@ -1,0 +1,121 @@
+class_name ChapterByrsa
+extends Scenario
+## Chapter VII. The Walls of Carthage, summer 321 BC, dusk and a storm off the sea: the isthmus wall, its
+## gates, and Hasdrubal on the Byrsa. Every choice of the campaign shows up here. Ported from src/74-act2.js BATTLES.byrsa.
+
+var boss: Unit
+
+func id() -> String: return "byrsa"
+func objective() -> String: return "Storm Carthage and defeat Hasdrubal on the Byrsa"
+func enemy_name() -> String: return "The citizens of Carthage"
+
+func _flag(k: String) -> bool: return camp != null and camp.flag(k)
+
+func setup() -> void:
+	var rows := PackedStringArray([
+		"hh..,.fWTTTTwTTTSSSS",
+		"h..r..,WTTTATTTTTSSS",
+		"..r....WTT.rTTTTTSSS",
+		".r..,..GrrrrhFhTTTSS",
+		"r...ff.WTTTThhhTTTSS",
+		".C..ff.WTT.TTTTTsSSS",
+		"r......GrrrrTTTTssSS",
+		".r..,..WTTTTTTTsSSSS",
+		"..r...." + ("G" if _flag("bostarSpared") else "W") + "TTT.TTssSSSS",
+		"mm.r...WTTsssssSSSSS",
+		"mmmmr..WssSSSSSSSSSS",
+		"SSSSSssWSSSSSSSSSSSS"])
+	battle.map = HexMap.parse(rows, "carthage")
+	for c in battle.map.cells:
+		if c.t in ["town", "wall", "gate", "fort", "temple"]: c.own = "car"; c.style = "punic"
+	at(13, 3).big = "citadel"; at(13, 3).big_s = 0.55
+	var g1 := at(7, 3)
+	g1.gate_hp = roundi(260 * battle.diff); g1.gate_side = "B"
+	var g2 := at(7, 6)
+	g2.gate_hp = 20 if _flag("bomilcarDeal") else roundi(260 * battle.diff); g2.gate_side = "B"; g2.name = "Tunis gate"
+	if _flag("bostarSpared"):
+		var g3 := at(7, 8)
+		g3.gate_hp = 30; g3.gate_side = "B"; g3.name = "Fishermen's gate"
+	at(1, 5).own = "mac"
+	spawn_roster(spots([[1, 5], [2, 4], [2, 6], [3, 5], [0, 4], [0, 6], [3, 3], [3, 7], [1, 3], [1, 7], [4, 5]]), 10)
+	F("lithobolos", 4, 2, {"lvl": 5}); F("lithobolos", 4, 7, {"lvl": 5})
+	boss = E("sacred", 13, 3, {"boss": "hasdrubal", "guard": 2})
+	for row in [["sacred", 12, 2, 3], ["sacred", 12, 4, 3], ["sacred", 14, 4, 3], ["libyan", 8, 3, 2], ["libyan", 8, 6, 2], ["iberian", 9, 4, 3],
+			["iberian", 9, 7, 3], ["slinger", 8, 1, 4], ["slinger", 8, 5, 4], ["slinger", 8, 8, 4], ["celt", 10, 5, 0], ["elephant", 11, 6, 4], ["libyan", 10, 1, 0]]:
+		E(row[0], row[1], row[2], {"lvl": Lv(10), "guard": row[3]})
+	if not _flag("bomilcarExposed"): E("punicCav", 11, 7, {"lvl": Lv(10)})
+	state.boss = boss.id
+
+func relink() -> void:
+	boss = battle.unit_by_id(int(state.boss))
+
+func intro_lines() -> Array:
+	var out := [
+		{"c": "alexander", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. Diades says the wall on the isthmus is the thickest he's ever seen. He can't wait to start on it."},
+		{"c": "hasdrubal", "sub": "Suffete of Carthage", "t": "I am Hasdrubal, suffete of Qart-hadasht. Our people sailed here from Tyre with Elissa, back when yours were herding goats in the hills of Macedon."},
+		{"c": "hasdrubal", "t": ("Two of our generals are dead and the third is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since.")
+			+ " So the Council has given the city to me. You took Tyre, king of Macedon. You won't take Carthage."}]
+	if _flag("bostarSpared"):
+		out.append({"c": "bostar", "t": "Macedonian. You let me live on the beach at Lilybaeum. The fishermen use a small gate by the lake. Tonight it won't be barred. I'm doing this for my city. If it ends tonight, fewer of my people die."})
+	if _flag("bomilcarDeal"):
+		out.append({"c": "scout", "t": "Lamp in the Tunis gate. Bomilcar's men are holding it open for us."})
+	if _flag("burned"):
+		out.append({"c": "ptolemy", "t": "No ships behind us, {H}. Just that wall."})
+	out.append({"c": "menon", "t": "Engines on the gates, Silver Shields behind them. Let's get this done."})
+	return out
+
+func on_turn(t: int, side: String) -> void:
+	if t == 2 and side == "A" and _flag("numidAlly") and not state.get("num"):
+		state.num = 1
+		say([{"c": "naravas", "t": "My riders are out among their farms. Nobody gets through to the city today."}])
+		reinforce([[0, 0, "numidian", "A", {"ally": true, "fac": "num", "lvl": 7, "name": "Naravas' Riders"}], [0, 9, "numidian", "A", {"ally": true, "fac": "num", "lvl": 7}]])
+	if t == 3 and side == "A" and _flag("fleetKept") and not state.get("fleet"):
+		state.fleet = 1
+		say([{"c": "scout", "t": "Our fleet's in the harbour! Marines landing on the quays!"}])
+		reinforce([[12, 9, "hypaspist", "A", {"ally": true, "lvl": 7, "name": "Marines of the Fleet"}], [13, 9, "hypaspist", "A", {"ally": true, "lvl": 7, "name": "Marines of the Fleet"}],
+			[11, 9, "archer", "A", {"ally": true, "lvl": 7}]])
+	if t == 4 and side == "A" and _flag("agaHired") and not state.get("aga"):
+		state.aga = 1
+		say([{"c": "agathocles", "t": "Harbour stairs again, {H}. I brought the Campanians. They're good at stairs."}])
+		reinforce([[15, 8, "agathocles", "A", {"ally": true, "fac": "syr", "lvl": 8, "name": "Agathocles"}], [14, 8, "campanian", "A", {"ally": true, "fac": "cam", "lvl": 7}]])
+	if t == 3 and side == "B" and _flag("sacked") and not state.get("cit"):
+		state.cit = 1
+		say([{"c": "hasdrubal", "t": "Remember Lilybaeum! Every citizen to the streets!"}])
+		reinforce([[15, 2, "libyan", "B", {"lvl": Lv(10)}], [15, 6, "libyan", "B", {"lvl": Lv(10)}]])
+
+func on_boss_phase(_b: Unit, ph: int) -> void:
+	if ph == 1: say([{"c": "hasdrubal", "t": "Citizens to the walls! Every man who can lift a spear!"}])
+	if ph == 2: say([{"c": "hasdrubal", "t": "Sacred Band, to me! Elissa and Melqart!"}])
+
+func reserves(_b: Unit) -> void:
+	reinforce([[14, 2, "sacred", "B", {"lvl": Lv(11)}], [14, 3, "sacred", "B", {"lvl": Lv(11)}]])
+
+func on_gate(_g: Cell) -> void:
+	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
+
+func check() -> String:
+	return "win" if not boss.alive() else ""
+
+func outro() -> Dictionary:
+	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},
+		{"t": "Destroy Carthage", "s": "Burn it and sell its people, as Rome would in 146 BC. +8,000 drachmae."}]
+	if _flag("agaHired"): opts.append({"t": "Give it to Agathocles", "s": "A Greek tyrant rules Carthage and pays you tribute."})
+	return {"lines": [
+		{"c": "hasdrubal", "t": "It's over, then. Do what you did at Tyre, Macedonian. We won't beg."},
+		{"c": "alexander", "t": "You've been with me since the first beach, {H}. What would you do with this city?"}],
+		"who": "menon", "prompt": "Fires on the Byrsa light up the harbour. Everyone is looking at you.", "options": opts}
+
+func choose(i: int) -> Dictionary:
+	var lines: Array
+	if i == 0:
+		camp.data.flags.carthSpared = 1
+		lines = [{"c": "alexander", "t": "Then it's my first city in the west. Ptolemy, write down that {H} suggested it."}, {"c": "ptolemy", "t": "I write everything down."}]
+	elif i == 1:
+		camp.data.flags.carthBurned = 1
+		lines = [{"c": "alexander", "t": "Tyre again. So be it."}, {"c": "ptolemy", "t": "The king will want a list of everything in it by morning, {H}."}]
+	else:
+		camp.data.flags.carthAga = 1
+		lines = [{"c": "agathocles", "t": "King of Carthage. My father made pots. Don't look at me like that, Ptolemy. I'll be the most loyal tyrant the king ever had."},
+			{"c": "ptolemy", "t": "That's what worries me."}]
+	return {"lines": lines, "talents": 800 if i == 1 else 300, "unlock": [],
+		"log": ["Spared Carthage", "Destroyed Carthage", "Gave Carthage to Agathocles"][i], "final": true}

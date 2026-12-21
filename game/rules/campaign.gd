@@ -13,9 +13,9 @@ const CHAPTERS := [
 	{"id": "eryx", "n": "The Mountain of Eryx", "date": "Summer 322 BC · midday", "tod": "day", "slots": 6, "par": 8},
 	{"id": "halycus", "n": "The River Halycus", "date": "Autumn 322 BC · dusk, river mist", "tod": "dusk", "slots": 7, "par": 9, "wx": "mist"},
 	{"id": "lily", "n": "The Walls of Lilybaeum", "date": "Autumn 322 BC · night", "tod": "night", "slots": 9, "par": 12},
-	{"id": "landing", "n": "The Landing at Cape Hermaeum", "date": "Spring 321 BC · dawn, sea mist", "tod": "dawn", "slots": 9, "par": 12},
-	{"id": "tunis", "n": "The White Tunis", "date": "Spring 321 BC · midday", "tod": "day", "slots": 10, "par": 12},
-	{"id": "byrsa", "n": "The Walls of Carthage", "date": "Summer 321 BC · dusk, storm", "tod": "dusk", "slots": 11, "par": 14, "wx": "storm"},
+	{"id": "landing", "n": "The Landing at Cape Hermaeum", "date": "Spring 321 BC · dawn, sea mist", "tod": "dawn", "slots": 9, "par": 10, "act": 2, "wx": "mist"},
+	{"id": "tunis", "n": "The White Tunis", "date": "Spring 321 BC · midday", "tod": "day", "slots": 10, "par": 11, "act": 2},
+	{"id": "byrsa", "n": "The Walls of Carthage", "date": "Summer 321 BC · dusk, a storm off the sea", "tod": "dusk", "slots": 10, "par": 14, "act": 2, "wx": "storm"},
 ]
 
 static func rec(t: String, lvl: int, o: Dictionary = {}) -> Dictionary:
@@ -206,7 +206,7 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 			data.sup[k] = int(data.sup.get(k, 0)) + 1
 			spoils.append(DB.data().supplies[k].n)
 	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "spoils": spoils,
-		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "chapter": meta.n}
+		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n}
 	data.ch = int(data.ch) + 1
 	return out
 

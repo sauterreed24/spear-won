@@ -62,3 +62,14 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - A garrison that outnumbers what's left of the attack two to one after turn 8 sallies out. Sieges no longer end in a staring match.
 - Engines close on a gate by straight-line range, not walking distance. The walking change for fords had left Diades' engines parked one hex out of range at Lilybaeum, so the gate took 17 turns; now it falls around turn 5 and the fight is for the city.
 - Speaker portraits are painted as Attic red-figure vase heads (clay figure, black ground, relief line, added white for grey hair, added colour for crests). The models are realistic, but portraits sit in the glazed-pottery interface, and the period's own way of drawing a face beats a low-detail 3D bust. They're SVG built from parts, so a new character is one line.
+
+## R3c
+
+- Act II ports the web build's three battles, interludes and epilogue as written, with the Act II general stats (Hanno 480 hp, Bomilcar 380, Naravas and Hasdrubal new). Act I's end now sails straight on to the camp before the Landing; the campaign ends with the Act II epilogue and the title.
+- Bomilcar's wing at the White Tunis watches instead of charging: it neither moves nor strikes until one of its companies is hurt, then it all joins in. That is what the real Bomilcar did at White Tunis in 310 BC, it is what his line ("I'll be watching from the right") promises, and it gives the battle its decision: leave his horse alone and fight twelve companies, or hit it and fight sixteen. In the web layout the wing sat on top of the player's corner and crushed the flank; the bot lost Tunis more than half the time.
+- The wing stands a hex further back and to the left, so the march on Hanno doesn't brush it. Standing orders, the enemy-intent forecast and the threat display all leave watching companies out, since they won't strike.
+- Bomilcar's squadron is called Bomilcar's Guard, so cutting it down doesn't kill the man who writes the letter after the battle.
+- The Tunis centre is a level lower on Recruit and Veteran (Lv 7, the web's was 8); Companion keeps its extra elephants at 8. With the wing quiet it is still twelve companies against ten, and the lower level brings the bot to about four wins in five on both story paths.
+- A general knocked through both thresholds by one blow now plays both phases at once. Before, the second waited for another hit, so Hanno could stand at a sixth of his strength with Bomilcar still on the field and no reserves called.
+- Burning the ships raises every company a level, as in the web build. Keeping the fleet pays 3,000 drachmae and lands marines in Carthage's harbour on turn 3.
+- The test bot walks Menon up to a general and calls him out when he is fresh, as the web build's bot did; and a company with nothing else in reach batters a gate. Without that the bot sat under a gate at Lilybaeum with five strength left for thirty turns.

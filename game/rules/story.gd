@@ -1,6 +1,7 @@
 class_name Story
-## The words between battles: the prologue, the evening before each battle, the choice at Eryx and the
-## end of Act I. Ported from src/60-modes.js (prologue, INTERLUDE, chapterChoice, epilogue).
+## The words between battles: the prologue, the evening before each battle, the choice at Eryx, the
+## end of Act I and the end of Act II. Ported from src/60-modes.js (prologue, INTERLUDE, chapterChoice,
+## epilogue) and src/74-act2.js (INTERLUDE, epilogue2).
 
 static func prologue(hero_name: String) -> Array:
 	return [
@@ -34,6 +35,24 @@ static func interlude(id: String, f: Dictionary) -> Array:
 				out.append({"c": "ptolemy", "t": "Somewhere out there Agathocles is telling Hamilcar everything he knows about us. It's what I would do."})
 			out.append({"c": "alexander", "t": "Tomorrow night we go for Lilybaeum. Get some sleep, {H}. That's an order."})
 			return out
+		"landing":
+			return [
+				{"c": "alexander", "t": "At Siwa the priest of Ammon greeted me as son of the god. That was Africa too, {H}. I'd like to think he's watching."},
+				{"c": "ptolemy", "t": "Maybe. Three Carthaginian ships have been following us since dawn, so someone is."},
+				{"c": "menon", "t": "Let them watch. We'll be ashore by noon."},
+				{"c": "ptolemy", "t": "They know what happened at Lilybaeum. Don't expect anyone here to open a gate for us."} if f.get("sacked")
+					else {"c": "ptolemy", "t": "They know you spared Lilybaeum. Some of the Libyan towns may decide Carthage isn't worth dying for."}]
+		"tunis":
+			return [
+				{"c": "alexander", "t": "Hanno is brave, they say, and Bomilcar is clever. They hate each other more than they hate me."},
+				{"c": "menon", "t": "So we hit Hanno hard and give Bomilcar time to think."},
+				{"c": "alexander", "t": "You're starting to sound like me, {H}. Ptolemy, should I worry?"},
+				{"c": "ptolemy", "t": "Not yet. He still asks before he does anything."}]
+		"byrsa":
+			return [
+				{"c": "ptolemy", "t": "When this is over I'm going to write it all down, {H}. The king won't let anyone else near it."},
+				{"c": "menon", "t": "Will I be in it?"},
+				{"c": "ptolemy", "t": "Depends how tomorrow goes."}]
 	return []
 
 ## the road to Eryx: the priest asks for help, Ptolemy thinks of the gold
@@ -54,3 +73,16 @@ static func act_one_end(f: Dictionary) -> Array:
 		"Eryx is your ally. Its javelinmen will cross to Africa with you." if f.get("elyAlly") else "You robbed the goddess of Eryx. Every hill town in western Sicily has rebels in it now." if f.get("looted") else "Eryx doesn't like you, but it pays its tribute on time.",
 		"Agathocles rides with you. He wants Sicily for himself and everyone knows it." if f.get("agaHired") else "Agathocles is loose somewhere on the island. Carthage is paying him now.",
 		"You spared Lilybaeum. Panormus and Selinus opened their gates without a fight." if f.get("mercy") else "Lilybaeum burned. Every Punic city in Africa is digging a second ditch."]
+
+## the end of Act II, after the Byrsa: what became of Carthage and everyone you dealt with
+static func act_two_end(f: Dictionary) -> Array:
+	var out := []
+	if f.get("carthSpared"): out.append("Carthage still stands. It belongs to Macedon now, and its shipyards build for the king.")
+	elif f.get("carthBurned"): out.append("Carthage is ash. Its people were sold in the slave markets of Sicily and Greece. Every city in the west has heard about it.")
+	else: out.append("Agathocles rules Carthage and pays his tribute on time. Ptolemy reads a copy of every letter he writes.")
+	if f.get("numidAlly"): out.append("Naravas and his riders scout the road west. They'll stay as long as there's plunder.")
+	if f.get("burned"): out.append("The army burned its ships at Cape Hermaeum and won anyway. Nobody talks about going home.")
+	else: out.append("The fleet holds the harbour. Macedon controls the sea from Sicily to Gades.")
+	if f.get("bostarSpared"): out.append("Bostar of the Sea-Gate opened a gate for you and asked for nothing back.")
+	out.append("Spring, 320 BC. The army marches west along the African coast toward the Pillars of Heracles. Over in Italy, the Romans have heard about Carthage.")
+	return out

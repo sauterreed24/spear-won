@@ -1,8 +1,10 @@
 extends GutTest
-## The bot plays Act I as a campaign: camp spending between battles, every story choice both ways, and
-## each chapter must be winnable on Veteran within three tries (src/../tools/campaign.sh in the web build).
+## The bot plays the whole story, Sicily and Africa, as a campaign: camp spending between battles, every
+## story choice both ways, and each chapter must be winnable on Veteran within three tries (tools/campaign.sh
+## in the web build).
 
-## play chapters until Act I ends; picks: one digit per choice (eryx road, Bostar, treasury, Agathocles, Lilybaeum)
+## play chapters until the campaign ends; picks: one digit per choice, in the order they come (Bostar, the
+## Eryx road, the treasury when Eryx is stormed, Agathocles, Lilybaeum, the ships, Bomilcar's letter, Carthage)
 func _campaign(diff: float, picks: String, seed0: int) -> Dictionary:
 	var c := Campaign.create()
 	var log := []
@@ -12,7 +14,7 @@ func _campaign(diff: float, picks: String, seed0: int) -> Dictionary:
 		pi[0] += 1
 		return v
 	var s := seed0
-	while int(c.data.ch) < 4:
+	while int(c.data.ch) < Campaign.CHAPTERS.size():
 		c.bot_camp()
 		var id: String = c.chapter_meta().id
 		if id == "eryx": c.data.flags.eryxPath = "eryxB" if pick.call() == 1 else "eryxA"
@@ -42,19 +44,95 @@ func _campaign(diff: float, picks: String, seed0: int) -> Dictionary:
 		c = back
 	return {"ok": true, "log": log, "camp": c}
 
-func test_act_one_defend_spare_hire() -> void:
-	var r := _campaign(1.0, "00000", 100)
+func test_campaign_defend_spare_hire_burn_deal_spare() -> void:
+	var r := _campaign(1.0, "00000000", 100)
 	gut.p("\n".join(r.log))
-	assert_true(r.ok, "Act I won: defend Eryx, spare Bostar, hire Agathocles")
-	assert_true(r.camp.flag("elyAlly"))
-	assert_true(r.camp.flag("agaHired"))
+	assert_true(r.ok, "the whole story won: spare Bostar, defend Eryx, hire Agathocles, spare Lilybaeum, burn the ships, take Bomilcar's offer, spare Carthage")
+	var c: Campaign = r.camp
+	for k in ["bostarSpared", "elyAlly", "agaHired", "mercy", "numidAlly", "burned", "bomilcarDeal", "carthSpared"]:
+		assert_true(c.flag(k), k)
+	assert_eq(int(c.data.ch), Campaign.CHAPTERS.size(), "past the last chapter")
 
-func test_act_one_storm_execute_loot_betray() -> void:
-	var r := _campaign(1.0, "11111", 200)
+func test_campaign_execute_storm_loot_betray_sack_keep_expose_destroy() -> void:
+	var r := _campaign(1.0, "11111111", 200)
 	gut.p("\n".join(r.log))
-	assert_true(r.ok, "Act I won: storm Eryx, execute Bostar, loot, hand Agathocles over")
-	assert_true(r.camp.flag("looted"))
-	assert_true(r.camp.flag("agaBetrayed"))
+	assert_true(r.ok, "the whole story won: execute Bostar, storm and loot Eryx, hand Agathocles over, sack Lilybaeum, keep the fleet, expose Bomilcar, destroy Carthage")
+	var c: Campaign = r.camp
+	for k in ["bostarExecuted", "looted", "agaBetrayed", "sacked", "fleetKept", "bomilcarExposed", "carthBurned"]:
+		assert_true(c.flag(k), k)
+
+## Bomilcar's wing at Tunis watches: it neither moves nor strikes, the threat display and standing orders
+## leave it alone, and it joins the fight the moment one of its companies is hurt
+func test_bomilcar_wing_watches_until_hurt() -> void:
+	var c := Campaign.create()
+	c.data.ch = 5
+	var b := Chapters.make("tunis").build(c, 1.0, 9)
+	var sc: ChapterTunis = b.scenario
+	var where := sc.wing.map(func(u: Unit) -> Cell: return b.hex_of(u))
+	var danger := b.danger_hexes()
+	for u in sc.wing: assert_eq(u.ai, "watch")
+	for u in sc.wing: u.ai = ""
+	assert_gt(b.danger_hexes().size(), danger.size(), "a watching company adds no danger to the threat display")
+	for u in sc.wing: u.ai = "watch"
+	b.auto = true
+	b.start()
+	b.end_player_turn()   # the enemy moves once
+	for i in sc.wing.size():
+		assert_eq(b.hex_of(sc.wing[i]), where[i], "%s stayed where it was" % sc.wing[i].name)
+		assert_eq(sc.wing[i].hp, float(sc.wing[i].maxhp), "and nobody touched it")
+	# the player's standing orders don't pick a watching company as a target
+	var h := b.hero_of("A")
+	var P = b.ai_pick(h, "advance")
+	if P: for f in P.foes: assert_ne(f.ai, "watch")
+	# hurt one and the whole wing commits
+	b.events.clear()
+	sc.wing[1].hp -= 10
+	sc.after_action()
+	for u in sc.wing: assert_eq(u.ai, "", "%s fights now" % u.name)
+	var said := false
+	for e in b.take_events(): if e.e == "say": said = true
+	assert_true(said, "Bomilcar says so")
+
+## Bomilcar's wing at Tunis: when Hanno is hurt badly, the wing marches off the field, and it counts as
+## neither slain nor lost
+func test_bomilcar_wing_withdraws() -> void:
+	var c := Campaign.create()
+	c.data.ch = 5
+	var b := Chapters.make("tunis").build(c, 1.0, 5)
+	b.take_events()
+	var sc: ChapterTunis = b.scenario
+	assert_eq(sc.wing.size(), 4)
+	var n_b := b.side_units("B").size()
+	var slain := b.slain
+	sc.boss.hp = sc.boss.maxhp * 0.3
+	# one heavy blow from full strength to under a third: Hanno goes through both phases at once
+	b.check_boss_phases()
+	assert_eq(b.boss_queue.size(), 2, "both phases queued")
+	b.run_boss_queue()
+	for u in sc.wing: assert_false(u.alive(), "%s left the field" % u.name)
+	assert_eq(b.side_units("B").size(), n_b - 4 + 2, "the wing is gone and Hanno's reserves came up")
+	assert_eq(b.slain, slain, "a withdrawal is not a kill")
+	var left := false
+	for e in b.take_events(): if e.e == "leave": left = e.ids.size() == 4
+	assert_true(left, "the view is told the wing marches off")
+	# a saved battle finds the wing again
+	var back := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())), c.data.roster, c.data.hero)
+	assert_eq((back.scenario as ChapterTunis).wing.size(), 4)
+	assert_eq(T.invariants(b), [], "board is sound")
+
+func test_the_last_chapter_ends_the_story() -> void:
+	var c := Campaign.create()
+	c.data.ch = 6
+	c.data.flags.agaHired = 1
+	var b := Chapters.make("byrsa").build(c, 1.0, 3)
+	var o: Dictionary = b.scenario.outro()
+	assert_eq(o.options.size(), 3, "Agathocles can have Carthage if he rides with you")
+	var sm := c.win_battle(b, b.scenario.choose(2))
+	assert_true(sm.final)
+	assert_true(c.flag("carthAga"))
+	assert_gt(Story.act_two_end(c.data.flags).size(), 2)
+	for id in ["landing", "tunis", "byrsa"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
+	assert_eq(int(c.data.ch), Campaign.CHAPTERS.size())
 
 func test_camp_rules() -> void:
 	var c := Campaign.create()

@@ -1,0 +1,99 @@
+class_name ChapterLanding
+extends Scenario
+## Chapter V. The Landing at Cape Hermaeum, spring 321 BC, dawn and sea mist: Naravas' riders come down off
+## the hills at the beachhead. Ported from src/74-act2.js BATTLES.landing.
+
+const ROWS := [
+	"hhhMMhhff..hhhffMMhh",
+	"hhf.hhh.f..,.hh.fhhM",
+	"hf..,..r..ff..,..fhh",
+	"f..ww.r..fff....,..h",
+	"..www.r.....,.ww...f",
+	".,....r..,....www.,.",
+	"ff..,..r....ff.....,",
+	"f,....r..,..fff..ff.",
+	"..,..r....,......,..",
+	"sss.rr..C....,..ssss",
+	"ssssrsssssssssssssss",
+	"SSSSSSSSSSSSSSSSSSSS"]
+
+var boss: Unit
+
+func id() -> String: return "landing"
+func objective() -> String: return "Hold the beach and defeat Naravas"
+func enemy_name() -> String: return "Naravas' riders"
+
+func _flag(k: String) -> bool: return camp != null and camp.flag(k)
+
+func setup() -> void:
+	battle.map = HexMap.parse(PackedStringArray(ROWS), "hermaeum")
+	at(8, 9).own = "mac"
+	spawn_roster(spots([[8, 9], [7, 8], [9, 8], [6, 9], [10, 9], [8, 8], [5, 8], [11, 8], [7, 9], [9, 9], [12, 9]]), 9)
+	boss = E("numidian", 10, 1, {"boss": "naravas"})
+	for row in [["numidian", 3, 2], ["numidian", 16, 2], ["numidian", 5, 4], ["numidian", 14, 4], ["libyan", 8, 2], ["libyan", 12, 2],
+			["slinger", 9, 1], ["slinger", 12, 1], ["libyan", 6, 1], ["celt", 14, 1]]:
+		E(row[0], row[1], row[2], {"lvl": Lv(7)})
+	if battle.diff > 0.9: E("numidian", 10, 4, {"lvl": Lv(7)})
+	state.boss = boss.id
+
+func relink() -> void:
+	boss = battle.unit_by_id(int(state.boss))
+
+func intro_lines() -> Array:
+	var out := [
+		{"c": "scout", "t": "All two hundred ships are on the sand. Nobody met us but goatherds. Now there's horsemen on the hills, a lot of them."},
+		{"c": "ptolemy", "t": "Numidians. Their prince is Naravas, and Carthage hires his spears by the season. Beat him and he might work for us instead."},
+		{"c": "naravas", "sub": "Prince of the Numidians", "t": "Macedonians! My grandfather's grandfather saw a Persian army march into the desert to find the oracle of Ammon. Nobody ever saw it again. Go home."},
+		{"c": "alexander", "t": "I went to Ammon too, and came back. The god called me his son. Tell your riders that."}]
+	if _flag("agaHired"):
+		out.append({"c": "agathocles", "t": "Look at all this, {H}. Farms and olive presses, and not one decent wall. Carthage has spent a hundred years fighting in Sicily and never thought anyone would come here."})
+	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Let them come down to us."})
+	return out
+
+func on_turn(t: int, side: String) -> void:
+	if t == 2 and side == "A" and _flag("elyAlly") and not state.get("ely"):
+		state.ely = 1
+		say([{"c": "akestes", "t": "The Lady's javelins, Macedonian. We came on the last ship."}])
+		reinforce([[3, 9, "elymian", "A", {"ally": true, "fac": "ely", "lvl": 5}], [16, 9, "elymian", "A", {"ally": true, "fac": "ely", "lvl": 5}]])
+	if t == 3 and side == "B" and not state.get("lev"):
+		state.lev = 1
+		say([{"c": "scout", "t": "Libyan levies coming over the hills. Two companies. They don't look keen."}])
+		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(7)}], [17, 0, "libyan", "B", {"lvl": Lv(7)}]])
+
+func on_boss_phase(_b: Unit, ph: int) -> void:
+	if ph == 1: say([{"c": "naravas", "t": "Go round them! Find the soft side!"}])
+	if ph == 2: say([{"c": "naravas", "t": "To me, brothers! All together this time!"}])
+
+func reserves(_b: Unit) -> void:
+	reinforce([[1, 0, "numidian", "B", {"lvl": Lv(8)}], [18, 0, "numidian", "B", {"lvl": Lv(8)}]])
+
+func check() -> String:
+	return "win" if not boss.alive() else ""
+
+func outro() -> Dictionary:
+	return {"lines": [
+		{"c": "naravas", "t": "Enough! Enough. What do you want in Africa, Macedonian?"},
+		{"c": "alexander", "t": "Carthage. Not you. Ride with me and your people keep their horses and their hills, and whatever you can carry off the Punic farms."},
+		{"c": "naravas", "t": "Nobody has made a Numidian an honest offer in my lifetime. All right. We ride with you."},
+		{"c": "ptolemy", "t": "One more thing, {H}. The fleet. Two hundred ships sitting here eating our grain, ready to take us home if this goes badly. The king wants your opinion. The men listen to you."},
+		{"c": "menon", "t": "Agathocles keeps saying we should burn them." if _flag("agaHired") else "Half the men are already asking when we sail home."}],
+		"who": "menon", "prompt": "The ships are pulled up on the sand for a mile either way.",
+		"options": [{"t": "Burn the transports", "s": "No way home but through Carthage. Every company gains a level. No fleet later."},
+			{"t": "Keep the fleet", "s": "+3,000 drachmae from the cargoes. The fleet joins the assault on Carthage."}]}
+
+## a company that gains a level outside battle (the ships burn and the men know there's no going back)
+static func level_up(r: Dictionary) -> void:
+	r.lvl = int(r.lvl) + 1; r.hp = int(r.hp) + 6; r.atk = int(r.atk) + 1; r.def = int(r.def) + 1
+
+func choose(i: int) -> Dictionary:
+	camp.data.flags.numidAlly = 1
+	var lines: Array
+	if i == 0:
+		camp.data.flags.burned = 1
+		for r in camp.data.roster: level_up(r)
+		lines = [{"c": "alexander", "t": "Burn them. Carthage will see the smoke and know we're staying."},
+			{"c": "ptolemy", "t": "The men went silent when the first ship caught. Then they started cheering."}]
+	else:
+		camp.data.flags.fleetKept = 1
+		lines = [{"c": "alexander", "t": "Keep them. Send them along the coast to close the harbour at Carthage. We march by land."}]
+	return {"lines": lines, "talents": 300 if i else 0, "unlock": [], "log": ("Kept the fleet" if i else "Burned the ships") + " and won over Naravas"}
