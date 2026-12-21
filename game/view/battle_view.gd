@@ -524,6 +524,7 @@ func _stone_dust(p: Vector3, n: int, col: Color, size: float, life: float, speed
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _puff_tex()
 	q.material = m
 	ps.mesh = q
 	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -531,6 +532,22 @@ func _stone_dust(p: Vector3, n: int, col: Color, size: float, life: float, speed
 	ps.global_position = p
 	ps.emitting = true
 	get_tree().create_timer(life + 0.5).timeout.connect(ps.queue_free)
+
+static var _puff: GradientTexture2D
+## a soft round puff, so dust reads as dust rather than square flakes
+static func _puff_tex() -> GradientTexture2D:
+	if _puff: return _puff
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.55, Color(1, 1, 1, 0.55))
+	_puff = GradientTexture2D.new()
+	_puff.gradient = g
+	_puff.fill = GradientTexture2D.FILL_RADIAL
+	_puff.fill_from = Vector2(0.5, 0.5)
+	_puff.fill_to = Vector2(1.0, 0.5)
+	_puff.width = 64; _puff.height = 64
+	return _puff
 
 ## where blows land: bronze sparks and a puff of dust kicked up from the ground
 func _impact(p: Vector3, k := 1.0, sparks := true) -> void:

@@ -646,8 +646,9 @@ def box(size, xf, w, col, metal=0.0, rough=0.7, mask=0.0):
 
 def tower(top, far=False):
     """A Hellenistic fighting tower: a plank floor on cross-beams, four corner posts, walls painted in
-    the army's colour with a gilded band, round shields hung on the sides."""
-    p = Part(); w = {"spine2": 1.0}
+    the army's colour with a gilded band, round shields hung on the sides. It rides on the same blend
+    of bones as the back under it, so it stays seated when the back bends."""
+    p = Part(); w = dict(BLENDS.get("tower", {"spine2": 1.0}))
     cf = TOWER_F; W = 1.16; D = 1.02; Hh = 0.72
     base = Vector(P(cf, top))
     # floor and its beams
@@ -685,6 +686,30 @@ def tower(top, far=False):
     return p
 
 TOWER_F = -0.02
+BLENDS = {}   # name -> {bone: weight}: how the back's skin moves under the tower and the rider's pad
+
+def back_blend(vs, weights, cf, half_f=0.38, half_l=0.3):
+    """The bone weights of the back's skin over a patch centred at cf, averaged, with the legs' share
+    given to the spine (as for the saddle cloth): what something strapped flat on the back follows."""
+    pts = []
+    for df in (-half_f, 0.0, half_f):
+        for dl in (-half_l, 0.0, half_l):
+            f = cf + df
+            pts.append(np.array(P(f, top_at(f, dl), dl)))
+    acc = {}
+    for w in nearest_weights(pts, vs, weights):
+        for b, x in w.items():
+            if b.startswith(("upper", "lower", "foot")): b = "spine2"
+            acc[b] = acc.get(b, 0.0) + x
+    top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]
+    tot = sum(x for _, x in top)
+    return {b: x / tot for b, x in top}
+
+def blend_matrix(D, blend):
+    """Linear blend of posed bone matrices, as the skinning shader does."""
+    M = Matrix(((0.0,) * 4,) * 4)
+    for b, x in blend.items(): M = M + D[b] * x
+    return M
 
 def gear(vs, weights, far=False):
     S = SP
@@ -1043,7 +1068,14 @@ def bake(seats):
             for b in BONES: row += godot_rows(D[b])
             rows.append(row)
             for k, (b, M) in seats.items():
-                seat_rows[k][name].append([round(x, 5) for x in godot_rows(D[b] @ M)])
+                if b.startswith("@"):
+                    # a seat on a blend of bones: where the skinned point goes, turned as the blend turns
+                    Mb = blend_matrix(D, BLENDS[b[1:]])
+                    pos = (Mb @ M).to_translation()
+                    S = Matrix.Translation(pos) @ Mb.to_3x3().to_quaternion().to_matrix().to_4x4() @ M.to_3x3().to_4x4()
+                else:
+                    S = D[b] @ M
+                seat_rows[k][name].append([round(x, 5) for x in godot_rows(S)])
         table[name] = {"row": start, "frames": len(frames), "loop": loop, "fps": FPS}
         print("clip", name, len(frames), "frames; worst leg overreach %.3f m" % STRETCH[0])
     return table, np.array(rows, dtype=np.float32), seat_rows
@@ -1055,12 +1087,12 @@ def seat_frames():
     neck = Vector(surface_point(P(nf, 1.9), np.array([0, 0, 1.0]), 1.5)) + Vector((0, 0, nl))
     bf, bl = S["back_seat"]
     back = Vector(surface_point(P(bf, 1.9), np.array([0, 0, 1.0]), 1.5)) + Vector((0, 0, bl + (0.05 if not S["tower"] else 0.0)))
-    out = {"neck": ("neck", T(neck)), "back": ("spine2", T(back))}
+    out = {"neck": ("neck", T(neck)), "back": ("@back", T(back))}
     if S["tower"]:
         fl = top_at(TOWER_F) + 0.06 + 0.085
         # standing men face forward; one at the front left corner, one at the back right
-        out["tower_l"] = ("spine2", T(V(TOWER_F + 0.2, fl, 0.24)))
-        out["tower_r"] = ("spine2", T(V(TOWER_F - 0.22, fl, -0.24)))
+        out["tower_l"] = ("@tower", T(V(TOWER_F + 0.2, fl, 0.24)))
+        out["tower_r"] = ("@tower", T(V(TOWER_F - 0.22, fl, -0.24)))
     return out
 
 def build(species):
@@ -1078,6 +1110,10 @@ def build(species):
     w = heat_weights(o, ao)
     vs = np.array([v.co[:] for v in o.data.vertices])
     w = fix_weights(vs, labels_at(vs), w)
+    BLENDS.clear()
+    BLENDS["back"] = back_blend(vs, w, SP["back_seat"][0])
+    BLENDS["tower"] = back_blend(vs, w, TOWER_F, 0.42, 0.42)
+    print("blends", {k: {b: round(x, 2) for b, x in v.items()} for k, v in BLENDS.items()})
     body, vs = body_part(o, w)
     o2 = lod_copy(o, 950)
     vs2 = np.array([v.co[:] for v in o2.data.vertices])
