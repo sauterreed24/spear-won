@@ -11,7 +11,26 @@ Claude Code updates this file at the start of each milestone.
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
-- **Now: R3a** (below), then the rest of R3, the Beach finished to release quality. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+- **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R3b. The Beach as a place (started Dec 20, afternoon)
+
+R3a put real men on real ground. The things they fight over are still boxes: Bostar's fort is a ring of textured blocks, the Macedonian camp three prisms, and an army that has just landed from the sea has no ships. The art direction's dawn mist and the beacons the scout talks about in the first line of the chapter aren't there.
+
+- **Models built in Blender by script** (`tools/art/structures.py`, CC0 by construction, rebuilt any time): the Punic fort (ashlar tower with a beacon on top, rubble curtain wall, timber gate and walkway), the Macedonian beach camp (ridge tents with guy ropes, shield stacks, weapon racks, a cooking fire), beached warships and transports drawn up stern-first on the sand with ladders and cargo, more ships riding at anchor offshore, and Greek and Punic houses for later chapters.
+- **Dawn that moves:** low mist lying on the sand and in the hollows that thins over the first three turns, beacon smoke rising from towers along the coast, gulls, the light warming as the sun climbs.
+- **Lean:** the web build's data file must stay under GitHub's 100 MB limit, so the models share a few small baked textures.
+- Decision it gives the player: none new; the Beach reads as the place in the story (land from the ships, take the fort on the rise), so the objective is visible at a glance.
+
+## R3c. Battle scenes (started Dec 20, afternoon)
+
+The melee close-up is a camera move. Fire Emblem's bar is a short scene for every blow that matters, with each kind of soldier fighting in his own way and a word from the men doing it.
+
+- **A scene for the blows that matter:** kills, critical blows, generals striking or struck. A setting chooses Always, Big moments (the default) or Off. Whether a blow is big is decided from the dice the blow then uses, so the forecast still matches the dice.
+- **Each kind fights its own way:** pikes come down level and the block shoves, hypaspists bash with the shield and stab, cavalry come in at the gallop and men are thrown, javelins and arrows arc in staggered volleys, the struck stagger, kneel or fall. A beat of hit-stop scaled by the damage.
+- **Barks:** a short line from the company that strikes, chosen by kind and situation, in the house voice (the lines written for the web build's battle scenes come over).
+- **A camera that frames the fight:** both companies in shot, never inside a tree or rock, filling a phone screen in portrait.
+- Decision it gives the player: none new; it makes the stakes of each blow felt, which is what the forecast asks the player to weigh.
 
 ## The long run (from Dec 21)
 

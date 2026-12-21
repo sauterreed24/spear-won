@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ece0ijt3m24"
-path="res://.godot/imported/large_sandstone_blocks_01_diff.jpg-9c63c4cc66335d240051ef49887ed286.ctex"
+uid="uid://1cvvqq6x66y2"
+path="res://.godot/imported/kloppenheim_02_puresky_2k.hdr-4bc3e06144256bfcc4480568710b17b8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/env/structures/large_sandstone_blocks_01_diff.jpg"
-dest_files=["res://.godot/imported/large_sandstone_blocks_01_diff.jpg-9c63c4cc66335d240051ef49887ed286.ctex"]
+source_file="res://assets/env/sky/kloppenheim_02_puresky_2k.hdr"
+dest_files=["res://.godot/imported/kloppenheim_02_puresky_2k.hdr-4bc3e06144256bfcc4480568710b17b8.ctex"]
 
 [params]
 

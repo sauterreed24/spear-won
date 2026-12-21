@@ -31,6 +31,18 @@ var noise := FastNoiseLite.new()
 var warp := FastNoiseLite.new()   ## bends hex outlines so coasts and hillsides don't follow the grid
 var sun: DirectionalLight3D
 var env: WorldEnvironment
+var wx := "clear"                 ## weather: clear, mist, rain, storm
+var footprints: Array = []        ## landmarks levelled into the ground (Structures.footprints)
+var built: Structures.Built       ## gates, fire points
+var ridge := FastNoiseLite.new()  ## rocky crests on the mountains
+var _peak := PackedFloat32Array() ## per cell: how far a mountain's crest rises above its shoulders
+var _zones: Array = []            ## levelled ground: [centre, half extents, yaw, height, fade, round]
+var _fx: Node3D                   ## weather and fire: rebuilt with the mood
+var _lights: Array = []           ## [OmniLight3D, base energy, phase]
+var _rain: MultiMeshInstance3D
+var _bolt_t := 0.0
+var _flash := 0.0
+var _env_base := {}
 
 var _ctr := PackedVector2Array()       ## cell centres
 var _nb: Array[PackedInt32Array] = []  ## each cell and its neighbours
@@ -57,14 +69,19 @@ static func ter_color(t: String) -> Color:
 static func fac_color(fac: String) -> Color:
 	return Color.hex((int(DB.fac(fac).col) << 8) | 0xff)
 
-func build(m: HexMap, time_of_day := "dawn") -> void:
+func build(m: HexMap, time_of_day := "dawn", weather := "clear") -> void:
 	map = m
 	tod = time_of_day
+	wx = weather
 	noise.seed = 7
 	noise.frequency = 0.08
 	warp.seed = 21
 	warp.frequency = 0.075
 	warp.fractal_octaves = 2
+	ridge.seed = 33
+	ridge.frequency = 0.16
+	ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	ridge.fractal_octaves = 3
 	heights.resize(map.cells.size())
 	for c in map.cells:
 		heights[c.i] = _cell_h(c)
@@ -78,21 +95,155 @@ func build(m: HexMap, time_of_day := "dawn") -> void:
 	var b := map.world(map.cells[map.cells.size() - 1])
 	min_x = a.x - HexMap.HW; max_x = b.x + HexMap.HW
 	min_z = a.y - HexMap.HR; max_z = b.y + HexMap.HR
+	_massif()
+	_summits()
+	footprints = Structures.footprints(self)
+	_level_zones()
 	_bake_heights()
 	_bake_ground()
 	_build_cell_textures()
 	_build_terrain()
 	_build_water()
 	EnvProps.build(self)
+	built = Structures.build(self)
 	_build_light()
 	marks = Node3D.new()
 	marks.name = "Marks"
 	add_child(marks)
 
+## fires burn on the walls and in the camps from dusk on, and in the storm's gloom
+func lit() -> bool:
+	return tod == "dusk" or tod == "night" or wx == "storm"
+
 func _cell_h(c: Cell) -> float:
 	var h := float(DB.ter(c.t).h)
-	if c.t == "mount": h += 1.5
+	# mountains: these are the shoulders; each peak and the ridges between rise from here (_mount_at)
+	if c.t == "mount": h = 4.6
 	return h
+
+## where mountains and hills crowd together the whole country rises into a massif, so a mountain range
+## reads as one high mass above the plain (Eryx, the hills behind the beach), not a row of separate humps
+var _lift: PackedFloat32Array = []
+
+func _massif() -> void:
+	_lift.resize(map.cells.size())
+	for c in map.cells:
+		_lift[c.i] = 0.0
+		if c.water(): continue
+		var sw := 0.0
+		var sh := 0.0
+		for o in map.cells:
+			var d := HexMap.dist(c, o)
+			if d > 3: continue
+			var k: float = [1.0, 0.8, 0.5, 0.25][d]
+			sw += k
+			if o.t == "mount": sh += k
+			elif o.t == "hill": sh += k * 0.4
+			elif o.water(): sh -= k * 0.5
+		var dens := sh / maxf(sw, 1e-3)
+		_lift[c.i] = 9.0 * smoothstep(0.18, 0.7, dens)
+	for c in map.cells:
+		heights[c.i] += _lift[c.i]
+
+## settlements among the mountains sit on a levelled shelf high on the slope, the way Eryx stands on
+## its summit, and each mountain hex gets its own crest height
+func _summits() -> void:
+	var settled := ["town", "temple", "fort", "camp", "ruin"]
+	var raised := {}
+	for c in map.cells:
+		if not (c.t in settled or Structures.big_of(c) != ""): continue
+		var k := 0.0
+		for n in map.neighbors(c):
+			if n.t == "mount": k += 1.0
+			elif n.t == "hill": k += 0.5
+		if k >= 2.0: raised[c.i] = true
+	# the rest of the same town climbs with it
+	for it in 2:
+		for c in map.cells:
+			if raised.has(c.i) or not (c.t in settled): continue
+			for n in map.neighbors(c):
+				if raised.has(n.i):
+					var k := 0
+					for o in map.neighbors(c):
+						if o.t == "mount" or o.t == "hill": k += 1
+					if k >= 1: raised[c.i] = true
+					break
+	# the shelf sits high among its mountains: most of the way up their shoulders
+	for i in raised:
+		var c: Cell = map.cells[i]
+		var sum := 0.0
+		var n := 0
+		for o in map.cells:
+			if o.t == "mount" and HexMap.dist(c, o) <= 2:
+				sum += heights[o.i] + 4.0
+				n += 1
+		var shelf := 0.8 * sum / n if n > 0 else 0.0
+		heights[i] = maxf(heights[i], maxf(_lift[i] + 3.4, shelf))
+	# and the ground below the shelf ramps down to the plain instead of breaking off in a cliff
+	for c in map.cells:
+		if raised.has(c.i) or c.water() or c.t in ["mount", "wall", "gate"]: continue
+		for i in raised:
+			var d := HexMap.dist(c, map.cells[i])
+			if d <= 2: heights[c.i] = maxf(heights[c.i], heights[i] - 3.2 * d)
+	_peak.resize(map.cells.size())
+	for c in map.cells:
+		if c.t != "mount": _peak[c.i] = 0.0; continue
+		var r := RandomNumberGenerator.new()
+		r.seed = c.i * 92821 + 5
+		var nm := 0
+		for n in map.neighbors(c):
+			if n.t == "mount": nm += 1
+		var edge := 1.5 if (c.row == 0 or c.col == 0 or c.col == map.cols - 1) else 0.0
+		_peak[c.i] = 2.8 + r.randf() * 4.6 + nm * 0.45 + edge
+
+## the ground under every settlement is levelled to its hex, and under a landmark to a terrace
+func _level_zones() -> void:
+	_zones.clear()
+	for c in map.cells:
+		if c.t in ["town", "temple", "fort", "camp", "ruin"] and Structures.big_of(c) == "":
+			_zones.append([_ctr[c.i], Vector2(1.9, 1.9), 0.0, heights[c.i], 1.7, true])
+	for lm in footprints:
+		var c: Cell = lm.cell
+		_zones.append([lm.c, lm.half, lm.yaw, heights[c.i], 3.5, false])
+
+## how much a zone holds the ground at a point (0 to 1)
+func _zone_k(z: Array, x: float, zz: float) -> float:
+	var d := Vector2(x, zz) - (z[0] as Vector2)
+	var half: Vector2 = z[1]
+	var fade: float = z[4]
+	if d.length() > half.length() + fade: return 0.0
+	var out := 0.0
+	if z[5]:
+		out = maxf(0.0, d.length() - half.x)
+	else:
+		var l := d.rotated(z[2])
+		out = Vector2(maxf(absf(l.x) - half.x, 0.0), maxf(absf(l.y) - half.y, 0.0)).length()
+	return 1.0 - smoothstep(0.0, fade, out)
+
+## mountain crests: a cone over each mountain hex and a ridge along each pair of neighbouring mountain
+## hexes, dipping to a saddle between them, broken up with ridged noise into crags
+func _mount_at(x: float, z: float) -> float:
+	var c := cell_near(x, z)
+	var p := Vector2(x, z)
+	var best := 0.0
+	for i in _nb[c.i]:
+		if _peak[i] <= 0.0: continue
+		var pa := _ctr[i]
+		best = maxf(best, _peak[i] * _prof(p.distance_to(pa)))
+		for j in _nb[i]:
+			if j <= i or _peak[j] <= 0.0: continue
+			var pb := _ctr[j]
+			var ab := pb - pa
+			var t := clampf((p - pa).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			var h := lerpf(_peak[i], _peak[j], t) * (1.0 - 0.3 * sin(PI * t))
+			best = maxf(best, h * _prof(p.distance_to(pa + ab * t)))
+	if best <= 0.0: return 0.0
+	var rn := ridge.get_noise_2d(x, z)
+	return best * (0.8 + 0.32 * rn) + maxf(rn, 0.0) * minf(best, 2.0) * 0.4
+
+func _prof(d: float) -> float:
+	var k := maxf(0.0, 1.0 - d / 4.6)
+	return pow(k, 1.35)
 
 ## the sea floor shelves away from the beach instead of dropping off a cliff at the first sea hex
 func _shelve_sea() -> void:
@@ -118,7 +269,7 @@ func _shelve_sea() -> void:
 func _cell_rough(c: Cell) -> float:
 	match c.t:
 		"hill": return 0.5
-		"mount": return 1.6
+		"mount": return 0.55
 		"sea", "river", "ford": return 0.05
 	return 0.12
 
@@ -157,10 +308,19 @@ func _bake_heights() -> void:
 		for i in _gnx:
 			var x := clampf(_gx0 + i * HSTEP, min_x + 0.01, max_x - 0.01)
 			var z := clampf(_gz0 + j * HSTEP, min_z + 0.01, max_z - 0.01)
-			var v := _blend_at(x + warp.get_noise_2d(x, z) * 2.1, z + warp.get_noise_2d(z + 91.0, x) * 2.1)
+			var wx_ := x + warp.get_noise_2d(x, z) * 2.1
+			var wz_ := z + warp.get_noise_2d(z + 91.0, x) * 2.1
+			var v := _blend_at(wx_, wz_)
+			var h := v.x + _mount_at(wx_, wz_)
+			var rough := v.y
+			for zn in _zones:
+				var k := _zone_k(zn, x, z)
+				if k > 0.0:
+					h = lerpf(h, zn[3], k)
+					rough = lerpf(rough, 0.03, k)
 			var k := j * _gnx + i
-			_gh[k] = v.x; _gr[k] = v.y; _gw[k] = v.z
-			_hmax = maxf(_hmax, v.x + v.y)
+			_gh[k] = h; _gr[k] = rough; _gw[k] = v.z
+			_hmax = maxf(_hmax, h + rough)
 
 func _grid(arr: PackedFloat32Array, x: float, z: float) -> float:
 	var fx := clampf((x - _gx0) / HSTEP, 0.0, _gnx - 1.001)
@@ -182,9 +342,20 @@ func height_at(x: float, z: float) -> float:
 	var out_d := Vector2(x - cx, z - cz).length()
 	var k := smoothstep(0.0, 14.0, out_d)
 	var land := maxf(1.6 + (noise.get_noise_2d(x * 0.35, z * 0.35) + 0.3) * 4.5, 1.1) + out_d * 0.08
+	# high ground at the edge of the field carries on past it and falls away slowly, so a mountain range
+	# doesn't stop dead at the map's edge
+	if h > 4.0:
+		var rn := ridge.get_noise_2d(x * 0.6, z * 0.6)
+		land = maxf(land, h * (1.0 + 0.25 * rn) - out_d * 0.25)
 	var sea := -4.0 - out_d * 0.02
 	var wet := smoothstep(0.3, 0.7, _grid(_gw, cx, cz))
-	return lerpf(h, lerpf(land, sea, wet), k)
+	h = lerpf(h, lerpf(land, sea, wet), k)
+	# landmarks that reach past the edge of the field keep their terrace
+	for zn in _zones:
+		if zn[5]: continue
+		var kz := _zone_k(zn, x, z)
+		if kz > 0.0: h = lerpf(h, zn[3], kz)
+	return h
 
 func color_at(x: float, z: float) -> Color:
 	return ter_color(cell_near(x, z).t)
@@ -491,7 +662,30 @@ func _build_water() -> void:
 const SKIES := {
 	"dawn": "res://assets/env/sky/kloppenheim_06_puresky_2k.hdr",
 	"day": "res://assets/env/sky/kloofendal_43d_clear_puresky_2k.hdr",
+	"dusk": "res://assets/env/sky/belfast_sunset_puresky_2k.hdr",
+	"night": "res://assets/env/sky/kloppenheim_02_puresky_2k.hdr",
+	"storm": "res://assets/env/sky/kloppenheim_01_puresky_1k.hdr",
 }
+## azimuth (degrees, 0 = north, 90 = east) of the sun or moon in each panorama as it comes (all the
+## panoramas used have their sun at the same place); checked by eye against the light's shadows
+const SKY_SUN_AZ := 216.0
+
+## a direction toward the sun from an azimuth (0 north, 90 east) and an elevation, in degrees
+static func sun_dir(az: float, el: float) -> Vector3:
+	var a := deg_to_rad(az)
+	var e := deg_to_rad(el)
+	return Vector3(sin(a) * cos(e), sin(e), -cos(a) * cos(e))
+
+func _aim_sun(az: float, el: float) -> void:
+	sun.basis = Basis.looking_at(-sun_dir(az, el), Vector3.UP)
+
+## War mode changes the weather as it goes; the story chapters set it once
+func set_mood(time_of_day: String, weather: String) -> void:
+	tod = time_of_day
+	wx = weather
+	for n in [env, sun, _fx]:
+		if is_instance_valid(n): n.free()
+	_build_light()
 
 func _build_light() -> void:
 	sun = DirectionalLight3D.new()
@@ -514,10 +708,11 @@ func _build_light() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(2048 if quality == 0 else 4096, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][clampi(quality, 0, 2)])
+	var mood := "storm" if wx == "storm" else tod
 	var e := Environment.new()
 	var sky := Sky.new()
 	var pano := PanoramaSkyMaterial.new()
-	pano.panorama = load(SKIES.get(tod, SKIES.dawn))
+	pano.panorama = load(SKIES.get(mood, SKIES.dawn))
 	sky.sky_material = pano
 	sky.radiance_size = Sky.RADIANCE_SIZE_128 if quality == 0 else Sky.RADIANCE_SIZE_256
 	e.background_mode = Environment.BG_SKY
@@ -536,21 +731,98 @@ func _build_light() -> void:
 	e.ssao_radius = 1.6
 	e.ssao_intensity = 1.6
 	e.adjustment_enabled = true
-	match tod:
+	var fire_k := 0.0
+	var wet := 0.0
+	match mood:
 		"day":
-			# high white sun, short hard shadows, haze in the distance
-			sun.rotation_degrees = Vector3(-43, 216, 0)
-			sun.light_color = Color("#fff3e2")
-			sun.light_energy = 1.5
-			pano.energy_multiplier = 0.9
-			e.ambient_light_energy = 0.65
-			e.tonemap_exposure = 0.85
-			e.tonemap_white = 6.0
-			e.fog_light_color = Color("#c9d6e2")
-			e.fog_density = 0.0016
-			e.fog_sun_scatter = 0.1
-			e.adjustment_saturation = 1.05
-			e.adjustment_contrast = 1.04
+			# Eryx at noon: a high white sun, short hard shadows, glare, haze pooled below the summit
+			_aim_sun(212.0, 63.0)
+			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 212.0)
+			sun.light_color = Color("#fff6ea")
+			sun.light_energy = 1.75
+			pano.energy_multiplier = 1.0
+			e.ambient_light_energy = 0.6
+			e.tonemap_exposure = 0.72
+			e.tonemap_white = 5.0
+			e.fog_light_color = Color("#d4dde6")
+			e.fog_density = 0.0019
+			e.fog_sun_scatter = 0.06
+			e.fog_height = 2.2
+			e.fog_height_density = 0.07
+			e.glow_intensity = 0.55
+			e.glow_bloom = 0.08
+			e.glow_hdr_threshold = 1.0
+			e.adjustment_saturation = 1.03
+			e.adjustment_contrast = 1.1
+		"dusk":
+			# the Halycus at dusk: an orange sun low behind the far bank, purple shade, mist in the river bed
+			_aim_sun(348.0, 9.0)
+			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 348.0)
+			sun.light_color = Color("#ff8248")
+			sun.light_energy = 0.95
+			sun.shadow_opacity = 0.9
+			pano.energy_multiplier = 0.6
+			e.ambient_light_energy = 0.6
+			e.tonemap_exposure = 0.74
+			e.tonemap_white = 4.0
+			e.fog_light_color = Color("#8e7f92")
+			e.fog_density = 0.0048
+			e.fog_sun_scatter = 0.45
+			e.fog_height = 1.6
+			e.fog_height_density = 0.2
+			e.adjustment_saturation = 0.96
+			e.adjustment_contrast = 1.08
+			e.glow_intensity = 0.5
+			fire_k = 0.9
+		"night":
+			# Lilybaeum by night: cold moonlight from the sea, the walls ringed with fire
+			# (the moon stands high in the east-south-east, over the besiegers, so the wall's outer face is lit)
+			_aim_sun(112.0, 50.0)
+			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 112.0)
+			sun.light_color = Color("#9fb6ff")
+			sun.light_energy = 0.72
+			sun.shadow_opacity = 0.8
+			pano.energy_multiplier = 0.35
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = Color("#3a4766")
+			e.ambient_light_energy = 1.05
+			e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+			e.tonemap_exposure = 1.45
+			e.tonemap_white = 3.0
+			e.fog_light_color = Color("#18202f")
+			e.fog_density = 0.0042
+			e.fog_sun_scatter = 0.0
+			e.fog_sky_affect = 0.6
+			e.glow_intensity = 0.8
+			e.glow_bloom = 0.1
+			e.glow_hdr_threshold = 0.9
+			e.adjustment_saturation = 0.92
+			e.adjustment_contrast = 1.08
+			fire_k = 1.5
+		"storm":
+			# Carthage: a cold grey storm light, rain and lightning, wet stone, the city lit from within
+			_aim_sun(290.0, 7.0)
+			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 290.0)
+			sun.light_color = Color("#a7b2c4")
+			sun.light_energy = 0.62
+			sun.shadow_opacity = 0.7
+			pano.energy_multiplier = 0.4
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = Color("#56627a")
+			e.ambient_light_energy = 1.0
+			e.tonemap_exposure = 1.2
+			e.tonemap_white = 3.5
+			e.fog_light_color = Color("#4a5464")
+			e.fog_density = 0.0075
+			e.fog_sun_scatter = 0.3
+			e.fog_sky_affect = 0.55
+			e.fog_height = 1.0
+			e.fog_height_density = 0.08
+			e.adjustment_saturation = 0.78
+			e.adjustment_contrast = 1.12
+			e.glow_intensity = 0.6
+			fire_k = 1.0
+			wet = 1.0
 		_:
 			# summer dawn: a low peach sun across the field, blue-grey shadows, a haze over the sea
 			sun.rotation_degrees = Vector3(-24, 220, 0)
@@ -569,11 +841,218 @@ func _build_light() -> void:
 			e.fog_height_density = 0.04
 			e.adjustment_saturation = 1.08
 			e.adjustment_contrast = 1.05
+	if wx == "rain":
+		wet = 0.7
+		pano.energy_multiplier *= 0.55
+		sun.light_energy *= 0.55
+		e.fog_density *= 2.2
+		e.adjustment_saturation *= 0.85
+	if wx == "mist" and mood != "dusk":
+		e.fog_density *= 2.5
+		e.fog_height_density = maxf(e.fog_height_density, 0.18)
 	env = WorldEnvironment.new()
 	env.name = "Env"
 	env.environment = e
 	add_child(env)
 	add_child(sun)
+	_env_base = {"bg": pano.energy_multiplier, "amb": e.ambient_light_energy, "sun": sun.light_energy}
+	_build_fx(fire_k, wet)
+
+# ------------------------------------------------------------------ fire, mist, rain, lightning
+
+func _build_fx(fire_k: float, wet: float) -> void:
+	_fx = Node3D.new()
+	_fx.name = "Fx"
+	add_child(_fx)
+	_lights.clear()
+	_rain = null
+	Structures.set_param("wet", wet)
+	Structures.set_param("sway", 2.2 if wx == "storm" else 1.0)
+	Structures.set_param("windows", clampf(fire_k * 0.7, 0.0, 1.0))
+	_ground_mat.set_shader_parameter("wet_all", wet)
+	var pts := []
+	if fire_k > 0.0 and built:
+		_build_flames(built.flames)
+		# the brightest few fires get a real light, spread out; the rest light the stone in the shaders
+		var order: Array = built.fires.duplicate()
+		order.sort_custom(func(a, b): return a[2] > b[2])
+		var n_real: int = [1, 4, 8][clampi(quality, 0, 2)]
+		var placed: Array[Vector3] = []
+		for f in order:
+			if placed.size() >= n_real: break
+			var p: Vector3 = f[0]
+			var ok := true
+			for q in placed:
+				if q.distance_to(p) < 9.0: ok = false
+			if not ok: continue
+			placed.append(p)
+			var l := OmniLight3D.new()
+			l.position = p + Vector3(0, 0.4, 0)
+			l.light_color = Color(1.0, 0.62, 0.3)
+			l.light_energy = 2.6 * fire_k
+			l.omni_range = 10.0
+			l.omni_attenuation = 1.2
+			l.shadow_enabled = false
+			l.light_specular = 0.3
+			_fx.add_child(l)
+			_lights.append([l, l.light_energy, randf() * 10.0])
+		for f in order.slice(0, 24):
+			pts.append(Vector4(f[0].x, f[0].y, f[0].z, f[1]))
+	var arr := PackedVector4Array()
+	for p in pts: arr.append(p)
+	while arr.size() < 24: arr.append(Vector4(0, -1000, 0, 0.1))
+	for m in [Structures.material(true), Structures.material(false), _ground_mat]:
+		m.set_shader_parameter("n_fires", pts.size())
+		m.set_shader_parameter("fire_pos", arr)
+		m.set_shader_parameter("fire_col", Color(1.0, 0.5, 0.2, 0.55 * fire_k))
+	if wx == "mist": _build_mist()
+	if wx == "rain" or wx == "storm": _build_rain(wx == "storm")
+	_bolt_t = 3.0
+
+func _build_flames(list: Array) -> void:
+	if list.is_empty(): return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	mm.mesh = q
+	mm.instance_count = list.size() * 2
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	for i in list.size():
+		var p: Vector3 = list[i][0]
+		var s: float = list[i][1]
+		mm.set_instance_transform(i * 2, Transform3D(Basis().scaled(Vector3(s, s * 1.6, s)), p))
+		mm.set_instance_custom_data(i * 2, Color(r.randf(), 0.0, 0, 0))
+		# a soft glow round each fire
+		mm.set_instance_transform(i * 2 + 1, Transform3D(Basis().scaled(Vector3.ONE * s * 5.0), p - Vector3(0, s * 2.0, 0)))
+		mm.set_instance_custom_data(i * 2 + 1, Color(r.randf(), 1.0, 0, 0))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.name = "Flames"
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://view/flame.gdshader")
+	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
+	mat.set_shader_parameter("glow", 0.35 if tod == "night" else 0.2)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(mi)
+
+## low mist lying in the river bed (or over all the low ground when there is no river): stacked sheets
+## that fade where they meet the banks, drifting slowly
+func _build_mist() -> void:
+	var wet_cells: Array[Cell] = []
+	for c in map.cells:
+		if c.t == "river" or c.t == "ford" or c.t == "marsh": wet_cells.append(c)
+	var low := wet_cells.is_empty()
+	var x0 := min_x - 10.0; var x1 := max_x + 10.0
+	var z0 := min_z - 10.0; var z1 := max_z + 10.0
+	if not low:
+		x0 = INF; x1 = -INF; z0 = INF; z1 = -INF
+		for c in wet_cells:
+			var w := _ctr[c.i]
+			x0 = minf(x0, w.x); x1 = maxf(x1, w.x); z0 = minf(z0, w.y); z1 = maxf(z1, w.y)
+		x0 -= 15.0; x1 += 15.0; z0 -= 14.0; z1 += 14.0
+	var layers: int = [1, 2, 3][clampi(quality, 0, 2)]
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://view/mist.gdshader")
+	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
+	var col := Color("#c4b2bc") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
+	mat.set_shader_parameter("tint", col)
+	for L in layers:
+		var y := WATER_Y + 0.35 + L * 0.85
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var stp := 1.5
+		var nx := int((x1 - x0) / stp) + 1
+		var nz := int((z1 - z0) / stp) + 1
+		var a := PackedFloat32Array()
+		a.resize(nx * nz)
+		for j in nz:
+			for i in nx:
+				var x := x0 + i * stp
+				var z := z0 + j * stp
+				var prox := 1.0
+				if not low:
+					var dmin := 1e9
+					for c in wet_cells: dmin = minf(dmin, Vector2(x, z).distance_squared_to(_ctr[c.i]))
+					prox = 1.0 - smoothstep(3.0, 13.0, sqrt(dmin))
+				var above := smoothstep(0.0, 1.0, y - height_at(x, z))
+				a[j * nx + i] = prox * above
+		for j in nz - 1:
+			for i in nx - 1:
+				var ids := [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i]
+				var any := false
+				for k in ids: any = any or a[k] > 0.01
+				if not any: continue
+				for k in ids:
+					st.set_color(Color(1, 1, 1, a[k]))
+					st.set_uv(Vector2(float(L), 0))
+					st.add_vertex(Vector3(x0 + (k % nx) * stp, y, z0 + (k / nx) * stp))
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "Mist%d" % L
+		_fx.add_child(mi)
+
+func _build_rain(storm: bool) -> void:
+	var n: int = [900, 2200, 3600][clampi(quality, 0, 2)]
+	if not storm: n = n * 2 / 3
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(0.03, 1.1)
+	mm.mesh = q
+	mm.instance_count = n
+	var r := RandomNumberGenerator.new()
+	r.seed = 3
+	for i in n:
+		mm.set_instance_transform(i, Transform3D())
+		mm.set_instance_custom_data(i, Color(r.randf(), r.randf(), r.randf(), r.randf()))
+	_rain = MultiMeshInstance3D.new()
+	_rain.multimesh = mm
+	_rain.name = "Rain"
+	_rain.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://view/rain.gdshader")
+	mat.set_shader_parameter("tint", Color(0.72, 0.76, 0.86, 0.3 if storm else 0.22))
+	mat.set_shader_parameter("wind", Vector2(3.5, 1.5) if storm else Vector2(1.0, 0.4))
+	_rain.material_override = mat
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fx.add_child(_rain)
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_fx): return
+	var t := Time.get_ticks_msec() / 1000.0
+	for l in _lights:
+		var light: OmniLight3D = l[0]
+		var ph: float = l[2]
+		light.light_energy = l[1] * (0.86 + 0.09 * sin(t * 11.0 + ph) + 0.05 * sin(t * 23.0 + ph * 2.0))
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if _rain and cam:
+		var c := cam.global_position - cam.global_basis.z * 24.0
+		(_rain.material_override as ShaderMaterial).set_shader_parameter("center", c)
+	if wx == "storm" and env:
+		_bolt_t -= delta
+		if _bolt_t <= 0.0:
+			_bolt_t = randf_range(6.0, 14.0)
+			_flash = 0.0001
+		if _flash > 0.0:
+			_flash += delta
+			# two quick strokes and a fading afterglow
+			var k := 0.0
+			if _flash < 0.08: k = 1.0
+			elif _flash < 0.16: k = 0.15
+			elif _flash < 0.24: k = 0.8
+			else: k = maxf(0.0, 0.8 - (_flash - 0.24) * 2.5)
+			if _flash > 0.6: _flash = 0.0; k = 0.0
+			var e := env.environment
+			(e.sky.sky_material as PanoramaSkyMaterial).energy_multiplier = _env_base.bg * (1.0 + 5.0 * k)
+			e.ambient_light_energy = _env_base.amb * (1.0 + 2.2 * k)
+			sun.light_energy = _env_base.sun * (1.0 + 0.8 * k)
 
 # ------------------------------------------------------------------ overlays
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqdfdaoy3c8k2"
-path="res://.godot/imported/white_plaster_rough_01_diff.jpg-ce581e993c3168813d579ee974fd3f00.ctex"
+uid="uid://caya4i1p3am6v"
+path="res://.godot/imported/belfast_sunset_puresky_2k.hdr-283843d1ce84f1d3ba3dc74c01a856b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/env/structures/white_plaster_rough_01_diff.jpg"
-dest_files=["res://.godot/imported/white_plaster_rough_01_diff.jpg-ce581e993c3168813d579ee974fd3f00.ctex"]
+source_file="res://assets/env/sky/belfast_sunset_puresky_2k.hdr"
+dest_files=["res://.godot/imported/belfast_sunset_puresky_2k.hdr-283843d1ce84f1d3ba3dc74c01a856b3.ctex"]
 
 [params]
 
