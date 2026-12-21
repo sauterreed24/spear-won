@@ -4,6 +4,7 @@ extends Control
 ## and choice boxes. It shows what BattleView tells it and calls back; it never changes the rules itself.
 
 signal end_turn_pressed
+signal menu_pressed
 signal dialogue_done
 signal choice_made(i: int)
 
@@ -151,6 +152,9 @@ func _build_top() -> void:
 	hb.add_child(log_btn)
 	speed_btn = UIKit.button("Speed 1x", func(): pass, 16)
 	hb.add_child(speed_btn)
+	var menu_btn := UIKit.button("Menu", func(): menu_pressed.emit(), 16)
+	menu_btn.tooltip_text = "Pause, change settings, or save and leave (Esc)"
+	hb.add_child(menu_btn)
 	end_btn = UIKit.button("End turn", func(): end_turn_pressed.emit(), 20)
 	end_btn.add_theme_stylebox_override("normal", UIKit.box(Color("#5a3218"), UIKit.GOLD, 2, 8, 10))
 	hb.add_child(end_btn)

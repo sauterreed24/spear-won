@@ -245,6 +245,7 @@ func _start(c: Campaign) -> void:
 	add_child(view)
 	view.setup(bt, c)
 	view.finished.connect(_on_finished)
+	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
 	Audio.ambience(0.55, 0.45)
 	var intro := []
@@ -269,6 +270,7 @@ func _continue() -> void:
 	add_child(view)
 	view.setup(bt, camp)
 	view.finished.connect(_on_finished)
+	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
 	Audio.ambience(0.55, 0.45)
 	view.resume()
@@ -412,6 +414,10 @@ func _capture(args: Array) -> void:
 		view.hud.say(sc.intro_lines())
 		await _frames(10)
 		await _shot(out + "/dialogue.png")
+		view.hud.dlg.visible = false
+		_pause_menu()
+		await _frames(10)
+		await _shot(out + "/pause.png")
 	get_tree().quit()
 
 ## the camp before Eryx with a seasoned roster: the army, recruit and Menon tabs
@@ -627,9 +633,92 @@ func _make_fps() -> void:
 	l.add_child(_fps)
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_F3:
+	if not (e is InputEventKey and e.pressed and not e.echo): return
+	var k := (e as InputEventKey).keycode
+	if k == KEY_F3:
 		Quality.show_fps = not Quality.show_fps
 		_fps.visible = Quality.show_fps
+	elif k == KEY_ESCAPE and view and not view.preview and not view.b.over:
+		_pause_menu()
+
+# ------------------------------------------------------------------ the pause menu
+
+var _paused := false
+
+## Escape or the Menu button in a battle: the field freezes, and the player can change settings,
+## start the battle over, or save and leave
+func _pause_menu() -> void:
+	if _paused or not view or view.preview: return
+	_paused = true
+	get_tree().paused = true
+	var c := _root_ui()
+	c.process_mode = Node.PROCESS_MODE_ALWAYS
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.5)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(center)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.96), UIKit.GOLD, 2, 14, 24))
+	center.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	vb.custom_minimum_size.x = 360
+	p.add_child(vb)
+	var t := UIKit.title("Battle paused", 32, UIKit.GOLD)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var sub := UIKit.label("%s, turn %d" % [camp.chapter_meta().n, view.b.turn], 16, UIKit.MUTED)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(sub)
+	var picked := [""]
+	var add := func(text: String, id: String) -> Button:
+		var bt := UIKit.button(text, func(): picked[0] = id, 19)
+		bt.custom_minimum_size.y = 46
+		vb.add_child(bt)
+		return bt
+	(add.call("Back to the battle", "resume") as Button).add_theme_color_override("font_color", UIKit.GOLD)
+	vb.add_child(HSeparator.new())
+	var gfx: Button = add.call("Graphics: %s" % Quality.NAMES[Quality.get_level()], "gfx")
+	var mus: Button = add.call("Music: %s" % ("on" if Audio.music_on else "off"), "music")
+	var snd: Button = add.call("Sound: %s" % ("on" if Audio.sfx_on else "off"), "sound")
+	vb.add_child(HSeparator.new())
+	add.call("Start this battle over", "restart")
+	add.call("Save and leave to the title", "quit")
+	while true:
+		picked[0] = ""
+		while picked[0] == "":
+			await get_tree().process_frame
+		Audio.sfx("click")
+		match picked[0]:
+			"gfx":
+				Quality.set_level((Quality.get_level() + 1) % 3, get_viewport())
+				gfx.text = "Graphics: %s" % Quality.NAMES[Quality.get_level()]
+				continue
+			"music":
+				Audio.set_music(not Audio.music_on)
+				mus.text = "Music: %s" % ("on" if Audio.music_on else "off")
+				continue
+			"sound":
+				Audio.set_sfx(not Audio.sfx_on)
+				snd.text = "Sound: %s" % ("on" if Audio.sfx_on else "off")
+				continue
+		break
+	c.queue_free()
+	get_tree().paused = false
+	_paused = false
+	match picked[0]:
+		"restart":
+			# back to the camp as it stood before the battle; no defeat is counted
+			DirAccess.remove_absolute(BATTLE_SAVE)
+			var back := Campaign.load_from()
+			if back: camp = back
+			_start(camp)
+		"quit":
+			# the battle saves itself at the start of each of your turns, so Continue picks it up there
+			_title()
 
 func _process(_d: float) -> void:
 	if _fps and _fps.visible:
