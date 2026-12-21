@@ -14,6 +14,12 @@ Outputs, read by game/view/crowd.gd:
 
 Every kit is the shared body plus armour, clothes, shield and weapon modelled here from simple
 shapes and from the body's own surface, bound to the same skeleton, so every clip fits every man.
+
+    python tools/art/humans.py --crew <quaternius-download-dir> <out-dir>   (e.g. game/assets/crew)
+
+builds instead the crews of the elephants, chariots and stone-throwers: their own kits (mahouts,
+drivers, javelin men, engineers) and clips (riding a neck, driving, winding a windlass, loading,
+pushing), as crew.json, crew_anim.bin and crew_*.bin. Same skeleton, so the game draws them alike.
 """
 import bpy, bmesh, sys, os, json, math
 import numpy as np
@@ -21,6 +27,7 @@ from mathutils import Vector, Matrix
 
 SRC = sys.argv[-2]
 OUT = sys.argv[-1]
+CREW = "--crew" in sys.argv
 os.makedirs(OUT, exist_ok=True)
 UBC = os.path.join(SRC, "universal-base-characters/Universal Base Characters[Standard]/Base Characters")
 UAL = [os.path.join(SRC, "universal-animation-library/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb"),
@@ -675,6 +682,9 @@ def weapon_frame(wname, mode):
     if mode == "rigid":
         # follow the hand from where it held the weapon at rest
         return (AW @ arm.pose.bones["hand_r"].matrix) @ _idle_ref[wname]
+    if mode == "hide":
+        # laid aside: shrunk to nothing in the fist
+        return Matrix.Translation(c) @ Matrix.Scale(1e-4, 4)
     if mode == "carry":
         # held up and a little forward, as a rider carries a lance
         return frame_at(c, (UP + FWD * 0.45).normalized(), FWD)
@@ -694,19 +704,20 @@ def capture_idle_refs():
     for w in WEAPONS:
         _idle_ref[w] = hand.inverted() @ weapon_frame(w, "rest")
 
-def bake():
+def bake(clips=None, anim_file="anim.bin"):
     rows = []; table = {}
     capture_idle_refs()
     set_pose("Idle_Loop", 0.0)
     _ride_pelvis["basis"] = arm.pose.bones["pelvis"].matrix_basis.copy()
-    for name, action, loop, upper, wmode in CLIPS:
+    for name, action, loop, upper, wmode in (clips or CLIPS):
         act = bpy.data.actions[action]
         f0, f1 = [int(round(x)) for x in act.frame_range]
         hold_basis = {}
         riding = bool(upper) and upper[0] == "ride"
         if upper and not riding:
             set_pose(upper[0], upper[1])
-            hold_basis = {b: arm.pose.bones[b].matrix_basis.copy() for b in (UPPER if upper[2] == "upper" else LEFT_ARM)}
+            held = {"upper": UPPER, "left": LEFT_ARM, "legs": LEGS + ["pelvis", "root"]}[upper[2]]
+            hold_basis = {b: arm.pose.bones[b].matrix_basis.copy() for b in held}
         start = len(rows)
         for f in range(f0, f1 + 1):
             arm.animation_data.action = act
@@ -735,7 +746,7 @@ def bake():
         print("clip", name, action, len(rows) - start)
     arm.animation_data.action = None
     data = np.array(rows, dtype=np.float32)
-    data.tofile(os.path.join(OUT, "anim.bin"))
+    data.tofile(os.path.join(OUT, anim_file))
     return table, data.shape
 
 # ------------------------------------------------------------------ export
@@ -799,6 +810,92 @@ def export():
             meta["kits"][kname] = {"file": kname.replace("@", "_") + ".bin", "surfaces": surfaces}
             print("kit", kname, [(s["name"], s["verts"], s["tris"]) for s in surfaces])
     with open(os.path.join(OUT, "humans.json"), "w") as f: json.dump(meta, f, indent=1)
+
+# ------------------------------------------------------------------ crews of beasts and engines
+
+CREW_KITS = ["crew_driver", "crew_jav", "crew_pike", "crew_crew"]
+
+def crew_kit(name):
+    k = Part()
+    if name == "crew_driver":     # mahouts and charioteers: a tunic in the army's colour, bare-headed
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.16, TINT, 1.0, flare=0.08))
+        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); k.extend(hair("Hair_Beard", HAIR, BEARD))
+    elif name == "crew_jav":      # the fighting man on a beast or in a car: helmet, linen corslet, javelins
+        k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.15, TINT, 1.0, strips=True, flare=0.06))
+        k.extend(helmet("attic", crest=TINT))
+        k.extend(hair("Hair_Beard", HAIR, BEARD))
+        k.extend(on_forearm(shield("pelte", TINT, 1.0), out=0.05))
+        k.extend(carried(shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14), "w_jav"))
+        for j in (-1, 1):
+            sp = shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14)
+            xf = Matrix.Rotation(math.radians(80 + 6 * j), 4, "X") @ Matrix.Translation((0.04 * j, 0, -0.75))
+            k.extend(on_forearm(place(sp, xf, "lowerarm_l"), out=-0.02))
+    elif name == "crew_pike":     # a tower man with a long spear
+        k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.15, LINEN, 0.0, strips=True))
+        k.extend(helmet("phrygian", crest=TINT))
+        k.extend(on_forearm(shield("pelte", BRONZE, 0.0), out=0.06))
+        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.24, butt=True), "w_lance"))
+    elif name == "crew_crew":     # the engineers who work a stone-thrower: work tunics, felt caps
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.16, LINEN, 0.0, flare=0.08))
+        k.extend(helmet("pilos", col=LEATHER, metal=0.0))
+        k.extend(hair("Hair_Beard", HAIR, BEARD))
+    return k
+
+CREW_CLIPS = [
+    ("idle", "Idle_Shield_Loop", True, None, "rest"),
+    ("idle_free", "Idle_Loop", True, None, "rest"),
+    ("ready", "Idle_Shield_Loop", True, None, "level"),
+    ("throw", "OverhandThrow", False, ("Idle_Shield_Loop", 0.3, "left"), "throw"),
+    ("thrust", "Punch_Jab", False, ("Idle_Shield_Loop", 0.3, "left"), "level"),
+    ("hit", "Hit_Chest", False, None, "rest"),
+    ("die", "Death01", False, None, "rigid"),
+    ("cheer", "Spell_Simple_Shoot", False, None, "rest"),
+    # astride an elephant's neck or back
+    ("ride", "Idle_Loop", True, ("ride",), "carry"),
+    ("ride_strike", "Punch_Jab", False, ("ride",), "level"),
+    ("ride_throw", "OverhandThrow", False, ("ride",), "throw"),
+    ("ride_hit", "Hit_Chest", False, ("ride",), "carry"),
+    ("ride_cheer", "Spell_Simple_Shoot", False, ("ride",), "carry"),
+    ("ride_goad", "Sword_Regular_A", False, ("ride",), "carry"),
+    # standing in a chariot: the driver's arms out to the reins, feet braced
+    ("drive", "Driving_Loop", True, ("Idle_Loop", 0.0, "legs"), "hide"),
+    ("drive_whip", "Sword_Regular_A", False, ("Idle_Loop", 0.0, "legs"), "hide"),
+    ("brace", "Idle_Rail_Loop", True, None, "carry"),
+    # working a stone-thrower
+    ("crew_idle", "Idle_FoldArms_Loop", True, None, "hide"),
+    ("push", "Push_Loop", True, None, "hide"),
+    ("wind", "TreeChopping_Loop", True, ("Idle_Loop", 0.0, "legs"), "hide"),
+    ("load", "Farm_Harvest", False, None, "hide"),
+    ("release", "Interact", False, None, "hide"),
+]
+
+def export_crew():
+    table, shape = bake(CREW_CLIPS, "crew_anim.bin")
+    meta = {"bones": BONES, "clips": table, "anim": "crew_anim.bin", "anim_rows": shape[0], "anim_floats_per_row": shape[1],
+            "kits": {}, "ride_pelvis": ride_seat()}
+    for far in (False, True):
+        use_body(far)
+        bp = body_part()
+        for base in CREW_KITS:
+            kname = base + ("@far" if far else "")
+            kp = crew_kit(base)
+            surfaces = []; offset = 0; chunks = []
+            for sname, part, uv in (("body", bp, True), ("kit", kp, False)):
+                n, t, blobs = write_part(part, None, uv)
+                s = {"name": sname, "verts": n, "tris": t, "arrays": {}}
+                for key, arr in blobs:
+                    b = arr.tobytes(); s["arrays"][key] = [offset, len(b)]; offset += len(b); chunks.append(b)
+                surfaces.append(s)
+            with open(os.path.join(OUT, kname.replace("@", "_") + ".bin"), "wb") as f:
+                for c in chunks: f.write(c)
+            meta["kits"][kname] = {"file": kname.replace("@", "_") + ".bin", "surfaces": surfaces}
+            print("kit", kname, [(s["name"], s["verts"], s["tris"]) for s in surfaces])
+    with open(os.path.join(OUT, "crew.json"), "w") as f: json.dump(meta, f, indent=1)
+    print("crew done")
+
+if CREW:
+    export_crew()
+    sys.exit(0)
 
 export()
 

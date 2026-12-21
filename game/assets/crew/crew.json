@@ -1,0 +1,881 @@
+{
+ "bones": [
+  "root",
+  "pelvis",
+  "spine_01",
+  "spine_02",
+  "spine_03",
+  "neck_01",
+  "Head",
+  "clavicle_l",
+  "upperarm_l",
+  "lowerarm_l",
+  "hand_l",
+  "index_01_l",
+  "index_02_l",
+  "index_03_l",
+  "index_04_leaf_l",
+  "middle_01_l",
+  "middle_02_l",
+  "middle_03_l",
+  "middle_04_leaf_l",
+  "pinky_01_l",
+  "pinky_02_l",
+  "pinky_03_l",
+  "pinky_04_leaf_l",
+  "ring_01_l",
+  "ring_02_l",
+  "ring_03_l",
+  "ring_04_leaf_l",
+  "thumb_01_l",
+  "thumb_02_l",
+  "thumb_03_l",
+  "thumb_04_leaf_l",
+  "clavicle_r",
+  "upperarm_r",
+  "lowerarm_r",
+  "hand_r",
+  "index_01_r",
+  "index_02_r",
+  "index_03_r",
+  "index_04_leaf_r",
+  "middle_01_r",
+  "middle_02_r",
+  "middle_03_r",
+  "middle_04_leaf_r",
+  "pinky_01_r",
+  "pinky_02_r",
+  "pinky_03_r",
+  "pinky_04_leaf_r",
+  "ring_01_r",
+  "ring_02_r",
+  "ring_03_r",
+  "ring_04_leaf_r",
+  "thumb_01_r",
+  "thumb_02_r",
+  "thumb_03_r",
+  "thumb_04_leaf_r",
+  "thigh_l",
+  "calf_l",
+  "foot_l",
+  "ball_l",
+  "ball_leaf_l",
+  "thigh_r",
+  "calf_r",
+  "foot_r",
+  "ball_r",
+  "ball_leaf_r",
+  "w_spear",
+  "w_pike",
+  "w_jav",
+  "w_lance"
+ ],
+ "clips": {
+  "idle": {
+   "row": 0,
+   "frames": 61,
+   "loop": true,
+   "fps": 24
+  },
+  "idle_free": {
+   "row": 61,
+   "frames": 61,
+   "loop": true,
+   "fps": 24
+  },
+  "ready": {
+   "row": 122,
+   "frames": 61,
+   "loop": true,
+   "fps": 24
+  },
+  "throw": {
+   "row": 183,
+   "frames": 33,
+   "loop": false,
+   "fps": 24
+  },
+  "thrust": {
+   "row": 216,
+   "frames": 22,
+   "loop": false,
+   "fps": 24
+  },
+  "hit": {
+   "row": 238,
+   "frames": 9,
+   "loop": false,
+   "fps": 24
+  },
+  "die": {
+   "row": 247,
+   "frames": 59,
+   "loop": false,
+   "fps": 24
+  },
+  "cheer": {
+   "row": 306,
+   "frames": 13,
+   "loop": false,
+   "fps": 24
+  },
+  "ride": {
+   "row": 319,
+   "frames": 61,
+   "loop": true,
+   "fps": 24
+  },
+  "ride_strike": {
+   "row": 380,
+   "frames": 22,
+   "loop": false,
+   "fps": 24
+  },
+  "ride_throw": {
+   "row": 402,
+   "frames": 33,
+   "loop": false,
+   "fps": 24
+  },
+  "ride_hit": {
+   "row": 435,
+   "frames": 9,
+   "loop": false,
+   "fps": 24
+  },
+  "ride_cheer": {
+   "row": 444,
+   "frames": 13,
+   "loop": false,
+   "fps": 24
+  },
+  "ride_goad": {
+   "row": 457,
+   "frames": 11,
+   "loop": false,
+   "fps": 24
+  },
+  "drive": {
+   "row": 468,
+   "frames": 41,
+   "loop": true,
+   "fps": 24
+  },
+  "drive_whip": {
+   "row": 509,
+   "frames": 11,
+   "loop": false,
+   "fps": 24
+  },
+  "brace": {
+   "row": 520,
+   "frames": 61,
+   "loop": true,
+   "fps": 24
+  },
+  "crew_idle": {
+   "row": 581,
+   "frames": 61,
+   "loop": true,
+   "fps": 24
+  },
+  "push": {
+   "row": 642,
+   "frames": 65,
+   "loop": true,
+   "fps": 24
+  },
+  "wind": {
+   "row": 707,
+   "frames": 24,
+   "loop": true,
+   "fps": 24
+  },
+  "load": {
+   "row": 731,
+   "frames": 61,
+   "loop": false,
+   "fps": 24
+  },
+  "release": {
+   "row": 792,
+   "frames": 49,
+   "loop": false,
+   "fps": 24
+  }
+ },
+ "anim": "crew_anim.bin",
+ "anim_rows": 841,
+ "anim_floats_per_row": 828,
+ "kits": {
+  "crew_driver": {
+   "file": "crew_driver.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 1490,
+     "tris": 2136,
+     "arrays": {
+      "pos": [
+       0,
+       17880
+      ],
+      "nrm": [
+       17880,
+       17880
+      ],
+      "uv": [
+       35760,
+       11920
+      ],
+      "col": [
+       47680,
+       23840
+      ],
+      "bones": [
+       71520,
+       23840
+      ],
+      "weights": [
+       95360,
+       23840
+      ],
+      "extra": [
+       119200,
+       23840
+      ],
+      "idx": [
+       143040,
+       25632
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 921,
+     "tris": 1362,
+     "arrays": {
+      "pos": [
+       168672,
+       11052
+      ],
+      "nrm": [
+       179724,
+       11052
+      ],
+      "uv": [
+       190776,
+       7368
+      ],
+      "col": [
+       198144,
+       14736
+      ],
+      "bones": [
+       212880,
+       14736
+      ],
+      "weights": [
+       227616,
+       14736
+      ],
+      "extra": [
+       242352,
+       14736
+      ],
+      "idx": [
+       257088,
+       16344
+      ]
+     }
+    }
+   ]
+  },
+  "crew_jav": {
+   "file": "crew_jav.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 1490,
+     "tris": 2136,
+     "arrays": {
+      "pos": [
+       0,
+       17880
+      ],
+      "nrm": [
+       17880,
+       17880
+      ],
+      "uv": [
+       35760,
+       11920
+      ],
+      "col": [
+       47680,
+       23840
+      ],
+      "bones": [
+       71520,
+       23840
+      ],
+      "weights": [
+       95360,
+       23840
+      ],
+      "extra": [
+       119200,
+       23840
+      ],
+      "idx": [
+       143040,
+       25632
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 1387,
+     "tris": 1855,
+     "arrays": {
+      "pos": [
+       168672,
+       16644
+      ],
+      "nrm": [
+       185316,
+       16644
+      ],
+      "uv": [
+       201960,
+       11096
+      ],
+      "col": [
+       213056,
+       22192
+      ],
+      "bones": [
+       235248,
+       22192
+      ],
+      "weights": [
+       257440,
+       22192
+      ],
+      "extra": [
+       279632,
+       22192
+      ],
+      "idx": [
+       301824,
+       22260
+      ]
+     }
+    }
+   ]
+  },
+  "crew_pike": {
+   "file": "crew_pike.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 1490,
+     "tris": 2136,
+     "arrays": {
+      "pos": [
+       0,
+       17880
+      ],
+      "nrm": [
+       17880,
+       17880
+      ],
+      "uv": [
+       35760,
+       11920
+      ],
+      "col": [
+       47680,
+       23840
+      ],
+      "bones": [
+       71520,
+       23840
+      ],
+      "weights": [
+       95360,
+       23840
+      ],
+      "extra": [
+       119200,
+       23840
+      ],
+      "idx": [
+       143040,
+       25632
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 1144,
+     "tris": 1494,
+     "arrays": {
+      "pos": [
+       168672,
+       13728
+      ],
+      "nrm": [
+       182400,
+       13728
+      ],
+      "uv": [
+       196128,
+       9152
+      ],
+      "col": [
+       205280,
+       18304
+      ],
+      "bones": [
+       223584,
+       18304
+      ],
+      "weights": [
+       241888,
+       18304
+      ],
+      "extra": [
+       260192,
+       18304
+      ],
+      "idx": [
+       278496,
+       17928
+      ]
+     }
+    }
+   ]
+  },
+  "crew_crew": {
+   "file": "crew_crew.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 1490,
+     "tris": 2136,
+     "arrays": {
+      "pos": [
+       0,
+       17880
+      ],
+      "nrm": [
+       17880,
+       17880
+      ],
+      "uv": [
+       35760,
+       11920
+      ],
+      "col": [
+       47680,
+       23840
+      ],
+      "bones": [
+       71520,
+       23840
+      ],
+      "weights": [
+       95360,
+       23840
+      ],
+      "extra": [
+       119200,
+       23840
+      ],
+      "idx": [
+       143040,
+       25632
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 774,
+     "tris": 1165,
+     "arrays": {
+      "pos": [
+       168672,
+       9288
+      ],
+      "nrm": [
+       177960,
+       9288
+      ],
+      "uv": [
+       187248,
+       6192
+      ],
+      "col": [
+       193440,
+       12384
+      ],
+      "bones": [
+       205824,
+       12384
+      ],
+      "weights": [
+       218208,
+       12384
+      ],
+      "extra": [
+       230592,
+       12384
+      ],
+      "idx": [
+       242976,
+       13980
+      ]
+     }
+    }
+   ]
+  },
+  "crew_driver@far": {
+   "file": "crew_driver_far.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 518,
+     "tris": 628,
+     "arrays": {
+      "pos": [
+       0,
+       6216
+      ],
+      "nrm": [
+       6216,
+       6216
+      ],
+      "uv": [
+       12432,
+       4144
+      ],
+      "col": [
+       16576,
+       8288
+      ],
+      "bones": [
+       24864,
+       8288
+      ],
+      "weights": [
+       33152,
+       8288
+      ],
+      "extra": [
+       41440,
+       8288
+      ],
+      "idx": [
+       49728,
+       7536
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 161,
+     "tris": 170,
+     "arrays": {
+      "pos": [
+       57264,
+       1932
+      ],
+      "nrm": [
+       59196,
+       1932
+      ],
+      "uv": [
+       61128,
+       1288
+      ],
+      "col": [
+       62416,
+       2576
+      ],
+      "bones": [
+       64992,
+       2576
+      ],
+      "weights": [
+       67568,
+       2576
+      ],
+      "extra": [
+       70144,
+       2576
+      ],
+      "idx": [
+       72720,
+       2040
+      ]
+     }
+    }
+   ]
+  },
+  "crew_jav@far": {
+   "file": "crew_jav_far.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 518,
+     "tris": 628,
+     "arrays": {
+      "pos": [
+       0,
+       6216
+      ],
+      "nrm": [
+       6216,
+       6216
+      ],
+      "uv": [
+       12432,
+       4144
+      ],
+      "col": [
+       16576,
+       8288
+      ],
+      "bones": [
+       24864,
+       8288
+      ],
+      "weights": [
+       33152,
+       8288
+      ],
+      "extra": [
+       41440,
+       8288
+      ],
+      "idx": [
+       49728,
+       7536
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 532,
+     "tris": 607,
+     "arrays": {
+      "pos": [
+       57264,
+       6384
+      ],
+      "nrm": [
+       63648,
+       6384
+      ],
+      "uv": [
+       70032,
+       4256
+      ],
+      "col": [
+       74288,
+       8512
+      ],
+      "bones": [
+       82800,
+       8512
+      ],
+      "weights": [
+       91312,
+       8512
+      ],
+      "extra": [
+       99824,
+       8512
+      ],
+      "idx": [
+       108336,
+       7284
+      ]
+     }
+    }
+   ]
+  },
+  "crew_pike@far": {
+   "file": "crew_pike_far.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 518,
+     "tris": 628,
+     "arrays": {
+      "pos": [
+       0,
+       6216
+      ],
+      "nrm": [
+       6216,
+       6216
+      ],
+      "uv": [
+       12432,
+       4144
+      ],
+      "col": [
+       16576,
+       8288
+      ],
+      "bones": [
+       24864,
+       8288
+      ],
+      "weights": [
+       33152,
+       8288
+      ],
+      "extra": [
+       41440,
+       8288
+      ],
+      "idx": [
+       49728,
+       7536
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 479,
+     "tris": 535,
+     "arrays": {
+      "pos": [
+       57264,
+       5748
+      ],
+      "nrm": [
+       63012,
+       5748
+      ],
+      "uv": [
+       68760,
+       3832
+      ],
+      "col": [
+       72592,
+       7664
+      ],
+      "bones": [
+       80256,
+       7664
+      ],
+      "weights": [
+       87920,
+       7664
+      ],
+      "extra": [
+       95584,
+       7664
+      ],
+      "idx": [
+       103248,
+       6420
+      ]
+     }
+    }
+   ]
+  },
+  "crew_crew@far": {
+   "file": "crew_crew_far.bin",
+   "surfaces": [
+    {
+     "name": "body",
+     "verts": 518,
+     "tris": 628,
+     "arrays": {
+      "pos": [
+       0,
+       6216
+      ],
+      "nrm": [
+       6216,
+       6216
+      ],
+      "uv": [
+       12432,
+       4144
+      ],
+      "col": [
+       16576,
+       8288
+      ],
+      "bones": [
+       24864,
+       8288
+      ],
+      "weights": [
+       33152,
+       8288
+      ],
+      "extra": [
+       41440,
+       8288
+      ],
+      "idx": [
+       49728,
+       7536
+      ]
+     }
+    },
+    {
+     "name": "kit",
+     "verts": 211,
+     "tris": 250,
+     "arrays": {
+      "pos": [
+       57264,
+       2532
+      ],
+      "nrm": [
+       59796,
+       2532
+      ],
+      "uv": [
+       62328,
+       1688
+      ],
+      "col": [
+       64016,
+       3376
+      ],
+      "bones": [
+       67392,
+       3376
+      ],
+      "weights": [
+       70768,
+       3376
+      ],
+      "extra": [
+       74144,
+       3376
+      ],
+      "idx": [
+       77520,
+       3000
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "ride_pelvis": [
+  -0.0053,
+  0.9108,
+  0.0807
+ ]
+}
