@@ -107,7 +107,7 @@ static func char_name(c: String, hero_name: String) -> String:
 	if c == "menon": return hero_name
 	return CHARS.get(c, {"n": c.capitalize()}).n
 
-## a placeholder portrait: a dark medallion with the speaker's crest colour and initial (R3 brings painted portraits)
+## a speaker's portrait medallion
 class Portrait extends Control:
 	var who := "scout"
 	var initial := "?"
@@ -115,16 +115,8 @@ class Portrait extends Control:
 		who = c; initial = n.substr(0, 1).to_upper()
 		custom_minimum_size = Vector2(px, px)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	func _draw() -> void:
-		var r := size.x / 2
-		var c := Vector2(r, r)
-		var crest := Color(UIKit.CHARS.get(who, {"crest": "#9a74ff"}).crest)
-		draw_circle(c, r, UIKit.GLAZE)
-		draw_circle(c, r * 0.9, crest.darkened(0.55))
-		draw_arc(c, r * 0.93, 0, TAU, 48, UIKit.TERRA, 2.0, true)
-		# a helmet crest arc and the initial
-		draw_arc(c + Vector2(0, r * 0.05), r * 0.62, PI * 1.1, PI * 1.9, 24, crest, r * 0.14, true)
-		var f := UIKit.title_font
-		var fs := int(r * 0.9)
-		var ts := f.get_string_size(initial, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		draw_string(f, c + Vector2(-ts.x / 2, ts.y * 0.32 + r * 0.12), initial, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.CREAM)
+		# red-figure portraits (view/portraits.gd), drawn at twice the size for sharp edges on hi-dpi screens
+		var px := 128 if size.x <= 64 else 256
+		draw_texture_rect(Portraits.texture(who, px), Rect2(Vector2.ZERO, size), false)
