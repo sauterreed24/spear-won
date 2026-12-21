@@ -146,6 +146,13 @@ func read() -> bool:
 	return true
 
 ## Menon commits to a stance. Returns {kind: "hit"|"even"|"hurt", text, boss_dmg, hero_dmg}
+## a duel can break a general but not finish him: below a fifth of his strength his guard closes the fight
+## around him and he gives ground, so the battle still has to be won
+const SPARE := 0.2
+
+func _spare(d: int) -> int:
+	return clampi(d, 0, maxi(0, int(floor(boss.hp - boss.maxhp * SPARE))))
+
 func resolve(pick: String) -> Dictionary:
 	m.last = stance; m.you = pick; m.held = BEATS[pick] != stance; m.hurt = BEATS[pick] == stance
 	var out := {"boss_dmg": 0, "hero_dmg": 0, "you": pick, "him": stance}
@@ -154,14 +161,16 @@ func resolve(pick: String) -> Dictionary:
 		var d := Battle.jround(hero.atk * 1.5 * (1.3 if b.has_skill("v4") else 1.0) * (1.25 if streak > 1 else 1.0))
 		out.kind = "hit"
 		out.text = "Pressing the attack!" if streak > 1 else "Parried and struck!" if pick == "guard" else "Feint, then the blade!" if pick == "feint" else "Clean hit!"
+		d = _spare(d)
+		if d == 0: out.text = "He gives ground"
 		out.boss_dmg = d
 		b.apply_damage(boss, d, hero)
 		b.gain_xp(hero, 20)
 	elif pick == stance:
 		streak = 0
 		out.kind = "even"; out.text = "Steel on steel"
-		out.boss_dmg = 10; out.hero_dmg = 10
-		b.apply_damage(boss, 10, hero)
+		out.boss_dmg = _spare(10); out.hero_dmg = 10
+		b.apply_damage(boss, out.boss_dmg, hero)
 		hero.hp = maxf(1.0, hero.hp - 10)
 	else:
 		streak = 0

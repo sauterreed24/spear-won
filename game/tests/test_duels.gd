@@ -64,3 +64,17 @@ func test_a_whole_duel_ends_with_menon_standing_and_used_up() -> void:
 	assert_true(Duel.known("bostar"))
 	assert_null(Duel.can_start(b, h), "one duel per general per phase")
 	assert_eq(T.invariants(b), [])
+
+func test_a_duel_breaks_a_general_but_never_finishes_him() -> void:
+	var S := _setup()
+	var b: Battle = S[0]
+	var g: Unit = S[2]
+	S[1].atk = 400
+	g.hp = g.maxhp * 0.5
+	var D := Duel.new(b, S[1], g)
+	for i in 3:
+		D.next_round()
+		D.stance = "strike"
+		D.resolve(Duel.BEATER["strike"])
+	assert_true(g.alive(), "the general is still standing")
+	assert_almost_eq(g.hp, g.maxhp * Duel.SPARE, 1.0, "he gives ground at a fifth of his strength")
