@@ -49,7 +49,8 @@ Reed asked for persistent work over a long horizon: play it, review it, merge to
 - Fixed in playtest: Diades' engines parked out of range at Lilybaeum, so the gate took 17 turns. It now falls around turn 5.
 - The walls, gates, towns, temples, camps and a light for each chapter are in (dawn on the beach, noon on Eryx, dusk and river mist on the Halycus, moonlight and braziers at Lilybaeum, storm at Carthage). Mountains rise as ridges and peaks. Acts I and II go to main with them.
 - A won duel now shakes the general's whole army instead of killing him.
-- Still coming: the elephants, chariots and stone-thrower as real models, and War mode.
+- The elephants (African, and Indian with a tower), chariots and the stone-thrower are real models with crews, and the stone-thrower lobs its stone. War mode is in: the whole of Sicily, four powers, towns to build and raise in. A beaten army only ends a war once the enemy can't pay for another.
+- Next: a depth pass on the story battles (the Landing's pacing, Eryx A and the Halycus are short), the Library's Deeds, and the web build's size (now 83 MB of a 100 MB limit).
 - Noted for the depth pass: the Landing can end in two turns if Menon rides straight at Naravas.
 
 ## R3e. The War for Sicily (started Dec 21)

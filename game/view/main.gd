@@ -95,7 +95,8 @@ func _title() -> void:
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.8), 1, 14, 26))
 	center.add_child(p)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	# a short window (a 720p laptop, a browser with its bars) packs the menu closer so it all fits
+	vb.add_theme_constant_override("separation", 10 if get_viewport().get_visible_rect().size.y >= 820 else 5)
 	vb.custom_minimum_size.x = minf(520.0, get_viewport().get_visible_rect().size.x - 90)
 	p.add_child(vb)
 	var t := UIKit.title("Spear-Won", 64)
