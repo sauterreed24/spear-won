@@ -359,7 +359,8 @@ func _capture(args: Array) -> void:
 		get_tree().quit()
 		return
 	if what == "play":
-		await _play_shots(out, args[args.find("--capture") + 3], int(args[args.find("--capture") + 4]))
+		var at := args.find("--capture")
+		await _play_shots(out, args[at + 3], int(args[at + 4]), args.size() > at + 5 and args[at + 5] == "fast")
 		get_tree().quit()
 		return
 	if what == "library":
@@ -461,7 +462,8 @@ func _camp_shots(out: String) -> void:
 
 ## a playtest through the real battle screen: the bot plays chapter `key` (campaign chapter index `ch`)
 ## with a camp grown the way a player would grow it, and a picture is taken at the start of each turn
-func _play_shots(out: String, key: String, ch: int) -> void:
+## the bot plays a chapter on screen; "fast" skips most of the animation and shoots every third turn
+func _play_shots(out: String, key: String, ch: int, fast := false) -> void:
 	camp = Campaign.create()
 	camp.data.talents = 300 * ch + 200
 	for k in ["companion", "elymian", "prodromoi", "lithobolos"].slice(0, ch + 1): camp.data.unlocked.append(k)
@@ -480,16 +482,17 @@ func _play_shots(out: String, key: String, ch: int) -> void:
 	add_child(view)
 	view.setup(bt, camp)
 	view.hud.auto = true
-	view.spd = 4.0
+	view.spd = 40.0 if fast else 4.0
 	await _frames(30)
 	await _shot(out + "/%s-t0.png" % key)
 	bt.start()
 	await view.play(bt.take_events())
 	var bot := Bot.new(bt)
 	while not bt.over and bt.turn <= 14:
-		view._refresh()
-		await _frames(10)
-		await _shot(out + "/%s-t%d.png" % [key, bt.turn])
+		if not fast or bt.turn % 3 == 0:
+			view._refresh()
+			await _frames(10)
+			await _shot(out + "/%s-t%d.png" % [key, bt.turn])
 		bot.turn()
 		await view.play(bt.take_events())
 		if bt.over: break

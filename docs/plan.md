@@ -47,7 +47,9 @@ Reed asked for persistent work over a long horizon: play it, review it, merge to
 - Act I and Act II are both ported and on the working branch: all seven story battles, the camp, the choices that carry, and the endings. The test bot wins the whole story on Veteran down both choice paths.
 - Brought forward from R3d: duels, red-figure portraits for every speaker, and the Library (58 entries, searchable). Also a pause menu in battle.
 - Fixed in playtest: Diades' engines parked out of range at Lilybaeum, so the gate took 17 turns. It now falls around turn 5.
-- Waiting on: the modelled walls, gates and buildings, and the elephants, chariots and stone-thrower. Act I goes to main once the walls draw, because Lilybaeum is confusing without them; Act II goes with it.
+- The walls, gates, towns, temples, camps and a light for each chapter are in (dawn on the beach, noon on Eryx, dusk and river mist on the Halycus, moonlight and braziers at Lilybaeum, storm at Carthage). Mountains rise as ridges and peaks. Acts I and II go to main with them.
+- A won duel now shakes the general's whole army instead of killing him.
+- Still coming: the elephants, chariots and stone-thrower as real models, and War mode.
 - Noted for the depth pass: the Landing can end in two turns if Menon rides straight at Naravas.
 
 ## R3b. Act I (started Dec 21)
