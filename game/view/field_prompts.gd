@@ -9,10 +9,10 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle"]
+const STORY := ["draw", "select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest"]
 const TITLES := {
-	"select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "standing": "Standing orders",
+	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "standing": "Standing orders",
 	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
@@ -24,6 +24,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 	var H: String = b.hero_name if b else "Menon"
 	var click := "Tap" if touch else "Click"
 	match k:
+		"draw":
+			return "Before the first turn you choose who stands where. %s a company, then a blue hex to move it there or another company to change places. Look at their line first. Pikes want open ground in front of them and slingers want a hill behind. Threats shows what they can reach on turn 1. Press Begin battle when the line suits you." % click
 		"select":
 			return "The blue hexes are where this company can march. %s one and they go%s. You can take a march back with Undo march if it showed you nothing new. Enemies on red hexes are in reach. %s one to see the forecast, then press Strike." % [click, " (tap it once to see the path and again to march)" if touch else "", click]
 		"command":
@@ -144,7 +146,7 @@ func ask(k: String) -> void:
 ## show the next prompt waiting, if it is the player's turn and the field is still
 func pump() -> void:
 	if cur != "" or q.is_empty() or off(): return
-	if view.busy or view.b.over or view.b.phase != "player" or view.hud.dialogue_open(): return
+	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing) or view.hud.dialogue_open(): return
 	var k: String = q.pop_front()
 	mark_seen(k)
 	cur = k

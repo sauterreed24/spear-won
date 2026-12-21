@@ -183,6 +183,17 @@ func set_hurry(m: String) -> void:
 	end_btn.tooltip_text = {"": "", "hurry": "Play enemy turns three times faster for the rest of this battle (Space)", "on": "Watch enemy turns at normal speed again (Space)"}[m]
 	if m != "": end_btn.disabled = false
 
+## before the first turn End turn begins the battle instead, and the order counters mean nothing yet
+func set_drawing(on: bool, text := "") -> void:
+	end_btn.text = "Begin battle" if on else "End turn"
+	end_btn.tooltip_text = "Keep this line and start turn 1" if on else ""
+	pips.get_parent().visible = not on
+	cp_l.visible = not on
+	if on:
+		turn_l.text = "Before battle"
+		obj_l.text = text
+		end_btn.disabled = false
+
 func _draw_pips() -> void:
 	for i in _cp_max:
 		var c := Vector2(8 + i * 16, pips.size.y / 2)

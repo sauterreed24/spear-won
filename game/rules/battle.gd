@@ -735,11 +735,57 @@ func fire_tick(side: String) -> void:
 					n.fire = 3
 					emit("fire", {"i": n.i, "fire": 3})
 
+# ------------------------------------------------------------------ drawing up the line, before turn 1
+
+const DRAW_CLEAR := 4            ## nobody starts closer to an enemy than this
+
+## the player's own companies: allies choose their own ground
+func _ours(u: Unit) -> bool: return u != null and u.alive() and u.side == "A" and not u.ally
+
+## where the army may be drawn up: the ground the chapter gives it and one hex round it, short of the enemy.
+## Worked out once, from the first positions, so it doesn't creep forward as companies are moved.
+func draw_zone() -> Dictionary:
+	if not _zone.is_empty(): return _zone
+	for u in units:
+		if not _ours(u): continue
+		var h := hex_of(u)
+		_zone[h.i] = true
+		for n in map.neighbors(h):
+			if n.edge or n.cost() >= 99 or n.t in ["gate", "river", "ford"]: continue
+			var clear := true
+			for e in units:
+				if e.alive() and e.side == "B" and HexMap.dist(n, e) < DRAW_CLEAR: clear = false; break
+			if clear: _zone[n.i] = true
+	return _zone
+var _zone: Dictionary = {}
+
+func can_draw_up(u: Unit, h: Cell) -> bool:
+	if turn_started or not _ours(u) or h == null or not draw_zone().has(h.i) or h == hex_of(u): return false
+	if step_cost(u, h) >= 99: return false
+	var o := unit_at(h)
+	return o == null or (_ours(o) and step_cost(o, hex_of(u)) < 99)
+
+## put a company on a hex of the zone, changing places with whoever stands there
+func draw_up(u: Unit, h: Cell) -> bool:
+	if not can_draw_up(u, h): return false
+	var from := hex_of(u)
+	var o := unit_at(h)
+	occ.erase(from.i); occ.erase(h.i)
+	u.q = h.q; u.r = h.r; occ[h.i] = u
+	emit("place", {"id": u.id})
+	if o:
+		o.q = from.q; o.r = from.r; occ[from.i] = o
+		emit("place", {"id": o.id})
+	return true
+
 # ------------------------------------------------------------------ turn flow
+
+var turn_started := false        ## the first turn has begun: the line can't be redrawn
 
 ## call once the scenario has set up the field
 func start() -> void:
 	over = false
+	turn_started = true
 	start_turn("A")
 
 func start_turn(side: String) -> void:
@@ -1484,6 +1530,7 @@ func to_dict() -> Dictionary:
 ## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
 static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Battle:
 	var b := Battle.new()
+	b.turn_started = true
 	b.map = HexMap.parse(PackedStringArray(o.rows), o.geo)
 	for c in o.cells:
 		var cell: Cell = b.map.cells[int(c.i)]

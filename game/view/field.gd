@@ -741,7 +741,10 @@ func _build_light() -> void:
 			sun.light_color = Color("#fff6ea")
 			sun.light_energy = 1.6
 			pano.energy_multiplier = 1.0
-			e.ambient_light_energy = 1.05
+			# half the shade's light comes up off the pale ground
+			e.ambient_light_sky_contribution = 0.5
+			e.ambient_light_color = Color("#cbb594")
+			e.ambient_light_energy = 1.35
 			e.tonemap_exposure = 0.6
 			e.tonemap_white = 5.0
 			e.fog_light_color = Color("#c9d3dc")
@@ -1062,6 +1065,7 @@ func _process(delta: float) -> void:
 
 const MARK_COLS := {
 	"move": Color(0.45, 0.72, 1.0, 0.55),
+	"zone": Color(0.45, 0.72, 1.0, 0.38),
 	"reach": Color(1.0, 0.35, 0.25, 0.16),
 	"target": Color(1.0, 0.25, 0.2, 0.55),
 	"path": Color(1.0, 0.85, 0.35, 0.5),

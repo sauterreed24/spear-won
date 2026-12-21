@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
-		rig._goal_yaw = base + sin(_orbit) * 0.5
+		rig._goal_yaw = _title_yaw + sin(_orbit) * 0.35 if _title_low else base + sin(_orbit) * 0.5
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
@@ -125,11 +125,107 @@ func begin(intro: Array) -> void:
 		await wait(1.5)
 		rig.ease_k = 8.0
 	else: view_lines(true)
+	if not hud.auto and b.mode != "war" and not b.turn_started: await _draw_up()
 	b.start()
 	await play(b.take_events())
 	busy = false
 	_refresh()
 	_autosave()
+
+## before turn 1 the player draws up the line: choose a company, then where it stands
+signal _drawn
+var drawing := false
+var _first_line: Dictionary = {}     ## unit id -> cell index, the line as the chapter gives it
+
+func _draw_up() -> void:
+	drawing = true
+	busy = false
+	_first_line.clear()
+	for u in b.side_units("A"): _first_line[u.id] = b.hex_of(u).i
+	hud.banner("Draw up your line", "Choose a company, then where it stands", "gold")
+	_refresh()
+	await _drawn
+	drawing = false
+	busy = true
+	if prompts: prompts.close()
+	_clear_sel()
+	info_unit = null
+	field.clear_marks()
+	hud.set_drawing(false)
+	hud.show_unit(null, b)
+	hud.set_actions([])
+	Audio.sfx("horn")
+
+func _draw_refresh() -> void:
+	hud.set_drawing(true, "%s a company, then a blue hex or another company to change places." % ("Tap" if touch else "Click"))
+	field.clear_marks()
+	if show_threats:
+		for i in b.danger_hexes():
+			if b.map.cells[i].cost() < 99: field.mark(b.map.cells[i], "danger", "threat")
+	for i in b.draw_zone():
+		var c: Cell = b.map.cells[i]
+		if sel == null: field.mark(c, "zone", "range")
+		elif b.can_draw_up(sel, c): field.mark(c, "move", "range")
+	if sel: field.mark(b.hex_of(sel), "sel", "range")
+	hud.show_unit(sel if sel else info_unit, b)
+	var moved_any := false
+	for id in _first_line:
+		if b.hex_of(b.unit_by_id(id)).i != _first_line[id]: moved_any = true
+	hud.set_actions([["Put them back", _draw_back, true, "The line as it was first drawn up"]] if moved_any else [])
+	_sync()
+	if prompts:
+		prompts.ask("draw")
+		prompts.pump()
+
+func _draw_tap(o: Unit, h: Cell) -> void:
+	hud.show_tip(null)
+	if sel and h and b.can_draw_up(sel, h):
+		var u := sel
+		_clear_sel()
+		b.draw_up(u, h)
+		Audio.sfx("order")
+		busy = true
+		await play(b.take_events())
+		busy = false
+		if not drawing: return
+	elif o and b._ours(o) and o != sel:
+		_clear_sel()
+		sel = o
+		info_unit = null
+		if nodes.has(o.id): nodes[o.id].set_selected(true)
+		Audio.sfx("click")
+	else:
+		_clear_sel()
+		info_unit = o
+		if not o and h: hud.show_tip(h)
+	_refresh()
+
+func _draw_back() -> void:
+	if busy: return
+	_clear_sel()
+	for id in _first_line:
+		var u := b.unit_by_id(id)
+		if b.hex_of(u).i != _first_line[id]: b.draw_up(u, b.map.cells[_first_line[id]])
+	busy = true
+	await play(b.take_events())
+	busy = false
+	if drawing: _refresh()
+
+## behind the title: down among our own men on the shore, turning slowly, instead of a map from above
+var _title_low := false
+var _title_yaw := 0.0
+func title_view() -> void:
+	var h := b.hero_of("A")
+	var at: Vector3 = nodes[h.id].position if h and nodes.has(h.id) else _centre("A")
+	rig.frame_lines(at, _centre("B"), 22.0)
+	rig._goal_target = at
+	_title_yaw = rig._goal_yaw - 0.4 + (deg_to_rad(b.scenario.view_turn()) if b.scenario else 0.0)
+	for id in nodes:
+		var n: UnitNode = nodes[id]
+		for x: Node3D in [n.ring, n.bar_bg, n.bar_fill]: x.visible = false
+	rig._goal_yaw = _title_yaw
+	_title_low = true
+	rig.snap()
 
 func _centre(side: String) -> Vector3:
 	var p := Vector3.ZERO
@@ -159,7 +255,7 @@ func view_enemy() -> void:
 		if u.boss != "" and u.alive() and nodes.has(u.id): foe = nodes[u.id].position
 	rig.frame_lines(foe, foe * 2.0 - _centre("A"), 30.0)
 	rig.look_at_point(foe, 30.0)
-	rig.snap()
+	rig.ease_k = 2.4
 
 ## carry on a saved battle
 func resume() -> void:
@@ -221,6 +317,10 @@ func play(evs: Array) -> void:
 			continue
 		await _play_one(evs[i])
 		i += 1
+	if _riding > 0.0:
+		var t := _riding + 0.03
+		_riding = 0.0
+		await get_tree().create_timer(t).timeout
 	_pull_back()
 	_sync()
 	if _end_event.size():
@@ -390,6 +490,15 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: n.set_routed(true); _pop(n.position + Vector3(0, 4.2, 0), "Routed!", UIKit.RED, 1.1); Audio.sfx("rear", n.position, -4.0)
 			await wait(0.3)
+		"place":
+			# drawing up the line: the company runs to its new ground
+			var n: UnitNode = nodes.get(int(e.id))
+			var u := b.unit_by_id(int(e.id))
+			if not n or not u: return
+			var to := field.cell_pos(b.hex_of(u))
+			var t := clampf(n.position.distance_to(to) / 16.0, 0.25, 0.8) / spd
+			n.anim_move(true, 9.0)
+			_ride_over(n, to, t)
 		"rally":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: Audio.sfx("horn", n.position, -4.0); n.set_routed(false); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.2, 0), "Rallied", UIKit.GREEN)
@@ -698,6 +807,19 @@ func _slowmo(scale: float, t: float) -> void:
 	await get_tree().create_timer(t, true, false, true).timeout
 	Engine.time_scale = 1.0
 
+## carry a company over the ground to a point, keeping its feet on it, while the next one sets off
+func _ride_over(n: UnitNode, to: Vector3, t: float) -> void:
+	var from := n.position
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		if is_instance_valid(n):
+			var p := from.lerp(to, k)
+			p.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
+			n.position = p, 0.0, 1.0, t)
+	tw.tween_callback(func(): if is_instance_valid(n): n.position = to; n.anim_settle())
+	_riding = maxf(_riding, t)
+var _riding := 0.0
+
 func _shake(n: UnitNode) -> void:
 	var tw := create_tween()
 	for i in 3:
@@ -761,6 +883,7 @@ func _on_tap(sp: Vector2) -> void:
 	if pu: h = b.hex_of(pu)
 	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
 	var u := sel
+	if drawing: _draw_tap(o, h); return
 	hud.show_tip(null)
 	if b.phase != "player":
 		if o: info_unit = o; _refresh()
@@ -984,6 +1107,9 @@ func _undo() -> void:
 	await _select(u)
 
 func _end_turn() -> void:
+	if drawing:
+		if not busy: _drawn.emit()
+		return
 	if _computer: toggle_hurry(); return
 	if busy or b.phase != "player" or b.over: return
 	if sel and moved and not sel.acted:
@@ -1032,6 +1158,7 @@ func _marks() -> void:
 
 func _refresh() -> void:
 	if preview or not hud: return
+	if drawing: _draw_refresh(); return
 	if war_ui: war_ui.refresh()
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
 	b.compute_intent()
@@ -1292,6 +1419,7 @@ func key(k: int, shift: bool) -> bool:
 			rig.frame_all(false)
 		else: view_lines()
 		return true
+	if drawing and k == KEY_T: hud.threat_btn.button_pressed = not hud.threat_btn.button_pressed; return true
 	if busy or hud.dialogue_open() or hud.modal or b.over or b.phase != "player": return false
 	match k:
 		KEY_TAB:

@@ -61,8 +61,7 @@ func _backdrop(c: Campaign, key: String) -> void:
 	view = BattleView.new()
 	add_child(view)
 	view.setup(pb, c, true)
-	view.rig.dist *= 0.8
-	view.rig._goal_dist = view.rig.dist
+	view.title_view()
 
 ## dialogue and choices outside battle
 func _talker() -> Hud:
@@ -479,6 +478,10 @@ func _capture(args: Array) -> void:
 		await _tour(out, args.slice(args.find("--capture") + 3))
 		get_tree().quit()
 		return
+	if what == "draw":
+		await _draw_shots(out)
+		get_tree().quit()
+		return
 	if what == "fallen":
 		await _fallen(out)
 		get_tree().quit()
@@ -780,6 +783,32 @@ func _tour(out: String, only: Array) -> void:
 		view.rig.dist = 26.0
 		await _frames(4)
 		await _shot(out + "/%s-near.png" % key)
+
+## drawing up the line before the Halycus: the zone, then a company chosen, then two that changed places
+func _draw_shots(out: String) -> void:
+	camp = Campaign.create()
+	camp.data.flags = {"elyAlly": 1, "agaHired": 1}
+	for i in 2:
+		camp.data.ch = i
+		camp.bot_camp()
+	camp.data.ch = 2
+	var bt := Chapters.make("halycus").build(camp, 1.0, 11)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.begin([])
+	await _frames(4)
+	await _shot(out + "/draw-zone.png")
+	var ours := bt.side_units("A").filter(func(u: Unit) -> bool: return bt._ours(u))
+	var a: Unit = ours[1]
+	view._draw_tap(a, bt.hex_of(a))
+	await _frames(3)
+	await _shot(out + "/draw-chosen.png")
+	await view._draw_tap(ours[4], bt.hex_of(ours[4]))
+	await _frames(3)
+	await _shot(out + "/draw-swapped.png")
 
 ## companies cut down where they stand, looked at close: the dead should lie lit in the sun like the living
 func _fallen(out: String) -> void:
