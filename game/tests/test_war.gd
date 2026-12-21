@@ -182,10 +182,12 @@ func test_three_turns_holding_three_quarters_wins_not_sooner() -> void:
 	assert_eq(str(w.state.why), "towns")
 	assert_true(b.won)
 
-func test_destroying_the_enemy_army_wins() -> void:
+func test_destroying_the_enemy_army_wins_once_they_cannot_raise_another() -> void:
 	var b := _war("mac", "syr", 13)
 	var w := b.scenario as War
 	for u in b.side_units("B"): _kill(b, u)
+	assert_eq(w.check(), "", "they still have the money to raise a new army")
+	w.state.gold.B = 0
 	assert_eq(w.check(), "win")
 	assert_eq(str(w.state.why), "army")
 
@@ -205,6 +207,7 @@ func test_capitals_towns_and_armies_cut_both_ways() -> void:
 	w.state.heroDown = 3
 	assert_eq(w.check(), "", "no war is lost while the general is coming back")
 	w.state.heroDown = 0
+	w.state.gold.A = 0
 	assert_eq(w.check(), "lose"); assert_eq(str(w.state.why), "army")
 
 func test_carthage_never_hears_it_is_macedonian() -> void:

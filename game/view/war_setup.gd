@@ -117,7 +117,7 @@ func _set_isle(k: String) -> void:
 func _intro() -> String:
 	var lead: String = War.LEAD[pfac]
 	var who: String = "the officer you named" if lead == "" else DB.boss(lead).n
-	return "You hold %s%s, led by %s. To win, take the enemy capital, hold three quarters of the towns for three turns, or wipe out the enemy army. Towns pay drachmae every turn and every company draws wages. Your general can found new cities on open ground and send envoys to the free towns." % [
+	return "You hold %s%s, led by %s. To win, take the enemy capital, hold three quarters of the towns for three turns, or wipe out the enemy army when their treasury is too empty to raise another. Towns pay drachmae every turn and every company draws wages. Your general can found new cities on open ground and send envoys to the free towns." % [
 		War.SEAT[pfac], "" if War.SEAT[pfac] == War.FAC[pfac].n else " for " + War.FAC[pfac].n, who]
 
 ## a power's card: motto and seat, what it does well in green and badly in red

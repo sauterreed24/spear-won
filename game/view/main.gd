@@ -423,7 +423,7 @@ func _on_war_finished(won: bool) -> void:
 	var w := b.scenario as War
 	Audio.sting("victory" if won else "defeat")
 	var S: Dictionary = w.state
-	var why := {"cap": "%s has fallen." % w.cap_town("B" if won else "A").name, "towns": "Three quarters of the island held for three turns.", "army": "The %s army is gone from the field." % War.FAC[S.foe if won else S.pfac].n}
+	var why := {"cap": "%s has fallen." % w.cap_town("B" if won else "A").name, "towns": "Three quarters of the island held for three turns.", "army": "The %s army is gone from the field, and their treasury can't raise another." % War.FAC[S.foe if won else S.pfac].n}
 	var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
 	var paras := [str(why.get(str(S.why), "")) if won else b.end_text]
 	paras.append("The war lasted [b]%d[/b] turns. You held [b]%d[/b] of %d towns at the end and founded [b]%d[/b] new cities." % [b.turn, w.held("A"), S.towns.size(), War._i(S.founded)])

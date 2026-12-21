@@ -233,12 +233,12 @@ func enemy_name() -> String: return FAC[state.foe].n + " moves"
 func lose_text() -> String:
 	match str(state.why):
 		"towns": return "%s held three quarters of the towns for three turns." % FAC[state.foe].n
-		"army": return "You have no companies left in the field."
+		"army": return "You have no companies left in the field, and no money to raise more."
 	return "%s has fallen." % cap_town("A").name
 
 func intro_text() -> String:
 	var p: String = state.pfac
-	return "You hold %s%s. To win, take %s, hold three quarters of the towns for three turns, or wipe out the enemy army. Towns pay drachmae every turn and every company draws wages." % [
+	return "You hold %s%s. To win, take %s, hold three quarters of the towns for three turns, or wipe out the enemy army when their treasury is too empty to raise another. Towns pay drachmae every turn and every company draws wages." % [
 		SEAT[p], "" if SEAT[p] == FAC[p].n else " for " + FAC[p].n, cap_town("B").name]
 
 func relink() -> void:
@@ -579,6 +579,15 @@ func req_met(reqs: Array, b: Dictionary) -> bool:
 		if ok: return true
 	return false
 
+## can this side still pay for a company in a town it holds?
+func can_muster(side: String) -> bool:
+	var fac := fac_of(side)
+	for t in towns_of(side):
+		if not t.siege.is_empty(): continue
+		for k in recruitable(fac, bld(t)):
+			if unit_cost(k, fac, bld(t), side) <= gold(side): return true
+	return false
+
 func recruitable(fac: String, b: Dictionary) -> Array:
 	var out := []
 	for row in UNITS.get(fac, []):
@@ -638,9 +647,10 @@ func on_attack(a: Unit, d: Unit) -> void:
 func check() -> String:
 	if cap_town("B").side == "A": state.why = "cap"; return "win"
 	if cap_town("A").side == "B": state.why = "cap"; return "lose"
-	if battle.side_units("B").is_empty(): state.why = "army"; return "win"
+	# an army cut down only ends the war when there is no money or no town left to raise another
+	if battle.side_units("B").is_empty() and not can_muster("B"): state.why = "army"; return "win"
 	# a general carried off comes back, so that is not the end
-	if battle.side_units("A").is_empty() and _i(state.heroDown) == 0: state.why = "army"; return "lose"
+	if battle.side_units("A").is_empty() and _i(state.heroDown) == 0 and not can_muster("A"): state.why = "army"; return "lose"
 	if _i(state.hold.A) >= 3: state.why = "towns"; return "win"
 	if _i(state.hold.B) >= 3: state.why = "towns"; return "lose"
 	return ""

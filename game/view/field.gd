@@ -946,8 +946,8 @@ func _build_mist() -> void:
 	for c in map.cells:
 		if c.t == "river" or c.t == "ford" or c.t == "marsh": wet_cells.append(c)
 	var low := wet_cells.is_empty()
-	var x0 := min_x - 10.0; var x1 := max_x + 10.0
-	var z0 := min_z - 10.0; var z1 := max_z + 10.0
+	var x0 := min_x - 18.0; var x1 := max_x + 18.0
+	var z0 := min_z - 18.0; var z1 := max_z + 18.0
 	if not low:
 		x0 = INF; x1 = -INF; z0 = INF; z1 = -INF
 		for c in wet_cells:
@@ -979,7 +979,10 @@ func _build_mist() -> void:
 					for c in wet_cells: dmin = minf(dmin, Vector2(x, z).distance_squared_to(_ctr[c.i]))
 					prox = 1.0 - smoothstep(3.0, 13.0, sqrt(dmin))
 				var above := smoothstep(0.0, 1.0, y - height_at(x, z))
-				a[j * nx + i] = prox * above
+				# thin out toward the sheet's own border, so it never ends in a straight edge over the sea
+				var edge := minf(minf(x - x0, x1 - x), minf(z - z0, z1 - z))
+				var fade := smoothstep(0.0, 22.0 if low else 6.0, edge)
+				a[j * nx + i] = prox * above * fade
 		for j in nz - 1:
 			for i in nx - 1:
 				var ids := [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i]

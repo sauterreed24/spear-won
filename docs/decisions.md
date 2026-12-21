@@ -107,4 +107,4 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Roads join each town to its neighbours once.** The web build drew each road twice when two towns were each other's nearest. Fewer duplicate roads keep the map readable.
 - **Island sizes count every town.** Small, medium and large mean 6, 9 and 12 towns in all, as the setup screen says, including the four seats.
 - **The rest is ported as written:** the four powers' numbers, buildings and costs, wages, income, the enemy's treasury bonus by difficulty, each enemy commander's habits, sieges, supply, unrest, revolts, envoys, founding and the eight events. The test for money runs the web build's own functions on the same towns and companies and gets the same numbers.
-
+- Wiping out the enemy army only ends a war when they can't pay for a new company in any town they hold. Neighbouring powers were ending wars by turn 7; now a beaten army buys time and the choice is whether to chase the remnants, march on the capital, or squeeze their towns until the money runs out.

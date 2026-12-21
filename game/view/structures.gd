@@ -201,8 +201,8 @@ static func town_ring(f: Field, c: Cell, walls: int, own: String, cap: bool) -> 
 	var batch := Batch.new()
 	var style := style_of(c)
 	var w := f.map.world(c)
-	var hs := 0.55 + 0.18 * (walls - 1)       # a town wall, lower than a city's land wall
-	var rad := HexMap.HR * 1.16
+	var hs := 0.3 + 0.1 * (walls - 1)        # a town wall, far lower than a besieged city's land wall
+	var rad := HexMap.HR * 1.08
 	var lo := Field.quality == 0
 	if walls > 0:
 		var pts: Array[Vector2] = []
@@ -216,8 +216,8 @@ static func town_ring(f: Field, c: Cell, walls: int, own: String, cap: bool) -> 
 			var mid := (pa + pb) * 0.5
 			var yaw := _yaw_to(dd.normalized())
 			var y := minf(minf(_ground(f, pa), _ground(f, pb)), _ground(f, mid)) - 0.12
-			batch.add("wall_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(mid.x, y, mid.y), yaw, Vector3(dd.length() / 4.0 * 1.03, hs, 0.8)), Color(1.0, 0.99, 0.97, 0))
-			batch.add("tower_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(pa.x, _ground(f, pa) - 0.1, pa.y), yaw, Vector3(0.7, hs, 0.7)), Color(1.0, 0.99, 0.97, 0))
+			batch.add("wall_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(mid.x, y, mid.y), yaw, Vector3(dd.length() / 4.0 * 1.03, hs, 0.45)), Color(1.0, 0.99, 0.97, 0))
+			batch.add("tower_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(pa.x, _ground(f, pa) - 0.1, pa.y), yaw, Vector3(0.36, hs * 1.15, 0.36)), Color(1.0, 0.99, 0.97, 0))
 	var bp := w + Vector2(-0.95, -1.65)
 	_banner(batch, Vector3(bp.x, f.height_at(bp.x, bp.y), bp.y), 0.0, own, 1.15 if cap else 0.9)
 	_commit(f, batch, root)
