@@ -252,8 +252,8 @@ def chariot_mesh(far=False):
     for i in range(n):
         (fa, xa), (fb, xb) = pts[i], pts[i + 1]
         # the sides dip toward the open back
-        ha = FLOOR + 0.22 + 0.30 * math.sin(math.pi * i / n) ** 0.6
-        hb = FLOOR + 0.22 + 0.30 * math.sin(math.pi * (i + 1) / n) ** 0.6
+        ha = FLOOR + 0.40 + 0.42 * math.sin(math.pi * i / n) ** 0.6
+        hb = FLOOR + 0.40 + 0.42 * math.sin(math.pi * (i + 1) / n) ** 0.6
         # the panel: front panels painted in the army's colour, the sides wicker
         painted = 0.3 < (i + 0.5) / n < 0.7
         col = TINT if painted else WICKER
@@ -272,7 +272,7 @@ def chariot_mesh(far=False):
             k.extend(cyl(a0, a1, 0.018, 4, w, DARK, True, caps=False))
     if not far:
         # a gilt boss on the painted front, a bronze-shod rail cap, a quiver of javelins on the side
-        c = Vector(P(f1 + 0.01, FLOOR + 0.32, 0))
+        c = Vector(P(f1 + 0.01, FLOOR + 0.5, 0))
         k.extend(cyl(c - Vector((0, 0.0, 0)), c + Vector((0, -0.03, 0)), 0.09, 10, w, GOLD, False, 0.8, 0.35))
         for s in (1,):
             qa = Vector(P(-0.05, FLOOR + 0.05, s * (hw + 0.03))); qb = Vector(P(0.2, FLOOR + 0.6, s * (hw + 0.06)))

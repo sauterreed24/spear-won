@@ -1,8 +1,8 @@
 class_name UnitNode
 extends Node3D
 ## One company on the field: its soldiers (real rigged men drawn by the Crowd), the coloured ring and
-## the strength bar. Riders, elephants, chariots and engines still use stand-in shapes until their
-## models land. Soldiers fall one by one as the company loses strength and stay where they fell.
+## the strength bar. Elephants, chariots and stone-throwers are BeastRigs: the beast or machine with
+## its crew and team. Soldiers fall one by one as the company loses strength and stay where they fell.
 
 const SKIN := Color(0.78, 0.6, 0.45)
 const BRONZE := Color(0.72, 0.52, 0.26)
@@ -57,10 +57,17 @@ static func kit_for(v: Dictionary) -> String:
 				"prodromoi": return "lcav"
 				"numidian": return "numidian"
 			return "lcav" if cls == "lcav" else "cav"
+		"ele":
+			# Macedon's elephants came from India with Porus's mahouts; Carthage's are the African forest kind
+			var k := "elephant_ind" if str(v.t) == "elephantM" or v.fac in ["mac", "syr"] else "elephant_afr"
+			return k if Crowd.has_kit(k) else ""
+		"chariot": return "chariot" if Crowd.has_kit("chariot") else ""
+		"siege": return "engine" if Crowd.has_kit("engine") else ""
 	return ""
 
 const RIDERS := ["cav_mac", "cav", "lcav", "numidian"]
 var riders := false          ## men are mounted: each has a horse ("hh") and sits in its saddle
+var beasts := false          ## men are elephants, chariots or engines: each entry carries its BeastRig ("rig")
 
 static func mat(c: Color, unshaded := false, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
 	var key := "%s|%s|%s|%s" % [c.to_html(), unshaded, rough, metal]
@@ -166,6 +173,14 @@ func _men_layout() -> Array:
 			out.append(Vector3(x + r.randf_range(-j, j), 0, z + r.randf_range(-j, j)))
 	return out
 
+## where each beast stands in the hex (its own origin: an elephant's centre, a chariot's axle, the
+## engine's bed); two elephants side by side, three chariots in a shallow wedge, one engine
+func _beast_layout() -> Array[Vector3]:
+	match kit:
+		"chariot": return [Vector3(-1.55, 0, 1.3), Vector3(0, 0, 0.85), Vector3(1.55, 0, 1.3)]
+		"engine": return [Vector3(0, 0, -0.1)]
+	return [Vector3(-1.3, 0, 0.25), Vector3(1.3, 0, -0.25)]
+
 func _cloth() -> Color:
 	if info.t == "sacred": return Color("#e6e1d6")
 	if info.hero: return Color("#8a2a3c")
@@ -177,6 +192,14 @@ func _build_men() -> void:
 	var tint := _cloth()
 	var r := RandomNumberGenerator.new()
 	r.seed = int(info.id) * 977 + 3
+	if BeastRig.is_beast(kit):
+		beasts = true
+		for o: Vector3 in _beast_layout():
+			var rig := BeastRig.make(crowd, kit, tint, r.randf(), int(info.id), str(info.fac))
+			men.append({"h": rig.h, "off": o, "yaw": r.randf_range(-0.06, 0.06), "alive": true, "rig": rig})
+		shown = men.size()
+		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+		return
 	for o in offs:
 		var h := crowd.add(kit, tint, r.randf(), int(info.id))
 		var yaw := r.randf_range(-0.12, 0.12) if info.cls != "skirm" else r.randf_range(-0.35, 0.35)
@@ -212,6 +235,9 @@ func _process(_d: float) -> void:
 		var far := d > (fa + 4.0 if not _far else fa - 4.0)
 		if far != _far: _far = far; crowd.set_far(int(info.id), far)
 	var xf := body.global_transform
+	if beasts:
+		_place_beasts(xf, _d)
+		return
 	if riders: _seat_riders()
 	if xf.is_equal_approx(_last_xf): return
 	_last_xf = xf
@@ -234,6 +260,25 @@ func _process(_d: float) -> void:
 			continue
 		crowd.place(m.h, Transform3D(bas, p))
 
+## beasts stand on the ground pitched to the slope under them; their crews ride along (every frame)
+func _place_beasts(xf: Transform3D, d: float) -> void:
+	var base := 0.0
+	if height_fn.is_valid(): base = float(height_fn.call(global_position.x, global_position.z))
+	var reach := 1.9 if kit.begins_with("elephant") else 1.2
+	for m in men:
+		var rig: BeastRig = m.rig
+		if m.alive:
+			var p: Vector3 = xf * m.off
+			var bas := (xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized()
+			if height_fn.is_valid():
+				p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
+				var fwd := -bas.z
+				var hf := float(height_fn.call(p.x + fwd.x * reach, p.z + fwd.z * reach))
+				var hb := float(height_fn.call(p.x - fwd.x * reach, p.z - fwd.z * reach))
+				bas = bas * Basis(Vector3.RIGHT, atan2(hf - hb, reach * 2.0))
+			rig.xf = Transform3D(bas, p)
+		rig.update(d)
+
 ## each rider sits in his horse's saddle as it moves under him (every frame: the seat bobs with the gait)
 func _seat_riders() -> void:
 	var lift := Vector3(0, 0.1, 0) - _ride_pelvis()
@@ -253,6 +298,9 @@ static func _ride_pelvis() -> Vector3:
 func anim(clip: String, spread := 0.0, front := 0, others := "") -> void:
 	if men.is_empty(): return
 	_clip = clip
+	if beasts:
+		for m in men: if m.alive: (m.rig as BeastRig).play(clip, randf() * spread)
+		return
 	var files := 4
 	for i in men.size():
 		var m: Dictionary = men[i]
@@ -271,6 +319,9 @@ const RUN_MPS := 2.7
 ## speed: metres a second the company covers; the men walk or run with their stride matched to it
 func anim_move(on: bool, speed := 0.0) -> void:
 	if men.is_empty(): return
+	if beasts:
+		for m in men: if m.alive: (m.rig as BeastRig).move(on, speed)
+		return
 	if riders:
 		Crowd.load_saddle()
 		var g := "walk"
@@ -307,6 +358,9 @@ func attack_clip(ranged: bool) -> String:
 
 func anim_attack(ranged: bool) -> void:
 	if men.is_empty(): return
+	if beasts:
+		for m in men: if m.alive: (m.rig as BeastRig).attack(ranged)
+		return
 	var files := 4
 	if riders:
 		for i in men.size():
@@ -324,6 +378,9 @@ func anim_attack(ranged: bool) -> void:
 
 func anim_hurt() -> void:
 	if men.is_empty(): return
+	if beasts:
+		for m in men: if m.alive and randf() < 0.7: (m.rig as BeastRig).hurt()
+		return
 	for i in mini(4, men.size()):
 		var m: Dictionary = men[i]
 		if not (m.alive and randf() < 0.6): continue
@@ -334,18 +391,31 @@ func anim_hurt() -> void:
 
 func anim_settle() -> void:
 	if men.is_empty(): return
+	if beasts:
+		for m in men: if m.alive: (m.rig as BeastRig).idle()
+		return
 	for m in men:
 		if not m.alive: continue
 		if riders: crowd.play(m.hh, "idle", randf() * 0.4, randf() * 3.0)
 		crowd.play(m.h, _idle_clip() if not routed or riders else "idle_free", randf() * 0.4)
 
 func anim_cheer() -> void:
+	if beasts:
+		for m in men: if m.alive: (m.rig as BeastRig).cheer()
+		return
 	for m in men:
 		if m.alive and randf() < 0.7: crowd.play(m.h, "ride_cheer" if riders else "cheer", randf() * 0.3)
 
 ## a man falls where he stands and stays there; the company closes up around the gap
 func _kill(m: Dictionary, delay: float) -> void:
 	m.alive = false
+	if beasts:
+		var rig: BeastRig = m.rig
+		rig.die(delay)
+		corpses.append_array(rig.handles())
+		while corpses.size() > MAX_CORPSES:
+			crowd.remove(corpses.pop_front())
+		return
 	if riders:
 		# the horse goes down on its side; the rider is thrown clear and falls beside it
 		var hx := crowd.transform_of(m.hh)
@@ -480,7 +550,7 @@ func _engine(f: Node3D) -> void:
 func _build_bar() -> void:
 	var top := 3.3
 	if info.mounted: top = 4.0
-	if info.cls == "ele": top = 5.2
+	if info.cls == "ele": top = 6.4 if kit == "elephant_ind" else 5.4
 	bar_bg = MeshInstance3D.new()
 	var q := QuadMesh.new(); q.size = Vector2(BAR_W + 0.16, 0.36)
 	bar_bg.mesh = q
@@ -522,7 +592,7 @@ func set_hp(v: float) -> void:
 		# casualties come from the front ranks, where the fighting is
 		while lose > 0:
 			var live: Array = men.filter(func(m): return m.alive)
-			var m: Dictionary = live[randi() % mini(live.size(), 8)]
+			var m: Dictionary = live[randi() % mini(live.size(), 8 if not beasts else 2)]
 			_kill(m, randf() * 0.35)
 			lose -= 1
 		shown = keep
@@ -553,6 +623,10 @@ func set_facing(dir: int, snap := false) -> void:
 
 func set_routed(on: bool) -> void:
 	routed = on
+	if beasts:
+		for m in men:
+			m.yaw = randf_range(-0.9, 0.9) if on else randf_range(-0.06, 0.06)
+		return
 	if not men.is_empty():
 		for m in men:
 			if m.alive: crowd.play(m.h, "idle_free" if on and not riders else _idle_clip(), randf() * 0.3)

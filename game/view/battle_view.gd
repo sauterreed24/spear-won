@@ -282,7 +282,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var a: UnitNode = nodes.get(int(e.a))
 			var d: UnitNode = nodes.get(int(e.d))
 			if not a or not d: return
-			if e.ranged:
+			if e.ranged and a.kit == "engine":
+				a.anim_attack(true)
+				await _stone(a, d)
+			elif e.ranged:
 				a.anim_attack(true)
 				if not a.men.is_empty(): await wait(0.45)
 				Audio.sfx("bow" if a.kit == "archer" else "throw", a.position)
@@ -460,6 +463,38 @@ func _shoot(a: UnitNode, d: UnitNode) -> void:
 			if nxt.distance_to(pos) > 0.001: shots[i].look_at(nxt, Vector3.UP), 0.0, 1.0, t)
 	await tw.finished
 	for p in shots: p.queue_free()
+
+## the stone-thrower's shot: the arms snap forward at the engine's release, one stone flies high from
+## the trough and comes down in the target's hex with a thud and a cloud of dust
+func _stone(a: UnitNode, d: UnitNode) -> void:
+	var meta: Dictionary = Crowd.sets.engine.meta if Crowd.sets.has("engine") else {}
+	await get_tree().create_timer(float(meta.get("release", 0.32))).timeout
+	var from := a.position + Vector3(0, 1.6, 0)
+	if not a.men.is_empty() and a.men[0].has("rig"):
+		var rig: BeastRig = a.men[0].rig
+		var mz: Array = meta.get("muzzle", [0.0, 1.6, -1.0])
+		from = rig.xf * Vector3(float(mz[0]), float(mz[1]), float(mz[2]))
+	Audio.sfx("thud", a.position, 2.0)
+	var to := d.position + Vector3(randf_range(-0.9, 0.9), 0.0, randf_range(-0.9, 0.9))
+	if field: to.y = maxf(field.height_at(to.x, to.z), Field.WATER_Y) + 0.2
+	var rock := MeshInstance3D.new()
+	var sm := SphereMesh.new(); sm.radius = 0.16; sm.height = 0.3; sm.radial_segments = 8; sm.rings = 5
+	rock.mesh = sm
+	rock.material_override = UnitNode.mat(Color("#8a8276"), false, 0.95)
+	add_child(rock)
+	rock.position = from
+	var arc := clampf(from.distance_to(to) * 0.42, 3.0, 14.0)
+	var t := (0.75 + from.distance_to(to) * 0.018) / spd
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		rock.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * arc, 0)
+		rock.rotation = Vector3(k * 9.0, k * 4.0, 0.0), 0.0, 1.0, t)
+	await tw.finished
+	rock.queue_free()
+	Audio.sfx("collapse", to, 0.0)
+	Audio.sfx("body", to, -2.0)
+	_impact(to, 2.4, false)
+	_burst(to + Vector3(0, 0.2, 0), 10, Color(0.45, 0.4, 0.33, 0.9), 0.12, 0.8, 6.0, 0.0, 0.6)
 
 ## where blows land: bronze sparks and a puff of dust kicked up from the ground
 func _impact(p: Vector3, k := 1.0, sparks := true) -> void:

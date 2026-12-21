@@ -48,3 +48,14 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Companies that march one after another march together.** Standing orders and advancing lines used to move one company at a time; now they start a beat apart and move at once, which cuts the wait between turns.
 - **Exit cleanup lives in an always-loaded node.** Freeing the shared soldier data before shutdown fixed a crash on quit that also hit the test runner.
 - **The web build now carries the soldier and horse data files** (the export filter lists them; they are raw binary tables Godot doesn't import on its own). The web download is about 86 MB of game data plus 40 MB of engine. GitHub refuses single files over 100 MB, so before the web build grows much more it needs splitting (a second pack loaded on demand) or lighter skies and music for the web only.
+
+## December 2026: R3b, beasts and engines
+
+- **Elephants, chariots and the stone-thrower are modelled by script, like the horse.** `tools/art/elephants.py` and `tools/art/machines.py` build them in Blender, bake their clips and write them as crowd data, so they draw through the same instanced path as the soldiers.
+- **Two elephant kinds.** Carthage fields the small African forest elephant with big ears, a mahout and one javelin man on a pad, and no tower (it was too small to carry one). Macedon's elephants are Indian, bigger and rounder with small ears, carrying a tower with a javelin man and a pikeman behind the mahout. Seleucid elephants are drawn as Indian too.
+- **Chariots are two-horse cars, three to a company.** The rules text says "four-horse"; two horses keep the hex readable and match what Punic war cars mostly were. The description in the rules should follow.
+- **Crews are their own soldier set** (`tools/art/humans.py --crew`): drivers, javelin men, pikemen and engine crew with clips for driving, winding, loading and releasing, so they don't swell the soldiers' animation table.
+- **A beast and its crew are one BeastRig.** The beast bakes where each seat is on every frame; the crew are placed there every frame, so a mahout sways with the stride and the tower men fall when the elephant goes down.
+- **The engine stands drawn and loaded at rest.** It fires on its first frame of the shot, the crew then wind it back and load the next stone, so the release and the stone's flight line up with the attack.
+- **The stone is a single heavy shot with its own arc and dust,** not a volley: one engine, one stone, a thud you can see.
+- **Elephant hide and timber get their own shader paths:** cracked, mottled skin with a fine bump near the camera, and wood with grain running along each beam.
