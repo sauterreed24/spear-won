@@ -390,7 +390,7 @@ func _place_towns(count: int) -> void:
 	order.append_array(tail)
 	for p in order:
 		var is_seat := seats.has(p[0])
-		if not is_seat and chosen.size() >= count + 2: break
+		if not is_seat and chosen.size() >= count: break
 		var c := _cell_near_geo(p[1], p[2])
 		if not c: continue
 		var close := false
@@ -839,6 +839,7 @@ func join_town(t: Dictionary, side: String) -> void:
 	var o := b.unit_at(c)
 	if o and o.side == "N":
 		o.side = side; o.ai = "" if side == "A" else "hold"; o.guard = 0 if side == "A" else 1; o.acted = true; o.order = "hold"
+		o.fac = fac_of(side)
 		b.emit("turncoat", {"id": o.id})
 	t.side = side; t.own = fac_of(side); t.fav = {"A": 0, "B": 0}; t.unrest = 0
 	c.own = t.own
@@ -1158,7 +1159,7 @@ func ai_turn() -> void:
 	var b := battle
 	var fac: String = state.foe
 	var P: Dictionary = PERS[fac]
-	var rep := {"turn": b.turn, "built": 0, "raised": 0, "envoys": 0, "founded": 0}
+	var rep := {"turn": b.turn, "built": 0, "raised": 0, "envoys": 0, "founded": 0, "orders": 0}
 	var mine: Array = towns_of("B")
 	for i in range(mine.size() - 1, 0, -1):
 		var j := b.rng.randi_range(0, i)
@@ -1209,6 +1210,7 @@ func ai_turn() -> void:
 			if mine.any(func(t): return HexMap.dist(cell(t), h) <= 6): spots.append(h)
 		if spots.size() and found_city("B", spots[b.rng.randi_range(0, spots.size() - 1)]): rep.founded += 1
 	_ai_goals(P)
+	rep.orders = b.side_units("B").filter(func(u): return u.goal_q != -9999 or u.ai == "hold").size()
 	# the enemy courts the free towns too; a merchant city does it most
 	var neu: Array = towns_of("N")
 	if neu.size() and b.rng.randf() < float(P.court):

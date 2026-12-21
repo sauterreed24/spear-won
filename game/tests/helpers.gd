@@ -33,3 +33,35 @@ static func invariants(b: Battle) -> Array:
 	for k in b.sup:
 		if b.sup[k] < 0: bad.append("supply %s = %s" % [k, b.sup[k]])
 	return bad
+
+## a War set up for the money checks: fixed buildings, a restless town, a besieged one, two treasury
+## skills, and one company of every kind each side can raise
+static func war_money(pfac: String, foe: String, diff: float) -> Battle:
+	var b := War.create(pfac, foe, "m", diff, 1234)
+	var w := b.scenario as War
+	var A := w.cap_town("A")
+	var Bc := w.cap_town("B")
+	w.bld(A).market = 2; w.bld(A).harbour = 1; w.bld(A).forum = 1
+	w.bld(Bc).market = 1
+	var n := 0
+	for t in w.state.towns:
+		if t.side != "N": continue
+		if n == 0: t.side = "A"; t.own = pfac; w.bld(t).hall = 3; t.unrest = 2
+		elif n == 1: t.side = "B"; t.own = foe; w.bld(t).market = 1; t.siege = {"side": "A", "left": 1}
+		elif n == 2: t.side = "A"; t.own = pfac; t.unrest = 1; t.siege = {"side": "B", "left": 2}
+		n += 1
+	b.skills = ["t1", "t5", "t4"]
+	for side in ["A", "B"]:
+		var fac := w.fac_of(side)
+		for row in War.UNITS[fac]:
+			var h := _free_cell_near(b, w.cap_cell(side))
+			b.mk_unit(row[0], side, h.q, h.r, {"fac": fac})
+	return b
+
+## the nearest open land hex to `c`, however far
+static func _free_cell_near(b: Battle, c: Cell) -> Cell:
+	var best: Cell = null
+	for h in b.map.cells:
+		if h.cost() >= 99 or b.unit_at(h): continue
+		if not best or HexMap.dist(h, c) < HexMap.dist(best, c): best = h
+	return best

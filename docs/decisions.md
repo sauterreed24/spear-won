@@ -73,3 +73,19 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - A general knocked through both thresholds by one blow now plays both phases at once. Before, the second waited for another hit, so Hanno could stand at a sixth of his strength with Bomilcar still on the field and no reserves called.
 - Burning the ships raises every company a level, as in the web build. Keeping the fleet pays 3,000 drachmae and lands marines in Carthage's harbour on turn 3.
 - The test bot walks Menon up to a general and calls him out when he is fresh, as the web build's bot did; and a company with nothing else in reach batters a gate. Without that the bot sat under a gate at Lilybaeum with five strength left for thirty turns.
+
+## R3e
+
+- **The War map is Sicily, not a random island.** The grid is laid over the real coast, high ground and rivers, and the towns sit where they stood, so the island reads as Sicily and each pairing plays differently. Macedon against Carthage and Rome against Syracuse start as border wars a few days' march apart. The other four pairings are long marches. It gives the player a reason to pick an enemy: a fast war on the doorstep or a long one across the island.
+- **The two seats that aren't at war are walled free cities.** Messana or Syracuse (or Heraclea or Lilybaeum) stand with stronger militia and a wall. A great city now has to be won with a siege or a long courtship, which makes the free seats the prize of the middle game.
+- **Macedonian engineers take two turns off a siege, not one.** Macedon's card promised stone-throwers that hit walls three times as hard, but the War map has no gates to batter, so in War the promise did nothing. Now a stone-thrower beside a siege is worth hauling for Macedon, which is the choice that card is selling.
+- **Event costs read in the same units as the chest.** The web build checked whether you could afford an event in full drachmae but charged in tens, so the mercenary captain asked when you couldn't pay. Fixed so an event only appears when you can say yes.
+- **Sending the deserters back now pays you.** The web build took the ransom from the enemy and paid it to no one. The gold now comes to you, so keeping the turncoats or the ransom is a real choice.
+- **Militia who join you by treaty wear your colours.** They kept the neutral tan in the web build, which made a friendly garrison look like an enemy one.
+- **A routed company can't take a town.** A broken company running through an open town used to capture it. Now only a company in order can.
+- **Guards far from home walk back.** The enemy picked its garrison by who was nearest the capital, even ten hexes away, and those men then stood still wherever they were. Now they march home, so the enemy capital is held and taking it is a fight.
+- **A harbour needs the sea next to the town.** "Coastal" now means a sea hex touches the town, since the island's shape makes the old row test meaningless.
+- **Roads join each town to its neighbours once.** The web build drew each road twice when two towns were each other's nearest. Fewer duplicate roads keep the map readable.
+- **Island sizes count every town.** Small, medium and large mean 6, 9 and 12 towns in all, as the setup screen says, including the four seats.
+- **The rest is ported as written:** the four powers' numbers, buildings and costs, wages, income, the enemy's treasury bonus by difficulty, each enemy commander's habits, sieges, supply, unrest, revolts, envoys, founding and the eight events. The test for money runs the web build's own functions on the same towns and companies and gets the same numbers.
+

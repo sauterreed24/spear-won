@@ -232,7 +232,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	vb.add_child(nm)
 	var sub := "%s · level %d" % [DB.cls_name(u.cls), u.lvl]
 	if u.title != "": sub = u.title + " · " + sub
-	if u.hero and u.side == "A": sub = "%s · level %d" % [b.hero_rank(u.lvl).n, u.lvl]
+	if u.hero and u.side == "A": sub = "%s · level %d" % [u.title if u.title != "" else b.hero_rank(u.lvl).n, u.lvl]
 	vb.add_child(UIKit.label(sub, 15, UIKit.MUTED))
 	var stats := GridContainer.new()
 	stats.columns = 3

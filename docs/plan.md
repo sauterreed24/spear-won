@@ -31,6 +31,14 @@ Reed asked for persistent work over a long horizon: play it, review it, merge to
 - Waiting on: the modelled walls, gates and buildings, and the elephants, chariots and stone-thrower. Act I goes to main once the walls draw, because Lilybaeum is confusing without them; Act II goes with it.
 - Noted for the depth pass: the Landing can end in two turns if Menon rides straight at Naravas.
 
+## R3e. The War for Sicily (started Dec 21)
+
+- **The rules, ported from the web build first.** Four powers (Macedon, Carthage, Rome, Syracuse) with their strengths and weaknesses, seats, first armies and generals. Towns with owners, income, and buildings by level: council house, agora, barracks, stables, workshop, walls, temple, and each power's own (gymnasion, harbour, mercenary market, forum, arsenal). Raising companies, wages every turn, and what an empty chest does to morale. Founding cities, sieges and supply lines, envoys to the free towns, unrest and revolts, the eight war events, the enemy commander's turn as each of the four plays it, and the three ways a war ends. Saves.
+- **The island is Sicily.** The map is laid over the real coast, with Etna, the Nebrodi and the Hyblaean hills, the Catania and Gela plains, four rivers, and the towns where they stood (Lilybaeum, Panormus, Akragas, Gela, Syracuse, Messana, Katane, Henna and the rest).
+- **On screen.** A War button on the title, a setup screen over a live view of the island (pick your power, your enemy, the size and the difficulty), towns drawn with their houses, walls and a flag in the owner's colours with their names over them, a treasury bar, a town panel (build, raise, the agora's supplies, envoys to a free town), the list of towns, the general's skills, events as choices between turns, and a war's end screen. The war saves itself at the start of each of your turns.
+- **Decisions it gives the player.** Where to spend this turn's drachmae: walls at home, a barracks for better infantry, or an agora that pays for itself in eight turns. Whether to buy a free town with envoys or take it by storm and lose the goodwill of the others. When to found a city, and where. Whether to lay siege to a walled town or march past it.
+- **Proof.** Tests for the save round trip, a bot playing each power for 40 turns, the money matched to the web build's own formulas, the enemy taking its turn every turn, and the ways a war starts and ends. Captures in `docs/captures/r3e/`.
+
 ## R3b. Act I (started Dec 21)
 
 - **Three new battles.** The Mountain of Eryx (side with the Elymians and hold the sanctuary for eight turns against Numidian riders, or storm it with a stone-thrower against the gate), the River Halycus (pikes at the fords against Gisgo's chariots, with Agathocles and his Campanians beside you), and the Walls of Lilybaeum (two engines against a gate that takes a beating while slingers, an elephant and the Sacred Band hold the walls; if you spared Bostar, the sea gate is cracked).
