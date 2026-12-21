@@ -53,6 +53,7 @@ var _gh := PackedFloat32Array()
 var _gr := PackedFloat32Array()
 var _gw := PackedFloat32Array()
 var _hmax := 0.0
+var _gm := 0                         ## baked points between the grid's border and the field's
 # ground layer control maps and the per-hex overlay texture
 var _ctrl_rect := Vector4()
 var _ctrl_b_img: Image
@@ -304,6 +305,7 @@ func _bake_heights() -> void:
 	_gnz = int(ceil((max_z + 2.0 - _gz0) / HSTEP)) + 1
 	_gh.resize(_gnx * _gnz); _gr.resize(_gnx * _gnz); _gw.resize(_gnx * _gnz)
 	_hmax = -100.0
+	_gm = int(ceil(2.0 / HSTEP))
 	for j in _gnz:
 		for i in _gnx:
 			var x := clampf(_gx0 + i * HSTEP, min_x + 0.01, max_x - 0.01)
@@ -341,6 +343,8 @@ func height_at(x: float, z: float) -> float:
 	if cx == x and cz == z: return h
 	var out_d := Vector2(x - cx, z - cz).length()
 	var k := smoothstep(0.0, 14.0, out_d)
+	var e := _edge_at(x, z, cx, cz, out_d)
+	h = e.x + noise.get_noise_2d(x, z) * _grid(_gr, cx, cz)
 	var land := maxf(1.6 + (noise.get_noise_2d(x * 0.35, z * 0.35) + 0.3) * 4.5, 1.1) + out_d * 0.08
 	# high ground at the edge of the field carries on past it and falls away slowly, so a mountain range
 	# doesn't stop dead at the map's edge
@@ -348,7 +352,7 @@ func height_at(x: float, z: float) -> float:
 		var rn := ridge.get_noise_2d(x * 0.6, z * 0.6)
 		land = maxf(land, h * (1.0 + 0.25 * rn) - out_d * 0.25)
 	var sea := -4.0 - out_d * 0.02
-	var wet := smoothstep(0.3, 0.7, _grid(_gw, cx, cz))
+	var wet := smoothstep(0.3, 0.7, e.y)
 	h = lerpf(h, lerpf(land, sea, wet), k)
 	# landmarks that reach past the edge of the field keep their terrace
 	for zn in _zones:
@@ -356,6 +360,33 @@ func height_at(x: float, z: float) -> float:
 		var kz := _zone_k(zn, x, z)
 		if kz > 0.0: h = lerpf(h, zn[3], kz)
 	return h
+
+## the height and wetness the edge of the field lends a point beyond it. Straight outward the last row of
+## hexes would be drawn out into square-cut ribs and ruler-straight coasts, so the place read wanders to
+## either side and spreads with distance
+func _edge_at(x: float, z: float, cx: float, cz: float, out_d: float) -> Vector2:
+	var reach := minf(out_d, 60.0)
+	var side := noise.get_noise_2d(x * 0.45 + 300.0, z * 0.45) * minf(out_d, 26.0) * 0.8 + noise.get_noise_2d(x * 0.12, z * 0.12 + 300.0) * reach * 1.5
+	var spread := minf(out_d * 0.32, 11.0)
+	# along the edge: z beyond the sides, x beyond the top and bottom, a little of both past a corner
+	var tx := absf(z - cz) / maxf(out_d, 0.001)
+	var tz := absf(x - cx) / maxf(out_d, 0.001)
+	if out_d < 3.0:
+		var px := clampf(cx + side * tx, min_x + 0.1, max_x - 0.1)
+		var pz := clampf(cz + side * tz, min_z + 0.1, max_z - 0.1)
+		return Vector2(_grid(_gh, px, pz), _grid(_gw, px, pz))
+	# further out the reads are blurred together, so the nearest baked point will do
+	var sh := 0.0
+	var sw := 0.0
+	for i in 3:
+		var s := side + (i - 1) * spread * 1.4
+		var gx := clampi(int((cx + s * tx - _gx0) / HSTEP + 0.5), _gm, _gnx - 1 - _gm)
+		var gz := clampi(int((cz + s * tz - _gz0) / HSTEP + 0.5), _gm, _gnz - 1 - _gm)
+		var g := gz * _gnx + gx
+		var w := 0.44 if i == 1 else 0.28
+		sh += _gh[g] * w
+		sw += _gw[g] * w
+	return Vector2(sh, sw)
 
 func color_at(x: float, z: float) -> Color:
 	return ter_color(cell_near(x, z).t)

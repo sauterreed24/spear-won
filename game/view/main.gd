@@ -483,6 +483,11 @@ func _capture(args: Array) -> void:
 		await _draw_shots(out)
 		get_tree().quit()
 		return
+	if what == "look":
+		# look <chapter key> <x> <z> <distance> <yaw degrees>: any spot on any story field
+		await _look_shot(out, args.slice(args.find("--capture") + 3))
+		get_tree().quit()
+		return
 	if what == "carthage":
 		await _carthage_shots(out)
 		get_tree().quit()
@@ -824,6 +829,22 @@ func _ship_shots(out: String) -> void:
 		else: view.fleet.depart(6.0)
 		await get_tree().create_timer(5.0).timeout
 		await _shot(out + "/%s-%s.png" % [row[0], row[2]])
+
+func _look_shot(out: String, a: Array) -> void:
+	camp = Campaign.create()
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}[a[0]]
+	var bt := Chapters.make(a[0]).build(camp, 1.0, 11)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.hud.auto = true
+	view.rig.look_at_point(Vector3(float(a[1]), 2, float(a[2])), float(a[3]))
+	view.rig._goal_yaw = deg_to_rad(float(a[4]))
+	view.rig.snap()
+	await _frames(5)
+	await _shot(out + "/look-%s-%s-%s.png" % [a[0], a[1], a[2]])
 
 ## the last battle: the quarters over the city, one taken, and the storm on the hill
 func _carthage_shots(out: String) -> void:
