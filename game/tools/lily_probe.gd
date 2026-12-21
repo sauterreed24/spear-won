@@ -27,8 +27,12 @@ func _init() -> void:
 			if u.side == "A": hpA += u.hp; nA += 1
 			else: hpB += u.hp; nB += 1
 		var hits := 0
-		for e in ev: if e.type == "gate": hits += 1
-		print("T%d A %d/%d  B %d/%d  gates %s  gate hits %d" % [b.turn, nA, hpA, nB, hpB, gates, hits])
+		var by := []
+		for e in ev:
+			if e.e == "gate": hits += 1; by.append(b.unit_by_id(e.by).t if b.unit_by_id(e.by) else "?")
+		for u in b.side_units("A"):
+			if u.cls == "siege": by.append("engine@%d,%d hp%d" % [b.hex_of(u).col, b.hex_of(u).row, u.hp])
+		print("T%d A %d/%d  B %d/%d  gates %s  gate hits %d %s" % [b.turn, nA, hpA, nB, hpB, gates, hits, by])
 		if b.over: break
 		b.end_player_turn()
 		b.take_events()

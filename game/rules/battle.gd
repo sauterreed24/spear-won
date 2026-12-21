@@ -1117,7 +1117,8 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		for k in rg2:
 			var h: Cell = rg2[k].h
 			var gdist: float = float(HexMap.dist(h, goal))
-			if walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
+			# engines want a firing distance, which is measured in a straight line; everyone else walks
+			if not siege and walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
 			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h)
 			if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
 			if beh == "skirmish" or siege:

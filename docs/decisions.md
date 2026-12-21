@@ -60,3 +60,4 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - Enemy companies with no target in reach now walk by real path distance, not straight-line distance, so they find fords and gates instead of waiting on the bank opposite you. The Halycus is the battle this changes most: Gisgo's chariots come through the water, which is exactly the fight the chapter's lines promise.
 - An army reduced to Menon (and engines, and routed men) has lost. Without this a player could hide Menon in woods the enemy can't enter and stall forever.
 - A garrison that outnumbers what's left of the attack two to one after turn 8 sallies out. Sieges no longer end in a staring match.
+- Engines close on a gate by straight-line range, not walking distance. The walking change for fords had left Diades' engines parked one hex out of range at Lilybaeum, so the gate took 17 turns; now it falls around turn 5 and the fight is for the city.
