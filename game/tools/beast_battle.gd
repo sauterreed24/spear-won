@@ -37,12 +37,14 @@ func _run() -> void:
 	add_child(v)
 	v.setup(b, camp, true)
 	v.set_process(false)
+	# preview mode slowly orbits the camera; the shots below place it themselves
+	v.preview = false
 	await _frames(8)
 	var mid := Vector3.ZERO
 	for u in made: mid += v.nodes[u.id].position
 	mid /= made.size()
 	if part == "all" or part == "stills":
-		_look(mid, 46, 38, 30)
+		_look(mid, 46, deg_to_rad(30))
 		await _frames(10)
 		await _shot(out + "/beasts_field.png")
 	# each kind close up, three-quarters from the front
@@ -58,7 +60,7 @@ func _run() -> void:
 	for shot: Array in [] if part in ["action", "stone"] else [[ind, "beasts-elephant.png", 0.75, 15.0], [afr, "beasts-elephant-african.png", 1.0, 14.0],
 			[cha, "beasts-chariot.png", 1.15, 12.0], [eng, "beasts-engine.png", 1.25, 9.0]]:
 		var n: UnitNode = shot[0]
-		_look(n.position + Vector3(0, 1.0, 0), float(shot[3]), 15, _facing(n) + float(shot[2]))
+		_look(n.position + Vector3(0, 1.0, 0), float(shot[3]), _facing(n) + float(shot[2]))
 		await _frames(6)
 		await _shot(out + "/" + str(shot[1]))
 	if part == "stills":
@@ -69,20 +71,20 @@ func _run() -> void:
 	if part != "stone":
 		# the African elephants rear and trumpet; the Indian ones gore
 		for m: Dictionary in afr.men: (m.rig as BeastRig).play("rear")
-		_look(afr.position + Vector3(0, 2.0, 0), 13.0, 8, _facing(afr) + 1.35)
+		_look(afr.position + Vector3(0, 2.0, 0), 13.0, _facing(afr) + 1.35)
 		await _wait(1.15)
 		await _shot(out + "/beasts-elephant-rear.png")
 		for m: Dictionary in ind.men: (m.rig as BeastRig).play("attack")
-		_look(ind.position + Vector3(0, 2.0, 0), 14.0, 9, _facing(ind) + 0.9)
+		_look(ind.position + Vector3(0, 2.0, 0), 14.0, _facing(ind) + 0.9)
 		await _wait(0.7)
 		await _shot(out + "/beasts-elephant-attack.png")
 		# the chariots charge
 		for m: Dictionary in cha.men: (m.rig as BeastRig).move(true, 8.0)
-		_look(cha.position + Vector3(0, 1.0, 0), 12.0, 12, _facing(cha) + 1.4)
+		_look(cha.position + Vector3(0, 1.0, 0), 12.0, _facing(cha) + 1.4)
 		await _wait(0.4)
 		await _shot(out + "/beasts-chariot-charge.png")
 	# the engine shoots at the nearest chariots: the arms snap forward and the stone flies; one car goes over
-	_look(eng.position * 0.4 + tgt.position * 0.6 + Vector3(0, 2.0, 0), eng.position.distance_to(tgt.position) * 0.75 + 8.0, 13, _facing(eng) + PI / 2)
+	_look(eng.position * 0.4 + tgt.position * 0.6 + Vector3(0, 2.0, 0), eng.position.distance_to(tgt.position) * 0.75 + 8.0, _facing(eng) + PI / 2)
 	await _frames(4)
 	var hp := float(made[1].maxhp) * 0.6
 	v._play_one({"e": "strike", "a": made[3].id, "d": made[1].id, "ranged": true, "crit": false, "flank": 0, "dmg": 6, "hp": hp})
@@ -101,7 +103,7 @@ func _run() -> void:
 	while is_instance_valid(rock): await _frames(1)
 	await _wait(0.25)
 	await _shot(out + "/beasts-stone-lands.png")
-	_look(tgt.position + Vector3(0, 1.0, 0), 12.0, 16, _facing(tgt) + 1.2)
+	_look(tgt.position + Vector3(0, 1.0, 0), 12.0, _facing(tgt) + 1.2)
 	await _wait(1.6)
 	await _shot(out + "/beasts-chariot-down.png")
 	Engine.time_scale = 1.0
@@ -113,9 +115,9 @@ func _facing(n: UnitNode) -> float:
 	if n.beasts: fwd = -(n.men[0].rig as BeastRig).xf.basis.z
 	return atan2(fwd.x, fwd.z)
 
-func _look(p: Vector3, dist: float, pitch_deg: float, yaw_deg: float) -> void:
-	v.rig.pitch = deg_to_rad(pitch_deg)
-	v.rig._goal_yaw = deg_to_rad(yaw_deg); v.rig.yaw = v.rig._goal_yaw
+## the rig sets its own pitch from the distance (steep far out, low close in); yaw is in radians
+func _look(p: Vector3, dist: float, yaw: float) -> void:
+	v.rig._goal_yaw = yaw; v.rig.yaw = yaw
 	v.rig.look_at_point(p, dist)
 	v.rig.target = v.rig._goal_target; v.rig.dist = v.rig._goal_dist
 
