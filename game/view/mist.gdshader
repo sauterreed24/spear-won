@@ -7,7 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(0.8, 0.78, 0.76, 1.0);
-uniform float density = 0.5;
+uniform float density = 0.34;
 
 varying vec3 wpos;
 
@@ -20,7 +20,7 @@ void fragment() {
 	vec2 p = wpos.xz;
 	float n = texture(noise_tex, p * 0.018 + vec2(TIME * 0.006, TIME * 0.002) + L * 0.37).r;
 	float n2 = texture(noise_tex, p * 0.05 - vec2(TIME * 0.011, -TIME * 0.004) + L * 0.71).g;
-	float k = smoothstep(0.3, 0.75, n * 0.7 + n2 * 0.5);
+	float k = smoothstep(0.38, 0.85, n * 0.7 + n2 * 0.5);
 	float dist = length(wpos - CAMERA_POSITION_WORLD);
 	float near = smoothstep(6.0, 18.0, dist);
 	ALBEDO = tint.rgb;

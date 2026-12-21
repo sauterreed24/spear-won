@@ -176,11 +176,13 @@ static func _commit(f: Field, batch: Batch) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = true   # the Compatibility renderer multiplies COLOR by the instance colour, so set it
 		mm.mesh = m
 		mm.instance_count = list.size()
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
 			mm.set_instance_custom_data(i, batch.tint[piece][i])
+			mm.set_instance_color(i, Color.WHITE)
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = mat
@@ -194,7 +196,7 @@ static func _ground(f: Field, p: Vector2) -> float:
 	return f.height_at(p.x, p.y)
 
 static func _xf(pos: Vector3, yaw: float, s := Vector3.ONE) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, yaw).scaled(s), pos)
+	return Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(s), pos)   # scale in the piece's own axes
 
 ## yaw that turns local +x toward a direction (x, z)
 static func _yaw_to(d: Vector2) -> float:
@@ -708,6 +710,10 @@ static func _fort(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 		batch.add("torch", _xf(gp, 0.0))
 		_fire(out, gp + Vector3(0, 2.05, 0), 0.55, 6.5, 4)
 
+## the edges of a camp hex round its back, in its own frame (front is +z after _face_centre(..., 90))
+static func yaw_edge(k: int) -> float:
+	return deg_to_rad(-180.0 + 60.0 * k)
+
 static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 	var w := f.map.world(c)
 	var r := RandomNumberGenerator.new()
@@ -718,23 +724,28 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 		p.y = f.height_at(p.x, p.z) - 0.04
 		return p
 	# tents round the back of the hex, doors toward the middle
-	var tents := [[-150.0, 2.35, 1], [-90.0, 2.5, 0], [-30.0, 2.4, 0], [150.0, 2.6, 0]]
+	# (a company's tents at the hex's scale: smaller than life, so the men in the camp still show)
+	var tents := [[-150.0, 1.45, 1], [-90.0, 1.5, 0], [-30.0, 1.45, 0], [150.0, 1.5, 0]]
 	for t in tents:
 		var a := deg_to_rad(t[0])
 		var p: Vector3 = here.call(cos(a) * t[1], sin(a) * t[1])
+		if p.y < Field.WATER_Y + 0.15: continue
 		var face := _yaw_to(Vector2(-cos(a), -sin(a)).rotated(-yaw)) + yaw
-		batch.add("tent_%d" % t[2], _xf(p, face + r.randf_range(-0.15, 0.15)), Color(r.randf_range(0.95, 1.04), r.randf_range(0.95, 1.02), r.randf_range(0.93, 1.0), 0))
+		batch.add("tent_%d" % t[2], _xf(p, face + r.randf_range(-0.15, 0.15), Vector3.ONE * 0.62), Color(r.randf_range(0.95, 1.04), r.randf_range(0.95, 1.02), r.randf_range(0.93, 1.0), 0))
 	# pikes, shields and the hearth
 	var gp: Vector3 = here.call(1.6, -0.9)
 	batch.add("camp_gear", _xf(gp, yaw + 0.4))
 	# the standard in the middle-front, in the army's colour
 	_banner(batch, here.call(0.9, 1.2), yaw, c.own if c.own != "" else "mac", 1.0)
 	# a palisade on a bank behind the tents
-	for k in 5:
-		var a := deg_to_rad(-170 + k * 40)
-		var p: Vector3 = here.call(cos(a) * 3.9, sin(a) * 3.9)
+	# along the back and side edges of the hex (the two front edges stay open), so it never stands in a
+	# neighbour's square
+	for k in 4:
+		var a := yaw_edge(k)
+		var p: Vector3 = here.call(cos(a) * 2.3, sin(a) * 2.3)
+		if p.y < Field.WATER_Y + 0.15: continue
 		var face := -(a + PI / 2) + yaw
-		batch.add("palisade", _xf(p + Vector3(0, 0.02, 0), face, Vector3(1.0, r.randf_range(0.92, 1.08), 1.0)))
+		batch.add("palisade", _xf(p + Vector3(0, 0.02, 0), face, Vector3(0.95, r.randf_range(0.85, 1.0), 0.7)))
 	if f.lit():
 		var hearth := gp + Vector3(-1.1, 0, 0.6).rotated(Vector3.UP, yaw + 0.4)
 		hearth.y = f.height_at(hearth.x, hearth.z)

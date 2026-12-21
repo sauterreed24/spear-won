@@ -53,3 +53,14 @@ Design and technical calls made without stopping to ask, with one line of why. N
 
 - **The web build's last quality pass stays on its branch.** M4 (per-type strikes, a cutaway camera clear of scenery, Always / Big moments / Off, barks) was built on `feat/battle-anim` but not verified when the Godot rebuild took over. The web build is frozen, so it is not merged; its designs and its bark lines carry over to R3c.
 - **R3b and R3c run side by side.** One is the place (models, mist, ships), the other the fight (scenes, strikes, barks); they touch different files.
+
+## R3b
+
+- **Walls are one curtain, not a wall per hex.** Neighbouring wall and gate hexes are joined into runs, the zigzag of the hex rows is smoothed out, and towers stand at ends, bends and every few hexes, because a city wall that steps with the grid reads as a board game.
+- **Houses stand on the corners of town hexes.** Each hex keeps a small square in the middle for the company standing there, and neighbouring hexes share the corner houses, so a town reads as streets rather than boxes on tiles.
+- **All architecture shares one material and one texture array.** Eight photo layers (ashlar, plaster, whitewash, rubble, limestone, timber, tiles, leather) are laid in each piece's own axes, so a whole city is a handful of draw calls and courses of stone stay level as a wall turns.
+- **Gate damage shows on the doors.** Above two thirds the gate is whole, then a leaf splits and sags, then both are smashed, and when it breaks one leaf lies flat in the passage. The player can read how close the gate is to falling without the number.
+- **Night is lit by fire, but cheaply.** A few real lights on the brightest braziers (one on Low, four on Medium, eight on High), and every other torch lights the stone and ground round it in the shaders; some windows glow, so the city reads as lived in.
+- **Mountains rise as a massif.** Where mountain and hill hexes crowd together the land itself lifts by up to nine metres, peaks and ridges rise from that, and a town or temple among them sits on a levelled shelf near the top, so Eryx reads as a mountain with a sanctuary on it, not three table tops.
+- **Each chapter has its own light.** Dawn on the beach, a hard white noon on Eryx, an orange dusk with river mist on the Halycus, moonlight and fire at Lilybaeum, a cold storm with rain and lightning at Carthage. Units keep their rings and banners readable in all of them.
+- **Camp tents are drawn smaller than life** so a company standing in the camp hex is not buried under leather.

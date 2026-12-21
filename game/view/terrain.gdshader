@@ -154,7 +154,10 @@ void fragment() {
 		if (hb[i] > -9.0) {
 			float k = max(hb[i] - (hmax - 0.35), 0.0);
 			k *= k;
-			col += al[i].rgb * tints[i] * k;
+			vec3 ac = al[i].rgb;
+			// mountain rock is grey limestone, not the photo's warm sandstone
+			if (i == 4) ac = mix(vec3(dot(ac, vec3(0.3, 0.59, 0.11))), ac, 0.4);
+			col += ac * tints[i] * k;
 			nxy += (nr[i].xy * 2.0 - 1.0) * k;
 			rough += nr[i].z * k;
 			ao += nr[i].w * k;
@@ -188,8 +191,8 @@ void fragment() {
 	col = mix(col, col * vec3(0.92, 0.97, 1.02), wet);
 	rough = mix(rough, 0.28, wet);
 	// rain-soaked ground: darker, with a sheen in the hollows
-	col *= mix(1.0, 0.68, wet_all);
-	rough = mix(rough, mix(0.45, 0.2, mn2.g), wet_all * 0.85);
+	col *= mix(1.0, 0.6, wet_all);
+	rough = mix(rough, mix(0.62, 0.32, smoothstep(0.55, 0.8, mn2.g)), wet_all * 0.7);
 	vec3 fire = vec3(0.0);
 	for (int i = 0; i < n_fires; i++) {
 		vec3 d = fire_pos[i].xyz - wpos;

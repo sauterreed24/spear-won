@@ -95,6 +95,7 @@ func build(m: HexMap, time_of_day := "dawn", weather := "clear") -> void:
 	var b := map.world(map.cells[map.cells.size() - 1])
 	min_x = a.x - HexMap.HW; max_x = b.x + HexMap.HW
 	min_z = a.y - HexMap.HR; max_z = b.y + HexMap.HR
+	_massif()
 	_summits()
 	footprints = Structures.footprints(self)
 	_level_zones()
@@ -120,6 +121,30 @@ func _cell_h(c: Cell) -> float:
 	if c.t == "mount": h = 4.6
 	return h
 
+## where mountains and hills crowd together the whole country rises into a massif, so a mountain range
+## reads as one high mass above the plain (Eryx, the hills behind the beach), not a row of separate humps
+var _lift: PackedFloat32Array = []
+
+func _massif() -> void:
+	_lift.resize(map.cells.size())
+	for c in map.cells:
+		_lift[c.i] = 0.0
+		if c.water(): continue
+		var sw := 0.0
+		var sh := 0.0
+		for o in map.cells:
+			var d := HexMap.dist(c, o)
+			if d > 3: continue
+			var k: float = [1.0, 0.8, 0.5, 0.25][d]
+			sw += k
+			if o.t == "mount": sh += k
+			elif o.t == "hill": sh += k * 0.4
+			elif o.water(): sh -= k * 0.5
+		var dens := sh / maxf(sw, 1e-3)
+		_lift[c.i] = 9.0 * smoothstep(0.18, 0.7, dens)
+	for c in map.cells:
+		heights[c.i] += _lift[c.i]
+
 ## settlements among the mountains sit on a levelled shelf high on the slope, the way Eryx stands on
 ## its summit, and each mountain hex gets its own crest height
 func _summits() -> void:
@@ -143,7 +168,23 @@ func _summits() -> void:
 						if o.t == "mount" or o.t == "hill": k += 1
 					if k >= 1: raised[c.i] = true
 					break
-	for i in raised: heights[i] = maxf(heights[i], 3.4)
+	# the shelf sits high among its mountains: most of the way up their shoulders
+	for i in raised:
+		var c: Cell = map.cells[i]
+		var sum := 0.0
+		var n := 0
+		for o in map.cells:
+			if o.t == "mount" and HexMap.dist(c, o) <= 2:
+				sum += heights[o.i] + 4.0
+				n += 1
+		var shelf := 0.8 * sum / n if n > 0 else 0.0
+		heights[i] = maxf(heights[i], maxf(_lift[i] + 3.4, shelf))
+	# and the ground below the shelf ramps down to the plain instead of breaking off in a cliff
+	for c in map.cells:
+		if raised.has(c.i) or c.water() or c.t in ["mount", "wall", "gate"]: continue
+		for i in raised:
+			var d := HexMap.dist(c, map.cells[i])
+			if d <= 2: heights[c.i] = maxf(heights[c.i], heights[i] - 3.2 * d)
 	_peak.resize(map.cells.size())
 	for c in map.cells:
 		if c.t != "mount": _peak[c.i] = 0.0; continue
@@ -301,6 +342,11 @@ func height_at(x: float, z: float) -> float:
 	var out_d := Vector2(x - cx, z - cz).length()
 	var k := smoothstep(0.0, 14.0, out_d)
 	var land := maxf(1.6 + (noise.get_noise_2d(x * 0.35, z * 0.35) + 0.3) * 4.5, 1.1) + out_d * 0.08
+	# high ground at the edge of the field carries on past it and falls away slowly, so a mountain range
+	# doesn't stop dead at the map's edge
+	if h > 4.0:
+		var rn := ridge.get_noise_2d(x * 0.6, z * 0.6)
+		land = maxf(land, h * (1.0 + 0.25 * rn) - out_d * 0.25)
 	var sea := -4.0 - out_d * 0.02
 	var wet := smoothstep(0.3, 0.7, _grid(_gw, cx, cz))
 	h = lerpf(h, lerpf(land, sea, wet), k)
@@ -695,7 +741,7 @@ func _build_light() -> void:
 			sun.light_energy = 1.75
 			pano.energy_multiplier = 1.0
 			e.ambient_light_energy = 0.6
-			e.tonemap_exposure = 0.8
+			e.tonemap_exposure = 0.72
 			e.tonemap_white = 5.0
 			e.fog_light_color = Color("#d4dde6")
 			e.fog_density = 0.0019
@@ -711,33 +757,34 @@ func _build_light() -> void:
 			# the Halycus at dusk: an orange sun low behind the far bank, purple shade, mist in the river bed
 			_aim_sun(348.0, 9.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 348.0)
-			sun.light_color = Color("#ff9450")
-			sun.light_energy = 1.45
+			sun.light_color = Color("#ff8a48")
+			sun.light_energy = 1.15
 			sun.shadow_opacity = 0.9
-			pano.energy_multiplier = 0.7
-			e.ambient_light_energy = 0.75
-			e.tonemap_exposure = 1.0
+			pano.energy_multiplier = 0.6
+			e.ambient_light_energy = 0.62
+			e.tonemap_exposure = 0.82
 			e.tonemap_white = 4.0
-			e.fog_light_color = Color("#a58a86")
+			e.fog_light_color = Color("#8e7f92")
 			e.fog_density = 0.0048
 			e.fog_sun_scatter = 0.45
 			e.fog_height = 1.6
 			e.fog_height_density = 0.2
-			e.adjustment_saturation = 1.06
-			e.adjustment_contrast = 1.06
+			e.adjustment_saturation = 0.96
+			e.adjustment_contrast = 1.08
 			e.glow_intensity = 0.5
 			fire_k = 0.9
 		"night":
 			# Lilybaeum by night: cold moonlight from the sea, the walls ringed with fire
-			_aim_sun(148.0, 36.0)
-			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 148.0)
+			# (the moon stands high in the east-south-east, over the besiegers, so the wall's outer face is lit)
+			_aim_sun(112.0, 50.0)
+			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 112.0)
 			sun.light_color = Color("#9fb6ff")
-			sun.light_energy = 0.55
+			sun.light_energy = 0.72
 			sun.shadow_opacity = 0.8
 			pano.energy_multiplier = 0.35
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color("#34405e")
-			e.ambient_light_energy = 0.9
+			e.ambient_light_color = Color("#3a4766")
+			e.ambient_light_energy = 1.05
 			e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 			e.tonemap_exposure = 1.45
 			e.tonemap_white = 3.0
@@ -752,25 +799,25 @@ func _build_light() -> void:
 			e.adjustment_contrast = 1.08
 			fire_k = 1.5
 		"storm":
-			# Carthage: a bruised sky, a copper sun under the storm's edge, rain and lightning, wet stone
+			# Carthage: a cold grey storm light, rain and lightning, wet stone, the city lit from within
 			_aim_sun(290.0, 7.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 290.0)
-			sun.light_color = Color("#ff8a4a")
-			sun.light_energy = 1.0
-			sun.shadow_opacity = 0.85
-			pano.energy_multiplier = 0.32
+			sun.light_color = Color("#a7b2c4")
+			sun.light_energy = 0.62
+			sun.shadow_opacity = 0.7
+			pano.energy_multiplier = 0.4
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color("#4b4260")
-			e.ambient_light_energy = 0.85
-			e.tonemap_exposure = 1.15
+			e.ambient_light_color = Color("#56627a")
+			e.ambient_light_energy = 1.0
+			e.tonemap_exposure = 1.2
 			e.tonemap_white = 3.5
-			e.fog_light_color = Color("#3d3448")
+			e.fog_light_color = Color("#4a5464")
 			e.fog_density = 0.0075
 			e.fog_sun_scatter = 0.3
 			e.fog_sky_affect = 0.55
 			e.fog_height = 1.0
 			e.fog_height_density = 0.08
-			e.adjustment_saturation = 0.85
+			e.adjustment_saturation = 0.78
 			e.adjustment_contrast = 1.12
 			e.glow_intensity = 0.6
 			fire_k = 1.0
@@ -820,6 +867,7 @@ func _build_fx(fire_k: float, wet: float) -> void:
 	_rain = null
 	Structures.set_param("wet", wet)
 	Structures.set_param("sway", 2.2 if wx == "storm" else 1.0)
+	Structures.set_param("windows", clampf(fire_k * 0.7, 0.0, 1.0))
 	_ground_mat.set_shader_parameter("wet_all", wet)
 	var pts := []
 	if fire_k > 0.0 and built:
@@ -909,7 +957,7 @@ func _build_mist() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://view/mist.gdshader")
 	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
-	var col := Color("#c9a99a") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
+	var col := Color("#a99aa4") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
 	mat.set_shader_parameter("tint", col)
 	for L in layers:
 		var y := WATER_Y + 0.3 + L * 0.7

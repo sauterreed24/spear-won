@@ -18,6 +18,8 @@ uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = swa
 uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float wet = 0.0;             // storm: darker, glossier
 uniform float sway = 0.0;            // wind on cloth (banners, awnings)
+uniform float windows = 0.0;        // dusk and night: lamplight in some of the windows and slits
+uniform int debug_view = 0;         // art checks: 1 vertex colour, 2 texture, 3 instance tint, 4 layer
 uniform vec3 grime_col : source_color = vec3(0.42, 0.36, 0.3);
 // fire points (xyz, radius) and their light (rgb, strength), up to 24, set by the field at night
 uniform int n_fires = 0;
@@ -26,6 +28,9 @@ uniform vec4 fire_col = vec4(1.0, 0.55, 0.22, 1.0);
 
 // metres per texture repeat for each layer
 const float SCALE[8] = float[8](2.6, 3.2, 2.2, 2.4, 3.4, 1.6, 1.8, 1.4);
+// the photo textures are graded toward one palette: weathered Sicilian limestone, not orange or pink
+const float SAT[8] = float[8](0.5, 0.62, 0.3, 0.42, 0.5, 0.8, 0.85, 0.72);
+const float BRI[8] = float[8](1.0, 0.98, 1.18, 1.02, 1.04, 1.0, 1.0, 1.0);
 
 varying vec3 wpos;
 varying vec3 tpos;     // world position in the piece's frame
@@ -33,6 +38,7 @@ varying vec3 tnrm;     // normal in the piece's frame
 varying flat float layer;
 varying float local_y;
 varying vec3 itint;
+varying float iphase;
 
 void vertex() {
 	layer = floor(UV.x);
@@ -40,8 +46,8 @@ void vertex() {
 	vec3 by = MODEL_MATRIX[1].xyz;
 	vec3 bz = MODEL_MATRIX[2].xyz;
 	mat3 R = mat3(normalize(bx), normalize(by), normalize(bz));
-	// cloth sways: flag in UV.y, more toward the free (lower) end
-	if (UV.y > 0.5 && sway > 0.0) {
+	// cloth sways: flag in UV.y (stored flipped), more toward the free (lower) end
+	if (UV.y < 0.5 && sway > 0.0) {   // glTF flips v: the flag 1 arrives as 0
 		float ph = use_custom ? INSTANCE_CUSTOM.a * 6.28 : 0.0;
 		float k = clamp(-VERTEX.y / 1.7, 0.0, 1.0);
 		VERTEX.z += sin(TIME * 2.3 + ph + VERTEX.x * 1.7 - VERTEX.y * 2.0) * 0.12 * k * sway;
@@ -52,6 +58,7 @@ void vertex() {
 	tnrm = normalize(transpose(R) * normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	local_y = VERTEX.y;
 	itint = use_custom ? INSTANCE_CUSTOM.rgb : vec3(1.0);
+	iphase = use_custom ? INSTANCE_CUSTOM.a : 0.37;
 }
 
 vec3 unpack_n(vec4 t) {
@@ -60,7 +67,7 @@ vec3 unpack_n(vec4 t) {
 }
 
 void fragment() {
-	if (see_through > 0.0 && local_y > 1.2 && see_through_cut(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX)) discard;
+	if (see_through > 0.0 && local_y > 2.4 && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, 0.8 * see_through)) discard;
 	vec3 N = normalize(tnrm);
 	vec3 col;
 	vec3 n_obj = N;
@@ -102,7 +109,8 @@ void fragment() {
 			nn += vec3(tn.x, tn.z * sign(N.y), -tn.y) * w.y;
 			rough += (t.z - 0.85) * w.y; ao += (t.w - 1.0) * w.y;
 		}
-		col = a.rgb * COLOR.rgb;
+		float lum = dot(a.rgb, vec3(0.3, 0.59, 0.11));
+		col = mix(vec3(lum), a.rgb, SAT[li]) * BRI[li] * COLOR.rgb;
 		// lean the face normal toward the texture's, gently: these are large flat faces
 		n_obj = normalize(mix(N, normalize(nn), 0.75));
 	}
@@ -131,8 +139,19 @@ void fragment() {
 		float face = clamp(dot(wn, d / max(l, 1e-3)) * 0.7 + 0.3, 0.0, 1.0);
 		fire += k * face * (0.85 + 0.15 * sin(TIME * 9.0 + float(i) * 2.1));
 	}
+	// lamplight behind some windows: the openings are the near-black flat colour
+	vec3 lamp = vec3(0.0);
+	if (windows > 0.0 && li >= 8 && max(COLOR.r, max(COLOR.g, COLOR.b)) < 0.045) {
+		float h = fract(sin(dot(floor(tpos * 0.9), vec3(12.9898, 78.233, 37.719)) + iphase * 91.7) * 43758.5453);
+		float on = step(0.58, h) * windows;
+		lamp = vec3(1.0, 0.52, 0.18) * on * (1.6 + 0.25 * sin(TIME * 3.1 + h * 40.0));
+	}
 	ALBEDO = col;
-	EMISSION = col * fire_col.rgb * fire * fire_col.a;
+	if (debug_view == 1) ALBEDO = COLOR.rgb;
+	if (debug_view == 2) { vec3 tx = vec3(0.0); if (li < 8) tx = texture(arch_albedo, vec3(tpos.xy * 0.3, layer)).rgb; ALBEDO = tx; }
+	if (debug_view == 3) ALBEDO = itint;
+	if (debug_view == 4) ALBEDO = vec3(layer / 9.0, fract(UV.y), 0.0);
+	EMISSION = col * fire_col.rgb * fire * fire_col.a + lamp;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ROUGHNESS = rough;
 	SPECULAR = mix(0.3, 0.5, wet);
