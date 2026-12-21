@@ -41,6 +41,8 @@ func setup() -> void:
 	state.boss = boss.id
 
 func commit_turn() -> int: return 6
+## the sanctuary stands right behind the line: look along it from the side instead
+func view_turn() -> float: return 78.0
 func commit_share() -> float: return 0.75
 func commit_line(_b: Unit) -> Array: return [{"c": "ailymas", "t": "We have waited long enough for the priests to make up their minds. Up the mountain, all of you, with me!"}]
 

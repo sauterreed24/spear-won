@@ -80,6 +80,9 @@ void fragment() {
 	// keeps the normal it was modelled with; otherwise a man is lit from the wrong side and a body
 	// lying in the sun goes black.
 	if (!FRONT_FACING) NORMAL = -NORMAL;
+	// ...except on thin sheets (the inside of a shield, a cloak's lining): there the modelled normal points
+	// well away from the eye, and the side we see should take the light that falls on it.
+	if (dot(NORMAL, VIEW) < -0.2) NORMAL = -NORMAL;
 	if (vext.z > 4.5 && vext.z < 5.5) {
 		float hgt = hide_h(opos, vext.x);
 		vec3 c = vcol.rgb;
@@ -139,7 +142,9 @@ void fragment() {
 		// a slight variation of hue between men so a company isn't cloned
 		c *= 1.0 + (h1(seed * 13.0) - 0.5) * 0.1 * (1.0 - metal);
 		ALBEDO = c;
-		METALLIC = metal;
+		// polished bronze mirrors whatever is round it, and seen from above that is mostly dark ground:
+		// full metal turned shields black at noon and by night. Part metal keeps its own colour in any light.
+		METALLIC = metal * 0.55;
 		ROUGHNESS = clamp(vext.y + (g - 0.5) * 0.2, 0.1, 1.0);
 		SPECULAR = 0.4;
 	}

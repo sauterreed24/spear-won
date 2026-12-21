@@ -54,6 +54,8 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	state.foes0 = n
 	return battle
 
+## degrees to turn the opening view away from straight behind our line (a temple in the way, say)
+func view_turn() -> float: return 0.0
 ## the turn the enemy general leaves his place behind the line and fights, if nothing has drawn him out sooner
 func commit_turn() -> int: return 4
 ## the share of his first companies he must lose before the general comes on himself

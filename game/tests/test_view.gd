@@ -124,3 +124,44 @@ func test_war_plays_through_the_screen() -> void:
 	for u in b.units:
 		assert_eq(v.nodes.has(u.id), u.alive(), "%s drawn only while alive" % u.name)
 	if not had_save: DirAccess.remove_absolute(Main.WAR_SAVE)
+
+## every battle opens behind our own line with the enemy up the screen (Eryx A turns side-on, clear of the temple)
+func test_battles_open_behind_our_line() -> void:
+	for key in ["beach", "lily", "tunis"]:
+		var camp := Campaign.create()
+		camp.data.ch = {"beach": 0, "lily": 3, "tunis": 5}[key]
+		var b := Chapters.make(key).build(camp, 1.0, 5)
+		b.take_events()
+		var v := BattleView.new()
+		add_child_autofree(v)
+		v.setup(b, camp)
+		v.view_lines(true)
+		var own := v.rig.cam.position.distance_to(v._centre("A"))
+		var foe := v.rig.cam.position.distance_to(v._centre("B"))
+		assert_lt(own, foe, "%s: the camera stands on our side" % key)
+		var s := v.rig.cam.unproject_position(v._centre("B"))
+		assert_lt(s.y, v.rig.cam.unproject_position(v._centre("A")).y, "%s: the enemy is up the screen" % key)
+
+func test_keys_step_through_the_companies_and_hold() -> void:
+	var camp := Campaign.create()
+	var sc := Chapters.make("beach")
+	var b := sc.build(camp, 1.0, 77)
+	b.take_events()
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(b, camp)
+	v.hud.auto = true
+	v.spd = 400.0
+	await v.begin([])
+	assert_true(await v.key(KEY_TAB, false))
+	var first: Unit = v.sel
+	assert_not_null(first, "Tab picks a company")
+	await v.key(KEY_TAB, false)
+	assert_ne(v.sel, first, "and then the next")
+	await v.key(KEY_TAB, true)
+	assert_eq(v.sel, first, "Shift and Tab goes back")
+	await v.key(KEY_X, false)
+	for i in 30: await get_tree().process_frame
+	assert_true(first.acted, "X holds it in place")
+	await v.key(KEY_F, false)
+	assert_gt(v.rig._goal_dist, 50.0, "F draws back to the whole field")

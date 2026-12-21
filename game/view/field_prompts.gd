@@ -160,6 +160,20 @@ func close() -> void:
 
 # ------------------------------------------------------------------ the Field manual
 
+const KEYS := [
+	["Drag, or W A S D", "Move the view"],
+	["Wheel", "Closer or further. Closing in goes to the ground under the pointer."],
+	["Right drag, or Q and E", "Turn the view"],
+	["Tab", "The next company still waiting for orders (Shift and Tab for the one before)"],
+	["F", "The whole field, and back behind your line"],
+	["C", "Go to the chosen company, or to Menon"],
+	["X", "Hold: the chosen company stays put"],
+	["U", "Undo a march"],
+	["T", "Show or hide threats"],
+	["Space", "Hurry the enemy's turn"],
+	["Esc", "Let go of a company, or pause"],
+]
+
 ## every prompt on one page, for the pause menu, sized for a screen of `vs`. Back calls `on_close`
 static func manual(b: Battle, touch: bool, vs: Vector2, on_close: Callable) -> Control:
 	var root := Control.new()
@@ -204,4 +218,12 @@ static func manual(b: Battle, touch: bool, vs: Vector2, on_close: Callable) -> C
 			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.text = "[color=#f6ead0][b]%s.[/b][/color] %s" % [TITLES[k], text(k, b, touch)]
 			body.add_child(r)
+	if not touch:
+		body.add_child(UIKit.title("Mouse and keys", 22, UIKit.TERRA))
+		var r := UIKit.rich(16)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var lines: Array[String] = []
+		for k in KEYS: lines.append("[color=#f6ead0][b]%s[/b][/color]  %s" % k)
+		r.text = "\n".join(lines)
+		body.add_child(r)
 	return root

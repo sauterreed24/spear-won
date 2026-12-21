@@ -769,7 +769,9 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 	var w := f.map.world(c)
 	var r := RandomNumberGenerator.new()
 	r.seed = c.i * 31 + 7
-	var yaw := _face_centre(f, c, 90.0)
+	# the palisade and tents stand on the enemy's side of the hex and the camp opens to the rear, which is
+	# where the camera sits: the general in his camp is never hidden behind his own tents
+	var yaw := _face_centre(f, c, 90.0) + PI
 	var here := func(lx: float, lz: float) -> Vector3:
 		var p := Vector3(lx, 0, lz).rotated(Vector3.UP, yaw) + Vector3(w.x, 0, w.y)
 		p.y = f.height_at(p.x, p.z) - 0.04
@@ -787,7 +789,7 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 	var gp: Vector3 = here.call(1.6, -0.9)
 	batch.add("camp_gear", _xf(gp, yaw + 0.4))
 	# the standard in the middle-front, in the army's colour
-	_banner(batch, here.call(0.9, 1.2), yaw, c.own if c.own != "" else "mac", 1.0)
+	_banner(batch, here.call(1.9, 0.3), yaw, c.own if c.own != "" else "mac", 1.0)
 	# a palisade on a bank behind the tents
 	# along the two back edges of the hex, so it never stands in a neighbour's square and the camp stays
 	# open to the field
@@ -801,7 +803,7 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 		var hearth := gp + Vector3(-1.1, 0, 0.6).rotated(Vector3.UP, yaw + 0.4)
 		hearth.y = f.height_at(hearth.x, hearth.z)
 		_fire(out, hearth + Vector3(0, 0.3, 0), 0.9, 8.0, 6)
-		var tp: Vector3 = here.call(-0.4, 1.9)
+		var tp: Vector3 = here.call(-1.9, 0.3)
 		batch.add("torch", _xf(tp, 0.0))
 		_fire(out, tp + Vector3(0, 2.05, 0), 0.5, 5.0, 2)
 

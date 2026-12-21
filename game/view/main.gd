@@ -475,6 +475,10 @@ func _capture(args: Array) -> void:
 		await _cavalry(out)
 		get_tree().quit()
 		return
+	if what == "tour":
+		await _tour(out, args.slice(args.find("--capture") + 3))
+		get_tree().quit()
+		return
 	if what == "fallen":
 		await _fallen(out)
 		get_tree().quit()
@@ -746,6 +750,36 @@ func _cavalry(out: String) -> void:
 	while view.crowd.now() - t0 < 0.5: await get_tree().process_frame
 	await _shot(out + "/cavalry_throw.png")
 	Engine.time_scale = 1.0
+
+## every story battle (or the ones named) as it opens, then at fighting distance behind Menon
+func _tour(out: String, only: Array) -> void:
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+	for key: String in order:
+		if not only.is_empty() and not only.has(key): continue
+		camp = Campaign.create()
+		camp.data.talents = 300 * int(order[key]) + 200
+		camp.data.flags = {"bostarSpared": 1, "elyAlly": 1 if key != "eryxB" else 0, "agaHired": 1}
+		for i in int(order[key]):
+			camp.data.ch = i
+			camp.bot_camp()
+		camp.data.ch = order[key]
+		var bt := Chapters.make(key).build(camp, 1.0, 11)
+		bt.take_events()
+		_clear()
+		view = BattleView.new()
+		add_child(view)
+		view.setup(bt, camp)
+		view.hud.auto = true
+		view.view_lines(true)
+		await _frames(5)
+		await _shot(out + "/%s-open.png" % key)
+		# straight there: gliding costs dozens of slow software-rendered frames
+		var hero: Unit = bt.hero_of("A")
+		view.rig.look_at_point(view.nodes[hero.id].position, 26.0)
+		view.rig.target = view.rig._goal_target
+		view.rig.dist = 26.0
+		await _frames(4)
+		await _shot(out + "/%s-near.png" % key)
 
 ## companies cut down where they stand, looked at close: the dead should lie lit in the sun like the living
 func _fallen(out: String) -> void:

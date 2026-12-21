@@ -146,3 +146,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The same 22 deeds as the web build.** The brief said 21 and the plan mentions sparing Bostar and taking the sea gate. The web list has 22 and no Bostar deed, and the Lilybaeum chapter is being reworked, so the list stays as ported. A Bostar deed is a one-line addition once the sea gate settles.
 - **Founding and commander level count even in a lost war.** As in the web build: a player who built two cities earned that, whatever happened to the capital.
 - **The title packs Library with Deeds and Graphics with Sound on shared rows,** and drops the build note on short windows, so the menu fits a 720-pixel window with both Continue buttons showing.
+
+## R5: ready for battle
+
+- **Battles open on the enemy, then sweep to your own line.** The old opening framed the whole map from 70 metres up, where no company can be told from another. The first thing a player sees is now who they're up against, and the second is what they have to beat him with.
+- **The camera starts behind your army, whichever way that faces,** as in Total War. At Lilybaeum that means looking west. Eryx A turns side-on because the sanctuary stands right behind the line.
+- **Camps open toward the camera.** The palisade and tents moved to the enemy's side of the hex, which is where a palisade belongs, so the general in his camp shows.
+- **Bronze is drawn as half metal.** True metal only mirrors its surroundings, and from above that is dark ground: shields went black everywhere but at dawn.
+- **Trees thin only in front of a close view.** From the overview there's no single fight to clear, and the cleared patch looked like a fault.
+- **Tab, F, C, X, U, T.** One hand on the mouse, one on the keys, listed in the Field manual. Enter does not end the turn, since a slip there costs a battle.

@@ -6,12 +6,21 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **Now: R4** (below).
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 is on main. Now: R5** (below).
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R5. Ready for battle (started Dec 21, late night)
+
+A tour of all eight battles after the lighting fix showed that the game looks good close up and hides it: every battle opened on a high map view with the armies as specks, noon was bleached, dusk and the storm were murk, and Menon stood behind his own tents. It also showed what a battle still lacks before the first order. Four steps, each merged on its own:
+
+1. **Look and camera.** Battles open on the enemy's general while the talk plays, then the view sweeps across the field and settles behind your line. Regraded noon, dusk and storm. Bronze that looks like bronze in any light. Zoom that goes where the pointer is, and keys for the things you do most.
+2. **Drawing up the line.** Before turn 1 you place your companies yourself. Decision: who holds which ground, made after seeing the enemy's line and before he moves.
+3. **Ships.** The army that lands on the Beach and at Cape Hermaeum has a fleet behind it, and if you burned the ships in Africa, you see them burn.
+4. **Carthage.** The last battle should be the hardest question in the story, not the shortest.
 
 ## R4. A game that teaches itself, and battles with choices (started Dec 21, night)
 

@@ -27,6 +27,7 @@ var _touches: Dictionary = {}
 var _pinch_d := 0.0
 var _pinch_a := 0.0
 var _multi := false
+var ease_k := 8.0          ## how fast the view follows its goal; lower for a slow sweep
 var enabled := true
 
 func _ready() -> void:
@@ -37,22 +38,35 @@ func _ready() -> void:
 	add_child(cam)
 	_goal_target = target; _goal_dist = dist; _goal_yaw = yaw
 
-func frame_all() -> void:
+## the whole field. `now` jumps there; otherwise the view draws back to it, keeping its heading
+func frame_all(now := true) -> void:
 	var c := bounds.get_center()
 	_goal_target = Vector3(c.x, 1.0, c.y)
-	target = _goal_target
+	if now: target = _goal_target
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	# on a tall phone screen, look along the field from the player's side so its long axis runs up the screen
 	var across := bounds.size.x
-	if aspect < 0.9:
+	if aspect < 0.9 and now:
 		_goal_yaw = PI / 2
 		yaw = _goal_yaw
 		across = bounds.size.y
 	# far enough that the whole field fits across the screen
 	var need := across / (2.0 * tan(deg_to_rad(cam.fov) / 2.0) * aspect) * 1.05
 	_goal_dist = clampf(maxf(need, across * 0.6), min_dist, max_dist * (1.6 if aspect < 1 else 1.0))
+	if not now: return
 	dist = _goal_dist
+	_apply()
+
+## put the camera behind `own`, looking over them toward `foe`
+func frame_lines(own: Vector3, foe: Vector3, zoom: float) -> void:
+	var v := own - foe
+	if Vector2(v.x, v.z).length() > 1.0: _goal_yaw = yaw + wrapf(atan2(v.x, v.z) - yaw, -PI, PI)
+	look_at_point(own.lerp(foe, clampf(zoom * 0.18 / maxf(v.length(), 1.0), 0.0, 0.5)), zoom)
+
+## go straight to the goal, without the glide
+func snap() -> void:
+	target = _goal_target; dist = _goal_dist; yaw = _goal_yaw
 	_apply()
 
 func look_at_point(p: Vector3, zoom := -1.0) -> void:
@@ -60,7 +74,7 @@ func look_at_point(p: Vector3, zoom := -1.0) -> void:
 	if zoom > 0: _goal_dist = zoom
 
 func _process(delta: float) -> void:
-	var k := 1.0 - exp(-delta * 8.0)
+	var k := 1.0 - exp(-delta * ease_k)
 	if enabled:
 		var mv := Vector2.ZERO
 		if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A): mv.x -= 1
@@ -74,7 +88,8 @@ func _process(delta: float) -> void:
 	dist = lerpf(dist, _goal_dist, k)
 	yaw = lerp_angle(yaw, _goal_yaw, k)
 	_apply()
-	RenderingServer.global_shader_parameter_set("focus_pt", target)
+	# trees thin out in front of a fight seen close; from the overview there is no one fight to clear
+	RenderingServer.global_shader_parameter_set("focus_pt", target if dist < 42.0 else Vector3(0, -9999, 0))
 
 func _apply() -> void:
 	# high and steep for the overview; low and along the lines when close, to see the men
@@ -89,6 +104,7 @@ func _apply() -> void:
 	cam.look_at(target + Vector3(0, 1.4 * (1.0 - k), 0), Vector3.UP)
 
 func _pan_world(d: Vector2) -> void:
+	ease_k = 8.0
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var p := _goal_target + right * d.x - fwd * d.y
@@ -97,8 +113,18 @@ func _pan_world(d: Vector2) -> void:
 	if field: p.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
 	_goal_target = p
 
-func zoom(f: float) -> void:
+## closer or further; with a screen point, the ground under it stays where it is
+func zoom(f: float, at := Vector2.INF) -> void:
+	ease_k = 8.0
+	var was := _goal_dist
 	_goal_dist = clampf(_goal_dist * f, min_dist, max_dist * 1.6)
+	if at != Vector2.INF and field and _goal_dist < was:
+		var g := ground_at(at)
+		if g != Vector3.INF and g.distance_to(_goal_target) < dist * 1.5:
+			var p := _goal_target.lerp(g, 1.0 - _goal_dist / was)
+			p.x = clampf(p.x, bounds.position.x, bounds.end.x)
+			p.z = clampf(p.z, bounds.position.y, bounds.end.y)
+			_goal_target = p
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if not enabled: return
@@ -125,8 +151,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_moved = 999
 		return
 	if ev is InputEventMouseButton:
-		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed: zoom(0.9); return
-		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed: zoom(1.1); return
+		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed: zoom(0.88, ev.position); return
+		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed: zoom(1.13, ev.position); return
 		if ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			if ev.pressed:
 				_drag = true; _drag_btn = ev.button_index; _press_pos = ev.position; _moved = 0

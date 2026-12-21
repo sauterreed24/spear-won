@@ -115,19 +115,56 @@ func _input(ev: InputEvent) -> void:
 func begin(intro: Array) -> void:
 	busy = true
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
-	if intro.size(): await hud.say(intro)
-	# on a phone, start close enough to read the companies
-	var hero := b.hero_of("A")
-	if hud.narrow and hero and nodes.has(hero.id): rig.look_at_point(nodes[hero.id].position, 60)
+	# the talk before the battle plays over the enemy's general and his line; then the view sweeps
+	# across the field and settles behind our own
+	if intro.size():
+		view_enemy()
+		await hud.say(intro)
+		rig.ease_k = 1.9
+		view_lines()
+		await wait(1.5)
+		rig.ease_k = 8.0
+	else: view_lines(true)
 	b.start()
 	await play(b.take_events())
 	busy = false
 	_refresh()
 	_autosave()
 
+func _centre(side: String) -> Vector3:
+	var p := Vector3.ZERO
+	var n := 0
+	for u in b.units:
+		if u.side == side and u.alive() and nodes.has(u.id): p += nodes[u.id].position; n += 1
+	return p / n if n else Vector3(rig.bounds.get_center().x, 0, rig.bounds.get_center().y)
+
+## the fighting view: behind our companies, looking across them at the enemy
+func view_lines(now := false) -> void:
+	var own := _centre("A")
+	var foe := _centre("B")
+	if b.mode == "war":
+		# the island is too big for one fight to set the view: north stays up
+		var h := b.hero_of("A")
+		rig.look_at_point(nodes[h.id].position if h and nodes.has(h.id) else own, 52.0)
+	elif hud.narrow: rig.frame_lines(own, foe, 62.0)
+	else: rig.frame_lines(own, foe, 50.0)
+	if b.scenario and b.mode != "war": rig._goal_yaw += deg_to_rad(b.scenario.view_turn())
+	if now: rig.snap()
+
+## the enemy's general among his companies, seen from our side
+func view_enemy() -> void:
+	if b.mode == "war": view_lines(true); return
+	var foe := _centre("B")
+	for u in b.units:
+		if u.boss != "" and u.alive() and nodes.has(u.id): foe = nodes[u.id].position
+	rig.frame_lines(foe, foe * 2.0 - _centre("A"), 30.0)
+	rig.look_at_point(foe, 30.0)
+	rig.snap()
+
 ## carry on a saved battle
 func resume() -> void:
 	busy = false
+	view_lines(true)
 	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)
 	hud.banner("Turn %d" % b.turn, "The battle goes on")
 	_refresh()
@@ -1235,6 +1272,46 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if _computer and ev.is_pressed() and not ev.is_echo() and (ev as InputEventKey).keycode == KEY_SPACE and not hud.dialogue_open():
 		toggle_hurry()
 		get_viewport().set_input_as_handled()
+	elif not preview and ev is InputEventKey and ev.is_pressed() and not ev.is_echo() and hud:
+		var kc := (ev as InputEventKey).keycode
+		if kc == KEY_ESCAPE and sel and not busy:
+			_deselect()
+			get_viewport().set_input_as_handled()
+		elif kc in [KEY_F, KEY_TAB, KEY_C, KEY_T, KEY_U, KEY_X]:
+			get_viewport().set_input_as_handled()
+			key(kc, (ev as InputEventKey).shift_pressed)
+
+var _overview := false
+
+## the keys that save a trip across the screen. Returns true when the key was one of ours.
+func key(k: int, shift: bool) -> bool:
+	if k == KEY_F:
+		_overview = not _overview
+		rig.ease_k = 5.0
+		if _overview:
+			rig.frame_all(false)
+		else: view_lines()
+		return true
+	if busy or hud.dialogue_open() or hud.modal or b.over or b.phase != "player": return false
+	match k:
+		KEY_TAB:
+			var ready := b.side_units("A").filter(func(u: Unit) -> bool: return b.can_order(u))
+			if ready.is_empty(): return true
+			var i := ready.find(sel)
+			var u: Unit = ready[posmod(i + (-1 if shift else 1), ready.size())] if i >= 0 else ready[0]
+			await _select(u)
+			if sel == u and nodes.has(u.id): rig.look_at_point(nodes[u.id].position, minf(rig._goal_dist, 46.0))
+		KEY_C:
+			var u: Unit = sel if sel else b.hero_of("A")
+			if u and nodes.has(u.id): rig.look_at_point(nodes[u.id].position, minf(rig._goal_dist, 30.0))
+		KEY_T: hud.threat_btn.button_pressed = not hud.threat_btn.button_pressed
+		KEY_U:
+			if moved: _undo()
+		KEY_X:
+			var u := sel
+			if u: _simple(func(): b.order_wait(u))
+		_: return false
+	return true
 
 func _teach_select(u: Unit) -> void:
 	if not prompts or not u or u.side != "A": return
