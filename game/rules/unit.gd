@@ -64,12 +64,20 @@ var bt := 0              ## boss turns taken
 var stamped := false
 var goal_q := -9999      ## march target (scripted), when set
 var goal_r := -9999
+var feats := {}          ## what a company of ours did today (Company.feats_of)
+var st_boss := ""        ## the general it brought down
+var cap_fell := false    ## its captain was killed when it broke
 
 func alive() -> bool: return hp > 0 and not gone
 
 func traits() -> Array:
 	if rec is Dictionary and rec.has("tr"): return rec.tr
 	return doct
+
+## what the company's captain is like, if it has one (Company.NATURES)
+func nature() -> String:
+	if rec is Dictionary and rec.get("cap") is Dictionary: return rec.cap.nat
+	return ""
 
 func has_tr(k: String) -> bool: return k in traits()
 

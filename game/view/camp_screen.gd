@@ -31,6 +31,7 @@ func _ready() -> void:
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.93), Color(UIKit.TERRA, 0.7), 1, 14, 16))
 	add_child(_panel)
+	var slim := _slim()
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	_panel.add_child(vb)
@@ -44,12 +45,14 @@ func _ready() -> void:
 	head.add_child(tvb)
 	tvb.add_child(UIKit.title("Camp", 34))
 	var nx := UIKit.label("Next: " + next_name, 16, UIKit.MUTED)
+	nx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tvb.add_child(nx)
-	_money = UIKit.title("", 24, UIKit.GOLD)
+	_money = UIKit.title("", 17 if slim else 24, UIKit.GOLD)
 	_money.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_money)
 	var mb := UIKit.button("March", func(): Audio.sfx("order"); march.emit(), 22)
-	mb.custom_minimum_size = Vector2(150, 50)
+	mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mb.custom_minimum_size = Vector2(90 if slim else 150, 50)
 	mb.add_theme_color_override("font_color", UIKit.GOLD)
 	mb.add_theme_stylebox_override("normal", UIKit.box(Color(UIKit.GLAZE2, 0.95), UIKit.GOLD, 2, 10, 10))
 	head.add_child(mb)
@@ -79,6 +82,8 @@ func _ready() -> void:
 	_layout()
 	refresh()
 
+func _slim() -> bool: return get_viewport_rect().size.x < 640
+
 func _layout() -> void:
 	var vs := get_viewport_rect().size
 	var w := minf(1040.0, vs.x - 24)
@@ -106,10 +111,10 @@ func refresh() -> void:
 	for c in _tabs.get_children(): c.queue_free()
 	var slots := camp.slots()
 	for t in [["army", "Army %d/%d" % [camp.deployed(), slots]], ["recruit", "Recruit"], ["stores", "Stores %d/%d" % [camp.sup_count(), Campaign.SUP_MAX]], ["hero", camp.data.name]]:
-		var b := UIKit.button(t[1], func(): Audio.sfx("click"); tab = t[0]; refresh(), 17)
+		var b := UIKit.button(t[1], func(): Audio.sfx("click"); tab = t[0]; refresh(), 14 if _slim() else 17)
 		b.toggle_mode = true
 		b.button_pressed = tab == t[0]
-		b.custom_minimum_size = Vector2(120, 38)
+		b.custom_minimum_size = Vector2(0 if _slim() else 120, 38)
 		if tab == t[0]: b.add_theme_color_override("font_color", UIKit.GOLD)
 		_tabs.add_child(b)
 	for c in _body.get_children(): c.queue_free()
@@ -177,8 +182,50 @@ func _xp_bar(vb: VBoxContainer, frac: float) -> void:
 
 # ------------------------------------------------------------------ tabs
 
+## one captain has something to ask before the next battle
+func _ask() -> void:
+	var a := Asks.today(camp)
+	if a.is_empty(): return
+	var r := Asks.rec(camp, a)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE2, 0.95), UIKit.GOLD, 1, 10, 12))
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(p)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	p.add_child(hb)
+	hb.add_child(MenScreen.medal(Company.face(r), 56 if _slim() else 84, r.get("wr", []).size()))
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(vb)
+	vb.add_child(MenScreen.text("Captain %s, %s" % [Company.title(r), r.get("name", DB.unit(r.t).n)], 15, UIKit.GOLD))
+	vb.add_child(MenScreen.text(Asks.words(camp, a), 18))
+	vb.add_child(MenScreen.text(Asks.terms(a), 14, UIKit.MUTED))
+	var ans := int(a.ans)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
+	vb.add_child(row)
+	for o in [[true, "I promise", 1], [false, "Not this time", -1]]:
+		var b := UIKit.button(o[1], func():
+			Asks.answer(camp, o[0])
+			Audio.sfx("level" if o[0] else "click"); camp.save(); refresh(), 16)
+		b.custom_minimum_size.x = 130
+		if ans == o[2]: b.add_theme_color_override("font_color", UIKit.GOLD); b.text = ("Promised" if o[0] else "Told him no")
+		row.add_child(b)
+	if ans == 0: vb.add_child(MenScreen.text("If you march without answering, he'll take it as a no.", 14, UIKit.MUTED))
+
 func _army() -> void:
-	_note("Up to %d companies march into the next battle. The rest stay in camp and come back at full strength. A company that reaches level 5 can be promoted." % camp.slots())
+	_ask()
+	_note("Up to %d companies march into the next battle. Half the men a company loses are fit again by the next one. The other half you can replace with new men, who cost money and know less, or you can rest the company for a battle and get everyone back." % camp.slots())
+	var all := camp.fill_all_cost()
+	if all > 0:
+		var fb := UIKit.button("Fill every company that marches: %s drachmae" % _dr(all), func():
+			if camp.fill_all() > 0: Audio.sfx("level"); camp.save()
+			refresh(), 16)
+		fb.disabled = int(camp.data.talents) <= 0
+		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_body.add_child(fb)
 	var g := _grid()
 	for r: Dictionary in camp.data.roster:
 		var d := DB.unit(r.t)
@@ -187,28 +234,61 @@ func _army() -> void:
 		var sub := "%s  ·  %d kills" % [CLS_ICON.get(d.cls, d.cls), int(r.get("kills", 0))]
 		if int(r.get("fallen", 0)): sub += "  ·  broken %d×" % int(r.fallen)
 		if r.has("epi"): sub += "  ·  " + str(r.epi)
-		var sl := UIKit.label(sub, 14, UIKit.MUTED)
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vb.add_child(sl)
+		var ch := HBoxContainer.new()
+		ch.add_theme_constant_override("separation", 10)
+		vb.add_child(ch)
+		ch.add_child(MenScreen.medal(Company.face(r), 58, r.get("wr", []).size()))
+		var cv := VBoxContainer.new()
+		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cv.add_theme_constant_override("separation", 1)
+		ch.add_child(cv)
+		cv.add_child(MenScreen.text("Captain " + Company.title(r), 15))
+		cv.add_child(MenScreen.text("%s. %s" % [Company.NATURES[r.cap.nat].n, Company.NATURES[r.cap.nat].d], 14, UIKit.GREEN))
+		cv.add_child(MenScreen.text(sub, 14, UIKit.MUTED))
 		_xp_bar(vb, float(r.get("xp", 0)) / 100.0)
 		_stats(vb, int(r.hp), int(r.atk), int(r.def), int(d.mv), int(d.r[1]))
+		var sh := Company.short(r)
+		if sh > 0:
+			var x := Company.fill_xp(r)
+			vb.add_child(MenScreen.text("Marches with %d of %d men." % [int(r.hp) - sh, int(r.hp)] if dep else "Resting. Everyone will be back after this battle.", 15, Color("#f08a78") if dep else UIKit.GREEN))
+			if dep:
+				var nb := UIKit.button("New men: %s dr%s" % [_dr(Company.fill_cost(r)), ", -%d xp" % x if x else ""], func():
+					var c := Company.fill_cost(r)
+					if c > int(camp.data.talents): return
+					camp.data.talents = int(camp.data.talents) - c
+					Company.fill(r)
+					Audio.sfx("click"); camp.save(); refresh(), 15)
+				nb.disabled = Company.fill_cost(r) > int(camp.data.talents)
+				nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				vb.add_child(nb)
 		var trs: Array = r.get("tr", [])
 		if trs.size():
 			var names := []
 			for k in trs: names.append(DB.trait_def(k).n)
 			vb.add_child(UIKit.label("Doctrines: " + ", ".join(names), 14, UIKit.GREEN))
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 6)
+		var hb := HFlowContainer.new()
+		hb.add_theme_constant_override("h_separation", 6)
+		hb.add_theme_constant_override("v_separation", 6)
 		vb.add_child(hb)
 		var db := UIKit.button("In the line" if dep else "In reserve", func():
 			if camp.toggle_dep(r): Audio.sfx("click")
 			refresh(), 15)
 		if dep: db.add_theme_color_override("font_color", UIKit.GOLD)
 		hb.add_child(db)
+		hb.add_child(UIKit.button("Record", func(): show_record(r), 15))
 		for p in camp.promotions(r):
 			var pb := UIKit.button("Promote: " + str(DB.unit(p).n), func(): camp.promote(r, p); Audio.sfx("level"); camp.save(); refresh(), 15)
 			pb.add_theme_color_override("font_color", UIKit.GOLD)
 			hb.add_child(pb)
+
+	MenScreen.dead(_body, camp)
+
+func show_record(r: Dictionary) -> void:
+	var m := MenScreen.new()
+	get_parent().add_child(m)
+	await m.record(r)
+	Audio.sfx("click")
+	m.queue_free()
 
 func _recruit() -> void:
 	_note("New companies join at level 1. Pick for the battle ahead: spears and pikes hold, heavy foot and cavalry break lines, skirmishers and archers soften them first.")

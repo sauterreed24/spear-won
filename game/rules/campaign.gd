@@ -37,13 +37,17 @@ static func create(hero_name: String = "Menon") -> Campaign:
 	c.data = {"v": 1, "ch": 0, "flags": {}, "talents": 150, "unlocked": ["hypaspist", "phalanx", "agrianian", "archer"],
 		"hero": {"lvl": 1, "xp": 0, "hp": 100, "atk": 26, "def": 18, "skills": [], "sp": 1},
 		"roster": [rec("hypaspist", 2, {"name": "Hypaspists of the Line"}), rec("hypaspist", 1), rec("phalanx", 2), rec("agrianian", 1), rec("archer", 1)],
-		"log": [], "name": hero_name, "sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}}
+		"log": [], "name": hero_name, "sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}, "dead": []}
+	c.muster()
 	return c
+
+## every company has a captain
+func muster() -> void: Company.muster(data.roster, data.get("dead", []), int(data.ch))
 
 ## fill in fields that older saves don't have
 func upgrade() -> void:
 	var defaults := {"v": 1, "ch": 0, "flags": {}, "talents": 0, "unlocked": [], "roster": [], "log": [], "name": "Menon",
-		"sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}}
+		"sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}, "dead": [], "ask": {}}
 	for k in defaults:
 		if not data.has(k) or data[k] == null: data[k] = defaults[k]
 	if not data.has("hero"): data.hero = {"lvl": 1, "xp": 0, "hp": 100, "atk": 26, "def": 18, "skills": [], "sp": 1}
@@ -58,9 +62,10 @@ func upgrade() -> void:
 	data.ch = int(data.ch); data.talents = int(data.talents)
 	for k in ["lvl", "xp", "hp", "atk", "def", "sp"]: data.hero[k] = int(data.hero[k])
 	for r in data.roster:
-		for k in ["lvl", "xp", "hp", "atk", "def", "kills"]:
+		for k in ["lvl", "xp", "hp", "atk", "def", "kills", "short"]:
 			if r.has(k): r[k] = int(r[k])
 	for k in data.sup: data.sup[k] = int(data.sup[k])
+	muster()
 
 func to_json() -> String: return JSON.stringify(data)
 
@@ -93,6 +98,8 @@ func flag(k: String) -> bool: return bool(data.flags.get(k, false))
 
 ## write a battle's experience back into the roster (src/60-modes.js onBattleEnd)
 func absorb(b: Battle) -> void:
+	# companies that stayed in camp are back at full strength
+	for r in data.roster: if not r.get("dep", true): r.short = 0
 	for u in b.units:
 		if u.hero and u.side == "A" and u.rec == data.hero:
 			data.hero.lvl = u.lvl; data.hero.xp = u.xp; data.hero.hp = u.maxhp
@@ -100,10 +107,35 @@ func absorb(b: Battle) -> void:
 			data.hero.sp = b.sp
 		elif u.rec is Dictionary and not u.hero:
 			var r: Dictionary = u.rec
+			Company.note(r, b.chapter, Company.battle_line(u))
 			if u.alive():
 				r.lvl = u.lvl; r.xp = u.xp; r.hp = u.maxhp; r.atk = u.atk; r.def = u.def; r.kills = u.kills
+				r.short = roundi((u.maxhp - u.hp) * (1.0 - Company.BACK))
 			else:
 				r.lvl = maxi(1, u.lvl - 1); r.xp = 0; r.fallen = int(r.get("fallen", 0)) + 1
+				r.short = roundi(int(r.hp) * Company.BROKEN)
+				if u.cap_fell:
+					data.dead.append({"n": r.cap.n, "from": r.cap.from, "s": r.cap.s, "t": r.t, "of": r.get("name", DB.unit(r.t).n), "ch": b.chapter})
+					Company.note(r, b.chapter, "Captain %s was killed." % Company.title(r))
+					r.erase("cap")
+					muster()
+					Company.note(r, b.chapter, "%s took over the company." % Company.title(r))
+
+## new men for every company that marches, best companies first, as far as the money goes. Returns what it cost
+func fill_all() -> int:
+	var spent := 0
+	for r in data.roster:
+		var c := Company.fill_cost(r)
+		if not r.get("dep", true) or c <= 0 or c > int(data.talents): continue
+		data.talents = int(data.talents) - c
+		spent += c
+		Company.fill(r)
+	return spent
+
+func fill_all_cost() -> int:
+	var n := 0
+	for r in data.roster: if r.get("dep", true): n += Company.fill_cost(r)
+	return n
 
 func gain_xp_hero(n: int) -> void:
 	var H: Dictionary = data.hero
@@ -137,6 +169,7 @@ func recruit(k: String) -> Dictionary:
 	data.talents = int(data.talents) - recruit_cost(k)
 	var r := rec(k, 1, {"dep": deployed() < slots()})
 	data.roster.append(r)
+	muster()
 	return r
 
 ## march or rest a company; returns false when the line is full
@@ -206,8 +239,10 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 			data.sup[k] = int(data.sup.get(k, 0)) + 1
 			spoils.append(DB.data().supplies[k].n)
 	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "spoils": spoils,
-		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n}
+		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b)}
 	data.ch = int(data.ch) + 1
+	# a winter in Sicily between the acts: everyone who can come back has
+	if out.act_end: for r in data.roster: r.short = 0
 	return out
 
 ## a sensible player's spending in camp, for the bot campaign (test/bot.js botCamp)
@@ -229,6 +264,8 @@ func bot_camp() -> void:
 		recruit(pick)
 	data.roster.sort_custom(func(a, b2): return int(a.lvl) > int(b2.lvl))
 	for i in data.roster.size(): data.roster[i].dep = i < s
+	Asks.answer(self, true)
+	fill_all()
 	for k in ["kit", "kit", "wine", "kit", "pitch", "kit"]:
 		if sup_count() >= SUP_MAX or int(data.talents) < int(DB.data().supplies[k].cost) + 100: break
 		buy_sup(k)

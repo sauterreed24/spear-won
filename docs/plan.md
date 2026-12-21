@@ -6,12 +6,24 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 and R5 are on main. Now: R6** (below).
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4, R5 and R6 are on main. Now: R7** (below).
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R7. The men (started Dec 21, late night)
+
+A company that breaks today comes back whole for the next battle, one level lower. Nobody in it has a name. So nothing a player does with a company matters past the victory screen, and there's no reason to protect an old one.
+
+- **Captains.** Every company has one, with a name, a home town, a painted face and one trait that shows in the forecast. If the company breaks he may be killed, and somebody else takes over.
+- **Losses last.** Half the men lost are back by the next battle. The rest are missing until you pay for new men, who know less, or rest the company for a battle.
+- **The king's wreath.** After a victory Alexander has one to give, and you say which of three captains gets it, each for what his company did that day.
+- **What a captain asks.** Before most battles one of them wants something: the first blow, the enemy general, a rest, a bet with another captain. A promise kept makes his company better for good. A broken one sours it.
+- **A record for each company,** and at the end of the story what became of every captain, with the dead listed.
+- Decisions it gives the player: rest the veterans or fill them with raw men or march them short, who earns the wreath, and whether to bend a battle plan to keep your word.
+- Proof: tests for captains, losses, wreaths and promises, the bot over the whole story on both routes, captures.
 
 ## R6. The road (started Dec 21, late night)
 
@@ -160,6 +172,6 @@ Find where battles go flat (Reed's playtest plus bot logs) and fix the battle de
 
 The remaining story chapters, camp, the campaign map and lasting choices, War mode with its four powers, Deeds, the Library.
 
-## R7. Steam
+## R9. Steam
 
 GodotSteam, achievements from the Deeds, cloud saves, controller support, settings and scalability, Windows, Mac and Linux builds, the store page and trailer (Reed approves anything public), and the CC0 re-render of the Sonatina parts of the score. Phones after that.

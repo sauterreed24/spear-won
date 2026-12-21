@@ -172,3 +172,16 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The map is painted in code as a red-figure cup:** clay land, black sea, a running key round the rim. It matches the portraits, stays sharp on any screen and adds nothing to the download.
 - **Coasts are drawn as they lay in 321 BC where we know better.** The gulf of Utica was still open water, and Carthage stands between two lakes.
 - **The web check can open any capture scene in the browser,** so screens deep in the campaign get the same test as the title.
+
+## R7: the men
+
+- **A captain has one trait worth about 8 to 14 percent in one situation.** More would make the roster a lottery. Less and nobody would miss him. It goes through the same list of reasons the forecast shows, so you can see what he's worth.
+- **He dies about one time in three when his company breaks.** Half was too often: the bot buried ten captains in seven battles and no name lasted long enough to know.
+- **Half the losses heal by themselves.** All of them would keep the old problem. None would punish a player who's already behind.
+- **New men cost experience as well as money,** so a rich player still has a reason to rest a veteran company.
+- **A winter in Sicily refills everyone between the acts.** Nobody should start Africa crippled by a bad night at Lilybaeum.
+- **The wreath goes to one of three companies picked for different deeds,** so it's a choice between a killer, a wall and a survivor. The bonus fits the deed.
+- **Marching without answering a captain counts as a no.** Otherwise ignoring him would be the best answer every time.
+- **Refusals and broken promises lower the ceiling on morale for the whole battle.** Lower starting morale alone is gone by turn 3.
+- **Captains shout at most once a turn and never the same thing twice in a battle.** It should be a surprise each time.
+- **No captains in War mode.** Its companies are raised and spent by the dozen.

@@ -49,6 +49,8 @@ var no_charge_told := false
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
 var _threat_key := ""
+var _shouted := []
+var first_blow := false   ## has anyone of ours struck yet
 var _threat_map: Dictionary = {}
 
 # ------------------------------------------------------------------ basics
@@ -109,6 +111,14 @@ func log_chron(txt: String, cls: String = "") -> void:
 func chron_name(u: Unit) -> String:
 	return ("" if u.side == "A" else "the " if u.side == "N" else "the enemy ") + u.name
 
+## a captain says something, at most one of them each side's turn and each thing once a battle
+func shout(u: Unit, kind: String) -> bool:
+	if not u.alive() or u.side != "A" or u.nature() == "" or u.feats.has(kind + "_said") or _shouted == [turn, turn_side]: return false
+	_shouted = [turn, turn_side]
+	u.feats[kind + "_said"] = 1
+	emit("shout", {"id": u.id, "face": Company.face(u.rec), "n": u.rec.cap.n, "text": Company.shout(kind, int(u.rec.cap.s) + turn)})
+	return true
+
 func text(u: Unit, s: String, kind: String = "") -> void:
 	emit("text", {"id": u.id, "text": s, "kind": kind})
 
@@ -151,6 +161,7 @@ func mk_unit(t: String, side: String, q: int, r: int, o: Dictionary = {}) -> Uni
 	if o.has("scale"):
 		u.maxhp = jround(u.maxhp * float(o.scale)); u.atk = jround(u.atk * (0.5 + float(o.scale) / 2.0))
 	u.hp = float(mini(int(o.hp), u.maxhp)) if o.has("hp") else float(u.maxhp)
+	if rec and int(rec.get("short", 0)) > 0: u.hp = maxf(1.0, u.maxhp - int(rec.short))
 	u.mv = int(B.mv) if B else int(d.mv)
 	var rr: Array = B.get("r", d.r) if B else d.r
 	u.rng = Vector2i(int(rr[0]), int(rr[1]))
@@ -180,7 +191,7 @@ static func default_order(d: Dictionary) -> String:
 func unit_view(u: Unit) -> Dictionary:
 	return {"id": u.id, "t": u.t, "side": u.side, "fac": u.fac, "name": u.name, "title": u.title, "cls": u.cls, "m": u.m,
 		"N": u.N, "q": u.q, "r": u.r, "facing": u.facing, "hp": u.hp, "maxhp": u.maxhp, "boss": u.boss, "hero": u.hero,
-		"ally": u.ally, "mounted": u.mounted, "lvl": u.lvl}
+		"ally": u.ally, "mounted": u.mounted, "lvl": u.lvl, "wr": u.rec.get("wr", []).size() if u.rec is Dictionary else 0}
 
 func place_unit(u: Unit, h: Cell) -> void:
 	occ.erase(hex_of(u).i)
@@ -361,6 +372,7 @@ func fat_state(u: Unit) -> int:
 func add_fat(u: Unit, n: float) -> void:
 	if not u or not u.alive(): return
 	if u.has_tr("iron"): n *= 0.5
+	if u.nature() == "tireless": n *= 0.75
 	if u.hero or u.boss: n *= 0.55
 	if u.cls == "siege": n *= 0.3
 	u.fat = clampf(u.fat + n, 0, 100)
@@ -453,6 +465,9 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 			def *= k; mods.append(["Shoulder to shoulder" if sup_n > 1 else "Supported", 1.0 / k])
 	if d.braced and fd <= 1 and (d.cls != "pike" or formed_ground(d_hex)): def *= 1.3
 	def *= depth_def(d, a, d_hex, ranged, mods)
+	var nat := d.nature()
+	if (nat == "dogged" and d.hp < d.maxhp * 0.5) or (nat == "watchful" and flank):
+		mult *= 0.86; mods.append(["Captain %s is %s" % [d.rec.cap.n, nat], 0.86])
 	if d.def_buff: def *= d.def_buff
 	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
 	var hf := 0.55 + 0.45 * a.hp / a.maxhp
@@ -478,6 +493,11 @@ func depth_atk(a: Unit, d: Unit, a_hex: Cell, d_hex: Cell, ranged: bool, counter
 	if a.has_tr("thunder") and a.charged and not counter: k *= 1.2; mods.append(["Thunder of hooves", 1.2])
 	if a.has_tr("marksmen") and ranged: k *= 1.15; mods.append(["Marksmen", 1.15])
 	if a.has_tr("bulwark") and counter: k *= 1.25; mods.append(["Bulwark", 1.25])
+	match a.nature():
+		"bold": if not counter: k *= 1.08; mods.append(["Captain %s is bold" % a.rec.cap.n, 1.08])
+		"grim": if counter: k *= 1.14; mods.append(["Captain %s is grim" % a.rec.cap.n, 1.14])
+		"grudge": if lost_own > 0: k *= 1.14; mods.append(["Captain %s has a grudge" % a.rec.cap.n, 1.14])
+		"horsemen": if d.cls in MOUNTED_CLS or d.mounted: k *= 1.14; mods.append(["Captain %s hates cavalry" % a.rec.cap.n, 1.14])
 	return k
 
 func depth_def(d: Unit, a: Unit, d_hex: Cell, ranged: bool, mods: Array) -> float:
@@ -542,6 +562,8 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
 	if d.hp <= 0:
 		die(d, src)
 		return
+	if src and d.hp < d.maxhp * 0.4 and not d.feats.has("thin_said"): shout(d, "thin")
+	elif d.mor < 30 and d.mor > 0 and not d.feats.has("waver_said"): shout(d, "waver")
 	if d.mor <= 0 and not d.routed and not d.boss and not d.hero:
 		d.routed = true; d.mor = 0
 		emit("rout", {"id": d.id})
@@ -555,6 +577,16 @@ func die(d: Unit, src: Unit) -> void:
 	elif d.boss: log_chron("%s fell." % d.name, "gold")
 	remove_unit(d)
 	emit("die", {"id": d.id, "boss": d.boss != "", "by": src.id if src else 0})
+	if d.nature() != "" and d.side == "A":
+		d.cap_fell = rng.randf() < Company.CAP_DIES
+		var who := Company.title(d.rec)
+		if d.cap_fell:
+			log_chron("Captain %s was killed with %s." % [who, d.name], "bad")
+			emit("captain", {"face": Company.face(d.rec), "n": who, "of": d.name})
+		else: log_chron("Captain %s got away with what was left of %s." % [who, d.name], "bad")
+		for n in map.neighbors(hex_of(d)):
+			var o := unit_at(n)
+			if o and o.side == "A" and not o.routed and shout(o, "friend"): break
 	for o in units:
 		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= 10
 	if d.boss:
@@ -568,6 +600,9 @@ func die(d: Unit, src: Unit) -> void:
 		text(src, src.rec.epi, "crit")
 	if src and src.alive():
 		src.kills += 1
+		Company.feat(src, "kills")
+		if d.boss and src.rec is Dictionary: src.st_boss = d.name
+		if src.feats.get("kills", 0) == 1: shout(src, "kill")
 		if src.rec is Dictionary and not src.hero and src.kills >= 6 and not src.rec.has("vet") and not src.rec.has("epi"):
 			src.rec.vet = 1
 			var e: String = VET_NAMES[rng.randi_range(0, VET_NAMES.size() - 1)]
@@ -588,6 +623,7 @@ func die(d: Unit, src: Unit) -> void:
 
 func gain_xp(u: Unit, n: float) -> void:
 	if u.side == "A" and not u.hero and has_skill("t4") and mode == "story": n *= 1.15
+	if u.nature() == "teacher": n *= 1.25
 	if u.side != "A" or u.lvl >= 15: return
 	u.xp += jround(n)
 	while u.xp >= 100 and u.lvl < 15:
@@ -691,7 +727,15 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 	if x == a and not is_counter:
 		a.last_dmg = dmg
 		if d_turn >= 0: d.facing = d_turn
+	Company.feat(x, "dealt", dmg)
+	if x.side == "A" and not first_blow:
+		first_blow = true
+		x.feats["first"] = 1
+	if not is_counter:
+		Company.feat(y, "stood")
+		if r.flank: Company.feat(x, "flank")
 	apply_damage(y, dmg, x, r.flank)
+	if r.flank == 2 and y.alive(): shout(y, "rear")
 	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive()})
 	gain_xp(x, dmg * 0.45 * clampf(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (10 if x.side == "A" and y.boss else 0))
 	if opts.get("fire") and x == a: ignite_hex(hex_of(y))
@@ -706,6 +750,7 @@ func attack_gate(a: Unit, g: Cell) -> void:
 	emit("gate", {"i": g.i, "hp": maxi(0, g.gate_hp), "by": a.id, "broken": g.gate_hp <= 0})
 	if g.gate_hp <= 0:
 		g.gate_hp = 0
+		Company.feat(a, "gate")
 		if scenario: scenario.on_gate(g)
 	gain_xp(a, 15)
 	add_fat(a, 10)
@@ -844,6 +889,7 @@ func _depth_turn(u: Unit) -> void:
 		u.hp += v
 		emit("heal", {"id": u.id, "v": v, "hp": u.hp})
 	if u.has_tr("rally"): u.mor = minf(u.mor_max, u.mor + 6)
+	if u.nature() == "loved": u.mor = minf(u.mor_max, u.mor + 5)
 	if u.side == "A": u.revealed = false
 
 func routed_flee(side: String) -> void:
@@ -1527,7 +1573,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
 		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
 		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
-		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron,
+		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow,
 		"scenario": scenario.id() if scenario else "", "scenario_state": scenario.state if scenario else {}}
 
 ## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
@@ -1550,6 +1596,7 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 	for k in ["turn", "cp", "cp_max", "mom", "chapter", "sp", "next_uid", "lost", "lost_own", "slain"]: b.set(k, int(o[k]))
 	for k in ["turn_side", "phase", "mode", "weather", "hero_name"]: b.set(k, o[k])
 	b.diff = float(o.diff); b.skills = o.skills; b.duel_used = o.duel_used; b.sup = o.sup; b.chron = o.chron
+	b.first_blow = o.get("first_blow", false)
 	b.rng.seed = int(o.rng_seed); b.rng.state = int(o.rng_state)
 	if o.scenario != "":
 		b.scenario = Chapters.make(o.scenario)

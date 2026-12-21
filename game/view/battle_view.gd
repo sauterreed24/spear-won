@@ -591,6 +591,15 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.3)
 		"treasury":
 			if war_ui: war_ui.refresh()
+		"shout":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n and not preview:
+				hud.shout(e.face, e.n, e.text, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0) if is_instance_valid(n) and n.is_inside_tree() else Vector3.INF)
+				await wait(0.5)
+		"captain":
+			hud.banner("%s is dead" % e.n, "Captain of %s" % e.of, "red")
+			Audio.sfx("rear", Vector3.INF, -4.0)
+			await wait(1.4)
 		"text":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return

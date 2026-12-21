@@ -138,12 +138,14 @@ func spawn_roster(spots: Array, n: int) -> Unit:
 	var hs: Cell = spots[0]
 	var hero := battle.mk_unit("hero", "A", hs.q, hs.r, {"hero": true, "name": camp.data.name, "rec": H})
 	var dep := []
+	camp.muster()
 	for r in camp.data.roster:
 		if r.get("dep", true): dep.append(r)
 	dep = dep.slice(0, n + (1 if battle.has_skill("t5") else 0))
 	for i in dep.size():
 		var s: Cell = spots[i + 1] if i + 1 < spots.size() else battle.free_near(hs)
-		if s and not battle.unit_at(s): battle.mk_unit(dep[i].t, "A", s.q, s.r, {"rec": dep[i], "name": dep[i].get("name", DB.unit(dep[i].t).n)})
+		if s and not battle.unit_at(s):
+			Asks.muster_mood(camp, battle.mk_unit(dep[i].t, "A", s.q, s.r, {"rec": dep[i], "name": dep[i].get("name", DB.unit(dep[i].t).n)}))
 	return hero
 
 func spots(list: Array) -> Array:

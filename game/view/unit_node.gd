@@ -84,6 +84,8 @@ static func mat(c: Color, unshaded := false, rough := 0.85, metal := 0.0) -> Sta
 static func fac_color(fac: String) -> Color:
 	return Color.hex((int(DB.fac(fac).col) << 8) | 0xff)
 
+var wreath: MeshInstance3D
+
 func setup(v: Dictionary) -> void:
 	info = v
 	id = v.id
@@ -97,7 +99,21 @@ func setup(v: Dictionary) -> void:
 	else: _build_figs()
 	_build_bar()
 	set_facing(int(v.facing), true)
+	_leave_out(hp / maxhp)
 	set_hp(hp)
+
+## a company that marches under strength has gaps in it from the start, and nobody falls to make them
+func _leave_out(k: float) -> void:
+	if men.is_empty() or k >= 1.0: return
+	for i in range(maxi(1, ceili(men.size() * k)), men.size()):
+		var m: Dictionary = men[i]
+		m.alive = false
+		if beasts:
+			for h: int in m.rig.handles(): crowd.remove(h)
+			m.gone = true
+			continue
+		crowd.remove(m.h)
+		if m.has("hh"): crowd.remove(m.hh)
 
 func _build_ring() -> void:
 	ring = MeshInstance3D.new()
@@ -227,6 +243,7 @@ func _process(_d: float) -> void:
 		var s := clampf(cam.global_position.distance_to(global_position) / 55.0, 0.15, 1.0)
 		bar_bg.scale = Vector3.ONE * s
 		bar_fill.scale = Vector3.ONE * s
+		if wreath: wreath.scale = Vector3.ONE * s
 	if men.is_empty(): return
 	# detailed men close to the camera, light ones further off
 	if cam:
@@ -267,6 +284,7 @@ func _place_beasts(xf: Transform3D, d: float) -> void:
 	var reach := 1.9 if kit.begins_with("elephant") else 1.2
 	for m in men:
 		var rig: BeastRig = m.rig
+		if m.has("gone"): continue
 		if m.alive:
 			var p: Vector3 = xf * m.off
 			var bas := (xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized()
@@ -566,6 +584,18 @@ func _build_bar() -> void:
 	bar_fill.material_override = _bar_mat(c, 1)
 	bar_fill.position.y = top
 	add_child(bar_fill)
+	if int(info.get("wr", 0)) > 0:
+		# the king's wreath, beside the bar for the rest of the war
+		wreath = MeshInstance3D.new()
+		var wq := QuadMesh.new(); wq.size = Vector2(0.95, 0.95)
+		wq.center_offset = Vector3(-BAR_W / 2 - 0.62, 0, 0)
+		wreath.mesh = wq
+		var wm := _bar_mat(Color.WHITE, 2)
+		wm.albedo_texture = Portraits.wreath()
+		wreath.material_override = wm
+		wreath.position.y = top
+		wreath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(wreath)
 	for b in [bar_bg, bar_fill]: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:

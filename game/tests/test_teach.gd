@@ -130,8 +130,12 @@ func _signature(b: Battle) -> String:
 	for u in b.units: s += "%d:%d,%d:%d;" % [u.id, u.q, u.r, Battle.jround(u.hp)]
 	return s
 
+## both runs lead the same army, captains and all
+var _army := ""
+
 func _bot_battle(hurry: bool) -> Array:
-	var camp := Campaign.create()
+	if _army == "": _army = Campaign.create().to_json()
+	var camp := Campaign.from_json(_army)
 	var b := Chapters.make("beach").build(camp, 1.0, 4242)
 	b.take_events()
 	b.auto = true

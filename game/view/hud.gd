@@ -115,6 +115,7 @@ func _process(_d: float) -> void:
 	if not narrow: forecast.position.y = th
 	chron.position.y = th
 	warn.position.y = th + (forecast.size.y + pad if forecast.visible and not narrow else 0.0)
+	_place_bubble()
 	if narrow and card.visible: forecast.position.y = minf(forecast.position.y, card.position.y - forecast.get_combined_minimum_size().y - pad)
 
 # ------------------------------------------------------------------ top bar
@@ -138,6 +139,7 @@ func _build_top() -> void:
 	pips.draw.connect(_draw_pips)
 	cpb.add_child(pips)
 	cp_l = UIKit.rich(18)
+	cp_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cp_l.custom_minimum_size.x = 120
 	cpb.add_child(cp_l)
 	obj_l = UIKit.label("", 17, UIKit.MUTED)
@@ -253,6 +255,18 @@ func show_unit(u: Unit, b: Battle) -> void:
 	if u.title != "": sub = u.title + " · " + sub
 	if u.hero and u.side == "A": sub = "%s · level %d" % [u.title if u.title != "" else b.hero_rank(u.lvl).n, u.lvl]
 	vb.add_child(UIKit.label(sub, 15, UIKit.MUTED))
+	if u.nature() != "" and u.side == "A" and u.rec is Dictionary:
+		# the captain, and what he brings
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		card_box.add_child(hb)
+		hb.add_child(MenScreen.medal(Company.face(u.rec), 52, u.rec.get("wr", []).size()))
+		var nat: Dictionary = Company.NATURES[u.nature()]
+		var ct := MenScreen.text("Captain %s\n%s. %s" % [Company.title(u.rec), nat.n, nat.d], 15, UIKit.CREAM)
+		ct.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(ct)
+		var goal := Asks.goal(b.scenario.camp, u.rec) if b.scenario and b.scenario.camp else ""
+		if goal != "": card_box.add_child(MenScreen.text(goal, 15, UIKit.GOLD))
 	var stats := GridContainer.new()
 	stats.columns = 3
 	stats.add_theme_constant_override("h_separation", 8)
@@ -513,6 +527,51 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	if dlg.visible and ev.is_pressed() and (ev.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
 		_next_line()
 		get_viewport().set_input_as_handled()
+
+# ------------------------------------------------------------------ captains shouting
+
+var _bub: PanelContainer
+var _bub_at: Callable
+
+## a captain's words in a small bubble over his company. `at` gives the spot in the world, frame by frame
+func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) -> void:
+	if auto or talk_only: return
+	if is_instance_valid(_bub): _bub.queue_free()
+	_bub = PanelContainer.new()
+	_bub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bub.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.92), UIKit.TERRA, 1, 10, 7))
+	var hb := HBoxContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 9)
+	_bub.add_child(hb)
+	hb.add_child(UIKit.Portrait.new(face, who, 46))
+	var l := UIKit.label(words, 16)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = clampf(words.length() * 7.4, 90.0, 215.0)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(l)
+	add_child(_bub)
+	move_child(_bub, 0)
+	_bub_at = at
+	_bub.modulate.a = 0.0
+	var tw := _bub.create_tween()
+	tw.tween_property(_bub, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(secs)
+	tw.tween_property(_bub, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(_bub.queue_free)
+
+func _place_bubble() -> void:
+	if not is_instance_valid(_bub): return
+	var cam := get_viewport().get_camera_3d()
+	var p: Vector3 = _bub_at.call() if _bub_at.is_valid() else Vector3.INF
+	if not cam or p == Vector3.INF or cam.is_position_behind(p): _bub.visible = false; return
+	_bub.visible = true
+	_bub.size = Vector2.ZERO
+	var s := _bub.get_combined_minimum_size()
+	var vs := get_viewport_rect().size
+	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
+	_bub.position = Vector2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, top.size.y + 16, maxf(top.size.y + 16, vs.y - s.y - 8)))
 
 # ------------------------------------------------------------------ choices and modals
 

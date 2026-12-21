@@ -349,7 +349,19 @@ func _on_finished(won: bool) -> void:
 	var res := sc.choose(i)
 	if res.has("fleet"): await view.watch_fleet(str(res.fleet))
 	await hud.say(res.lines)
+	var noms := Company.nominees(b)
+	var best := 0
+	var men: MenScreen = null
+	if noms.size():
+		men = MenScreen.new()
+		_root_ui().add_child(men)
+		best = await men.wreath(noms, int(camp.data.ch), camp.data.name)
+	var fought := int(camp.data.ch)
 	var sm := camp.win_battle(b, res)
+	if men:
+		Company.award(noms[best], fought)
+		await men.given(noms[best])
+		men.get_parent().queue_free()
 	camp.save()
 	var paras := []
 	if str(sm.log) != "": paras.append(str(sm.log) + ".")
@@ -360,6 +372,7 @@ func _on_finished(won: bool) -> void:
 		var names := []
 		for k in sm.unlock: names.append(DB.unit(k).n)
 		paras.append("You can now recruit %s." % " and ".join(names))
+	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
@@ -372,7 +385,11 @@ func _on_finished(won: bool) -> void:
 		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
 		lines.append_array(Story.act_two_end(camp.data.flags))
 		lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
-		await _modal("Act II · Carthage", lines, ["Back to the title"])
+		await _modal("Act II · Carthage", lines, ["The men"])
+		var bye := MenScreen.new()
+		_root_ui().add_child(bye)
+		await bye.farewell(camp)
+		bye.get_parent().queue_free()
 		_title()
 		return
 	_open_camp()
@@ -479,27 +496,39 @@ func _capture(args: Array) -> void:
 	FieldPrompts.enabled = false
 	if what == "teach":
 		await _teach_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "perf":
 		await _perf(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "cavalry":
 		await _cavalry(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "tour":
 		await _tour(out, args.slice(args.find("--capture") + 3))
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "draw":
 		await _draw_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "look":
 		# look <chapter key> <x> <z> <distance> <yaw degrees>: any spot on any story field
 		await _look_shot(out, args.slice(args.find("--capture") + 3))
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "men":
+		if "battle" in args.slice(args.find("--capture") + 3): await _men_battle(out)
+		else: await _men_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "map":
@@ -510,31 +539,38 @@ func _capture(args: Array) -> void:
 		return
 	if what == "carthage":
 		await _carthage_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "ships":
 		await _ship_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "fallen":
 		await _fallen(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "clash":
 		await _clash(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "war":
 		await _war_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "camp":
 		await _camp_shots(out)
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "play":
 		var at := args.find("--capture")
 		await _play_shots(out, args[at + 3], int(args[at + 4]), args.size() > at + 5 and args[at + 5] == "fast")
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "library":
@@ -547,6 +583,7 @@ func _capture(args: Array) -> void:
 		lib._open("alexander")
 		await _frames(10)
 		await _shot(out + "/library-alexander.png")
+		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "title":
@@ -611,6 +648,7 @@ func _capture(args: Array) -> void:
 		_pause_menu()
 		await _frames(10)
 		await _shot(out + "/pause.png")
+	print("CAPTURE DONE")
 	get_tree().quit()
 
 ## War for Sicily: the setup screen, the island, a town's panel, the general, and a fight
@@ -700,6 +738,84 @@ func _camp_shots(out: String) -> void:
 		cs.refresh()
 		await _frames(10)
 		await _shot(out + "/camp-%s.png" % t)
+
+## the men: a bubble in battle, the wreath, the camp, a company's record and the farewell
+func _men_shots(out: String) -> void:
+	seed(5)
+	camp = Campaign.create()
+	var pages: bool = not "camp" in OS.get_cmdline_user_args()   # "men camp" takes only the camp page
+	for i in 3:
+		# play three battles with the bot so the companies have something behind them
+		camp.data.ch = i
+		if i == 1: camp.data.flags.eryxPath = "eryxA"
+		camp.bot_camp()
+		var wb: Battle
+		for t in 4:
+			wb = Chapters.make(Chapters.key_for(Campaign.CHAPTERS[i].id, camp.data.flags)).build(camp, 1.0, 40 + i + t * 9)
+			if Bot.new(wb).play(30).win: break
+		var ns := Company.nominees(wb)
+		if i == 2 and pages:
+			ui = _root_ui()
+			var m := MenScreen.new()
+			ui.add_child(m)
+			m.wreath(ns, i, camp.data.name)
+			await _frames(6)
+			await _shot(out + "/men-wreath.png")
+			camp.win_battle(wb, wb.scenario.choose(0))
+			Company.award(ns[0], i)
+			m.given(ns[0])
+			await _frames(6)
+			await _shot(out + "/men-given.png")
+			ui.queue_free()
+			ui = null
+			await _frames(2)
+		else:
+			camp.win_battle(wb, wb.scenario.choose(0))
+			Company.award(ns[0], i)
+	camp.data.flags["int_lily"] = 1
+	_open_camp()
+	await _frames(40)
+	await _shot(out + "/men-camp.png")
+	if not pages: return
+	for c in ui.get_children(): if c is CampScreen: c.show_record(camp.data.roster[0])
+	await _frames(6)
+	await _shot(out + "/men-record.png")
+	ui.get_child(-1).queue_free()
+	var f := MenScreen.new()
+	ui.add_child(f)
+	f.farewell(camp)
+	await _frames(6)
+	await _shot(out + "/men-farewell.png")
+
+## a company marching under strength with a wreath, its captain on the card and in a bubble
+func _men_battle(out: String) -> void:
+	seed(5)
+	camp = Campaign.create()
+	camp.data.ch = 2
+	var r0: Dictionary = camp.data.roster[0]
+	r0.short = int(int(r0.hp) * 0.4)
+	r0.wr = [[0, "Broke three enemy companies."]]
+	var bt := Chapters.make("halycus").build(camp, 1.0, 9)
+	bt.take_events()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	bt.auto = true
+	bt.start()
+	bt.take_events()
+	await _frames(10)
+	for u in bt.side_units("A"):
+		if u.rec != r0: continue
+		view.rig.look_at_point(view.nodes[u.id].position)
+		view.rig._goal_dist = 26.0
+		view.rig.dist = 26.0
+		view._select(u)
+		await _frames(12)
+		bt.shout(u, "thin")
+		view.play(bt.take_events())
+		await _frames(14)
+		break
+	await _shot(out + "/men-battle.png")
 
 func _map_shots(out: String, only: Array) -> void:
 	if "flow" in only:

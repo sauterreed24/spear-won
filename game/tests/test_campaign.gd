@@ -33,7 +33,9 @@ func _campaign(diff: float, picks: String, seed0: int) -> Dictionary:
 			if r.win:
 				var opts: Array = b.scenario.outro().options
 				var i: int = pick.call() if opts.size() else 0
+				var best := Company.nominees(b)
 				c.win_battle(b, b.scenario.choose(i))
+				if best.size(): Company.award(best[0], b.chapter)
 				won = true
 				break
 			c.data.fails[id] = int(c.data.fails.get(id, 0)) + 1

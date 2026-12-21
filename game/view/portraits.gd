@@ -36,6 +36,10 @@ const LOOKS := {
 static var _cache := {}
 
 static func look(id: String) -> Dictionary:
+	if id.begins_with("cap|"):
+		# a company's captain, described by Company.face_of
+		var p := id.split("|")
+		return {"helm": p[1], "beard": int(p[2]), "age": int(p[3]), "hair": int(p[4]), "crest": p[5], "scar": int(p[6])}
 	return LOOKS.get(id, LOOKS.scout)
 
 static func texture(id: String, px := 128) -> Texture2D:
@@ -47,6 +51,23 @@ static func texture(id: String, px := 128) -> Texture2D:
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex
+
+## a gold laurel wreath, for companies the king has honoured
+static func wreath() -> Texture2D:
+	if _cache.has("wreath"): return _cache.wreath
+	var s := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">'
+	for pass_ in 2:
+		for side in [-1.0, 1.0]:
+			for i in 8:
+				var a: float = PI * 0.5 + side * (0.25 + i * 0.35)
+				var p := Vector2(32, 32) + Vector2(cos(a), sin(a)) * (21.0 + (2.5 if i % 2 else -2.5))
+				s += '<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" transform="rotate(%.0f %.1f %.1f)" fill="%s"/>' % [
+					p.x, p.y, 8.2 if pass_ else 10.4, 3.4 if pass_ else 5.6, rad_to_deg(a + side * 1.1), p.x, p.y, "#f2c94e" if pass_ else K]
+	var img := Image.new()
+	img.load_svg_from_string(s + '</svg>', 1.5)
+	img.generate_mipmaps()
+	_cache.wreath = ImageTexture.create_from_image(img)
+	return _cache.wreath
 
 static func svg(id: String) -> String:
 	var L := look(id)
@@ -174,6 +195,8 @@ static func _face_lines(L: Dictionary) -> String:
 		s += '<path d="M 118 92 c 1 4 3 7 6 9" fill="none" stroke="%s" stroke-width="0.9"/>' % K
 	if int(L.age) >= 2:
 		s += '<path d="M 112 68 c 6 -2 12 -2 16 0 M 114 72 c 5 -1 9 -1 13 0" fill="none" stroke="%s" stroke-width="0.9"/>' % K
+	if int(L.get("scar", 0)) == 1:
+		s += '<path d="M 119 91 L 126 106 M 118 97 l 5 -2 M 121 103 l 5 -2" fill="none" stroke="%s" stroke-width="1.3" stroke-linecap="round"/>' % DIL
 	# the ear, unless a helmet covers it
 	if not L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic"]:
 		s += '<path d="M 92 88 C 98 84 104 88 102 96 C 101 102 98 104 95 104 C 98 100 98 94 94 92" fill="none" stroke="%s" stroke-width="1.5"/>' % K
