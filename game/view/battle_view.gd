@@ -1062,6 +1062,9 @@ func _actions() -> Array:
 	if u.hero and not u.acted:
 		var g := Duel.can_start(b, u)
 		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard"])
+		else:
+			var r := Duel.refused_by(b, u)
+			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Break his line, wound him, or wait until he comes on."])
 	if u.hero:
 		for k in b.skills:
 			var S := DB.skill(k)

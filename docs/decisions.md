@@ -121,3 +121,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Elephant hide and timber get their own shader paths:** cracked, mottled skin with a fine bump near the camera, and wood with grain running along each beam.
 - **Tower elephants don't rear.** The African elephant sometimes rears and trumpets as it attacks; the Indian one with a tower gores and sweeps instead, since rearing would pitch its crew off (and the tower can't follow the back's bend that far).
 - **The tower and the rider's pad ride on the back's own blend of bones,** the same mix that moves the skin under them, and the crew's seats are baked from that blend. Riding one spine bone left the tower floating off the back whenever the elephant lowered its head to gore.
+
+## R4: depth pass on the story battles
+
+- Story generals command from behind their line. Each holds his ground, falling back out of reach when threatened, until he is wounded, his army has lost its share of companies (a third, three quarters for Ailymas) or the chapter's turn comes, and a banner says when he comes on. Before this every general charged on turn 1 and died by turn 3, so Eryx's hold, the Halycus fords and the Landing's beachhead never mattered. Now the question each battle asks gets asked: break his line to reach him, or play the objective while he waits.
+- A general who hasn't come on won't accept a duel. The Duel button shows, greyed, with the reason. Otherwise walking Menon up to him on turn 2 was the dominant play in every battle.
+- War's generals are exempt: they're the player's opposite number, not a set-piece boss.
+- Eryx A gets waves: Ailymas sends riders up both flanks for the sanctuary door on turns 3, 5 and 7 while he waits below. The battle was a seven-company raid that was gone by turn 2.
+- The Landing's late Libyan levies are a level lower (the scout says they don't look keen) and the extra rider only comes on Companion. With Naravas no longer dying early, the battered-army route (Bostar executed, Lilybaeum sacked) was winnable for the bot only three times in ten.
+

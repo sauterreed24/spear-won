@@ -46,6 +46,8 @@ func setup() -> void:
 	if not _flag("bomilcarExposed"): E("punicCav", 11, 7, {"lvl": Lv(10)})
 	state.boss = boss.id
 
+func commit_turn() -> int: return 6
+
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 

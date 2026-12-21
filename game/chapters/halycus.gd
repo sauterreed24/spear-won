@@ -34,6 +34,9 @@ func setup() -> void:
 		E(row[0], row[1], row[2], {"lvl": Lv(3)})
 	state.boss = boss.id
 
+func commit_turn() -> int: return 3
+func commit_line(_b: Unit) -> Array: return [{"c": "gisgo", "t": "Wheels forward! Through the river, and I'll be in front of you!"}]
+
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 

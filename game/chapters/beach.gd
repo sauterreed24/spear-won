@@ -31,6 +31,8 @@ func setup() -> void:
 	boss = E("sacred", 5, 2, {"boss": "bostar", "guard": 3})
 	state.boss = boss.id
 
+func commit_turn() -> int: return 4
+
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 

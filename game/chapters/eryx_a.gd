@@ -35,10 +35,14 @@ func setup() -> void:
 	F("militia", 8, 1, {"fac": "ely", "lvl": 3, "name": "Temple Guard", "order": "hold"})
 	F("elymian", 6, 3, {"fac": "ely", "lvl": 2, "name": "Elymian Javelins"})
 	F("elymian", 12, 3, {"fac": "ely", "lvl": 2, "name": "Elymian Javelins"})
-	boss = E("numidian", 4, 10, {"boss": "ailymas"})
+	boss = E("numidian", 9, 11, {"boss": "ailymas"})
 	for p in [[2, 9], [6, 11], [10, 10], [14, 11]]: E("numidian", p[0], p[1], {"lvl": Lv(2)})
 	E("libyan", 7, 9, {"lvl": Lv(2)}); E("libyan", 11, 9, {"lvl": Lv(2)}); E("slinger", 9, 10, {"lvl": Lv(2)})
 	state.boss = boss.id
+
+func commit_turn() -> int: return 6
+func commit_share() -> float: return 0.75
+func commit_line(_b: Unit) -> Array: return [{"c": "ailymas", "t": "We have waited long enough for the priests to make up their minds. Up the mountain, all of you, with me!"}]
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
@@ -52,6 +56,25 @@ func intro_lines() -> Array:
 func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk. Riders, wheel round!"}])
 	if ph == 2: say([{"c": "ailymas", "t": "To me! Every rider to me! We go through them!"}])
+
+## Ailymas sends his riders up in waves, round the flanks for the sanctuary door, while he waits below
+const WAVES := {
+	3: [[0, 11, "numidian"], [19, 11, "numidian"]],
+	5: [[0, 6, "numidian"], [19, 6, "numidian"], [0, 11, "libyan"]],
+	7: [[0, 8, "numidian"], [19, 8, "numidian"], [19, 11, "libyan"]]}
+const WAVE_SAY := {
+	3: [{"c": "scout", "t": "More riders coming up from the valley, both sides."}],
+	5: [{"c": "akestes", "t": "They're going round you for the door! Watch the flanks!"}],
+	7: [{"c": "scout", "t": "That's the last of them. He's throwing everything at the mountain."}]}
+
+func on_turn(t: int, side: String) -> void:
+	if side != "B" or not WAVES.has(t) or state.get("wave%d" % t): return
+	state["wave%d" % t] = 1
+	say(WAVE_SAY[t])
+	var list := []
+	for w in WAVES[t]: list.append([w[0], w[1], w[2], "B", {"lvl": Lv(2)}])
+	for u in reinforce(list):
+		u.goal_q = at(8, 1).q; u.goal_r = at(8, 1).r
 
 func reserves(_b: Unit) -> void:
 	reinforce([[0, 11, "numidian", "B", {"lvl": Lv(2)}], [19, 11, "numidian", "B", {"lvl": Lv(2)}]])

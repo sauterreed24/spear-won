@@ -866,8 +866,10 @@ func run_ai(side: String) -> void:
 		if not u.alive(): continue
 		if u.boss: boss_turn(u)
 		var beh := u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
-		ai_unit(u, beh)
-		if u.boss and u.alive() and "twice" in DB.boss(u.boss).abil and not over:
+		var held := u.boss != "" and not boss_commits(u)
+		if held: hang_back(u)
+		else: ai_unit(u, beh)
+		if u.boss and not held and u.alive() and "twice" in DB.boss(u.boss).abil and not over:
 			u.acted = false
 			ai_unit(u, "advance", int(floor(u.mv / 2.0)))
 		if check_end(): return
@@ -929,6 +931,53 @@ func run_boss_queue() -> void:
 			for o in units:
 				if o.alive() and o.side == b.side and o.cls == "chariot": o.mv_buff = 4
 		emit("boss_phase", {"id": b.id, "ph": ph})
+
+## A story general commands from behind his line: he holds his ground (striking only what comes to him)
+## until he is wounded, his army has lost a third of its companies, or the chapter's turn for it comes.
+## Reaching him early means breaking his line first. War's generals are the player's equals and always fight.
+## has this general left his place behind the line (read only: boss_commits decides it on his turn)
+func boss_out(u: Unit) -> bool:
+	if mode == "war" or scenario == null or u.side == "A": return true
+	return bool(scenario.state.get("out_%d" % u.id, false))
+
+## A waiting general keeps out of reach: if anything could strike him next turn he falls back toward
+## where he began, behind his line; otherwise he stands, and strikes only what is already in reach.
+func hang_back(u: Unit) -> void:
+	var key := "home_%d" % u.id
+	if not scenario.state.has(key): scenario.state[key] = hex_of(u).i
+	var home: Cell = map.cells[int(scenario.state[key])]
+	var here := hex_of(u)
+	if threat_at(u, here) == 0:
+		ai_unit(u, "hold")
+		return
+	var rg := move_range(u)
+	var best := here
+	var bs := threat_at(u, here) * 100.0 + HexMap.dist(here, home)
+	for k in rg:
+		var h: Cell = rg[k].h
+		if unit_at(h) and h != here: continue
+		var sc := threat_at(u, h) * 100.0 + HexMap.dist(h, home)
+		if sc < bs: bs = sc; best = h
+	if best != here: move_unit(u, best, rg)
+	u.acted = true
+
+func boss_commits(u: Unit) -> bool:
+	if mode == "war" or scenario == null or u.side == "A": return true
+	var key := "out_%d" % u.id
+	if scenario.state.get(key, false): return true
+	var foes0 := int(scenario.state.get("foes0", 0))
+	var why := ""
+	if u.ph >= 1: why = "hurt"
+	elif turn >= scenario.commit_turn(): why = "turn"
+	elif foes0 > 0 and slain >= ceili(foes0 * scenario.commit_share()): why = "losses"
+	if why == "": return false
+	scenario.state[key] = true
+	emit("banner", {"text": "%s rides out" % u.name if u.cls in ["cav", "lcav", "chariot", "ele"] else "%s comes on" % u.name,
+		"sub": "He leaves his place behind the line" if why == "turn" else "His line is breaking, so he comes himself" if why == "losses" else "Wounded, and angry", "kind": "red"})
+	log_chron("%s left his place behind the line and came on." % u.name, "bad")
+	var lines: Array = scenario.commit_line(u)
+	if lines.size(): emit("say", {"lines": lines})
+	return true
 
 func boss_turn(b: Unit) -> void:
 	run_boss_queue()

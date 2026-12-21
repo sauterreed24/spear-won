@@ -33,6 +33,8 @@ func cell_heal(_u: Unit, h: Cell) -> int: return h.heal()
 func dmg_mult(_a: Unit, _d: Unit, _ranged: bool, _mods: Array) -> float: return 1.0
 func on_attack(_a: Unit, _d: Unit) -> void: pass
 func meet_line(_boss: String) -> String: return ""
+## what is said when the general leaves his place and comes on (the banner says the rest)
+func commit_line(_boss: Unit) -> Array: return []
 
 ## build a battle for this chapter
 func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
@@ -47,7 +49,15 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	var meta: Dictionary = Campaign.CHAPTERS[battle.chapter] if c else {}
 	battle.weather = meta.get("wx", "clear")
 	setup()
+	var n := 0
+	for u in battle.units: if u.side == "B" and not u.boss: n += 1
+	state.foes0 = n
 	return battle
+
+## the turn the enemy general leaves his place behind the line and fights, if nothing has drawn him out sooner
+func commit_turn() -> int: return 4
+## the share of his first companies he must lose before the general comes on himself
+func commit_share() -> float: return 1.0 / 3.0
 
 # helpers ------------------------------------------------------------------
 

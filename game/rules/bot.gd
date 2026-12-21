@@ -68,7 +68,7 @@ func hero_turn(h: Unit) -> void:
 	# a fresh Menon walks up to the general and calls him out, as the web build's bot did (test/bot.js botHero)
 	if duels and h.hp > h.maxhp * 0.7:
 		for o in foes:
-			if o.boss == "" or b.duel_used.has("%d:%d" % [o.id, o.ph]): continue
+			if o.boss == "" or b.duel_used.has("%d:%d" % [o.id, o.ph]) or not b.boss_out(o): continue
 			for n in b.map.neighbors(b.hex_of(o)):
 				if rg.has(n.i) and not b.unit_at(n) and safe.call(n, 35.0):
 					var moved := n != b.hex_of(h)

@@ -33,8 +33,11 @@ func setup() -> void:
 	for row in [["numidian", 3, 2], ["numidian", 16, 2], ["numidian", 5, 4], ["numidian", 14, 4], ["libyan", 8, 2], ["libyan", 12, 2],
 			["slinger", 9, 1], ["slinger", 12, 1], ["libyan", 6, 1], ["celt", 14, 1]]:
 		E(row[0], row[1], row[2], {"lvl": Lv(7)})
-	if battle.diff > 0.9: E("numidian", 10, 4, {"lvl": Lv(7)})
+	if battle.diff > 1.1: E("numidian", 10, 4, {"lvl": Lv(7)})
 	state.boss = boss.id
+
+func commit_turn() -> int: return 3
+func commit_line(_b: Unit) -> Array: return [{"c": "naravas", "t": "They won't come off the sand to us. So we go down to them."}]
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
@@ -58,7 +61,7 @@ func on_turn(t: int, side: String) -> void:
 	if t == 3 and side == "B" and not state.get("lev"):
 		state.lev = 1
 		say([{"c": "scout", "t": "Libyan levies coming over the hills. Two companies. They don't look keen."}])
-		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(7)}], [17, 0, "libyan", "B", {"lvl": Lv(7)}]])
+		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(5)}], [17, 0, "libyan", "B", {"lvl": Lv(5)}]])
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 1: say([{"c": "naravas", "t": "Go round them! Find the soft side!"}])

@@ -65,7 +65,15 @@ static func can_start(battle: Battle, h: Unit) -> Unit:
 	if not h or not h.hero or h.side != "A" or h.acted: return null
 	for n in battle.map.neighbors(battle.hex_of(h)):
 		var o := battle.unit_at(n)
-		if o and o.boss != "" and o.side != "A" and o.alive() and not battle.duel_used.has("%d:%d" % [o.id, o.ph]): return o
+		if o and o.boss != "" and o.side != "A" and o.alive() and not battle.duel_used.has("%d:%d" % [o.id, o.ph]) and battle.boss_out(o): return o
+	return null
+
+## a general next to Menon who won't come out to him yet, because he is still commanding from behind his line
+static func refused_by(battle: Battle, h: Unit) -> Unit:
+	if not h or not h.hero or h.side != "A" or h.acted: return null
+	for n in battle.map.neighbors(battle.hex_of(h)):
+		var o := battle.unit_at(n)
+		if o and o.boss != "" and o.side != "A" and o.alive() and not battle.boss_out(o): return o
 	return null
 
 # ------------------------------------------------------------------ what's learned, kept across campaigns

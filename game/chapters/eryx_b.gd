@@ -38,6 +38,8 @@ func setup() -> void:
 	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(2)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(2)})
 	state.boss = boss.id
 
+func commit_turn() -> int: return 5
+
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 

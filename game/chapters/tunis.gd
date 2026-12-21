@@ -46,6 +46,8 @@ func setup() -> void:
 	state.boss = boss.id
 	state.wing = wing.map(func(u: Unit) -> int: return u.id)
 
+func commit_turn() -> int: return 4
+
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 	wing.clear()
