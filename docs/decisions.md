@@ -130,3 +130,17 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - Eryx A gets waves: Ailymas sends riders up both flanks for the sanctuary door on turns 3, 5 and 7 while he waits below. The battle was a seven-company raid that was gone by turn 2.
 - The Landing's late Libyan levies are a level lower (the scout says they don't look keen) and the extra rider only comes on Companion. With Naravas no longer dying early, the battered-army route (Bostar executed, Lilybaeum sacked) was winnable for the bot only three times in ten.
 
+
+## R4: teaching, pace and deeds
+
+- **Prompts describe the Godot screen, not the web one.** Every prompt was rewritten against what this build shows: gold command pips, the Threats button and its Threat numbers instead of red arrows, special orders as a second button in the forecast, Relieve on the card. A prompt that names a button the player can't find teaches nothing.
+- **Standing orders explains Follow only.** The Godot build has no picker for Follow, Advance, Hold and Skirmish; every company you leave alone follows Menon. The prompt says what actually happens instead of naming choices that aren't on the card.
+- **No green and red ground arrows.** The Godot build doesn't draw them, so the Ground prompt points at the forecast, which names the ground whenever it helps or hurts a blow.
+- **The special orders prompt says the charges need contact.** Shield rush, Wedge charge and Trample only appear when the company already stands next to its target. A player who aims from three hexes away would never see the button, so the prompt tells them to march up first.
+- **Prompts sit top left, under the top bar (and under War's treasury bar).** The forecast and chronicle own the right, the unit card the bottom left, so the prompt covers the least of the field and never sits over a button.
+- **A prompt counts as seen when it is shown, and goes away at End turn.** As in the web build: no rule is explained twice, and a prompt the player ignored doesn't follow them into the next turn. The Field manual has them all, and a button there brings them back.
+- **Seen prompts and deeds live in their own small files in user://,** apart from campaign and war saves, so starting a new campaign doesn't reteach the rules or wipe a deed.
+- **Hurry speeds the existing Speed setting by three, and drops close-ups.** It multiplies whatever Speed is set to, only while the computer moves, so the two never fight. It holds for the rest of the battle once pressed, and Space does the same.
+- **The same 22 deeds as the web build.** The brief said 21 and the plan mentions sparing Bostar and taking the sea gate. The web list has 22 and no Bostar deed, and the Lilybaeum chapter is being reworked, so the list stays as ported. A Bostar deed is a one-line addition once the sea gate settles.
+- **Founding and commander level count even in a lost war.** As in the web build: a player who built two cities earned that, whatever happened to the capital.
+- **The title packs Library with Deeds and Graphics with Sound on shared rows,** and drops the build note on short windows, so the menu fits a 720-pixel window with both Continue buttons showing.

@@ -173,7 +173,15 @@ func set_top(b: Battle, objective: String) -> void:
 	pips.queue_redraw()
 	cp_l.text = "Momentum [b]%d[/b]" % b.mom
 	obj_l.text = objective
-	end_btn.disabled = b.phase != "player" or b.over
+	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
+
+## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
+var hurry_mode := ""
+func set_hurry(m: String) -> void:
+	hurry_mode = m
+	end_btn.text = {"": "End turn", "hurry": "Hurry", "on": "Hurrying"}[m]
+	end_btn.tooltip_text = {"": "", "hurry": "Play enemy turns three times faster for the rest of this battle (Space)", "on": "Watch enemy turns at normal speed again (Space)"}[m]
+	if m != "": end_btn.disabled = false
 
 func _draw_pips() -> void:
 	for i in _cp_max:

@@ -80,8 +80,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	hud.end_turn_pressed.connect(_end_turn)
 	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _refresh())
 	hud.speed_btn.pressed.connect(func():
-		spd = 2.0 if spd == 1.0 else 3.0 if spd == 2.0 else 1.0
-		hud.speed_btn.text = "Speed %dx" % int(spd))
+		var k := 3.0 if _hurried else 1.0
+		var base := spd / k
+		base = 2.0 if base == 1.0 else 3.0 if base == 2.0 else 1.0
+		spd = base * k
+		hud.speed_btn.text = "Speed %dx" % int(base))
+	prompts = FieldPrompts.new(self)
+	hud.add_child(prompts)
 	if b.mode == "war":
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
@@ -289,7 +294,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var d: UnitNode = nodes.get(int(e.d))
 			if a and d:
 				var u := b.unit_by_id(int(e.a))
-				if not e.ranged and spd < 1.5 and not preview:
+				if not e.ranged and spd < 1.5 and not preview and not _hurried:
 					await _close_in(a.position, d.position)
 				else:
 					if u and u.side != "A": await _follow(d.position)
@@ -810,6 +815,7 @@ func _select(u: Unit) -> void:
 			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
 	if nodes.has(u.id): nodes[u.id].set_selected(true)
 	_refresh()
+	_teach_select(u)
 
 func _clear_sel() -> void:
 	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
@@ -873,6 +879,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	for k in opts: label = AB_NAME.get(k, label)
 	if f.ranged and label == "Strike": label = "Loose"
 	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alt, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
+	_teach_forecast(f)
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
 	if busy: return
@@ -940,6 +947,7 @@ func _undo() -> void:
 	await _select(u)
 
 func _end_turn() -> void:
+	if _computer: toggle_hurry(); return
 	if busy or b.phase != "player" or b.over: return
 	if sel and moved and not sel.acted:
 		var prev := sel
@@ -951,8 +959,13 @@ func _end_turn() -> void:
 	busy = true
 	field.clear_marks()
 	hud.set_warning("")
+	_teach_end_turn()
 	b.end_player_turn()
+	_computer = true
+	_apply_hurry()
 	await play(b.take_events())
+	_computer = false
+	_apply_hurry()
 	busy = false
 	if b.over: return
 	await _after()
@@ -996,6 +1009,7 @@ func _refresh() -> void:
 	hud.show_unit(shown, b)
 	hud.set_actions(_actions())
 	_sync()
+	_teach()
 
 var _badges: Array[Node] = []
 func _intent_badges() -> void:
@@ -1195,3 +1209,76 @@ func _war_dress(i: int) -> void:
 	add_child(l)
 	marks.append(l)
 	_town_marks[i] = marks
+
+# ------------------------------------------------------------------ R4: field prompts and Hurry
+
+var prompts: FieldPrompts
+var hurry := false        ## the player asked for quick enemy turns; it holds for the rest of the battle
+var _computer := false    ## the enemy (or our standing orders) is moving on screen
+var _hurried := false     ## spd is running three times over for Hurry
+
+## End turn becomes Hurry while the computer moves: three times the speed and no close-ups, for this
+## enemy turn and the ones after, until pressed again. Only the show changes; the rules ran long ago.
+func toggle_hurry() -> void:
+	if not _computer: return
+	hurry = not hurry
+	_apply_hurry()
+
+func _apply_hurry() -> void:
+	var want := hurry and _computer
+	if want != _hurried:
+		spd = spd * 3.0 if want else spd / 3.0
+		_hurried = want
+	if hud: hud.set_hurry("" if not _computer else "on" if hurry else "hurry")
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if _computer and ev.is_pressed() and not ev.is_echo() and (ev as InputEventKey).keycode == KEY_SPACE and not hud.dialogue_open():
+		toggle_hurry()
+		get_viewport().set_input_as_handled()
+
+func _teach_select(u: Unit) -> void:
+	if not prompts or not u or u.side != "A": return
+	if b.mode == "war":
+		prompts.ask("money")
+		if u.hero: prompts.ask("found")
+		if u.hero and b.sp > 0: prompts.ask("skills")
+		return
+	prompts.ask("select")
+	if b.turn >= 2: prompts.ask("ground")
+	if u.cls == "missile" or u.cls == "skirm": prompts.ask("woods")
+	if str(u.d.get("ab", "")) != "" and not u.hero: prompts.ask("ability")
+	if b.turn >= 2 and b.sup.values().any(func(n): return int(n) > 0): prompts.ask("supplies")
+
+func _teach_forecast(f: Dictionary) -> void:
+	if not prompts or b.mode == "war": return
+	prompts.ask("forecast")
+	for m in f.a.mods:
+		if m[0] in ["Flank attack", "Attack from the rear"]: prompts.ask("flank")
+
+func _teach_end_turn() -> void:
+	if not prompts: return
+	prompts.close()
+	if b.mode == "war": return
+	for u in b.side_units("A"):
+		if not u.acted and not u.hero and not u.routed and u.paid < 0: prompts.ask("standing")
+
+## what the state of the field asks for: called after every refresh, shown only on the player's turn
+func _teach() -> void:
+	if not prompts or b.phase != "player" or b.over: return
+	var A := b.side_units("A")
+	if b.mode == "war":
+		var w := b.scenario as War
+		prompts.ask("money")
+		if b.turn >= 2: prompts.ask("towns")
+		if b.turn >= 3: prompts.ask("siege")
+		if b.turn >= 3 and w.gold("A") >= 150: prompts.ask("spend")
+		if b.turn >= 4: prompts.ask("supply")
+		if b.turn >= 5: prompts.ask("envoys")
+		if w.state.towns.any(func(t): return t.side == "A" and War._i(t.unrest) > 0): prompts.ask("unrest")
+	else:
+		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
+		if b.turn >= 2: prompts.ask("intent")
+		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")
+		if b.weather != "clear": prompts.ask("weather")
+		if b.turn >= 3: prompts.ask("chronicle")
+	prompts.pump()
