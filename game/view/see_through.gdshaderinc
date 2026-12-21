@@ -21,12 +21,12 @@ float see_through_amount_r(vec3 wp, vec3 cam, float radius, float strength) {
 		float r = length(wp - q);
 		// only in front of the focus, never the trees behind the fight
 		float along = step(0.0, t) * (1.0 - smoothstep(0.88, 1.02, t));
-		cyl = (1.0 - smoothstep(radius - 2.5, radius, r)) * along * strength;
+		cyl = (1.0 - smoothstep(radius - 1.2, radius, r)) * along * strength;
 	}
 	return max(near, cyl);
 }
 
-float see_through_amount(vec3 wp, vec3 cam) { return see_through_amount_r(wp, cam, SEE_RADIUS, 0.92); }
+float see_through_amount(vec3 wp, vec3 cam) { return see_through_amount_r(wp, cam, SEE_RADIUS, 1.0); }
 
 // true if this fragment should be dropped; buildings pass a narrower, lighter cut than trees
 bool see_through_cut_r(vec3 wp, vec3 cam, vec2 frag, mat4 proj, float radius, float strength) {
@@ -41,5 +41,5 @@ bool see_through_cut_r(vec3 wp, vec3 cam, vec2 frag, mat4 proj, float radius, fl
 }
 
 bool see_through_cut(vec3 wp, vec3 cam, vec2 frag, mat4 proj) {
-	return see_through_cut_r(wp, cam, frag, proj, SEE_RADIUS, 0.92);
+	return see_through_cut_r(wp, cam, frag, proj, SEE_RADIUS, 1.0);
 }

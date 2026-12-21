@@ -129,6 +129,8 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - War's generals are exempt: they're the player's opposite number, not a set-piece boss.
 - Eryx A gets waves: Ailymas sends riders up both flanks for the sanctuary door on turns 3, 5 and 7 while he waits below. The battle was a seven-company raid that was gone by turn 2.
 - The Landing's late Libyan levies are a level lower (the scout says they don't look keen) and the extra rider only comes on Companion. With Naravas no longer dying early, the battered-army route (Bostar executed, Lilybaeum sacked) was winnable for the bot only three times in ten.
+- **Soldiers and horses keep their modelled normals on faces seen from behind.** The baked crowd meshes mix windings, and Godot flips the normal of any back face when culling is off, so most of every man and horse was lit from the wrong side: armies read dark and muddy and a dead horse lying in the sun went black. Undoing the flip in the crowd shader fixes all of it at no cost; re-winding the meshes would have meant re-baking every kit.
+- **A tree faded for the camera clears completely in the middle and dithers only at its rim.** The old 92% fade left a scatter of leaf dots on the ground that looked like a rendering fault.
 
 
 ## R4: teaching, pace and deeds

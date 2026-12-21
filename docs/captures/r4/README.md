@@ -14,3 +14,12 @@ Taken with `godot --path game --rendering-driver opengl3 --resolution 1600x900 -
 - `deeds.png`: the Deeds page from the title. 22 deeds, the story's and the war's, done ones lit in gold.
 
 Before: a new player met the Beach with no teaching at all, sat through every enemy turn at full length, and had nothing to aim for across games. After: each rule is explained once on the field when it first matters, the enemy's turn can be hurried, and deeds carry over from one game to the next.
+
+## Lighting fix for soldiers and horses
+
+- `lighting-lineup.png`: dead and standing men and horses under a high sun, before (top) and after (bottom). The crowd meshes mix their windings, and the engine flipped the normal of every face it saw from behind, so most of each man and horse was lit from the wrong side.
+- `lighting-before-after.png`: the opening of Eryx at noon, before (left) and after (right). Companies that read as black blobs now show their cloth, skin and bronze.
+- `fallen.png`: a company of Numidian riders cut down where they stood (the `fallen` capture). Horses lie in their own coats, bay, chestnut and black, and riders lie beside them.
+- `eryxA-t3-lit.png`: turn 3 of a bot game of Eryx A with the fix. The dead on the slope read as bodies, not as black shadows.
+
+Before: every army looked dark and muddy, and the dead turned into flat black silhouettes that looked like a rendering fault. After: the sun lights men and horses from the side it shines on.

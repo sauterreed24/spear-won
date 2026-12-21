@@ -475,6 +475,10 @@ func _capture(args: Array) -> void:
 		await _cavalry(out)
 		get_tree().quit()
 		return
+	if what == "fallen":
+		await _fallen(out)
+		get_tree().quit()
+		return
 	if what == "clash":
 		await _clash(out)
 		get_tree().quit()
@@ -742,6 +746,28 @@ func _cavalry(out: String) -> void:
 	while view.crowd.now() - t0 < 0.5: await get_tree().process_frame
 	await _shot(out + "/cavalry_throw.png")
 	Engine.time_scale = 1.0
+
+## companies cut down where they stand, looked at close: the dead should lie lit in the sun like the living
+func _fallen(out: String) -> void:
+	camp = Campaign.create()
+	var bt := Chapters.make("eryxA").build(camp, 1.0, 7)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.spd = 4.0
+	await _frames(20)
+	var n: UnitNode = null
+	for u in bt.side_units("B"):
+		if not u.boss and view.nodes.has(u.id):
+			n = view.nodes[u.id]
+			n.fall_all()
+			break
+	view.rig.look_at_point(n.position, 18.0)
+	var t0 := view.crowd.now()
+	while view.crowd.now() - t0 < 3.0: await get_tree().process_frame
+	await _shot(out + "/fallen.png")
 
 ## a melee exchange in slow motion, shot at fixed moments of game time
 func _clash(out: String) -> void:

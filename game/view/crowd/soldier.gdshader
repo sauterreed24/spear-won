@@ -75,6 +75,11 @@ float hide_h(vec3 p, float ring) {
 }
 
 void fragment() {
+	// The baked meshes don't share one winding (bodies one way, shields and helmets the other), and with
+	// culling off Godot flips the normal of every face it sees from behind. Undo that so each surface
+	// keeps the normal it was modelled with; otherwise a man is lit from the wrong side and a body
+	// lying in the sun goes black.
+	if (!FRONT_FACING) NORMAL = -NORMAL;
 	if (vext.z > 4.5 && vext.z < 5.5) {
 		float hgt = hide_h(opos, vext.x);
 		vec3 c = vcol.rgb;
