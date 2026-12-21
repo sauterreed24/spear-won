@@ -862,6 +862,9 @@ func _actions() -> Array:
 				else: _simple(func(): b.use_sup(u, k)), ok, S.d])
 		for o in b.relief_targets(u):
 			out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
+	if u.hero and not u.acted:
+		var g := Duel.can_start(b, u)
+		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard"])
 	if u.hero:
 		for k in b.skills:
 			var S := DB.skill(k)
@@ -871,6 +874,64 @@ func _actions() -> Array:
 					await play(b.take_events())
 					_refresh(), b.mom >= int(S.cost), S.d])
 	return out
+
+## Menon calls out the enemy general: the armies hold, and the two fight it out in close-up
+func _duel(h: Unit, g: Unit) -> void:
+	busy = true
+	_clear_sel()
+	var D := Duel.new(b, h, g)
+	var hn: UnitNode = nodes[h.id]
+	var gn: UnitNode = nodes[g.id]
+	hn.set_facing(HexMap.dir_to(b.hex_of(h), b.hex_of(g)))
+	gn.set_facing(HexMap.dir_to(b.hex_of(g), b.hex_of(h)))
+	var saved := {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
+	var v := gn.position - hn.position
+	rig._goal_yaw = atan2(v.x, v.z) + PI * 0.5 + 0.3
+	rig.look_at_point((hn.position + gn.position) * 0.5, 13.0 + (3.0 if g.mounted or g.cls in ["ele", "chariot"] else 0.0))
+	Audio.sfx("horn")
+	await wait(0.6)
+	var challenge: String = Duel.CHALLENGE[randi() % Duel.CHALLENGE.size()]
+	await hud.say([{"c": "menon", "t": challenge}, {"c": g.boss, "t": "\"%s\"" % D.meet_line()}])
+	var names := func() -> String: return "%s  %d          %s  %d" % [b.hero_name, ceili(h.hp), g.name, ceili(g.hp)]
+	while D.next_round():
+		var pick := ""
+		while true:
+			var tell := D.tell_text(D.tell) + ("  [color=#eabd45]You are sure of it.[/color]" if D.sure else "")
+			var rt := "Read him · 1 of %d momentum" % b.mom if D.can_read() else ""
+			pick = await hud.duel_show(names.call(), "Round %d" % (D.round + 1), tell, D.habit_text(), rt, true)
+			if pick == "auto": pick = D.auto_pick()
+			if pick == "read":
+				if D.read(): Audio.sfx("click"); hud.set_top(b, b.scenario.objective() if b.scenario else "")
+				continue
+			break
+		var r := D.resolve(pick)
+		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
+		hn.anim_attack(false)
+		gn.anim_attack(false)
+		await wait(0.32)
+		var mid := (hn.position + gn.position) * 0.5 + Vector3(0, 1.6, 0)
+		_impact(mid, 1.4)
+		Audio.sfx("critHit" if r.kind == "hit" else "clash")
+		if r.boss_dmg > 0:
+			gn.anim_hurt()
+			_pop(gn.position + Vector3(0, 3.5, 0), "-%d" % r.boss_dmg, Color("#ffd28a") if r.kind == "hit" else Color("#ff9a7a"), 1.3 if r.kind == "hit" else 1.0)
+		if r.hero_dmg > 0:
+			hn.anim_hurt()
+			_pop(hn.position + Vector3(0, 3.2, 0), "-%d" % r.hero_dmg, UIKit.RED)
+		if r.kind == "hit": _slowmo(0.25, 0.5)
+		hn.set_hp(h.hp)
+		gn.set_hp(g.hp)
+		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
+		await wait(1.0)
+	var fin := D.finish()
+	if fin.learned:
+		hud.duel_show(names.call(), "You know %s now" % g.name, "", Duel.HABIT[g.boss][1], "", false)
+		await wait(2.4)
+	hud.duel_hide()
+	rig._goal_target = saved.t; rig._goal_dist = saved.d; rig._goal_yaw = saved.y
+	await play(b.take_events())
+	busy = false
+	await _after()
 
 func _autosave() -> void:
 	if preview or b.over or b.phase != "player": return

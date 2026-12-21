@@ -24,6 +24,9 @@ func _campaign(diff: float, picks: String, seed0: int) -> Dictionary:
 			var r := Bot.new(b).play(30)
 			log.append("%s try %d: %s in %d turns%s" % [key, attempt + 1, "won" if r.win else "lost", r.turns, " STALL" if r.stall else ""])
 			assert_false(r.stall, "%s stalled" % key)
+			if r.stall:
+				for u in b.units:
+					if u.alive(): gut.p("  %s %s %s@%d,%d hp %d %s ai=%s guard=%d acted=%s" % [u.side, u.t, u.name, b.hex_of(u).col, b.hex_of(u).row, u.hp, "ROUTED" if u.routed else "", u.ai, u.guard, u.acted])
 			assert_eq(T.invariants(b), [], "%s board is sound" % key)
 			if r.win:
 				var opts: Array = b.scenario.outro().options

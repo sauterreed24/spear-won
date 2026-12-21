@@ -536,3 +536,79 @@ func choose(heading: String, text: String, options: Array) -> int:
 	p.queue_free()
 	shade.queue_free()
 	return picked[0]
+
+# ------------------------------------------------------------------ duels
+
+signal duel_pick(s: String)
+var duel: PanelContainer
+var _du_names: Label
+var _du_round: Label
+var _du_tell: RichTextLabel
+var _du_habit: Label
+var _du_read: Button
+var _du_btns: Array[Button] = []
+
+const DUEL_HELP := {"strike": "Beats a feint", "feint": "Beats a guard", "guard": "Beats a strike"}
+
+func _build_duel() -> void:
+	duel = PanelContainer.new()
+	duel.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.95), UIKit.GOLD, 2, 14, 16))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	duel.add_child(vb)
+	_du_names = UIKit.title("", 24, UIKit.CREAM)
+	_du_names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_du_names)
+	_du_round = UIKit.title("", 30, UIKit.GOLD)
+	_du_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_du_round)
+	_du_tell = UIKit.rich(20)
+	_du_tell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_du_tell)
+	_du_habit = UIKit.label("", 15, UIKit.MUTED)
+	_du_habit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_du_habit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_du_habit)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	vb.add_child(hb)
+	for k in ["strike", "feint", "guard"]:
+		var b := UIKit.button("%s\n%s" % [k.capitalize(), DUEL_HELP[k]], func(): duel_pick.emit(k), 19)
+		b.custom_minimum_size = Vector2(170, 64)
+		hb.add_child(b)
+		_du_btns.append(b)
+	_du_read = UIKit.button("", func(): duel_pick.emit("read"), 16)
+	_du_read.add_theme_color_override("font_color", UIKit.GOLD)
+	var rc := CenterContainer.new()
+	rc.add_child(_du_read)
+	vb.add_child(rc)
+	duel.visible = false
+	add_child(duel)
+
+func _duel_place() -> void:
+	var vs := get_viewport_rect().size
+	var w := minf(640.0, vs.x - 20)
+	duel.custom_minimum_size.x = w
+	duel.size = Vector2(w, 0)
+	duel.position = Vector2((vs.x - w) / 2, vs.y - duel.get_combined_minimum_size().y - 24)
+
+## show the state of the duel; `pick` true waits for Menon's stance (or a read) and returns it
+func duel_show(names: String, round_text: String, tell: String, habit: String, read_text: String, pick: bool) -> String:
+	if not duel: _build_duel()
+	duel.visible = true
+	_du_names.text = names
+	_du_round.text = round_text
+	_du_tell.text = tell
+	_du_habit.text = habit
+	_du_habit.visible = habit != ""
+	_du_read.text = read_text
+	_du_read.visible = read_text != "" and pick
+	for b in _du_btns: b.visible = pick
+	_duel_place()
+	if not pick: return ""
+	if auto: return "auto"
+	return await duel_pick
+
+func duel_hide() -> void:
+	if duel: duel.visible = false

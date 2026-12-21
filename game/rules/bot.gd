@@ -1,9 +1,11 @@
 class_name Bot
 extends RefCounted
-## A player that plays the player's side, for tests and balance runs. Ported from test/bot.js (without duels yet).
+## A player that plays the player's side, for tests and balance runs. Ported from test/bot.js.
 
 var b: Battle
 var smart := 0.85
+var duels := true
+var duels_fought := 0
 
 func _init(battle: Battle) -> void:
 	b = battle
@@ -27,6 +29,14 @@ func threat_map(h: Unit) -> Dictionary:
 	return M
 
 func hero_turn(h: Unit) -> void:
+	# call the general out when Menon is fresh enough to take a bad round
+	var g := Duel.can_start(b, h) if duels else null
+	if g and h.hp > h.maxhp * 0.5:
+		var D := Duel.new(b, h, g)
+		while D.next_round(): D.resolve(D.auto_pick())
+		D.finish()
+		duels_fought += 1
+		return
 	if h.hp < h.maxhp * 0.45 and b.sup.get("kit", 0) > 0 and not h.acted:
 		b.use_sup(h, "kit")
 		if h.acted: return

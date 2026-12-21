@@ -1,0 +1,66 @@
+extends GutTest
+## Duels: every general's habit, reading him with momentum, and what each outcome does (checks/duels.js).
+
+func before_each() -> void:
+	Duel.forget_all()
+
+func _setup() -> Array:
+	var b := T.beach(1.0, 31)
+	var h := b.hero_of("A")
+	var g: Unit = null
+	for u in b.units: if u.boss == "bostar": g = u
+	var free: Cell = null
+	for n in b.map.neighbors(b.hex_of(g)):
+		if not b.unit_at(n) and n.cost() < 99: free = n; break
+	b.place_unit(h, free)
+	return [b, h, g]
+
+func test_every_general_has_a_habit_in_plain_words() -> void:
+	for k in DB.data().bosses:
+		assert_true(Duel.HABIT.has(k), "%s has a habit" % k)
+		if not Duel.HABIT.has(k): continue
+		var s: String = Duel.HABIT[k][1]
+		assert_true(s.contains(DB.boss(k).n.split(" ")[0]) or s.contains("Postumius"), "habit names %s" % k)
+		assert_false(s.contains("—") or s.contains("–"), "no dashes")
+
+func test_habits_shift_the_stance() -> void:
+	var S := _setup()
+	var b: Battle = S[0]
+	var D := Duel.new(b, S[1], S[2])
+	var n := 0
+	D.m = {"round": 1, "last": "feint", "held": true, "hurt": false, "you": "", "low": false, "ahead": false}
+	for i in 3000: if D.pick_stance() == "feint": n += 1
+	var want := 0.7 + 0.3 * (0.67 / 3)
+	assert_almost_eq(n / 3000.0, want, 0.04, "stubborn Bostar repeats a move that held")
+
+func test_a_read_costs_momentum_and_shows_the_truth() -> void:
+	var S := _setup()
+	var b: Battle = S[0]
+	b.mom = 2
+	var D := Duel.new(b, S[1], S[2])
+	assert_true(D.next_round())
+	assert_true(D.read())
+	assert_eq(b.mom, 1)
+	assert_eq(D.tell, D.stance)
+	assert_false(D.can_read(), "one read a round")
+	var hp0: float = S[2].hp
+	var r := D.resolve(Duel.BEATER[D.tell])
+	assert_eq(r.kind, "hit")
+	assert_almost_eq(hp0 - S[2].hp, float(r.boss_dmg), 0.01)
+
+func test_a_whole_duel_ends_with_menon_standing_and_used_up() -> void:
+	var S := _setup()
+	var b: Battle = S[0]
+	var h: Unit = S[1]
+	var D := Duel.new(b, h, S[2])
+	var rounds := 0
+	while D.next_round():
+		D.resolve(D.auto_pick()); rounds += 1
+	var fin := D.finish()
+	assert_lte(rounds, 3)
+	assert_gte(h.hp, 1.0, "a duel never kills Menon outright")
+	assert_true(h.acted)
+	assert_true(fin.learned, "Bostar's habit is learned the first time")
+	assert_true(Duel.known("bostar"))
+	assert_null(Duel.can_start(b, h), "one duel per general per phase")
+	assert_eq(T.invariants(b), [])

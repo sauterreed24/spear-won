@@ -44,6 +44,7 @@ var auto := false                 ## the bot plays: doctrines are picked without
 var pending_traits: Array = []    ## [{id, options}] for the view to ask about
 var boss_queue: Array[Unit] = []
 var duel_used := {}
+var sallied := {}
 var no_charge_told := false
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
@@ -827,6 +828,17 @@ func run_ai(side: String) -> void:
 	var list: Array[Unit] = []
 	for u in side_units(side):
 		if not u.routed: list.append(u)
+	# a garrison that outnumbers what's left of the attack two to one comes out to finish it
+	var mine := 0.0
+	var theirs := 0.0
+	for u in units:
+		if not u.alive() or u.routed: continue
+		if u.side == side: mine += u.hp
+		else: theirs += u.hp
+	var sally := mode != "war" and turn > 8 and theirs * 2.0 < mine
+	if sally and not sallied.get(side, false):
+		sallied[side] = true
+		emit("banner", {"text": "The garrison sallies", "sub": "They've seen the attack falter", "kind": "red" if side == "B" else "gold"})
 	# missiles and engines shoot first, the general goes last
 	var keyed := []
 	for i in list.size():
@@ -838,7 +850,7 @@ func run_ai(side: String) -> void:
 		if over: return
 		if not u.alive(): continue
 		if u.boss: boss_turn(u)
-		var beh := u.ai if u.ai != "" else "guard" if u.guard else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
+		var beh := u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
 		ai_unit(u, beh)
 		if u.boss and u.alive() and "twice" in DB.boss(u.boss).abil and not over:
 			u.acted = false
@@ -853,7 +865,16 @@ func check_end() -> bool:
 		return true
 	var r: String = scenario.check() if scenario else ""
 	if r == "win": _finish(true, ""); return true
+	# no fighting company left beside Menon: the army is broken, and he can't take the field alone
+	if mode != "war" and turn_side != "" and not _army_stands():
+		_finish(false, "The army is broken. %s can't hold the field alone." % hero_name)
+		return true
 	if r == "lose": _finish(false, scenario.lose_text()); return true
+	return false
+
+func _army_stands() -> bool:
+	for u in side_units("A"):
+		if not u.hero and not u.routed and u.cls != "siege": return true
 	return false
 
 func _finish(win: bool, txt: String) -> void:
@@ -1091,9 +1112,13 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		var big_side := not (u.boss or turn > 14 or side_units(u.side).size() <= 4)
 		var bh := my_hex
 		var bd := 1e9
+		# walking distance, so a company finds the ford instead of standing on the bank opposite its target
+		var walk := walk_field(u, goal if goal is Cell else hex_of(goal))
 		for k in rg2:
 			var h: Cell = rg2[k].h
-			var dd := absf(HexMap.dist(h, goal) - want) - terr_def(h, u) * 1.5 - ground_pref(u, h)
+			var gdist: float = float(HexMap.dist(h, goal))
+			if walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
+			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h)
 			if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
 			if beh == "skirmish" or siege:
 				for f in foes:
@@ -1119,6 +1144,27 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		if o.get("wedge"): u.wedge_now = true
 		if o.get("trample"): u.trample_now = true
 		attack(u, best.t, o)
+
+## steps from every hex to `goal` for this company's feet (terrain only, ignoring who stands where), in hexes:
+## each step counts its terrain cost over the company's cheapest step, so a ford two hexes away beats a river one away
+func walk_field(u: Unit, goal: Cell) -> Dictionary:
+	var out := {goal.i: 0.0}
+	var open: Array = [[0.0, goal]]
+	while open.size():
+		var best := 0
+		for i in open.size():
+			if open[i][0] < open[best][0]: best = i
+		var cur: Array = open.pop_at(best)
+		var c: Cell = cur[1]
+		if cur[0] > out.get(c.i, 1e9): continue
+		for n in map.neighbors(c):
+			var sc := 0 if c == goal else step_cost(u, c)   # stepping from n into c costs what c costs; the goal is struck, not entered
+			if sc >= 99: continue
+			var d: float = cur[0] + sc / 2.0
+			if d < out.get(n.i, 1e9):
+				out[n.i] = d
+				open.append([d, n])
+	return out
 
 # ------------------------------------------------------------------ reading the enemy: who will strike whom next turn
 

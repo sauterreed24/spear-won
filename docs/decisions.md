@@ -56,3 +56,7 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - A lost battle restores the campaign from the camp save before counting the defeat, so a company's levels and doctrines can't be farmed by losing.
 - Eryx's road choice happens in camp before the march, as in the web build; the storm road rebuilds the backdrop so you see the walls you chose.
 - Act I's end is a stopping point until Act II lands; the save stays at chapter 5 and carries over.
+- Duels come across now (R3d brought forward): three rounds of strike, feint and guard, a tell that's honest most of the time, a point of momentum for a sure read, and each general's habit learned by fighting him and kept across campaigns. It gives Menon's turn a real choice next to a general: duel him for big damage and a known habit, or hit his company normally.
+- Enemy companies with no target in reach now walk by real path distance, not straight-line distance, so they find fords and gates instead of waiting on the bank opposite you. The Halycus is the battle this changes most: Gisgo's chariots come through the water, which is exactly the fight the chapter's lines promise.
+- An army reduced to Menon (and engines, and routed men) has lost. Without this a player could hide Menon in woods the enemy can't enter and stall forever.
+- A garrison that outnumbers what's left of the attack two to one after turn 8 sallies out. Sieges no longer end in a staring match.
