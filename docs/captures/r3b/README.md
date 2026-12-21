@@ -18,8 +18,9 @@ Software rendering (the Compatibility renderer, the same one the web build uses)
 - `beasts-chariot.png`: a company of chariots.
 - `beasts-engine.png`: the stone-thrower and its crew.
 - `beasts-elephant-rear.png`: African elephants rearing as they attack.
+- `beasts-elephant-attack.png`: Indian elephants lowering their heads to gore while the tower men throw.
 - `beasts-chariot-charge.png`: chariots at the gallop.
-- `beasts-engine-release.png`, `beasts-stone.png`, `beasts-stone-lands.png`: a shot from release to landing.
+- `beasts-engine-release.png`, `beasts-stone.png`, `beasts-stone-lands.png`: a shot from release to landing; the dust rolls through the chariot teams as one car goes over.
 - `beasts-clips-elephants.png`: African rear, attack, fall; Indian walk, attack, fall.
 - `beasts-clips-machines.png`: chariot rolling, attacking, overturned; engine at rest, releasing, winding back.
 
