@@ -666,8 +666,9 @@ const SKIES := {
 	"night": "res://assets/env/sky/kloppenheim_02_puresky_2k.hdr",
 	"storm": "res://assets/env/sky/kloppenheim_01_puresky_1k.hdr",
 }
-## azimuth (degrees, 0 = north, 90 = east) of the sun or moon in each panorama as it comes
-const SKY_SUN_AZ := 36.0
+## azimuth (degrees, 0 = north, 90 = east) of the sun or moon in each panorama as it comes (all the
+## panoramas used have their sun at the same place); checked by eye against the light's shadows
+const SKY_SUN_AZ := 216.0
 
 ## a direction toward the sun from an azimuth (0 north, 90 east) and an elevation, in degrees
 static func sun_dir(az: float, el: float) -> Vector3:
