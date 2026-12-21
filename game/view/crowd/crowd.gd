@@ -18,9 +18,14 @@ static var textures: Dictionary = {}
 static var clips: Dictionary = {}       ## name -> packed float for the shader
 static var kit_names: Array = []
 ## other data sets drawn by the same crowd and shader, each with its own bones, clips and table:
-## the horses (tools/art/horses.py). Kits of every set live in one Crowd side by side.
-const SETS := {"horses": "res://assets/horses/horses.json"}
-static var sets: Dictionary = {}        ## set name -> {meta, anim_tex, clips, dir}
+## the horses (tools/art/horses.py), the two elephants (tools/art/elephants.py), the chariot and the
+## stone-thrower (tools/art/machines.py) and the crews who work them (tools/art/humans.py --crew).
+## Kits of every set live in one Crowd side by side.
+const SETS := {"horses": "res://assets/horses/horses.json",
+	"african": "res://assets/elephants/african.json", "indian": "res://assets/elephants/indian.json",
+	"chariot": "res://assets/machines/chariot.json", "engine": "res://assets/machines/engine.json",
+	"crew": "res://assets/crew/crew.json"}
+static var sets: Dictionary = {}        ## set name -> {meta, anim_tex, clips, dir, seats}
 static var kit_set: Dictionary = {}     ## kit -> set name, for kits outside humans.json
 
 ## how many men of a kit show each optional part: badge (army sign), beards, hair
@@ -79,16 +84,29 @@ static func load_set(set_name: String) -> bool:
 	if not f: return false
 	var m: Dictionary = JSON.parse_string(f.get_as_text())
 	var dir := path.get_base_dir() + "/"
-	var raw := FileAccess.get_file_as_bytes(dir + "anim.bin")
+	var raw := FileAccess.get_file_as_bytes(dir + str(m.get("anim", "anim.bin")))
 	var img := Image.create_from_data(int(m.anim_floats_per_row) / 4, int(m.anim_rows), false, Image.FORMAT_RGBAF, raw)
 	var cl := {}
 	for name: String in m.clips:
 		var c: Dictionary = m.clips[name]
 		cl[name] = float((int(c.row) * 256 + int(c.frames)) * 2 + (1 if c.loop else 0))
-	sets[set_name] = {"meta": m, "anim_tex": ImageTexture.create_from_image(img), "clips": cl, "dir": dir}
+	# crew seats: per seat and clip, a transform for every frame (where a mahout or a driver rides)
+	var seats := {}
+	for seat: String in m.get("seats", {}):
+		var by_clip := {}
+		for c: String in m.seats[seat]:
+			var arr: Array[Transform3D] = []
+			for r: Array in m.seats[seat][c]: arr.append(_xf12(r))
+			by_clip[c] = arr
+		seats[seat] = by_clip
+	m.erase("seats")
+	sets[set_name] = {"meta": m, "anim_tex": ImageTexture.create_from_image(img), "clips": cl, "dir": dir, "seats": seats}
 	for k: String in m.kits: kit_set[k] = set_name
 	if shader == null: shader = load("res://view/crowd/soldier.gdshader")
 	return true
+
+static func _xf12(r: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3(r[0], r[4], r[8]), Vector3(r[1], r[5], r[9]), Vector3(r[2], r[6], r[10])), Vector3(r[3], r[7], r[11]))
 
 static func _clips_of(kit: String) -> Dictionary:
 	return sets[kit_set[kit]].clips if kit_set.has(kit) else clips
@@ -139,8 +157,8 @@ static func mesh(kit: String) -> ArrayMesh:
 		var ib: Array = a.idx
 		arrays[Mesh.ARRAY_INDEX] = raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
-	# animated men reach well outside their rest pose (pikes, falling bodies)
-	am.custom_aabb = AABB(Vector3(-6, -0.5, -6), Vector3(12, 3.5, 12))
+	# animated men reach well outside their rest pose (pikes, falling bodies); elephants are tall
+	am.custom_aabb = AABB(Vector3(-6, -0.5, -6), Vector3(12, 6.0 if kit.begins_with("elephant") else 3.5, 12))
 	meshes[kit] = am
 	return am
 
@@ -189,7 +207,7 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mat = ShaderMaterial.new()
 	b.mat.shader = shader
 	b.mat.set_shader_parameter("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
-	if not kit_set.has(kit):
+	if not kit_set.has(kit) or kit_set[kit] == "crew":
 		b.mat.set_shader_parameter("tex_light", textures.light)
 		b.mat.set_shader_parameter("tex_dark", textures.dark)
 		b.mat.set_shader_parameter("tex_normal", textures.normal)
@@ -264,6 +282,9 @@ func place(h: int, xf: Transform3D) -> void:
 	b.hide_at = xf.origin
 	b.mm.set_instance_transform(i, xf)
 
+func kit_of(h: int) -> String:
+	return blist[h >> 16].kit
+
 func transform_of(h: int) -> Transform3D:
 	return blist[h >> 16].xf[h & 0xffff]
 
@@ -302,6 +323,38 @@ static func load_saddle() -> bool:
 			arr.append(Transform3D(Basis(Vector3(r[0], r[4], r[8]), Vector3(r[1], r[5], r[9]), Vector3(r[2], r[6], r[10])), Vector3(r[3], r[7], r[11])))
 		saddle[c] = arr
 	return true
+
+## where crew seat `seat` is on beast or machine `h` right now, in its own space (a set's "seats":
+## the mahout on an elephant's neck, the men in its tower, the driver and warrior in a chariot)
+func mount(h: int, seat: String) -> Transform3D:
+	var b: Batch = blist[h >> 16]
+	var by_clip: Dictionary = sets[kit_set[b.kit]].seats.get(seat, {})
+	var tr: Array = track.get(h, ["idle", 0.0, 1.0, "", 0.0, 1.0])
+	var cur := _frame_of(by_clip, tr[0], tr[1], tr[2], h)
+	if tr[3] != "":
+		var k := clampf((now() - float(tr[1])) / 0.18, 0.0, 1.0)
+		if k < 1.0: return _frame_of(by_clip, tr[3], tr[4], tr[5], h).interpolate_with(cur, k)
+	return cur
+
+## seat names a kit's set offers
+static func seats_of(kit: String) -> Array:
+	return sets[kit_set[kit]].seats.keys() if kit_set.has(kit) else []
+
+## a set's own ground speed (m/s) for a clip, for matching a gait to the ground covered
+static func speed_of(kit: String, clip: String) -> float:
+	if not kit_set.has(kit): return 0.0
+	return float(sets[kit_set[kit]].meta.get("speed", {}).get(clip, 0.0))
+
+func _frame_of(by_clip: Dictionary, clip: String, start: float, rate: float, h: int) -> Transform3D:
+	var frames: Array = by_clip.get(clip, by_clip.get("idle", []))
+	if frames.is_empty(): return Transform3D()
+	var f := maxf(0.0, (now() - start) * FPS * rate)
+	var n := frames.size()
+	var loop := int(_clips_of(blist[h >> 16].kit).get(clip, 0.0)) % 2 == 1
+	f = fmod(f, float(n - 1)) if loop else minf(f, float(n - 1))
+	var i := int(f)
+	var j := mini(i + 1, n - 1)
+	return (frames[i] as Transform3D).interpolate_with(frames[j], f - float(i))
 
 ## where the saddle is on horse `h` right now, in the horse's own space
 func seat(h: int) -> Transform3D:

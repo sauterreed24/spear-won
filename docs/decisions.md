@@ -108,3 +108,16 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Island sizes count every town.** Small, medium and large mean 6, 9 and 12 towns in all, as the setup screen says, including the four seats.
 - **The rest is ported as written:** the four powers' numbers, buildings and costs, wages, income, the enemy's treasury bonus by difficulty, each enemy commander's habits, sieges, supply, unrest, revolts, envoys, founding and the eight events. The test for money runs the web build's own functions on the same towns and companies and gets the same numbers.
 - Wiping out the enemy army only ends a war when they can't pay for a new company in any town they hold. Neighbouring powers were ending wars by turn 7; now a beaten army buys time and the choice is whether to chase the remnants, march on the capital, or squeeze their towns until the money runs out.
+
+## December 2026: R3b, beasts and engines
+
+- **Elephants, chariots and the stone-thrower are modelled by script, like the horse.** `tools/art/elephants.py` and `tools/art/machines.py` build them in Blender, bake their clips and write them as crowd data, so they draw through the same instanced path as the soldiers.
+- **Two elephant kinds.** Carthage fields the small African forest elephant with big ears, a mahout and one javelin man on a pad, and no tower (it was too small to carry one). Macedon's elephants are Indian, bigger and rounder with small ears, carrying a tower with a javelin man and a pikeman behind the mahout. Seleucid elephants are drawn as Indian too.
+- **Chariots are two-horse cars, three to a company.** The rules text says "four-horse"; two horses keep the hex readable and match what Punic war cars mostly were. The description in the rules should follow.
+- **Crews are their own soldier set** (`tools/art/humans.py --crew`): drivers, javelin men, pikemen and engine crew with clips for driving, winding, loading and releasing, so they don't swell the soldiers' animation table.
+- **A beast and its crew are one BeastRig.** The beast bakes where each seat is on every frame; the crew are placed there every frame, so a mahout sways with the stride and the tower men fall when the elephant goes down.
+- **The engine stands drawn and loaded at rest.** It fires on its first frame of the shot, the crew then wind it back and load the next stone, so the release and the stone's flight line up with the attack.
+- **The stone is a single heavy shot with its own arc and dust,** not a volley: one engine, one stone, a thud you can see.
+- **Elephant hide and timber get their own shader paths:** cracked, mottled skin with a fine bump near the camera, and wood with grain running along each beam.
+- **Tower elephants don't rear.** The African elephant sometimes rears and trumpets as it attacks; the Indian one with a tower gores and sweeps instead, since rearing would pitch its crew off (and the tower can't follow the back's bend that far).
+- **The tower and the rider's pad ride on the back's own blend of bones,** the same mix that moves the skin under them, and the crew's seats are baked from that blend. Riding one spine bone left the tower floating off the back whenever the elephant lowered its head to gore.

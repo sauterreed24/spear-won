@@ -64,8 +64,59 @@ vec3 coat(vec3 m, float s, vec3 p) {
 	return mix(c, vec3(0.8, 0.78, 0.74), max(sock * step(0.035, p.y), blaze));
 }
 
+// elephant skin: a net of cracks over everything, deep rings across the trunk, folds on the limbs
+float hide_h(vec3 p, float ring) {
+	float n1 = vnoise(p * 21.0);
+	float n2 = vnoise(p * 47.0 + 3.1);
+	float crack = 1.0 - smoothstep(0.0, 0.11, abs(n1 - 0.5)) * 0.55 - smoothstep(0.0, 0.09, abs(n2 - 0.5)) * 0.45;
+	float rings = 0.5 + 0.5 * sin(p.y * 70.0 + vnoise(p * 5.0) * 4.0);
+	rings = smoothstep(0.15, 0.9, rings);
+	return mix(crack, rings * 0.7 + crack * 0.3, ring);
+}
+
 void fragment() {
-	if (vext.w > 0.5) {
+	if (vext.z > 4.5 && vext.z < 5.5) {
+		float hgt = hide_h(opos, vext.x);
+		vec3 c = vcol.rgb;
+		// pink freckles where the hide has lost its colour (Asian elephants)
+		float fr = smoothstep(0.55, 0.75, vnoise(opos * 26.0)) * vcol.a;
+		c = mix(c, vec3(0.62, 0.47, 0.42), fr);
+		c *= 1.0 + (h1(seed * 13.0) - 0.5) * 0.12;
+		c *= mix(0.88, 1.02, hgt);
+		// broad mottling where dust and mud have dried unevenly
+		c *= mix(0.9, 1.08, vnoise(opos * 1.7 + seed * 9.0));
+		ALBEDO = c;
+		// bump: perturb the normal by the slope of the wrinkle height across the screen
+		float dist = length(VERTEX);
+		float k = 0.006 * (1.0 - smoothstep(12.0, 45.0, dist));
+		vec3 dpx = dFdx(VERTEX); vec3 dpy = dFdy(VERTEX);
+		float dhx = dFdx(hgt); float dhy = dFdy(hgt);
+		vec3 r1 = cross(dpy, NORMAL); vec3 r2 = cross(NORMAL, dpx);
+		float det = dot(dpx, r1);
+		vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+		NORMAL = normalize(abs(det) * NORMAL - grad * k);
+		METALLIC = 0.0;
+		ROUGHNESS = 0.88 - 0.1 * hgt;
+		SPECULAR = 0.3;
+	} else if (vext.z > 5.5 && vext.z < 6.5) {
+		vec3 axm = vec3(step(abs(vext.x - 0.1), 0.03), step(abs(vext.x - 0.2), 0.03), step(abs(vext.x - 0.3), 0.03));
+		vec3 sc = mix(vec3(34.0), vec3(1.6), axm);
+		float g1 = vnoise(opos * sc);
+		float g2 = vnoise(opos * sc * 3.3 + 1.7);
+		float grain = g1 * 0.6 + g2 * 0.4;
+		float knots = smoothstep(0.78, 0.9, vnoise(opos * 6.0 + 4.0));
+		vec3 t = mix(vec3(dot(tint, vec3(0.3, 0.59, 0.11))), tint, 0.82);
+		vec3 base = vcol.rgb;
+		vec3 c = mix(base, t * (base.r / 0.85), vcol.a);
+		float paint = vcol.a;
+		c *= mix(mix(0.74, 1.12, grain), mix(0.92, 1.04, grain), paint);
+		c *= 1.0 - 0.25 * knots * (1.0 - paint);
+		c *= 1.0 + (h1(seed * 13.0) - 0.5) * 0.08;
+		ALBEDO = c;
+		METALLIC = 0.0;
+		ROUGHNESS = 0.82 + 0.1 * grain;
+		SPECULAR = 0.3;
+	} else if (vext.w > 0.5) {
 		vec3 a = mix(texture(tex_light, UV).rgb, texture(tex_dark, UV).rgb, smoothstep(0.35, 0.95, seed) * 0.85);
 		ALBEDO = a * vec3(1.02, 0.96, 0.9);
 		NORMAL_MAP = texture(tex_normal, UV).rgb;
