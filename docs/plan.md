@@ -20,7 +20,13 @@ A tour of all eight battles after the lighting fix showed that the game looks go
 1. **Look and camera.** Battles open on the enemy's general while the talk plays, then the view sweeps across the field and settles behind your line. Regraded noon, dusk and storm. Bronze that looks like bronze in any light. Zoom that goes where the pointer is, and keys for the things you do most.
 2. **Drawing up the line.** Before turn 1 you place your companies yourself. Decision: who holds which ground, made after seeing the enemy's line and before he moves.
 3. **Ships.** The army that lands on the Beach and at Cape Hermaeum has a fleet behind it, and if you burned the ships in Africa, you see them burn.
-4. **Carthage.** The last battle should be the hardest question in the story, not the shortest.
+4. **Carthage.** The last battle should be the hardest question in the story, not the shortest. Decision: storm the hill now against everything the city can send, or take the city first and make Hasdrubal come down.
+
+### R5 progress
+
+- **Done:** all four steps. Triremes and transports lie on the Beach and at Cape Hermaeum. Burn them and you watch them burn. Keep them and they row out, and row in again below Carthage on turn 3 with the marines aboard.
+- Carthage has three quarters: the elephant stables in the wall, the arsenal by the harbour and the temple of Tanit. Each feeds the defence until a company of yours marches in. Hasdrubal keeps to the Byrsa until he is badly hurt or has lost all three.
+- Bot results at Carthage on Veteran, ten games each from a real campaign: with a strong army 10/10 either way, in 6 to 8 turns by the city and 7 to 11 by the hill (it was 5 to 7). With a battered one 5/10 by the city and 6/10 by the hill on the first try.
 
 ## R4. A game that teaches itself, and battles with choices (started Dec 21, night)
 

@@ -162,6 +162,7 @@ static func build(f: Field) -> Built:
 			"temple": _temple(f, c, batch, out)
 			"ruin": _ruin(f, c, batch)
 	_town(f, batch, lms)
+	_quarter_fires(f, batch, out)
 	_commit(f, batch)
 	return out
 
@@ -262,6 +263,16 @@ static func _fac_tint(own: String) -> Color:
 static func _banner(batch: Batch, p: Vector3, yaw: float, own: String, s := 1.0) -> void:
 	batch.add("standard", _xf(p, yaw, Vector3.ONE * s))
 	batch.add("banner", _xf(p + Vector3(0, 3.88 * s, 0), yaw, Vector3.ONE * s), _fac_tint(own))
+
+## a banner on its own, for a place that can change hands mid-battle
+static func flag(f: Field, p: Vector3, own: String, s: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Flag"
+	var batch := Batch.new()
+	_banner(batch, p, 0.0, own, s)
+	_commit(f, batch, root)
+	f.add_child(root)
+	return root
 
 static func _fire(out: Built, p: Vector3, size: float, radius: float, prio: int) -> void:
 	out.flames.append([p, size])
@@ -681,6 +692,18 @@ static func _dust(node: Node3D, state: int) -> void:
 	p.finished.connect(p.queue_free)
 
 # ------------------------------------------------------------------ towns
+
+## the named quarters of a besieged city burn big braziers in their squares, so they show from across the field
+static func _quarter_fires(f: Field, batch: Batch, out: Built) -> void:
+	if f.map.geo != "carthage": return
+	for c in f.map.cells:
+		if c.name == "" or not c.t in ["town", "temple"]: continue
+		var w := f.map.world(c)
+		for s: float in [-1.0, 1.0]:
+			var p := w + Vector2(1.55 * s, 1.35)
+			var foot := Vector3(p.x, f.height_at(p.x, p.y), p.y)
+			batch.add("brazier", _xf(foot, 0.0, Vector3.ONE * 1.4))
+			_fire(out, foot + Vector3(0, 1.45, 0), 1.3, 13.0, 9)
 
 static func _town(f: Field, batch: Batch, lms: Array) -> void:
 	var done := {}

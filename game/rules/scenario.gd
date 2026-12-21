@@ -64,6 +64,41 @@ func commit_turn() -> int: return 4
 ## the share of his first companies he must lose before the general comes on himself
 func commit_share() -> float: return 1.0 / 3.0
 
+## does the general stand his ground on his own hex until he comes on, instead of falling back out of reach?
+func boss_holds() -> bool: return false
+
+# quarters: places in a city that feed its defence until a company of ours marches in. state.quarters holds
+# [{k, i: cell index, own: "B" or "A"}]; the names and what each does are the chapter's business
+
+## add a quarter to the map (in setup)
+func quarter(k: String, c: int, r: int, title: String) -> void:
+	if not state.has("quarters"): state.quarters = []
+	var h := at(c, r)
+	h.name = title
+	state.quarters.append({"k": k, "i": h.i, "n": title, "own": "B"})
+
+## does the enemy still hold this quarter?
+func holds(k: String) -> bool:
+	for q in state.get("quarters", []): if q.k == k: return q.own == "B"
+	return false
+
+func quarters_held() -> Array:
+	return state.get("quarters", []).filter(func(q: Dictionary) -> bool: return q.own == "B")
+
+## what the hex card says about a place that matters in this chapter
+func cell_note(_c: Cell) -> String: return ""
+
+## call from on_move: a company of ours that ends its march in a quarter takes it for good
+func take_quarter(u: Unit, h: Cell) -> String:
+	if u.side != "A" or u.routed: return ""
+	for q in state.get("quarters", []):
+		if int(q.i) != h.i or q.own != "B": continue
+		q.own = "A"
+		battle.emit("quarter", {"i": h.i})
+		battle.log_chron("%s took the %s." % [battle.chron_name(u), str(q.n).to_lower() if not " of " in q.n else str(q.n)], "gold")
+		return q.k
+	return ""
+
 # helpers ------------------------------------------------------------------
 
 func at(c: int, r: int) -> Cell: return battle.map.at(c, r)

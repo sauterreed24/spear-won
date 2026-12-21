@@ -825,6 +825,17 @@ func _build_light() -> void:
 			e.adjustment_saturation = 0.86
 			e.adjustment_contrast = 1.12
 			e.glow_intensity = 0.6
+			if tod == "dusk":
+				# the last battle: the sun has got under the edge of the storm and lights the walls copper
+				_aim_sun(262.0, 15.0)
+				e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 262.0)
+				sun.light_color = Color("#ffb482")
+				sun.light_energy = 1.55
+				sun.shadow_opacity = 0.85
+				e.ambient_light_color = Color("#6c7596")
+				e.ambient_light_energy = 1.2
+				e.fog_light_color = Color("#5c5766")
+				e.adjustment_saturation = 0.88
 			fire_k = 1.0
 			wet = 1.0
 		_:

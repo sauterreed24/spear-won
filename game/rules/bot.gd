@@ -6,6 +6,8 @@ var b: Battle
 var smart := 0.85
 var duels := true
 var duels_fought := 0
+## in a city with quarters: take them first ("city"), or go straight for the general ("hill")
+var plan := "city"
 
 func _init(battle: Battle) -> void:
 	b = battle
@@ -123,7 +125,28 @@ func hero_turn(h: Unit) -> void:
 	h.acted = true
 	b.after_action()
 
+## send the two nearest companies toward each quarter the enemy still holds; a company that can march in does
+func _quarters() -> void:
+	for u in b.side_units("A"): u.goal_q = -9999
+	if b.scenario == null or plan != "city": return
+	var sent := {}
+	for q in b.scenario.quarters_held():
+		var c: Cell = b.map.cells[int(q.i)]
+		var near: Array[Unit] = []
+		for u in b.side_units("A"):
+			if not u.hero and not u.ally and not u.routed and not sent.has(u.id) and u.cls != "siege": near.append(u)
+		near.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(c, x) < HexMap.dist(c, y))
+		for u in near.slice(0, 2):
+			sent[u.id] = true
+			u.goal_q = c.q
+			u.goal_r = c.r
+			if b.can_order(u) and not u.acted and not b.unit_at(c) and b.move_range(u).has(c.i) and b.cp >= b.cost(u):
+				b.order_move(u, c)
+				b.finish_unit(u)
+				break
+
 func turn() -> void:
+	_quarters()
 	var hero := b.hero_of("A")
 	for u in b.side_units("A"):
 		if not u.hero and u.order == "follow": u.order = "advance"

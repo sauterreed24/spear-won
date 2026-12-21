@@ -3,10 +3,25 @@ extends Scenario
 ## Chapter VII. The Walls of Carthage, summer 321 BC, dusk and a storm off the sea: the isthmus wall, its
 ## gates, and Hasdrubal on the Byrsa. Every choice of the campaign shows up here. Ported from src/74-act2.js BATTLES.byrsa.
 
+## The city feeds its own defence. Until a company of ours marches into them, the stables in the wall send out
+## elephants, the arsenal arms the citizens and the vow at the temple of Tanit steadies the Sacred Band. The
+## straight road from the main gate passes none of them. Storm the hill early against all three, or take the
+## quarters first: with the last one gone Hasdrubal has nothing to hold the hill for, and comes down.
+const SHORT := {"stables": "stables", "arsenal": "arsenal", "temple": "temple"}
+const ELE_TURNS := [4, 7, 10]
+const CITIZENS_FROM := 4
+const CITIZENS_MAX := 5
+const VOW := 0.8
+
 var boss: Unit
 
 func id() -> String: return "byrsa"
-func objective() -> String: return "Storm Carthage and defeat Hasdrubal on the Byrsa"
+func objective() -> String:
+	var left := quarters_held().map(func(q: Dictionary) -> String: return SHORT[q.k])
+	if left.size() == 3: return "Defeat Hasdrubal on the Byrsa, or take his three quarters first"
+	if left.size() == 2: return "Defeat Hasdrubal. He still has the %s and the %s" % left
+	if left.size() == 1: return "Defeat Hasdrubal. He still has the %s" % left[0]
+	return "Defeat Hasdrubal"
 func enemy_name() -> String: return "The citizens of Carthage"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -36,17 +51,63 @@ func setup() -> void:
 	if _flag("bostarSpared"):
 		var g3 := at(7, 8)
 		g3.gate_hp = 30; g3.gate_side = "B"; g3.name = "Fishermen's gate"
+	quarter("stables", 9, 5, "Elephant stables")
+	quarter("arsenal", 12, 7, "Arsenal")
+	quarter("temple", 11, 1, "Temple of Tanit")
 	at(1, 5).own = "mac"
 	spawn_roster(spots([[1, 5], [2, 4], [2, 6], [3, 5], [0, 4], [0, 6], [3, 3], [3, 7], [1, 3], [1, 7], [4, 5]]), 10)
 	F("lithobolos", 4, 2, {"lvl": 5}); F("lithobolos", 4, 7, {"lvl": 5})
 	boss = E("sacred", 13, 3, {"boss": "hasdrubal", "guard": 2})
 	for row in [["sacred", 12, 2, 3], ["sacred", 12, 4, 3], ["sacred", 14, 4, 3], ["libyan", 8, 3, 2], ["libyan", 8, 6, 2], ["iberian", 9, 4, 3],
-			["iberian", 9, 7, 3], ["slinger", 8, 1, 4], ["slinger", 8, 5, 4], ["slinger", 8, 8, 4], ["celt", 10, 5, 0], ["elephant", 11, 6, 4], ["libyan", 10, 1, 0]]:
+			["iberian", 12, 8, 3], ["slinger", 8, 1, 4], ["slinger", 8, 5, 4], ["slinger", 8, 8, 4], ["celt", 10, 5, 0], ["elephant", 11, 6, 4], ["libyan", 10, 1, 3]]:
 		E(row[0], row[1], row[2], {"lvl": Lv(10), "guard": row[3]})
 	if not _flag("bomilcarExposed"): E("punicCav", 11, 7, {"lvl": Lv(10)})
 	state.boss = boss.id
 
-func commit_turn() -> int: return 6
+## he holds the Byrsa until he is wounded or has lost all three quarters
+func boss_holds() -> bool: return true
+func commit_turn() -> int: return 99 if quarters_held().size() else 1
+func commit_share() -> float: return 9.0
+func commit_line(_b: Unit) -> Array:
+	if quarters_held().size(): return [{"c": "hasdrubal", "t": "I won't bleed to death behind a door. Open it."}]
+	return [{"c": "hasdrubal", "t": "He has the rest of the city. There's nothing left up here to guard. Open the doors, I'm going down to him."}]
+
+func dmg_mult(_a: Unit, d: Unit, _ranged: bool, mods: Array) -> float:
+	if d.side != "B" or not (d.boss != "" or d.t == "sacred") or not holds("temple"): return 1.0
+	mods.append(["Vow to Tanit", VOW])
+	return VOW
+
+func on_move(u: Unit, h: Cell) -> void:
+	match take_quarter(u, h):
+		"stables":
+			battle.emit("banner", {"text": "The stables are ours", "sub": "No more elephants, and one of theirs changes sides", "kind": "gold"})
+			reinforce([[9, 5, "elephant", "A", {"ally": true, "lvl": 6, "name": "The Captured Elephants"}]])
+		"arsenal":
+			battle.emit("banner", {"text": "The arsenal is ours", "sub": "No more arms for the citizens", "kind": "gold"})
+		"temple":
+			battle.emit("banner", {"text": "The temple is ours", "sub": "The Sacred Band's vow is broken", "kind": "gold"})
+		_: return
+	if quarters_held().is_empty(): say([{"c": "ptolemy", "t": "That's the last of them, {H}. Watch the hill. He has no reason to stay on it now."}])
+
+func cell_note(c: Cell) -> String:
+	for q in state.get("quarters", []):
+		if int(q.i) != c.i: continue
+		if q.own == "A": return "[color=#eabd45]Ours.[/color]"
+		return "[color=#ff9d86]Theirs.[/color] " + str({"stables": "Sends out elephants until you take it.", "arsenal": "Arms a company of citizens every other turn until you take it.",
+			"temple": "While it stands, Hasdrubal and the Sacred Band take a fifth less damage."}[q.k])
+	return ""
+
+## what the quarters still in their hands do at the start of their turn
+func _city(t: int) -> void:
+	if holds("stables") and t in ELE_TURNS:
+		if not state.get("ele"):
+			state.ele = 1
+			say([{"c": "scout", "t": "Elephants coming out of the wall! They keep them inside it, in stalls."}])
+		reinforce([[9, 5, "elephant", "B", {"lvl": Lv(9)}]])
+	if holds("arsenal") and t >= CITIZENS_FROM and t % 2 == 0 and int(state.get("armed", 0)) < CITIZENS_MAX:
+		if not state.get("armed"): say([{"c": "hasdrubal", "t": "Open the arsenal. Give a spear to anyone who can stand."}])
+		state.armed = int(state.get("armed", 0)) + 1
+		reinforce([[12, 6, "militia", "B", {"fac": "car", "lvl": Lv(9), "name": "Citizens of Carthage"}]])
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
@@ -63,7 +124,10 @@ func intro_lines() -> Array:
 		out.append({"c": "scout", "t": "Lamp in the Tunis gate. Bomilcar's men are holding it open for us."})
 	if _flag("burned"):
 		out.append({"c": "ptolemy", "t": "No ships behind us, {H}. Just that wall."})
-	out.append({"c": "menon", "t": "Engines on the gates, Silver Shields behind them. Let's get this done."})
+	out.append_array([
+		{"c": "ptolemy", "t": "I've had a potter from the lower town draw me a map. The elephants are stabled in the wall itself, just inside, between the two gates. The arsenal is down by the harbour. The Sacred Band swears its vow at the temple of Tanit, north of the main street."},
+		{"c": "alexander", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}. You choose."},
+		{"c": "menon", "t": "Engines on the gates, Silver Shields behind them. I'll choose when I'm inside."}])
 	return out
 
 func on_turn(t: int, side: String) -> void:
@@ -81,6 +145,12 @@ func on_turn(t: int, side: String) -> void:
 		state.aga = 1
 		say([{"c": "agathocles", "t": "Harbour stairs again, {H}. I brought the Campanians. They're good at stairs."}])
 		reinforce([[15, 8, "agathocles", "A", {"ally": true, "fac": "syr", "lvl": 8, "name": "Agathocles"}], [14, 8, "campanian", "A", {"ally": true, "fac": "cam", "lvl": 7}]])
+	if side == "B": _city(t)
+	if side == "B" and quarters_held().is_empty() and not state.get("sally"):
+		# nothing left to guard: everyone still standing comes down the hill with him
+		state.sally = 1
+		for u in battle.side_units("B"): u.guard = 0
+		reserves(boss)
 	if t == 3 and side == "B" and _flag("sacked") and not state.get("cit"):
 		state.cit = 1
 		say([{"c": "hasdrubal", "t": "Remember Lilybaeum! Every citizen to the streets!"}])
@@ -90,7 +160,10 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 1: say([{"c": "hasdrubal", "t": "Citizens to the walls! Every man who can lift a spear!"}])
 	if ph == 2: say([{"c": "hasdrubal", "t": "Sacred Band, to me! Elissa and Melqart!"}])
 
+## the last of the Sacred Band, once: when he is badly hurt, or at his side when he comes down
 func reserves(_b: Unit) -> void:
+	if state.get("band"): return
+	state.band = 1
 	reinforce([[14, 2, "sacred", "B", {"lvl": Lv(11)}], [14, 3, "sacred", "B", {"lvl": Lv(11)}]])
 
 func on_gate(_g: Cell) -> void:

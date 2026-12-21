@@ -25,11 +25,15 @@ func _init() -> void:
 		if repeat and key == verbose:
 			var wins := 0
 			var turns := []
+			var lost2 := []
 			for k in repeat:
 				var c2 := Campaign.from_json(c.to_json())
 				var b2 := Chapters.make(key).build(c2, diff, s + 1000 + k)
-				var r2 := Bot.new(b2).play(30)
+				var bot2 := Bot.new(b2)
+				if OS.get_environment("PROBE_PLAN") != "": bot2.plan = OS.get_environment("PROBE_PLAN")
+				var r2 := bot2.play(30)
 				if r2.win: wins += 1
+				if not b2.scenario.state.get("quarters", []).is_empty(): lost2.append("%d/%d" % [b2.lost, 3 - b2.scenario.quarters_held().size()])
 				turns.append("%s%d" % ["W" if r2.win else "S" if r2.stall else "L", r2.turns])
 				if not r2.win and k < 4:
 					var hh := b2.hero_of("A")
@@ -39,7 +43,7 @@ func _init() -> void:
 					if k == 0 and OS.get_environment("PROBE_CHRON") != "":
 						for e in b2.chron: print("     t%d %s %s" % [e.t, e.ph, e.txt])
 						for u in b2.units: if u.alive(): print("     %s %s @%d,%d hp %d %s ai=%s" % [u.side, u.name, b2.hex_of(u).col, b2.hex_of(u).row, u.hp, "ROUTED" if u.routed else "", u.ai])
-			print("REPEAT %s: %d of %d won  %s" % [key, wins, repeat, " ".join(turns)])
+			print("REPEAT %s: %d of %d won  %s   lost/quarters %s" % [key, wins, repeat, " ".join(turns), " ".join(lost2)])
 			break
 		var won := false
 		for attempt in tries:

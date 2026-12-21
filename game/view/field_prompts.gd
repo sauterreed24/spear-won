@@ -9,12 +9,12 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle"]
+const STORY := ["draw", "select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest"]
 const TITLES := {
 	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "standing": "Standing orders",
 	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
-	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle",
+	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
@@ -53,6 +53,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Mist cuts missile damage by 15%, rain by 20% and a storm by 30%. Nothing burns in the wet, and rain makes rivers and fords slower to cross."
 		"chronicle":
 			return "The Chronicle button in the top bar lists everything that has happened in this battle."
+		"quarters":
+			return "The stables send out elephants, the arsenal arms the citizens, and while the vow at the temple of Tanit holds, Hasdrubal and the Sacred Band take a fifth less damage. March a company onto the hex under the name to stop it for good. Hasdrubal stays on the Byrsa until he is badly hurt or has lost all three, and then he comes down with everyone he has left."
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":

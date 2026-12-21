@@ -483,6 +483,10 @@ func _capture(args: Array) -> void:
 		await _draw_shots(out)
 		get_tree().quit()
 		return
+	if what == "carthage":
+		await _carthage_shots(out)
+		get_tree().quit()
+		return
 	if what == "ships":
 		await _ship_shots(out)
 		get_tree().quit()
@@ -820,6 +824,43 @@ func _ship_shots(out: String) -> void:
 		else: view.fleet.depart(6.0)
 		await get_tree().create_timer(5.0).timeout
 		await _shot(out + "/%s-%s.png" % [row[0], row[2]])
+
+## the last battle: the quarters over the city, one taken, and the storm on the hill
+func _carthage_shots(out: String) -> void:
+	camp = Campaign.create()
+	camp.data.flags = {"bostarSpared": 1, "elyAlly": 1, "agaHired": 1, "fleetKept": 1, "numidAlly": 1}
+	camp.data.ch = 6
+	var bt := Chapters.make("byrsa").build(camp, 1.0, 11)
+	bt.start()
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.busy = false
+	var sc: Scenario = bt.scenario
+	view.hud.set_top(bt, sc.objective())
+	view.rig.look_at_point(view.field.cell_pos(bt.map.at(10, 4)), 48.0)
+	view.rig._goal_yaw = -0.5
+	view.rig.snap()
+	await _frames(5)
+	await _shot(out + "/quarters.png")
+	var u: Unit = bt.side_units("A")[1]
+	var st := bt.map.at(9, 5)
+	var there: Unit = bt.unit_at(st)
+	if there: bt.place_unit(there, bt.free_near(st))
+	bt.place_unit(u, st)
+	sc.on_move(u, st)
+	bt.take_events()
+	# straight to the result: playing it out costs dozens of slow software-rendered frames
+	view.nodes[u.id].position = view.field.cell_pos(st)
+	for q in sc.state.quarters: view._quarter_dress(q)
+	view.hud.set_top(bt, sc.objective())
+	view.rig.look_at_point(view.field.cell_pos(st), 30.0)
+	view.rig.snap()
+	view.hud.show_tip(bt.map.at(11, 1))
+	await _frames(4)
+	await _shot(out + "/taken.png")
 
 ## drawing up the line before the Halycus: the zone, then a company chosen, then two that changed places
 func _draw_shots(out: String) -> void:

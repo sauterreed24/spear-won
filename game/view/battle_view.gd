@@ -52,6 +52,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	field.build(b.map, tod, b.weather)
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
+	if b.scenario:
+		for q in b.scenario.state.get("quarters", []): _quarter_dress(q)
 	var hulls: Array = b.scenario.ships() if b.scenario else []
 	fleet = Fleet.new()
 	add_child(fleet)
@@ -79,6 +81,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	rig.hovered.connect(_on_hover)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
+	if b.scenario: hud.note_fn = b.scenario.cell_note
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -102,8 +105,8 @@ func _process(delta: float) -> void:
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
 	for n in _badges:
 		if is_instance_valid(n): (n as Node3D).scale = Vector3.ONE * ls
-	if b and b.mode == "war":
-		var ts := clampf(rig.dist / 50.0, 0.6, 2.6)
+	if b and _town_marks.size():
+		var ts := clampf(rig.dist / 50.0, 0.6, 2.6) * (1.0 if b.mode == "war" else 0.8)
 		for i in _town_marks:
 			var l: Node = _town_marks[i].back() if _town_marks[i].size() else null
 			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
@@ -615,6 +618,11 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			else:
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
 			await wait(1.0)
+		"quarter":
+			for q in b.scenario.state.get("quarters", []): if int(q.i) == int(e.i): _quarter_dress(q)
+			hud.set_top(b, b.scenario.objective())
+			Audio.sfx("level", field.cell_pos(b.map.cells[int(e.i)]))
+			await wait(0.4)
 		"fleet":
 			fleet.arrive(b.scenario.ships(), 6.0 / spd)
 		"fire":
@@ -1366,6 +1374,32 @@ func _war_tap(h: Cell) -> void:
 	war_ui.open_town(t)
 
 ## a town on the War map: a ring of walls if it has any, a flag in its owner's colours, and its name
+## a quarter of the city: its holder's flag over the roofs and its name, red until it is ours
+func _quarter_dress(q: Dictionary) -> void:
+	var i := int(q.i)
+	for n in _town_marks.get(i, []):
+		if is_instance_valid(n): n.queue_free()
+	var p := field.cell_pos(b.map.cells[i])
+	var ours: bool = q.own == "A"
+	var flag := Structures.flag(field, p + Vector3(-1.5, 0, -1.7), "mac" if ours else "car", 1.7)
+	var l := _place_name(str(q.n), UIKit.GOLD if ours else Color("#ff9d86"), 64)
+	l.position = p + Vector3(0, 7.5, 0)
+	_town_marks[i] = [flag, l]
+
+func _place_name(t: String, col: Color, size: int) -> Label3D:
+	var l := Label3D.new()
+	l.text = t
+	l.font = UIKit.heavy_font
+	l.font_size = size
+	l.pixel_size = 0.016
+	l.outline_size = 14
+	l.outline_modulate = Color(0.08, 0.05, 0.03, 0.9)
+	l.modulate = col
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	add_child(l)
+	return l
+
 func _war_dress(i: int) -> void:
 	for n in _town_marks.get(i, []):
 		if is_instance_valid(n): n.queue_free()
@@ -1379,18 +1413,9 @@ func _war_dress(i: int) -> void:
 	var flag_k: String = t.own if t.side != "N" else ""
 	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
 	var p := field.cell_pos(c)
-	var l := Label3D.new()
-	l.text = t.name.to_upper() if t.cap else t.name
-	l.font = UIKit.heavy_font
-	l.font_size = 52 if t.cap or t.seat else 42
-	l.pixel_size = 0.016
-	l.outline_size = 14
-	l.outline_modulate = Color(0.08, 0.05, 0.03, 0.9)
-	l.modulate = UIKit.GOLD if t.side == "A" else UIKit.CREAM if t.side == "N" else Color(DB.fac(flag_k).css).lightened(0.25)
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
+	var l := _place_name(t.name.to_upper() if t.cap else t.name,
+		UIKit.GOLD if t.side == "A" else UIKit.CREAM if t.side == "N" else Color(DB.fac(flag_k).css).lightened(0.25), 52 if t.cap or t.seat else 42)
 	l.position = p + Vector3(0, 6.2, 0)
-	add_child(l)
 	marks.append(l)
 	_town_marks[i] = marks
 
@@ -1501,6 +1526,7 @@ func _teach() -> void:
 		if b.turn >= 5: prompts.ask("envoys")
 		if w.state.towns.any(func(t): return t.side == "A" and War._i(t.unrest) > 0): prompts.ask("unrest")
 	else:
+		if not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")
 		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")

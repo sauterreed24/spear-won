@@ -913,7 +913,8 @@ func run_ai(side: String) -> void:
 		if u.boss: boss_turn(u)
 		var beh := u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
 		var held := u.boss != "" and not boss_commits(u)
-		if held: hang_back(u)
+		if held and scenario.boss_holds(): ai_unit(u, "hold")
+		elif held: hang_back(u)
 		else: ai_unit(u, beh)
 		if u.boss and not held and u.alive() and "twice" in DB.boss(u.boss).abil and not over:
 			u.acted = false

@@ -370,6 +370,8 @@ func _build_tip() -> void:
 	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tip)
 
+var note_fn: Callable       ## the chapter's own words about a hex, if it has any
+
 func show_tip(c: Cell) -> void:
 	if not c: tip.visible = false; return
 	var t := c.ter()
@@ -380,6 +382,8 @@ func show_tip(c: Cell) -> void:
 	if c.fire: s += " · burning"
 	if c.has_gate(): s += "\n[color=#eabd45]Gate, strength %d.[/color] %s" % [c.gate_hp, "Any company can batter it from next to it. Stone-throwers do far more, from range." if c.gate_side != "A" else "Ours."]
 	elif c.t == "gate" and c.gate_side != "": s += "\n[color=#eabd45]The gate is broken.[/color] Companies can march through."
+	var note: String = note_fn.call(c) if note_fn.is_valid() else ""
+	if note != "": s += "\n" + note
 	tip_l.text = s
 	tip.visible = true
 	tip.size = Vector2.ZERO
