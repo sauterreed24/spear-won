@@ -137,7 +137,17 @@ func _title() -> void:
 	var wb := UIKit.button("A new war\nPlay Macedon, Carthage, Rome or Syracuse for the whole island", _war_setup, 16)
 	wb.custom_minimum_size.y = 56
 	vb.add_child(wb)
-	vb.add_child(UIKit.button("The Library: the history behind the game", func(): _library(), 15))
+	var lr := HBoxContainer.new()
+	lr.add_theme_constant_override("separation", 8)
+	vb.add_child(lr)
+	var lib := UIKit.button("The Library", func(): _library(), 15)
+	lib.tooltip_text = "The history behind the game"
+	lib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr.add_child(lib)
+	var dd := UIKit.button("Deeds · %d of %d done" % [Deeds.count(), Deeds.LIST.size()], func(): _deeds(), 15)
+	dd.tooltip_text = "Goals that carry over from one game to the next"
+	dd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lr.add_child(dd)
 	var gfx := UIKit.button("Graphics: %s" % Quality.NAMES[Quality.get_level()], func(): pass, 15)
 	gfx.pressed.connect(func():
 		Quality.set_level((Quality.get_level() + 1) % 3, get_viewport())
@@ -329,6 +339,7 @@ func _on_finished(won: bool) -> void:
 		for k in sm.unlock: names.append(DB.unit(k).n)
 		paras.append("You can now recruit %s." % " and ".join(names))
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
+	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
 	if sm.act_end:
 		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
@@ -429,6 +440,7 @@ func _on_war_finished(won: bool) -> void:
 	var paras := [str(why.get(str(S.why), "")) if won else b.end_text]
 	paras.append("The war lasted [b]%d[/b] turns. You held [b]%d[/b] of %d towns at the end and founded [b]%d[/b] new cities." % [b.turn, w.held("A"), S.towns.size(), War._i(S.founded)])
 	paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
+	paras.append("\n".join(Deeds.report(Deeds.war(b, won), "War")))
 	var k := await _modal(head, paras, ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
 	if k == 0: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
 	else: _title()
@@ -442,6 +454,11 @@ static func _honour(ok: bool) -> String:
 func _capture(args: Array) -> void:
 	var out: String = args[args.find("--capture") + 1]
 	var what: String = args[args.find("--capture") + 2] if args.size() > args.find("--capture") + 2 else "battle"
+	FieldPrompts.enabled = false
+	if what == "teach":
+		await _teach_shots(out)
+		get_tree().quit()
+		return
 	if what == "perf":
 		await _perf(out)
 		get_tree().quit()
@@ -888,6 +905,7 @@ func _pause_menu() -> void:
 	var mus: Button = add.call("Music: %s" % ("on" if Audio.music_on else "off"), "music")
 	var snd: Button = add.call("Sound: %s" % ("on" if Audio.sfx_on else "off"), "sound")
 	vb.add_child(HSeparator.new())
+	add.call("Field manual", "manual")
 	add.call("The Library", "library")
 	add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
 	add.call("Save and leave to the title", "quit")
@@ -912,6 +930,11 @@ func _pause_menu() -> void:
 			"library":
 				c.visible = false
 				await _library(true)
+				c.visible = true
+				continue
+			"manual":
+				c.visible = false
+				await _field_manual()
 				c.visible = true
 				continue
 		break
@@ -940,3 +963,123 @@ func _pause_menu() -> void:
 func _process(_d: float) -> void:
 	if _fps and _fps.visible:
 		_fps.text = "%d fps  %.1f ms  %s" % [Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()), Quality.NAMES[Quality.get_level()]]
+
+# ------------------------------------------------------------------ R4: the Field manual and Deeds
+
+## every field prompt on one page, over the paused battle; returns when it is closed
+func _field_manual() -> void:
+	var c := _root_ui()
+	c.process_mode = Node.PROCESS_MODE_ALWAYS
+	var done := [false]
+	c.add_child(FieldPrompts.manual(view.b if view else null, view.touch if view else false, get_viewport().get_visible_rect().size, func(): done[0] = true))
+	while not done[0]: await get_tree().process_frame
+	c.queue_free()
+
+## the Deeds page over the title; the title is drawn again when it closes, with the new count
+func _deeds() -> void:
+	var c := _root_ui()
+	var ds := DeedsScreen.new()
+	c.add_child(ds)
+	await ds.closed
+	c.queue_free()
+
+## R4 captures: a prompt on the field, Hurry, the Field manual, a victory with deeds, the Deeds page
+func _teach_shots(out: String) -> void:
+	FieldPrompts.path = "user://capture-prompts.json"
+	FieldPrompts.forget()
+	Deeds.path = "user://capture-deeds.json"
+	if FileAccess.file_exists(Deeds.path): DirAccess.remove_absolute(Deeds.path)
+	camp = Campaign.create()
+	var sc := Chapters.make("beach")
+	var bt := sc.build(camp, 1.0, 7)
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.hud.menu_pressed.connect(_pause_menu)
+	view.spd = 50.0
+	bt.start()
+	await view.play(bt.take_events())
+	view._refresh()
+	FieldPrompts.enabled = true
+	var u: Unit = null
+	for x in bt.side_units("A"):
+		if x.t == "hypaspist": u = x; break
+	await view._select(u)
+	view.rig.look_at_point(view.nodes[u.id].position, 45)
+	await _frames(40)
+	await _shot(out + "/prompt-marching.png")
+	view.prompts.close()
+	view.prompts.pump()
+	await _frames(10)
+	await _shot(out + "/prompt-special.png")
+	view.prompts.close()
+	view._clear_sel()
+	# the bot plays on until a company can strike, with the enemy turn shown under Hurry
+	view.hud.auto = true
+	var bot := Bot.new(bt)
+	var pair := _find_fight(bt)
+	var guard := 0
+	var hurry_shot := false
+	while pair.is_empty() and not bt.over and guard < 6:
+		guard += 1
+		bot.turn()
+		await view.play(bt.take_events())
+		if not hurry_shot:
+			hurry_shot = true
+			view.spd = 1.0
+			view._end_turn()
+			await _frames(6)
+			await _shot(out + "/hurry.png")
+			view.toggle_hurry()
+			await _frames(4)
+			await _shot(out + "/hurrying.png")
+			while view._computer or view.busy: await get_tree().process_frame
+			view.spd = 50.0
+		else:
+			await view._end_turn()
+		pair = _find_fight(bt)
+	view.hud.auto = false
+	if pair.size():
+		u = pair[0]
+		await view._select(u)
+		view.prompts.close()
+		view.prompts.q.clear()
+		view._plan_attack(u, pair[1])
+		view.rig.look_at_point(view.nodes[u.id].position, 40)
+		await _frames(40)
+		await _shot(out + "/prompt-forecast.png")
+	view._clear_sel()
+	view.prompts.close()
+	_pause_menu()
+	await _frames(10)
+	await _shot(out + "/pause.png")
+	var m := _root_ui()
+	m.process_mode = Node.PROCESS_MODE_ALWAYS
+	m.add_child(FieldPrompts.manual(bt, false, get_viewport().get_visible_rect().size, func(): pass))
+	await _frames(10)
+	await _shot(out + "/field-manual.png")
+	m.queue_free()
+	get_tree().paused = false
+	_paused = false
+	# a won Beach, swift and whole, as the victory screen shows it
+	for c in layer.get_children(): c.queue_free()
+	ui = null
+	view.hud.auto = true
+	bt.turn = 6
+	bt.over = true
+	bt.won = true
+	_on_finished(true)
+	await _frames(30)
+	await _shot(out + "/victory-deeds.png")
+	for c in layer.get_children(): c.queue_free()
+	ui = null
+	_title()
+	await _frames(30)
+	await _shot(out + "/title.png")
+	_deeds()
+	await _frames(10)
+	await _shot(out + "/deeds.png")
+	Deeds.path = "user://deeds.json"
+	FieldPrompts.path = "user://field-prompts.json"

@@ -1,0 +1,207 @@
+class_name FieldPrompts
+extends PanelContainer
+## Field prompts (port of src/82-hints.js). Each rule is explained once, on the field, the first time it
+## matters. A prompt never blocks play: it sits in a small panel under the top bar until Got it is pressed
+## or the turn ends, and the next one waits its turn. What has been shown is kept in its own small file,
+## apart from any save. Nothing shows while the bot plays, in captures or in tests. Every prompt can be
+## read again from the battle's pause menu (Field manual).
+
+static var path := "user://field-prompts.json"
+static var enabled := true        ## captures switch them off
+
+const STORY := ["select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle"]
+const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest"]
+const TITLES := {
+	"select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "standing": "Standing orders",
+	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
+	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle",
+	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
+	"supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
+}
+
+## the words of one prompt, for this battle. `b` may be null (the manual outside a battle)
+static func text(k: String, b: Battle, touch := false) -> String:
+	var H: String = b.hero_name if b else "Menon"
+	var click := "Tap" if touch else "Click"
+	match k:
+		"select":
+			return "The blue hexes are where this company can march. %s one and they go%s. You can take a march back with Undo march if it showed you nothing new. Enemies on red hexes are in reach. %s one to see the forecast, then press Strike." % [click, " (tap it once to see the path and again to march)" if touch else "", click]
+		"command":
+			var rad: int = b.cmd_radius() if b and b.hero_of("A") else 2
+			return "Every order costs command, the gold pips at the top. A company within %d hexes of %s costs 1, and one farther out costs 2. %s's own orders are free, and each card says what its company costs. Command you don't spend becomes momentum, which pays for %s's skills." % [rad, H, H, H]
+		"forecast":
+			return "It shows the damage you deal and what they strike back with, and the chance that either company is destroyed. The blow lands somewhere in the range shown, so a 64% chance to destroy them still fails about a third of the time. The line underneath lists everything that helps or hurts the blow."
+		"flank":
+			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
+		"standing":
+			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
+		"ability":
+			return "Some companies have a special order. Aim a strike and it shows beside Strike in the forecast. Hypaspists have Shield rush, Cretan archers Fire arrows, horsemen Wedge charge, javelinmen Javelin storm and elephants Trample. The charges only show once the company stands next to its target, so march up first. Pikes Brace from their card. A special order needs a few turns' rest after it is used."
+		"woods":
+			return "Archers, slingers and javelinmen can't shoot through a forest hex unless they shoot from high ground. Stone-throwers lob over it. Your foot companies in a forest are hidden until they strike or an enemy stands next to them."
+		"intent":
+			return "Press Threats in the top bar to see every hex the enemy can strike next turn. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows, and a red warning comes up if he could fall." % H
+		"ground":
+			return "Every kind of company has ground it likes and ground it hates. A phalanx falls apart in woods, marsh and rivers. Horsemen want open plains. Skirmishers like woods and hills. When the ground helps or hurts a blow, the forecast says so."
+		"fatigue":
+			return "Fighting tires a company. Its card shows Fresh, Tired or Exhausted, and tired men strike and defend worse. A company out of contact gets its breath back. A fresh company beside a tired one in the line can Relieve it. They swap places and the tired men step back."
+		"supplies":
+			return "The kits, wine and pitch you bought in camp show on a company's card until it marches. Using one costs command and ends the company's orders. Pitch is the exception. They light it and can strike with fire straight away."
+		"weather":
+			return "Mist cuts missile damage by 15%, rain by 20% and a storm by 30%. Nothing burns in the wet, and rain makes rivers and fords slower to cross."
+		"chronicle":
+			return "The Chronicle button in the top bar lists everything that has happened in this battle."
+		"money":
+			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
+		"towns":
+			return "%s one of your towns to build and to raise companies there. The council house turns a village into a town and a town into a city. It also lets the agora, barracks and stables go a level higher." % click
+		"found":
+			return "Stand %s on open ground at least 3 hexes from any town and choose Found a city on his card. A new city pays and raises companies like any other town, and it carries your supply line forward." % H
+		"skills":
+			var sp: int = b.sp if b else 3
+			return "%s has %d skill point%s to spend. Press General on the treasury bar to choose. Statecraft skills bring in more money." % [H, sp, "" if sp == 1 else "s"]
+		"siege":
+			return "A town without walls falls the moment you march in. A walled town has to be besieged. Keep a company in it for 1 turn per level of wall, plus 1 for a capital. A stone-thrower within 2 hexes makes it quicker."
+		"supply":
+			return "A company more than 6 hexes from your nearest town goes hungry. It loses strength and morale every turn until it comes back."
+		"envoys":
+			return "With %s within 3 hexes of a free town, his card offers Envoys. Gifts win goodwill, and at 100 the town joins you with its militia. The enemy sends gifts too." % H
+		"spend":
+			var w: War = b.scenario as War if b and b.mode == "war" else null
+			var chest := ("You have %s drachmae in the chest. " % War.dr(w.gold("A"))) if w else "Your chest fills every turn. "
+			var foe := str(War.FAC[w.state.foe].n) if w else "The enemy"
+			return "%s%s one of your towns to raise companies or put up buildings. %s spends everything it gets." % [chest, click, foe]
+		"unrest":
+			return "A captured town is restless for a few turns and pays half. If none of your companies is in it or next to it, it may throw you out."
+	return ""
+
+static func seen() -> Dictionary:
+	if not FileAccess.file_exists(path): return {}
+	var o = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return o.get("seen", {}) if o is Dictionary and o.get("seen") is Dictionary else {}
+
+static func mark_seen(k: String) -> void:
+	var s := seen()
+	s[k] = 1
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"seen": s}))
+
+## every prompt can show again, from the next battle on
+static func forget() -> void:
+	if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+
+var view: BattleView
+var cur := ""
+var q: Array[String] = []
+var shown: Array[String] = []     ## this battle's prompts, in the order they came up
+var _head: Label
+var _body: RichTextLabel
+
+func _init(v: BattleView) -> void:
+	view = v
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.93), Color(UIKit.GOLD, 0.7), 1, 10, 12))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	add_child(vb)
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	_head = UIKit.title("", 21)
+	_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(_head)
+	var ok := UIKit.button("Got it", func(): close(); pump(), 16)
+	ok.add_theme_color_override("font_color", UIKit.GOLD)
+	hb.add_child(ok)
+	_body = UIKit.rich(16)
+	_body.custom_minimum_size.x = 340
+	vb.add_child(_body)
+	visible = false
+
+func _process(_d: float) -> void:
+	if not visible or not view.hud: return
+	var hud := view.hud
+	var vs := get_viewport_rect().size
+	var pad := 10.0
+	var w := minf(400.0, vs.x - pad * 2)
+	custom_minimum_size.x = w
+	_body.custom_minimum_size.x = w - 28
+	size = Vector2(w, 0)
+	var y := hud.top.position.y + hud.top.size.y + pad
+	if view.war_ui: y += view.war_ui.bar.size.y + pad
+	if hud.narrow and hud.forecast.visible: y = hud.forecast.position.y + hud.forecast.size.y + pad
+	position = Vector2(pad, y)
+
+func off() -> bool:
+	return not enabled or view.preview or not view.hud or view.hud.auto or view.b.auto
+
+## ask for a prompt: it shows now if nothing else is showing, otherwise it waits its turn
+func ask(k: String) -> void:
+	if off() or k == cur or k in q or not TITLES.has(k) or seen().has(k): return
+	q.append(k)
+	pump()
+
+## show the next prompt waiting, if it is the player's turn and the field is still
+func pump() -> void:
+	if cur != "" or q.is_empty() or off(): return
+	if view.busy or view.b.over or view.b.phase != "player" or view.hud.dialogue_open(): return
+	var k: String = q.pop_front()
+	mark_seen(k)
+	cur = k
+	shown.append(k)
+	_head.text = TITLES[k]
+	_body.text = text(k, view.b, view.touch)
+	visible = true
+	Audio.sfx("click", Vector3.INF, -8.0)
+
+func close() -> void:
+	cur = ""
+	visible = false
+
+# ------------------------------------------------------------------ the Field manual
+
+## every prompt on one page, for the pause menu, sized for a screen of `vs`. Back calls `on_close`
+static func manual(b: Battle, touch: bool, vs: Vector2, on_close: Callable) -> Control:
+	var root := Control.new()
+	root.theme = UIKit.theme
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.97), UIKit.GOLD, 2, 14, 22))
+	center.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	p.add_child(vb)
+	var head := HBoxContainer.new()
+	vb.add_child(head)
+	var t := UIKit.title("Field manual", 32)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var again := UIKit.button("Show prompts again", func(): pass, 15)
+	again.tooltip_text = "Every prompt comes up again the first time it matters"
+	again.pressed.connect(func(): forget(); again.text = "They will show again"; again.disabled = true)
+	head.add_child(again)
+	head.add_child(UIKit.button("Back", on_close, 17))
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(minf(820.0, vs.x - 60), minf(640.0, vs.y - 170))
+	vb.add_child(sc)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8)
+	sc.add_child(body)
+	var war_first := b != null and b.mode == "war"
+	for sec in ([["War for Sicily", WAR], ["Battle", STORY]] if war_first else [["Battle", STORY], ["War for Sicily", WAR]]):
+		body.add_child(UIKit.title(sec[0], 22, UIKit.TERRA))
+		for k in sec[1]:
+			var r := UIKit.rich(16)
+			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			r.text = "[color=#f6ead0][b]%s.[/b][/color] %s" % [TITLES[k], text(k, b, touch)]
+			body.add_child(r)
+	return root

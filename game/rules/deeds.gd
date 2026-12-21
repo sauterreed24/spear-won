@@ -1,0 +1,138 @@
+class_name Deeds
+## Deeds (port of src/68-deeds.js): goals that carry over from one game to the next. They are saved in
+## their own file, apart from any campaign or war, as {"got": {id: unix time}, "best": {power: fewest turns
+## to win a war}}. A deed is checked at the end of a story battle or a war, and gain() is the one place a
+## deed is earned (a Steam achievement can hook in there later).
+
+static var path := "user://deeds.json"
+
+const LIST := [
+	{"id": "first", "g": "Story", "n": "Blooded", "d": "Win your first battle of the story."},
+	{"id": "swift", "g": "Story", "n": "Swift as the king", "d": "Win a story battle by its target turn."},
+	{"id": "whole", "g": "Story", "n": "Every man home", "d": "Win a story battle without losing a company."},
+	{"id": "story", "g": "Story", "n": "Sons of Opis", "d": "Finish the story."},
+	{"id": "spare", "g": "Story", "n": "The city stands", "d": "Finish the story with Carthage spared."},
+	{"id": "burn", "g": "Story", "n": "Fire on the Byrsa", "d": "Finish the story with Carthage burned."},
+	{"id": "laurels", "g": "Story", "n": "Full honours", "d": "Finish the story with both honours in every battle."},
+	{"id": "comp", "g": "Story", "n": "Companion of the King", "d": "Finish the story on Companion."},
+	{"id": "w_win", "g": "War", "n": "Spear-won", "d": "Win a war."},
+	{"id": "w_mac", "g": "War", "n": "For Macedon", "d": "Win a war as Macedon."},
+	{"id": "w_car", "g": "War", "n": "For Carthage", "d": "Win a war as Carthage."},
+	{"id": "w_rom", "g": "War", "n": "For Rome", "d": "Win a war as Rome."},
+	{"id": "w_syr", "g": "War", "n": "For Syracuse", "d": "Win a war as Syracuse."},
+	{"id": "w_four", "g": "War", "n": "Lord of Sicily", "d": "Win a war as each of the four powers."},
+	{"id": "w_cap", "g": "War", "n": "The gates are open", "d": "Win a war by taking the enemy capital."},
+	{"id": "w_towns", "g": "War", "n": "Three quarters", "d": "Win a war by holding three quarters of the towns for three turns."},
+	{"id": "w_army", "g": "War", "n": "To the last company", "d": "Win a war by destroying the enemy army."},
+	{"id": "w_fast", "g": "War", "n": "A short war", "d": "Win a war in 15 turns or fewer."},
+	{"id": "w_large", "g": "War", "n": "The whole island", "d": "Win a war on a large island."},
+	{"id": "w_comp", "g": "War", "n": "Against the odds", "d": "Win a war on Companion."},
+	{"id": "w_found", "g": "War", "n": "Founder of cities", "d": "Found two cities in one war."},
+	{"id": "w_gen", "g": "War", "n": "Old soldier", "d": "Get your commander to level 10 in a war."},
+]
+const POWERS := ["mac", "car", "rom", "syr"]
+
+static func by_id(id: String) -> Dictionary:
+	for x in LIST:
+		if x.id == id: return x
+	return {}
+
+static func data() -> Dictionary:
+	var out := {"got": {}, "best": {}}
+	if not FileAccess.file_exists(path): return out
+	var o = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if o is Dictionary:
+		if o.get("got") is Dictionary: out.got = o.got
+		if o.get("best") is Dictionary: out.best = o.best
+	return out
+
+static func save(d: Dictionary) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(d))
+
+static func count() -> int:
+	var got: Dictionary = data().got
+	return LIST.filter(func(x): return got.has(x.id)).size()
+
+static func done(id: String) -> bool: return data().got.has(id)
+
+## earns every id in the list not yet earned; returns the ones earned now
+static func gain(ids: Array) -> Array:
+	var d := data()
+	var now := []
+	for id in ids:
+		if by_id(id).is_empty() or d.got.has(id) or id in now: continue
+		d.got[id] = int(Time.get_unix_time_from_system())
+		now.append(id)
+	if now.size(): save(d)
+	return now
+
+## the next goal to suggest: the first one not yet done in the group just played, else in the other
+static func next(g: String) -> Dictionary:
+	var got: Dictionary = data().got
+	for x in LIST:
+		if x.g == g and not got.has(x.id): return x
+	for x in LIST:
+		if not got.has(x.id): return x
+	return {}
+
+## the end of a won story battle. `sm` is Campaign.win_battle()'s summary, after the campaign has
+## recorded the battle (so its honours count towards Full honours)
+static func story(sm: Dictionary, camp: Campaign) -> Array:
+	var ids := ["first"]
+	if sm.get("swift", false): ids.append("swift")
+	if sm.get("whole", false): ids.append("whole")
+	if sm.get("final", false):
+		var f: Dictionary = camp.data.flags
+		var st: Dictionary = camp.data.stars
+		ids.append("story")
+		if f.get("carthSpared"): ids.append("spare")
+		if f.get("carthBurned"): ids.append("burn")
+		if Campaign.CHAPTERS.all(func(c): return int(st.get(c.id, 0)) >= 2): ids.append("laurels")
+		if float(camp.data.get("diff", 1.0)) > 1.1: ids.append("comp")
+	return gain(ids)
+
+## the end of a war, won or lost. A win also keeps the fewest turns it took for that power
+static func war(b: Battle, won: bool) -> Array:
+	var w := b.scenario as War
+	var S: Dictionary = w.state
+	var ids := []
+	var h := b.hero_of("A")
+	var lvl := h.lvl if h else War._i(S.hero.lvl)
+	if War._i(S.founded) >= 2: ids.append("w_found")
+	if lvl >= 10: ids.append("w_gen")
+	if won:
+		var pfac := str(S.pfac)
+		ids.append("w_win")
+		ids.append("w_" + pfac)
+		var why := str(S.why) if str(S.why) != "" else "cap"
+		ids.append("w_towns" if why == "towns" else "w_army" if why == "army" else "w_cap")
+		if b.turn <= 15: ids.append("w_fast")
+		if str(S.size) == "l": ids.append("w_large")
+		if b.diff > 1.1: ids.append("w_comp")
+		var d := data()
+		d.best[pfac] = mini(int(d.best.get(pfac, 999)), b.turn)
+		save(d)
+		if POWERS.all(func(k): return k == pfac or d.got.has("w_" + k)): ids.append("w_four")
+	return gain(ids)
+
+## the lines for an end screen: the deeds just done, then the next goal
+static func report(now: Array, g: String) -> Array:
+	var out := []
+	var nx := next(g)
+	if now.is_empty() and nx.is_empty(): return out
+	var head := ("Deeds done" if now.size() > 1 else "Deed done") if now.size() else "Deeds"
+	out.append("[color=#f6ead0][b]%s[/b][/color]   %d of %d" % [head, count(), LIST.size()])
+	for id in now:
+		var x := by_id(id)
+		out.append("[color=#eabd45]◆[/color] [b]%s[/b]. %s" % [x.n, x.d])
+	if not nx.is_empty(): out.append("[color=#bfae92]◇ Next: [b]%s[/b]. %s[/color]" % [nx.n, nx.d])
+	return out
+
+## the fastest win with each power, for the Deeds screen
+static func best_line() -> String:
+	var best: Dictionary = data().best
+	var parts := []
+	for k in POWERS:
+		if best.has(k): parts.append("%s in %d turns" % [War.FAC[k].n, int(best[k])])
+	return "" if parts.is_empty() else "Fastest victories: %s." % ", ".join(parts)
