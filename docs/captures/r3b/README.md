@@ -73,3 +73,7 @@ Software rendering (the Compatibility renderer, the same one the web build uses)
 | Chariot (without horses and crew) | 1,598 | 640 |
 | Stone-thrower (without crew) | 1,440 | 680 |
 | Crewman | 3,300 to 4,000 | 800 to 1,250 |
+
+## Playtest on the real chapters
+
+`play-lily-t3.png`, `play-lily-t6.png`: the bot playing the Walls of Lilybaeum at night, with the land wall, braziers and the town behind it; by turn 6 the army is at the gate and a company is through the sea gate. `play-halycus-t3.png`: the Halycus at dusk with mist in the river and Gisgo's chariots on the far bank. Before this milestone both chapters had no walls or buildings at all, and every chapter had the same dawn light.
