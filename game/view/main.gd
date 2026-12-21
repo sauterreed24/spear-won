@@ -99,7 +99,8 @@ func _title() -> void:
 	vb.add_theme_constant_override("separation", 10 if get_viewport().get_visible_rect().size.y >= 820 else 5)
 	vb.custom_minimum_size.x = minf(520.0, get_viewport().get_visible_rect().size.x - 90)
 	p.add_child(vb)
-	var t := UIKit.title("Spear-Won", 64)
+	var short := get_viewport().get_visible_rect().size.y < 820
+	var t := UIKit.title("Spear-Won", 52 if short else 64)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
 	var st := UIKit.title("Sons of Opis Tactics", 22, UIKit.CREAM)
@@ -153,7 +154,12 @@ func _title() -> void:
 		Quality.set_level((Quality.get_level() + 1) % 3, get_viewport())
 		gfx.text = "Graphics: %s" % Quality.NAMES[Quality.get_level()]
 		_title())
-	vb.add_child(gfx)
+	# Graphics and sound share a row, like the Library and Deeds
+	var sr := HBoxContainer.new()
+	sr.add_theme_constant_override("separation", 8)
+	vb.add_child(sr)
+	gfx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sr.add_child(gfx)
 	var snd := UIKit.button("", func(): pass, 15)
 	var snd_text := func(): return "Music: %s    Sound: %s" % ["On" if Audio.music_on else "Off", "On" if Audio.sfx_on else "Off"]
 	snd.text = snd_text.call()
@@ -163,10 +169,12 @@ func _title() -> void:
 		elif Audio.sfx_on: Audio.set_sfx(false)
 		else: Audio.set_music(true); Audio.set_sfx(true)
 		snd.text = snd_text.call())
-	vb.add_child(snd)
+	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sr.add_child(snd)
 	var note := UIKit.label("Godot rebuild, milestone R3e: the story campaign and the War for Sicily. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.visible = not short
 	vb.add_child(note)
 
 ## a centred panel with a heading, paragraphs and buttons; returns the button picked
@@ -1016,29 +1024,28 @@ func _teach_shots(out: String) -> void:
 	await _shot(out + "/prompt-special.png")
 	view.prompts.close()
 	view._clear_sel()
-	# the bot plays on until a company can strike, with the enemy turn shown under Hurry
+	# the first enemy turn, with End turn turned into Hurry, then pressed
 	view.hud.auto = true
 	var bot := Bot.new(bt)
+	bot.turn()
+	await view.play(bt.take_events())
+	view.spd = 1.0
+	view._end_turn()
+	await _frames(8)
+	await _shot(out + "/hurry.png")
+	view.toggle_hurry()
+	await _frames(4)
+	await _shot(out + "/hurrying.png")
+	while view._computer or view.busy: await get_tree().process_frame
+	view.spd = 50.0
+	# the bot plays on until a company can strike
 	var pair := _find_fight(bt)
 	var guard := 0
-	var hurry_shot := false
 	while pair.is_empty() and not bt.over and guard < 6:
 		guard += 1
 		bot.turn()
 		await view.play(bt.take_events())
-		if not hurry_shot:
-			hurry_shot = true
-			view.spd = 1.0
-			view._end_turn()
-			await _frames(6)
-			await _shot(out + "/hurry.png")
-			view.toggle_hurry()
-			await _frames(4)
-			await _shot(out + "/hurrying.png")
-			while view._computer or view.busy: await get_tree().process_frame
-			view.spd = 50.0
-		else:
-			await view._end_turn()
+		await view._end_turn()
 		pair = _find_fight(bt)
 	view.hud.auto = false
 	if pair.size():

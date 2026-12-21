@@ -30,13 +30,13 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			var rad: int = b.cmd_radius() if b and b.hero_of("A") else 2
 			return "Every order costs command, the gold pips at the top. A company within %d hexes of %s costs 1, and one farther out costs 2. %s's own orders are free, and each card says what its company costs. Command you don't spend becomes momentum, which pays for %s's skills." % [rad, H, H, H]
 		"forecast":
-			return "It shows the damage you deal and what they strike back with, and the chance that either company is destroyed. The blow lands somewhere in the range shown, so a 64% chance to destroy them still fails about a third of the time. The line underneath lists everything that helps or hurts the blow."
+			return "It shows the damage you deal and what they strike back with, and the chance that either company is destroyed. The blow lands somewhere in the range shown, so a 64% chance to destroy them still fails about a third of the time. Anything that helps or hurts the blow is listed under the numbers."
 		"flank":
 			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
 		"standing":
 			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
 		"ability":
-			return "Some companies have a special order. Aim a strike and it shows beside Strike in the forecast. Hypaspists have Shield rush, Cretan archers Fire arrows, horsemen Wedge charge, javelinmen Javelin storm and elephants Trample. The charges only show once the company stands next to its target, so march up first. Pikes Brace from their card. A special order needs a few turns' rest after it is used."
+			return "Some companies have a special order. Aim a strike and it shows beside Strike in the forecast. Shield rush, Wedge charge and Trample only show once the company stands next to its target, so march up first. Fire arrows and Javelin storm reach as far as a normal shot. Pikes Brace from their card instead. A special order needs a few turns' rest after use."
 		"woods":
 			return "Archers, slingers and javelinmen can't shoot through a forest hex unless they shoot from high ground. Stone-throwers lob over it. Your foot companies in a forest are hidden until they strike or an enemy stands next to them."
 		"intent":
