@@ -94,7 +94,9 @@ func habit_text() -> String:
 	if not HABIT.has(boss.boss): return ""
 	return HABIT[boss.boss][1] if known(boss.boss) else "%s fights the same way every time. Duel him once and you'll see it." % boss.name
 
-func meet_line() -> String: return MEET.get(boss.boss, "Come, then.")
+func meet_line() -> String:
+	var w: String = b.scenario.meet_line(boss.boss) if b.scenario else ""
+	return w if w != "" else MEET.get(boss.boss, "Come, then.")
 
 # ------------------------------------------------------------------ a round
 

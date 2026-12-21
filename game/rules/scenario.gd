@@ -26,6 +26,13 @@ func outro() -> Dictionary: return {"lines": [], "prompt": "", "options": []}
 func choose(_i: int) -> Dictionary: return {"lines": [], "talents": 0, "unlock": [], "log": ""}
 ## after loading a saved battle, find units the script holds by id
 func relink() -> void: pass
+## hooks for modes that change the ground rules (War): extra defence on a hex, what a hex heals,
+## a damage multiplier, a word before a blow, and what an enemy general says to a challenger
+func def_bonus(_h: Cell, _u: Unit) -> float: return 0.0
+func cell_heal(_u: Unit, h: Cell) -> int: return h.heal()
+func dmg_mult(_a: Unit, _d: Unit, _ranged: bool, _mods: Array) -> float: return 1.0
+func on_attack(_a: Unit, _d: Unit) -> void: pass
+func meet_line(_boss: String) -> String: return ""
 
 ## build a battle for this chapter
 func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:

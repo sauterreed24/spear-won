@@ -155,7 +155,8 @@ func mk_unit(t: String, side: String, q: int, r: int, o: Dictionary = {}) -> Uni
 	var rr: Array = B.get("r", d.r) if B else d.r
 	u.rng = Vector2i(int(rr[0]), int(rr[1]))
 	if u.hero and side == "A":
-		if hero_rank(u.lvl).has("mounted"): u.m = "heroM"; u.mv = 12
+		# another power's general in War keeps his own figure
+		if hero_rank(u.lvl).has("mounted") and not o.has("m"): u.m = "heroM"; u.mv = 12
 		if has_skill("v1"): u.def += 3
 	u.mounted = u.m in DB.MOUNTED_MODELS
 	units.append(u)
@@ -243,6 +244,7 @@ func ground_pref(u: Unit, h: Cell) -> float: return ground_score(u, h) * 4.0
 func terr_def(h: Cell, u: Unit) -> float:
 	var t := float(h.ter().def)
 	if u.cls == "chariot" or u.cls == "ele": t = minf(t, 0.05)
+	if scenario: t += scenario.def_bonus(h, u)
 	return t
 
 # ------------------------------------------------------------------ movement
@@ -435,6 +437,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 				mult *= 1.4; mods.append(["Hammer and anvil", 1.4]); break
 	if d.routed: mult *= 1.5; mods.append(["Routed enemy", 1.5])
 	mult *= depth_atk(a, d, a_hex, d_hex, ranged, counter, flank, mods)
+	if scenario: mult *= scenario.dmg_mult(a, d, ranged, mods)
 	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
 	var td := terr_def(d_hex, d)
 	var def := d.def * (1.0 + td)
@@ -616,6 +619,7 @@ func level_up(u: Unit) -> void:
 ## one company attacks another, with the counter-blow. opts: rush, wedge, trample, volley, fire
 func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
+	if scenario: scenario.on_attack(a, d)
 	var amb := concealed(a) and not a.ambush
 	if amb:
 		a.ambush = true
@@ -753,7 +757,7 @@ func start_turn(side: String) -> void:
 			if not u.def_buff_t: u.def_buff = 0
 		u.mor = minf(u.mor_max, u.mor + 8 + (10 if u.start_in_rad and not u.hero else 0))
 		var h := hex_of(u)
-		var heal := h.heal() + (10 if side == "A" and has_skill("s2") and u.start_in_rad else 0)
+		var heal: int = (scenario.cell_heal(u, h) if scenario else h.heal()) + (10 if side == "A" and has_skill("s2") and u.start_in_rad else 0)
 		_depth_turn(u)
 		if heal and u.hp < u.maxhp:
 			var v := mini(heal, int(u.maxhp - u.hp))
@@ -871,7 +875,8 @@ func run_ai(side: String) -> void:
 func check_end() -> bool:
 	if over: return true
 	var hero := hero_of("A")
-	if not hero:
+	# in War a general carried off comes back; the war's own rules say when it is lost
+	if not hero and mode != "war":
 		_finish(false, "%s is dead." % hero_name)
 		return true
 	var r: String = scenario.check() if scenario else ""
