@@ -1,7 +1,7 @@
 extends Node
 ## Elephants, chariots and the stone-thrower on the real battlefield, through the battle view (a scene,
 ## not a -s script, so the Audio and App autoloads are there):
-## xvfb-run godot --path game --rendering-driver opengl3 --resolution 1600x900 res://tools/beast_battle.tscn -- <out_dir>
+## xvfb-run godot --path game --rendering-driver opengl3 --resolution 1600x900 res://tools/beast_battle.tscn -- <out_dir> [stills|action]
 ## Writes beasts_field.png (the battle camera over the beast companies), a close look at each kind
 ## (beasts-elephant, beasts-elephant-african, beasts-chariot, beasts-engine) and action frames: elephants
 ## rearing and attacking, chariots charging, the engine's release, its stone at the top of its flight and landing.
@@ -15,6 +15,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() else "/tmp"
+	var part: String = args[1] if args.size() > 1 else "all"
 	var camp := Campaign.create()
 	var b := Chapters.make("beach").build(camp, 1.0, 7)
 	# clear a patch of open ground in the middle of the field and put the beasts on it
@@ -40,9 +41,10 @@ func _run() -> void:
 	var mid := Vector3.ZERO
 	for u in made: mid += v.nodes[u.id].position
 	mid /= made.size()
-	_look(mid, 46, 38, 30)
-	await _frames(10)
-	await _shot(out + "/beasts_field.png")
+	if part != "action":
+		_look(mid, 46, 38, 30)
+		await _frames(10)
+		await _shot(out + "/beasts_field.png")
 	# each kind close up, three-quarters from the front
 	var afr: UnitNode = v.nodes[made[0].id]
 	var ind: UnitNode = v.nodes[made[2].id]
@@ -53,22 +55,25 @@ func _run() -> void:
 	var dv := tgt.position - eng.position
 	eng.body.rotation.y = atan2(dv.x, dv.z) + PI
 	await _frames(2)
-	for shot: Array in [[ind, "beasts-elephant.png", 0.75, 15.0], [afr, "beasts-elephant-african.png", 1.0, 14.0],
+	for shot: Array in [] if part == "action" else [[ind, "beasts-elephant.png", 0.75, 15.0], [afr, "beasts-elephant-african.png", 1.0, 14.0],
 			[cha, "beasts-chariot.png", 1.15, 12.0], [eng, "beasts-engine.png", 1.25, 9.0]]:
 		var n: UnitNode = shot[0]
 		_look(n.position + Vector3(0, 1.0, 0), float(shot[3]), 15, _facing(n) + float(shot[2]))
 		await _frames(6)
 		await _shot(out + "/" + str(shot[1]))
+	if part == "stills":
+		get_tree().quit(0)
+		return
 	# game time runs slow from here, so the software renderer's long frames still catch the action
 	Engine.time_scale = 0.15
 	# the African elephants rear and trumpet; the Indian ones gore
 	for m: Dictionary in afr.men: (m.rig as BeastRig).play("rear")
-	_look(afr.position + Vector3(0, 1.5, 0), 14.0, 12, _facing(afr) + 1.3)
-	await _wait(0.95)
+	_look(afr.position + Vector3(0, 2.0, 0), 13.0, 8, _facing(afr) + 1.35)
+	await _wait(1.15)
 	await _shot(out + "/beasts-elephant-rear.png")
 	for m: Dictionary in ind.men: (m.rig as BeastRig).play("attack")
-	_look(ind.position + Vector3(0, 1.5, 0), 15.0, 12, _facing(ind) + 1.2)
-	await _wait(0.6)
+	_look(ind.position + Vector3(0, 2.0, 0), 14.0, 9, _facing(ind) + 0.9)
+	await _wait(0.7)
 	await _shot(out + "/beasts-elephant-attack.png")
 	# the chariots charge
 	for m: Dictionary in cha.men: (m.rig as BeastRig).move(true, 8.0)
@@ -93,7 +98,7 @@ func _run() -> void:
 		await _frames(1)
 	await _shot(out + "/beasts-stone.png")
 	while is_instance_valid(rock): await _frames(1)
-	await _wait(0.12)
+	await _wait(0.3)
 	await _shot(out + "/beasts-stone-lands.png")
 	_look(tgt.position + Vector3(0, 1.0, 0), 12.0, 16, _facing(tgt) + 1.2)
 	await _wait(1.6)

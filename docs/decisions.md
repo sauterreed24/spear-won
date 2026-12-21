@@ -59,3 +59,4 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The engine stands drawn and loaded at rest.** It fires on its first frame of the shot, the crew then wind it back and load the next stone, so the release and the stone's flight line up with the attack.
 - **The stone is a single heavy shot with its own arc and dust,** not a volley: one engine, one stone, a thud you can see.
 - **Elephant hide and timber get their own shader paths:** cracked, mottled skin with a fine bump near the camera, and wood with grain running along each beam.
+- **Tower elephants don't rear.** The African elephant sometimes rears and trumpets as it attacks; the Indian one with a tower gores and sweeps instead, since rearing would pitch its crew off (and the tower can't follow the back's bend that far).

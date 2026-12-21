@@ -478,12 +478,12 @@ func _stone(a: UnitNode, d: UnitNode) -> void:
 	var to := d.position + Vector3(randf_range(-0.9, 0.9), 0.0, randf_range(-0.9, 0.9))
 	if field: to.y = maxf(field.height_at(to.x, to.z), Field.WATER_Y) + 0.2
 	var rock := MeshInstance3D.new()
-	var sm := SphereMesh.new(); sm.radius = 0.16; sm.height = 0.3; sm.radial_segments = 8; sm.rings = 5
+	var sm := SphereMesh.new(); sm.radius = 0.24; sm.height = 0.42; sm.radial_segments = 8; sm.rings = 5
 	rock.mesh = sm
 	rock.material_override = UnitNode.mat(Color("#8a8276"), false, 0.95)
 	add_child(rock)
 	rock.position = from
-	var arc := clampf(from.distance_to(to) * 0.42, 3.0, 14.0)
+	var arc := clampf(from.distance_to(to) * 0.5, 5.0, 16.0)
 	var t := (0.75 + from.distance_to(to) * 0.018) / spd
 	var tw := create_tween()
 	tw.tween_method(func(k: float):

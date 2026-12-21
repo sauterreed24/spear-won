@@ -179,7 +179,8 @@ func move(on: bool, speed := 0.0) -> void:
 
 func attack(ranged: bool) -> void:
 	var clip := "attack"
-	if kit in ELEPHANTS and randf() < 0.35: clip = "rear"
+	# the African elephant rears and trumpets now and then; a tower elephant keeps its feet (and its crew)
+	if kit == "elephant_afr" and randf() < 0.35: clip = "rear"
 	if kit == "engine": clip = "shoot"
 	_clip = clip
 	crowd.play(h, clip, 0.0)
