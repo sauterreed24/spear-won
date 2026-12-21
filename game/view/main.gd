@@ -115,7 +115,7 @@ func _title() -> void:
 		if ch < Campaign.CHAPTERS.size() and Chapters.ported().has(Campaign.CHAPTERS[ch].id):
 			vb.add_child(UIKit.button("Continue the campaign\n%s" % Campaign.CHAPTERS[ch].n, func(): camp = saved; diff = float(saved.data.get("diff", 1.0)); _open_camp(), 20))
 		else:
-			var done := UIKit.label("Act I is won. Act II, Africa, comes in the next update. Your campaign is saved and will carry over.", 15, UIKit.GOLD)
+			var done := UIKit.label("Carthage has fallen and %s's story is told for now. Start a new campaign to make different choices." % saved.data.name, 15, UIKit.GOLD)
 			done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			vb.add_child(done)
@@ -142,7 +142,7 @@ func _title() -> void:
 		else: Audio.set_music(true); Audio.set_sfx(true)
 		snd.text = snd_text.call())
 	vb.add_child(snd)
-	var note := UIKit.label("Godot rebuild, milestone R3b: Act I, the Sicilian campaign. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
+	var note := UIKit.label("Godot rebuild, milestone R3c: the story campaign, Sicily and Africa. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(note)
@@ -315,12 +315,17 @@ func _on_finished(won: bool) -> void:
 		for k in sm.unlock: names.append(DB.unit(k).n)
 		paras.append("You can now recruit %s." % " and ".join(names))
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
-	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "To camp"])
+	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
 	if sm.act_end:
 		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
 		lines.append_array(Story.act_one_end(camp.data.flags))
-		lines.append("[color=#eabd45]Act II begins in Africa. Your choices carry over. It comes in the next update.[/color]")
-		await _modal("Act I · Sicily is spear-won", lines, ["Back to the title"])
+		lines.append("[color=#eabd45]Act II begins in Africa. Your choices carry over.[/color]")
+		await _modal("Act I · Sicily is spear-won", lines, ["Sail for Africa"])
+	if sm.final:
+		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
+		lines.append_array(Story.act_two_end(camp.data.flags))
+		lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
+		await _modal("Act II · Carthage", lines, ["Back to the title"])
 		_title()
 		return
 	_open_camp()

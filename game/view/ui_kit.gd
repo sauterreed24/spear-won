@@ -22,6 +22,10 @@ const CHARS := {
 	"ailymas": {"n": "Ailymas", "crest": "#e0475a"},
 	"hamilcar": {"n": "Hamilcar", "crest": "#eabd45"},
 	"gisgo": {"n": "Gisgo", "crest": "#e0475a"},
+	"hanno": {"n": "Hanno", "crest": "#e0475a"},
+	"bomilcar": {"n": "Bomilcar", "crest": "#c08a3a"},
+	"naravas": {"n": "Naravas", "crest": "#e8b858"},
+	"hasdrubal": {"n": "Hasdrubal", "crest": "#eabd45"},
 }
 
 static var title_font: Font

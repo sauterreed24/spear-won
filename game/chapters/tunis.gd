@@ -1,0 +1,130 @@
+class_name ChapterTunis
+extends Scenario
+## Chapter VI. The White Tunis, spring 321 BC, midday: Hanno's elephants and the Sacred Band in the centre,
+## Bomilcar's horse on their right, and Bomilcar watching to see who wins. Ported from src/74-act2.js BATTLES.tunis.
+
+const ROWS := [
+	"ww,,..hh.,.,,.mmSSSS",
+	"w,,..hhh.,..,mmmSSSS",
+	",..,.,..,.,..,mmmSSS",
+	".,ff..,..r.,..,,mmSS",
+	".fff.,.rr...,.ww,.mm",
+	",.f..rr..,.,..www.,,",
+	",.,.r..,..ww.,.,..ff",
+	".,.r..,..www..hh.,ff",
+	"..r..,.,..w..hhh..,.",
+	".r.,,..ww......h.,ww",
+	"r.,.ff..www,...ff.ww",
+	"..C.fff..w..,..fff.."]
+
+var boss: Unit
+var wing: Array[Unit] = []
+
+func id() -> String: return "tunis"
+func objective() -> String: return "Break their centre and defeat Hanno"
+func enemy_name() -> String: return "The army of Carthage"
+
+func _flag(k: String) -> bool: return camp != null and camp.flag(k)
+
+func setup() -> void:
+	battle.map = HexMap.parse(PackedStringArray(ROWS), "tunis")
+	at(2, 11).own = "mac"
+	spawn_roster(spots([[2, 11], [3, 10], [1, 10], [4, 11], [2, 9], [5, 10], [3, 9], [0, 10], [6, 11], [1, 8], [4, 9]]), 10)
+	boss = E("elephant", 9, 2, {"boss": "hanno"})
+	var line := [["sacred", 8, 2], ["sacred", 10, 2], ["libyan", 6, 3], ["libyan", 12, 3], ["libyan", 9, 4], ["slinger", 7, 1], ["slinger", 11, 1],
+		["celt", 13, 2], ["iberian", 14, 3], ["iberian", 5, 2]]
+	if battle.diff > 1.1: line.append(["slinger", 13, 1])
+	for row in line: E(row[0], row[1], row[2], {"lvl": Lv(8)})
+	if battle.diff > 1.1:
+		E("elephant", 7, 3, {"lvl": Lv(8)}); E("elephant", 11, 3, {"lvl": Lv(8)})
+	else:
+		E("elephant", 11, 3, {"lvl": Lv(7)})
+	# Bomilcar's wing on the Carthaginian right. It stands and watches, as Bomilcar did at the real White Tunis
+	# in 310 BC, until someone hurts it. Then it fights.
+	wing = [E("punicCav", 2, 1, {"lvl": Lv(10), "name": "Bomilcar's Guard", "N": 4, "ai": "watch"}), E("punicCav", 1, 2, {"lvl": Lv(8), "ai": "watch"}),
+		E("punicCav", 3, 0, {"lvl": Lv(8), "ai": "watch"}), E("libyan", 3, 2, {"lvl": Lv(8), "ai": "watch"})]
+	state.boss = boss.id
+	state.wing = wing.map(func(u: Unit) -> int: return u.id)
+
+func relink() -> void:
+	boss = battle.unit_by_id(int(state.boss))
+	wing.clear()
+	for k in state.get("wing", []):
+		var u := battle.unit_by_id(int(k))
+		if u: wing.append(u)
+
+func intro_lines() -> Array:
+	var out := []
+	if _flag("numidAlly"):
+		out.append({"c": "naravas", "t": "Carthage has sent out everything it has left. Hanno has the centre with the Sacred Band and the elephants. Bomilcar has the horse on their right."})
+	else:
+		out.append({"c": "scout", "t": "Everything they've got is out of the city. Hanno in the centre with the Sacred Band and the elephants. Bomilcar and the horse on their right."})
+	out.append_array([
+		{"c": "ptolemy", "t": "Two generals from two families that hate each other, sharing one army. The Council does that on purpose, so neither of them can make himself king."},
+		{"c": "hanno", "sub": "General of Carthage", "t": "So the king of Macedon has come to Africa. Good. My father fought the Greeks all his life and never got to meet a king."},
+		{"c": "bomilcar", "sub": "General of Carthage", "t": "Fight well, Hanno. I'll be watching from the right."},
+		{"c": "ptolemy", "t": "Watching. Leave his horse alone, {H}, and he may do exactly that. Hit it and he'll have to fight."},
+		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does."},
+		{"c": "menon", "t": "Pikes for the elephants, with lanes open to let them through. The Silver Shields go for Hanno."}])
+	return out
+
+## the wing joins the fight once any of it is hurt
+func _watch() -> void:
+	if state.get("provoked") or state.get("gone"): return
+	for u in wing:
+		if u.alive() and u.hp >= u.maxhp: continue
+		state.provoked = 1
+		for w in wing: w.ai = ""
+		say([{"c": "bomilcar", "t": "So you want my horse in this too. Very well."}])
+		battle.emit("banner", {"text": "Bomilcar's wing joins the fight", "kind": "red"})
+		return
+
+func after_action() -> void: _watch()
+
+func on_turn(t: int, side: String) -> void:
+	_watch()
+	if t == 1 and side == "A" and not state.get("shown"):
+		state.shown = 1
+		for u in wing: battle.text(u, "Watching", "warn")
+	if t == 3 and side == "A" and _flag("numidAlly") and not state.get("num"):
+		state.num = 1
+		say([{"c": "naravas", "t": "Up, brothers! Their flank is wide open!"}])
+		reinforce([[19, 6, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6, "name": "Naravas' Riders"}], [19, 8, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6}]])
+
+func on_boss_phase(_b: Unit, ph: int) -> void:
+	if ph == 1: say([{"c": "hanno", "t": "Elephants forward! Through the pikes!"}])
+	if ph == 2 and not state.get("gone"):
+		state.gone = 1
+		say([{"c": "hanno", "t": "Bomilcar! Bring up the right wing! Bomilcar!"},
+			{"c": "scout", "t": "Their right wing's pulling back! Bomilcar is leaving him to it."},
+			{"c": "ptolemy", "t": "Well. There's the clever one."}])
+		battle.emit("banner", {"text": "Bomilcar's wing withdraws", "kind": "gold"})
+		battle.withdraw(wing, "Bomilcar's wing left the field.")
+
+func reserves(_b: Unit) -> void:
+	reinforce([[9, 0, "libyan", "B", {"lvl": Lv(10)}], [10, 0, "sacred", "B", {"lvl": Lv(10)}]])
+
+func check() -> String:
+	return "win" if not boss.alive() else ""
+
+func outro() -> Dictionary:
+	return {"lines": [
+		{"c": "hanno", "t": "Bomilcar. You snake."},
+		{"c": "ptolemy", "t": "Two Carthaginian generals gone in one morning. Hanno dead and Bomilcar running home."},
+		{"c": "scout", "t": "A rider came in after dark with an olive branch. From Bomilcar. He'll only talk to you."},
+		{"c": "bomilcar", "t": "Tell your king this. The Council will crucify me for today whatever I do. So I'll open the Tunis gate of Carthage for him, and he makes me lord of the city under him. That seems fair to me."}],
+		"who": "menon", "prompt": "The letter is sealed with Bomilcar's ring. The rider waits for an answer.",
+		"options": [{"t": "Accept the offer", "s": "A gate opens for you in the final assault. Bomilcar will want paying."},
+			{"t": "Send the letter to the Council", "s": "+2,000 drachmae from his captured camp. Carthage loses its last general."}]}
+
+func choose(i: int) -> Dictionary:
+	var lines: Array
+	if i == 0:
+		camp.data.flags.bomilcarDeal = 1
+		lines = [{"c": "alexander", "t": "Tell him yes. Then put two men on him who don't sleep."}]
+	else:
+		camp.data.flags.bomilcarExposed = 1
+		lines = [{"c": "ptolemy", "t": "The Council read the letter aloud in the market square. They crucified him there the same afternoon."},
+			{"c": "menon", "t": "That's one less general on their walls."}]
+	return {"lines": lines, "talents": 400 if i else 200, "unlock": [],
+		"log": "Broke Hanno at White Tunis and " + ("betrayed Bomilcar to the Council" if i else "took Bomilcar's offer")}

@@ -19,6 +19,8 @@ const HABIT := {
 	"hamilcar": ["vengeful", "Hurt Hamilcar and next round he picks the move that beats yours."],
 	"hanno": ["bold", "Hanno attacks first and keeps attacking while he's ahead."],
 	"bomilcar": ["restless", "Bomilcar won't make the same move twice in a row."],
+	"naravas": ["restless", "Naravas rarely makes the same move twice in a row."],
+	"hasdrubal": ["vengeful", "Hit Hasdrubal and he answers with the move that beats yours."],
 	"sosistratus": ["cautious", "Sosistratus opens on guard. Hurt him and he goes back to it."],
 	"ptolemy": ["vengeful", "Hurt Ptolemy and he uses the move that beats yours next round."],
 	"postumius": ["stubborn", "Sp. Postumius fights by the drill book. If a move works, he repeats it."]}
@@ -31,6 +33,8 @@ const MEET := {
 	"hamilcar": "So you're the one who keeps taking my towns. I wanted a look at you.",
 	"hanno": "Mind the tusks, Macedonian. This elephant has killed better men than you.",
 	"bomilcar": "The Council wants your head. I'd like to keep mine, so here we are.",
+	"naravas": "They told me Macedonians were slow. Let's see.",
+	"hasdrubal": "I am Hasdrubal, and this is my city. Come and take it from me.",
 	"sosistratus": "The Six Hundred run Syracuse. We don't take orders from a king's officer.",
 	"postumius": "Rome doesn't bargain with invaders. Draw your sword."}
 

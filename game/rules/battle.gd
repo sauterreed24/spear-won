@@ -42,7 +42,7 @@ var lost_own := 0
 var slain := 0
 var auto := false                 ## the bot plays: doctrines are picked without asking
 var pending_traits: Array = []    ## [{id, options}] for the view to ask about
-var boss_queue: Array[Unit] = []
+var boss_queue: Array = []         ## [general, phase] waiting to be played
 var duel_used := {}
 var sallied := {}
 var no_charge_told := false
@@ -190,6 +190,17 @@ func remove_unit(u: Unit) -> void:
 	u.gone = true
 	var h := hex_of(u)
 	if h and occ.get(h.i) == u: occ.erase(h.i)
+
+## companies march off the field on a script (Bomilcar's wing at Tunis): gone, but neither slain nor lost
+func withdraw(list: Array, note: String = "") -> void:
+	var ids := []
+	for u in list:
+		if u is Unit and u.alive():
+			ids.append(u.id)
+			remove_unit(u)
+	if ids.size():
+		emit("leave", {"ids": ids})
+		log_chron(note, "warn")
 
 func free_near(h: Cell) -> Cell:
 	if not unit_at(h): return h
@@ -887,29 +898,32 @@ func check_boss_phases() -> void:
 	for b in units:
 		if b.boss == "" or not b.alive(): continue
 		var fr := b.hp / b.maxhp
-		if b.ph == 0 and fr < 0.6: b.ph = 1; boss_queue.append(b)
-		elif b.ph == 1 and fr < 0.35: b.ph = 2; boss_queue.append(b)
+		# one heavy blow can carry a general through both thresholds; he then goes through both phases
+		if b.ph == 0 and fr < 0.6: b.ph = 1; boss_queue.append([b, 1])
+		if b.ph == 1 and fr < 0.35: b.ph = 2; boss_queue.append([b, 2])
 
 func run_boss_queue() -> void:
 	while boss_queue.size():
-		var b: Unit = boss_queue.pop_front()
+		var q: Array = boss_queue.pop_front()
+		var b: Unit = q[0]
+		var ph: int = q[1]
 		if not b.alive(): continue
-		if scenario: scenario.on_boss_phase(b, b.ph)
+		if scenario: scenario.on_boss_phase(b, ph)
 		var ab: Array = DB.boss(b.boss).abil
-		if b.ph == 1 and "oath" in ab:
+		if ph == 1 and "oath" in ab:
 			for o in units:
 				if o.alive() and o.side == b.side and HexMap.dist(o, b) <= 2:
 					o.def_buff = 1.3; o.def_buff_t = 2; text(o, "Shield oath", "warn")
-		if b.ph == 1 and "fire" in ab:
+		if ph == 1 and "fire" in ab:
 			var foes := side_units("A")
 			for f in foes.slice(0, 4):
 				for n in map.neighbors(hex_of(f)):
 					if n.t in ["forest", "farm", "meadow", "plain"] and rng.randf() < 0.35: ignite_hex(n)
-		if b.ph == 2 and ("reserves" in ab or "ships" in ab) and scenario: scenario.reserves(b)
-		if b.ph >= 1 and "whip" in ab:
+		if ph == 2 and ("reserves" in ab or "ships" in ab) and scenario: scenario.reserves(b)
+		if ph >= 1 and "whip" in ab:
 			for o in units:
 				if o.alive() and o.side == b.side and o.cls == "chariot": o.mv_buff = 4
-		emit("boss_phase", {"id": b.id, "ph": b.ph})
+		emit("boss_phase", {"id": b.id, "ph": ph})
 
 func boss_turn(b: Unit) -> void:
 	run_boss_queue()
@@ -947,7 +961,7 @@ func threat_at(u: Unit, h: Cell) -> int:
 	var foes: Array[Unit] = []
 	var key := u.side + "|"
 	for o in units:
-		if o.alive() and o.side != u.side and not o.routed and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
+		if o.alive() and o.side != u.side and not o.routed and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
 			foes.append(o); key += "%d:%d,%d;" % [o.id, o.q, o.r]
 	if _threat_key != key:
 		var m := {}
@@ -1016,6 +1030,11 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 	var rg: Dictionary = here if (beh == "hold" or siege) else move_range(u, mv_ov)
 	var hero := hero_of(u.side)
 	var foes := _foes_of(u.side)
+	# the player's standing orders don't start a fight with a company that is only watching
+	if u.side == "A":
+		var keep: Array[Unit] = []
+		for f in foes: if f.ai != "watch": keep.append(f)
+		foes = keep
 	if foes.is_empty(): return null
 	var nearest := 99
 	for f in foes: nearest = mini(nearest, HexMap.dist(my_hex, f))
@@ -1085,6 +1104,8 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 	if phase == "drill" and u.side == "A" and not u.ally and (u.cls == "missile" or u.cls == "skirm") and beh == "advance": beh = "skirmish"
 	if not u.alive() or u.routed: return
 	u.acted = true
+	# a company that is watching (Bomilcar's wing at Tunis) neither moves nor strikes until the scenario says so
+	if beh == "watch": return
 	var P = ai_pick(u, beh, mv_ov)
 	if not P: return
 	if ai_withdraw(u, P): return
@@ -1173,7 +1194,7 @@ func compute_intent(_force: bool = false) -> void:
 	if phase != "player" or over: return
 	var hits := {}
 	for e in units:
-		if not e.alive() or e.side == "A" or e.routed or e.ally: continue
+		if not e.alive() or e.side == "A" or e.routed or e.ally or e.ai == "watch": continue
 		var beh := e.ai if e.ai != "" else "guard" if e.guard else "skirmish" if (e.cls == "missile" or e.cls == "skirm") else "advance"
 		var P = ai_pick(e, beh)
 		if not P or not P.best or not P.best.has("t"): continue
@@ -1190,7 +1211,7 @@ func compute_intent(_force: bool = false) -> void:
 func danger_hexes() -> Dictionary:
 	var set := {}
 	for u in units:
-		if not u.alive() or u.side == "A" or u.routed: continue
+		if not u.alive() or u.side == "A" or u.routed or u.ai == "watch": continue
 		var rg := move_range(u)
 		for k in rg:
 			var vh: Cell = rg[k].h

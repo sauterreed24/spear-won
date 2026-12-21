@@ -9,6 +9,9 @@ static func make(id: String) -> Scenario:
 		"eryxB": return ChapterEryxB.new()
 		"halycus": return ChapterHalycus.new()
 		"lily": return ChapterLily.new()
+		"landing": return ChapterLanding.new()
+		"tunis": return ChapterTunis.new()
+		"byrsa": return ChapterByrsa.new()
 	return null
 
 ## the scenario id to build for campaign chapter `id` given the flags so far
@@ -16,4 +19,4 @@ static func key_for(id: String, flags: Dictionary) -> String:
 	if id == "eryx": return str(flags.get("eryxPath", "eryxA"))
 	return id
 
-static func ported() -> Array: return ["beach", "eryx", "halycus", "lily"]
+static func ported() -> Array: return ["beach", "eryx", "halycus", "lily", "landing", "tunis", "byrsa"]
