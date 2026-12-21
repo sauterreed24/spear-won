@@ -494,7 +494,7 @@ func _stone(a: UnitNode, d: UnitNode) -> void:
 	Audio.sfx("collapse", to, 0.0)
 	Audio.sfx("body", to, -2.0)
 	# a low cloud of earth rolling out from the strike, and clods thrown high
-	_stone_dust(to, 28, Color(0.47, 0.4, 0.31, 0.7), 1.3, 1.9, 3.2, -0.3, 1.6, 50.0)
+	_stone_dust(to, 40, Color(0.5, 0.43, 0.33, 0.5), 1.8, 2.2, 4.0, -0.5, 2.2, 70.0)
 	_stone_dust(to + Vector3(0, 0.2, 0), 16, Color(0.3, 0.25, 0.2, 1.0), 0.16, 1.1, 7.5, -9.8, 0.5, 35.0)
 
 ## the stone's dust: like _burst but kept for its whole life in game time, so slow motion doesn't cut it short
@@ -518,36 +518,33 @@ func _stone_dust(p: Vector3, n: int, col: Color, size: float, life: float, speed
 	fade.set_color(0, col)
 	fade.set_color(1, Color(col, 0.0))
 	ps.color_ramp = fade
-	var q := QuadMesh.new()
-	q.size = Vector2(size, size)
+	# round puffs of earth (spheres read as soft dust from every side), square clods when they're small
+	var mesh: PrimitiveMesh
+	if size > 0.4:
+		var sm := SphereMesh.new(); sm.radius = size * 0.5; sm.height = size * 0.8; sm.radial_segments = 8; sm.rings = 4
+		mesh = sm
+	else:
+		var bm := BoxMesh.new(); bm.size = Vector3(size, size * 0.7, size)
+		mesh = bm
 	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _puff_tex()
-	q.material = m
-	ps.mesh = q
+	m.roughness = 1.0
+	mesh.material = m
+	ps.mesh = mesh
+	if size > 0.4:
+		# the cloud swells as it rolls out
+		var cv := Curve.new()
+		cv.max_value = 2.0
+		cv.add_point(Vector2(0.0, 0.6)); cv.add_point(Vector2(1.0, 2.0))
+		ps.scale_amount_curve = cv
+	ps.particle_flag_rotate_y = true
+	ps.angle_min = 0.0; ps.angle_max = 360.0
 	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ps)
 	ps.global_position = p
 	ps.emitting = true
 	get_tree().create_timer(life + 0.5).timeout.connect(ps.queue_free)
-
-static var _puff: GradientTexture2D
-## a soft round puff, so dust reads as dust rather than square flakes
-static func _puff_tex() -> GradientTexture2D:
-	if _puff: return _puff
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
-	g.add_point(0.55, Color(1, 1, 1, 0.55))
-	_puff = GradientTexture2D.new()
-	_puff.gradient = g
-	_puff.fill = GradientTexture2D.FILL_RADIAL
-	_puff.fill_from = Vector2(0.5, 0.5)
-	_puff.fill_to = Vector2(1.0, 0.5)
-	_puff.width = 64; _puff.height = 64
-	return _puff
 
 ## where blows land: bronze sparks and a puff of dust kicked up from the ground
 func _impact(p: Vector3, k := 1.0, sparks := true) -> void:

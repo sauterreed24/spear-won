@@ -140,6 +140,7 @@ func _has_or(ck: String, clip: String, other: String) -> String:
 
 ## play a clip of the beast's own by name (for captures); the crew follow with their part in it
 func play(clip: String, delay := 0.0, rate := 1.0) -> void:
+	if not _has(kit, clip): clip = "idle"
 	_clip = clip
 	crowd.play(h, clip, delay, 0.0, rate)
 	var action: String = {"walk": "move", "charge": "move", "move": "move", "roll": "move", "gallop": "move", "attack": "attack",

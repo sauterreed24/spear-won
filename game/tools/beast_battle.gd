@@ -1,7 +1,7 @@
 extends Node
 ## Elephants, chariots and the stone-thrower on the real battlefield, through the battle view (a scene,
 ## not a -s script, so the Audio and App autoloads are there):
-## xvfb-run godot --path game --rendering-driver opengl3 --resolution 1600x900 res://tools/beast_battle.tscn -- <out_dir> [stills|action]
+## xvfb-run godot --path game --rendering-driver opengl3 --resolution 1600x900 res://tools/beast_battle.tscn -- <out_dir> [stills|action|stone]
 ## Writes beasts_field.png (the battle camera over the beast companies), a close look at each kind
 ## (beasts-elephant, beasts-elephant-african, beasts-chariot, beasts-engine) and action frames: elephants
 ## rearing and attacking, chariots charging, the engine's release, its stone at the top of its flight and landing.
@@ -41,7 +41,7 @@ func _run() -> void:
 	var mid := Vector3.ZERO
 	for u in made: mid += v.nodes[u.id].position
 	mid /= made.size()
-	if part != "action":
+	if part == "all" or part == "stills":
 		_look(mid, 46, 38, 30)
 		await _frames(10)
 		await _shot(out + "/beasts_field.png")
@@ -55,7 +55,7 @@ func _run() -> void:
 	var dv := tgt.position - eng.position
 	eng.body.rotation.y = atan2(dv.x, dv.z) + PI
 	await _frames(2)
-	for shot: Array in [] if part == "action" else [[ind, "beasts-elephant.png", 0.75, 15.0], [afr, "beasts-elephant-african.png", 1.0, 14.0],
+	for shot: Array in [] if part in ["action", "stone"] else [[ind, "beasts-elephant.png", 0.75, 15.0], [afr, "beasts-elephant-african.png", 1.0, 14.0],
 			[cha, "beasts-chariot.png", 1.15, 12.0], [eng, "beasts-engine.png", 1.25, 9.0]]:
 		var n: UnitNode = shot[0]
 		_look(n.position + Vector3(0, 1.0, 0), float(shot[3]), 15, _facing(n) + float(shot[2]))
@@ -66,20 +66,21 @@ func _run() -> void:
 		return
 	# game time runs slow from here, so the software renderer's long frames still catch the action
 	Engine.time_scale = 0.15
-	# the African elephants rear and trumpet; the Indian ones gore
-	for m: Dictionary in afr.men: (m.rig as BeastRig).play("rear")
-	_look(afr.position + Vector3(0, 2.0, 0), 13.0, 8, _facing(afr) + 1.35)
-	await _wait(1.15)
-	await _shot(out + "/beasts-elephant-rear.png")
-	for m: Dictionary in ind.men: (m.rig as BeastRig).play("attack")
-	_look(ind.position + Vector3(0, 2.0, 0), 14.0, 9, _facing(ind) + 0.9)
-	await _wait(0.7)
-	await _shot(out + "/beasts-elephant-attack.png")
-	# the chariots charge
-	for m: Dictionary in cha.men: (m.rig as BeastRig).move(true, 8.0)
-	_look(cha.position + Vector3(0, 1.0, 0), 12.0, 12, _facing(cha) + 1.4)
-	await _wait(0.4)
-	await _shot(out + "/beasts-chariot-charge.png")
+	if part != "stone":
+		# the African elephants rear and trumpet; the Indian ones gore
+		for m: Dictionary in afr.men: (m.rig as BeastRig).play("rear")
+		_look(afr.position + Vector3(0, 2.0, 0), 13.0, 8, _facing(afr) + 1.35)
+		await _wait(1.15)
+		await _shot(out + "/beasts-elephant-rear.png")
+		for m: Dictionary in ind.men: (m.rig as BeastRig).play("attack")
+		_look(ind.position + Vector3(0, 2.0, 0), 14.0, 9, _facing(ind) + 0.9)
+		await _wait(0.7)
+		await _shot(out + "/beasts-elephant-attack.png")
+		# the chariots charge
+		for m: Dictionary in cha.men: (m.rig as BeastRig).move(true, 8.0)
+		_look(cha.position + Vector3(0, 1.0, 0), 12.0, 12, _facing(cha) + 1.4)
+		await _wait(0.4)
+		await _shot(out + "/beasts-chariot-charge.png")
 	# the engine shoots at the nearest chariots: the arms snap forward and the stone flies; one car goes over
 	_look(eng.position * 0.4 + tgt.position * 0.6 + Vector3(0, 2.0, 0), eng.position.distance_to(tgt.position) * 0.75 + 8.0, 13, _facing(eng) + PI / 2)
 	await _frames(4)
@@ -106,8 +107,11 @@ func _run() -> void:
 	Engine.time_scale = 1.0
 	get_tree().quit(0)
 
+## the camera yaw that looks at a company from straight ahead (the rig's offset is (sin yaw, cos yaw))
 func _facing(n: UnitNode) -> float:
-	return n.body.rotation.y - PI
+	var fwd := -n.body.global_transform.basis.z
+	if n.beasts: fwd = -(n.men[0].rig as BeastRig).xf.basis.z
+	return atan2(fwd.x, fwd.z)
 
 func _look(p: Vector3, dist: float, pitch_deg: float, yaw_deg: float) -> void:
 	v.rig.pitch = deg_to_rad(pitch_deg)
