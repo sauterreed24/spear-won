@@ -35,6 +35,8 @@ var info_unit: Unit = null
 var show_threats := false
 var _end_event: Dictionary = {}
 var _orbit := 0.0
+var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
+var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
 func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	b = battle
@@ -44,7 +46,11 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	Field.quality = Quality.get_level()
 	field = Field.new()
 	add_child(field)
-	field.build(b.map, meta.get("tod", "dawn"), b.weather)
+	var tod: String = meta.get("tod", "dawn")
+	if b.mode == "war": tod = str(b.scenario.state.get("tod", "day"))
+	field.build(b.map, tod, b.weather)
+	if b.mode == "war":
+		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	# every soldier of the battle, drawn in batches
 	crowd = Crowd.new()
 	add_child(crowd)
@@ -76,12 +82,21 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	hud.speed_btn.pressed.connect(func():
 		spd = 2.0 if spd == 1.0 else 3.0 if spd == 2.0 else 1.0
 		hud.speed_btn.text = "Speed %dx" % int(spd))
+	if b.mode == "war":
+		war_ui = WarPanel.new(self)
+		layer.add_child(war_ui)
+		layer.move_child(war_ui, 0)
 
 func _process(delta: float) -> void:
 	# floating words shrink with the camera so a close-up stays readable
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
 	for n in _badges:
 		if is_instance_valid(n): (n as Node3D).scale = Vector3.ONE * ls
+	if b and b.mode == "war":
+		var ts := clampf(rig.dist / 50.0, 0.6, 2.6)
+		for i in _town_marks:
+			var l: Node = _town_marks[i].back() if _town_marks[i].size() else null
+			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
@@ -373,8 +388,34 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: Audio.sfx("level"); n.anim_cheer(); _settle_later(n, 1.2); _pop(n.position + Vector3(0, 4.6, 0), "Level %d" % int(e.lvl), UIKit.GOLD, 1.1)
 		"rank":
+			if b.mode == "war" and str(b.scenario.state.get("lead", "")) != "": return
 			hud.banner("%s is now %s" % [b.hero_name, e.rank], "", "gold")
 			await wait(1.2)
+		"town":
+			_war_dress(int(e.i))
+			if war_ui: war_ui.refresh()
+		"found":
+			var c: Cell = b.map.cells[int(e.i)]
+			Structures.found_houses(field, c)
+			_war_dress(int(e.i))
+			Audio.sfx("level", field.cell_pos(c))
+			_pop(field.cell_pos(c) + Vector3(0, 4, 0), c.name, UIKit.GOLD, 1.2)
+			await wait(0.4)
+		"turncoat":
+			# the militia swears the oath and takes your colours
+			var u := b.unit_by_id(int(e.id))
+			var n: UnitNode = nodes.get(int(e.id))
+			if u and n:
+				for m in n.men:
+					crowd.remove(int(m.h))
+					if m.has("hh"): crowd.remove(int(m.hh))
+				n.men.clear()
+				nodes.erase(u.id)
+				n.queue_free()
+				_spawn(b.unit_view(u), true)
+				await wait(0.3)
+		"treasury":
+			if war_ui: war_ui.refresh()
 		"text":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
@@ -615,7 +656,7 @@ func _on_tap(sp: Vector2) -> void:
 			return
 		if o and b.can_order(o): await _select(o); return
 		if o: info_unit = o; _refresh(); return
-		_deselect(); hud.show_tip(h); return
+		_deselect(); hud.show_tip(h); _war_tap(h); return
 	if u and (mode == "act" or (mode == "target" and moved)):
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
 		if o and o.side != "A" and o in b.targets_from(u, b.hex_of(u)): _plan_attack(u, o); return
@@ -629,6 +670,7 @@ func _on_tap(sp: Vector2) -> void:
 		return
 	_deselect()
 	hud.show_tip(h)
+	_war_tap(h)
 
 # ------------------------------------------------------------------ orders
 
@@ -774,6 +816,19 @@ func _after() -> void:
 		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. It stays with the company for the rest of the war.", ops)
 		b.give_tr(u, p.options[i])
 		await play(b.take_events())
+	if b.mode == "war" and not b.over and b.phase == "player":
+		var pe: Dictionary = (b.scenario as War).pending_event()
+		if not pe.is_empty():
+			var ops := []
+			for o in pe.o:
+				var parts := str(o).split(" · ")
+				var sub := ""
+				if parts.size() > 1: sub = "You gain %s drachmae" % parts[1].trim_prefix("+") if parts[1].begins_with("+") else "Costs %s drachmae" % parts[1]
+				ops.append([parts[0], sub])
+			var i := await hud.choose(pe.t, pe.b, ops)
+			var said := (b.scenario as War).resolve_event(i)
+			await play(b.take_events())
+			if said != "": hud.banner(said.split(".")[0], "", "gold")
 	busy = false
 	_refresh()
 	if b.phase == "player" and not b.over:
@@ -842,6 +897,7 @@ func _marks() -> void:
 
 func _refresh() -> void:
 	if preview or not hud: return
+	if war_ui: war_ui.refresh()
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
 	b.compute_intent()
 	var hero := b.hero_of("A")
@@ -906,6 +962,18 @@ func _actions() -> Array:
 				else: _simple(func(): b.use_sup(u, k)), ok, S.d])
 		for o in b.relief_targets(u):
 			out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
+	if u.hero and b.mode == "war" and not u.acted:
+		var w := b.scenario as War
+		var fc := w.found_cost("A")
+		var here := b.hex_of(u)
+		var why := "" if w.can_found_at(here) else "Stand on open ground at least 3 hexes from any town"
+		if why == "" and w.gold("A") < fc: why = "Costs %s drachmae" % War.dr(fc)
+		out.append(["Found a city · %s" % War.dr(fc), func(): war_do(func(): w.order_found(u), "found"), why == "", "Found a city where %s stands. It pays and recruits like any town. %s" % [b.hero_name, why]])
+		for t in w.envoy_towns(u):
+			var tt: Dictionary = t
+			var ec := w.envoy_cost(tt)
+			out.append(["Envoys to %s · %s" % [tt.name, War.dr(ec)], func(): war_do(func(): w.send_envoys(u, tt), "envoys"), w.gold("A") >= ec,
+				"Gifts and promises. Goodwill %d of 100. At 100 the town joins you." % mini(100, int(tt.fav.get("A", 0)))])
 	if u.hero and not u.acted:
 		var g := Duel.can_start(b, u)
 		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard"])
@@ -979,5 +1047,63 @@ func _duel(h: Unit, g: Unit) -> void:
 
 func _autosave() -> void:
 	if preview or b.over or b.phase != "player": return
+	if b.mode == "war":
+		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
+		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))
+		return
 	var f := FileAccess.open(Main.BATTLE_SAVE, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify({"camp": camp.data, "battle": b.to_dict()}))
+
+# ------------------------------------------------------------------ War mode
+
+## a War order from the town panel or the general's orders: run it through the rules, then show it
+func war_do(fn: Callable, what := "") -> void:
+	if busy or b.phase != "player" or b.over: return
+	var u := sel
+	busy = true
+	fn.call()
+	Audio.sfx({"build": "order", "raise": "horn", "buy": "click", "envoys": "order", "found": "horn"}.get(what, "click"))
+	if u and u.acted: _clear_sel()
+	await play(b.take_events())
+	busy = false
+	await _after()
+
+## tapping an empty hex of a town opens the town panel; tapping anywhere else closes it
+func _war_tap(h: Cell) -> void:
+	if not war_ui: return
+	var t: Dictionary = (b.scenario as War).town_at(h) if h else {}
+	if t.is_empty():
+		if war_ui.page == "town": war_ui.close()
+		return
+	hud.show_tip(null)
+	Audio.sfx("click")
+	war_ui.open_town(t)
+
+## a town on the War map: a ring of walls if it has any, a flag in its owner's colours, and its name
+func _war_dress(i: int) -> void:
+	for n in _town_marks.get(i, []):
+		if is_instance_valid(n): n.queue_free()
+	_town_marks.erase(i)
+	var w := b.scenario as War
+	var c: Cell = b.map.cells[i]
+	var t := w.town_at(c)
+	if t.is_empty(): return
+	var marks: Array = []
+	var walls := War._i(w.bld(t).get("walls", 0))
+	var flag_k: String = t.own if t.side != "N" else ""
+	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
+	var p := field.cell_pos(c)
+	var l := Label3D.new()
+	l.text = t.name.to_upper() if t.cap else t.name
+	l.font = UIKit.heavy_font
+	l.font_size = 52 if t.cap or t.seat else 42
+	l.pixel_size = 0.016
+	l.outline_size = 14
+	l.outline_modulate = Color(0.08, 0.05, 0.03, 0.9)
+	l.modulate = UIKit.GOLD if t.side == "A" else UIKit.CREAM if t.side == "N" else Color(DB.fac(flag_k).css).lightened(0.25)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = p + Vector3(0, 6.2, 0)
+	add_child(l)
+	marks.append(l)
+	_town_marks[i] = marks

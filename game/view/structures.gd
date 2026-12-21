@@ -165,7 +165,8 @@ static func build(f: Field) -> Built:
 	_commit(f, batch)
 	return out
 
-static func _commit(f: Field, batch: Batch) -> void:
+static func _commit(f: Field, batch: Batch, parent: Node3D = null) -> void:
+	if parent == null: parent = f
 	var mat := material(true)
 	for piece in batch.xf:
 		var m := mesh(piece)
@@ -190,7 +191,57 @@ static func _commit(f: Field, batch: Batch) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if piece in ["banner", "torch", "brazier", "standard", "camp_gear", "palisade", "gate_debris"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if Field.quality == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		f.add_child(mi)
+		parent.add_child(mi)
+
+## War mode: a town's own ring of curtain and towers (taller with a second level of walls) and its owner's
+## banner, on a node of its own so it can be rebuilt when the town is walled higher or changes hands
+static func town_ring(f: Field, c: Cell, walls: int, own: String, cap: bool) -> Node3D:
+	var root := Node3D.new()
+	root.name = "TownRing"
+	var batch := Batch.new()
+	var style := style_of(c)
+	var w := f.map.world(c)
+	var hs := 0.55 + 0.18 * (walls - 1)       # a town wall, lower than a city's land wall
+	var rad := HexMap.HR * 1.16
+	var lo := Field.quality == 0
+	if walls > 0:
+		var pts: Array[Vector2] = []
+		for k in 6:
+			var a := deg_to_rad(60 * k)
+			pts.append(w + Vector2(cos(a), sin(a)) * rad)
+		for k in 6:
+			var pa: Vector2 = pts[k]
+			var pb: Vector2 = pts[(k + 1) % 6]
+			var dd := pb - pa
+			var mid := (pa + pb) * 0.5
+			var yaw := _yaw_to(dd.normalized())
+			var y := minf(minf(_ground(f, pa), _ground(f, pb)), _ground(f, mid)) - 0.12
+			batch.add("wall_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(mid.x, y, mid.y), yaw, Vector3(dd.length() / 4.0 * 1.03, hs, 0.8)), Color(1.0, 0.99, 0.97, 0))
+			batch.add("tower_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(pa.x, _ground(f, pa) - 0.1, pa.y), yaw, Vector3(0.7, hs, 0.7)), Color(1.0, 0.99, 0.97, 0))
+	var bp := w + Vector2(-0.95, -1.65)
+	_banner(batch, Vector3(bp.x, f.height_at(bp.x, bp.y), bp.y), 0.0, own, 1.15 if cap else 0.9)
+	_commit(f, batch, root)
+	f.add_child(root)
+	return root
+
+## War mode: houses for a city founded mid-war, on four corners of its hex, pulled a little toward the middle
+static func found_houses(f: Field, c: Cell) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Founded"
+	var batch := Batch.new()
+	var style := style_of(c)
+	var w := f.map.world(c)
+	var r := RandomNumberGenerator.new()
+	r.seed = c.i * 7919
+	for k in [0, 1, 3, 4]:
+		var a := deg_to_rad(60 * k - 30)
+		var p := w + Vector2(cos(a), sin(a)) * HexMap.HR * 0.72
+		var yaw := _yaw_to((w - p).normalized()) + r.randf_range(-0.1, 0.1)
+		var sc := Vector3(r.randf_range(0.85, 1.0), r.randf_range(0.9, 1.1), r.randf_range(0.85, 1.0))
+		batch.add("house_%s%d" % [style, r.randi_range(0, 3)], _xf(Vector3(p.x, f.height_at(p.x, p.y) - 0.05, p.y), yaw, sc))
+	_commit(f, batch, root)
+	f.add_child(root)
+	return root
 
 static func _ground(f: Field, p: Vector2) -> float:
 	return f.height_at(p.x, p.y)

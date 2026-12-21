@@ -91,3 +91,20 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Mountains rise as a massif.** Where mountain and hill hexes crowd together the land itself lifts by up to nine metres, peaks and ridges rise from that, and a town or temple among them sits on a levelled shelf near the top, so Eryx reads as a mountain with a sanctuary on it, not three table tops.
 - **Each chapter has its own light.** Dawn on the beach, a hard white noon on Eryx, an orange dusk with river mist on the Halycus, moonlight and fire at Lilybaeum, a cold storm with rain and lightning at Carthage. Units keep their rings and banners readable in all of them.
 - **Camp tents are drawn smaller than life** so a company standing in the camp hex is not buried under leather.
+
+
+## R3e
+
+- **The War map is Sicily, not a random island.** The grid is laid over the real coast, high ground and rivers, and the towns sit where they stood, so the island reads as Sicily and each pairing plays differently. Macedon against Carthage and Rome against Syracuse start as border wars a few days' march apart. The other four pairings are long marches. It gives the player a reason to pick an enemy: a fast war on the doorstep or a long one across the island.
+- **The two seats that aren't at war are walled free cities.** Messana or Syracuse (or Heraclea or Lilybaeum) stand with stronger militia and a wall. A great city now has to be won with a siege or a long courtship, which makes the free seats the prize of the middle game.
+- **Macedonian engineers take two turns off a siege, not one.** Macedon's card promised stone-throwers that hit walls three times as hard, but the War map has no gates to batter, so in War the promise did nothing. Now a stone-thrower beside a siege is worth hauling for Macedon, which is the choice that card is selling.
+- **Event costs read in the same units as the chest.** The web build checked whether you could afford an event in full drachmae but charged in tens, so the mercenary captain asked when you couldn't pay. Fixed so an event only appears when you can say yes.
+- **Sending the deserters back now pays you.** The web build took the ransom from the enemy and paid it to no one. The gold now comes to you, so keeping the turncoats or the ransom is a real choice.
+- **Militia who join you by treaty wear your colours.** They kept the neutral tan in the web build, which made a friendly garrison look like an enemy one.
+- **A routed company can't take a town.** A broken company running through an open town used to capture it. Now only a company in order can.
+- **Guards far from home walk back.** The enemy picked its garrison by who was nearest the capital, even ten hexes away, and those men then stood still wherever they were. Now they march home, so the enemy capital is held and taking it is a fight.
+- **A harbour needs the sea next to the town.** "Coastal" now means a sea hex touches the town, since the island's shape makes the old row test meaningless.
+- **Roads join each town to its neighbours once.** The web build drew each road twice when two towns were each other's nearest. Fewer duplicate roads keep the map readable.
+- **Island sizes count every town.** Small, medium and large mean 6, 9 and 12 towns in all, as the setup screen says, including the four seats.
+- **The rest is ported as written:** the four powers' numbers, buildings and costs, wages, income, the enemy's treasury bonus by difficulty, each enemy commander's habits, sieges, supply, unrest, revolts, envoys, founding and the eight events. The test for money runs the web build's own functions on the same towns and companies and gets the same numbers.
+

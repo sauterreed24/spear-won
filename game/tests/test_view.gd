@@ -84,3 +84,43 @@ func test_a_company_can_batter_a_gate_from_the_screen() -> void:
 	assert_lt(g.gate_hp, hp0, "the gate took damage")
 	assert_true(u.acted)
 	assert_eq(HexMap.dist(b.hex_of(u), g), 1, "they marched up to it")
+
+func test_war_plays_through_the_screen() -> void:
+	# War on the real screen: the town panel builds and raises, an event is answered, and the bot plays on
+	var had_save := FileAccess.file_exists(Main.WAR_SAVE)
+	var b := War.create("syr", "rom", "s", 1.0, 99)
+	b.take_events()
+	b.auto = true
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(b, Campaign.create())
+	v.hud.auto = true
+	v.spd = 400.0
+	await v.begin([])
+	var w := b.scenario as War
+	assert_not_null(v.war_ui, "the treasury bar and town panel are up")
+	assert_eq(v._town_marks.size(), w.state.towns.size(), "every town is drawn with its flag and name")
+	w.state.gold.A = 3000
+	var cap := w.cap_town("A")
+	v.war_ui.open_town(cap)
+	assert_true(v.war_ui.is_open())
+	await v.war_do(func(): w.build_town("A", cap, "market"), "build")
+	assert_eq(int(w.bld(cap).market), 1)
+	var n := b.side_units("A").size()
+	await v.war_do(func(): w.recruit("A", cap, "hoplite"), "raise")
+	assert_eq(b.side_units("A").size(), n + 1)
+	assert_true(v.nodes.has(b.side_units("A").back().id), "the new company is drawn")
+	w.state.pending = "grain"
+	await v._after()
+	assert_eq(str(w.state.pending), "", "the event was answered")
+	var bot := WarBot.new(b)
+	for i in 6:
+		if b.over: break
+		bot.turn()
+		await v.play(b.take_events())
+		if b.over: break
+		await v._end_turn()
+	assert_eq(T.invariants(b), [])
+	for u in b.units:
+		assert_eq(v.nodes.has(u.id), u.alive(), "%s drawn only while alive" % u.name)
+	if not had_save: DirAccess.remove_absolute(Main.WAR_SAVE)

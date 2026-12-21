@@ -3,6 +3,7 @@ extends Node
 ## The game's front door: the title over a live battlefield, then the campaign: battle, victory, camp, march.
 
 const BATTLE_SAVE := "user://battle-in-progress.json"
+const WAR_SAVE := "user://war-in-progress.json"
 
 var view: BattleView
 var ui: Control
@@ -126,6 +127,15 @@ func _title() -> void:
 		var bt := UIKit.button("%s\n%s" % [d[0], d[2]], func(): _new_campaign(d[1]), 18)
 		bt.custom_minimum_size.y = 60
 		vb.add_child(bt)
+	vb.add_child(HSeparator.new())
+	var wt := UIKit.title("War for Sicily", 20, UIKit.GOLD)
+	wt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(wt)
+	if FileAccess.file_exists(WAR_SAVE):
+		vb.add_child(UIKit.button("Continue the war", _continue_war, 18))
+	var wb := UIKit.button("A new war\nPlay Macedon, Carthage, Rome or Syracuse for the whole island", _war_setup, 16)
+	wb.custom_minimum_size.y = 56
+	vb.add_child(wb)
 	vb.add_child(UIKit.button("The Library: the history behind the game", func(): _library(), 15))
 	var gfx := UIKit.button("Graphics: %s" % Quality.NAMES[Quality.get_level()], func(): pass, 15)
 	gfx.pressed.connect(func():
@@ -143,7 +153,7 @@ func _title() -> void:
 		else: Audio.set_music(true); Audio.set_sfx(true)
 		snd.text = snd_text.call())
 	vb.add_child(snd)
-	var note := UIKit.label("Godot rebuild, milestone R3c: the story campaign, Sicily and Africa. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
+	var note := UIKit.label("Godot rebuild, milestone R3e: the story campaign and the War for Sicily. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(note)
@@ -333,6 +343,95 @@ func _on_finished(won: bool) -> void:
 		return
 	_open_camp()
 
+# ------------------------------------------------------------------ the War for Sicily
+
+## the setup screen over a live map of the island: power, enemy, size and difficulty
+func _war_setup(cfg := {}) -> void:
+	_clear()
+	var seed_v: int = int(cfg.get("seed", randi() % 1000000 + 1))
+	var size: String = cfg.get("size", "m")
+	_war_backdrop(size, seed_v)
+	Audio.music("theme")
+	Audio.ambience(0.45, 0.5)
+	ui = _root_ui()
+	var ws := WarSetup.new()
+	ws.isle = size
+	if cfg.has("pfac"): ws.pfac = cfg.pfac; ws.foe = cfg.foe; ws.diff = float(cfg.diff)
+	ui.add_child(ws)
+	ws.back.connect(_title)
+	ws.begin.connect(func(c: Dictionary):
+		c.seed = seed_v
+		DirAccess.remove_absolute(WAR_SAVE)
+		_start_war(c))
+	ws.resized_island.connect(func(s: String):
+		var keep := {"pfac": ws.pfac, "foe": ws.foe, "diff": ws.diff, "size": s, "seed": seed_v}
+		_war_setup(keep))
+
+func _war_backdrop(size: String, seed_v: int) -> void:
+	var pb := War.create("mac", "car", size, 1.0, seed_v)
+	pb.take_events()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(pb, Campaign.create(), true)
+	view.rig.dist *= 0.75
+	view.rig._goal_dist = view.rig.dist
+
+func _officer() -> String:
+	var saved := Campaign.load_from()
+	return str(saved.data.name) if saved else "Menon"
+
+func _start_war(cfg: Dictionary) -> void:
+	_clear()
+	camp = Campaign.create()
+	diff = float(cfg.diff)
+	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer())
+	bt.take_events()
+	_war_view(bt)
+	var w := bt.scenario as War
+	view.hud.banner("War for Sicily", "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[w.state.foe].n], "gold")
+	await get_tree().create_timer(1.6).timeout
+	var lead: String = w.state.lead
+	var lines := []
+	if lead != "": lines.append({"c": lead, "t": War.LEAD_DESC[cfg.pfac]})
+	lines.append({"c": lead if lead != "" else "menon", "t": w.intro_text()})
+	view.begin(lines)
+
+func _war_view(bt: Battle) -> void:
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.finished.connect(_on_war_finished)
+	view.hud.menu_pressed.connect(_pause_menu)
+	Audio.music("orders")
+	Audio.ambience(0.55, 0.45)
+
+func _continue_war() -> void:
+	var f := FileAccess.open(WAR_SAVE, FileAccess.READ)
+	if not f: _title(); return
+	var o = JSON.parse_string(f.get_as_text())
+	if not o is Dictionary or not o.has("battle"): _title(); return
+	_clear()
+	camp = Campaign.create()
+	var bt := Battle.from_dict(o.battle)
+	diff = bt.diff
+	_war_view(bt)
+	view.resume()
+
+func _on_war_finished(won: bool) -> void:
+	DirAccess.remove_absolute(WAR_SAVE)
+	var b := view.b
+	var w := b.scenario as War
+	Audio.sting("victory" if won else "defeat")
+	var S: Dictionary = w.state
+	var why := {"cap": "%s has fallen." % w.cap_town("B" if won else "A").name, "towns": "Three quarters of the island held for three turns.", "army": "The %s army is gone from the field." % War.FAC[S.foe if won else S.pfac].n}
+	var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
+	var paras := [str(why.get(str(S.why), "")) if won else b.end_text]
+	paras.append("The war lasted [b]%d[/b] turns. You held [b]%d[/b] of %d towns at the end and founded [b]%d[/b] new cities." % [b.turn, w.held("A"), S.towns.size(), War._i(S.founded)])
+	paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
+	var k := await _modal(head, paras, ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
+	if k == 0: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
+	else: _title()
+
 static func _honour(ok: bool) -> String:
 	return "[color=#eabd45]◆[/color]" if ok else "[color=#6b5a48]◇[/color]"
 
@@ -352,6 +451,10 @@ func _capture(args: Array) -> void:
 		return
 	if what == "clash":
 		await _clash(out)
+		get_tree().quit()
+		return
+	if what == "war":
+		await _war_shots(out)
 		get_tree().quit()
 		return
 	if what == "camp":
@@ -438,6 +541,73 @@ func _capture(args: Array) -> void:
 		await _frames(10)
 		await _shot(out + "/pause.png")
 	get_tree().quit()
+
+## War for Sicily: the setup screen, the island, a town's panel, the general, and a fight
+func _war_shots(out: String) -> void:
+	_war_setup({"seed": 4242})
+	await _frames(40)
+	await _shot(out + "/war-setup.png")
+	_clear()
+	camp = Campaign.create()
+	var bt := War.create("mac", "car", "m", 1.0, 4242, "Menon")
+	bt.take_events()
+	_war_view(bt)
+	view.spd = 50.0
+	view.hud.auto = true
+	bt.start()
+	await view.play(bt.take_events())
+	view._refresh()
+	view.rig.frame_all()
+	await _frames(40)
+	await _shot(out + "/war-map.png")
+	var w := bt.scenario as War
+	var cap := w.cap_cell("A")
+	view.rig.look_at_point(view.field.cell_pos(cap), 60)
+	view.war_ui.open_town(w.cap_town("A"))
+	await _frames(40)
+	await _shot(out + "/war-town.png")
+	view.war_ui.tab = "raise"
+	view.war_ui.refresh()
+	await _frames(10)
+	await _shot(out + "/war-raise.png")
+	view.war_ui.close()
+	# the bot plays on off screen (software rendering is slow) until two companies can fight, then the
+	# war is shown again from where it stands, as a loaded save would be
+	_clear()
+	var bot := WarBot.new(bt)
+	var pair := []
+	var guard := 0
+	while (pair.is_empty() or guard < 4) and not bt.over and guard < 14:
+		guard += 1
+		bot.turn()
+		bt.take_events()
+		bt.end_player_turn()
+		bt.take_events()
+		pair = []
+		# a company of the line rather than the general, if one can strike
+		for x in bt.side_units("A"):
+			if not bt.can_order(x): continue
+			for t in bt.side_units("B"):
+				if bt.attack_spot(x, t, false) and (pair.is_empty() or (pair[0].hero and not x.hero)): pair = [x, t]
+	_war_view(bt)
+	view.spd = 50.0
+	view.hud.auto = true
+	view.resume()
+	view.war_ui.page = "list"
+	view.war_ui.refresh()
+	view.rig.frame_all()
+	await _frames(30)
+	await _shot(out + "/war-towns.png")
+	view.war_ui.close()
+	if pair.size():
+		var u: Unit = pair[0]
+		await view._select(u)
+		view._plan_attack(u, pair[1])
+		view.rig.look_at_point(view.nodes[u.id].position, 40)
+		await _frames(40)
+		await _shot(out + "/war-battle.png")
+		view._clear_sel()
+	print("WAR SHOTS turn %d over %s towns %d/%d" % [bt.turn, bt.over, w.held("A"), w.held("B")])
 
 ## the camp before Eryx with a seasoned roster: the army, recruit and Menon tabs
 func _camp_shots(out: String) -> void:
@@ -702,7 +872,7 @@ func _pause_menu() -> void:
 	var t := UIKit.title("Battle paused", 32, UIKit.GOLD)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var sub := UIKit.label("%s, turn %d" % [camp.chapter_meta().n, view.b.turn], 16, UIKit.MUTED)
+	var sub := UIKit.label("%s, turn %d" % ["War for Sicily" if view.b.mode == "war" else camp.chapter_meta().n, view.b.turn], 16, UIKit.MUTED)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(sub)
 	var picked := [""]
@@ -718,7 +888,7 @@ func _pause_menu() -> void:
 	var snd: Button = add.call("Sound: %s" % ("on" if Audio.sfx_on else "off"), "sound")
 	vb.add_child(HSeparator.new())
 	add.call("The Library", "library")
-	add.call("Start this battle over", "restart")
+	add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
 	add.call("Save and leave to the title", "quit")
 	while true:
 		picked[0] = ""
@@ -747,6 +917,14 @@ func _pause_menu() -> void:
 	c.queue_free()
 	get_tree().paused = false
 	_paused = false
+	if view.b.mode == "war":
+		match picked[0]:
+			"restart":
+				var S: Dictionary = view.b.scenario.state
+				DirAccess.remove_absolute(WAR_SAVE)
+				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1})
+			"quit": _title()
+		return
 	match picked[0]:
 		"restart":
 			# back to the camp as it stood before the battle; no defeat is counted
