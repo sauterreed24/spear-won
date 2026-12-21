@@ -56,6 +56,9 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 
 ## degrees to turn the opening view away from straight behind our line (a temple in the way, say)
 func view_turn() -> float: return 0.0
+## the ships that brought the army: {kind: "war" or "cargo", at: [column, row], yaw: degrees (0 = bow east,
+## -90 = bow south), rig: mast up}; columns and rows may lie past the edge of the map
+func ships() -> Array: return []
 ## the turn the enemy general leaves his place behind the line and fights, if nothing has drawn him out sooner
 func commit_turn() -> int: return 4
 ## the share of his first companies he must lose before the general comes on himself

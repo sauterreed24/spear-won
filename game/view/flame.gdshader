@@ -44,6 +44,7 @@ void fragment() {
 		float n2 = texture(noise_tex, vec2(uv.x * 1.3 - ph * 0.7, y * 1.1 - TIME * 2.3)).g;
 		x += (n - 0.5) * 0.9 * y;
 		float w = mix(0.75, 0.08, pow(y, 0.8));
+		w *= mix(0.35, 1.0, smoothstep(0.0, 0.24, y));   // a flame narrows to its foot
 		float body = 1.0 - smoothstep(w * 0.45, w, abs(x));
 		body *= smoothstep(0.0, 0.12, y);
 		body *= 1.0 - smoothstep(0.45, 0.95, y + (n2 - 0.5) * 0.55);

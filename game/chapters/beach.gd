@@ -82,3 +82,8 @@ func choose(i: int) -> Dictionary:
 		camp.data.flags.bostarExecuted = 1
 		lines = [{"c": "menon", "t": "That's for the men we lost on the beach."}, {"c": "ptolemy", "t": "The men liked that. Carthage will have heard about it by the end of the month."}]
 	return {"lines": lines, "talents": 250, "unlock": ["prodromoi"], "log": "Spared Bostar" if i == 0 else "Executed Bostar"}
+
+func ships() -> Array: return [
+	{"at": [1.4, 13.5], "yaw": -88}, {"at": [7.4, 13.6], "yaw": -93}, {"at": [9.9, 13.3], "yaw": -86}, {"kind": "cargo", "at": [12.3, 12.5], "yaw": -92},
+	{"at": [15.0, 13.5], "yaw": -90}, {"kind": "cargo", "at": [17.3, 12.4], "yaw": -84}, {"at": [19.8, 13.4], "yaw": -91}, {"at": [22.8, 13.2], "yaw": -95},
+	{"at": [-1.6, 13.3], "yaw": -85}, {"at": [5.0, 21.0], "yaw": 160}, {"kind": "cargo", "at": [11.5, 20.0], "yaw": 172}, {"at": [18.0, 22.0], "yaw": 165}]

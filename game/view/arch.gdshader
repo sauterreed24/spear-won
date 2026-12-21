@@ -19,6 +19,7 @@ uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float wet = 0.0;             // storm: darker, glossier
 uniform float sway = 0.0;            // wind on cloth (banners, awnings)
 uniform float windows = 0.0;        // dusk and night: lamplight in some of the windows and slits
+uniform float charred = 0.0;         // timber burning black (the fleet at Cape Hermaeum)
 uniform int debug_view = 0;         // art checks: 1 vertex colour, 2 texture, 3 instance tint, 4 layer, 5 normal
 uniform vec3 grime_col : source_color = vec3(0.42, 0.36, 0.3);
 // fire points (xyz, radius) and their light (rgb, strength), up to 24, set by the field at night
@@ -151,6 +152,12 @@ void fragment() {
 		float h = fract(sin(dot(floor(tpos * 0.9), vec3(12.9898, 78.233, 37.719)) + iphase * 91.7) * 43758.5453);
 		float on = step(0.58, h) * windows;
 		lamp = vec3(1.0, 0.52, 0.18) * on * (1.6 + 0.25 * sin(TIME * 3.1 + h * 40.0));
+	}
+	if (charred > 0.0) {
+		float burn = smoothstep(mn.r * 0.8, mn.r * 0.8 + 0.25, charred * 1.1);
+		float ember = smoothstep(0.62, 0.8, texture(macro_noise, tpos.xz * 0.35 + tpos.y * 0.2).g) * burn;
+		col = mix(col, vec3(0.022, 0.019, 0.017), burn * 0.94);
+		lamp += vec3(1.0, 0.24, 0.04) * ember * (0.5 + 0.3 * sin(TIME * 5.0 + tpos.x * 3.0));
 	}
 	ALBEDO = col;
 	if (debug_view == 1) ALBEDO = COLOR.rgb;

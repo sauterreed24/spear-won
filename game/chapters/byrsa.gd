@@ -73,6 +73,7 @@ func on_turn(t: int, side: String) -> void:
 		reinforce([[0, 0, "numidian", "A", {"ally": true, "fac": "num", "lvl": 7, "name": "Naravas' Riders"}], [0, 9, "numidian", "A", {"ally": true, "fac": "num", "lvl": 7}]])
 	if t == 3 and side == "A" and _flag("fleetKept") and not state.get("fleet"):
 		state.fleet = 1
+		battle.emit("fleet", {})
 		say([{"c": "scout", "t": "Our fleet's in the harbour! Marines landing on the quays!"}])
 		reinforce([[12, 9, "hypaspist", "A", {"ally": true, "lvl": 7, "name": "Marines of the Fleet"}], [13, 9, "hypaspist", "A", {"ally": true, "lvl": 7, "name": "Marines of the Fleet"}],
 			[11, 9, "archer", "A", {"ally": true, "lvl": 7}]])
@@ -121,3 +122,9 @@ func choose(i: int) -> Dictionary:
 			{"c": "ptolemy", "t": "That's what worries me."}]
 	return {"lines": lines, "talents": 800 if i == 1 else 300, "unlock": [],
 		"log": ["Spared Carthage", "Destroyed Carthage", "Gave Carthage to Agathocles"][i], "final": true}
+
+## the fleet that was kept at Cape Hermaeum, once it has rowed in
+func ships() -> Array:
+	if not state.get("fleet"): return []
+	return [{"at": [11.4, 13.2], "yaw": -96, "rig": false}, {"at": [13.6, 12.9], "yaw": -84, "rig": false}, {"at": [16.4, 12.4], "yaw": -70, "rig": false},
+		{"kind": "cargo", "at": [18.6, 9.6], "yaw": -40}, {"at": [22.0, 12.5], "yaw": -60}]

@@ -915,6 +915,10 @@ func _build_fx(fire_k: float, wet: float) -> void:
 
 func _build_flames(list: Array) -> void:
 	if list.is_empty(): return
+	_fx.add_child(flame_mesh(list, 0.35 if tod == "night" else 0.2))
+
+## fires as one draw: list = [[Vector3 foot, float size]...], each with a soft glow round it
+static func flame_mesh(list: Array, glow: float) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -938,10 +942,10 @@ func _build_flames(list: Array) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://view/flame.gdshader")
 	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
-	mat.set_shader_parameter("glow", 0.35 if tod == "night" else 0.2)
+	mat.set_shader_parameter("glow", glow)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fx.add_child(mi)
+	return mi
 
 ## low mist lying in the river bed (or over all the low ground when there is no river): stacked sheets
 ## that fade where they meet the banks, drifting slowly

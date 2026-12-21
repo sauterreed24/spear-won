@@ -333,6 +333,7 @@ func _on_finished(won: bool) -> void:
 	var i := 0
 	if ops.size(): i = await hud.choose("Victory", o.prompt, ops)
 	var res := sc.choose(i)
+	if res.has("fleet"): await view.watch_fleet(str(res.fleet))
 	await hud.say(res.lines)
 	var sm := camp.win_battle(b, res)
 	camp.save()
@@ -480,6 +481,10 @@ func _capture(args: Array) -> void:
 		return
 	if what == "draw":
 		await _draw_shots(out)
+		get_tree().quit()
+		return
+	if what == "ships":
+		await _ship_shots(out)
 		get_tree().quit()
 		return
 	if what == "fallen":
@@ -783,6 +788,38 @@ func _tour(out: String, only: Array) -> void:
 		view.rig.dist = 26.0
 		await _frames(4)
 		await _shot(out + "/%s-near.png" % key)
+
+## the fleet: on the beach, putting to sea, burning at Cape Hermaeum, and landing marines at Carthage
+func _ship_shots(out: String) -> void:
+	for row: Array in [["beach", 0, "sail"], ["landing", 4, "burn"], ["byrsa", 6, ""]]:
+		camp = Campaign.create()
+		camp.data.flags = {"bostarSpared": 1, "elyAlly": 1, "agaHired": 1, "fleetKept": 1, "numidAlly": 1}
+		camp.data.ch = row[1]
+		var bt := Chapters.make(row[0]).build(camp, 1.0, 11)
+		bt.take_events()
+		_clear()
+		view = BattleView.new()
+		add_child(view)
+		view.setup(bt, camp)
+		view.hud.auto = true
+		if row[2] == "":
+			bt.scenario.state.fleet = 1
+			view.fleet.arrive(bt.scenario.ships(), 0.6)
+			view.rig.look_at_point(Vector3(56, 1, 40), 46.0)
+			view.rig._goal_yaw = 0.5
+			view.rig.snap()
+			await _frames(12)
+			await _shot(out + "/%s.png" % row[0])
+			continue
+		view.rig.look_at_point(view.fleet.centre() - Vector3(0, 0, 6), 34.0)
+		view.rig._goal_yaw = PI * 0.86
+		view.rig.snap()
+		await _frames(4)
+		await _shot(out + "/%s.png" % row[0])
+		if row[2] == "burn": view.fleet.burn(0.5)
+		else: view.fleet.depart(6.0)
+		await get_tree().create_timer(5.0).timeout
+		await _shot(out + "/%s-%s.png" % [row[0], row[2]])
 
 ## drawing up the line before the Halycus: the zone, then a company chosen, then two that changed places
 func _draw_shots(out: String) -> void:

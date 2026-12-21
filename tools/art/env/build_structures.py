@@ -1,6 +1,6 @@
 """Builds the battlefield's architecture with Blender (bpy, run headless): walls, towers, gatehouses and
 their doors, Punic and Greek houses, the fortlet, the Macedonian camp, temples, the sanctuary of Eryx,
-the citadel of Lilybaeum, ruins, braziers and torches.
+the citadel of Lilybaeum, ruins, braziers, torches and the fleet's ships.
 
   game/assets/env/structures/arch.glb   one mesh per piece, named as below
 
@@ -909,6 +909,211 @@ def torch() -> None:
 
 # ------------------------------------------------------------------ build
 
+# ------------------------------------------------------------------ ships
+
+PITCH = (0.075, 0.062, 0.052)
+LINEN = (0.78, 0.72, 0.6)
+
+
+def _raw(p: Piece, pts, want, layer, tint, smooth=False) -> None:
+    """one face from points in Godot axes, wound so that it faces the way `want` points"""
+    vs = [p.bm.verts.new(g2b(p.xf @ Vector(q))) for q in pts]
+    f = p.bm.faces.new(vs)
+    f.normal_update()
+    if f.normal.dot(g2b(want)) < 0:
+        f.normal_flip()
+    f.smooth = smooth
+    for lp in f.loops:
+        lp[p.uv].uv = (layer + 0.5, 0.0)
+        lp[p.col] = (tint[0], tint[1], tint[2], 1.0)
+
+
+def hull(p: Piece, L: float, B: float, stations: int, half, keel, sheer, deck: float, bands, full: float) -> None:
+    """a planked hull along x (bow at +x): half(u), keel(u), sheer(u) give half-breadth, keel height and
+    gunwale height at u from -1 (stern) to 1 (bow); bands = [(t0, t1, layer, tint)] from keel to gunwale"""
+    us = [-math.cos(i / stations * math.pi) * 0.35 + (i / stations * 2 - 1) * 0.65 for i in range(stations + 1)]
+
+    def at(u: float, t: float, inset: float = 0.0) -> tuple:
+        b = max(half(u) * B - inset, 0.02)
+        y = keel(u) + (sheer(u) - keel(u)) * t
+        return (u * L, y, b * (math.sin(t * math.pi / 2) ** full))
+
+    rows = sorted({t for bnd in bands for t in (bnd[0], bnd[1], (bnd[0] + bnd[1]) / 2)})
+    for a, b in zip(us, us[1:]):
+        for sgn in (-1, 1):
+            S = lambda q: (q[0], q[1], q[2] * sgn)  # noqa: E731
+            for t0, t1 in zip(rows, rows[1:]):
+                tm = (t0 + t1) / 2
+                ly, tint = next((bnd[2], bnd[3]) for bnd in bands if bnd[0] <= tm <= bnd[1])
+                q = [S(at(a, t0)), S(at(b, t0)), S(at(b, t1)), S(at(a, t1))]
+                _raw(p, q, (0, -0.35 * (1 - tm), sgn), ly, tint, smooth=True)
+            # gunwale and the inside of the bulwark
+            o0, o1, i0, i1 = S(at(a, 1)), S(at(b, 1)), S(at(a, 1, 0.12)), S(at(b, 1, 0.12))
+            _raw(p, [o0, o1, i1, i0], (0, 1, 0), WOOD, (0.8, 0.68, 0.52))
+            d0 = (i0[0], min(deck, i0[1] - 0.02), i0[2])
+            d1 = (i1[0], min(deck, i1[1] - 0.02), i1[2])
+            _raw(p, [i0, i1, d1, d0], (0, 0, -sgn), WOOD, (0.6, 0.5, 0.4))
+            if sgn == 1:
+                e0, e1 = (d0[0], d0[1], -d0[2]), (d1[0], d1[1], -d1[2])
+                _raw(p, [d0, d1, e1, e0], (0, 1, 0), WOOD, (0.86, 0.76, 0.62))
+
+
+def ship_war() -> None:
+    """a trireme, 27 m from ram to stern post, keel at y 0, waterline at 1.0; the bow is at +x"""
+    p = Piece("ship_war", 71)
+    L, B = 12.0, 1.9
+
+    def half(u: float) -> float:
+        a = abs(u)
+        return max(0.0, 1.0 - a ** (3.4 if u < 0 else 2.8)) ** 0.75
+
+    def keel(u: float) -> float:
+        return 0.0 + (1.9 * max(0.0, (-u - 0.72) / 0.28) ** 2) + 0.35 * max(0.0, (u - 0.85) / 0.15) ** 2
+
+    def sheer(u: float) -> float:
+        return 2.15 + 0.95 * max(0.0, -u - 0.45) ** 1.5 * 2.4 + 0.75 * max(0.0, u - 0.6) ** 1.4 * 3.0
+
+    hull(p, L, B, 30, half, keel, sheer, 1.72, [
+        (0.0, 0.5, FLAT, PITCH), (0.5, 0.78, WOOD, (0.78, 0.6, 0.42)), (0.78, 0.9, FLAT, PAINT_RED),
+        (0.9, 1.0, WOOD, (0.9, 0.74, 0.55))], 0.55)
+    # the outrigger carrying the top bank of oars, with its open ports
+    for s in (-1, 1):
+        p.box(-7.6, 7.4, 1.72, 1.86, s * 1.55 if s > 0 else -2.35, 2.35 if s > 0 else -1.55, WOOD, (0.66, 0.52, 0.38))
+        p.box(-7.6, 7.4, 2.28, 2.42, s * 2.22 if s > 0 else -2.38, 2.38 if s > 0 else -2.22, WOOD, (0.8, 0.64, 0.46))
+        for k in range(16):
+            x = -7.5 + k * (14.8 / 15)
+            p.beam((x, 1.8, s * 2.28), (x, 2.35, s * 2.28), 0.1, 0.1, WOOD, (0.7, 0.55, 0.4))
+        # wales along the hull
+        p.box(-9.2, 9.4, 1.18, 1.3, min(s * 1.6, s * 1.86), max(s * 1.6, s * 1.86), WOOD, (0.5, 0.38, 0.28))
+        # shields of the marines hung along the deck rail
+        for k in range(9):
+            x = -5.6 + k * 1.4
+            n = 12
+            z = s * 2.42
+            ring = [(x + math.cos(i / n * math.tau) * 0.42, 2.62 + math.sin(i / n * math.tau) * 0.42, z) for i in range(n)]
+            p.solid(ring + [(x, 2.62, z + s * 0.13)], FLAT, PAINT_RED if k % 3 == 0 else BRONZE if k % 3 == 1 else (0.7, 0.64, 0.5), bevel=False, smooth=True)
+        # the eye on the bow
+        for r, zz, c in ((0.3, 1.0, (0.86, 0.82, 0.72)), (0.17, 1.03, (0.06, 0.08, 0.14))):
+            x = 10.0
+            hz = half(x / L) * B * 0.92
+            ring = [(x + math.cos(i / 12 * math.tau) * r * 1.35, 2.0 + math.sin(i / 12 * math.tau) * r * 0.8, s * (hz + d)) for i in range(12) for d in (0.0, 0.1 * zz)]
+            p.solid(ring, FLAT, c, bevel=False)
+        # steering oars
+        p.beam((-10.3, 3.0, s * 1.25), (-11.1, 0.7, s * 1.9), 0.13, 0.13, WOOD, (0.8, 0.64, 0.46))
+        p.beam((-10.85, 1.45, s * 1.7), (-11.25, 0.3, s * 2.0), 0.5, 0.08, WOOD, (0.7, 0.55, 0.4))
+    # fighting deck down the middle with stanchions, open along the sides over the rowers
+    p.box(-8.4, 8.6, 2.42, 2.54, -1.35, 1.35, WOOD, (0.9, 0.78, 0.62))
+    for k in range(9):
+        for s in (-1, 1):
+            x = -8.0 + k * 2.0
+            p.beam((x, 1.7, s * 1.2), (x, 2.45, s * 1.2), 0.12, 0.12, WOOD, (0.6, 0.48, 0.35))
+    # the ram: a timber snout sheathed in bronze with three fins
+    p.solid([(11.2, 0.35, -0.3), (11.2, 0.35, 0.3), (11.2, 1.35, -0.28), (11.2, 1.35, 0.28),
+             (13.4, 0.62, -0.2), (13.4, 0.62, 0.2), (13.4, 1.1, -0.2), (13.4, 1.1, 0.2)], FLAT, BRONZE)
+    for y in (0.68, 0.86, 1.04):
+        p.box(12.9, 13.9, y - 0.05, y + 0.05, -0.36, 0.36, FLAT, BRONZE)
+    # stem post, curling back
+    for a, b in (((11.6, 1.2, 0), (12.0, 3.0, 0)), ((12.0, 2.95, 0), (11.75, 3.9, 0)), ((11.75, 3.85, 0), (11.25, 4.2, 0))):
+        p.beam(a, b, 0.26, 0.3, WOOD, (0.62, 0.44, 0.3), bevel=True)
+    # the stern ornament: a fan of planks curling forward over the helmsman
+    for j in range(4):
+        z = (j - 1.5) * 0.17
+        r = 1.5 - 0.13 * abs(j - 1.5)
+        last = (-11.3, 2.4, z * 0.6)
+        for k in range(1, 8):
+            a = math.radians(200 - k * 24)
+            q = (-10.75 + math.cos(a) * r * 0.95, 3.85 + math.sin(a) * r, z * (0.6 + k * 0.16))
+            p.beam(last, q, 0.13, 0.24 - k * 0.018, WOOD, (0.7, 0.5, 0.33) if j % 2 else PAINT_RED_W)
+            last = q
+    # the captain's shelter: hoops and a hide awning
+    n = 7
+    for k in range(n):
+        a0, a1 = math.pi * k / n, math.pi * (k + 1) / n
+        q0 = (math.cos(a0) * 0.95, math.sin(a0) * 1.0)
+        q1 = (math.cos(a1) * 0.95, math.sin(a1) * 1.0)
+        p.solid([(x, 2.75 + q[1] * m, q[0] * m) for x in (-10.1, -8.5) for q in (q0, q1) for m in (1.0, 0.95)], LEATHER, (0.95, 0.85, 0.7), bevel=False)
+    p.finish(0.025)
+
+
+PAINT_RED_W = (0.95, 0.42, 0.3)
+
+
+def oar() -> None:
+    """one oar of the top bank, its pivot at the origin, the blade out along +z"""
+    p = Piece("oar", 74)
+    p.beam((0, 0.12, -0.9), (0, -0.6, 3.4), 0.08, 0.08, WOOD, (0.85, 0.7, 0.5))
+    p.beam((0, -0.52, 3.0), (0, -0.74, 4.2), 0.22, 0.05, WOOD, (0.8, 0.62, 0.44))
+    p.finish(0.0)
+
+
+def ship_cargo() -> None:
+    """a round-bellied transport, 15 m, keel at y 0, waterline at 1.3; the bow is at +x"""
+    p = Piece("ship_cargo", 72)
+    L, B = 7.4, 2.6
+
+    def half(u: float) -> float:
+        return max(0.0, 1.0 - abs(u) ** 2.5) ** 0.62
+
+    def keel(u: float) -> float:
+        return 1.7 * max(0.0, (abs(u) - 0.6) / 0.4) ** 2
+
+    def sheer(u: float) -> float:
+        return 2.7 + 1.5 * max(0.0, abs(u) - 0.35) ** 1.7 * (1.5 if u < 0 else 1.15)
+
+    hull(p, L, B, 24, half, keel, sheer, 2.1, [
+        (0.0, 0.52, FLAT, PITCH), (0.52, 0.84, WOOD, (0.86, 0.68, 0.48)), (0.84, 0.93, FLAT, (0.2, 0.26, 0.24)),
+        (0.93, 1.0, WOOD, (0.9, 0.74, 0.55))], 0.5)
+    for s in (-1, 1):
+        p.box(-4.6, 4.6, 1.75, 1.9, min(s * 2.2, s * 2.66), max(s * 2.2, s * 2.66), WOOD, (0.5, 0.38, 0.28))
+        p.beam((-5.9, 4.0, s * 1.3), (-7.0, 0.9, s * 2.2), 0.15, 0.15, WOOD, (0.8, 0.64, 0.46))
+        p.beam((-6.6, 1.95, s * 1.9), (-7.1, 0.5, s * 2.25), 0.6, 0.09, WOOD, (0.7, 0.55, 0.4))
+    p.beam((7.1, 2.4, 0), (7.6, 4.6, 0), 0.28, 0.32, WOOD, (0.62, 0.44, 0.3), bevel=True)
+    p.beam((-7.1, 2.4, 0), (-7.5, 5.0, 0), 0.28, 0.32, WOOD, (0.62, 0.44, 0.3), bevel=True)
+    p.beam((-7.5, 4.9, 0), (-6.8, 5.7, 0), 0.24, 0.26, WOOD, (0.62, 0.44, 0.3), bevel=True)
+    # stern deck and cabin
+    p.box(-6.1, -3.3, 2.85, 2.97, -1.45, 1.45, WOOD, (0.9, 0.78, 0.62))
+    p.box(-5.7, -4.0, 2.97, 4.05, -0.95, 0.95, WOOD, (0.8, 0.66, 0.5))
+    p.box(-5.85, -3.85, 4.05, 4.15, -1.1, 1.1, LEATHER, (0.95, 0.85, 0.7))
+    p.box(-4.05, -3.96, 2.97, 3.85, -0.35, 0.35, FLAT, DARK, bevel=False)
+    # the open hold: grain sacks, jars and hay for the horses
+    p.box(-2.7, 2.7, 2.1, 2.3, -1.75, 1.75, FLAT, DARK, bevel=False)
+    r = p.rng
+    for k in range(16):
+        x, z = r.uniform(-2.3, 2.2), r.uniform(-1.3, 1.3)
+        q = p.push(T(x, 2.3 + r.uniform(0, 0.18), z) @ RY(r.uniform(0, 180)))
+        p.cyl(0, 0, 0, 0, 0, 0, 9, FLAT, (0.36, 0.28, 0.17), rings=[(0, 0.26), (0.1, 0.36), (0.24, 0.4), (0.4, 0.33), (0.52, 0.14)], smooth=True)
+        p.xf = q
+    for k in range(7):
+        x, z = 3.1 + (k % 4) * 0.5, -0.8 + (k // 4) * 0.8 + (k % 2) * 0.2
+        p.cyl(x, z, 0, 0, 0, 0, 8, FLAT, TERRA, rings=[(2.1, 0.09), (2.45, 0.22), (2.8, 0.2), (2.98, 0.08), (3.12, 0.1)], smooth=True)
+    p.finish(0.025)
+
+
+def _rig(name: str, h: float, yard: float, base: float, fore: float, aft: float, beam: float) -> None:
+    """mast, lowered-brailed sail on its yard, and stays; stands at a hull's middle"""
+    p = Piece(name, 73)
+    p.cyl(0, 0, base - 0.6, h, 0.17, 0.1, 10, WOOD, (0.82, 0.66, 0.48), smooth=True)
+    p.cyl(0, 0, h - 0.35, h - 0.05, 0.2, 0.26, 10, WOOD, (0.6, 0.46, 0.32))
+    y = h - 0.75
+    p.beam((0.2, y, -yard), (0.2, y, yard), 0.15, 0.15, WOOD, (0.7, 0.54, 0.38))
+    # the sail brailed up in heavy scallops
+    n = 9
+    for k in range(n):
+        z0, z1 = -yard * 0.94 + k * yard * 1.88 / n, -yard * 0.94 + (k + 1) * yard * 1.88 / n
+        zm = (z0 + z1) / 2
+        d = 0.55 + 0.35 * (1 - abs(zm) / yard)
+        pts = [(0.05, y - 0.02, z0), (0.4, y - 0.02, z0), (0.05, y - 0.02, z1), (0.4, y - 0.02, z1),
+               (0.0, y - 0.22, z0), (0.45, y - 0.22, z0), (0.0, y - 0.22, z1), (0.45, y - 0.22, z1),
+               (0.02, y - d * 0.8, zm - 0.2), (0.44, y - d * 0.8, zm - 0.2), (0.02, y - d * 0.8, zm + 0.2),
+               (0.44, y - d * 0.8, zm + 0.2), (0.22, y - d, zm)]
+        p.solid(pts, FLAT, LINEN if k % 2 else tuple(c * 0.93 for c in LINEN), bevel=False, smooth=True)
+    for a, b in (((0, h - 0.3, 0), (fore, base + 0.6, 0)), ((0, h - 0.3, 0), (-aft, base + 1.0, 0)),
+                 ((0, h - 0.5, 0), (-1.2, base, beam)), ((0, h - 0.5, 0), (-1.2, base, -beam)),
+                 ((0, h - 0.5, 0), (1.0, base, beam)), ((0, h - 0.5, 0), (1.0, base, -beam))):
+        p.beam(a, b, 0.045, 0.045, FLAT, ROPE)
+    p.finish(0.02)
+
+
 MAT = None
 
 
@@ -940,6 +1145,11 @@ def main() -> None:
     ruin()
     brazier()
     torch()
+    ship_war()
+    ship_cargo()
+    oar()
+    _rig("rig_war", 9.6, 3.9, 2.4, 10.8, 9.6, 1.9)
+    _rig("rig_cargo", 9.8, 4.4, 2.3, 7.0, 6.6, 2.4)
     dg = bpy.context.evaluated_depsgraph_get()
     total = 0
     for ob in bpy.context.scene.objects:

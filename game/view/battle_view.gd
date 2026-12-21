@@ -11,6 +11,7 @@ var b: Battle
 var camp: Campaign
 var field: Field
 var crowd: Crowd
+var fleet: Fleet
 var rig: CamRig
 var hud: Hud
 var nodes: Dictionary = {}       ## unit id -> UnitNode
@@ -51,6 +52,10 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	field.build(b.map, tod, b.weather)
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
+	var hulls: Array = b.scenario.ships() if b.scenario else []
+	fleet = Fleet.new()
+	add_child(fleet)
+	fleet.setup(field, hulls)
 	# every soldier of the battle, drawn in batches
 	crowd = Crowd.new()
 	add_child(crowd)
@@ -246,6 +251,19 @@ func view_lines(now := false) -> void:
 	else: rig.frame_lines(own, foe, 50.0)
 	if b.scenario and b.mode != "war": rig._goal_yaw += deg_to_rad(b.scenario.view_turn())
 	if now: rig.snap()
+
+## out to sea over the ships, from the beach (the camera turns its back on the land)
+func watch_fleet(what: String) -> void:
+	if fleet.ships.is_empty(): return
+	var c := fleet.centre()
+	rig.enabled = false
+	rig.ease_k = 1.6
+	rig._goal_yaw = rig.yaw + wrapf(PI * 0.86 - rig.yaw, -PI, PI)
+	rig.look_at_point(Vector3(c.x, 2.0, c.z - 6.0), 34.0)
+	await wait(1.2)
+	if what == "burn": fleet.burn(5.0 / spd)
+	else: fleet.depart(14.0 / spd)
+	await wait(3.4)
 
 ## the enemy's general among his companies, seen from our side
 func view_enemy() -> void:
@@ -597,6 +615,8 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			else:
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
 			await wait(1.0)
+		"fleet":
+			fleet.arrive(b.scenario.ships(), 6.0 / spd)
 		"fire":
 			field.set_fire(b.map.cells[int(e.i)], int(e.fire))
 		"gate":

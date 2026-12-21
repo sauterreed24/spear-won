@@ -99,4 +99,9 @@ func choose(i: int) -> Dictionary:
 	else:
 		camp.data.flags.fleetKept = 1
 		lines = [{"c": "alexander", "t": "Keep them. Send them along the coast to close the harbour at Carthage. We march by land."}]
-	return {"lines": lines, "talents": 300 if i else 0, "unlock": [], "log": ("Kept the fleet" if i else "Burned the ships") + " and won over Naravas"}
+	return {"lines": lines, "talents": 300 if i else 0, "unlock": [], "fleet": "sail" if i else "burn", "log": ("Kept the fleet" if i else "Burned the ships") + " and won over Naravas"}
+
+func ships() -> Array: return [
+	{"at": [-1.5, 13.3], "yaw": -86}, {"at": [1.2, 13.4], "yaw": -92}, {"kind": "cargo", "at": [6.6, 12.4], "yaw": -95}, {"at": [8.9, 13.5], "yaw": -88},
+	{"at": [11.4, 13.4], "yaw": -91}, {"kind": "cargo", "at": [13.7, 12.5], "yaw": -86}, {"kind": "cargo", "at": [15.7, 12.4], "yaw": -93}, {"at": [18.2, 13.4], "yaw": -89},
+	{"at": [20.9, 13.4], "yaw": -92}, {"at": [23.6, 13.2], "yaw": -86}, {"kind": "cargo", "at": [3.0, 20.0], "yaw": 168}, {"at": [10.0, 22.0], "yaw": 175}, {"at": [17.0, 21.0], "yaw": 160}]
