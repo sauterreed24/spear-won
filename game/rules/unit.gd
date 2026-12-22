@@ -67,6 +67,17 @@ var goal_r := -9999
 var feats := {}          ## what a company of ours did today (Company.feats_of)
 var st_boss := ""        ## the general it brought down
 var cap_fell := false    ## its captain was killed when it broke
+var wall := false        ## shield wall: up until its next turn
+var ready := 0           ## shots it is holding for whoever comes into range
+var pinned := false      ## moves half as far on its next turn
+var duped := false       ## following false orders: does nothing on its next turn
+var taunt := 0           ## the officer it has to go for on its next turn, by id
+var again := 0           ## the turn it last got a second go from its own doctrine
+var second := false      ## has earned another go
+var struck := false      ## has struck since its orders began
+var pin_now := false
+var shove_now := false
+var away := false        ## has struck and may still fall back
 
 func alive() -> bool: return hp > 0 and not gone
 
@@ -80,6 +91,16 @@ func nature() -> String:
 	return ""
 
 func has_tr(k: String) -> bool: return k in traits()
+
+## the special orders this company knows: its own, and the ones its doctrines taught it
+func abs() -> Array[String]:
+	var out: Array[String] = []
+	var own: String = d.get("ab", "")
+	if own != "": out.append(own)
+	for k in traits():
+		var x: String = DB.trait_def(k).get("ab", "")
+		if x != "" and not x in out: out.append(x)
+	return out
 
 func to_dict() -> Dictionary:
 	var o := {}

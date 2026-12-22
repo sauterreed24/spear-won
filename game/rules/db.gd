@@ -17,6 +17,15 @@ static func fac(k: String) -> Dictionary: return data().factions.get(k, data().f
 static func cls_name(k: String) -> String: return data().classes.get(k, k)
 static func trait_def(k: String) -> Dictionary: return data().traits[k]
 static func skill(k: String) -> Dictionary: return data().skills[k]
+## can this skill be learned next, with these already known? One rule for the camp and for War
+static func skill_open(k: String, known: Array) -> bool:
+	var S := skill(k)
+	if k in known or int(S.b) < 0 or S.get("ex", "") in known: return false
+	for q in S.req: if not q in known: return false
+	return not S.has("any") or S.any.any(func(q: String) -> bool: return q in known)
+
+## the doctrines a class can choose between, one pair for each of the trait levels
+static func drills(cls: String) -> Array: return data().drills.get(cls, [])
 static func weather(k: String) -> Dictionary: return data().weather.get(k, data().weather.clear)
 
 ## counter multiplier: attacker class against defender class (TRI in the web build)

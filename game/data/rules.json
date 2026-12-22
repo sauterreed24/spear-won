@@ -748,7 +748,8 @@
     40,
     50
    ],
-   "desc": "Citizen spearmen of Syracuse."
+   "desc": "Citizen spearmen of Syracuse.",
+   "ab": "brace"
   },
   "elymian": {
    "n": "Elymian Javelins",
@@ -846,7 +847,8 @@
     40
    ],
    "desc": "Hill farmers defending their own town.",
-   "cost": 0
+   "cost": 0,
+   "ab": "brace"
   },
   "libyan": {
    "n": "Libyan Spearmen",
@@ -870,7 +872,8 @@
     40,
     45
    ],
-   "desc": "Spearmen from the Libyan villages Carthage rules. Cheap and steady."
+   "desc": "Spearmen from the Libyan villages Carthage rules. Cheap and steady.",
+   "ab": "brace"
   },
   "sacred": {
    "n": "Sacred Band",
@@ -1139,7 +1142,8 @@
     40,
     55
    ],
-   "desc": "Veteran spearmen who kneel in the legion’s third line."
+   "desc": "Veteran spearmen who kneel in the legion’s third line.",
+   "ab": "brace"
   },
   "velites": {
    "n": "Velites",
@@ -1523,170 +1527,452 @@
   }
  ],
  "skills": {
+  "press": {
+   "b": -1,
+   "row": 0,
+   "col": 0,
+   "ic": "horn",
+   "n": "One More Order",
+   "d": "+1 command this turn.",
+   "req": [],
+   "act": "press",
+   "cost": 2,
+   "tgt": ""
+  },
   "v1": {
    "b": 0,
+   "row": 0,
+   "col": 1,
+   "ic": "shield",
    "n": "Shield Drill",
    "d": "Menon gains +3 defence.",
    "req": []
   },
   "v2": {
    "b": 0,
+   "row": 1,
+   "col": 0,
+   "ic": "riposte",
    "n": "Riposte",
    "d": "When Menon is attacked up close he strikes first.",
    "req": [
     "v1"
    ]
   },
-  "v3": {
+  "v6": {
    "b": 0,
-   "n": "Lion’s Leap",
-   "d": "When Menon destroys a company he can move again.",
+   "row": 1,
+   "col": 2,
+   "ic": "wind",
+   "n": "Second Wind",
+   "d": "Menon can move and strike again this turn.",
    "req": [
-    "v2"
-   ]
+    "v1"
+   ],
+   "act": "wind",
+   "cost": 2,
+   "tgt": ""
   },
   "v4": {
    "b": 0,
+   "row": 2,
+   "col": 0,
+   "ic": "duel",
    "n": "Duelist",
    "d": "In a duel you read the general’s stance 9 times in 10. Winning blows do 30% more damage.",
    "req": [
     "v2"
    ]
   },
+  "v7": {
+   "b": 0,
+   "row": 2,
+   "col": 1,
+   "ic": "shout",
+   "n": "Challenge",
+   "d": "Pick an enemy company within 4 hexes. If it can reach Menon next turn it has to attack him and nobody else.",
+   "req": [],
+   "any": [
+    "v2",
+    "v6"
+   ],
+   "act": "taunt",
+   "cost": 1,
+   "tgt": "foe",
+   "rng": 4
+  },
+  "v3": {
+   "b": 0,
+   "row": 2,
+   "col": 2,
+   "ic": "lion",
+   "n": "Lion’s Leap",
+   "d": "When Menon destroys a company he can move and strike again. Once a turn.",
+   "req": [
+    "v6"
+   ]
+  },
   "v5": {
    "b": 0,
+   "row": 3,
+   "col": 0,
+   "ic": "spear",
    "n": "Spear of Opis",
    "d": "Menon ignores half of enemy defence. Each of his kills restores 20 morale nearby.",
-   "req": [
+   "req": [],
+   "any": [
     "v3",
-    "v4"
+    "v4",
+    "v7"
    ],
+   "ex": "v8",
+   "cap": 1
+  },
+  "v8": {
+   "b": 0,
+   "row": 3,
+   "col": 2,
+   "ic": "phalanx",
+   "n": "First in the Line",
+   "d": "Companies next to Menon take 20% less damage and never run.",
+   "req": [],
+   "any": [
+    "v3",
+    "v4",
+    "v7"
+   ],
+   "ex": "v5",
    "cap": 1
   },
   "c1": {
    "b": 1,
+   "row": 0,
+   "col": 1,
+   "ic": "voice",
    "n": "Carrying Voice",
    "d": "The command circle grows by 1 hex.",
    "req": []
   },
   "c2": {
    "b": 1,
+   "row": 1,
+   "col": 0,
+   "ic": "paean",
    "n": "Paean",
-   "d": "Active. 2 momentum. Companies in the command circle get +25% attack until your next turn.",
+   "d": "Companies in the command circle do 25% more damage until your next turn.",
    "req": [
     "c1"
    ],
    "act": "paean",
-   "cost": 2
+   "cost": 2,
+   "tgt": ""
   },
   "c3": {
    "b": 1,
+   "row": 1,
+   "col": 2,
+   "ic": "rally",
    "n": "Rally",
-   "d": "Active. 2 momentum. Companies in the command circle get 40 morale back. Routed companies return to the line but can’t act this turn.",
+   "d": "Companies in the command circle get 40 morale back. Routed companies return to the line but can’t act this turn.",
    "req": [
     "c1"
    ],
    "act": "rally",
-   "cost": 2
+   "cost": 2,
+   "tgt": ""
+  },
+  "c6": {
+   "b": 1,
+   "row": 2,
+   "col": 0,
+   "ic": "again",
+   "n": "At Them Again",
+   "d": "One company in the command circle that has already acted can act again.",
+   "req": [
+    "c2"
+   ],
+   "act": "again",
+   "cost": 2,
+   "tgt": "ours"
   },
   "c4": {
    "b": 1,
+   "row": 2,
+   "col": 1,
+   "ic": "flag",
    "n": "Oblique Order",
    "d": "+1 command point every turn.",
-   "req": [
+   "req": [],
+   "any": [
     "c2",
     "c3"
    ]
   },
+  "c8": {
+   "b": 1,
+   "row": 2,
+   "col": 2,
+   "ic": "swap",
+   "n": "Change Places",
+   "d": "Two of your companies in the command circle swap places. Neither one uses up its turn.",
+   "req": [
+    "c3"
+   ],
+   "act": "swap",
+   "cost": 1,
+   "tgt": "swap"
+  },
   "c5": {
    "b": 1,
+   "row": 3,
+   "col": 0,
+   "ic": "anvil",
    "n": "Hammer and Anvil",
    "d": "Your cavalry does 40% more damage to an enemy your infantry is already touching.",
-   "req": [
-    "c4"
+   "req": [],
+   "any": [
+    "c4",
+    "c6",
+    "c8"
    ],
+   "ex": "c7",
+   "cap": 1
+  },
+  "c7": {
+   "b": 1,
+   "row": 3,
+   "col": 2,
+   "ic": "wall",
+   "n": "Lock Shields",
+   "d": "All your foot in the command circle form a shield wall until your next turn, wherever they stand and whatever they’ve done.",
+   "req": [],
+   "any": [
+    "c4",
+    "c6",
+    "c8"
+   ],
+   "act": "lock",
+   "cost": 3,
+   "tgt": "",
+   "ex": "c5",
    "cap": 1
   },
   "s1": {
    "b": 2,
+   "row": 0,
+   "col": 1,
+   "ic": "boots",
    "n": "Forced March",
    "d": "Companies that start the turn in the command circle move one hex farther.",
    "req": []
   },
   "s2": {
    "b": 2,
+   "row": 1,
+   "col": 0,
+   "ic": "wheat",
    "n": "Supply Lines",
    "d": "Companies in the command circle heal 10 strength at the start of each turn.",
    "req": [
     "s1"
    ]
   },
-  "s3": {
+  "s6": {
    "b": 2,
-   "n": "Diades’ Engineers",
-   "d": "Siege engines +1 range. Walls and gates take double damage.",
+   "row": 1,
+   "col": 2,
+   "ic": "burn",
+   "n": "Burn the Fields",
+   "d": "Set fire to a hex within 5. Woods and crops spread it. Rain and bare sand don’t burn.",
    "req": [
     "s1"
-   ]
+   ],
+   "act": "burn",
+   "cost": 2,
+   "tgt": "hex",
+   "rng": 5
   },
-  "s4": {
+  "s3": {
    "b": 2,
-   "n": "Ambush",
-   "d": "Companies that start the turn in forest do 30% more damage.",
+   "row": 2,
+   "col": 0,
+   "ic": "catapult",
+   "n": "Diades’ Engineers",
+   "d": "Siege engines +1 range. Walls and gates take double damage.",
    "req": [
     "s2"
    ]
   },
+  "s7": {
+   "b": 2,
+   "row": 2,
+   "col": 1,
+   "ic": "scroll",
+   "n": "False Orders",
+   "d": "Pick an enemy company within 6 hexes. It does nothing next turn. Generals don’t fall for it.",
+   "req": [],
+   "any": [
+    "s2",
+    "s6"
+   ],
+   "act": "dupe",
+   "cost": 3,
+   "tgt": "foe",
+   "rng": 6
+  },
+  "s4": {
+   "b": 2,
+   "row": 2,
+   "col": 2,
+   "ic": "forest",
+   "n": "Ambush",
+   "d": "Companies that start the turn in forest do 30% more damage.",
+   "req": [
+    "s6"
+   ]
+  },
+  "s5": {
+   "b": 2,
+   "row": 3,
+   "col": 0,
+   "ic": "feign",
+   "n": "Feigned Retreat",
+   "d": "Every company in the command circle that has already acted can act again.",
+   "req": [],
+   "any": [
+    "s3",
+    "s4",
+    "s7"
+   ],
+   "act": "feign",
+   "cost": 4,
+   "tgt": "",
+   "ex": "s8",
+   "cap": 1
+  },
+  "s8": {
+   "b": 2,
+   "row": 3,
+   "col": 2,
+   "ic": "sky",
+   "n": "Dark Sky",
+   "d": "Your archers and skirmishers in the command circle all shoot at one hex within 6 of Menon. Enemies there take 9 damage for each company shooting, and half that in the hexes round it.",
+   "req": [],
+   "any": [
+    "s3",
+    "s4",
+    "s7"
+   ],
+   "act": "sky",
+   "cost": 3,
+   "tgt": "hex",
+   "rng": 6,
+   "ex": "s5",
+   "cap": 1
+  },
   "t1": {
    "b": 3,
+   "row": 0,
+   "col": 1,
+   "ic": "coins",
    "n": "Royal Treasurer",
    "d": "Towns pay 15% more. In the campaign, battles pay 20% more.",
    "req": []
   },
   "t2": {
    "b": 3,
+   "row": 1,
+   "col": 0,
+   "ic": "temple",
    "n": "Founder of Cities",
-   "d": "New cities cost 30% less and start as towns.",
+   "d": "New cities cost 30% less and start as towns. In the campaign, supplies cost a third less.",
    "req": [
     "t1"
    ]
   },
   "t3": {
    "b": 3,
+   "row": 1,
+   "col": 2,
+   "ic": "recruit",
    "n": "Recruiting Officer",
    "d": "Companies cost 15% less to raise, in camp and in war.",
    "req": [
     "t1"
    ]
   },
+  "t6": {
+   "b": 3,
+   "row": 2,
+   "col": 0,
+   "ic": "bribe",
+   "n": "Silver Tongue",
+   "d": "Pick an enemy company within 4 hexes that is below half strength or half morale. It takes your silver and runs. Generals and elephants aren’t for sale.",
+   "req": [
+    "t2"
+   ],
+   "act": "bribe",
+   "cost": 3,
+   "tgt": "foe",
+   "rng": 4
+  },
   "t4": {
    "b": 3,
+   "row": 2,
+   "col": 1,
+   "ic": "wagon",
    "n": "Logistics of Philip",
    "d": "Wages 25% lower. In the campaign, companies learn 15% faster.",
-   "req": [
+   "req": [],
+   "any": [
     "t2",
+    "t3"
+   ]
+  },
+  "t7": {
+   "b": 3,
+   "row": 2,
+   "col": 2,
+   "ic": "bandage",
+   "n": "King’s Surgeons",
+   "d": "Companies with no enemy next to them heal 6 strength a turn. In the campaign, three quarters of the wounded are back by the next battle.",
+   "req": [
     "t3"
    ]
   },
   "t5": {
    "b": 3,
+   "row": 3,
+   "col": 0,
+   "ic": "crown",
    "n": "Friend of the King",
    "d": "In the campaign, one more company can march. In War, every town pays 100 drachmae more a turn.",
-   "req": [
-    "t4"
+   "req": [],
+   "any": [
+    "t4",
+    "t6",
+    "t7"
    ],
+   "ex": "t8",
    "cap": 1
   },
-  "s5": {
-   "b": 2,
-   "n": "Feigned Retreat",
-   "d": "Active. 3 momentum. Every company in the command circle that has already acted can act again.",
-   "req": [
-    "s3",
-    "s4"
+  "t8": {
+   "b": 3,
+   "row": 3,
+   "col": 2,
+   "ic": "reserve",
+   "n": "The King’s Reserve",
+   "d": "Once a battle, a company of the king’s own Silver Shields comes up beside Menon. They can’t act until next turn.",
+   "req": [],
+   "any": [
+    "t4",
+    "t6",
+    "t7"
    ],
-   "act": "feign",
-   "cost": 3,
+   "act": "reserve",
+   "cost": 4,
+   "tgt": "",
+   "ex": "t5",
    "cap": 1
   }
  },
@@ -1722,7 +2008,8 @@
     "heavy",
     "spear",
     "pike"
-   ]
+   ],
+   "ic": "shield"
   },
   "bulwark": {
    "n": "Bulwark",
@@ -1732,7 +2019,8 @@
     "pike",
     "heavy",
     "ele"
-   ]
+   ],
+   "ic": "riposte"
   },
   "hunters": {
    "n": "Blood in the water",
@@ -1747,7 +2035,8 @@
     "lcav",
     "ele",
     "chariot"
-   ]
+   ],
+   "ic": "blood"
   },
   "pursuit": {
    "n": "Pursuers",
@@ -1757,7 +2046,8 @@
     "lcav",
     "skirm",
     "chariot"
-   ]
+   ],
+   "ic": "pursuit"
   },
   "flankers": {
    "n": "Flankers",
@@ -1767,7 +2057,8 @@
     "lcav",
     "heavy",
     "chariot"
-   ]
+   ],
+   "ic": "flank"
   },
   "thunder": {
    "n": "Thunder of hooves",
@@ -1776,7 +2067,8 @@
     "cav",
     "ele",
     "chariot"
-   ]
+   ],
+   "ic": "hoof"
   },
   "marksmen": {
    "n": "Marksmen",
@@ -1785,7 +2077,8 @@
     "missile",
     "skirm",
     "siege"
-   ]
+   ],
+   "ic": "bow"
   },
   "loose": {
    "n": "Open order",
@@ -1796,7 +2089,8 @@
     "lcav",
     "heavy",
     "spear"
-   ]
+   ],
+   "ic": "loose"
   },
   "steady": {
    "n": "Veterans’ calm",
@@ -1812,7 +2106,8 @@
     "ele",
     "chariot",
     "siege"
-   ]
+   ],
+   "ic": "column"
   },
   "iron": {
    "n": "Iron lungs",
@@ -1823,7 +2118,8 @@
     "pike",
     "ele",
     "cav"
-   ]
+   ],
+   "ic": "lungs"
   },
   "surefoot": {
    "n": "Hill men",
@@ -1834,7 +2130,8 @@
     "pike",
     "skirm",
     "missile"
-   ]
+   ],
+   "ic": "hill"
   },
   "scouts": {
    "n": "Pathfinders",
@@ -1843,7 +2140,8 @@
     "lcav",
     "skirm",
     "missile"
-   ]
+   ],
+   "ic": "eye"
   },
   "medic": {
    "n": "Own surgeon",
@@ -1859,7 +2157,8 @@
     "ele",
     "chariot",
     "siege"
-   ]
+   ],
+   "ic": "bandage"
   },
   "rally": {
    "n": "Stubborn",
@@ -1875,7 +2174,8 @@
     "ele",
     "chariot",
     "siege"
-   ]
+   ],
+   "ic": "banner"
   },
   "sappers": {
    "n": "Sappers",
@@ -1885,6 +2185,79 @@
     "spear",
     "siege",
     "pike"
+   ],
+   "ic": "pick"
+  },
+  "wall": {
+   "n": "Shield wall",
+   "d": "New order. They stand and lock shields: +35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back.",
+   "ab": "wall",
+   "ic": "wall",
+   "for": [
+    "heavy",
+    "spear"
+   ]
+  },
+  "ready": {
+   "n": "Stand ready",
+   "d": "New order. Instead of shooting now they wait, and shoot the first two enemy companies that come into range.",
+   "ab": "ready",
+   "ic": "ready",
+   "for": [
+    "missile"
+   ]
+  },
+  "pin": {
+   "n": "Pinning shots",
+   "d": "New order. A volley at 70% damage. The target moves half as far on its next turn and can’t charge.",
+   "ab": "pin",
+   "ic": "pin",
+   "for": [
+    "skirm",
+    "missile"
+   ]
+  },
+  "away": {
+   "n": "Strike and away",
+   "d": "After they attack they can still fall back up to 2 hexes.",
+   "ic": "wind",
+   "for": [
+    "skirm",
+    "lcav"
+   ]
+  },
+  "shove": {
+   "n": "Push of pikes",
+   "d": "New order. A strike that drives the enemy back a hex however light the blow, unless he is braced, walled in or held up from behind.",
+   "ab": "shove",
+   "ic": "phalanx",
+   "for": [
+    "pike"
+   ]
+  },
+  "ride": {
+   "n": "Ride them down",
+   "d": "When they destroy or rout a company they can act again. Once a turn.",
+   "ic": "cavalry",
+   "for": [
+    "cav"
+   ]
+  },
+  "terror": {
+   "n": "Terror",
+   "d": "Enemies next to them lose 10 morale at the start of your turn.",
+   "ic": "elephant",
+   "for": [
+    "ele"
+   ]
+  },
+  "firepots": {
+   "n": "Fire pots",
+   "d": "New order. A shot that sets the target’s hex on fire.",
+   "ab": "fire",
+   "ic": "burn",
+   "for": [
+    "siege"
    ]
   }
  },
@@ -2412,5 +2785,147 @@
   "farm",
   "sand",
   "camp"
- ]
+ ],
+ "drills": {
+  "heavy": [
+   [
+    "drill",
+    "flankers"
+   ],
+   [
+    "wall",
+    "iron"
+   ],
+   [
+    "hunters",
+    "bulwark"
+   ]
+  ],
+  "spear": [
+   [
+    "drill",
+    "steady"
+   ],
+   [
+    "wall",
+    "surefoot"
+   ],
+   [
+    "bulwark",
+    "medic"
+   ]
+  ],
+  "pike": [
+   [
+    "drill",
+    "iron"
+   ],
+   [
+    "shove",
+    "steady"
+   ],
+   [
+    "bulwark",
+    "hunters"
+   ]
+  ],
+  "skirm": [
+   [
+    "scouts",
+    "surefoot"
+   ],
+   [
+    "away",
+    "pin"
+   ],
+   [
+    "hunters",
+    "marksmen"
+   ]
+  ],
+  "missile": [
+   [
+    "marksmen",
+    "loose"
+   ],
+   [
+    "ready",
+    "pin"
+   ],
+   [
+    "medic",
+    "scouts"
+   ]
+  ],
+  "cav": [
+   [
+    "flankers",
+    "thunder"
+   ],
+   [
+    "ride",
+    "pursuit"
+   ],
+   [
+    "iron",
+    "steady"
+   ]
+  ],
+  "lcav": [
+   [
+    "scouts",
+    "flankers"
+   ],
+   [
+    "away",
+    "pursuit"
+   ],
+   [
+    "hunters",
+    "loose"
+   ]
+  ],
+  "ele": [
+   [
+    "steady",
+    "medic"
+   ],
+   [
+    "terror",
+    "thunder"
+   ],
+   [
+    "iron",
+    "bulwark"
+   ]
+  ],
+  "chariot": [
+   [
+    "thunder",
+    "flankers"
+   ],
+   [
+    "pursuit",
+    "steady"
+   ],
+   [
+    "hunters",
+    "medic"
+   ]
+  ],
+  "siege": [
+   [
+    "steady",
+    "medic"
+   ],
+   [
+    "firepots",
+    "sappers"
+   ],
+   [
+    "marksmen",
+    "rally"
+   ]
+  ]
+ }
 }

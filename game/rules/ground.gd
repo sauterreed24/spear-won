@@ -15,9 +15,9 @@ static func outcome(b: Battle, a: Unit, d: Unit, from: Cell, f: Dictionary) -> S
 	if f.ranged or float(f.d_hp) <= 0: return ""
 	if a.cls in ["siege", "missile"] or d.cls in ["ele", "siege", "chariot"]: return ""
 	# officers stand where they are, and so do braced men and men behind walls
-	if d.hero or d.boss != "" or d.braced or d.routed or b.hex_of(d).t in FIRM: return ""
-	if float(f.a.dmg) < d.maxhp * HARD: return ""
-	if f.c and float(f.c.dmg) >= float(f.a.dmg): return ""
+	if d.hero or d.boss != "" or d.braced or d.wall or d.routed or b.hex_of(d).t in FIRM: return ""
+	if not a.shove_now and float(f.a.dmg) < d.maxhp * HARD: return ""
+	if not a.shove_now and f.c and float(f.c.dmg) >= float(f.a.dmg): return ""
 	if backed(b, d, from): return "held"
 	return "back" if way_out(b, d, from) else "pinned"
 
