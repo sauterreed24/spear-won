@@ -1,3 +1,0 @@
-<meta charset=utf-8><body style="margin:0;background:#17100d"><canvas id=c width=1200 height=560></canvas><script type=module>
-import {bust,cup} from '../js/bust.js';import * as F from '../js/fig.js';const c=document.getElementById('c').getContext('2d');let i=0;for(const w of ['menon','korax','philinna','dexias','arishat']){for(const j of [0,1]){c.save();c.translate(i*200,j*220);c.scale(2,2);bust(c,w,{talk:j,eye:j?1.6:1,lean:j});c.restore()}i++}c.save();c.translate(1000,0);c.scale(2,2);cup(c,.5);c.restore();
-console.log(F.greek(c,'ΑΛΕΞΑΝΔΡΟΣ ΜΕΝΩΝ ΒΩΣΤΑΡ ΚΑΡΧΗΔΩΝ',20,470,26,'#d9834c'))</script>

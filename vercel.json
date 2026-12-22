@@ -1,10 +1,10 @@
 {
   "framework": null,
   "installCommand": "echo no install needed",
-  "buildCommand": "rm -f dist/classic/music dist/classic/sfx && cp -r music sfx dist/classic/",
+  "buildCommand": "rm -f dist/music dist/sfx && cp -r music sfx dist/",
   "outputDirectory": "dist",
   "git": { "deploymentEnabled": { "main": true } },
   "headers": [
-    { "source": "/classic/(music|sfx)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+    { "source": "/(music|sfx)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
   ]
 }
