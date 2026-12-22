@@ -1074,6 +1074,7 @@ func _build_light() -> void:
 		_grade_sat *= 0.92
 	_apply_grade(e)
 	# marks shine by their own light: as bright on the screen at noon as by the moon
+	Crowd.fill = clampf(0.17 / e.tonemap_exposure, 0.05, 0.3)
 	for m in [_ground_mat, _water_mat]: m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()
 	env.name = "Env"

@@ -35,6 +35,7 @@ varying vec4 vext;
 varying vec3 opos;
 varying vec4 shn;      // the way the shield faces, to the eye; w = 1 on the shield
 
+uniform float fill = 0.3;      // light of their own when seen from high up; less where the picture is exposed for the dark
 float h1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
 
 void vertex() {
@@ -362,5 +363,5 @@ void fragment() {
 		SPECULAR = 0.4;
 	}
 	// seen from the height orders are given from, men in their own shade still have to show their colours
-	EMISSION = ALBEDO * 0.3 * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
+	EMISSION = ALBEDO * fill * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 }
