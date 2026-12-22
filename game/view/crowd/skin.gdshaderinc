@@ -40,7 +40,7 @@ mat4 clip_mat(float packed, float start, float rate, vec4 bones, vec4 weights) {
 	return m;
 }
 
-void crowd_skin(inout vec3 v, inout vec3 n, int id, vec4 bones, vec4 weights) {
+mat4 crowd_matrix(int id, vec4 bones, vec4 weights) {
 	vec4 cd = texelFetch(state_tex, ivec2(id, 0), 0);
 	vec4 rt = texelFetch(state_tex, ivec2(id, 1), 0);
 	mat4 m = clip_mat(cd.x, cd.y, max(rt.x, 0.05), bones, weights);
@@ -49,6 +49,5 @@ void crowd_skin(inout vec3 v, inout vec3 n, int id, vec4 bones, vec4 weights) {
 		mat4 p = clip_mat(cd.z, cd.w, max(rt.y, 0.05), bones, weights);
 		m = p * (1.0 - k) + m * k;
 	}
-	v = (m * vec4(v, 1.0)).xyz;
-	n = normalize((m * vec4(n, 0.0)).xyz);
+	return m;
 }

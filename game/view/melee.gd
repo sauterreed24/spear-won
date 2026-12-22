@@ -19,14 +19,19 @@ static func places(n: UnitNode, mid: Vector3, ahead: Vector3) -> Array:
 	var out := []
 	if live.is_empty(): return out
 	var side := Vector3(-ahead.z, 0, ahead.x)
-	var files := 5
-	var gap := 0.86
-	var deep := 0.95
+	var files := 8 if live.size() > 20 else 5
+	var gap := 0.6
+	var deep := 0.82
 	if n.beasts: files = 3 if n.kit == "chariot" else 2; gap = 1.6 if n.kit == "chariot" else 2.6; deep = 3.0
-	elif n.riders: files = 3; gap = 1.3; deep = 2.3
+	elif n.riders: files = 4; gap = 1.08; deep = 1.9
 	var first := _front(n)
 	if n.info.cls == "hero": first = 0.7
-	var by := live.map(func(m: Dictionary) -> Array: return [-(n.man_pos(m) - mid).dot(ahead), m])
+	# the general goes first; the standard and the trumpet keep behind the shields
+	var by := live.map(func(m: Dictionary) -> Array:
+		var lead := 0.0
+		if int(m.role) == Regalia.STANDARD or int(m.role) == Regalia.TRUMPET: lead = 2.2
+		elif n.info.cls == "hero" and int(m.rank) == 0: lead = -9.0
+		return [-(n.man_pos(m) - mid).dot(ahead) + lead, m])
 	by.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var i := 0
 	var row := 0
@@ -65,6 +70,7 @@ static func meet(a: UnitNode, d: UnitNode, sec: float) -> bool:
 		for m in d.men: if m.alive: near = minf(near, (d.man_pos(m) - mid).dot(ahead))
 		mid += ahead * clampf(near - _front(d), 0.0, 2.6)
 	d.set_meta("line", mid)
+	if a.riders or a.beasts: d.brunt(ahead, sec / maxf(a.pace, 0.1))
 	# engines and their crews don't charge
 	if a.kit != "engine": a.join_line(places(a, mid, ahead), ahead, sec, true)
 	if late: return true
