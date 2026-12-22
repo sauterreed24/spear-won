@@ -881,9 +881,10 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 var _bub: PanelContainer
 var _bub_at: Callable
+var _bub_over: Node3D
 
-## a captain's words in a small bubble over his company. `at` gives the spot in the world, frame by frame
-func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) -> void:
+## a captain's words in a small bubble over his company, `over`. `at` gives the spot in the world, frame by frame
+func shout(face: String, who: String, words: String, over: Node3D, at: Callable, secs := 3.4) -> void:
 	if auto or talk_only: return
 	if is_instance_valid(_bub): _bub.queue_free()
 	_bub = PanelContainer.new()
@@ -903,6 +904,7 @@ func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) 
 	add_child(_bub)
 	move_child(_bub, 0)
 	_bub_at = at
+	_bub_over = over
 	_bub.modulate.a = 0.0
 	var tw := _bub.create_tween()
 	tw.tween_property(_bub, "modulate:a", 1.0, 0.15)
@@ -912,6 +914,8 @@ func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) 
 
 func _place_bubble() -> void:
 	if not is_instance_valid(_bub): return
+	# the company he speaks for may leave the field before he has finished
+	if not is_instance_valid(_bub_over): _bub.queue_free(); _bub = null; return
 	var cam := get_viewport().get_camera_3d()
 	var p: Vector3 = _bub_at.call() if _bub_at.is_valid() else Vector3.INF
 	if not cam or p == Vector3.INF or cam.is_position_behind(p): _bub.visible = false; return

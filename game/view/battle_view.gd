@@ -50,6 +50,7 @@ var _height: Callable    ## ground height at (x, z), for the men
 
 func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	b = battle
+	b.breathe = _breathe
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -116,6 +117,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 		layer.move_child(war_ui, 0)
 
 func _process(delta: float) -> void:
+	_drew_at = Time.get_ticks_usec()
 	UnitNode.grow = snappedf(lerpf(1.0, 1.34, smoothstep(18.0, 42.0, rig.dist)), 0.03) if not preview else 1.0
 	# floating words shrink with the camera so a close-up stays readable
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
@@ -773,7 +775,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n and not preview:
-				hud.shout(e.face, e.n, e.text, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0) if is_instance_valid(n) and n.is_inside_tree() else Vector3.INF)
+				hud.shout(e.face, e.n, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
 				await wait(0.5)
 		"captain":
 			hud.banner("%s is dead" % e.n, "Captain of %s" % e.of, "red")
@@ -1403,7 +1405,7 @@ func _select(u: Unit) -> void:
 	for o in b.units:
 		if o.alive() and o.side != u.side: prey.append(b.hex_of(o))
 	for c in b.map.cells:
-		if _enemy_gate(c): prey.append(c)
+		if c.t == "gate" and _enemy_gate(c): prey.append(c)
 	for p in spots:
 		var r := b.range_of(u, p)
 		for c in prey:
@@ -1695,7 +1697,7 @@ func _end_turn() -> void:
 	field.clear_marks()
 	hud.set_warning("")
 	_teach_end_turn()
-	b.end_player_turn()
+	await b.end_player_turn()
 	_computer = true
 	_apply_hurry()
 	await play(b.take_events())
@@ -1721,14 +1723,11 @@ func _find_hot(u: Unit) -> void:
 		if not o.alive() or o.side == u.side or o.routed or o.duped or o.ai == "watch": continue
 		if HexMap.dist(b.hex_of(o), mine) > 12: continue
 		var from := b.move_range(o)
-		for k in rg:
-			var c: Cell = rg[k].h
-			if _hot.has(c.i): continue
-			for f in from:
-				var vh: Cell = from[f].h
-				var d := HexMap.dist(vh, c)
-				var r := b.range_of(o, vh)
-				if d >= r.x and d <= r.y: _hot[c.i] = true; break
+		for f in from:
+			var vh: Cell = from[f].h
+			var r := b.range_of(o, vh)
+			for c in b.map.within(vh, r.y):
+				if rg.has(c.i) and not _hot.has(c.i) and HexMap.dist(vh, c) >= r.x: _hot[c.i] = true
 
 func _marks() -> void:
 	field.clear_marks("range")
@@ -1768,27 +1767,48 @@ func _marks() -> void:
 	field.mark(b.hex_of(sel), "sel", "range")
 
 var _intent_for := 0        ## the state of the battle the enemy's intent was last worked out for
+var _reading := 0           ## which reading of the enemy is under way; a newer one puts an older one aside
+
+## Reading the enemy's mind is the dearest thing done after an order, so it is done over the next few pictures and
+## shown when it is ready. Picking companies up and down doesn't change it.
+func _read_enemy() -> void:
+	var now := b.world_hash()
+	if now == _intent_for and not b.intent.is_empty(): return
+	_intent_for = now
+	_reading += 1
+	var mine := _reading
+	if b.intent.is_empty() or DisplayServer.get_name() == "headless": b.compute_intent(); return
+	if await b.compute_intent_slowly(func() -> bool: return mine != _reading or b.over or b.phase != "player") and mine == _reading and is_inside_tree():
+		_show_intent()
+
+func _show_intent() -> void:
+	var hero := b.hero_of("A")
+	if b.intent.get("lethal", false) and b.phase == "player" and hero:
+		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])
+	else: hud.set_warning("")
+	_intent_badges()
+	_intent_arcs()
+
+## the rules think for at most this long before the next picture is drawn
+const THINK_US := 5000
+var _drew_at := 0
+var _breathe_anyway := false        ## for the test that a turn thought out slowly is the same turn
+func _breathe() -> void:
+	if DisplayServer.get_name() == "headless" and not _breathe_anyway or Time.get_ticks_usec() - _drew_at < THINK_US: return
+	await get_tree().process_frame
+	_drew_at = Time.get_ticks_usec()
 
 func _refresh() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
 	if war_ui: war_ui.refresh()
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
-	# reading the enemy's mind is the dearest thing done here, and picking companies up and down doesn't change it
-	var now := b.to_dict().hash()
-	if now != _intent_for or b.intent.is_empty():
-		b.compute_intent()
-		_intent_for = now
-	var hero := b.hero_of("A")
-	if b.intent.lethal and b.phase == "player" and hero:
-		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])
-	else: hud.set_warning("")
+	_read_enemy()
 	_marks()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
 	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and b.cp >= b.cost(u),
 		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
-	_intent_badges()
-	_intent_arcs()
+	_show_intent()
 	var shown: Unit = sel if sel else info_unit
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)

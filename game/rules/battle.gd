@@ -294,23 +294,44 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 	if u.away: mv = 4
 	var best := {start.i: {"c": 0, "prev": null, "h": start}}
 	if u.charging > 0 and u.charging == turn and not u.away: return best
-	var open: Array[Cell] = [start]
-	while open.size():
-		open.sort_custom(func(x, y): return best[x.i].c < best[y.i].c)
-		var cur: Cell = open.pop_front()
-		var cc: int = best[cur.i].c
-		if cur != start and in_zoc(u, cur): continue
-		for n in map.neighbors(cur):
-			if n.edge: continue
-			var o := unit_at(n)
-			if o and o.side != u.side: continue
-			var sc := step_cost(u, n)
-			if sc >= 99: continue
-			var nc := cc + sc
-			if nc > mv: continue
-			if not best.has(n.i) or nc < best[n.i].c:
-				best[n.i] = {"c": nc, "prev": cur, "h": n}
-				open.append(n)
+	# hexes an enemy holds, and the ones beside him where a march has to stop
+	var held := {}
+	var stop := {}
+	for i: int in occ:
+		var o: Unit = occ[i]
+		if o == null or o.side == u.side: continue
+		held[i] = true
+		if u.cls == "lcav" or o.routed: continue
+		for n in map.neighbors(map.cells[i]): stop[n.i] = true
+	var by_ter := {}       # what a step into each kind of ground costs this company
+	# hexes to look at next, by how far they are: the nearest first, and among those the first found
+	var rings: Array = []
+	rings.resize(maxi(mv, 0) + 1)
+	rings[0] = [start]
+	for cc in rings.size():
+		if rings[cc] == null: continue
+		var ring: Array = rings[cc]
+		var at := 0
+		while at < ring.size():
+			var cur: Cell = ring[at]
+			at += 1
+			if best[cur.i].c != cc: continue      # a shorter way was found since
+			if cur != start and stop.has(cur.i): continue
+			for n in map.neighbors(cur):
+				if n.edge or held.has(n.i): continue
+				var sc: int
+				if n.fire > 0 or n.gate_side != "": sc = step_cost(u, n)
+				elif by_ter.has(n.t): sc = by_ter[n.t]
+				else:
+					sc = step_cost(u, n)
+					by_ter[n.t] = sc
+				if sc >= 99: continue
+				var nc := cc + sc
+				if nc > mv: continue
+				if not best.has(n.i) or nc < best[n.i].c:
+					best[n.i] = {"c": nc, "prev": cur, "h": n}
+					if rings[nc] == null: rings[nc] = [n]
+					else: rings[nc].append(n)
 	for k in best.keys():
 		var o2 = occ.get(k)
 		if o2 and o2 != u: best.erase(k)
@@ -346,7 +367,7 @@ func targets_from(u: Unit, h: Cell, list = null) -> Array[Unit]:
 func struct_targets(u: Unit, h: Cell) -> Array[Cell]:
 	var rg := range_of(u, h)
 	var out: Array[Cell] = []
-	for g in map.cells:
+	for g in map.within(h, rg.y):
 		if g.has_gate() and g.gate_side != u.side:
 			var dd := HexMap.dist(h, g)
 			if dd >= rg.x and dd <= rg.y: out.append(g)
@@ -962,10 +983,11 @@ func start_turn(side: String) -> void:
 			scenario.on_turn(turn, "B")
 		if over: return
 		emit("turn", {"side": "B", "n": turn, "name": scenario.enemy_name() if scenario else "The enemy moves"})
-		run_ai("B")
+		await run_ai("B")
 		if over or check_end(): return
 		turn += 1
-		start_turn("A")
+		await _breath()
+		await start_turn("A")
 
 func _depth_turn(u: Unit) -> void:
 	var c := in_contact(u)
@@ -1004,6 +1026,13 @@ func _foes_of(side: String) -> Array[Unit]:
 		if o.alive() and o.side != side: out.append(o)
 	return out
 
+## The screen sets this to a coroutine that waits for the next picture when the thinking has gone on long enough,
+## so a whole side's turn never holds the game still. Unset (tests, the bot) everything runs straight through.
+var breathe := Callable()
+
+func _breath() -> void:
+	if breathe.is_valid(): await breathe.call()
+
 ## the player is done: companies with standing orders act, then the enemy moves, then the next turn begins
 func end_player_turn() -> void:
 	follow = {}
@@ -1019,10 +1048,12 @@ func end_player_turn() -> void:
 		for u in pend:
 			if over: break
 			if not u.alive(): continue
+			await _breath()
 			ai_unit(u, u.order)
 	mom = mini(6, mom + cp); cp = 0
 	if over or check_end(): return
-	start_turn("B")
+	await _breath()
+	await start_turn("B")
 
 func run_ai(side: String) -> void:
 	routed_flee(side)
@@ -1048,6 +1079,7 @@ func run_ai(side: String) -> void:
 	keyed.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
 	for row in keyed:
 		var u: Unit = row[3]
+		await _breath()
 		if over: return
 		if not u.alive(): continue
 		if u.duped: u.acted = true; continue
@@ -1213,11 +1245,7 @@ func threat_at(u: Unit, h: Cell) -> int:
 			var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
 			for k in rg:
 				var vh: Cell = rg[k].h
-				if mx <= 1:
-					for n in map.neighbors(vh): seen[n.i] = true
-				else:
-					for x in map.cells:
-						if HexMap.dist(vh, x) <= mx: seen[x.i] = true
+				for x in (map.neighbors(vh) if mx <= 1 else map.within(vh, mx)): seen[x.i] = true
 			for i in seen: m[i] = m.get(i, 0) + 1
 		_threat_key = key; _threat_map = m
 	return _threat_map.get(h.i, 0)
@@ -1476,23 +1504,45 @@ func walk_field(u: Unit, goal: Cell) -> Dictionary:
 # ------------------------------------------------------------------ reading the enemy: who will strike whom next turn
 
 func compute_intent(_force: bool = false) -> void:
-	intent = {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
+	intent = _no_intent()
 	if phase != "player" or over: return
-	var hits := {}
-	for e in units:
-		if not e.alive() or e.side == "A" or e.routed or e.ally or e.duped or e.ai == "watch": continue
-		var beh := e.ai if e.ai != "" else "guard" if e.guard else "skirmish" if (e.cls == "missile" or e.cls == "skirm") else "advance"
-		var P = ai_pick(e, beh)
-		if not P or not P.best or not P.best.has("t"): continue
-		var t: Unit = P.best.t
-		var fc := forecast(e, t, P.best.h)
-		var hi := jround(fc.a.dmg * 1.08)
-		intent.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
-		hits[t.id] = hits.get(t.id, 0) + hi
-	intent.hits = hits
+	var out := _no_intent()
+	for e in units: _read_mind(e, out)
+	_sum_up(out)
+
+## the same, a company at a time with room for the screen to draw between them. What was known before stands until
+## the new reading is whole; `stale` says when the field has changed and this one is no use. True when it finished
+func compute_intent_slowly(stale: Callable) -> bool:
+	var out := _no_intent()
+	if phase == "player" and not over:
+		for e in units.duplicate():
+			await _breath()
+			if stale.call(): return false
+			var was := intent
+			intent = _no_intent()
+			_read_mind(e, out)
+			intent = was
+	_sum_up(out)
+	return true
+
+static func _no_intent() -> Dictionary: return {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
+
+func _read_mind(e: Unit, out: Dictionary) -> void:
+	if not e.alive() or e.side == "A" or e.routed or e.ally or e.duped or e.ai == "watch": return
+	var beh := e.ai if e.ai != "" else "guard" if e.guard else "skirmish" if (e.cls == "missile" or e.cls == "skirm") else "advance"
+	var P = ai_pick(e, beh)
+	if not P or not P.best or not P.best.has("t"): return
+	var t: Unit = P.best.t
+	var fc := forecast(e, t, P.best.h)
+	var hi := jround(fc.a.dmg * 1.08)
+	out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
+	out.hits[t.id] = out.hits.get(t.id, 0) + hi
+
+func _sum_up(out: Dictionary) -> void:
 	var hero := hero_of("A")
-	intent.hero_dmg = hits.get(hero.id, 0) if hero else 0
-	intent.lethal = hero != null and intent.hero_dmg >= hero.hp
+	out.hero_dmg = out.hits.get(hero.id, 0) if hero else 0
+	out.lethal = hero != null and out.hero_dmg >= hero.hp
+	intent = out
 
 func danger_hexes() -> Dictionary:
 	var set := {}
@@ -1502,9 +1552,8 @@ func danger_hexes() -> Dictionary:
 		for k in rg:
 			var vh: Cell = rg[k].h
 			var r := range_of(u, vh)
-			for h in map.cells:
-				var dd := HexMap.dist(vh, h)
-				if dd >= r.x and dd <= r.y: set[h.i] = true
+			for h in map.within(vh, r.y):
+				if r.x <= 0 or HexMap.dist(vh, h) >= r.x: set[h.i] = true
 	return set
 
 # ------------------------------------------------------------------ the player's orders
@@ -1746,6 +1795,19 @@ func _change_places(u: Unit, o: Unit) -> void:
 func use_skill(k: String) -> bool: return Commands.use(self, k)
 
 # ------------------------------------------------------------------ saving a battle in progress
+
+## a quick fingerprint of all that could change what the enemy means to do: not for saving, only to tell "same" from "not"
+func world_hash() -> int:
+	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over])
+	for u in units:
+		if not u.alive(): h = h * 31 + 7; continue
+		var bits := 0
+		for on: bool in [u.routed, u.mounted, u.braced, u.wall, u.revealed, u.duped, u.pinned, u.charged, u.ambush, u.moved_now, u.ally]: bits = bits * 2 + int(on)
+		h = h * 31 + hash(Vector4(u.q * 64 + u.r, u.hp, u.mor, u.fat))
+		h = h * 31 + (((((bits * 8 + u.facing) * 64 + u.taunt) * 8 + u.ready) * 4 + u.ph) * 16 + u.lvl) + hash(u.ai) + hash(u.side) + int(u.buff_atk * 100.0) + int(u.def_buff * 1000.0) + u.goal_q * 77 + u.goal_r
+	for c in map.cells:
+		if c.fire > 0 or c.gate_side != "": h = h * 31 + c.i * 4096 + c.fire * 512 + c.gate_hp + hash(c.gate_side)
+	return h
 
 func to_dict() -> Dictionary:
 	var cells := []
