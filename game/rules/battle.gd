@@ -45,6 +45,8 @@ var pending_traits: Array = []    ## [{id, options}] for the view to ask about
 var boss_queue: Array = []         ## [general, phase] waiting to be played
 var duel_used := {}
 var sallied := {}
+var follow := {}            ## {id, i}: the company that may step into the ground it won, and which hex
+var no_ground := false       ## measuring only: play without giving ground
 var no_charge_told := false
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
@@ -472,7 +474,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
 	var hf := 0.55 + 0.45 * a.hp / a.maxhp
 	var dmg := a.atk * 2.2 * hf * mult * 30.0 / (30.0 + def * 1.4)
-	if a.side == "B": dmg *= (0.2 + 0.6 * diff) * (0.9 if mode == "story" and chapter == 0 else 1.0)
+	if a.side == "B": dmg *= (0.2 + 0.6 * diff) * ((0.92 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
 	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank}
@@ -549,8 +551,10 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 	if vantage and can_counter(d, a, a_hex): c = calc(d, a, hex_of(d), ranged, true)
 	var kill_p := kill_chance(f.dmg, f.crit, d.hp)
 	var die_p := (1.0 - kill_p) * kill_chance(c.dmg, c.crit, a.hp) if c else 0.0
-	return {"a": f, "c": c, "ranged": ranged, "vantage": vantage, "d_hp": d_hp, "kill_p": kill_p, "die_p": die_p,
+	var out := {"a": f, "c": c, "ranged": ranged, "vantage": vantage, "d_hp": d_hp, "kill_p": kill_p, "die_p": die_p,
 		"lo": jround(f.dmg * 0.92), "hi": jround(f.dmg * 1.08)}
+	out["ground"] = Ground.outcome(self, a, d, a_hex, out)
+	return out
 
 # ------------------------------------------------------------------ damage, morale, death, experience
 
@@ -692,6 +696,7 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 	if opts.get("rush"): a.rush_now = true
 	if opts.get("wedge"): a.wedge_now = true
 	if opts.get("trample"): a.trample_now = true
+	var ground: String = forecast(a, d).ground if not no_ground else ""
 	if fc.vantage and can_counter(d, a, a_hex):
 		_strike(d, a, true, ranged, a, d, d_turn, opts)
 		_strike(a, d, false, ranged, a, d, d_turn, opts)
@@ -716,6 +721,7 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 			emit("hurt", {"id": o.id, "dmg": dm, "hp": o.hp, "why": "volley" if opts.get("volley") else "trample"})
 		if hit.size(): text(a, "Javelin storm" if opts.get("volley") else "Trample", "warn")
 	if a.d.has("charge"): a.charged = false
+	Ground.settle(self, a, d, ground)
 	check_boss_phases()
 
 func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit, d_turn: int, opts: Dictionary) -> void:
@@ -915,6 +921,7 @@ func _foes_of(side: String) -> Array[Unit]:
 
 ## the player is done: companies with standing orders act, then the enemy moves, then the next turn begins
 func end_player_turn() -> void:
+	follow = {}
 	if phase != "player" or over: return
 	compute_intent(true)
 	var pend: Array[Unit] = []
@@ -1315,6 +1322,7 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		if o.get("wedge"): u.wedge_now = true
 		if o.get("trample"): u.trample_now = true
 		attack(u, best.t, o)
+		Ground.think(self, u, beh)
 
 ## steps from every hex to `goal` for this company's feet (terrain only, ignoring who stands where), in hexes:
 ## each step counts its terrain cost over the company's cheapest step, so a ford two hexes away beats a river one away
@@ -1446,6 +1454,7 @@ func abilities_ready(u: Unit) -> Array:
 
 func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
 	if not can_order(u) or not pay(u): return false
+	follow = {}
 	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
 	for k in ["rush", "fire", "wedge", "volley", "trample"]:
 		if opts.get(k): u.cd[k] = 2 if k == "rush" else 3

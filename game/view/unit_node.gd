@@ -209,11 +209,13 @@ func _cloth() -> Color:
 func _build_men() -> void:
 	riders = kit in RIDERS
 	var offs := _men_layout()
+	_spots = offs
 	var tint := _cloth()
 	var r := RandomNumberGenerator.new()
 	r.seed = int(info.id) * 977 + 3
 	if BeastRig.is_beast(kit):
 		beasts = true
+		_spots = _beast_layout()
 		for o: Vector3 in _beast_layout():
 			var rig := BeastRig.make(crowd, kit, tint, r.randf(), int(info.id), str(info.fac))
 			men.append({"h": rig.h, "off": o, "yaw": r.randf_range(-0.06, 0.06), "alive": true, "rig": rig})
@@ -232,6 +234,8 @@ func _build_men() -> void:
 		crowd.play(h, _idle_clip(), 0.0, r.randf() * 2.0)
 	shown = men.size()
 	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
+var _spots: Array = []         ## the places in the hex, front rank first
 
 func _idle_clip() -> String:
 	if riders: return "ride"
@@ -256,21 +260,25 @@ func _process(_d: float) -> void:
 		var far := d > (fa + 4.0 if not _far else fa - 4.0)
 		if far != _far: _far = far; crowd.set_far(int(info.id), far)
 	var xf := body.global_transform
+	if _dress_in > 0.0:
+		_dress_in -= _d
+		if _dress_in <= 0.0 and not out: _dress()
+	if out: _walk_men(xf, _d)
 	if beasts:
 		_place_beasts(xf, _d)
 		return
 	if riders: _seat_riders()
-	if xf.is_equal_approx(_last_xf): return
+	if xf.is_equal_approx(_last_xf) and not out: return
 	_last_xf = xf
 	var scl := 1.08 if info.cls == "hero" else 1.0
 	var base := 0.0
 	if height_fn.is_valid(): base = float(height_fn.call(global_position.x, global_position.z))
 	for m in men:
 		if not m.alive: continue
-		var p: Vector3 = xf * m.off
+		var p: Vector3 = m.at if out else xf * m.off
 		# each man stands on the ground under his own feet; lifts and drops of the company carry over
 		if height_fn.is_valid(): p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
-		var bas := (xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized().scaled(Vector3(scl, scl, scl))
+		var bas := (Basis(Vector3.UP, m.ang) if out else xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized().scaled(Vector3(scl, scl, scl))
 		if riders:
 			# the horse stands on the ground, pitched to the slope under it; the rider follows in _seat_riders
 			var fwd := -bas.z.normalized()
@@ -281,6 +289,143 @@ func _process(_d: float) -> void:
 			continue
 		crowd.place(m.h, Transform3D(bas, p))
 
+# ------------------------------------------------------------------ out of the ranks: the fight itself
+
+## Men in a melee (and on the way there and back) have their own place in the world: at, ang (where they are),
+## to, look (where they're going), v (metres a second), row (their rank in the line), next (their next blow).
+var out := false
+var fighting := false
+var pace := 1.0                ## the battle's speed
+var _dress_in := 0.0
+var _home := false             ## on the way back to the ranks
+
+func man_pos(m: Dictionary) -> Vector3: return m.at if out else body.global_transform * (m.off as Vector3)
+
+func _step_out() -> void:
+	if out: return
+	var xf := body.global_transform
+	for m in men:
+		m.at = xf * (m.off as Vector3)
+		m.ang = body.global_rotation.y + float(m.yaw)
+		m.run = false
+		m.late = 0.0
+	out = true
+
+## leave the ranks for a place in the line of battle, there within `sec` seconds
+func join_line(list: Array, ahead: Vector3, sec: float, charge: bool) -> void:
+	_step_out()
+	_home = false
+	fighting = true
+	for x: Dictionary in list:
+		var m: Dictionary = x.m
+		m.to = x.at
+		m.row = x.row
+		m.look = atan2(-ahead.x, -ahead.z)
+		m.late = randf() * sec * 0.25
+		m.v = maxf(1.2, (m.at as Vector3).distance_to(m.to) / maxf(sec * 0.7, 0.05))
+		m.next = randf_range(0.0, 0.5)
+		_go_clip(m, true, charge)
+
+func _go_clip(m: Dictionary, on: bool, fast: bool) -> void:
+	m.run = on
+	if beasts: (m.rig as BeastRig).move(on, float(m.v)); return
+	if riders:
+		if on: crowd.play(m.hh, "gallop" if fast else "walk", 0.0, randf() * 0.3)
+		else: crowd.play(m.hh, "idle", 0.0, randf() * 2.0)
+		return
+	if on: crowd.play(m.h, "run" if fast else "march", 0.0, randf() * 0.3, clampf(float(m.v) / (RUN_MPS if fast else WALK_MPS), 0.8, 1.9))
+	else: crowd.play(m.h, ("ready" if kit in ["hoplite", "hoplite_mac", "pikeman", "swordsman"] else _idle_clip()) if fighting else _idle_clip(), 0.0, randf())
+
+func _walk_men(xf: Transform3D, d: float) -> void:
+	var still := true
+	var step := d * pace
+	for m in men:
+		if not m.alive: continue
+		if _home:
+			m.to = xf * (m.off as Vector3)
+			m.look = xf.basis.get_euler().y + float(m.yaw)
+		if m.late > 0.0: m.late -= step; still = false; continue
+		var gap: Vector3 = (m.to as Vector3) - (m.at as Vector3)
+		gap.y = 0
+		var far := gap.length()
+		var look: float = m.look
+		if far > 0.03:
+			still = false
+			m.at = (m.at as Vector3) + gap / far * minf(far, float(m.v) * step)
+			# a man with some way to go looks where he's running
+			if far > 1.5: look = atan2(-gap.x, -gap.z)
+		elif m.run: _go_clip(m, false, false)
+		m.ang = lerp_angle(m.ang, look, 1.0 - exp(-10.0 * step))
+		if absf(angle_difference(m.ang, look)) > 0.05: still = false
+		if fighting and far < 0.25 and int(m.row) < 2: _trade(m, step)
+	if _home and still:
+		out = false
+		_home = false
+		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
+## a man in the first two ranks keeps at it: a blow, a shield raised, a breath
+func _trade(m: Dictionary, step: float) -> void:
+	m.next = float(m.next) - step
+	if m.next > 0.0 or beasts: return
+	m.next = randf_range(0.7, 1.5)
+	if riders: crowd.play(m.h, attack_clip(false)); return
+	var r := randf()
+	if m.row == 0 and r < 0.6 or r < 0.3: crowd.play(m.h, attack_clip(false))
+	elif r < 0.85 and kit in ["hoplite", "hoplite_mac", "swordsman"]: crowd.play(m.h, "block")
+
+## the line gives ground (or takes it)
+func give(by: Vector3) -> void:
+	if not fighting: return
+	for m in men:
+		if not m.alive or not m.has("to"): continue
+		m.to = (m.to as Vector3) + by * randf_range(0.6, 1.3)
+		m.v = 1.3
+
+## the fight is over: the men left walk back and close up their ranks
+func fall_in() -> void:
+	if not out: return
+	fighting = false
+	_dress()
+
+## the company's place moves to `to` while its men, wherever they are, make their own way there
+func shift(to: Vector3, sec: float, back: bool) -> void:
+	if men.is_empty():
+		create_tween().tween_property(self, "position", to, sec)
+		return
+	_step_out()
+	fighting = false
+	position = to
+	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	_dress()
+	for m: Dictionary in men:
+		if m.alive and back: m.late = randf() * 0.12
+
+## the living take the front places and the gaps go to the rear
+func _dress() -> void:
+	if men.is_empty() or riders and not out and shown == men.size(): return
+	var live: Array = men.filter(func(m: Dictionary) -> bool: return m.alive)
+	if live.is_empty() or info.cls == "hero": 
+		if out: _home = true; for m: Dictionary in live: m.v = 2.4; m.late = 0.0
+		return
+	_step_out()
+	var spots: Array = _spots.slice(0, live.size())
+	var xf := body.global_transform
+	var order := []
+	for s: Vector3 in spots:
+		var w := xf * s
+		var best: Dictionary = live[0]
+		for m: Dictionary in live:
+			if (m.at as Vector3).distance_squared_to(w) < (best.at as Vector3).distance_squared_to(w): best = m
+		live.erase(best)
+		best.off = s
+		order.append(best)
+	for m: Dictionary in order:
+		m.v = maxf(1.1, (m.at as Vector3).distance_to(xf * (m.off as Vector3)) / 0.8)
+		m.late = randf() * 0.2
+		_go_clip(m, true, float(m.v) > 2.2)
+	men.assign(order + men.filter(func(m: Dictionary) -> bool: return not m.alive))
+	_home = true
+
 ## beasts stand on the ground pitched to the slope under them; their crews ride along (every frame)
 func _place_beasts(xf: Transform3D, d: float) -> void:
 	var base := 0.0
@@ -290,8 +435,8 @@ func _place_beasts(xf: Transform3D, d: float) -> void:
 		var rig: BeastRig = m.rig
 		if m.has("gone"): continue
 		if m.alive:
-			var p: Vector3 = xf * m.off
-			var bas := (xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized()
+			var p: Vector3 = m.at if out else xf * m.off
+			var bas := (Basis(Vector3.UP, m.ang) if out else xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized()
 			if height_fn.is_valid():
 				p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
 				var fwd := -bas.z
@@ -341,6 +486,10 @@ const RUN_MPS := 2.7
 ## speed: metres a second the company covers; the men walk or run with their stride matched to it
 func anim_move(on: bool, speed := 0.0) -> void:
 	if men.is_empty(): return
+	if on and out:
+		# off they go: whoever is still out of his place is back in it at once
+		out = false; fighting = false; _home = false
+		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	if beasts:
 		for m in men: if m.alive: (m.rig as BeastRig).move(on, speed)
 		return
@@ -413,6 +562,7 @@ func anim_hurt() -> void:
 
 func anim_settle() -> void:
 	if men.is_empty(): return
+	if out: fall_in(); return
 	if beasts:
 		for m in men: if m.alive: (m.rig as BeastRig).idle()
 		return
@@ -626,8 +776,17 @@ func set_hp(v: float) -> void:
 		while lose > 0:
 			var live: Array = men.filter(func(m): return m.alive)
 			var m: Dictionary = live[randi() % mini(live.size(), 8 if not beasts else 2)]
+			if fighting:
+				# in a fight it's the men at the line who fall, and the man behind steps up
+				live.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x.get("row", 0)) < int(y.get("row", 0)))
+				m = live[randi() % mini(live.size(), 5 if not beasts else 2)]
+				for o: Dictionary in live:
+					if o != m and int(o.get("row", 0)) == int(m.get("row", 0)) + 1:
+						o.to = m.to; o.row = m.row; o.v = 1.6; o.late = 0.5
+						break
 			_kill(m, randf() * 0.35)
 			lose -= 1
+		if alive.size() > keep and keep > 0 and not fighting: _dress_in = 1.1
 		shown = keep
 		return
 	# figures fall away as the company loses strength

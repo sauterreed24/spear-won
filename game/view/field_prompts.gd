@@ -9,10 +9,10 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
+const STORY := ["draw", "select", "command", "forecast", "flank", "push", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails"]
 const TITLES := {
-	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "standing": "Standing orders",
+	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
@@ -35,6 +35,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "It shows the damage you deal and what they strike back with, and the chance that either company is destroyed. The blow lands somewhere in the range shown, so a 64% chance to destroy them still fails about a third of the time. Anything that helps or hurts the blow is listed under the numbers."
 		"flank":
 			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
+		"push":
+			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":
 			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
 		"ability":

@@ -332,7 +332,7 @@ func hide_forecast() -> void:
 	forecast.visible = false
 
 ## an order that wants a second look before it's given, in the forecast's place
-func show_order(title: String, text: String, go: Array, cancel: Callable) -> void:
+func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel") -> void:
 	for ch in fc_box.get_children(): ch.queue_free()
 	forecast.visible = true
 	var hd := UIKit.title(title, 18, UIKit.GOLD)
@@ -348,7 +348,7 @@ func show_order(title: String, text: String, go: Array, cancel: Callable) -> voi
 	gb.add_theme_stylebox_override("normal", UIKit.box(Color("#6a2a18"), UIKit.GOLD, 2, 8, 10))
 	gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gb)
-	row.add_child(UIKit.button("Cancel", cancel, 16))
+	row.add_child(UIKit.button(no, cancel, 16))
 
 ## f is Battle.forecast(); go/alt are [label, callable] or []
 func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alt: Array, cancel: Callable) -> void:
@@ -369,6 +369,10 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alt: Array, cance
 		if f.die_p > 0.005: t += "[color=#e0475a]Chance you are destroyed: [b]%d%%[/b][/color]\n" % roundi(f.die_p * 100)
 	else:
 		t += "[color=#8fcf6a]No counter-blow[/color]\n"
+	match str(f.get("ground", "")):
+		"back": t += "[color=#eabd45]They'll be driven back a hex.[/color] You can step into their ground\n"
+		"held": t += "[color=#e0a080]Hard enough to drive them back, but the company behind will hold them up[/color]\n"
+		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	r.text = t
 	fc_box.add_child(r)
 	var mods: Array = f.a.mods

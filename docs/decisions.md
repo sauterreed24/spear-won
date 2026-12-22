@@ -205,3 +205,13 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Carthage sails 12 hexes a turn and everyone else 8.** It's the one power that should feel at home on the water.
 - **A pass is always cut to a town that mountains shut off.** 45 of 120 small and medium maps had Messana cut off from the rest, and wars with Rome there ended in a stalemate.
 - **The enemy general stays home until turn 9 or until he has an army.** He used to be under your walls on turn 3, before you had built anything. He still fights anyone who comes within his reach.
+
+## R10: shield to shield
+
+- **Being driven back is settled by the forecast, never by luck.** You can plan around it, and the panel is never wrong about it.
+- **The blow has to take 30% of a full company's strength.** At 24% it happened in a third of all hand-to-hand attacks and stopped meaning anything. Now it's about a fifth.
+- **Friends right behind hold a company up.** It gives a reason to stand two deep, which nothing did before.
+- **Officers, elephants and engines don't give ground.** Pushing a general around the map would make him a toy.
+- **Stepping forward costs no command but tires the men a little.** The real price is where it leaves them.
+- **The enemy makes the same choice.** He steps up unless it means leaving better ground or facing three companies.
+- **On Companion the Beach hits 2% harder.** The new rule had made the hardest level easier for the bot, from 33 wins in 60 to 44. It's back to 31.

@@ -426,11 +426,12 @@ var _saved_view := {}
 func _close_in(pa: Vector3, pd: Vector3) -> void:
 	if _saved_view.is_empty():
 		_saved_view = {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
+	for l in _badges: l.visible = false
 	var v := pd - pa
 	var side := atan2(v.x, v.z) + PI * 0.5
 	if absf(wrapf(side - rig._goal_yaw, -PI, PI)) > PI * 0.5: side += PI
 	rig._goal_yaw = rig._goal_yaw + wrapf(side + 0.35 - rig._goal_yaw, -PI, PI)
-	rig.look_at_point((pa + pd) * 0.5, 17.0)
+	rig.look_at_point((pa + pd) * 0.5 + Vector3(0, 0.4, 0), 12.5)
 	await wait(0.55)
 
 func _pull_back() -> void:
@@ -441,7 +442,7 @@ func _pull_back() -> void:
 	_saved_view = {}
 
 func _play_one(e: Dictionary, follow := true) -> void:
-	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal"]):
+	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground"]):
 		_pull_back()
 		await wait(0.3)
 	match e.e:
@@ -507,13 +508,29 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"face":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: n.set_facing(int(e.facing))
+		"ground":
+			# the beaten men fall back and form again, or the winners walk into the space
+			var n: UnitNode = nodes.get(int(e.id))
+			if not n: return
+			var to := field.cell_pos(b.map.hex_at(int(e.q), int(e.r)))
+			n.pace = spd
+			n.shift(to, 0.5 / spd, bool(e.back))
+			if e.back: _pop(to + Vector3(0, 4.4, 0), "Driven back", Color("#ffb070"), 0.9)
+			Audio.sfx("march", to, -4.0)
+			await wait(0.7)
 		"clash":
 			var a: UnitNode = nodes.get(int(e.a))
 			var d: UnitNode = nodes.get(int(e.d))
 			if a and d:
 				var u := b.unit_by_id(int(e.a))
+				_turn_late = false
+				if not e.ranged:
+					# they run together while the camera comes down to them
+					a.pace = spd; d.pace = spd
+					_turn_late = Melee.meet(a, d, 0.5)
 				if not e.ranged and spd < 1.5 and not preview and not _hurried:
 					await _close_in(a.position, d.position)
+				elif not e.ranged: await wait(0.45)
 				else:
 					if u and u.side != "A": await _follow(d.position)
 					await wait(0.15)
@@ -533,7 +550,8 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				_impact(d.position, 0.6, false)
 			else:
 				a.anim_attack(false)
-				await _lunge(a, d)
+				if a.fighting: await wait(0.22)
+				else: await _lunge(a, d)
 				Audio.sfx("critHit" if e.crit else "clash", d.position)
 				_impact((a.position * 0.35 + d.position * 0.65), 1.6 if e.crit else 1.0)
 				if randf() < 0.65: Audio.sfx("shield", d.position, -2.0)
@@ -551,9 +569,26 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			_pop(d.position + Vector3(0, 3.2, 0), txt, col, 1.3 if e.crit else 1.0)
 			if int(e.flank) == 1: _pop(d.position + Vector3(0, 4.4, 0), "Flank", Color("#ffb070"), 0.8)
 			if int(e.flank) == 2: _pop(d.position + Vector3(0, 4.4, 0), "From the rear", Color("#ff8060"), 0.8)
+			var was_hp := d.hp
 			d.set_hp(float(e.hp))
-			_shake(d)
-			await wait(0.35)
+			if not e.ranged and a.fighting:
+				if _turn_late and float(e.hp) > 0: Melee.answer(a, d, 0.45)
+				_turn_late = false
+				# the harder the blow the more ground they give
+				var push := d.position - a.position
+				push.y = 0
+				push = push.normalized() * clampf((was_hp - float(e.hp)) / d.maxhp * 1.6, 0.1, 0.7)
+				a.give(push); d.give(push)
+				# the fight goes on for a moment after the first blow
+				var mid := (a.position + d.position) * 0.5
+				for k in 3:
+					get_tree().create_timer((0.18 + 0.2 * k + randf() * 0.08) / spd).timeout.connect(func():
+						Audio.sfx(["clash", "shield", "body"][k], mid, -7.0)
+						_impact(mid + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5)), 0.4, k < 2))
+				await wait(0.75 if spd < 1.5 and not _hurried else 0.4)
+			else:
+				_shake(d)
+				await wait(0.35)
 		"hurt":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
@@ -722,7 +757,10 @@ func _bob(n: UnitNode, t: float) -> void:
 	tw.tween_property(n.body, "position:y", 0.0, t / 2)
 
 func _settle_later(n: UnitNode, t: float) -> void:
-	get_tree().create_timer(t / spd).timeout.connect(func(): if is_instance_valid(n): n.anim_settle())
+	# a later blow puts it off, so nobody walks away in the middle of a fight
+	var k := int(n.get_meta("settle", 0)) + 1
+	n.set_meta("settle", k)
+	get_tree().create_timer(t / spd).timeout.connect(func(): if is_instance_valid(n) and int(n.get_meta("settle")) == k: n.anim_settle())
 
 func _lunge(a: UnitNode, d: UnitNode) -> void:
 	var dirv := (d.position - a.position)
@@ -858,7 +896,7 @@ func _impact(p: Vector3, k := 1.0, sparks := true) -> void:
 	var g := p
 	if field: g.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
 	if sparks: _burst(g + Vector3(0, 1.3, 0), int(14 * k), Color(1.0, 0.82, 0.45), 0.05, 0.35, 5.0, 0.0, 1.4)
-	_burst(g + Vector3(0, 0.3, 0), int(10 * k), Color(0.62, 0.55, 0.43, 0.55), 0.5, 1.1, 1.6, -0.6, 2.2)
+	_burst(g + Vector3(0, 0.3, 0), int(10 * k), Color(0.66, 0.58, 0.45, 0.8), 0.5, 1.1, 1.6, -0.6, 2.2)
 
 func _burst(p: Vector3, n: int, col: Color, size: float, life: float, speed: float, grav: float, spread: float) -> void:
 	var ps := CPUParticles3D.new()
@@ -883,19 +921,42 @@ func _burst(p: Vector3, n: int, col: Color, size: float, life: float, speed: flo
 	ps.color_ramp = fade
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if size < 0.2 else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	if size < 0.2: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	q.material = m
+	if size >= 0.2:
+		# dust is a soft puff that spreads as it thins
+		q.size *= 2.4
+		var grow := Curve.new()
+		grow.add_point(Vector2(0, 0.45)); grow.add_point(Vector2(1, 1.0))
+		ps.scale_amount_curve = grow
+		ps.angle_min = 0.0; ps.angle_max = 360.0
+	q.material = _puff_mat(size < 0.2)
 	ps.mesh = q
 	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ps)
 	ps.global_position = p
 	ps.emitting = true
 	get_tree().create_timer(life + 0.5, true, false, true).timeout.connect(ps.queue_free)
+
+static var _puffs := {}
+static func _puff_mat(spark: bool) -> StandardMaterial3D:
+	if _puffs.has(spark): return _puffs[spark]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if spark else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	if spark: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	else:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.8)); g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.45, Color(1, 1, 1, 0.35))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(0.5, 0.0)
+		t.width = 64; t.height = 64
+		m.albedo_texture = t
+	_puffs[spark] = m
+	return m
 
 ## a critical blow slows the world for a moment
 func _slowmo(scale: float, t: float) -> void:
@@ -916,6 +977,7 @@ func _ride_over(n: UnitNode, to: Vector3, t: float) -> void:
 	tw.tween_callback(func(): if is_instance_valid(n): n.position = to; n.anim_settle())
 	_riding = maxf(_riding, t)
 var _riding := 0.0
+var _turn_late := false       ## the company being struck from behind hasn't turned yet
 
 func _shake(n: UnitNode) -> void:
 	var tw := create_tween()
@@ -1230,10 +1292,39 @@ func _after() -> void:
 	busy = false
 	_refresh()
 	if b.phase == "player" and not b.over:
+		_offer_ground()
 		var left := false
 		for x in b.side_units("A"):
 			if not x.acted and not x.routed: left = true
 		if not left: hud.banner("All orders given", "End the turn when you're ready", "gold")
+
+## the ground is won: step into it, or hold the line where it stands. Any other order lets it go
+func _offer_ground() -> void:
+	var u := Ground.who(b)
+	if not u or u.side != "A" or preview: return
+	var to: Cell = b.map.cells[int(b.follow.i)]
+	field.mark(to, "dest", "path")
+	var foes := 0
+	for n in b.map.neighbors(to):
+		var o := b.unit_at(n)
+		if o and o.side != "A" and not o.routed: foes += 1
+	var t := "%s can take the ground they've won. It costs no command.\n" % u.name
+	t += "[color=#e0a080]%s would be next to them there.[/color]\n" % ["One enemy company" if foes == 1 else "%d enemy companies" % foes] if foes else "No enemy would be next to them there.\n"
+	var gain := roundi((b.terr_def(to, u) - b.terr_def(b.hex_of(u), u)) * 100)
+	if gain: t += "[color=%s]Defence there is %d%% %s.[/color]\n" % ["#8fcf6a" if gain > 0 else "#e0a080", absi(gain), "better" if gain > 0 else "worse"]
+	hud.show_order("Step forward?", t, ["Step forward", func():
+		if busy: return
+		busy = true
+		hud.hide_forecast()
+		field.clear_marks()
+		Ground.step_up(b)
+		b.after_action()
+		await play(b.take_events())
+		busy = false
+		await _after()], func():
+		b.follow = {}
+		hud.hide_forecast()
+		_refresh(), "Hold the line")
 
 func _simple(fn: Callable) -> void:
 	if busy: return
@@ -1640,6 +1731,7 @@ func _teach_forecast(f: Dictionary) -> void:
 	prompts.ask("forecast")
 	for m in f.a.mods:
 		if m[0] in ["Flank attack", "Attack from the rear"]: prompts.ask("flank")
+	if str(f.get("ground", "")) != "": prompts.ask("push")
 
 func _teach_end_turn() -> void:
 	if not prompts: return

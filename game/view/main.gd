@@ -650,7 +650,7 @@ func _capture(args: Array) -> void:
 		get_tree().quit()
 		return
 	if what == "clash":
-		await _clash(out)
+		await _clash(out, "rear" in args, "ground" in args)
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
@@ -1268,45 +1268,56 @@ func _fallen(out: String) -> void:
 	await _shot(out + "/fallen.png")
 
 ## a melee exchange in slow motion, shot at fixed moments of game time
-func _clash(out: String) -> void:
+## two companies at blows, close up. `rear` picks an attack from behind
+func _clash(out: String, rear := false, ground := false) -> void:
 	camp = Campaign.create()
-	var bt := Chapters.make("beach").build(camp, 1.0, 7)
+	var bt: Battle
+	var pair := []
+	# the armies close off screen, then the first blow is shown
+	for sd in range(7, 27):
+		camp = Campaign.create()
+		bt = Chapters.make("beach").build(camp, 1.0, sd)
+		bt.start()
+		var bot := Bot.new(bt)
+		for i in 8:
+			for a in bt.side_units("A"):
+				if not bt.can_order(a) or a.rng.y > 1 or a.hero: continue
+				for t in bt.side_units("B"):
+					if HexMap.dist(a, t) == 1 and (HexMap.dir_diff(HexMap.dir_to(bt.hex_of(t), bt.hex_of(a)), t.facing) >= 2) == rear and (not ground or bt.forecast(a, t).ground == "back"): pair = [a, t]; break
+				if pair.size(): break
+			if pair.size() or bt.over: break
+			bot.turn()
+			bt.end_player_turn()
+		if pair.size(): break
 	bt.take_events()
+	if pair.is_empty(): return
 	_clear()
 	view = BattleView.new()
 	add_child(view)
 	view.setup(bt, camp)
-	view.spd = 50.0
-	bt.start()
-	await view.play(bt.take_events())
-	var pair := []
-	var bot := Bot.new(bt)
-	for i in 8:
-		pair = []
-		for a in bt.side_units("A"):
-			if not bt.can_order(a) or a.rng.y > 1: continue
-			for t in bt.side_units("B"):
-				if bt.attack_spot(a, t, false): pair = [a, t]; break
-			if pair.size(): break
-		if pair.size() or bt.over: break
-		bot.turn()
-		await view.play(bt.take_events())
-		await view._end_turn()
-	if pair.is_empty(): return
+	view._refresh()
 	view.spd = 1.0
-	view.rig.look_at_point(view.nodes[pair[0].id].position, 45)
+	view.rig.look_at_point(view.nodes[pair[0].id].position, 30)
+	view.rig.snap()
 	await _frames(20)
-	Engine.time_scale = 0.04
+	view.hud.visible = false
 	var spot: Cell = bt.attack_spot(pair[0], pair[1], false)
 	bt.order_attack(pair[0], pair[1], spot, {})
 	view.play(bt.take_events())
 	var t0 := view.crowd.now()
 	var k := 0
-	for at in [0.5, 1.2, 1.7, 2.3, 3.0]:
+	for at: float in ([1.0, 1.7, 2.4] if ground else [0.3, 0.6, 0.85, 1.2, 1.7]):
 		while view.crowd.now() - t0 < at: await get_tree().process_frame
 		await _shot(out + "/clash%d.png" % k)
 		k += 1
-	Engine.time_scale = 1.0
+	if not ground: return
+	view.hud.visible = true
+	while not view._saved_view.is_empty() or view.crowd.now() - t0 < 4.6:
+		if view.crowd.now() - t0 > 4.0: view._pull_back()
+		await get_tree().process_frame
+	view._after()
+	await _frames(20)
+	await _shot(out + "/ground.png")
 
 func _frames(n: int) -> void:
 	for i in n: await get_tree().process_frame

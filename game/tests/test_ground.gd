@@ -1,0 +1,107 @@
+extends GutTest
+## Giving ground: a hard blow drives a company back, friends behind hold it up, and the winner may step forward.
+
+func _field() -> Battle:
+	var b := Battle.new()
+	b.map = HexMap.parse(PackedStringArray([".......", ".......", ".......", ".......", "......."]))
+	b.auto = true
+	b.phase = "player"
+	b.cp = 3; b.cp_max = 3
+	return b
+
+func _pair(b: Battle) -> Array:
+	var at := b.map.at(2, 2)
+	var home := b.map.at(0, 4)
+	b.mk_unit("hero", "A", home.q, home.r, {"hero": true, "name": "Menon"})
+	var a := b.mk_unit("hypaspist", "A", at.q, at.r)
+	var n: Cell = b.map.at(3, 2)
+	var d := b.mk_unit("libyan", "B", n.q, n.r)
+	a.atk = 70
+	d.maxhp = 200; d.hp = 200; d.mor = 100
+	d.facing = HexMap.dir_to(d, a); a.facing = HexMap.dir_to(a, d)
+	return [a, d]
+
+func test_driven_back_as_the_forecast_says() -> void:
+	var b := _field()
+	var p := _pair(b)
+	var a: Unit = p[0]; var d: Unit = p[1]
+	var was := b.hex_of(d)
+	assert_eq(b.forecast(a, d).ground, "back")
+	b.order_attack(a, d, b.hex_of(a))
+	assert_ne(b.hex_of(d), was, "they left the hex")
+	assert_eq(HexMap.dist(a, d), 2, "straight away from the blow")
+	assert_eq(T.invariants(b), [])
+	assert_eq(Ground.who(b), a, "the winner may follow")
+	var cp := b.cp
+	assert_true(Ground.step_up(b))
+	assert_eq(b.hex_of(a), was)
+	assert_eq(b.cp, cp, "and it costs no command")
+	assert_eq(T.invariants(b), [])
+	assert_null(Ground.who(b), "once only")
+
+func test_friends_behind_hold_the_line() -> void:
+	var b := _field()
+	var p := _pair(b)
+	var c := b.map.at(4, 2)
+	b.mk_unit("libyan", "B", c.q, c.r)
+	assert_eq(b.forecast(p[0], p[1]).ground, "held")
+	var was := b.hex_of(p[1])
+	b.order_attack(p[0], p[1], b.hex_of(p[0]))
+	assert_eq(b.hex_of(p[1]), was)
+	assert_null(Ground.who(b))
+
+func test_nowhere_to_go_costs_heart() -> void:
+	var b := _field()
+	var p := _pair(b)
+	var d: Unit = p[1]
+	for c in b.map.neighbors(b.hex_of(d)):
+		if HexMap.dist(c, p[0]) >= 2: c.t = "mount"
+	assert_eq(b.forecast(p[0], d).ground, "pinned")
+	var was := b.hex_of(d)
+	b.order_attack(p[0], d, b.hex_of(p[0]))
+	assert_eq(b.hex_of(d), was)
+
+func test_who_never_gives_ground() -> void:
+	var b := _field()
+	var p := _pair(b)
+	var d: Unit = p[1]
+	d.braced = true
+	assert_eq(b.forecast(p[0], d).ground, "", "braced men")
+	d.braced = false
+	b.hex_of(d).t = "fort"
+	assert_eq(b.forecast(p[0], d).ground, "", "men behind walls")
+
+func test_another_order_lets_the_ground_go() -> void:
+	var b := _field()
+	var p := _pair(b)
+	b.order_attack(p[0], p[1], b.hex_of(p[0]))
+	assert_not_null(Ground.who(b))
+	b.end_player_turn()
+	assert_null(Ground.who(b))
+
+func test_men_meet_on_the_line_and_go_home() -> void:
+	var crowd := Crowd.new()
+	add_child_autofree(crowd)
+	UnitNode.field_crowd = crowd
+	UnitNode.field_height = Callable()
+	var b := _field()
+	var p := _pair(b)
+	var nodes: Array[UnitNode] = []
+	for i in 2:
+		var n := UnitNode.new()
+		add_child_autofree(n)
+		n.setup(b.unit_view(p[i]))
+		n.position = Vector3(4.5 * i, 0, 0)
+		n.set_facing(p[i].facing, true)
+		nodes.append(n)
+	assert_false(nodes[0].men.is_empty())
+	Melee.meet(nodes[0], nodes[1], 0.3)
+	for k in 60: for n in nodes: n._process(0.05)
+	var near := 99.0
+	for x in nodes[0].men: for y in nodes[1].men: near = minf(near, (x.at as Vector3).distance_to(y.at))
+	assert_between(near, 0.6, 2.4, "front ranks within a spear's length")
+	nodes[1].set_hp(nodes[1].maxhp * 0.5)
+	for n in nodes: n.anim_settle()
+	for k in 120: for n in nodes: n._process(0.05)
+	for n in nodes: assert_false(n.out, "back in the ranks")
+	UnitNode.field_crowd = null
