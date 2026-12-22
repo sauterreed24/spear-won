@@ -125,7 +125,7 @@ vec3 land_tone(vec2 p, float d) {
 	vec4 n0 = land_noise(p, 0.0045, d);
 	vec4 n1 = land_noise(p + vec2(9.0, 23.0), 0.031, d);
 	vec3 t = mix(vec3(1.12, 1.0, 0.84), vec3(0.86, 0.96, 0.92), smoothstep(0.3, 0.7, n0.g * 0.5 + n1.b * 0.5));
-	return t * (0.62 + n1.r * 0.36) * (0.86 + n0.b * 0.22);
+	return t * (0.54 + n1.r * 0.36) * (0.86 + n0.b * 0.22);
 }
 
 // the colour a crop lends its plot

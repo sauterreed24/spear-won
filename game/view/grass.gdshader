@@ -38,7 +38,7 @@ void vertex() {
 	float show = L.grass * (1.0 - smoothstep(0.72, 1.0, r)) * smoothstep(inner - 0.12, inner + 0.12, r + 0.001);
 	show *= smoothstep(water_y + 0.25, water_y + 0.8, y) * (1.0 - clamp(L.a.x * 0.8 + L.b.x * 0.7, 0.0, 1.0));
 	show *= step(abs(huv.x - 0.5), 0.49) * step(abs(huv.y - 0.5), 0.49);
-	float k = smoothstep(INSTANCE_CUSTOM.x - 0.1, INSTANCE_CUSTOM.x + 0.15, show);
+	float k = smoothstep(INSTANCE_CUSTOM.x - 0.25, INSTANCE_CUSTOM.x + 0.1, show);
 	float kind = INSTANCE_CUSTOM.z;
 	float barley = step(0.8, L.crop) * L.farm * (1.0 - L.bound);
 	float green = clamp(L.a.z / max(L.a.y + L.a.z + L.b.y, 0.05), 0.0, 1.0);
@@ -61,13 +61,13 @@ void vertex() {
 
 	vec3 tone = land_tone(p, d) * land_tint * (1.0 - wet_all * 0.35);
 	vec3 mean = land_mean(L);
-	root = mean * tone * (1.0 - L.shade * 0.42) * 0.72;
+	root = mean * tone * (1.0 - L.shade * 0.42) * 0.42;
 	vec3 straw = vec3(0.60, 0.44, 0.19);
 	vec3 sage = vec3(0.24, 0.27, 0.085);
 	float rnd = fract(INSTANCE_CUSTOM.w * 7.31);
 	vec3 c = mix(straw, sage, clamp(green * 1.1 + (rnd - 0.5) * 0.5, 0.0, 1.0));
 	c = mix(c, vec3(0.66, 0.46, 0.16), barley * 0.8);
-	c = mix(c, mean, 0.35) * tone * (0.7 + 0.75 * fract(rnd * 5.7));
+	c = mix(c, mean, 0.2) * tone * (0.65 + 0.8 * fract(rnd * 5.7));
 	if (kind > 0.5 && COLOR.r > 0.5) {
 		// heads: poppies and daisies in the green, thistles and yarrow in the dry
 		vec3 dry = rnd < 0.5 ? vec3(0.34, 0.2, 0.42) : vec3(0.75, 0.6, 0.14);

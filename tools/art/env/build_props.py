@@ -88,6 +88,8 @@ class Geo:
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()
+        me.color_attributes.active_color = me.color_attributes["Col"]
+        me.color_attributes.render_color_index = me.color_attributes.active_color_index
         for m in mats:
             me.materials.append(m)
         me.normals_split_custom_set_from_vertices(self.normals)
@@ -382,7 +384,7 @@ def export(fname: str) -> None:
     path = os.path.abspath(os.path.join(OUT, fname))
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", export_normals=True, export_apply=True,
-        export_vertex_color="ACTIVE", export_image_format="AUTO", export_yup=True)
+        export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_image_format="AUTO", export_yup=True)
     print("wrote", path, os.path.getsize(path) // 1024, "KB")
 
 

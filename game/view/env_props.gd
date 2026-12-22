@@ -15,11 +15,14 @@ static var _mesh_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 
 static var _put: Dictionary = {}      ## model name -> Array[Transform3D]
+static var _lit := Rect2()            ## trees inside this cast shadows
 static var _wood := FastNoiseLite.new()
 
 static func build(f: Field) -> void:
 	var dens: float = DENSITY[clampi(Field.quality, 0, 2)]
 	_put.clear()
+	var m: float = [2.0, 10.0, 45.0][clampi(Field.quality, 0, 2)]
+	_lit = Rect2(f.min_x - m, f.min_z - m, f.max_x - f.min_x + m * 2.0, f.max_z - f.min_z + m * 2.0)
 	_wood.seed = 12
 	_wood.frequency = 0.022
 	var rocks: Array = []      # [variant, Transform3D]
@@ -62,12 +65,13 @@ static func build(f: Field) -> void:
 			"plain", "meadow", "ruin":
 				# bushes come in drifts, with open ground between
 				var drift := _wood.get_noise_2d(ctr.x * 3.1 + 80.0, ctr.y * 3.1)
-				if r.randf() < 0.12:
-					var p := ctr + _ring(r, 1.9, 2.4)
-					_tree(f, _kind_at(p, r, false), p, r.randf_range(0.75, 1.05), r)
-				if drift > 0.02:
-					for k in 1 + int(r.randf() < 0.5 * dens):
-						_bush(f, ["maquis_0", "broom_0", "maquis_1", "broom_0"][r.randi() % 4], ctr + _ring(r, 1.7, 2.5), r.randf_range(0.45, 0.9), r)
+				if r.randf() < 0.07:
+					var p := ctr + _ring(r, 2.1, 2.5)
+					_tree(f, _kind_at(p, r, false), p, r.randf_range(0.65, 0.85), r)
+				if drift > 0.12:
+					var knot := ctr + _ring(r, 1.9, 2.5)
+					for k in 2 + int(r.randf() * 2.0 * dens):
+						_bush(f, ["maquis_0", "broom_0", "maquis_1", "broom_0"][r.randi() % 4], knot + _ring(r, 0.1, 0.9), r.randf_range(0.3, 0.8), r)
 				if r.randf() < 0.12:
 					rocks.append([r.randi_range(0, 1), _xf(f, ctr + _ring(r, 1.6, 2.3), r.randf_range(0.2, 0.45), r, true)])
 				if r.randf() < 0.4: _stones(f, stones, ctr, int(3 * dens), 0.06, 0.15, r)
@@ -96,7 +100,8 @@ static func build(f: Field) -> void:
 			stones.append(_stone_xf(f, p, rr.randf_range(0.05, 0.16), rr))
 	_outer(f, rocks, dens)
 	for nm in _put:
-		_multi(f, model(PROPS + "vegetation.glb", nm), _put[nm], Field.quality >= 1 or not nm.begins_with("maquis"), 0.0, "Veg_" + nm)
+		var low: bool = nm.begins_with("maquis") or nm.begins_with("broom")
+		_multi(f, model(PROPS + "vegetation.glb", nm.trim_suffix("@far")), _put[nm], not nm.ends_with("@far") and (Field.quality >= 2 or not low), 0.0, "Veg_" + nm.replace("@", "_"))
 	_rock_multis(f, rocks)
 	_stone_multi(f, stones)
 	_grass_patches(f)
@@ -110,6 +115,8 @@ static func _kind_at(p: Vector2, r: RandomNumberGenerator, wood: bool) -> String
 	return "oak"
 
 static func _add(nm: String, xf: Transform3D) -> void:
+	# far outside the field nothing needs to cast a shadow you could see
+	if xf.origin.x < _lit.position.x or xf.origin.z < _lit.position.y or xf.origin.x > _lit.end.x or xf.origin.z > _lit.end.y: nm += "@far"
 	if not _put.has(nm): _put[nm] = []
 	_put[nm].append(xf)
 
@@ -195,10 +202,10 @@ static func _outer(f: Field, rocks: Array, dens: float) -> void:
 ## each kind's leaves: colour, the colour of the young leaves outside, how much it sways
 const LEAF_LOOK := {
 	"olive": [Color(0.98, 0.98, 0.9), Color(1.0, 1.0, 0.92), 1.0],
-	"oak": [Color(1.3, 1.2, 0.92), Color(1.0, 0.98, 0.8), 0.7],
-	"pine": [Color(1.3, 1.16, 0.95), Color(1.0, 0.98, 0.78), 0.8],
+	"oak": [Color(1.05, 0.92, 0.82), Color(1.0, 0.98, 0.8), 0.7],
+	"pine": [Color(1.15, 0.98, 0.88), Color(1.0, 0.98, 0.78), 0.8],
 	"cypress": [Color(1.05, 1.0, 0.86), Color(0.95, 0.95, 0.8), 0.9],
-	"maquis": [Color(1.25, 1.12, 0.86), Color(1.0, 0.97, 0.76), 0.4],
+	"maquis": [Color(1.1, 0.95, 0.8), Color(1.0, 0.97, 0.76), 0.4],
 	"broom": [Color(1.35, 1.25, 0.8), Color(1.0, 0.97, 0.7), 0.5],
 }
 
@@ -356,9 +363,9 @@ const FAR_PATCH := 96.0
 static func _grass_patches(f: Field) -> void:
 	f._grass.clear()
 	var n: Array = GRASS_N[clampi(Field.quality, 0, 2)]
-	_grass_patch(f, _tuft(7, 2, 0.16, 0.2, 0.46, 0.014, false), n[0], NEAR_PATCH, -1.0, 1.0, "GrassNear")
-	_grass_patch(f, _tuft(8, 1, 0.34, 0.26, 0.5, 0.024, false), n[1], FAR_PATCH, -1.0, 1.15, "GrassFar")
-	if n[2] > 0: _grass_patch(f, _tuft(4, 2, 0.12, 0.3, 0.55, 0.01, true), n[2], NEAR_PATCH, -1.0, 1.0, "Flowers", 1.0)
+	_grass_patch(f, _tuft(9, 2, 0.24, 0.3, 0.62, 0.016, false), n[0], NEAR_PATCH, -1.0, 1.0, "GrassNear")
+	_grass_patch(f, _tuft(9, 1, 0.42, 0.34, 0.66, 0.026, false), n[1], FAR_PATCH, -1.0, 1.15, "GrassFar")
+	if n[2] > 0: _grass_patch(f, _tuft(4, 2, 0.12, 0.42, 0.7, 0.01, true), n[2], NEAR_PATCH, -1.0, 1.0, "Flowers", 1.0)
 
 static func _grass_patch(f: Field, mesh: Mesh, count: int, size: float, inner: float, tall: float, name: String, kind := 0.0) -> void:
 	var mm := MultiMesh.new()

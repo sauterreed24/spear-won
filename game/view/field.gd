@@ -935,6 +935,15 @@ func _build_light() -> void:
 	e.ssil_enabled = quality >= 2
 	e.ssil_radius = 4.0
 	e.ssil_intensity = 0.8
+	# mist with body to it, so low sun and firelight stand in the air as shafts (Steam build, High)
+	if quality >= 2 and mood != "day":
+		e.volumetric_fog_enabled = true
+		e.volumetric_fog_density = 0.006 if mood != "night" else 0.009
+		e.volumetric_fog_albedo = Color(0.95, 0.9, 0.86)
+		e.volumetric_fog_anisotropy = 0.55
+		e.volumetric_fog_length = 130.0
+		e.volumetric_fog_ambient_inject = 0.15
+		e.volumetric_fog_sky_affect = 0.2
 	e.adjustment_enabled = true
 	var fire_k := 0.0
 	var wet := 0.0
@@ -953,7 +962,7 @@ func _build_light() -> void:
 			e.ambient_light_sky_contribution = 0.7
 			e.ambient_light_color = Color("#d0b48c")
 			e.ambient_light_energy = 0.62
-			e.tonemap_exposure = 0.62
+			e.tonemap_exposure = 0.52
 			e.fog_light_color = Color("#b9cbdc")
 			e.fog_density = 0.0013
 			e.fog_sun_scatter = 0.12
@@ -1266,12 +1275,12 @@ func set_focus(dist: float) -> void:
 	if not is_instance_valid(env): return
 	if env.camera_attributes == null: env.camera_attributes = CameraAttributesPractical.new()
 	var at: CameraAttributesPractical = env.camera_attributes
-	var on := false and dist < 30.0 and quality >= 1
+	var on := dist < 24.0 and quality >= 2
 	at.dof_blur_far_enabled = on
 	if not on: return
-	at.dof_blur_far_distance = dist * 1.45 + 6.0
-	at.dof_blur_far_transition = dist * 1.6 + 10.0
-	at.dof_blur_amount = 0.07 * (1.0 - smoothstep(17.0, 30.0, dist))
+	at.dof_blur_far_distance = dist * 1.7 + 10.0
+	at.dof_blur_far_transition = dist * 2.0 + 20.0
+	at.dof_blur_amount = 0.035 * (1.0 - smoothstep(14.0, 24.0, dist))
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(_fx): return

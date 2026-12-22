@@ -111,6 +111,8 @@ func _apply() -> void:
 			if hid <= 0.0: break
 			cam.position.y += hid * 0.6 + 0.2
 	cam.look_at(target + Vector3(0, 1.4 * (1.0 - k), 0), Vector3.UP)
+	# the orders lie along the bottom of the screen: from the tactics view, set the fight a little above the middle
+	cam.v_offset = -0.055 * dist * smoothstep(14.0, 30.0, dist)
 	if field: field.set_focus(dist)
 
 func _pan_world(d: Vector2) -> void:

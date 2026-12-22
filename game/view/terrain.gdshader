@@ -148,6 +148,8 @@ void fragment() {
 		nxy.y += (row - 0.5) * 0.7 * k;
 	}
 	col *= land_tone(wpos.xz, dist);
+	// thick grass hides the pale earth between its roots
+	col *= mix(vec3(1.0), vec3(0.74, 0.76, 0.66), L.grass * (1.0 - L.farm * 0.5));
 	// shade and litter under trees and bushes sit them in the ground
 	col *= 1.0 - L.shade * 0.42;
 	// dark maquis on the hills beyond the field
