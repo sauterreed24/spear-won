@@ -153,3 +153,38 @@ func test_only_rome_does_it() -> void:
 	var c: Cell = b.map.at(4, 4)
 	var e: Cell = b.map.at(5, 4)
 	assert_false(b.maniples(b.mk_unit("hoplite", "A", c.q, c.r), b.mk_unit("hastati", "A", e.q, e.r)))
+
+## a weak company in front, another behind it: destroy the first and there is a way through to the second
+func test_a_company_charges_on_through_the_gap() -> void:
+	var b := Battle.new()
+	var rows := PackedStringArray()
+	for i in 9: rows.append("...........")
+	b.map = HexMap.parse(rows)
+	b.phase = "player"; b.turn = 2; b.cp = 6; b.cp_max = 6; b.mom = 0
+	var put := func(t: String, side: String, col: int, o := {}) -> Unit:
+		var c := b.map.at(col, 4)
+		return b.mk_unit(t, side, c.q, c.r, o)
+	put.call("hero", "A", 0, {"hero": true, "name": "Menon"})
+	var a: Unit = put.call("hypaspist", "A", 3)
+	var front: Unit = put.call("libyan", "B", 4)
+	var behind: Unit = put.call("libyan", "B", 5)
+	put.call("libyan", "B", 10)
+	front.hp = 1
+	var gap := b.hex_of(front)
+	b.order_attack(a, front, b.hex_of(a))
+	assert_false(front.alive())
+	assert_eq(Ground.beyond(b), [behind] as Array[Unit])
+	b.mom = 1
+	assert_false(Ground.charge_on(b), "momentum pays for it")
+	b.mom = 3
+	assert_true(Ground.charge_on(b))
+	assert_eq(b.mom, 1)
+	assert_eq(b.hex_of(a), gap)
+	assert_true(b.can_order(a))
+	assert_eq(b.move_range(a).size(), 1, "it may strike, not march")
+	behind.hp = 1
+	assert_true(b.order_attack(a, behind, b.hex_of(a)))
+	assert_false(behind.alive())
+	assert_true(a.acted)
+	b.mom = 6
+	assert_false(Ground.charge_on(b), "once a turn for each company")

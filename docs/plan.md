@@ -13,6 +13,20 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R15. Quick on a laptop (started Dec 22)
+
+Reed played the browser build on his laptop at 5 frames a second: "extremely slow", "do not sacrifice graphics quality", and it "needs to be very fun". Timing showed the rules were never the problem. The picture was: every blade, ring of mail and grain of sand was worked out again on every frame.
+
+- **The ground is painted once.** As a battle opens the game lays the seven ground photographs together, seen from above, and keeps the picture. Only the wet sand, the firelight and the orders are drawn fresh.
+- **Soldiers seen from the height you give orders at use a lighter recipe** with the same dyes, shields and metal. Close-ups keep every stitch. Simple stand-ins throw the shadows.
+- **Edges are smoothed after the picture is drawn,** which looks the same and saves the most of all.
+- **The game finds its own level.** It gets lighter within seconds on a slow machine, gives the finer picture back when there's time to spare, and remembers what worked.
+- **It says so when the browser isn't using the graphics chip.** F3 shows the chip's name.
+- **Choosing a company is over three times quicker.**
+- **Charge on.** A company that destroys the one in front of it can go through the gap and strike again.
+- Decision it gives the player: spend two momentum to break a second company now, or keep the line and the momentum.
+- Proof: frame times before and after on the same machine, side by side pictures, tests, a browser check.
+
 ## R14. Clear orders (started Dec 22)
 
 Reed on the live build: "low-quality", the movement and look worse than before in many ways, and "I also like the clear hexes and obvious positions I can move to, not just a line." Filming both games doing the same march and fight showed he was right. At the zoom turns are played at, the browser drew the crudest soldiers, tiny and brown, and companies slid from hex to hex as blocks.

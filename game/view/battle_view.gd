@@ -1398,9 +1398,15 @@ func _select(u: Unit) -> void:
 	elif u.cls == "siege": spots.append(b.hex_of(u))
 	else:
 		for k in rg: spots.append(rg[k].h)
+	# only hexes with something to strike in them matter
+	var prey: Array[Cell] = []
+	for o in b.units:
+		if o.alive() and o.side != u.side: prey.append(b.hex_of(o))
+	for c in b.map.cells:
+		if _enemy_gate(c): prey.append(c)
 	for p in spots:
 		var r := b.range_of(u, p)
-		for c in b.map.cells:
+		for c in prey:
 			var dd := HexMap.dist(p, c)
 			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
 	if nodes.has(u.id): nodes[u.id].set_selected(true)
@@ -1605,7 +1611,14 @@ func _offer_ground() -> void:
 	t += "[color=#e0a080]%s would be next to them there.[/color]\n" % ["One enemy company" if foes == 1 else "%d enemy companies" % foes] if foes else "No enemy would be next to them there.\n"
 	var gain := roundi((b.terr_def(to, u) - b.terr_def(b.hex_of(u), u)) * 100)
 	if gain: t += "[color=%s]Defence there is %d%% %s.[/color]\n" % ["#8fcf6a" if gain > 0 else "#e0a080", absi(gain), "better" if gain > 0 else "worse"]
-	hud.show_order("Step forward?", t, ["Step forward", func():
+	var on := []
+	var next := Ground.beyond(b)
+	if next.size():
+		var names := next.map(func(x: Unit) -> String: return x.name)
+		var ok := b.mom >= Ground.ON_MOM
+		t += "[color=#8fc8ff]Or charge on through the gap and strike %s this turn. It costs %d momentum and tires them, and they'll stand out ahead of your line.%s[/color]\n" % [names[0] if names.size() == 1 else "one of %d companies" % names.size(), Ground.ON_MOM, "" if ok else " You have %d." % b.mom]
+		on = ["Charge on · %d momentum" % Ground.ON_MOM, _charge_on, ok]
+	hud.show_order("The gap is open" if on.size() else "Step forward?", t, ["Step forward", func():
 		if busy: return
 		busy = true
 		hud.hide_forecast()
@@ -1617,7 +1630,27 @@ func _offer_ground() -> void:
 		await _after()], func():
 		b.follow = {}
 		hud.hide_forecast()
-		_refresh(), "Hold the line")
+		_refresh(), "Hold the line", on)
+
+## through the gap and straight into the next one: the company keeps its orders for one more blow
+func _charge_on() -> void:
+	if busy: return
+	var u := Ground.who(b)
+	if u == null: return
+	busy = true
+	hud.hide_forecast()
+	field.clear_marks()
+	var ok := Ground.charge_on(b)
+	b.after_action()
+	await play(b.take_events())
+	busy = false
+	if not ok or b.over or not b.can_order(u):
+		await _after()
+		return
+	await _select(u)
+	moved = true
+	_refresh()
+	hud.say_hint("Pick someone to strike")
 
 func _simple(fn: Callable) -> void:
 	if busy: return
@@ -1734,12 +1767,18 @@ func _marks() -> void:
 		for g in b.struct_targets(sel, b.hex_of(sel)): field.mark(g, "target", "range")
 	field.mark(b.hex_of(sel), "sel", "range")
 
+var _intent_for := 0        ## the state of the battle the enemy's intent was last worked out for
+
 func _refresh() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
 	if war_ui: war_ui.refresh()
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
-	b.compute_intent()
+	# reading the enemy's mind is the dearest thing done here, and picking companies up and down doesn't change it
+	var now := b.to_dict().hash()
+	if now != _intent_for or b.intent.is_empty():
+		b.compute_intent()
+		_intent_for = now
 	var hero := b.hero_of("A")
 	if b.intent.lethal and b.phase == "player" and hero:
 		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])

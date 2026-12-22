@@ -2,10 +2,10 @@
 //   node tools/godot/webcheck.js <out-dir> [seconds-limit] ["capture mode ..."]
 // With a capture mode ("map byrsa", "draw", "carthage") the page starts in that scene instead, and a picture
 // is taken each time the scene says it has one, so screens deep in the campaign get checked in a browser too.
-// Serves dist itself, waits on the page (not on fixed sleeps), and exits 1 on any console error.
+// Serves dist itself (or the folder in SITE), waits on the page (not on fixed sleeps), and exits 1 on any console error.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '../../dist'), out = process.argv[2], limit = (+process.argv[3] || 110) * 1000, mode = process.argv[4];
+const root = process.env.SITE || path.join(__dirname, '../../dist'), out = process.argv[2], limit = (+process.argv[3] || 110) * 1000, mode = process.argv[4];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
 const srv = http.createServer((q, r) => {
   const f = path.join(root, path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^\/$/, '/index.html'));

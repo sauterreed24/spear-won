@@ -37,6 +37,7 @@ renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"
 renderer/rendering_method.web="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
+driver/depth_prepass/enable.web=false
 textures/vram_compression/import_etc2_astc=true
 
 [shader_globals]

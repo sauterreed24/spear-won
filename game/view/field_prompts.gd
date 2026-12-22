@@ -36,7 +36,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"flank":
 			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
 		"push":
-			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
+			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. If the blow destroys the company, two momentum lets your men charge on through the gap and strike again. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":
 			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
 		"momentum":
@@ -147,7 +147,8 @@ func _process(_d: float) -> void:
 	if view.war_ui: y += view.war_ui.bar.size.y + pad
 	if hud.narrow and hud.forecast.visible: y = hud.forecast.position.y + hud.forecast.size.y + pad
 	var x := pad
-	if view.war_ui and view.war_ui.side.visible and not hud.narrow: x += view.war_ui.side.size.x + pad
+	if hud.roll and hud.roll.visible and not hud.narrow: x = maxf(x, hud.roll.get_global_rect().end.x + pad)
+	if view.war_ui and view.war_ui.side.visible and not hud.narrow: x = maxf(x, pad + view.war_ui.side.size.x + pad)
 	position = Vector2(x, y)
 
 func off() -> bool:

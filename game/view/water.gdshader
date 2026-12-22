@@ -61,27 +61,38 @@ void fragment() {
 	// the sun shines through the top of each wave
 	float crest = clamp(n2.x * 0.7 + n1.y * 0.9, 0.0, 1.0);
 	col += mid * crest * 0.55 * calm;
-	float a = mix(0.15, 0.97, smoothstep(0.0, 1.3, d));
+	// deep water hides its floor altogether, so Field leaves the floor out there
+	float a = mix(mix(0.15, 0.97, smoothstep(0.0, 1.3, d)), 1.0, smoothstep(1.3, 1.9, d));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	a = mix(a, 1.0, fres * 0.8);
 
 	// foam: lace at the waterline, breathing in and out, and two or three lines of surf rolling in
-	float lace = texture(macro_noise, wpos.xz * 0.47 + nxy * 0.1).r * 0.55 + texture(macro_noise, wpos.xz * 0.23 + vec2(t * 0.01, 0.0)).g * 0.6;
-	float breath = 0.10 + 0.05 * sin(t * 0.55 + wpos.x * 0.07 + mn.g * 4.0);
-	float shore = 1.0 - smoothstep(breath * 0.3, breath + 0.12, d);
-	// on a wide flat shelf the depth alone would turn the whole bay white: keep foam near the actual waterline
-	float s0 = texture(ctrl_b, cuv).b;
-	vec2 gs = vec2(texture(ctrl_b, cuv + vec2(ctrl_rect.z, 0.0)).b, texture(ctrl_b, cuv + vec2(0.0, ctrl_rect.w)).b)
-		- vec2(texture(ctrl_b, cuv - vec2(ctrl_rect.z, 0.0)).b, texture(ctrl_b, cuv - vec2(0.0, ctrl_rect.w)).b);
-	float off_shore = s0 / max(length(gs) * 0.5, 0.004);
-	shore *= 1.0 - smoothstep(1.0, 3.2, off_shore);
-	float phase = d * 7.0 + t * 0.8 + mn.g * 7.0 + mf.g * 2.0;
-	float roll = pow(sin(phase) * 0.5 + 0.5, 7.0) * (1.0 - smoothstep(0.2, 1.15, d)) * smoothstep(0.05, 0.2, d) * smoothstep(0.35, 0.6, mn.b) * (1.0 - smoothstep(4.0, 10.0, off_shore));
-	float foam = clamp(shore * 1.4 + roll * 1.25, 0.0, 1.5) * smoothstep(0.42, 0.72, lace + shore * 0.32);
-	foam = clamp(foam, 0.0, 1.0) * inside;
-	// a few whitecaps out at sea
-	float caps = smoothstep(0.74, 0.9, crest * 0.7 + lace * 0.4) * smoothstep(2.5, 5.0, d) * smoothstep(0.5, 0.7, mn.r) * (1.0 - smoothstep(120.0, 260.0, dist));
-	foam = max(foam, caps * 0.5);
+	// all of it lies in shallow water or on the crests far out, so the rest of the sea doesn't pay for it
+	float foam = 0.0;
+	bool near_shore = d < 1.2 && inside > 0.0;
+	bool far_out = crest > 0.45 && d > 2.5 && mn.r > 0.5 && dist < 260.0;
+	if (near_shore || far_out) {
+		vec2 lp = wpos.xz * 0.47 + nxy * 0.1;
+		float lace = textureGrad(macro_noise, lp, pgx * 0.47, pgy * 0.47).r * 0.55 + textureGrad(macro_noise, wpos.xz * 0.23 + vec2(t * 0.01, 0.0), pgx * 0.23, pgy * 0.23).g * 0.6;
+		if (near_shore) {
+			float breath = 0.10 + 0.05 * sin(t * 0.55 + wpos.x * 0.07 + mn.g * 4.0);
+			float shore = 1.0 - smoothstep(breath * 0.3, breath + 0.12, d);
+			// on a wide flat shelf the depth alone would turn the whole bay white: keep foam near the actual waterline
+			float s0 = textureLod(ctrl_b, cuv, 0.0).b;
+			vec2 gs = vec2(textureLod(ctrl_b, cuv + vec2(ctrl_rect.z, 0.0), 0.0).b, textureLod(ctrl_b, cuv + vec2(0.0, ctrl_rect.w), 0.0).b)
+				- vec2(textureLod(ctrl_b, cuv - vec2(ctrl_rect.z, 0.0), 0.0).b, textureLod(ctrl_b, cuv - vec2(0.0, ctrl_rect.w), 0.0).b);
+			float off_shore = s0 / max(length(gs) * 0.5, 0.004);
+			shore *= 1.0 - smoothstep(1.0, 3.2, off_shore);
+			float phase = d * 7.0 + t * 0.8 + mn.g * 7.0 + mf.g * 2.0;
+			float roll = pow(sin(phase) * 0.5 + 0.5, 7.0) * (1.0 - smoothstep(0.2, 1.15, d)) * smoothstep(0.05, 0.2, d) * smoothstep(0.35, 0.6, mn.b) * (1.0 - smoothstep(4.0, 10.0, off_shore));
+			foam = clamp(shore * 1.4 + roll * 1.25, 0.0, 1.5) * smoothstep(0.42, 0.72, lace + shore * 0.32);
+			foam = clamp(foam, 0.0, 1.0) * inside;
+		} else {
+			// a few whitecaps out at sea
+			float caps = smoothstep(0.74, 0.9, crest * 0.7 + lace * 0.4) * smoothstep(2.5, 5.0, d) * smoothstep(0.5, 0.7, mn.r) * (1.0 - smoothstep(120.0, 260.0, dist));
+			foam = caps * 0.5;
+		}
+	}
 
 	vec4 ov = hex_overlay(wpos.xz, smoothstep(12.0, 22.0, dist) * inside, px, TIME);
 	ALBEDO = mix(mix(col, foam_col, foam), ov.rgb * 0.25, ov.a);

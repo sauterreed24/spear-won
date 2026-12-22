@@ -73,6 +73,7 @@ var pinned := false      ## moves half as far on its next turn
 var duped := false       ## following false orders: does nothing on its next turn
 var taunt := 0           ## the officer it has to go for on its next turn, by id
 var again := 0           ## the turn it last got a second go from its own doctrine
+var charging := 0        ## the turn it charged on through a gap: it may strike again but not march
 var second := false      ## has earned another go
 var struck := false      ## has struck since its orders began
 var pin_now := false

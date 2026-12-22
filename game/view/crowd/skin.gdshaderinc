@@ -30,6 +30,13 @@ mat4 clip_mat(float packed, float start, float rate, vec4 bones, vec4 weights) {
 	int r0 = int(row) + f0;
 	int r1 = int(row) + f1;
 	mat4 m = mat4(0.0);
+#ifdef FAR
+	// from afar the nearest frame will do, and no point hangs on more than two bones (Crowd.mesh sees to it)
+	int near = a < 0.5 ? r0 : r1;
+	m = bone_mat(near, int(bones.x + 0.5)) * weights.x;
+	if (weights.y > 0.0) m += bone_mat(near, int(bones.y + 0.5)) * weights.y;
+	return m;
+#else
 	for (int i = 0; i < 4; i++) {
 		float w = weights[i];
 		if (w > 0.0) {
@@ -38,6 +45,7 @@ mat4 clip_mat(float packed, float start, float rate, vec4 bones, vec4 weights) {
 		}
 	}
 	return m;
+#endif
 }
 
 mat4 crowd_matrix(int id, vec4 bones, vec4 weights) {

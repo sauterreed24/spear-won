@@ -48,6 +48,7 @@ func test_random_orders_break_nothing() -> void:
 						var one: String = ab[rng.randi_range(0, ab.size() - 1)] if ab.size() else ""
 						if one != "" and b.can_strike_from(u, t, one, b.attack_spot(u, t, false)) and rng.randf() < 0.6: opts[one] = true
 						b.order_attack(u, t, b.attack_spot(u, t, false), opts)
+						if rng.randf() < 0.5: Ground.charge_on(b)
 				elif roll < 0.72: b.order_face(u, rng.randi_range(0, 5))
 				elif roll < 0.75: b.order_wall(u)
 				elif roll < 0.78: b.order_ready(u)

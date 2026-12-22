@@ -7,6 +7,8 @@ extends RefCounted
 const HARD := 0.30           ## of full strength, in one blow
 const PINNED := 12           ## morale lost by men with nowhere to go
 const STEP_FAT := 4
+const ON_MOM := 2            ## charging on through a broken company costs this much momentum
+const ON_FAT := 14
 const FIRM := ["fort", "gate", "town"]
 
 ## what will happen to `d` if `a` strikes it from `from` and the forecast is `f`: "" (nothing), "back" (driven back),
@@ -63,7 +65,7 @@ static func settle(b: Battle, a: Unit, d: Unit, what: String) -> void:
 		b.emit("ground", {"id": d.id, "q": to.q, "r": to.r, "back": true})
 		if b.scenario: b.scenario.on_move(d, to)
 	elif d.alive(): return
-	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was): b.follow = {"id": a.id, "i": was.i}
+	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was): b.follow = {"id": a.id, "i": was.i, "gap": not d.alive()}
 
 ## the company that may step forward now, if there is one
 static func who(b: Battle) -> Unit:
@@ -84,6 +86,28 @@ static func step_up(b: Battle) -> bool:
 	b.emit("ground", {"id": u.id, "q": to.q, "r": to.r, "back": false})
 	b.log_chron("%s stepped into the ground they'd won" % b.chron_name(u), "" if u.side == "A" else "foe")
 	if b.scenario: b.scenario.on_move(u, to)
+	return true
+
+## a company that has destroyed the one in front of it may charge on through the gap and strike once more: whom it
+## could reach from there, or nobody. Once a turn for each company, and Menon's momentum pays for it
+static func beyond(b: Battle) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var u := who(b)
+	if u == null or not b.follow.get("gap", false) or u.side != "A" or b.phase != "player": return out
+	if u.again == b.turn or u.charging == b.turn or not u.acted: return out
+	for t in b.targets_from(u, b.map.cells[int(b.follow.i)]): out.append(t)
+	return out
+
+static func charge_on(b: Battle) -> bool:
+	if b.mom < ON_MOM or beyond(b).is_empty(): return false
+	var u := who(b)
+	if not step_up(b) or not u.alive(): return false
+	b.mom -= ON_MOM
+	b.add_fat(u, ON_FAT)
+	u.charging = b.turn
+	u.acted = false
+	b.text(u, "Charge on!", "crit")
+	b.log_chron("%s charged on through the gap." % u.name, "good")
 	return true
 
 ## the same choice for a company that thinks for itself: go forward unless it means leaving better ground or

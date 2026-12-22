@@ -618,7 +618,7 @@ func hide_forecast() -> void:
 	forecast.visible = false
 
 ## an order that wants a second look before it's given, in the forecast's place
-func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel") -> void:
+func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel", also := []) -> void:
 	for ch in fc_box.get_children(): ch.queue_free()
 	forecast.visible = true
 	var hd := UIKit.title(title, 18, UIKit.GOLD)
@@ -633,6 +633,13 @@ func show_order(title: String, text: String, go: Array, cancel: Callable, no := 
 	var gb := UIKit.button(go[0], go[1], 19)
 	gb.add_theme_stylebox_override("normal", UIKit.box(Color("#6a2a18"), UIKit.GOLD, 2, 8, 10))
 	gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if also.size():
+		# the bolder order has a row of its own, over the plain one
+		var ab := UIKit.button(also[0], also[1], 19)
+		ab.disabled = not also[2]
+		ab.add_theme_stylebox_override("normal", UIKit.box(Color("#1d3f63"), Color("#7cc4ff"), 2, 8, 10))
+		fc_box.add_child(ab)
+		fc_box.move_child(ab, row.get_index())
 	row.add_child(gb)
 	row.add_child(UIKit.button(no, cancel, 16))
 

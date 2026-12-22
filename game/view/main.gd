@@ -16,6 +16,7 @@ var _capturing := false
 
 func _ready() -> void:
 	UIKit.init()
+	add_child(Quality.make_pass())
 	Quality.apply(get_viewport())
 	_make_fps()
 	get_window().size_changed.connect(_fit_ui)
@@ -97,6 +98,7 @@ func _title() -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.8), 1, 14, 26))
 	center.add_child(p)
+	_no_chip_note.call_deferred(ui)
 	var vb := VBoxContainer.new()
 	# a short window (a 720p laptop, a browser with its bars) packs the menu closer so it all fits
 	vb.add_theme_constant_override("separation", 10 if get_viewport().get_visible_rect().size.y >= 820 else 5)
@@ -1512,6 +1514,19 @@ func _perf(out: String) -> void:
 	var f := FileAccess.open(out + "/perf.txt", FileAccess.WRITE)
 	f.store_line(rep)
 
+## the browser is drawing on the processor: nothing the game does can make that quick, but one switch can
+func _no_chip_note(on: Control) -> void:
+	if not is_instance_valid(on) or not (OS.has_feature("web") and Quality.no_chip()): return
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.97), UIKit.GOLD, 1, 8, 6))
+	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	p.offset_left = 12; p.offset_right = -12; p.offset_top = 4
+	var l := UIKit.label("Your browser isn't using your graphics chip, so the game will be slow. In Chrome's settings, under System, turn on graphics acceleration and relaunch.", 16, UIKit.CREAM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	on.add_child(p)
+
 # ------------------------------------------------------------------ frame counter (F3)
 
 var _fps: Label
@@ -1521,7 +1536,9 @@ func _make_fps() -> void:
 	l.layer = 50
 	add_child(l)
 	_fps = Label.new()
-	_fps.position = Vector2(8, 6)
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 2)
+	_fps.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_fps.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_fps.add_theme_color_override("font_color", Color(1, 0.95, 0.7))
 	_fps.add_theme_color_override("font_outline_color", Color.BLACK)
 	_fps.add_theme_constant_override("outline_size", 4)
@@ -1589,7 +1606,7 @@ func _pause_menu() -> void:
 	(add.call("Back to the battle", "resume") as Button).add_theme_color_override("font_color", UIKit.GOLD)
 	vb.add_child(HSeparator.new())
 	var gfx: Button = add.call("Graphics: %s" % Quality.NAMES[Quality.get_level()], "gfx")
-	if Quality.step > 0: gfx.text += "\nDrawn a little coarser to keep it smooth"
+	if Quality.step > 1: gfx.text += "\nDrawn a little coarser to keep it smooth"
 	var mus: Button = add.call("Music: %s" % ("on" if Audio.music_on else "off"), "music")
 	var snd: Button = add.call("Sound: %s" % ("on" if Audio.sfx_on else "off"), "sound")
 	vb.add_child(HSeparator.new())
@@ -1662,7 +1679,8 @@ func _process(_d: float) -> void:
 	elif view and is_instance_valid(view) and not view.preview and not _paused and not _capturing and DisplayServer.window_is_focused():
 		Quality.watch(_d, get_viewport())
 	if _fps and _fps.visible:
-		_fps.text = "%d fps  %.1f ms  %s" % [Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()), Quality.NAMES[Quality.get_level()]]
+		var fps := maxf(1.0, Engine.get_frames_per_second())
+		_fps.text = "%d fps  %.1f ms  %s, step %d  %s" % [fps, 1000.0 / fps, Quality.NAMES[Quality.get_level()], Quality.step, Quality.gpu_short()]
 
 # ------------------------------------------------------------------ R4: the Field manual and Deeds
 

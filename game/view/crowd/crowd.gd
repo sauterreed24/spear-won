@@ -17,6 +17,8 @@ static var fill := 0.3                 ## see soldier.gdshader; the field sets i
 static var anim_tex: ImageTexture
 static var meshes: Dictionary = {}      ## kit -> ArrayMesh
 static var shader: Shader
+static var shader_far: Shader           ## men seen from above: the same look at a fraction of the work
+static var shader_cast: Shader          ## stand-ins that only throw a shadow
 static var textures: Dictionary = {}
 static var clips: Dictionary = {}       ## name -> packed float for the shader
 static var kit_names: Array = []
@@ -58,6 +60,16 @@ class Batch:
 	var mm: MultiMesh
 	var mmi: MultiMeshInstance3D
 	var mat: ShaderMaterial
+	var mat_far: ShaderMaterial
+	var mat_cast: ShaderMaterial
+	var cast: MultiMesh                   ## the same men in the simplest mesh, drawn only into the shadows
+	var cast_mi: MultiMeshInstance3D
+	func param(k: String, v: Variant) -> void:
+		mat.set_shader_parameter(k, v)
+		mat_far.set_shader_parameter(k, v)
+	func put(i: int, t: Transform3D) -> void:
+		mm.set_instance_transform(i, t)
+		if cast: cast.set_instance_transform(i, t)
 	var xf: Array[Transform3D] = []
 	var color: PackedColorArray = PackedColorArray()
 	var state: Image
@@ -86,7 +98,7 @@ static func ready_data() -> bool:
 	for name in meta.clips:
 		var c: Dictionary = meta.clips[name]
 		clips[name] = float((int(c.row) * 256 + int(c.frames)) * 2 + (1 if c.loop else 0))
-	shader = load("res://view/crowd/soldier.gdshader")
+	_load_shaders()
 	for k in ["light", "dark", "normal", "rough"]:
 		textures[k] = load(DIR + "body_%s.%s" % [k, "png" if k == "normal" else "jpg"])
 	for set_name: String in SETS: load_set(set_name)
@@ -118,8 +130,14 @@ static func load_set(set_name: String) -> bool:
 	m.erase("seats")
 	sets[set_name] = {"meta": m, "anim_tex": ImageTexture.create_from_image(img), "clips": cl, "dir": dir, "seats": seats}
 	for k: String in m.kits: kit_set[k] = set_name
-	if shader == null: shader = load("res://view/crowd/soldier.gdshader")
+	_load_shaders()
 	return true
+
+static func _load_shaders() -> void:
+	if shader != null: return
+	shader = load("res://view/crowd/soldier.gdshader")
+	shader_far = load("res://view/crowd/soldier_far.gdshader")
+	shader_cast = load("res://view/crowd/soldier_shadow.gdshader")
 
 static func _xf12(r: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(r[0], r[4], r[8]), Vector3(r[1], r[5], r[9]), Vector3(r[2], r[6], r[10])), Vector3(r[3], r[7], r[11]))
@@ -130,7 +148,7 @@ static func _clips_of(kit: String) -> Dictionary:
 ## let go of the shared meshes and textures before the engine shuts its servers down; GDScript frees
 ## static variables after that, and freeing GPU resources then corrupts memory on exit
 static func release() -> void:
-	meta = {}; anim_tex = null; meshes = {}; shader = null; textures = {}; clips = {}; kit_names = []
+	meta = {}; anim_tex = null; meshes = {}; shader = null; shader_far = null; shader_cast = null; textures = {}; clips = {}; kit_names = []
 	sets = {}; kit_set = {}; saddle = {}; saddle_speed = {}
 
 static func has_kit(kit: String) -> bool:
@@ -183,6 +201,7 @@ static func mesh(kit: String) -> ArrayMesh:
 		var own := raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
 		if base > 0: for i in own.size(): own[i] += base
 		idx.append_array(own)
+	if "@" in kit: _fewer_bones(cu[0], cu[1], 1 if kit.ends_with("@dot") else 2)
 	arrays[Mesh.ARRAY_VERTEX] = pos
 	arrays[Mesh.ARRAY_NORMAL] = nrm
 	arrays[Mesh.ARRAY_TEX_UV] = uv
@@ -193,6 +212,23 @@ static func mesh(kit: String) -> ArrayMesh:
 	am.custom_aabb = AABB(Vector3(-6, -0.5, -6), Vector3(12, 6.0 if kit.begins_with("elephant") else 3.5, 12))
 	meshes[kit] = am
 	return am
+
+## the lighter meshes hang each point on its heaviest one or two bones: nobody sees the difference from there,
+## and every bone let go saves the graphics card six reads a point
+static func _fewer_bones(bones: PackedFloat32Array, weights: PackedFloat32Array, keep: int) -> void:
+	for v in range(0, weights.size(), 4):
+		var a := 0
+		for k in range(1, 4): if weights[v + k] > weights[v + a]: a = k
+		var z := -1
+		if keep > 1:
+			for k in 4: if k != a and weights[v + k] > 0.12 and (z < 0 or weights[v + k] > weights[v + z]): z = k
+		var ba := bones[v + a]
+		var bz := bones[v + z] if z >= 0 else 0.0
+		var wa := weights[v + a]
+		var wz := weights[v + z] if z >= 0 else 0.0
+		var s := maxf(wa + wz, 1e-5)
+		bones[v] = ba; bones[v + 1] = bz; bones[v + 2] = 0.0; bones[v + 3] = 0.0
+		weights[v] = wa / s; weights[v + 1] = wz / s; weights[v + 2] = 0.0; weights[v + 3] = 0.0
 
 static func _floats(raw: PackedByteArray, at: Array) -> PackedFloat32Array:
 	return raw.slice(int(at[0]), int(at[0]) + int(at[1])).to_float32_array()
@@ -246,6 +282,8 @@ func _weigh() -> void:
 		if want != b.lod:
 			b.lod = want
 			b.mm.mesh = mesh(b.kit + str(LODS[want]))
+			b.mmi.material_override = b.mat if want == 0 else b.mat_far
+			if b.cast: b.cast.mesh = mesh(b.kit + ("@far" if want == 0 else "@dot"))
 
 func _batch(kit: String, group: int) -> Batch:
 	var key := "%s|%d" % [kit, group]
@@ -259,33 +297,49 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mm.mesh = mesh(kit + str(LODS[b.lod]))
 	b.mat = ShaderMaterial.new()
 	b.mat.shader = shader
-	b.mat.set_shader_parameter("fill", fill)
-	b.mat.set_shader_parameter("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
+	b.mat_far = ShaderMaterial.new()
+	b.mat_far.shader = shader_far
+	b.param("fill", fill)
+	b.param("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
 	if not kit_set.has(kit) or kit_set[kit] == "crew":
-		b.mat.set_shader_parameter("tex_light", textures.light)
-		b.mat.set_shader_parameter("tex_dark", textures.dark)
-		b.mat.set_shader_parameter("tex_normal", textures.normal)
-		b.mat.set_shader_parameter("tex_rough", textures.rough)
+		b.param("tex_light", textures.light)
+		b.param("tex_dark", textures.dark)
+		b.param("tex_normal", textures.normal)
+		b.param("tex_rough", textures.rough)
 	var parts: Array = PARTS.get(kit, [0.0, 0.5, 1.0])
-	b.mat.set_shader_parameter("badge", parts[0])
-	b.mat.set_shader_parameter("beards", parts[1])
-	b.mat.set_shader_parameter("hair", parts[2])
+	b.param("badge", parts[0])
+	b.param("beards", parts[1])
+	b.param("hair", parts[2])
 	var sh: Dictionary = meta.get("shields", {}).get(kit, {})
 	if not sh.is_empty() and DEVICES.has(kit):
-		b.mat.set_shader_parameter("shield_bone", float((meta.bones as Array).find("lowerarm_l")))
-		for ax: String in ["c", "u", "v", "n"]: b.mat.set_shader_parameter("shield_" + ax, Vector3(sh[ax][0], sh[ax][1], sh[ax][2]))
-		b.mat.set_shader_parameter("shield_r", Vector2(sh.r[0], sh.r[1]))
+		b.param("shield_bone", float((meta.bones as Array).find("lowerarm_l")))
+		for ax: String in ["c", "u", "v", "n"]: b.param("shield_" + ax, Vector3(sh[ax][0], sh[ax][1], sh[ax][2]))
+		b.param("shield_r", Vector2(sh.r[0], sh.r[1]))
 		var dv: Array = DEVICES[kit]
-		b.mat.set_shader_parameter("dev_a", Vector4(dv[0], dv[1], dv[2], dv[3]))
-		b.mat.set_shader_parameter("dev_own", dv[4])
+		b.param("dev_a", Vector4(dv[0], dv[1], dv[2], dv[3]))
+		b.param("dev_own", dv[4])
 	if kit.begins_with("std|"):
 		var fd: Array = Regalia.DEVICE.get(kit.get_slice("|", 1), [2.0, 0.0])
-		b.mat.set_shader_parameter("dev_a", Vector4(fd[0], fd[0], fd[0], fd[0]))
+		b.param("dev_a", Vector4(fd[0], fd[0], fd[0], fd[0]))
 	b.mmi = MultiMeshInstance3D.new()
 	b.mmi.multimesh = b.mm
-	b.mmi.material_override = b.mat
-	if Quality.get_level() == 0: b.mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.mmi.material_override = b.mat if b.lod == 0 else b.mat_far
 	add_child(b.mmi)
+	if Quality.get_level() == 0: b.mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif not "|" in kit:
+		# a shadow needs the pose and nothing else, so stand-ins of a few hundred faces throw it
+		b.mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.mat_cast = ShaderMaterial.new()
+		b.mat_cast.shader = shader_cast
+		b.mat_cast.set_shader_parameter("anim_tex", b.mat.get_shader_parameter("anim_tex"))
+		b.cast = MultiMesh.new()
+		b.cast.transform_format = MultiMesh.TRANSFORM_3D
+		b.cast.mesh = mesh(kit + "@dot")
+		b.cast_mi = MultiMeshInstance3D.new()
+		b.cast_mi.multimesh = b.cast
+		b.cast_mi.material_override = b.mat_cast
+		b.cast_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(b.cast_mi)
 	batches[key] = b
 	blist.append(b)
 	_grow(b, CAP)
@@ -300,15 +354,19 @@ func _grow(b: Batch, cap: int) -> void:
 	for i in range(old, cap): st.set_pixel(i, 1, Color(1, 1, 0, 0))
 	b.state = st
 	b.state_tex = ImageTexture.create_from_image(st)
-	b.mat.set_shader_parameter("state_tex", b.state_tex)
+	b.param("state_tex", b.state_tex)
+	if b.mat_cast: b.mat_cast.set_shader_parameter("state_tex", b.state_tex)
 	for i in range(old, cap):
 		b.xf[i] = Transform3D(Basis.from_scale(Vector3.ZERO), b.hide_at)
 		b.color[i] = Color(1, 1, 1, 0)
 	for i in range(cap - 1, old - 1, -1): b.free_slots.append(i)
 	b.mm.instance_count = cap
 	b.mm.visible_instance_count = b.used
+	if b.cast:
+		b.cast.instance_count = cap
+		b.cast.visible_instance_count = b.used
 	for i in cap:
-		b.mm.set_instance_transform(i, b.xf[i])
+		b.put(i, b.xf[i])
 		b.mm.set_instance_color(i, b.color[i])
 
 ## a new soldier of a kit; tint is the army's colour and seed (0..1) varies his face, skin and beard
@@ -318,6 +376,7 @@ func add(kit: String, tint: Color, seed: float, group := 0) -> int:
 	var i: int = b.free_slots.pop_back()
 	b.used = maxi(b.used, i + 1)
 	b.mm.visible_instance_count = b.used
+	if b.cast: b.cast.visible_instance_count = b.used
 	var c := Color(tint.r, tint.g, tint.b, clampf(seed, 0.0, 0.999))
 	b.color[i] = c
 	b.mm.set_instance_color(i, c)
@@ -332,7 +391,7 @@ func wear(h: int, kit: String, tint: Color, seed: float, group := 0) -> void:
 
 ## a light over a whole company, for a moment
 func glow(group: int, c: Color) -> void:
-	for b: Batch in blist: if b.group == group: b.mat.set_shader_parameter("glow", c)
+	for b: Batch in blist: if b.group == group: b.param("glow", c)
 
 ## the fallen, oldest first
 var corpses: Array[int] = []
@@ -342,7 +401,7 @@ func remove(h: int) -> void:
 	var i := h & 0xffff
 	# park it at the company so the batch's bounds stay tight
 	b.xf[i] = Transform3D(Basis.from_scale(Vector3.ZERO), b.hide_at)
-	b.mm.set_instance_transform(i, b.xf[i])
+	b.put(i, b.xf[i])
 	b.free_slots.append(i)
 	track.erase(h)
 	if worn.has(h):
@@ -354,7 +413,7 @@ func place(h: int, xf: Transform3D) -> void:
 	var i := h & 0xffff
 	b.xf[i] = xf
 	b.hide_at = xf.origin
-	b.mm.set_instance_transform(i, xf)
+	b.put(i, xf)
 	if worn.has(h): place(worn[h], xf)
 
 func kit_of(h: int) -> String:

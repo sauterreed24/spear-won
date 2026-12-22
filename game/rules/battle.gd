@@ -293,6 +293,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 	if u.pinned: mv = maxi(2, mv / 2)
 	if u.away: mv = 4
 	var best := {start.i: {"c": 0, "prev": null, "h": start}}
+	if u.charging > 0 and u.charging == turn and not u.away: return best
 	var open: Array[Cell] = [start]
 	while open.size():
 		open.sort_custom(func(x, y): return best[x.i].c < best[y.i].c)
