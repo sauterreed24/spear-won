@@ -274,7 +274,7 @@ func view_lines(now := false) -> void:
 		var h := b.hero_of("A")
 		rig.look_at_point(nodes[h.id].position if h and nodes.has(h.id) else own, 52.0)
 	elif hud.narrow: rig.frame_lines(own, foe, 62.0)
-	else: rig.frame_lines(own, foe, 50.0)
+	else: rig.frame_lines(own, foe, 42.0)
 	if b.scenario and b.mode != "war": rig._goal_yaw += deg_to_rad(b.scenario.view_turn())
 	if now: rig.snap()
 

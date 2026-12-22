@@ -13,7 +13,7 @@ const STEP := 1.0        ## terrain mesh spacing over the field, in metres
 const HSTEP := 1.0       ## baked height grid spacing
 const CTRL_M := 36.0     ## how far the baked ground layers reach beyond the field
 const MAX_DEPTH := 6.0   ## sea depth that reads as open water
-const OUTER := 230.0     ## how far the land and sea run toward the horizon
+const OUTER := 620.0     ## how far the land and sea run toward the horizon
 
 ## 0 low, 1 medium, 2 high: shadow distance and quality, prop and grass density, ground detail
 static var quality := 1
@@ -57,6 +57,14 @@ var _gm := 0                         ## baked points between the grid's border a
 # ground layer control maps and the per-hex overlay texture
 var _ctrl_rect := Vector4()
 var _ctrl_b_img: Image
+var _ctrl_a_tex: ImageTexture
+var _ctrl_b_tex: ImageTexture
+var _ctrl_c_img: Image
+var _ctrl_c_tex: ImageTexture
+var _height_tex: ImageTexture
+var _height_rect := Vector4()
+var _roads: Array = []                ## [Vector2 a, Vector2 b, width at a, width at b]: the cart tracks
+var _grass: Array = []               ## [MultiMeshInstance3D, patch size] that follow the camera
 var _ground_mat: ShaderMaterial
 var _water_mat: ShaderMaterial
 var _cell_img: Image
@@ -106,6 +114,7 @@ func build(m: HexMap, time_of_day := "dawn", weather := "clear") -> void:
 	_build_terrain()
 	_build_water()
 	EnvProps.build(self)
+	_upload_ground()
 	built = Structures.build(self)
 	_build_light()
 	marks = Node3D.new()
@@ -345,7 +354,13 @@ func height_at(x: float, z: float) -> float:
 	var k := smoothstep(0.0, 14.0, out_d)
 	var e := _edge_at(x, z, cx, cz, out_d)
 	h = e.x + noise.get_noise_2d(x, z) * _grid(_gr, cx, cz)
-	var land := maxf(1.6 + (noise.get_noise_2d(x * 0.35, z * 0.35) + 0.3) * 4.5, 1.1) + out_d * 0.08
+	var land := maxf(1.6 + (noise.get_noise_2d(x * 0.35, z * 0.35) + 0.3) * 4.5, 1.1) + out_d * 0.05
+	# hills gather beyond the field and stand up into mountains on the horizon
+	if out_d > 24.0:
+		var hn := 0.5 + 0.5 * noise.get_noise_2d(x * 0.11 + 40.0, z * 0.11)
+		var rn2 := 0.5 + 0.5 * ridge.get_noise_2d(x * 0.07, z * 0.07 + 70.0)
+		land += smoothstep(24.0, 130.0, out_d) * hn * hn * 34.0
+		land += smoothstep(130.0, 420.0, out_d) * (rn2 * 0.7 + hn * 0.5) * 78.0
 	# high ground at the edge of the field carries on past it and falls away slowly, so a mountain range
 	# doesn't stop dead at the map's edge
 	if h > 4.0:
@@ -446,34 +461,35 @@ func ray_ground(from: Vector3, dir: Vector3) -> Vector3:
 
 # ------------------------------------------------------------------ ground layers
 
-## weights per terrain: sand, dry grass, meadow, dirt | rock, farm
+## weights per terrain: sand, dry grass, pasture, beaten earth | rock, farm | stony scrub, litter | grass cover
 const LAYER_W := {
-	"plain": [0.0, 0.62, 0.3, 0.08, 0.0, 0.0],
-	"meadow": [0.0, 0.25, 0.75, 0.0, 0.0, 0.0],
-	"farm": [0.0, 0.75, 0.0, 0.25, 0.0, 1.0],
-	"forest": [0.0, 0.2, 0.55, 0.25, 0.0, 0.0],
-	"hill": [0.0, 0.6, 0.15, 0.15, 0.1, 0.0],
-	"mount": [0.0, 0.1, 0.0, 0.2, 0.7, 0.0],
-	"sand": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-	"sea": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-	"river": [0.6, 0.0, 0.0, 0.4, 0.0, 0.0],
-	"ford": [0.6, 0.0, 0.0, 0.4, 0.0, 0.0],
-	"road": [0.0, 0.7, 0.15, 0.15, 0.0, 0.0],
-	"camp": [0.0, 0.45, 0.0, 0.55, 0.0, 0.0],
-	"fort": [0.0, 0.35, 0.0, 0.5, 0.15, 0.0],
-	"marsh": [0.0, 0.0, 0.7, 0.3, 0.0, 0.0],
-	"town": [0.0, 0.3, 0.0, 0.7, 0.0, 0.0],
-	"temple": [0.0, 0.4, 0.0, 0.5, 0.1, 0.0],
-	"ruin": [0.0, 0.5, 0.0, 0.3, 0.2, 0.0],
-	"wall": [0.0, 0.3, 0.0, 0.5, 0.2, 0.0],
-	"gate": [0.0, 0.3, 0.0, 0.7, 0.0, 0.0],
+	"plain": [0.0, 0.66, 0.26, 0.02, 0.0, 0.0, 0.1, 0.0, 0.8],
+	"meadow": [0.0, 0.18, 0.85, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+	"farm": [0.0, 0.8, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.5],
+	"forest": [0.0, 0.1, 0.42, 0.02, 0.0, 0.0, 0.12, 0.42, 0.75],
+	"hill": [0.0, 0.42, 0.14, 0.02, 0.05, 0.0, 0.62, 0.0, 0.75],
+	"mount": [0.0, 0.06, 0.05, 0.04, 0.62, 0.0, 0.5, 0.0, 0.25],
+	"sand": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.06],
+	"sea": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	"river": [0.5, 0.0, 0.3, 0.3, 0.0, 0.0, 0.0, 0.0, 0.5],
+	"ford": [0.5, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.2],
+	"road": [0.0, 0.62, 0.3, 0.06, 0.0, 0.0, 0.08, 0.0, 0.75],
+	"camp": [0.0, 0.4, 0.05, 0.6, 0.0, 0.0, 0.0, 0.0, 0.25],
+	"fort": [0.0, 0.3, 0.0, 0.7, 0.05, 0.0, 0.1, 0.0, 0.2],
+	"marsh": [0.0, 0.0, 0.85, 0.2, 0.0, 0.0, 0.0, 0.0, 1.0],
+	"town": [0.0, 0.15, 0.05, 0.85, 0.0, 0.0, 0.0, 0.0, 0.1],
+	"temple": [0.0, 0.3, 0.1, 0.6, 0.05, 0.0, 0.1, 0.0, 0.25],
+	"ruin": [0.0, 0.45, 0.15, 0.25, 0.1, 0.0, 0.3, 0.0, 0.7],
+	"wall": [0.0, 0.25, 0.05, 0.65, 0.05, 0.0, 0.1, 0.0, 0.2],
+	"gate": [0.0, 0.15, 0.0, 0.9, 0.0, 0.0, 0.0, 0.0, 0.05],
 }
+const N_W := 9
 
 func _layer_w(t: String) -> Array:
 	return LAYER_W.get(t, LAYER_W.plain)
 
-## bakes two small control maps over the field and a margin: layer weights, rock, farmland and the
-## depth of the sea floor (which the sea shader reads for its colour and foam)
+## bakes the maps land.gdshaderinc reads, over the field and a margin: what the ground is made of, how
+## thick the grass stands, how far the nearest road runs, and the depth of the sea floor
 func _bake_ground() -> void:
 	var x0 := min_x - CTRL_M; var z0 := min_z - CTRL_M
 	var nx := int(ceil((max_x - min_x + 2.0 * CTRL_M))) + 1
@@ -481,55 +497,54 @@ func _bake_ground() -> void:
 	_ctrl_rect = Vector4(x0, z0, 1.0 / nx, 1.0 / nz)
 	var da := PackedByteArray(); da.resize(nx * nz * 4)
 	var db := PackedByteArray(); db.resize(nx * nz * 4)
-	var roads := _road_segments()
-	var R := HexMap.HR * 1.25
+	var dc := PackedByteArray(); dc.resize(nx * nz * 4)
+	var hs := PackedFloat32Array(); hs.resize(nx * nz)
+	_roads = _road_segments()
+	var rd := _road_field(x0, z0, nx, nz)
+	var lws: Array = []
+	for c in map.cells: lws.append(PackedFloat32Array(_layer_w(c.t)))
+	var R := HexMap.HR * 1.75
+	var w := PackedFloat32Array(); w.resize(N_W)
 	for j in nz:
 		for i in nx:
 			# texel centres, so the shader's bilinear reads line up
 			var x := x0 + i + 0.5
 			var z := z0 + j + 0.5
+			var k_ := j * nx + i
 			var h := height_at(x, z)
+			hs[k_] = h
 			var cx := clampf(x, min_x, max_x)
 			var cz := clampf(z, min_z, max_z)
-			var w := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-			cx += warp.get_noise_2d(cx * 1.7, cz * 1.7) * 1.3
-			cz += warp.get_noise_2d(cz * 1.7 + 50.0, cx * 1.7) * 1.3
+			w.fill(0.0)
+			cx += warp.get_noise_2d(cx * 1.7, cz * 1.7) * 2.2
+			cz += warp.get_noise_2d(cz * 1.7 + 50.0, cx * 1.7) * 2.2
 			var c := cell_near(cx, cz)
 			var sw := 0.0
 			for ni in _nb[c.i]:
 				var p := _ctr[ni]
-				var d := sqrt((cx - p.x) * (cx - p.x) + (cz - p.y) * (cz - p.y))
-				var k := maxf(0.0, 1.0 - d / R)
+				var k := maxf(0.0, 1.0 - sqrt((cx - p.x) * (cx - p.x) + (cz - p.y) * (cz - p.y)) / R)
 				k *= k
 				if ni == c.i: k = maxf(k, 0.01)
 				if k <= 0.0: continue
-				var lw: Array = _layer_w(map.cells[ni].t)
-				for li in 6: w[li] += lw[li] * k
+				var lw: PackedFloat32Array = lws[ni]
+				for li in N_W: w[li] += lw[li] * k
 				sw += k
 			if sw > 0.0:
-				for li in 6: w[li] /= sw
-			# outside the field the land turns to rolling dry grass and meadow
+				for li in N_W: w[li] /= sw
+			# outside the field the shader makes the country up; lead into it over the margin
 			var out_d := Vector2(x - clampf(x, min_x, max_x), z - clampf(z, min_z, max_z)).length()
 			if out_d > 0.0:
-				var k := smoothstep(0.0, 12.0, out_d)
-				var dn := noise.get_noise_2d(x * 0.9, z * 0.9)
-				var land := [0.0, 0.4 + dn * 0.7, 0.5 - dn * 0.7, 0.15, 0.0, 0.0]
-				for li in 6: w[li] = lerpf(w[li], maxf(land[li], 0.0), k)
+				var k := smoothstep(0.0, 14.0, out_d)
+				var g := smoothstep(-0.1, 0.25, noise.get_noise_2d(x * 0.5, z * 0.5))
+				var hi := smoothstep(5.0, 13.0, h)
+				var land := [0.0, 0.75 - g * 0.55, 0.15 + g * 0.7, 0.03, hi * 0.35, 0.0, 0.1 + hi * 0.8, 0.0, 0.8]
+				for li in N_W: w[li] = lerpf(w[li], maxf(land[li], 0.0), k)
 			# the shore and the sea floor are sand whatever the field says
 			var shore := 1.0 - smoothstep(WATER_Y + 0.15, WATER_Y + 0.9, h)
 			if shore > 0.0:
-				for li in 6: w[li] *= 1.0 - shore
+				for li in N_W: w[li] *= 1.0 - shore
 				w[0] += shore
-			# roads: a worn track joining the road hexes
-			if roads.size():
-				var rd := 1e9
-				for s in roads:
-					rd = minf(rd, _seg_dist(Vector2(x, z), s[0], s[1]))
-				var rk := 1.0 - smoothstep(0.45, 1.15, rd + noise.get_noise_2d(x * 3.0, z * 3.0) * 0.3)
-				if rk > 0.0:
-					for li in 3: w[li] *= 1.0 - rk
-					w[3] = lerpf(w[3], 1.0, rk)
-			var o := (j * nx + i) * 4
+			var o := k_ * 4
 			da[o] = int(clampf(w[0], 0.0, 1.0) * 255.0)
 			da[o + 1] = int(clampf(w[1], 0.0, 1.0) * 255.0)
 			da[o + 2] = int(clampf(w[2], 0.0, 1.0) * 255.0)
@@ -538,38 +553,167 @@ func _bake_ground() -> void:
 			db[o + 1] = int(clampf(w[5], 0.0, 1.0) * 255.0)
 			# square-root depth: fine steps in the first few hands of water, where the foam line lives
 			db[o + 2] = int(sqrt(clampf((WATER_Y - h) / MAX_DEPTH, 0.0, 1.0)) * 255.0 + 0.5)
-			db[o + 3] = 255
-	var ia := Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, da)
+			db[o + 3] = int(clampf(rd[k_] / 4.0, 0.0, 1.0) * 255.0)
+			dc[o] = int(clampf(w[6], 0.0, 1.0) * 255.0)
+			dc[o + 1] = int(clampf(w[7], 0.0, 1.0) * 255.0)
+			dc[o + 2] = int(clampf(w[8], 0.0, 1.0) * 255.0)
+			dc[o + 3] = 0
+	_ctrl_a_tex = ImageTexture.create_from_image(Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, da))
 	_ctrl_b_img = Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, db)
+	_ctrl_b_tex = ImageTexture.create_from_image(_ctrl_b_img)
+	_ctrl_c_img = Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, dc)
+	# the grass stands on this copy of the heights (half floats, which every renderer can filter)
+	var hi := Image.create_from_data(nx, nz, false, Image.FORMAT_RF, hs.to_byte_array())
+	hi.convert(Image.FORMAT_RH)
+	_height_tex = ImageTexture.create_from_image(hi)
+	_height_rect = _ctrl_rect
 	_ground_mat = ShaderMaterial.new()
 	_ground_mat.shader = preload("res://view/terrain.gdshader")
-	_ground_mat.set_shader_parameter("ctrl_a", ImageTexture.create_from_image(ia))
-	_ground_mat.set_shader_parameter("ctrl_b", ImageTexture.create_from_image(_ctrl_b_img))
-	_ground_mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
 	_ground_mat.set_shader_parameter("ground_albedo", preload("res://assets/env/ground/ground_albedo.webp"))
 	_ground_mat.set_shader_parameter("ground_normal", preload("res://assets/env/ground/ground_normal.webp"))
-	_ground_mat.set_shader_parameter("macro_noise", preload("res://assets/env/ground/macro_noise.png"))
 	_ground_mat.set_shader_parameter("water_y", WATER_Y)
-	_ground_mat.set_shader_parameter("field_rect", Vector4(min_x, min_z, max_x, max_z))
 	_ground_mat.set_shader_parameter("near_far", 0.0 if quality == 0 else 1.0)
-	# grade the photographs toward the art direction's palette: pale gold sand, straw, sage
-	_ground_mat.set_shader_parameter("tint_sand", Color(1.04, 0.97, 0.84))
-	_ground_mat.set_shader_parameter("tint_dry", Color(0.92, 0.86, 0.64))
-	_ground_mat.set_shader_parameter("tint_meadow", Color(0.86, 0.95, 0.66))
-	_ground_mat.set_shader_parameter("tint_dirt", Color(0.86, 0.8, 0.74))
-	_ground_mat.set_shader_parameter("tint_rock", Color(1.1, 1.04, 0.95))
 
+## darken the ground under something that stands on it, and let leaves lie there (before _upload_ground)
+func shade_ground(x: float, z: float, r: float, k: float) -> void:
+	var w := _ctrl_c_img.get_width(); var h := _ctrl_c_img.get_height()
+	var fx := x - _ctrl_rect.x; var fz := z - _ctrl_rect.y
+	for j in range(maxi(0, int(fz - r)), mini(h - 1, int(fz + r)) + 1):
+		for i in range(maxi(0, int(fx - r)), mini(w - 1, int(fx + r)) + 1):
+			var d := Vector2(i + 0.5 - fx, j + 0.5 - fz).length() / r
+			if d >= 1.0: continue
+			var c := _ctrl_c_img.get_pixel(i, j)
+			c.a = minf(1.0, c.a + k * (1.0 - d * d))
+			_ctrl_c_img.set_pixel(i, j, c)
+
+func _upload_ground() -> void:
+	_ctrl_c_tex = ImageTexture.create_from_image(_ctrl_c_img)
+	land_uniforms(_ground_mat)
+	for g in _grass: land_uniforms(g[0].material_override)
+
+## what every shader that includes land.gdshaderinc needs to know
+func land_uniforms(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("ctrl_a", _ctrl_a_tex)
+	mat.set_shader_parameter("ctrl_b", _ctrl_b_tex)
+	mat.set_shader_parameter("ctrl_c", _ctrl_c_tex)
+	mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
+	mat.set_shader_parameter("field_rect", Vector4(min_x, min_z, max_x, max_z))
+	mat.set_shader_parameter("macro_noise", preload("res://assets/env/ground/macro_noise.png"))
+	mat.set_shader_parameter("height_map", _height_tex)
+	mat.set_shader_parameter("height_rect", _height_rect)
+
+## the cart tracks. Road hexes on the maps lie in broken stretches: each stretch is joined to the next one
+## near it, led on to a gate, a town or the edge of the field if one is close, and otherwise peters out.
+## Corners are rounded and the line wanders a little, so a track never follows the hexes.
 func _road_segments() -> Array:
-	var out := []
+	var road: Array[Cell] = []
 	for c in map.cells:
-		if c.t != "road": continue
-		var n_roads := 0
+		if c.t == "road" or c.t == "gate": road.append(c)
+	if road.is_empty(): return []
+	var links := {}    # "i:j" -> true
+	var deg := {}
+	var link := func(a: int, b: int) -> void:
+		var key := Vector2i(mini(a, b), maxi(a, b))
+		if a == b or links.has(key): return
+		links[key] = true
+		deg[a] = int(deg.get(a, 0)) + 1; deg[b] = int(deg.get(b, 0)) + 1
+	var group := {}
+	for c in road: group[c.i] = c.i
+	var find := func(i: int) -> int:
+		while group[i] != i: i = group[i]
+		return i
+	for c in road:
 		for n in map.neighbors(c):
-			if n.t == "road":
-				n_roads += 1
-				if n.i > c.i: out.append([_ctr[c.i], _ctr[n.i]])
-		if n_roads == 0: out.append([_ctr[c.i] - Vector2(1.2, 0), _ctr[c.i] + Vector2(1.2, 0)])
+			if not group.has(n.i) or n.i < c.i: continue
+			# a clump of road hexes is one track, not a net: skip a link that only closes a loop
+			var ga: int = find.call(c.i); var gb: int = find.call(n.i)
+			if ga == gb: continue
+			group[ga] = gb
+			link.call(c.i, n.i)
+	# bridge the gaps between stretches, nearest first
+	for reach in [2, 3, 4, 5]:
+		for a in road:
+			for b in road:
+				if b.i <= a.i or HexMap.dist(a, b) != reach: continue
+				var ga: int = find.call(a.i); var gb: int = find.call(b.i)
+				if ga == gb or not _open_way(a, b): continue
+				group[ga] = gb
+				link.call(a.i, b.i)
+	var out: Array = []
+	var fades: Array = []
+	for c in road:
+		if int(deg.get(c.i, 0)) > 1 or c.t == "gate": continue
+		var best: Cell = null
+		for o in map.cells:
+			if not (o.t in ["gate", "town", "fort", "camp", "temple"]) or HexMap.dist(c, o) > 4: continue
+			if (best == null or HexMap.dist(c, o) < HexMap.dist(c, best)) and _open_way(c, o): best = o
+		if best: link.call(c.i, best.i); continue
+		# off the field, or away into the grass, straight on from where it was going
+		var from := _ctr[c.i]
+		var dir := Vector2.ZERO
+		for key: Vector2i in links:
+			if key.x == c.i or key.y == c.i: dir = (from - _ctr[key.y if key.x == c.i else key.x]).normalized()
+		if dir == Vector2.ZERO: dir = Vector2.RIGHT.rotated(c.i * 1.7)
+		var edge := minf(minf(from.x - min_x, max_x - from.x), minf(from.y - min_z, max_z - from.y))
+		fades.append([from, dir, 40.0 if edge < 9.0 else 8.0, c.i])
+	var curve := func(a: Vector2, m: Vector2, b: Vector2, w0: float, w1: float) -> void:
+		var prev := a
+		for s in range(1, 7):
+			var t := s / 6.0
+			var q := a.lerp(m, t).lerp(m.lerp(b, t), t)
+			q += Vector2(warp.get_noise_2d(q.x * 1.3, q.y * 1.3), warp.get_noise_2d(q.y * 1.3 + 40.0, q.x * 1.3)) * 1.1 * sin(PI * t)
+			out.append([prev, q, lerpf(w0, w1, (s - 1) / 6.0), lerpf(w0, w1, t)])
+			prev = q
+	# round each corner: run from the middle of one leg to the middle of the next through the hex between
+	var legs := {}
+	for key: Vector2i in links:
+		var mid := (_ctr[key.x] + _ctr[key.y]) * 0.5
+		for e in [key.x, key.y]:
+			if not legs.has(e): legs[e] = []
+			legs[e].append(mid)
+	for f in fades:
+		if not legs.has(f[3]): legs[f[3]] = []
+		legs[f[3]].append((f[0] as Vector2) + (f[1] as Vector2) * 1.5)
+		var a: Vector2 = f[0] + f[1] * 1.5
+		var b: Vector2 = f[0] + f[1] * f[2]
+		curve.call(a, (a + b) * 0.5 + (f[1] as Vector2).orthogonal() * f[2] * 0.12, b, 1.0, 1.0 if f[2] > 20.0 else 0.0)
+	for e in legs:
+		var ms: Array = legs[e]
+		var c: Vector2 = _ctr[e]
+		if ms.size() == 1: curve.call(ms[0], (ms[0] + c) * 0.5, c, 1.0, 0.8)
+		for i in range(1, ms.size()): curve.call(ms[0] if i == 1 else c, c, ms[i], 1.0, 1.0)
 	return out
+
+## true if a straight line between two hexes crosses no water, crag, wood or wall
+func _open_way(a: Cell, b: Cell) -> bool:
+	var n := HexMap.dist(a, b) * 2
+	for s in range(1, n):
+		var p := _ctr[a.i].lerp(_ctr[b.i], float(s) / n)
+		var c := cell_near(p.x, p.y)
+		if c != a and c != b and c.t in ["sea", "river", "mount", "wall", "forest", "marsh"]: return false
+	return true
+
+## metres to the nearest track for every texel of the control maps (a narrowing track reads as further off)
+func _road_field(x0: float, z0: float, nx: int, nz: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array(); out.resize(nx * nz); out.fill(9.0)
+	for s in _roads:
+		var a: Vector2 = s[0]; var b: Vector2 = s[1]
+		var ab := b - a
+		var l2 := maxf(ab.length_squared(), 1e-6)
+		for j in range(maxi(0, int(minf(a.y, b.y) - z0 - 5.0)), mini(nz - 1, int(maxf(a.y, b.y) - z0 + 5.0)) + 1):
+			for i in range(maxi(0, int(minf(a.x, b.x) - x0 - 5.0)), mini(nx - 1, int(maxf(a.x, b.x) - x0 + 5.0)) + 1):
+				var p := Vector2(x0 + i + 0.5, z0 + j + 0.5)
+				var t := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+				var d := p.distance_to(a + ab * t) + (1.0 - lerpf(s[2], s[3], t)) * 1.3
+				var k := j * nx + i
+				if d < out[k]: out[k] = d
+	return out
+
+## metres from a point to the nearest track
+func road_dist(x: float, z: float) -> float:
+	var best := 99.0
+	for s in _roads: best = minf(best, _seg_dist(Vector2(x, z), s[0], s[1]))
+	return best
 
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var ab := b - a
@@ -677,7 +821,7 @@ func _build_water() -> void:
 	water.position = Vector3((min_x + max_x) / 2, WATER_Y, (min_z + max_z) / 2)
 	_water_mat = ShaderMaterial.new()
 	_water_mat.shader = preload("res://view/water.gdshader")
-	_water_mat.set_shader_parameter("ctrl_b", ImageTexture.create_from_image(_ctrl_b_img))
+	_water_mat.set_shader_parameter("ctrl_b", _ctrl_b_tex)
 	_water_mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
 	_water_mat.set_shader_parameter("max_depth", MAX_DEPTH)
 	_water_mat.set_shader_parameter("wave_tex", preload("res://assets/env/water/water_normal.png"))
@@ -709,6 +853,29 @@ static func sun_dir(az: float, el: float) -> Vector3:
 
 func _aim_sun(az: float, el: float) -> void:
 	sun.basis = Basis.looking_at(-sun_dir(az, el), Vector3.UP)
+
+## the colour grade: the darkest tones pulled toward `lo`, the lightest toward `hi`, through a gentle curve
+func _grade(lo: Color, hi: Color, sat: float, con: float) -> void:
+	_grade_lo = lo; _grade_hi = hi; _grade_sat = sat; _grade_con = con
+
+var _grade_lo := Color.BLACK
+var _grade_hi := Color.WHITE
+var _grade_sat := 1.0
+var _grade_con := 1.0
+
+func _apply_grade(e: Environment) -> void:
+	e.adjustment_saturation = _grade_sat
+	e.adjustment_contrast = _grade_con
+	# only the hue shifts: each tone keeps its own brightness, and black stays black
+	var tone := func(v: float, c: Color, k: float) -> Color:
+		var l := maxf(c.get_luminance(), 0.001)
+		return Color(v, v, v).lerp(Color(c.r / l * v, c.g / l * v, c.b / l * v), k)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.12, 0.35, 0.7, 1.0])
+	g.colors = PackedColorArray([Color.BLACK, tone.call(0.11, _grade_lo, 0.3), tone.call(0.345, _grade_lo, 0.1), tone.call(0.71, _grade_hi, 0.6), _grade_hi])
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	e.adjustment_color_correction = t
 
 ## War mode changes the weather as it goes; the story chapters set it once
 func set_mood(time_of_day: String, weather: String) -> void:
@@ -751,151 +918,160 @@ func _build_light() -> void:
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_white = 6.0
 	e.fog_enabled = true
-	e.fog_aerial_perspective = 0.25
+	e.fog_aerial_perspective = 0.35
 	e.fog_sky_affect = 0.15
 	e.glow_enabled = true
 	e.glow_intensity = 0.35
 	e.glow_bloom = 0.04
 	e.glow_hdr_threshold = 1.2
-	e.ssao_enabled = quality >= 2
-	e.ssao_radius = 1.6
-	e.ssao_intensity = 1.6
+	e.ssao_enabled = quality >= 1
+	e.ssao_radius = 1.4
+	e.ssao_intensity = 2.4
+	e.ssao_power = 1.4
+	e.ssao_light_affect = 0.15
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if quality < 2 else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 60.0, 260.0)
+	# mist with body to it, so low sun and firelight stand in the air as shafts (Steam build, High)
+	if quality >= 2 and mood != "day":
+		e.volumetric_fog_enabled = true
+		e.volumetric_fog_density = 0.0035 if mood != "night" else 0.006
+		e.volumetric_fog_albedo = Color(0.95, 0.9, 0.86)
+		e.volumetric_fog_anisotropy = 0.55
+		e.volumetric_fog_length = 130.0
+		e.volumetric_fog_ambient_inject = 0.15
+		e.volumetric_fog_sky_affect = 0.2
 	e.adjustment_enabled = true
 	var fire_k := 0.0
 	var wet := 0.0
+	# How each hour is built: one strong key light, a sky fill about a quarter as bright in the opposite
+	# colour, haze that takes over with distance, and a grade (_grade) that warms the lights and cools the
+	# shades the way the Alexander Mosaic does.
 	match mood:
 		"day":
-			# Eryx at noon: a high white sun, short hard shadows, glare, haze pooled below the summit
-			_aim_sun(212.0, 63.0)
+			# Eryx and Tunis at noon: a high white sun, short hard shadows, glare, haze below the summit
+			_aim_sun(212.0, 56.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 212.0)
-			sun.light_color = Color("#fff6ea")
-			sun.light_energy = 1.6
+			sun.light_color = Color("#fff0d8")
+			sun.light_energy = 2.5
 			pano.energy_multiplier = 1.0
-			# half the shade's light comes up off the pale ground
-			e.ambient_light_sky_contribution = 0.5
-			e.ambient_light_color = Color("#cbb594")
-			e.ambient_light_energy = 1.35
-			e.tonemap_exposure = 0.6
-			e.tonemap_white = 5.0
-			e.fog_light_color = Color("#c9d3dc")
-			e.fog_density = 0.0012
-			e.fog_sun_scatter = 0.06
-			e.fog_height = 2.2
-			e.fog_height_density = 0.035
-			e.glow_intensity = 0.4
-			e.glow_bloom = 0.04
-			e.glow_hdr_threshold = 1.0
-			e.adjustment_saturation = 1.14
-			e.adjustment_contrast = 1.04
-			sun.shadow_opacity = 0.88
+			# part of the shade's light comes up off the pale ground
+			e.ambient_light_sky_contribution = 0.7
+			e.ambient_light_color = Color("#d0b48c")
+			e.ambient_light_energy = 0.62
+			e.tonemap_exposure = 0.52
+			e.fog_light_color = Color("#b9cbdc")
+			e.fog_density = 0.0013
+			e.fog_sun_scatter = 0.12
+			_grade(Color("#0d1420"), Color("#fff6e6"), 1.18, 1.08)
 		"dusk":
 			# the Halycus at dusk: an orange sun low behind the far bank, purple shade, mist in the river bed
-			_aim_sun(348.0, 9.0)
+			_aim_sun(348.0, 13.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 348.0)
-			sun.light_color = Color("#ff9a62")
-			sun.light_energy = 1.25
-			sun.shadow_opacity = 0.9
+			sun.light_color = Color("#ff9450")
+			sun.light_energy = 2.6
+			sun.shadow_opacity = 0.95
 			pano.energy_multiplier = 0.8
-			e.ambient_light_energy = 1.0
-			e.tonemap_exposure = 0.95
-			e.tonemap_white = 4.0
-			e.fog_light_color = Color("#8e7f92")
-			e.fog_density = 0.0022
-			e.fog_sun_scatter = 0.45
+			e.ambient_light_energy = 0.7
+			e.tonemap_exposure = 0.66
+			e.fog_light_color = Color("#927684")
+			e.fog_density = 0.0008
+			e.fog_light_energy = 0.7
+			e.fog_sun_scatter = 0.05
 			e.fog_height = 1.6
-			e.fog_height_density = 0.14
-			e.adjustment_saturation = 0.92
-			e.adjustment_contrast = 1.08
+			e.fog_height_density = 0.01
 			e.glow_intensity = 0.5
+			_grade(Color("#130d20"), Color("#ffeed8"), 1.05, 1.12)
 			fire_k = 0.9
 		"night":
 			# Lilybaeum by night: cold moonlight from the sea, the walls ringed with fire
 			# (the moon stands high in the east-south-east, over the besiegers, so the wall's outer face is lit)
-			_aim_sun(112.0, 50.0)
+			_aim_sun(112.0, 42.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 112.0)
-			sun.light_color = Color("#9fb6ff")
-			sun.light_energy = 0.72
-			sun.shadow_opacity = 0.8
+			sun.light_color = Color("#a3bcff")
+			sun.light_energy = 1.35
+			sun.shadow_opacity = 0.86
 			pano.energy_multiplier = 0.35
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color("#3a4766")
-			e.ambient_light_energy = 1.05
+			e.ambient_light_color = Color("#4a5f92")
+			e.ambient_light_energy = 1.5
 			e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-			e.tonemap_exposure = 1.45
-			e.tonemap_white = 3.0
-			e.fog_light_color = Color("#18202f")
-			e.fog_density = 0.0042
+			e.tonemap_exposure = 1.35
+			e.fog_light_color = Color("#1c2942")
+			e.fog_density = 0.0028
 			e.fog_sun_scatter = 0.0
 			e.fog_sky_affect = 0.6
 			e.glow_intensity = 0.8
-			e.glow_bloom = 0.1
+			e.glow_bloom = 0.08
 			e.glow_hdr_threshold = 0.9
-			e.adjustment_saturation = 0.92
-			e.adjustment_contrast = 1.08
+			_grade(Color("#060b1a"), Color("#fff2e0"), 1.05, 1.1)
 			fire_k = 1.5
 		"storm":
 			# Carthage: a cold grey storm light, rain and lightning, wet stone, the city lit from within
-			_aim_sun(290.0, 7.0)
+			_aim_sun(290.0, 12.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 290.0)
 			sun.light_color = Color("#a7b2c4")
-			sun.light_energy = 0.95
-			sun.shadow_opacity = 0.7
+			sun.light_energy = 1.3
+			sun.shadow_opacity = 0.8
 			pano.energy_multiplier = 0.4
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 			e.ambient_light_color = Color("#6d7a92")
-			e.ambient_light_energy = 1.25
-			e.tonemap_exposure = 1.5
-			e.tonemap_white = 3.5
+			e.ambient_light_energy = 0.95
+			e.tonemap_exposure = 1.4
 			e.fog_light_color = Color("#4a5464")
-			e.fog_density = 0.0036
+			e.fog_density = 0.0032
 			e.fog_sun_scatter = 0.3
 			e.fog_sky_affect = 0.55
 			e.fog_height = 1.0
-			e.fog_height_density = 0.08
-			e.adjustment_saturation = 0.86
-			e.adjustment_contrast = 1.12
+			e.fog_height_density = 0.05
 			e.glow_intensity = 0.6
+			_grade(Color("#0a0e18"), Color("#f4f2ee"), 0.95, 1.15)
 			if tod == "dusk":
 				# the last battle: the sun has got under the edge of the storm and lights the walls copper
-				_aim_sun(262.0, 15.0)
+				_aim_sun(262.0, 16.0)
 				e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 262.0)
-				sun.light_color = Color("#ffb482")
-				sun.light_energy = 1.55
-				sun.shadow_opacity = 0.85
-				e.ambient_light_color = Color("#6c7596")
-				e.ambient_light_energy = 1.2
-				e.fog_light_color = Color("#5c5766")
-				e.adjustment_saturation = 0.88
+				sun.light_color = Color("#ffa468")
+				sun.light_energy = 2.5
+				sun.shadow_opacity = 0.92
+				e.ambient_light_color = Color("#68709a")
+				e.ambient_light_energy = 0.85
+				e.fog_light_color = Color("#655c70")
+				_grade(Color("#0f0c1e"), Color("#ffeeda"), 1.0, 1.15)
 			fire_k = 1.0
 			wet = 1.0
 		_:
 			# summer dawn: a low peach sun across the field, blue-grey shadows, a haze over the sea
-			sun.rotation_degrees = Vector3(-24, 220, 0)
-			sun.light_color = Color("#ffd0a8")
-			sun.light_energy = 1.55
-			sun.shadow_opacity = 0.85
+			sun.rotation_degrees = Vector3(-27, 220, 0)
+			sun.light_color = Color("#ffc78e")
+			sun.light_energy = 2.7
 			pano.energy_multiplier = 1.0
-			e.ambient_light_energy = 1.0
+			e.ambient_light_energy = 0.55
 			e.ambient_light_sky_contribution = 1.0
-			e.tonemap_exposure = 0.85
-			e.tonemap_white = 5.0
-			e.fog_light_color = Color("#b8aba3")
-			e.fog_density = 0.0011
-			e.fog_sun_scatter = 0.12
+			e.tonemap_exposure = 0.62
+			e.fog_light_color = Color("#cdb3a4")
+			e.fog_density = 0.0016
+			e.fog_sun_scatter = 0.25
 			e.fog_height = 0.9
-			e.fog_height_density = 0.04
-			e.adjustment_saturation = 1.08
-			e.adjustment_contrast = 1.05
+			e.fog_height_density = 0.02
+			_grade(Color("#0c1222"), Color("#fff2de"), 1.18, 1.08)
 	if wx == "rain":
 		wet = 0.7
 		pano.energy_multiplier *= 0.55
 		sun.light_energy *= 0.55
 		e.fog_density *= 2.2
-		e.adjustment_saturation *= 0.85
+		_grade_sat *= 0.85
 	if wx == "mist" and mood != "dusk":
 		e.fog_density *= 2.5
 		e.fog_height_density = maxf(e.fog_height_density, 0.18)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# the web renderer keeps less of the sky in the shade: give it back
+		e.ambient_light_energy *= 1.7
+		sun.shadow_opacity *= 0.9
+		_grade_con = 1.0 + (_grade_con - 1.0) * 0.3
+		_grade_sat *= 0.92
+	_apply_grade(e)
+	# marks shine by their own light: as bright on the screen at noon as by the moon
+	for m in [_ground_mat, _water_mat]: m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()
 	env.name = "Env"
 	env.environment = e
@@ -1077,6 +1253,39 @@ func _build_rain(storm: bool) -> void:
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx.add_child(_rain)
 
+## slide the patches of grass along with the view: they lie round the ground in the middle of the screen,
+## drawn in toward the camera when it stands low
+func _follow_grass(cam: Camera3D) -> void:
+	var o := cam.global_position
+	var dir := -cam.global_basis.z
+	var drop := maxf(o.y - 1.5, 1.0)
+	var reach := minf(drop / maxf(-dir.y, 0.05), 90.0)
+	var vh := maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	for g in _grass:
+		var mi: MultiMeshInstance3D = g[0]
+		var size: float = g[1]
+		var flat := Vector2(dir.x, dir.z)
+		var out := minf(reach * flat.length(), size * 0.42)
+		var fl := flat.normalized() * out
+		var at := Vector3(o.x + fl.x, 1.5, o.z + fl.y)
+		mi.visible = o.distance_to(at) < size * 1.35
+		var sm: ShaderMaterial = mi.material_override
+		sm.set_shader_parameter("patch_at", Vector2(at.x, at.z))
+		sm.set_shader_parameter("px_k", 2.0 * tan(deg_to_rad(cam.fov) * 0.5) / vh * 0.55)
+
+## the camera's distance from what it looks at: up close the far ground goes soft, as through a long lens
+## (Steam build only; the web renderer has no depth of field)
+func set_focus(dist: float) -> void:
+	if not is_instance_valid(env): return
+	if env.camera_attributes == null: env.camera_attributes = CameraAttributesPractical.new()
+	var at: CameraAttributesPractical = env.camera_attributes
+	var on := dist < 24.0 and quality >= 2
+	at.dof_blur_far_enabled = on
+	if not on: return
+	at.dof_blur_far_distance = dist * 1.7 + 10.0
+	at.dof_blur_far_transition = dist * 2.0 + 20.0
+	at.dof_blur_amount = 0.035 * (1.0 - smoothstep(14.0, 24.0, dist))
+
 func _process(delta: float) -> void:
 	if not is_instance_valid(_fx): return
 	var t := Time.get_ticks_msec() / 1000.0
@@ -1085,6 +1294,7 @@ func _process(delta: float) -> void:
 		var ph: float = l[2]
 		light.light_energy = l[1] * (0.86 + 0.09 * sin(t * 11.0 + ph) + 0.05 * sin(t * 23.0 + ph * 2.0))
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam: _follow_grass(cam)
 	if _rain and cam:
 		var c := cam.global_position - cam.global_basis.z * 24.0
 		(_rain.material_override as ShaderMaterial).set_shader_parameter("center", c)
@@ -1109,17 +1319,10 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ overlays
 
-const MARK_COLS := {
-	"move": Color(0.45, 0.72, 1.0, 0.55),
-	"zone": Color(0.45, 0.72, 1.0, 0.38),
-	"reach": Color(1.0, 0.35, 0.25, 0.16),
-	"target": Color(1.0, 0.25, 0.2, 0.55),
-	"path": Color(1.0, 0.85, 0.35, 0.5),
-	"dest": Color(1.0, 0.85, 0.35, 0.7),
-	"danger": Color(0.85, 0.15, 0.1, 0.22),
-	"sel": Color(1.0, 0.95, 0.75, 0.45),
-	"hover": Color(1.0, 1.0, 1.0, 0.25),
-	"intent": Color(1.0, 0.45, 0.1, 0.5),
+## every kind of mark is one bit of its hex's texel; hexgrid.gdshaderinc knows how each is drawn
+const MARK_BITS := {
+	"move": 1, "zone": 2, "reach": 4, "danger": 8, "target": 16, "path": 32, "dest": 64, "sel": 128,
+	"hover": 256, "intent": 512,
 }
 
 func clear_marks(layer := "") -> void:
@@ -1143,18 +1346,18 @@ func _dirty_marks() -> void:
 	_marks_dirty = true
 	_flush_marks.call_deferred()
 
-## lay every mark, in order, over its hex's texel and upload the little texture once
+## gather the marks on each hex into its texel and upload the little texture once
 func _flush_marks() -> void:
 	_marks_dirty = false
 	if not is_instance_valid(marks): return
-	_cell_img.fill(Color(0, 0, 0, 0))
+	var bits := {}
 	for ch in marks.get_children():
-		var c: Cell = map.cells[int(ch.get_meta("cell"))]
-		var m: Color = MARK_COLS.get(ch.get_meta("kind"), MARK_COLS.sel)
-		var d := _cell_img.get_pixel(c.col, c.row)
-		var a := m.a + d.a * (1.0 - m.a)
-		var rgb := (Color(m.r, m.g, m.b) * m.a + Color(d.r, d.g, d.b) * d.a * (1.0 - m.a)) / maxf(a, 1e-4)
-		_cell_img.set_pixel(c.col, c.row, Color(rgb.r, rgb.g, rgb.b, a))
+		var i := int(ch.get_meta("cell"))
+		bits[i] = int(bits.get(i, 0)) | int(MARK_BITS.get(ch.get_meta("kind"), MARK_BITS.sel))
+	_cell_img.fill(Color(0, 0, 0, 0))
+	for i in bits:
+		var c: Cell = map.cells[i]
+		_cell_img.set_pixel(c.col, c.row, Color8(bits[i] & 255, bits[i] >> 8, 0, 255))
 	_cell_tex.update(_cell_img)
 
 ## a hex draped on the ground, shrunk a little so neighbours read apart

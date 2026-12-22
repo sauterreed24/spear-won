@@ -247,3 +247,10 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Taking a second look at the forecast never rolls a die.** The special orders sit in the forecast as switches and the numbers change as you press them.
 - **Town panels open on the left.** End turn stays in reach on the right.
 - **Icons from game-icons.net.** They're free for a paid game if the artists are credited, which the title screen does.
+
+## R13: The land
+
+- **The grass follows the camera.** One patch wraps round the view, so it stands thick wherever you look and costs the same on every map.
+- **Roads join up.** Loose road hexes are linked into one worn track that leads somewhere, because broken stretches looked like stains.
+- **The reach has one bright border and hardly any lines inside.** You're asking how far they can go, and the edge is the answer.
+- **The camera sits lower at the distance most turns are played.** You see the men's fronts and the country behind them instead of the tops of helmets.
