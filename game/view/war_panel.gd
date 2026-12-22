@@ -30,8 +30,9 @@ func _ready() -> void:
 	bar = PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.GOLD, 0.5), 1, 10, 8))
 	add_child(bar)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 14)
+	var hb := HFlowContainer.new()
+	hb.add_theme_constant_override("h_separation", 14)
+	hb.add_theme_constant_override("v_separation", 4)
 	bar.add_child(hb)
 	_gold = UIKit.rich(18)
 	_gold.fit_content = true
@@ -87,6 +88,11 @@ func _layout() -> void:
 	var th := pad
 	if view.hud: th = view.hud.top.position.y + view.hud.top.size.y + pad
 	bar.position = Vector2(pad, th)
+	# one line on a wide screen, and as many as it takes on a phone
+	var hb: Control = bar.get_child(0)
+	var one := 14.0 * (hb.get_child_count() - 1)
+	for ch: Control in hb.get_children(): one += ch.get_combined_minimum_size().x
+	hb.custom_minimum_size.x = minf(ceilf(one), vs.x - pad * 2 - 16)
 	bar.size = Vector2.ZERO
 	var sw := minf(440.0, vs.x - pad * 2)
 	var y := th + bar.size.y + pad

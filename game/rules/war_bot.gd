@@ -10,6 +10,7 @@ var tactics: Bot
 var built := 0
 var raised := 0
 var envoys := 0
+var sailed := 0
 
 func _init(battle: Battle) -> void:
 	b = battle
@@ -22,6 +23,8 @@ func turn() -> void:
 	_spend()
 	_goals()
 	_statecraft()
+	if b.turn >= 6 and b.turn % 3 == 0 and not w.state.has("nosea") and Sea.ships(w, "A").is_empty():
+		sailed += Sea.raid(w, "A", b.side_units("A").filter(func(u): return not u.hero and b.can_order(u)), 2)
 	tactics.turn()
 
 ## the general's skills: money first, then the command circle

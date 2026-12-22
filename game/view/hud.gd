@@ -331,6 +331,25 @@ func _build_forecast() -> void:
 func hide_forecast() -> void:
 	forecast.visible = false
 
+## an order that wants a second look before it's given, in the forecast's place
+func show_order(title: String, text: String, go: Array, cancel: Callable) -> void:
+	for ch in fc_box.get_children(): ch.queue_free()
+	forecast.visible = true
+	var hd := UIKit.title(title, 18, UIKit.GOLD)
+	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fc_box.add_child(hd)
+	var r := UIKit.rich(16)
+	r.text = text
+	fc_box.add_child(r)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	fc_box.add_child(row)
+	var gb := UIKit.button(go[0], go[1], 19)
+	gb.add_theme_stylebox_override("normal", UIKit.box(Color("#6a2a18"), UIKit.GOLD, 2, 8, 10))
+	gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gb)
+	row.add_child(UIKit.button("Cancel", cancel, 16))
+
 ## f is Battle.forecast(); go/alt are [label, callable] or []
 func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alt: Array, cancel: Callable) -> void:
 	for ch in fc_box.get_children(): ch.queue_free()

@@ -81,7 +81,7 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.95, "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.95, "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
 	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.0, "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
@@ -446,9 +446,10 @@ func _roads() -> void:
 				cur = best
 
 ## every town must be reachable on foot from every other: a mountain in the way becomes a pass
+## every town can be reached on foot. Where mountains (or a cove) shut one off, a pass is cut by the shortest way
 func _connect() -> void:
 	var m := battle.map
-	for guard in 8:
+	for t in state.towns:
 		var seen := {}
 		var start := cap_cell("A")
 		var open: Array[Cell] = [start]
@@ -456,18 +457,32 @@ func _connect() -> void:
 		while open.size():
 			var c: Cell = open.pop_back()
 			for n in m.neighbors(c):
-				if seen.has(n.i) or n.cost() >= 99: continue
+				if seen.has(n.i) or n.cost() >= 99 or n.edge: continue
 				seen[n.i] = true
 				open.append(n)
-		var cut := false
-		for t in state.towns:
-			var c := cell(t)
-			if seen.has(c.i): continue
-			cut = true
-			for h in _line(c, start):
-				if h.t == "mount": h.t = "hill"
-				elif h.t == "sea": break
-		if not cut: return
+		var from := cell(t)
+		if seen.has(from.i): continue
+		# open ground is free to cross, a mountain takes digging, and the sea is filled only when nothing else will do
+		var best := {from.i: 0}
+		var prev := {}
+		var todo: Array[Cell] = [from]
+		var hit: Cell = null
+		while todo.size():
+			var k := 0
+			for x in todo.size(): if best[todo[x].i] < best[todo[k].i]: k = x
+			var cur: Cell = todo[k]
+			todo.remove_at(k)
+			if seen.has(cur.i): hit = cur; break
+			for n in m.neighbors(cur):
+				if n.edge: continue
+				var d: int = best[cur.i] + (1 if n.cost() < 99 else 40 if n.t == "sea" else 8)
+				if best.has(n.i) and best[n.i] <= d: continue
+				best[n.i] = d
+				prev[n.i] = cur
+				if not n in todo: todo.append(n)
+		while hit and hit != from:
+			if hit.cost() >= 99: hit.t = "sand" if hit.t == "sea" else "hill"
+			hit = prev.get(hit.i)
 
 ## keep the saved map rows in step with the cells, so a founded city or a new road survives a save
 func sync_rows() -> void:
@@ -542,6 +557,7 @@ func upkeep_of(u: Unit) -> float:
 func upkeep(side: String) -> float:
 	var s := 0.0
 	for u in battle.side_units(side): s += upkeep_of(u)
+	for x in Sea.ships(self, side): s += upkeep_of(Unit.from_dict(x.unit))
 	return s
 
 func town_income(t: Dictionary) -> int:
@@ -648,9 +664,9 @@ func check() -> String:
 	if cap_town("B").side == "A": state.why = "cap"; return "win"
 	if cap_town("A").side == "B": state.why = "cap"; return "lose"
 	# an army cut down only ends the war when there is no money or no town left to raise another
-	if battle.side_units("B").is_empty() and not can_muster("B"): state.why = "army"; return "win"
+	if battle.side_units("B").is_empty() and Sea.ships(self, "B").is_empty() and not can_muster("B"): state.why = "army"; return "win"
 	# a general carried off comes back, so that is not the end
-	if battle.side_units("A").is_empty() and _i(state.heroDown) == 0 and not can_muster("A"): state.why = "army"; return "lose"
+	if battle.side_units("A").is_empty() and Sea.ships(self, "A").is_empty() and _i(state.heroDown) == 0 and not can_muster("A"): state.why = "army"; return "lose"
 	if _i(state.hold.A) >= 3: state.why = "towns"; return "win"
 	if _i(state.hold.B) >= 3: state.why = "towns"; return "lose"
 	return ""
@@ -699,10 +715,11 @@ func on_turn(_t: int, side: String) -> void:
 		if not (here and here.side == side) and not near and not t.cap and b.rng.randf() < 0.12:
 			_revolt(t, "%s revolts" % t.name, "%s threw out %s and declared itself free." % [t.name, FAC[fac_of(side)].n])
 		emit_town(t)
+	Sea.turn(self, side)
 	# supply: armies far from their own towns go hungry
 	var hungry := 0
 	for u in b.side_units(side):
-		if _nearest_own_town(u) <= SUPPLY_R: continue
+		if _nearest_own_town(u) <= SUPPLY_R or Sea.fed(self, u): continue
 		var v := maxi(3, Battle.jround(u.maxhp * 0.06))
 		u.hp = maxf(1, u.hp - v)
 		u.mor -= 5
@@ -1220,6 +1237,7 @@ func ai_turn() -> void:
 			if mine.any(func(t): return HexMap.dist(cell(t), h) <= 6): spots.append(h)
 		if spots.size() and found_city("B", spots[b.rng.randi_range(0, spots.size() - 1)]): rep.founded += 1
 	_ai_goals(P)
+	_ai_ships(P, rep)
 	rep.orders = b.side_units("B").filter(func(u): return u.goal_q != -9999 or u.ai == "hold").size()
 	# the enemy courts the free towns too; a merchant city does it most
 	var neu: Array = towns_of("N")
@@ -1238,6 +1256,40 @@ func ai_turn() -> void:
 			if _i(t.fav.B) >= 100: join_town(t, "B")
 			else: emit_town(t)
 	state.ai = rep
+
+## every few turns the enemy picks two or three companies, marches them to a harbour and tries a town you
+## left open. A trading city does it more often
+func _ai_ships(P: Dictionary, rep: Dictionary) -> void:
+	var b := battle
+	rep.sailed = 0
+	if state.has("nosea") or Sea.ships(self, "B").size(): return
+	var rd: Dictionary = state.get("raid", {})
+	if rd.has("ids"):
+		var crew: Array = b.side_units("B").filter(func(u): return _i(u.id) in rd.ids.map(func(x): return _i(x)) and not u.routed)
+		var ready: Array = crew.filter(func(u): return Sea.why_not(self, u) == "")
+		if ready.size() < crew.size() and b.turn < _i(rd.by):
+			for u in crew: _set_goal(u, b.map.cells[_i(rd.port)]); u.ai = ""
+			return
+		rep.sailed = Sea.raid(self, "B", ready, 3)
+		state.raid = {"next": b.turn + (_i(P.get("sail", 6)) if rep.sailed else 3)}
+		return
+	if b.turn < _i(rd.get("next", 4)): return
+	var field: Array = b.side_units("B").filter(func(u): return u.boss == "" and not u.routed and u.ai != "hold" and u.cls != "siege" and u.hp >= u.maxhp * 0.6)
+	if field.size() < 3: return
+	var best: Cell = null
+	var bd := 1e9
+	for t in towns_of("B"):
+		var c := cell(t)
+		if not is_coast(c) or not t.siege.is_empty(): continue
+		var ds: Array = field.map(func(u): return HexMap.dist(u, c))
+		ds.sort()
+		if ds[0] + ds[1] < bd: bd = ds[0] + ds[1]; best = c
+	if not best or bd > 14: return
+	field.sort_custom(func(x, y): return HexMap.dist(x, best) < HexMap.dist(y, best))
+	var ids: Array = field.slice(0, 3 if field.size() >= 8 else 2).map(func(u): return u.id)
+	state.raid = {"ids": ids, "port": best.i, "by": b.turn + 4}
+	for u in field:
+		if u.id in ids: _set_goal(u, best)
 
 func _set_goal(u: Unit, h: Cell) -> void:
 	if h: u.goal_q = h.q; u.goal_r = h.r

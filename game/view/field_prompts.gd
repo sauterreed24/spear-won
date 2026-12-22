@@ -10,13 +10,13 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "select", "command", "forecast", "flank", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
-const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest"]
+const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails"]
 const TITLES := {
 	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "standing": "Standing orders",
 	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
-	"supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
+	"ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
 
 ## the words of one prompt, for this battle. `b` may be null (the manual outside a battle)
@@ -59,6 +59,10 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":
 			return "%s one of your towns to build and to raise companies there. The council house turns a village into a town and a town into a city. It also lets the agora, barracks and stables go a level higher." % click
+		"ships":
+			return "A company in or beside one of your coastal towns can take ship. Choose Take ship on its card, then the shore you want. Enemy towns send out boats against ships that pass within two hexes, so a longer way round can be the better one."
+		"sails":
+			return "The enemy has companies at sea. The red shore is where they're making for, and the words over each ship say when they land. Put a company beside that beach and they'll come ashore shaken, with no orders that turn."
 		"found":
 			return "Stand %s on open ground at least 3 hexes from any town and choose Found a city on his card. A new city pays and raises companies like any other town, and it carries your supply line forward." % H
 		"skills":

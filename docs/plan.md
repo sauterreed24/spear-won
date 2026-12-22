@@ -6,12 +6,24 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R8 are on main.** The next plan goes at the top of the list below.
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R9 are on main.** The next plan goes at the top of the list below.
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R9. The sea (started Dec 22)
+
+Sicily is an island and the war for it never went near the water. Every town but Henna is on the coast, and a war always came down to one road and whoever stood on it.
+
+- **Take ship.** A company in or beside one of your coastal towns can sail and land on another shore, a turn or two later. The shores in reach light up and you see the price before you agree.
+- **The shore watches back.** Boats from an enemy town cost you men if you pass within two hexes, and more if it has a harbour. A company beside the beach means your men land shaken.
+- **Two turns of food.** After that a landing party needs a town, so a raid has to take something.
+- **The enemy does it too.** His commander marches men to a harbour, puts them on ships and tries a town you left open. You see the sails, the shore they're making for and the turn they land.
+- **Every town can be reached on foot.** On many maps mountains shut Messana off from the island, and Rome sat behind them all war.
+- Decision it gives the player: strike behind the front or hold the line, and how many men to leave at home now that the coast is open.
+- Proof: tests for the voyage, storms, saves and raids, twenty whole wars by the bot with ships and without, captures, a browser check.
 
 ## R8. Any field, any army (started Dec 21, late night)
 
@@ -183,6 +195,6 @@ Find where battles go flat (Reed's playtest plus bot logs) and fix the battle de
 
 The remaining story chapters, camp, the campaign map and lasting choices, War mode with its four powers, Deeds, the Library.
 
-## R9. Steam
+## R10. Steam
 
 GodotSteam, achievements from the Deeds, cloud saves, controller support, settings and scalability, Windows, Mac and Linux builds, the store page and trailer (Reed approves anything public), and the CC0 re-render of the Sonatina parts of the score. Phones after that.

@@ -12,6 +12,8 @@ var camp: Campaign
 var field: Field
 var crowd: Crowd
 var fleet: Fleet
+var sea: SeaView               ## War mode: the ships that carry armies
+var ways := {}                 ## where the chosen company can land, while its landing is being picked
 var rig: CamRig
 var hud: Hud
 var nodes: Dictionary = {}       ## unit id -> UnitNode
@@ -60,6 +62,11 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	fleet = Fleet.new()
 	add_child(fleet)
 	fleet.setup(field, hulls)
+	if b.mode == "war":
+		sea = SeaView.new()
+		add_child(sea)
+		sea.begin(field)
+		sea.show_ships(b.scenario as War)
 	# every soldier of the battle, drawn in batches
 	crowd = Crowd.new()
 	add_child(crowd)
@@ -316,20 +323,24 @@ func _spawn(v: Dictionary, animate: bool) -> UnitNode:
 		tw.tween_property(n, "scale", Vector3.ONE, 0.3 / spd)
 	return n
 
+## take a company off the field alive
+func _lift(id: int) -> void:
+	var n: UnitNode = nodes.get(id)
+	if not n: return
+	nodes.erase(id)
+	for m in n.men:
+		if m.has("gone"): continue
+		if n.beasts:
+			for h: int in m.rig.handles(): crowd.remove(h)
+			continue
+		crowd.remove(int(m.h))
+		if m.has("hh"): crowd.remove(int(m.hh))
+	n.men.clear()
+	n.queue_free()
+
 ## a different pair of armies on the same ground (the setup screen's view)
 func swap_armies(other: Battle) -> void:
-	for id: int in nodes:
-		var n: UnitNode = nodes[id]
-		for m in n.men:
-			if m.has("gone"): continue
-			if n.beasts:
-				for h: int in m.rig.handles(): crowd.remove(h)
-				continue
-			crowd.remove(int(m.h))
-			if m.has("hh"): crowd.remove(int(m.hh))
-		n.men.clear()
-		n.queue_free()
-	nodes.clear()
+	for id: int in nodes.keys(): _lift(id)
 	b = other
 	for u in b.units: if u.alive(): _spawn(b.unit_view(u), false)
 
@@ -434,6 +445,26 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		_pull_back()
 		await wait(0.3)
 	match e.e:
+		"sail":
+			var had := nodes.has(int(e.id))
+			if had:
+				await _follow(nodes[int(e.id)].position)
+				Audio.sfx("horn", nodes[int(e.id)].position)
+				_lift(int(e.id))
+			sea.show_ships(b.scenario as War, 1.2 / spd)
+			var sp := sea.ship_pos(int(e.id))
+			if sp != Vector3.INF:
+				if not had: await _follow(sp)
+				if e.get("storm", false): _pop(sp + Vector3(0, 5, 0), "Storm", UIKit.RED, 1.2)
+			await wait(0.7)
+		"ashore":
+			var at := field.cell_pos(b.map.hex_at(int(e.q), int(e.r)))
+			await _follow(at)
+			sea.show_ships(b.scenario as War, 0.6 / spd)
+			_spawn(e, true)
+			Audio.sfx("march", at)
+			_pop(at + Vector3(0, 4.6, 0), "Ashore", UIKit.GOLD if e.side == "A" else UIKit.RED, 1.1)
+			await wait(0.6)
 		"spawn":
 			_spawn(e, true)
 			await wait(0.2)
@@ -933,8 +964,12 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return field.cell_at_world(g.x, g.z)
 
 func _on_hover(sp: Vector2) -> void:
-	if busy or hud.dialogue_open() or not sel or mode != "move": return
+	if busy or hud.dialogue_open() or not sel or not mode in ["move", "sail"]: return
 	var c := _pick_cell(sp)
+	if mode == "sail":
+		if c != hover_cell and not plan.has("dest"): sea.show_ships(b.scenario as War, 0.0, ways.get(c.i, {}) if c else {})
+		hover_cell = c
+		return
 	if c == hover_cell: return
 	hover_cell = c
 	if plan.has("t"): return
@@ -953,6 +988,10 @@ func _on_tap(sp: Vector2) -> void:
 	hud.show_tip(null)
 	if b.phase != "player":
 		if o: info_unit = o; _refresh()
+		return
+	if u and mode == "sail":
+		if h and ways.has(h.i): _plan_voyage(u, h)
+		elif o == u or not h or h.t != "sea": _end_voyage()
 		return
 	if u and mode in ["move", "target"] and not moved:
 		if o == u: _deselect(); return
@@ -1048,6 +1087,9 @@ func _clear_sel() -> void:
 	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
 	if hud: hud.hide_forecast()
 	if field: field.clear_marks("path")
+	if ways.size():
+		ways = {}
+		sea.show_ships(b.scenario as War)
 
 func _deselect() -> void:
 	if sel and moved and not sel.acted:
@@ -1073,6 +1115,44 @@ func _commit_move(u: Unit, h: Cell) -> void:
 	moved = true
 	mode = "act"
 	_refresh()
+
+## choosing a landing: every shore the ships can reach is lit, and red where it would cost men
+func _take_ship(u: Unit) -> void:
+	ways = Sea.landings(b.scenario as War, u)
+	if ways.is_empty(): hud.banner("Nowhere to land", "Every shore in reach is held or too close"); return
+	mode = "sail"
+	plan = {}
+	Audio.sfx("click")
+	rig.look_at_point(field.cell_pos(b.hex_of(u)), maxf(rig._goal_dist, 82.0))
+	hud.banner("Choose a landing", "Lit shores are in reach. Red ones will cost you men.", "gold")
+	_refresh()
+
+func _plan_voyage(u: Unit, h: Cell) -> void:
+	var w := b.scenario as War
+	var way: Dictionary = ways[h.i]
+	plan = {"dest": h}
+	_marks()
+	field.mark(h, "dest", "range")
+	sea.show_ships(w, 0.0, way)
+	var t := "Ashore in [b]%s[/b]. The fare is [b]%s[/b] drachmae.\n" % ["a turn" if int(way.turns) == 1 else "%d turns" % int(way.turns), War.dr(Sea.fare(u))]
+	if way.towns.size():
+		var names: Array = way.towns.map(func(i: int) -> String: return w.town_at(b.map.cells[i]).name)
+		t += "[color=#ffb070]Boats from %s will catch you on the way. You'd lose about [b]%d[/b] strength.[/color]\n" % [" and ".join(names), Battle.jround(u.hp * float(way.loss))]
+	var foe := Sea.held_beach(w, h, "A")
+	if foe: t += "[color=#e0475a]%s stand by that beach. Your men would land shaken, with no orders that turn.[/color]\n" % foe.name
+	t += "They carry two turns of food. After that they need a town of yours within %d hexes." % War.SUPPLY_R
+	hud.show_order("Land near %s" % Sea.near_town(w, h), t, ["Set sail", func():
+		var to := h.i
+		_end_voyage(false)
+		_simple(func(): Sea.embark(w, u, to, way))], _end_voyage)
+
+func _end_voyage(again := true) -> void:
+	ways = {}
+	plan = {}
+	mode = "move"
+	hud.hide_forecast()
+	sea.show_ships(b.scenario as War)
+	if again: _refresh()
 
 func _plan_attack(u: Unit, t: Unit) -> void:
 	var cur := b.hex_of(u)
@@ -1208,7 +1288,15 @@ func _marks() -> void:
 	if show_threats and b.phase == "player":
 		for i in b.danger_hexes():
 			if b.map.cells[i].cost() < 99: field.mark(b.map.cells[i], "danger", "threat")
+	if sea and b.phase == "player":
+		# the shore an enemy fleet is making for
+		for s: Dictionary in Sea.ships(b.scenario as War, "B"): field.mark(b.map.cells[int(s.to)], "target", "threat")
 	if not sel: return
+	if mode == "sail":
+		for i: int in ways:
+			field.mark(b.map.cells[i], "target" if float(ways[i].loss) > 0 or Sea.held_beach(b.scenario as War, b.map.cells[i], "A") else "move", "range")
+		field.mark(b.hex_of(sel), "sel", "range")
+		return
 	if mode == "move" or (mode == "target" and not moved):
 		for k in rg:
 			var c: Cell = rg[k].h
@@ -1291,6 +1379,10 @@ func _actions() -> Array:
 				else: _simple(func(): b.use_sup(u, k)), ok, S.d])
 		for o in b.relief_targets(u):
 			out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
+	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders"]]
+	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
+		var wy := Sea.why_not(b.scenario as War, u)
+		out.append(["Take ship · %s" % War.dr(Sea.fare(u)), func(): _take_ship(u), wy == "", wy if wy != "" else "Sail from this town and land on another shore. It takes a turn or two."])
 	if u.hero and b.mode == "war" and not u.acted:
 		var w := b.scenario as War
 		var fc := w.found_cost("A")
@@ -1532,6 +1624,8 @@ func _teach_select(u: Unit) -> void:
 	if not prompts or not u or u.side != "A": return
 	if b.mode == "war":
 		prompts.ask("money")
+		if b.turn >= 3 and Sea.why_not(b.scenario as War, u) == "": prompts.ask("ships")
+		if Sea.ships(b.scenario as War, "B").size(): prompts.ask("sails")
 		if u.hero: prompts.ask("found")
 		if u.hero and b.sp > 0: prompts.ask("skills")
 		return

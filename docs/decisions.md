@@ -196,3 +196,11 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The title menu puts the three difficulties in one row.** With a third way to play it had grown past the bottom of a 720p window.
 - **A victory stays saved as a battle until you've given the wreath.** Before, closing the game during the talk after a win lost the win.
 - **Every company keeps hold of the field it was made for.** One shared field meant an old battle on its way out could write into the new one.
+
+## R9: the sea
+
+- **Ships are hired for one voyage, not built and kept.** A second army of ships would need its own battles. The choice worth having is where to land.
+- **You can see everything about an enemy landing: who, where and when.** A raid you couldn't see coming would only teach you to garrison every town.
+- **What a voyage costs is certain and shown first.** Only a storm is luck, and you can see the weather before you sail.
+- **Carthage sails 12 hexes a turn and everyone else 8.** It's the one power that should feel at home on the water.
+- **A pass is always cut to a town that mountains shut off.** 45 of 120 small and medium maps had Messana cut off from the rest, and wars with Rome there ended in a stalemate.

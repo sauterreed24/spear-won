@@ -654,6 +654,11 @@ func _capture(args: Array) -> void:
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
+	if what == "sea":
+		await _sea_shots(out)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
 	if what == "war":
 		await _war_shots(out)
 		print("CAPTURE DONE")
@@ -749,6 +754,38 @@ func _capture(args: Array) -> void:
 	get_tree().quit()
 
 ## War for Sicily: the setup screen, the island, a town's panel, the general, and a fight
+## taking ship: the shores in reach, the voyage weighed up, the ships at sea and an enemy landing
+func _sea_shots(out: String) -> void:
+	camp = Campaign.create()
+	var bt := War.create("mac", "car", "m", 1.0, 5, "Menon")
+	bt.take_events()
+	_war_view(bt)
+	view.spd = 50.0
+	view.hud.auto = true
+	bt.start()
+	await view.play(bt.take_events())
+	var w := bt.scenario as War
+	w.state.gold.A = 400
+	var us := bt.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not Sea.port(w, u).is_empty())
+	await view._select(us[0])
+	view._take_ship(us[0])
+	var red := -1
+	for i: int in view.ways: if view.ways[i].towns.size() and (red < 0 or view.ways[i].path.size() < view.ways[red].path.size()): red = i
+	view._plan_voyage(us[0], bt.map.cells[red])
+	await _frames(25)
+	await _shot(out + "/sea-choose.png")
+	view._end_voyage()
+	var way := Sea.landings(w, us[0])
+	Sea.embark(w, us[0], red, way[red])
+	var foes := bt.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not Sea.port(w, u).is_empty())
+	Sea.raid(w, "B", foes, 2)
+	await view.play(bt.take_events())
+	view._clear_sel()
+	view._refresh()
+	view.rig.look_at_point(view.sea.ship_pos(us[0].id), 48)
+	await _frames(25)
+	await _shot(out + "/sea-sail.png")
+
 func _war_shots(out: String) -> void:
 	_war_setup({"seed": 4242})
 	await _frames(40)
