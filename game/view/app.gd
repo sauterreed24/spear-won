@@ -4,7 +4,6 @@ extends Node
 ## memory on exit (seen as an abort when the game or the test runner quits).
 
 func _exit_tree() -> void:
-	UnitNode.crowd = null
-	UnitNode.height_fn = Callable()
-	UnitNode.corpses.clear()
+	UnitNode.field_crowd = null
+	UnitNode.field_height = Callable()
 	Crowd.release()

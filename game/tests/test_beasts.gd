@@ -85,8 +85,8 @@ func test_engine_says_when_and_where_it_shoots() -> void:
 func test_companies_build_and_lose_their_beasts() -> void:
 	var crowd := Crowd.new()
 	add_child_autofree(crowd)
-	var was := UnitNode.crowd
-	UnitNode.crowd = crowd
+	var was := UnitNode.field_crowd
+	UnitNode.field_crowd = crowd
 	var cases := {"elephant": ["car", "elephant_afr", 2, 2], "elephantM": ["mac", "elephant_ind", 2, 3], "chariot": ["car", "chariot", 3, 2], "lithobolos": ["mac", "engine", 1, 4]}
 	var id := 900
 	for t: String in cases:
@@ -115,4 +115,4 @@ func test_companies_build_and_lose_their_beasts() -> void:
 		n.set_hp(0.0)
 		assert_eq(n.men.filter(func(m: Dictionary) -> bool: return m.alive).size(), 0, t + ": every beast falls")
 		assert_false(rig.alive, t + ": the rig is down")
-	UnitNode.crowd = was
+	UnitNode.field_crowd = was

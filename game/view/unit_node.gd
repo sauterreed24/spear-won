@@ -27,8 +27,12 @@ var routed := false
 var body: Node3D          ## everything that lunges and turns
 const BAR_W := 2.2
 
-static var crowd: Crowd                     ## set by the battle view
-static var height_fn: Callable              ## ground height at (x, z), set by the battle view
+## the battlefield that new companies join, set by the battle view. Each company then keeps its own, so an
+## old field on its way out never writes into the one that replaces it
+static var field_crowd: Crowd
+static var field_height: Callable
+var crowd: Crowd = field_crowd
+var height_fn: Callable = field_height        ## ground height at (x, z)
 var kit := ""
 var men: Array[Dictionary] = []             ## {h, off, yaw, alive}
 var _last_xf := Transform3D()
@@ -39,7 +43,7 @@ const CLOTH := {"mac": Color("#7a2a4a"), "car": Color("#9e2233"), "ely": Color("
 	"syr": Color("#2a7f96"), "rom": Color("#b8432c"), "reb": Color("#5f6a32"), "neu": Color("#8a7a5a")}
 
 static func kit_for(v: Dictionary) -> String:
-	if not crowd or not Crowd.has_kit("hoplite"): return ""
+	if not field_crowd or not Crowd.has_kit("hoplite"): return ""
 	var cls: String = v.cls
 	var a: int = DB.unit(v.t).a
 	var mac: bool = v.fac == "mac"
@@ -430,9 +434,9 @@ func _kill(m: Dictionary, delay: float) -> void:
 	if beasts:
 		var rig: BeastRig = m.rig
 		rig.die(delay)
-		corpses.append_array(rig.handles())
-		while corpses.size() > MAX_CORPSES:
-			crowd.remove(corpses.pop_front())
+		crowd.corpses.append_array(rig.handles())
+		while crowd.corpses.size() > MAX_CORPSES:
+			crowd.remove(crowd.corpses.pop_front())
 		return
 	if riders:
 		# the horse goes down on its side; the rider is thrown clear and falls beside it
@@ -442,13 +446,12 @@ func _kill(m: Dictionary, delay: float) -> void:
 		if height_fn.is_valid(): p.y = float(height_fn.call(p.x, p.z))
 		crowd.place(m.h, Transform3D(hx.basis.orthonormalized(), p))
 		crowd.play(m.hh, "die", delay)
-		corpses.append(m.hh)
+		crowd.corpses.append(m.hh)
 	crowd.play(m.h, "die", delay)
-	corpses.append(m.h)
-	while corpses.size() > MAX_CORPSES:
-		crowd.remove(corpses.pop_front())
+	crowd.corpses.append(m.h)
+	while crowd.corpses.size() > MAX_CORPSES:
+		crowd.remove(crowd.corpses.pop_front())
 
-static var corpses: Array[int] = []
 const MAX_CORPSES := 260
 
 ## every remaining man falls (the company is destroyed)

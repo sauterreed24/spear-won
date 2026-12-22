@@ -212,7 +212,7 @@ func _throw_crew(delay: float) -> void:
 		m.alive = false
 		var side: Vector3 = xf.basis.x.normalized() * (-1.6 - 0.6 * i) if kit in ELEPHANTS else xf.basis.x.normalized() * (1.3 * (1 if i % 2 == 0 else -1))
 		var p := xf.origin + side + xf.basis.z.normalized() * (0.6 * i - 0.4)
-		if UnitNode.height_fn.is_valid(): p.y = float(UnitNode.height_fn.call(p.x, p.z))
+		if UnitNode.field_height.is_valid(): p.y = float(UnitNode.field_height.call(p.x, p.z))
 		crowd.place(m.h, Transform3D(xf.basis.orthonormalized() * Basis(Vector3.UP, randf_range(-1.0, 1.0)), p))
 		crowd.play(m.h, "die", delay + 0.15 + randf() * 0.3)
 		i += 1
@@ -233,7 +233,7 @@ func update(_d: float) -> void:
 	crowd.place(h, xf)
 	for t in team:
 		var p: Vector3 = xf * t.off
-		if UnitNode.height_fn.is_valid(): p.y = float(UnitNode.height_fn.call(p.x, p.z)) + (xf.origin.y - _ground(xf.origin))
+		if UnitNode.field_height.is_valid(): p.y = float(UnitNode.field_height.call(p.x, p.z)) + (xf.origin.y - _ground(xf.origin))
 		crowd.place(t.h, Transform3D(xf.basis, p))
 	if _thrown: return
 	var lift := RIDE_LIFT - UnitNode._ride_pelvis()
@@ -245,10 +245,10 @@ func update(_d: float) -> void:
 			else: crowd.place(m.h, xf * s)
 		else:
 			var p: Vector3 = xf * m.off
-			if UnitNode.height_fn.is_valid(): p.y = float(UnitNode.height_fn.call(p.x, p.z)) + (xf.origin.y - _ground(xf.origin))
+			if UnitNode.field_height.is_valid(): p.y = float(UnitNode.field_height.call(p.x, p.z)) + (xf.origin.y - _ground(xf.origin))
 			# working the engine they face it; pushing it they face the way it goes
 			var yaw := 0.0 if _moving else float(m.get("yaw", 0.0))
 			crowd.place(m.h, Transform3D(xf.basis * Basis(Vector3.UP, yaw), p))
 
 func _ground(p: Vector3) -> float:
-	return float(UnitNode.height_fn.call(p.x, p.z)) if UnitNode.height_fn.is_valid() else p.y
+	return float(UnitNode.field_height.call(p.x, p.z)) if UnitNode.field_height.is_valid() else p.y

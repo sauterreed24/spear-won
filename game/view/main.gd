@@ -341,7 +341,9 @@ func _continue() -> void:
 	view.resume()
 
 func _on_finished(won: bool) -> void:
-	DirAccess.remove_absolute(BATTLE_SAVE)
+	# a win keeps the battle's save until the campaign has it: closing the game during the talk or the wreath
+	# puts you back on the last turn instead of losing the victory
+	if not won: DirAccess.remove_absolute(BATTLE_SAVE)
 	var b := view.b
 	var sc: Scenario = b.scenario
 	var hud := view.hud
@@ -380,11 +382,12 @@ func _on_finished(won: bool) -> void:
 		best = await men.wreath(noms, int(camp.data.ch), camp.data.name)
 	var fought := int(camp.data.ch)
 	var sm := camp.win_battle(b, res)
+	if men: Company.award(noms[best], fought)
+	camp.save()
+	DirAccess.remove_absolute(BATTLE_SAVE)
 	if men:
-		Company.award(noms[best], fought)
 		await men.given(noms[best])
 		men.get_parent().queue_free()
-	camp.save()
 	var paras := []
 	if str(sm.log) != "": paras.append(str(sm.log) + ".")
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Won on turn %d (par %d)" % [sm.turns, sm.par], "[color=#eabd45]+500[/color]" if sm.swift else ""])

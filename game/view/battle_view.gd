@@ -39,6 +39,8 @@ var _orbit := 0.0
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
+var _height: Callable    ## ground height at (x, z), for the men
+
 func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	b = battle
 	camp = campaign
@@ -61,10 +63,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	# every soldier of the battle, drawn in batches
 	crowd = Crowd.new()
 	add_child(crowd)
-	UnitNode.crowd = crowd
-	UnitNode.corpses.clear()
 	var f := field
-	UnitNode.height_fn = func(x: float, z: float) -> float: return maxf(f.height_at(x, z), Field.WATER_Y - 0.35)
+	_height = func(x: float, z: float) -> float: return maxf(f.height_at(x, z), Field.WATER_Y - 0.35)
 	for u in b.units:
 		if u.alive(): _spawn(b.unit_view(u), false)
 	for c in b.map.cells:
@@ -300,6 +300,8 @@ func resume() -> void:
 
 func _spawn(v: Dictionary, animate: bool) -> UnitNode:
 	if nodes.has(v.id): return nodes[v.id]
+	UnitNode.field_crowd = crowd
+	UnitNode.field_height = _height
 	var n := UnitNode.new()
 	add_child(n)
 	n.setup(v)

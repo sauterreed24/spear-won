@@ -194,3 +194,5 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **No walled cities yet.** Storming Lilybaeum needs its own rules about who holds the gate.
 - **The frame-rate watch lowers the sharpness of the field first and the graphics level last.** The first is hard to notice in a battle. A level the player picked himself is never touched.
 - **The title menu puts the three difficulties in one row.** With a third way to play it had grown past the bottom of a 720p window.
+- **A victory stays saved as a battle until you've given the wreath.** Before, closing the game during the talk after a win lost the win.
+- **Every company keeps hold of the field it was made for.** One shared field meant an old battle on its way out could write into the new one.

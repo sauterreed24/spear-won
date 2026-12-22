@@ -1,0 +1,92 @@
+extends GutTest
+## A won story battle through the game's own screens: the wreath, the saves on the way, the victory page and
+## the road to the next battle. And a single battle from its setup page to its result.
+
+var _keep := {}
+
+func before_each() -> void:
+	for p in [Main.BATTLE_SAVE, Main.FIELD_SAVE, Campaign.SAVE_PATH]:
+		_keep[p] = FileAccess.get_file_as_string(p) if FileAccess.file_exists(p) else ""
+
+func after_each() -> void:
+	for p: String in _keep:
+		if _keep[p] == "": DirAccess.remove_absolute(p)
+		else: FileAccess.open(p, FileAccess.WRITE).store_string(_keep[p])
+
+func _find(root: Node, text: String) -> Button:
+	for b: Button in root.find_children("*", "Button", true, false):
+		if b.text.begins_with(text) and b.is_visible_in_tree() and not b.is_queued_for_deletion(): return b
+	return null
+
+func _press(root: Node, text: String, frames := 400) -> bool:
+	for i in frames:
+		var b := _find(root, text)
+		if b: b.pressed.emit(); return true
+		await get_tree().process_frame
+	return false
+
+func _screen(root: Node, kind: Variant, frames := 400) -> Node:
+	for i in frames:
+		for n in root.find_children("*", "", true, false): if is_instance_of(n, kind) and not n.is_queued_for_deletion(): return n
+		await get_tree().process_frame
+	return null
+
+func _main() -> Main:
+	var m: Main = load("res://view/main.tscn").instantiate()
+	add_child(m)
+	await get_tree().process_frame
+	return m
+
+func test_the_victory_is_safe_until_the_campaign_has_it() -> void:
+	var m := await _main()
+	m._clear()
+	m.camp = Campaign.create()
+	m.camp.save()
+	var b := Chapters.make("beach").build(m.camp, 1.0, 5)
+	b.take_events()
+	m.view = BattleView.new()
+	m.add_child(m.view)
+	m.view.setup(b, m.camp)
+	m.view.hud.auto = true
+	b.auto = true
+	b.start()
+	m.view._autosave()
+	assert_true(FileAccess.file_exists(Main.BATTLE_SAVE))
+	m._on_finished(true)
+	var men: MenScreen = await _screen(m, MenScreen)
+	assert_not_null(men, "the king has a wreath to give")
+	if men == null: m.queue_free(); return
+	assert_true(FileAccess.file_exists(Main.BATTLE_SAVE), "closing the game here doesn't lose the win")
+	assert_eq(int(Campaign.load_from().data.ch), 0)
+	men.picked.emit(0)
+	await get_tree().process_frame
+	assert_false(FileAccess.file_exists(Main.BATTLE_SAVE))
+	var saved := Campaign.load_from()
+	assert_eq(int(saved.data.ch), 1, "the campaign has the win before the thanks")
+	assert_eq(saved.data.roster.filter(func(r: Dictionary) -> bool: return r.has("wr")).size(), 1)
+	assert_true(await _press(m, "Good"))
+	assert_true(await _press(m, "To camp"))
+	assert_not_null(await _screen(m, RoadMap), "then the map")
+	m.queue_free()
+	await get_tree().process_frame
+
+func test_a_single_battle_from_the_menu_to_the_result() -> void:
+	var m := await _main()
+	assert_true(await _press(m, "Set one up"))
+	assert_true(await _press(m, "Large"))
+	assert_true(await _press(m, "Your army"))
+	assert_true(await _press(m, "To battle"))
+	await get_tree().process_frame
+	assert_eq(m.view.b.mode, "field")
+	assert_eq(int(m.view.b.scenario.state.cfg.purse), 1350)
+	m.view.hud.auto = true
+	m.view.b.auto = true
+	m.view.b.start()
+	m.view._autosave()
+	assert_true(FileAccess.file_exists(Main.FIELD_SAVE))
+	m._on_field_finished(false)
+	assert_true(await _press(m, "Another battle"))
+	assert_not_null(await _screen(m, FieldSetup))
+	assert_false(FileAccess.file_exists(Main.FIELD_SAVE))
+	m.queue_free()
+	await get_tree().process_frame

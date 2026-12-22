@@ -266,6 +266,9 @@ func add(kit: String, tint: Color, seed: float, group := 0) -> int:
 	_set_state(b, i, _clips_of(kit).idle, now() - randf() * 2.5, 0.0, 0.0)
 	return (blist.find(b) << 16) | i
 
+## the fallen, oldest first
+var corpses: Array[int] = []
+
 func remove(h: int) -> void:
 	var b: Batch = blist[h >> 16]
 	var i := h & 0xffff
