@@ -9,11 +9,11 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "select", "command", "forecast", "flank", "push", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
+const STORY := ["draw", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
 	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
-	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
+	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
@@ -30,7 +30,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "The blue hexes are where this company can march. %s one and they go%s. You can take a march back with Undo march if it showed you nothing new. Enemies on red hexes are in reach. %s one to see the forecast, then press Strike." % [click, " (tap it once to see the path and again to march)" if touch else "", click]
 		"command":
 			var rad: int = b.cmd_radius() if b and b.hero_of("A") else 2
-			return "Every order costs command, the gold pips at the top. A company within %d hexes of %s costs 1, and one farther out costs 2. %s's own orders are free, and each card says what its company costs. Command you don't spend becomes momentum, which pays for %s's skills." % [rad, H, H, H]
+			return "Every order costs command, the gold pips in the corner. A company within %d hexes of %s costs 1, and one farther out costs 2. %s's own orders are free, and each card says what its company costs. Command you don't spend becomes momentum, which pays for %s's commands." % [rad, H, H, H]
 		"forecast":
 			return "It shows the damage you deal and what they strike back with, and the chance that either company is destroyed. The blow lands somewhere in the range shown, so a 64% chance to destroy them still fails about a third of the time. Anything that helps or hurts the blow is listed under the numbers."
 		"flank":
@@ -39,12 +39,16 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":
 			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
+		"momentum":
+			return "The blue diamonds are momentum. You gain one for every company you destroy, one for your first flank or rear attack each turn, and one for each command point you leave unspent. It buys %s's commands, the blue buttons above End turn. Rest the pointer on one to see what it does. Each can be given once a turn, and new ones come from his skills." % H
+		"facing":
+			return "A company faces the way it last marched or struck, and that is the side it guards. Choose Face to turn one on the spot. It costs nothing, so finish your turn with the line looking at the enemy."
 		"ability":
-			return "Some companies have a special order. Aim a strike and it shows beside Strike in the forecast. Shield rush, Wedge charge and Trample only show once the company stands next to its target, so march up first. Fire arrows and Javelin storm reach as far as a normal shot. Pikes Brace from their card instead. A special order needs a few turns' rest after use."
+			return "Some companies have special orders. The ones you strike with show under the numbers in the forecast. %s one to see what it changes, then strike. Brace, Shield wall and Stand ready are on the row of orders at the bottom instead. Most need a few turns' rest after use." % click
 		"woods":
 			return "Archers, slingers and javelinmen can't shoot through a forest hex unless they shoot from high ground. Stone-throwers lob over it. Your foot companies in a forest are hidden until they strike or an enemy stands next to them."
 		"intent":
-			return "Press Threats in the top bar to see every hex the enemy can strike next turn. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows, and a red warning comes up if he could fall." % H
+			return "Press the eye in the top corner, or T, to see every hex the enemy can strike next turn. The red arrows show who means to strike whom. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows, and a red warning comes up if he could fall." % H
 		"ground":
 			return "Every kind of company has ground it likes and ground it hates. A phalanx falls apart in woods, marsh and rivers. Horsemen want open plains. Skirmishers like woods and hills. When the ground helps or hurts a blow, the forecast says so."
 		"fatigue":
@@ -54,7 +58,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"weather":
 			return "Mist cuts missile damage by 15%, rain by 20% and a storm by 30%. Nothing burns in the wet, and rain makes rivers and fords slower to cross."
 		"chronicle":
-			return "The Chronicle button in the top bar lists everything that has happened in this battle."
+			return "The scroll in the top corner lists everything that has happened in this battle."
 		"quarters":
 			return "The stables send out elephants, the arsenal arms the citizens, and while the vow at the temple of Tanit holds, Hasdrubal and the Sacred Band take a fifth less damage. March a company onto the hex under the name to stop it for good. Hasdrubal stays on the Byrsa until he is badly hurt or has lost all three, and then he comes down with everyone he has left."
 		"money":
@@ -180,6 +184,8 @@ const KEYS := [
 	["F", "The whole field, and back behind your line"],
 	["C", "Go to the chosen company, or to Menon"],
 	["X", "Hold: the chosen company stays put"],
+	["1 to 9", "Give the order with that number"],
+	["Enter", "Strike, when a forecast is showing"],
 	["U", "Undo a march"],
 	["T", "Show or hide threats"],
 	["Space", "Hurry the enemy's turn"],

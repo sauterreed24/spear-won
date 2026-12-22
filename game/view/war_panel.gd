@@ -100,14 +100,15 @@ func _layout() -> void:
 	side.size = Vector2(sw, maxf(200.0, vs.y - y - pad))
 
 ## the side panel is open
-func is_open() -> bool: return side.visible
+func is_open() -> bool: return side.visible or hall != null
 
 func close() -> void:
 	page = ""
 	side.visible = false
+	if hall: hall.queue_free(); hall = null
 
 func _toggle(p: String) -> void:
-	if page == p and side.visible: close(); return
+	if page == p and is_open(): close(); return
 	page = p
 	refresh()
 
@@ -133,6 +134,7 @@ func refresh() -> void:
 	_gen_btn.text = "General" + (" (%d)" % view.b.sp if view.b.sp > 0 else "")
 	if view.b.sp > 0: _gen_btn.add_theme_color_override("font_color", UIKit.GOLD)
 	else: _gen_btn.remove_theme_color_override("font_color")
+	if hall: hall.queue_free(); hall = null
 	side.visible = page != ""
 	if page == "": return
 	for c in _body.get_children(): c.queue_free()
@@ -313,30 +315,57 @@ func _list() -> void:
 			(_body.get_child(_body.get_child_count() - 1) as Button).text = "%s\n%s" % [t.name, ", ".join(bits)]
 
 func _general() -> void:
+	side.visible = false
 	var b := view.b
-	_head.text = b.hero_name
-	_head.add_theme_color_override("font_color", UIKit.GOLD)
 	var h := b.hero_of("A")
 	var lead: String = w.state.lead
 	var down := War._i(w.state.heroDown)
 	var st := "Level %d" % (h.lvl if h else War._i(w.state.hero.lvl))
-	if lead != "": st = "%s · %s" % [DB.boss(lead).title, st]
-	if down: st += " · back in %d turn%s" % [down, "s" if down > 1 else ""]
-	_sub.text = st
-	if lead != "": _note(War.LEAD_DESC[w.state.pfac])
-	var fc: int = int(w.found_cost("A"))
-	_note("Skill points to spend: %d. Your general earns one each level. He can found a city where he stands for %s drachmae, on open ground at least 3 hexes from any town." % [b.sp, War.dr(fc)], UIKit.CREAM)
-	var branches: Array = DB.data().branches
-	var skills: Dictionary = DB.data().skills
-	for bi in branches.size():
-		_body.add_child(UIKit.title(str(branches[bi]), 18))
-		for k: String in skills:
-			var s: Dictionary = skills[k]
-			if int(s.b) != bi: continue
-			var has := b.has_skill(k)
-			var why := "Learned" if has else "" if w.can_learn(k) else "No skill points" if b.sp <= 0 else "Learn the one before it first"
-			var btn := _row(str(s.n), "", str(s.d), why, func():
-				if w.learn(k): Audio.sfx("level")
-				view._refresh())
-			btn.text = "%s\n%s" % [s.n, s.d]
-			if has: btn.add_theme_color_override("font_disabled_color", UIKit.GOLD)
+	if lead != "": st = "%s, %s" % [DB.boss(lead).title, st.to_lower()]
+	if down: st += ". Back in %d turn%s" % [down, "s" if down > 1 else ""]
+	var vs := get_viewport_rect().size
+	hall = ColorRect.new()
+	(hall as ColorRect).color = Color(0, 0, 0, 0.6)
+	hall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hall.gui_input.connect(func(ev: InputEvent): if ev is InputEventMouseButton and ev.pressed: close())
+	add_child(hall)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.98), UIKit.GOLD, 2, 14, 18))
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hall.add_child(cc)
+	cc.add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	p.add_child(vb)
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	var t := UIKit.title("%s. %s" % [b.hero_name, st], 27)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(t)
+	hb.add_child(UIKit.button("Close", func(): close(), 17))
+	var words := ("" if lead == "" else str(War.LEAD_DESC[w.state.pfac]) + " ") + "One point each level. The general can found a city where he stands for %s drachmae, on open ground at least 3 hexes from any town." % War.dr(int(w.found_cost("A")))
+	var l := UIKit.label(words, 16, UIKit.MUTED)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(l)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.custom_minimum_size = Vector2(minf(1280.0, vs.x - 90), minf(570.0, vs.y - 190))
+	vb.add_child(sc)
+	var tree := SkillTree.new()
+	tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tree.hero_name = b.hero_name
+	tree.pick = _pick
+	tree.known = func() -> Array: return b.skills
+	tree.points = func() -> int: return b.sp
+	tree.learn = func(k: String) -> bool:
+		if not w.can_learn(k): return false
+		_pick = k
+		w.learn(k)
+		(func(): view._refresh()).call_deferred()
+		return true
+	sc.add_child(tree)
+
+var _pick := ""
+var hall: Control
