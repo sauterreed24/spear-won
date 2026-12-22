@@ -1,12 +1,13 @@
 """Builds the battlefield's vegetation and rocks with Blender (bpy, run headless) from CC0 sources.
 
-  game/assets/env/props/vegetation.glb  olive_0..2 (gnarled olive trees) and scrub (a maquis bush):
-      bark from Poly Haven's island_tree_02 scan, leaf cards from build_leaves.py's atlas. Leaf cards
-      carry normals pointing out of the crown, and vertex colour R darkens the inside of the crown.
+  game/assets/env/props/vegetation.glb  olives, holm oaks, umbrella pines, a cypress, maquis and broom:
+      bark from Poly Haven's island_tree_02 scan, leaf cards from build_leaves.py's sheet. Each crown is a
+      few billows: a dark solid core with leaf cards laid over it. Cards carry normals pointing out of the
+      billow; vertex colour R darkens the inside and underside, G marks the solid core.
   game/assets/env/props/rocks.glb       rock_0, rock_1: Poly Haven rock_07 and rock_09 photoscans,
       decimated to a few hundred triangles with 512 px textures.
 
-Run: python3 -I tools/art/env/build_leaves.py && python3 -I tools/art/env/build_props.py
+Run: python3 -I tools/art/env/build_leaves.py && python3 -I tools/art/env/build_props.py [trees|rocks]
 """
 import math
 import os
@@ -21,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import polyhaven as ph  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../game/assets/env/props")
-LEAVES = os.path.join(ph.CACHE, "olive_leaves.png")
+LEAVES = os.path.join(ph.CACHE, "leaves.png")
 
 
 def reset() -> None:
@@ -130,86 +131,210 @@ def branch(rng: random.Random, start: Vector, end: Vector, n: int, wobble: float
     return pts
 
 
-def cards(g: Geo, rng: random.Random, centre: Vector, crown: Vector, count: int, spread: float, size: tuple, mat: int, lift: float = 0.35) -> None:
-    for _ in range(count):
-        # a card somewhere in the clump, facing a random way but mostly up and out
-        off = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 0.7))).normalized() * spread * rng.uniform(0.2, 1.0)
-        c = centre + off
-        nrm = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1) + lift)).normalized()
-        ref = Vector((0, 0, 1)) if abs(nrm.z) < 0.95 else Vector((1, 0, 0))
-        ax = nrm.cross(ref).normalized()
+# the four tiles of the leaf sheet: (u0, v0) of each half-size square
+OLIVE, OAK, PINE, SPRAY = (0.0, 0.5), (0.5, 0.5), (0.0, 0.0), (0.5, 0.0)
+
+
+def sphere_dirs(rng: random.Random, n: int) -> list[Vector]:
+    """n directions spread evenly over a ball, in a random turn."""
+    out = []
+    turn = rng.uniform(0, math.tau)
+    for i in range(n):
+        z = 1 - 2 * (i + 0.5) / n
+        r = math.sqrt(1 - z * z)
+        a = turn + i * 2.399963
+        out.append(Vector((math.cos(a) * r, math.sin(a) * r, z)))
+    return out
+
+
+def core(g: Geo, c: Vector, rad: Vector, tile, mat: int, rng: random.Random, dark: float) -> None:
+    """A dark, lumpy ball inside each clump: it stops the sky showing through and gives the crown weight.
+    Green in the vertex colour marks it as solid for the leaf shader."""
+    rings, seg = 4, 7
+    grid = []
+    for j in range(rings + 1):
+        ph = math.pi * j / rings
+        row = []
+        for i in range(seg + 1):
+            a = math.tau * (i % seg) / seg
+            d = Vector((math.sin(ph) * math.cos(a), math.sin(ph) * math.sin(a), math.cos(ph)))
+            k = 0.9 + 0.2 * math.sin(a * 3 + c.x * 5 + j)
+            row.append((g.vert(c + Vector((d.x * rad.x, d.y * rad.y, d.z * rad.z)) * k, d), i / seg, j / rings, d.z))
+        grid.append(row)
+    for j in range(rings):
+        for i in range(seg):
+            q = [grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]]
+            if j == 0:
+                q = [q[0], q[1], q[2]]
+            elif j == rings - 1:
+                q = [q[0], q[1], q[3]]
+            f = g.bm.faces.new([v[0] for v in q])
+            f.material_index = mat
+            f.smooth = True
+            for v, loop in zip(q, f.loops):
+                loop[g.uv].uv = (tile[0] + 0.14 + v[1] * 0.22, tile[1] + 0.14 + v[2] * 0.22)
+                loop[g.col] = (dark + 0.12 * v[3], 1.0, 0.0, 1.0)
+
+
+def clump(g: Geo, rng: random.Random, c: Vector, rad: Vector, crown: Vector, n: int, size: tuple, tile, mat: int,
+          upright: float = 0.0, solid: float = 0.7, tilt: float = 0.55, ao: float = 1.0) -> None:
+    """One billow of the crown: leaf cards laid over a ball like shingles, facing outward with some tilt."""
+    if solid > 0:
+        core(g, c, rad * solid, tile, mat, rng, 0.34 * ao)
+    for d in sphere_dirs(rng, n):
+        p0 = c + Vector((d.x * rad.x, d.y * rad.y, d.z * rad.z)) * rng.uniform(0.72, 1.04)
+        nrm = (d + Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))) * tilt * 0.55).normalized()
+        up = Vector((0, 0, 1))
+        if abs(nrm.z) > 0.93:
+            up = Vector((math.cos(rng.uniform(0, 6.28)), math.sin(rng.uniform(0, 6.28)), 0))
+        ax = up.cross(nrm).normalized()
         ay = nrm.cross(ax).normalized()
-        rot = rng.uniform(0, math.tau)
+        rot = rng.uniform(0, math.tau) * (1.0 - upright) + rng.gauss(0, 0.22) * upright
         ax, ay = ax * math.cos(rot) + ay * math.sin(rot), -ax * math.sin(rot) + ay * math.cos(rot)
         s = rng.uniform(*size)
-        half = rng.randrange(2) * 0.5
-        corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        flip = -1 if rng.random() < 0.5 else 1
         vs, uvs, cols = [], [], []
-        for cx, cy in corners:
-            p = c + ax * cx * s * 0.5 + ay * cy * s * 0.5
-            # light the crown as one soft ball: normals point out from its centre, tipped up a little
-            n = (p - crown).normalized() + Vector((0, 0, 0.35))
-            vs.append(g.vert(p, n))
-            uvs.append((half + (cx * 0.5 + 0.5) * 0.5, cy * 0.5 + 0.5))
-            depth = (p - crown).length / max(spread * 2.2, 0.01)
-            cols.append(max(0.45, min(1.0, 0.45 + depth * 0.45 + (p.z - crown.z) * 0.12)))
-        g.face(vs, uvs, mat, cols)
+        for cx, cy in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+            p = p0 + ax * cx * s * 0.5 + ay * cy * s * 0.5
+            # lit as a soft billow: normals run out from the clump, leaning toward the whole crown's
+            n1 = (p - c).normalized() * 0.65 + (p - crown).normalized() * 0.45 + Vector((0, 0, 0.18)) + nrm * 0.25
+            vs.append(g.vert(p, n1))
+            uvs.append((tile[0] + 0.004 + (cx * flip * 0.5 + 0.5) * 0.492, tile[1] + 0.004 + (cy * 0.5 + 0.5) * 0.492))
+            k = 0.62 + 0.26 * d.z + 0.16 * min(1.0, (p - crown).length / 1.6)
+            cols.append(max(0.3, min(1.0, k * ao)))
+        f = g.bm.faces.new(vs)
+        f.material_index = mat
+        f.smooth = True
+        for i, loop in enumerate(f.loops):
+            loop[g.uv].uv = uvs[i]
+            loop[g.col] = (cols[i], 0.0, 0.0, 1.0)
 
 
-def olive(name: str, seed: int, bark, leaves) -> bpy.types.Object:
+def limbs(g: Geo, rng: random.Random, fork: Vector, ends: list[Vector], r: float, sides: int = 5) -> None:
+    for e in ends:
+        lp = branch(rng, fork, e, 3, 0.1)
+        tube(g, lp, [r, r * 0.8, r * 0.55, r * 0.3], sides, 0, v0=2.0)
+
+
+def olive(name: str, seed: int, mats) -> bpy.types.Object:
+    """Old, low and wide: a twisted bole split near the ground, a broken crown of silver-green billows."""
     rng = random.Random(seed)
     g = Geo()
-    stems = rng.choice([1, 2, 2, 3])
-    crown = Vector((0, 0, rng.uniform(2.5, 2.9)))
-    clumps = []
-    for s in range(stems):
-        a = rng.uniform(0, math.tau) if s == 0 else a + math.tau / stems + rng.uniform(-0.5, 0.5)
-        base = Vector((math.cos(a) * 0.08 * (stems > 1), math.sin(a) * 0.08 * (stems > 1), 0))
-        top = Vector((math.cos(a) * rng.uniform(0.25, 0.5), math.sin(a) * rng.uniform(0.25, 0.5), rng.uniform(1.0, 1.4)))
-        pts = branch(rng, base + Vector((0, 0, -0.15)), top, 5, 0.09)
-        r0 = rng.uniform(0.15, 0.2) / math.sqrt(stems)
-        tube(g, pts, [r0 * (1.25 if i == 0 else 1.0) * (1 - 0.35 * i / 5) for i in range(6)], 6, 0)
-        for limb in range(2):
-            b = a + rng.uniform(-1.0, 1.0)
-            end = Vector((math.cos(b) * rng.uniform(0.7, 1.4), math.sin(b) * rng.uniform(0.7, 1.4), rng.uniform(2.1, 2.9)))
-            lp = branch(rng, top, end, 3, 0.12)
-            tube(g, lp, [r0 * 0.6 * (1 - 0.5 * i / 3) for i in range(4)], 5, 0, v0=2.0)
-            clumps.append(end + Vector((0, 0, 0.25)))
-    clumps.append(crown + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0.55)))
-    per = max(9, 62 // len(clumps))
-    for c in clumps:
-        cards(g, rng, c, crown, per, 0.75, (1.05, 1.5), 1)
-    ob = g.finish(name, [bark, leaves])
-    return ob
+    crown = Vector((0, 0, 2.05))
+    boles = rng.choice([1, 2, 2])
+    n = rng.randint(5, 6)
+    lobes = []
+    for i in range(n):
+        a = math.tau * i / n + rng.uniform(-0.35, 0.35)
+        r = rng.uniform(0.75, 1.15)
+        lobes.append((Vector((math.cos(a) * r, math.sin(a) * r, rng.uniform(1.75, 2.35))), rng.uniform(0.62, 0.86)))
+    lobes.append((Vector((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), 2.75)), rng.uniform(0.75, 0.9)))
+    turn = rng.uniform(0, math.tau)
+    for b in range(boles):
+        a = turn + math.tau * b / boles
+        k = 0.13 if boles > 1 else 0.0
+        base = Vector((math.cos(a) * k, math.sin(a) * k, -0.2))
+        fork = Vector((math.cos(a) * (k + 0.22), math.sin(a) * (k + 0.22), rng.uniform(0.95, 1.25)))
+        pts = branch(rng, base, fork, 5, 0.1)
+        r0 = 0.27 / math.sqrt(boles)
+        tube(g, pts, [r0 * v for v in (1.7, 1.12, 0.95, 0.9, 0.86, 0.7)], 8, 0)
+        limbs(g, rng, fork, [c for i, (c, _) in enumerate(lobes) if i % boles == b], r0 * 0.5)
+    for c, r in lobes:
+        clump(g, rng, c, Vector((r, r, r * 0.8)), crown, 17, (0.95, 1.3), OLIVE, 1, solid=0.62)
+    return g.finish(name, mats)
 
 
-def scrub(name: str, seed: int, leaves) -> bpy.types.Object:
+def oak(name: str, seed: int, mats) -> bpy.types.Object:
+    """Holm oak: a broad dark dome on a short stout trunk."""
     rng = random.Random(seed)
     g = Geo()
-    centre = Vector((0, 0, 0.35))
-    for k in range(4):
-        a = k / 4 * math.tau + rng.uniform(-0.4, 0.4)
-        c = Vector((math.cos(a) * 0.35, math.sin(a) * 0.35, rng.uniform(0.3, 0.55)))
-        cards(g, rng, c, centre, 5, 0.4, (0.75, 1.05), 0, lift=0.6)
-    return g.finish(name, [leaves])
+    crown = Vector((0, 0, 2.7))
+    fork = Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), 1.35))
+    tube(g, branch(rng, Vector((0, 0, -0.2)), fork, 4, 0.05), [0.36, 0.25, 0.22, 0.2, 0.18], 8, 0)
+    lobes = []
+    for i in range(6):
+        a = math.tau * i / 6 + rng.uniform(-0.25, 0.25)
+        r = rng.uniform(1.1, 1.45)
+        lobes.append((Vector((math.cos(a) * r, math.sin(a) * r, rng.uniform(2.15, 2.6))), rng.uniform(0.85, 1.05)))
+    for i in range(3):
+        a = math.tau * i / 3 + rng.uniform(-0.4, 0.4)
+        lobes.append((Vector((math.cos(a) * 0.6, math.sin(a) * 0.6, rng.uniform(3.15, 3.5))), rng.uniform(0.85, 1.05)))
+    limbs(g, rng, fork, [c for c, _ in lobes[:6]], 0.12)
+    for c, r in lobes:
+        clump(g, rng, c, Vector((r, r, r * 0.82)), crown, 18, (1.05, 1.45), OAK, 1, solid=0.72)
+    return g.finish(name, mats)
+
+
+def pine(name: str, seed: int, mats) -> bpy.types.Object:
+    """Umbrella pine: a tall bare trunk, a little bowed, under a flat parasol."""
+    rng = random.Random(seed)
+    g = Geo()
+    lean = Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), 0))
+    top = Vector((lean.x, lean.y, 4.3))
+    pts = [Vector((0, 0, -0.2)), Vector((lean.x * 0.05, lean.y * 0.05, 1.1)), Vector((lean.x * 0.3, lean.y * 0.3, 2.3)),
+           Vector((lean.x * 0.7, lean.y * 0.7, 3.4)), top]
+    tube(g, pts, [0.27, 0.18, 0.16, 0.14, 0.11], 8, 0)
+    crown = top + Vector((0, 0, 0.1))
+    lobes = [(top + Vector((0, 0, 0.75)), 1.15)]
+    n = 6
+    for i in range(n):
+        a = math.tau * i / n + rng.uniform(-0.25, 0.25)
+        r = rng.uniform(1.15, 1.55)
+        lobes.append((top + Vector((math.cos(a) * r, math.sin(a) * r, rng.uniform(0.3, 0.6))), rng.uniform(0.85, 1.1)))
+    limbs(g, rng, pts[3], [c - Vector((0, 0, 0.15)) for c, _ in lobes[1:]], 0.075)
+    for c, r in lobes:
+        clump(g, rng, c, Vector((r, r, r * 0.5)), crown, 16, (0.95, 1.3), PINE, 1, solid=0.66, tilt=0.4)
+    return g.finish(name, mats)
+
+
+def cypress(name: str, seed: int, mats) -> bpy.types.Object:
+    rng = random.Random(seed)
+    g = Geo()
+    H = 6.6
+    tube(g, [Vector((0, 0, -0.2)), Vector((0, 0, 0.8))], [0.17, 0.12], 6, 0)
+    crown = Vector((0, 0, H * 0.45))
+    levels = 9
+    for j in range(levels):
+        t = j / (levels - 1)
+        z = 0.75 + t * (H - 1.35)
+        r = 0.62 * (math.sin(math.pi * min(1.0, 0.24 + t * 0.78)) ** 0.8) + 0.06
+        c = Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), z))
+        clump(g, rng, c, Vector((r, r, 0.62)), Vector((0, 0, z - 0.4)), 11, (0.72, 0.98), SPRAY, 1, upright=1.0, solid=0.72, tilt=0.3)
+    return g.finish(name, mats)
+
+
+def bush(name: str, seed: int, tile, mats, h: float, w: float, n_lobes: int, per: int, size: tuple, upright: float) -> bpy.types.Object:
+    rng = random.Random(seed)
+    g = Geo()
+    crown = Vector((0, 0, h * 0.3))
+    for i in range(n_lobes):
+        a = math.tau * i / n_lobes + rng.uniform(-0.5, 0.5)
+        r = w * rng.uniform(0.35, 0.6) if n_lobes > 1 else 0.0
+        c = Vector((math.cos(a) * r, math.sin(a) * r, h * rng.uniform(0.34, 0.52)))
+        rr = w * rng.uniform(0.45, 0.62)
+        clump(g, rng, c, Vector((rr, rr, h * 0.48)), crown, per, size, tile, 0, upright=upright, solid=0.66)
+    return g.finish(name, mats)
 
 
 def vegetation() -> None:
     reset()
-    bark_d = ph.texture("island_tree_02", "Diffuse")  # the branch bark
-    files = ph.files("island_tree_02")
-    inc = files["gltf"]["1k"]["gltf"]["include"]
+    inc = ph.files("island_tree_02")["gltf"]["1k"]["gltf"]["include"]
     bark_d = ph.fetch(inc["textures/island_tree_02_branches_diff_1k.jpg"]["url"])
     bark_n = ph.fetch(inc["textures/island_tree_02_branches_nor_gl_1k.jpg"]["url"])
-    bark = pbr_material("olive_bark", image(bark_d, "olive_bark_diff", 512), image(bark_n, "olive_bark_nor", 512, True), 0.92)
-    leaf_img = image(LEAVES, "olive_leaves")
-    leaves = pbr_material("olive_leaves", leaf_img, None, 0.75, alpha=True)
-    scrub_leaves = pbr_material("scrub_leaves", leaf_img, None, 0.8, alpha=True)
-    for i in range(3):
-        ob = olive("olive_%d" % i, 11 + i * 7, bark, leaves)
-        ob.location.x = i * 6
-    ob = scrub("scrub", 5, scrub_leaves)
-    ob.location.x = 20
+    bark = pbr_material("bark", image(bark_d, "bark_diff", 512), image(bark_n, "bark_nor", 512, True), 0.92)
+    sheet = image(LEAVES, "leaves")
+    leaf = {k: pbr_material("leaves_" + k, sheet, None, 0.8, alpha=True) for k in ("olive", "oak", "pine", "cypress", "maquis", "broom")}
+    made = [olive("olive_%d" % i, 11 + i * 7, [bark, leaf["olive"]]) for i in range(3)]
+    made += [oak("oak_%d" % i, 41 + i * 5, [bark, leaf["oak"]]) for i in range(2)]
+    made += [pine("pine_%d" % i, 61 + i * 3, [bark, leaf["pine"]]) for i in range(2)]
+    made += [cypress("cypress_0", 71, [bark, leaf["cypress"]])]
+    # lentisk and myrtle domes, a low sprawl for under the trees, broom and rosemary cushions
+    made += [bush("maquis_0", 81, OAK, [leaf["maquis"]], 1.0, 0.75, 3, 9, (0.6, 0.85), 0.0)]
+    made += [bush("maquis_1", 83, OLIVE, [leaf["maquis"]], 0.55, 0.95, 4, 7, (0.55, 0.8), 0.0)]
+    made += [bush("broom_0", 87, SPRAY, [leaf["broom"]], 0.8, 0.55, 2, 9, (0.6, 0.8), 0.85)]
+    for i, ob in enumerate(made):
+        ob.location.x = i * 7
+        print(ob.name, "tris", sum(len(p.vertices) - 2 for p in ob.data.polygons))
     export("vegetation.glb")
 
 
@@ -262,5 +387,7 @@ def export(fname: str) -> None:
 
 
 if __name__ == "__main__":
-    vegetation()
-    rocks()
+    if "rocks" not in sys.argv:
+        vegetation()
+    if "trees" not in sys.argv:
+        rocks()

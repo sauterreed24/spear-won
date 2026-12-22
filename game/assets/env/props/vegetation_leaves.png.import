@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0fikh1x30or8"
-path="res://.godot/imported/vegetation_olive_leaves.png-9d9e155f9bc49af4d382dda7106c9306.ctex"
+uid="uid://is5wngx7x0t"
+path="res://.godot/imported/vegetation_leaves.png-68c1da7b349f55f2c46801df11c346e6.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "2e0c1b08cb074496c59f263fcf6151fc"
+"md5": "12c42bb0933c055d8be81b461f55e35e"
 }
 
 [deps]
 
-source_file="res://assets/env/props/vegetation_olive_leaves.png"
-dest_files=["res://.godot/imported/vegetation_olive_leaves.png-9d9e155f9bc49af4d382dda7106c9306.ctex"]
+source_file="res://assets/env/props/vegetation_leaves.png"
+dest_files=["res://.godot/imported/vegetation_leaves.png-68c1da7b349f55f2c46801df11c346e6.ctex"]
 
 [params]
 
