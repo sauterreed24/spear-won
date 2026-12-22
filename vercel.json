@@ -4,6 +4,10 @@
   "buildCommand": "rm -f dist/music dist/sfx && cp -r music sfx dist/",
   "outputDirectory": "dist",
   "git": { "deploymentEnabled": { "main": true } },
+  "redirects": [
+    { "source": "/new", "destination": "/", "permanent": false },
+    { "source": "/new/:path*", "destination": "/", "permanent": false }
+  ],
   "headers": [
     { "source": "/(music|sfx)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
   ]

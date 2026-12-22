@@ -8,28 +8,28 @@ The whole game is one HTML page built with three.js. Music and sound effects are
 
 The game is being rebuilt in Godot 4 for Steam, in `game/`. The web build described below is frozen as the design reference; `CLAUDE.md` has the rules for the rebuild and `docs/plan.md` the milestones.
 
-- **Play it:** [spear-won.vercel.app/new/](https://spear-won.vercel.app/new/) (same Vercel sign-in). Chapter I, the Beach, with stand-in figures.
+- **Play it:** [spear-won.vercel.app](https://spear-won.vercel.app) (Vercel sign-in). The old web game is at [/old/](https://spear-won.vercel.app/old/).
 - **Layout:** `game/rules/` (the rules, no rendering), `game/chapters/` (story battles), `game/view/` (the battle screen), `game/data/rules.json` (balance tables taken from the web build), `game/tests/` (GUT tests).
 - **Tests:** `tools/godot/test.sh` runs every test headless. Needs Godot 4.7 on the path as `godot`.
-- **Builds:** `tools/godot/export.sh web` writes `dist/new/`; `tools/godot/export.sh windows` writes `build/windows/SpearWon.exe`.
+- **Builds:** `tools/godot/export.sh web` writes `dist/`; `tools/godot/export.sh windows` writes `build/windows/SpearWon.exe`.
 - **Screenshots:** `tools/godot/capture.sh docs/captures/<milestone>` (needs Xvfb; uses software rendering).
 - **Bot:** `godot --headless --path game -s res://tools/bot_run.gd -- 1.0 20` plays 20 Beach games on Veteran.
 
 ## Play it
 
-**[Play Spear-Won](https://spear-won.vercel.app)** in any browser, phone or desktop. It updates itself a minute or two after every push to `main`. The site is private: sign in to Vercel as sauterreed24 when it asks.
+**[Play the old web build](https://spear-won.vercel.app/old/)** in any browser, phone or desktop. It updates itself a minute or two after every push to `main`. The site is private: sign in to Vercel as sauterreed24 when it asks.
 
 Every other branch pushed to GitHub gets its own preview link too, listed under Deployments in the Vercel project, so a change can be played before it reaches `main`.
 
 ## Running it locally
 
-Open `dist/index.html` through any web server, for example:
+Open `/old/` through any web server, for example:
 
 ```
 cd dist && python3 -m http.server 8000
 ```
 
-then visit http://localhost:8000. It runs on desktop and phone browsers. Opening the file straight from disk (`file://`) works but plays silently, because browsers block audio fetches from `file://` (see Known issues).
+then visit http://localhost:8000/old/. It runs on desktop and phone browsers. Opening the file straight from disk (`file://`) works but plays silently, because browsers block audio fetches from `file://` (see Known issues).
 
 ## Building
 
@@ -39,7 +39,7 @@ tools/build.sh
 
 `build.py` joins every `src/*.js` file in name order into one script, wraps it in `src/00-head.html`, and writes:
 
-- `dist/index.html`: the game, loading three.js r128 from cdnjs.
+- `dist/old/index.html`: the game, loading three.js r128 from cdnjs.
 - `dist/test.html`: the same game plus `test/*.js` (the bot) and a `window.__T` hook, loading three.js from `node_modules`. Not committed.
 
 `build.sh` also syntax-checks both pages. There is no bundler and no framework.

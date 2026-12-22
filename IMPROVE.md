@@ -2,7 +2,7 @@
 
 ## What this game is
 
-Spear-Won: Sons of Opis Tactics. Turn-based hex tactics with a **Story** and a **War** mode, played mainly on **laptops**, headed for Steam. The Godot game in `game/` is the one being built (`/new/` on the site). The first web game is the front page. `CLAUDE.md` has the rules and how to run and test, `docs/plan.md` has the plan.
+Spear-Won: Sons of Opis Tactics. Turn-based hex tactics with a **Story** and a **War** mode, played mainly on **laptops**, headed for Steam. The Godot game in `game/` is the one being built and is the front page of the site. The first web game is kept at `/old/`. `CLAUDE.md` has the rules and how to run and test, `docs/plan.md` has the plan.
 
 New ideas go into that game, at laptop size, with a mouse and keyboard. They don't replace it.
 
