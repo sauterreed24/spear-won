@@ -70,6 +70,28 @@ static func init() -> void:
 	theme.set_stylebox("panel", "PanelContainer", box(Color(GLAZE, 0.9), Color(TERRA, 0.7), 1, 10, 12))
 	theme.set_stylebox("panel", "Panel", box(Color(GLAZE, 0.9), Color(TERRA, 0.7), 1, 10, 12))
 
+	theme.set_stylebox("panel", "TooltipPanel", box(Color("#130d0a", 0.97), Color(GOLD, 0.6), 1, 8, 11))
+	theme.set_font("font", "TooltipLabel", body_font)
+	theme.set_font_size("font_size", "TooltipLabel", 16)
+	theme.set_color("font_color", "TooltipLabel", CREAM)
+	var rule := StyleBoxLine.new()
+	rule.color = Color(TERRA, 0.45)
+	theme.set_stylebox("separator", "HSeparator", rule)
+	var grab := box(Color(TERRA, 0.55), Color.TRANSPARENT, 0, 4, 0)
+	for st in ["grabber", "grabber_highlight", "grabber_pressed"]: theme.set_stylebox(st, "VScrollBar", grab)
+	theme.set_stylebox("scroll", "VScrollBar", box(Color(0, 0, 0, 0.25), Color.TRANSPARENT, 0, 4, 3))
+
+## tooltips don't wrap by themselves: break them into short lines
+static func tip(text: String, n := 46) -> String:
+	var out := PackedStringArray()
+	for par in text.split("\n"):
+		var line := ""
+		for w in par.split(" "):
+			if line.length() + w.length() + 1 > n and line != "": out.append(line); line = w
+			else: line = w if line == "" else line + " " + w
+		out.append(line)
+	return "\n".join(out)
+
 static func box(bg: Color, border: Color, bw := 1, radius := 8, pad := 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

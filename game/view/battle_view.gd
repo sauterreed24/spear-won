@@ -5,7 +5,12 @@ extends Node3D
 
 signal finished(won: bool)
 
-const AB_NAME := {"rush": "Shield rush", "fire": "Fire arrows", "wedge": "Wedge charge", "volley": "Javelin storm", "trample": "Trample", "brace": "Brace"}
+const AB_NAME := {"rush": "Shield rush", "fire": "Fire arrows", "wedge": "Wedge charge", "volley": "Javelin storm", "trample": "Trample", "brace": "Brace",
+	"wall": "Shield wall", "ready": "Stand ready", "pin": "Pinning shots", "shove": "Push of pikes"}
+const AB_TIP := {"rush": "20% more damage and 10 morale off them. Again in 2 turns.", "fire": "Sets the ground under them on fire. Again in 3 turns.",
+	"wedge": "35% more damage, no counter-blow, and 15 morale off them. Again in 3 turns.", "volley": "Hits everyone beside the target for 40% as well. Again in 3 turns.",
+	"trample": "15% more damage, and every enemy beside the elephants is hurt. Again in 3 turns.", "pin": "30% less damage, but they move half as far next turn and can't charge. Again in 3 turns.",
+	"shove": "Drives them back a hex however light the blow. Again in 3 turns."}
 
 var b: Battle
 var camp: Campaign
@@ -93,6 +98,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	add_child(layer)
 	layer.add_child(hud)
 	hud.end_turn_pressed.connect(_end_turn)
+	hud.command_pressed.connect(command)
 	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _refresh())
 	hud.speed_btn.pressed.connect(func():
 		var k := 3.0 if _hurried else 1.0
@@ -186,7 +192,7 @@ func _draw_refresh() -> void:
 	var moved_any := false
 	for id in _first_line:
 		if b.hex_of(b.unit_by_id(id)).i != _first_line[id]: moved_any = true
-	hud.set_actions([["Put them back", _draw_back, true, "The line as it was first drawn up"]] if moved_any else [])
+	hud.set_actions([["Put them back", _draw_back, true, "The line as it was first drawn up", "undo"]] if moved_any else [])
 	_sync()
 	if prompts:
 		prompts.ask("draw")
@@ -268,7 +274,7 @@ func view_lines(now := false) -> void:
 		var h := b.hero_of("A")
 		rig.look_at_point(nodes[h.id].position if h and nodes.has(h.id) else own, 52.0)
 	elif hud.narrow: rig.frame_lines(own, foe, 62.0)
-	else: rig.frame_lines(own, foe, 50.0)
+	else: rig.frame_lines(own, foe, 42.0)
 	if b.scenario and b.mode != "war": rig._goal_yaw += deg_to_rad(b.scenario.view_turn())
 	if now: rig.snap()
 
@@ -359,6 +365,15 @@ func _sync() -> void:
 		# dim the companies that have had their orders
 		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
 		n.ring.transparency = 0.6 if done else 0.0
+		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
+		if n.has_method("set_status"): n.call("set_status", _status(u, done))
+
+## the small signs over a company
+func _status(u: Unit, done: bool) -> Array[String]:
+	var out: Array[String] = []
+	for x in [[u.wall, "wall"], [u.ready > 0, "ready"], [u.pinned, "pinned"], [u.duped, "duped"], [u.taunt != 0, "taunted"], [u.braced, "braced"],
+		[b.fat_state(u) == 2, "tired"], [u.mor < 30 and not u.routed, "waver"], [done, "acted"]]: if x[0]: out.append(x[1])
+	return out
 
 # ------------------------------------------------------------------ event playback
 
@@ -545,7 +560,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				a.anim_attack(true)
 				if not a.men.is_empty(): await wait(0.45)
 				Audio.sfx("bow" if a.kit == "archer" else "throw", a.position)
-				await _shoot(a, d)
+				await _shoot(a, d, bool(e.get("fire", false)))
 				Audio.sfx("thud" if a.kit == "slinger" else "body", d.position, -3.0)
 				_impact(d.position, 0.6, false)
 			else:
@@ -704,6 +719,25 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"cell_text":
 			var c: Cell = b.map.cells[int(e.i)]
 			_pop(field.cell_pos(c) + Vector3(0, 2.5, 0), e.text, UIKit.CREAM, 0.9)
+		"command":
+			var c: Cell = b.map.cells[int(e.i)]
+			var hn: UnitNode = nodes.get(int(e.id))
+			Audio.sfx("horn")
+			if hn: hn.anim_cheer(); _settle_later(hn, 1.2)
+			if DB.skill(e.k).tgt == "" and hn: _ripple(hn.position, (float(e.r) + 0.5) * HexMap.HW)
+			else:
+				await _follow(field.cell_pos(c))
+				_ripple(field.cell_pos(c), HexMap.HW * 0.6)
+			hud.banner(DB.skill(e.k).n, "", "gold")
+			hud.set_top(b, b.scenario.objective() if b.scenario else "")
+			await wait(0.55)
+		"sky":
+			var at := field.cell_pos(b.map.cells[int(e.i)])
+			await _follow(at)
+			Audio.sfx("bow")
+			for id in e.from: if nodes.has(int(id)): nodes[int(id)].anim_attack(true)
+			await wait(0.4)
+			await _arrow_rain(at)
 		"banner":
 			hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
 			await wait(1.1)
@@ -751,6 +785,18 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"end":
 			_end_event = e
 
+## a ring of gold running out over the ground: the general's voice carrying
+func _ripple(p: Vector3, r: float) -> void:
+	Fx.burst(self, p, "command", r)
+
+## Dark Sky: a few hundred arrows coming down on one hex and the ground round it
+func _arrow_rain(at: Vector3) -> void:
+	Fx.burst(self, at, "arrows", HexMap.HW * 1.4)
+	await wait(0.6)
+	Audio.sfx("body", at)
+	_impact(at, 1.4, false)
+	await wait(0.5)
+
 func _bob(n: UnitNode, t: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(n.body, "position:y", 0.25, t / 2)
@@ -776,7 +822,10 @@ func _lunge(a: UnitNode, d: UnitNode) -> void:
 	await wait(0.12)
 
 ## a volley: one missile per shooter, from each man to a spot inside the target's hex
-func _shoot(a: UnitNode, d: UnitNode) -> void:
+func _shoot(a: UnitNode, d: UnitNode, fire := false) -> void:
+	if not a.men.is_empty():
+		await wait(Fx.volley(a, d, spd, fire) * spd)
+		return
 	var srcs: Array[Vector3] = []
 	if a.men.is_empty(): srcs.append(a.position + Vector3(0, 2.0, 0))
 	else:
@@ -897,10 +946,7 @@ func _stone_dust(p: Vector3, n: int, col: Color, size: float, life: float, speed
 
 ## where blows land: bronze sparks and a puff of dust kicked up from the ground
 func _impact(p: Vector3, k := 1.0, sparks := true) -> void:
-	var g := p
-	if field: g.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
-	if sparks: _burst(g + Vector3(0, 1.3, 0), int(14 * k), Color(1.0, 0.82, 0.45), 0.05, 0.35, 5.0, 0.0, 1.4)
-	_burst(g + Vector3(0, 0.3, 0), int(10 * k), Color(0.66, 0.58, 0.45, 0.8), 0.5, 1.1, 1.6, -0.6, 2.2)
+	Fx.hit(self, p, k, sparks)
 
 func _burst(p: Vector3, n: int, col: Color, size: float, life: float, speed: float, grav: float, spread: float) -> void:
 	var ps := CPUParticles3D.new()
@@ -1030,7 +1076,12 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return field.cell_at_world(g.x, g.z)
 
 func _on_hover(sp: Vector2) -> void:
-	if busy or hud.dialogue_open() or not sel or not mode in ["move", "sail"]: return
+	_hover_words(sp)
+	if busy or hud.dialogue_open(): return
+	if aim_k != "":
+		_aim_hover(_pick_cell(sp))
+		return
+	if not sel or not mode in ["move", "sail"]: return
 	var c := _pick_cell(sp)
 	if mode == "sail":
 		if c != hover_cell and not plan.has("dest"): sea.show_ships(b.scenario as War, 0.0, ways.get(c.i, {}) if c else {})
@@ -1043,6 +1094,128 @@ func _on_hover(sp: Vector2) -> void:
 	if c and rg.has(c.i) and not b.unit_at(c):
 		for h in b.path_to(rg, c): field.mark(h, "path", "path")
 
+## what the pointer is over, in a few words: who they are, and what a blow at them would do
+var _hov_key := ""
+func _hover_words(sp: Vector2) -> void:
+	if touch or busy or drawing or preview or hud.dialogue_open() or hud.modal or b.over: hud.hover_tip(""); _hov_key = ""; return
+	var over: Control = get_viewport().gui_get_hovered_control()
+	var o: Unit = _pick_unit(sp) if over == null else null
+	if o == null: hud.hover_tip(""); _hov_key = ""; return
+	var key := "%d/%d/%s/%d/%d" % [o.id, sel.id if sel else 0, mode, roundi(o.hp), b.turn]
+	if key == _hov_key: return
+	_hov_key = key
+	var t := "[b]%s[/b]  %d of %d" % [o.name, roundi(o.hp), o.maxhp]
+	if sel and o.side != "A" and aim_k == "" and not sel.away and atk_set.has(b.hex_of(o).i):
+		var from := b.attack_spot(sel, o, moved)
+		if from:
+			var f := b.forecast_with(sel, o, from, {})
+			t += "\nDeal [color=#8fcf6a][b]%d-%d[/b][/color]" % [f.lo, f.hi]
+			if f.c: t += "   take [color=#e08a70][b]%d[/b][/color]" % f.c.dmg
+			if f.kill_p > 0.01: t += "   [color=#eabd45]%d%% to destroy[/color]" % roundi(f.kill_p * 100)
+	elif o.side == "A" and int(b.intent.hits.get(o.id, 0)) > 0: t += "\n[color=#e08a70]Up to %d damage coming next turn[/color]" % int(b.intent.hits[o.id])
+	elif o.side != "A":
+		var goes := ""
+		for x: Dictionary in b.intent.list: if int(x.e) == o.id: goes = "\n[color=#e08a70]Means to strike %s for about %d[/color]" % [b.unit_by_id(int(x.t)).name, int(x.dmg)]
+		if o.duped: goes = "\n[color=#8cc8f0]Following false orders[/color]"
+		if o.ready > 0: goes = "\n[color=#e08a70]Standing ready to shoot whoever comes in range[/color]"
+		t += goes
+	hud.hover_tip(t)
+
+# ------------------------------------------------------------------ the general's commands and facing
+
+var aim_k := ""              ## the command being aimed, or "face"
+var aim_first: Unit = null   ## the first company of a swap
+var _aim_at: Array[Cell] = []
+
+## a command was pressed: give it, or ask where
+func command(k: String) -> void:
+	if busy or b.phase != "player" or b.over or hud.dialogue_open(): return
+	if aim_k == k: aim_stop(); return
+	if sel and moved: await _deselect()
+	if Commands.why_not(b, k) != "": return
+	_clear_sel()
+	if DB.skill(k).tgt == "":
+		await _command(k)
+		return
+	aim_k = k
+	aim_first = null
+	Audio.sfx("click")
+	_aim_marks()
+	_refresh()
+
+func _aim_marks() -> void:
+	_aim_at = Commands.targets(b, aim_k, aim_first)
+	var S := DB.skill(aim_k)
+	hud.say_hint({"ours": "%s. Pick one of your companies", "foe": "%s. Pick an enemy company", "hex": "%s. Pick a hex",
+		"swap": "%s. Pick the first company" if aim_first == null else "%s. Now the one to change places with"}[S.tgt] % S.n)
+
+func aim_stop() -> void:
+	if aim_k == "": return
+	aim_k = ""
+	aim_first = null
+	_aim_at = []
+	hud.say_hint("")
+	field.clear_marks("path")
+	_refresh()
+
+func _aim_hover(c: Cell) -> void:
+	if c == hover_cell: return
+	hover_cell = c
+	field.clear_marks("path")
+	if aim_k == "face":
+		var u := sel
+		if u and c and c != b.hex_of(u): field.mark(_facing_cell(u, HexMap.dir_to(b.hex_of(u), c)), "dest", "path")
+		return
+	if c == null or not c in _aim_at: return
+	field.mark(c, "dest", "path")
+	if DB.skill(aim_k).act == "sky":
+		for n in b.map.neighbors(c): field.mark(n, "path", "path")
+		var sum := 0
+		for v: int in Commands.sky_hits(b, c).values(): sum += v
+		hud.say_hint("Dark Sky. %d companies shooting, %d damage in all" % [Commands.shooters(b).size(), sum])
+
+func _facing_cell(u: Unit, dir: int) -> Cell:
+	for n in b.map.neighbors(b.hex_of(u)): if HexMap.dir_to(b.hex_of(u), n) == dir: return n
+	return b.hex_of(u)
+
+func _aim_tap(o: Unit, h: Cell) -> void:
+	if aim_k == "face":
+		var u := sel
+		if u and h and h != b.hex_of(u):
+			b.order_face(u, HexMap.dir_to(b.hex_of(u), h))
+			Audio.sfx("order")
+			aim_stop()
+			await play(b.take_events())
+			_refresh()
+		else: aim_stop()
+		return
+	if h == null or not h in _aim_at: aim_stop(); return
+	if DB.skill(aim_k).act == "swap" and aim_first == null:
+		aim_first = o
+		Audio.sfx("click")
+		_aim_marks()
+		_marks()
+		return
+	var k := aim_k
+	var one := b.hex_of(aim_first) if aim_first else h
+	var two: Cell = h if aim_first else null
+	aim_stop()
+	await _command(k, one, two)
+
+func _command(k: String, at: Cell = null, with: Cell = null) -> void:
+	busy = true
+	hud.hover_tip("")
+	Commands.use(b, k, at, with)
+	await play(b.take_events())
+	busy = false
+	await _after()
+
+func _face_mode() -> void:
+	if not sel: return
+	aim_k = "face"
+	hud.say_hint("Click the way they should face")
+	hud.hide_forecast()
+
 func _on_tap(sp: Vector2) -> void:
 	if busy or hud.dialogue_open() or hud.modal or b.over: return
 	var pu := _pick_unit(sp)
@@ -1051,6 +1224,8 @@ func _on_tap(sp: Vector2) -> void:
 	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
 	var u := sel
 	if drawing: _draw_tap(o, h); return
+	hud.hover_tip("")
+	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
 	if b.phase != "player":
 		if o: info_unit = o; _refresh()
@@ -1136,7 +1311,8 @@ func _select(u: Unit) -> void:
 	rg = b.move_range(u)
 	atk_set = {}
 	var spots: Array[Cell] = []
-	if u.cls == "siege": spots.append(b.hex_of(u))
+	if u.away: pass
+	elif u.cls == "siege": spots.append(b.hex_of(u))
 	else:
 		for k in rg: spots.append(rg[k].h)
 	for p in spots:
@@ -1149,6 +1325,8 @@ func _select(u: Unit) -> void:
 	_teach_select(u)
 
 func _clear_sel() -> void:
+	if aim_k == "face": aim_k = ""
+	if hud: hud.say_hint("")
 	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
 	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
 	if hud: hud.hide_forecast()
@@ -1176,7 +1354,7 @@ func _commit_move(u: Unit, h: Cell) -> void:
 	undo_ok = b.order_move(u, h)
 	await play(b.take_events())
 	busy = false
-	if not u.alive() or b.over: _clear_sel(); _refresh(); return
+	if not u.alive() or b.over or u.acted: _clear_sel(); await _after(); return
 	if u.paid < 0: _refresh(); return   # couldn't pay
 	moved = true
 	mode = "act"
@@ -1238,11 +1416,12 @@ func _end_voyage(again := true) -> void:
 	if again: _refresh()
 
 func _plan_attack(u: Unit, t: Unit) -> void:
+	if u.away: return
 	var cur := b.hex_of(u)
-	var best: Cell
-	if opts.size(): best = cur if t in b.targets_from(u, cur) else null
-	else: best = b.attack_spot(u, t, moved)
+	# a special order is struck from the place already chosen
+	var best: Cell = plan.dest if opts.size() and plan.get("t") == t and plan.has("dest") else b.attack_spot(u, t, moved)
 	if not best: return
+	if plan.get("t") != t: opts = {}
 	plan = {"dest": best, "t": t}
 	mode = "target"
 	_marks()
@@ -1251,23 +1430,17 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 		for c in b.path_to(rg, best): field.mark(c, "path", "path")
 	field.mark(best, "dest", "path")
 	field.mark(b.hex_of(t), "target", "path")
-	# the forecast must be computed with the special order's flags set, then put back
-	var saved := [u.rush_now, u.wedge_now, u.trample_now]
-	u.rush_now = opts.get("rush", false); u.wedge_now = opts.get("wedge", false); u.trample_now = opts.get("trample", false)
-	var f := b.forecast(u, t, best)
-	u.rush_now = saved[0]; u.wedge_now = saved[1]; u.trample_now = saved[2]
-	var ab: String = u.d.get("ab", "")
-	var adj := HexMap.dist(cur, t) == 1
-	var reach := t in b.targets_from(u, cur)
-	var can: bool = ab != "" and ab != "brace" and not u.cd.get(ab, 0) and ((ab in ["rush", "wedge", "trample"] and adj) or (ab in ["fire", "volley"] and reach))
-	var alt := []
-	if can and opts.is_empty(): alt = [AB_NAME[ab], func(): opts = {ab: true}; _plan_attack(u, t)]
-	elif opts.size(): alt = ["Plain strike", func(): opts = {}; _plan_attack(u, t)]
+	var f := b.forecast_with(u, t, best, opts)
+	var alts := []
+	for ab in u.abs():
+		if not b.can_strike_from(u, t, ab, best): continue
+		var on: bool = opts.has(ab)
+		alts.append([AB_NAME[ab], func(): opts = {} if on else {ab: true}; _plan_attack(u, t), ab, on, AB_TIP[ab]])
 	var label := "Strike"
 	if u.pitch: label = "Loose fire" if f.ranged else "Strike with fire"
 	for k in opts: label = AB_NAME.get(k, label)
-	if f.ranged and label == "Strike": label = "Loose"
-	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alt, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
+	if f.ranged and label == "Strike": label = "Shoot"
+	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
 	_teach_forecast(f)
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
@@ -1293,8 +1466,8 @@ func _after() -> void:
 		var ops := []
 		for k in p.options:
 			var td := DB.trait_def(k)
-			ops.append([td.n, td.d])
-		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. It stays with the company for the rest of the war.", ops)
+			ops.append([td.n, td.d, td.ic])
+		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.", ops)
 		b.give_tr(u, p.options[i])
 		await play(b.take_events())
 	if b.mode == "war" and not b.over and b.phase == "player":
@@ -1313,6 +1486,11 @@ func _after() -> void:
 	busy = false
 	_refresh()
 	if b.phase == "player" and not b.over:
+		for x in b.side_units("A"):
+			if x.away and b.can_order(x) and b.follow.is_empty() and sel == null:
+				await _select(x)
+				hud.say_hint("They can fall back up to 2 hexes, or hold")
+				return
 		_offer_ground()
 		var left := false
 		for x in b.side_units("A"):
@@ -1365,6 +1543,8 @@ func _undo() -> void:
 	await _select(u)
 
 func _end_turn() -> void:
+	aim_stop()
+	hud.hover_tip("")
 	if drawing:
 		if not busy: _drawn.emit()
 		return
@@ -1403,6 +1583,12 @@ func _marks() -> void:
 	if sea and b.phase == "player":
 		# the shore an enemy fleet is making for
 		for s: Dictionary in Sea.ships(b.scenario as War, "B"): field.mark(b.map.cells[int(s.to)], "target", "threat")
+	if aim_k != "" and aim_k != "face":
+		var h := b.hero_of("A")
+		for c in _aim_at: field.mark(c, "target" if DB.skill(aim_k).tgt == "foe" else "move", "range")
+		if aim_first: field.mark(b.hex_of(aim_first), "sel", "range")
+		elif h: field.mark(b.hex_of(h), "sel", "range")
+		return
 	if not sel: return
 	if mode == "sail":
 		for i: int in ways:
@@ -1433,7 +1619,9 @@ func _refresh() -> void:
 		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])
 	else: hud.set_warning("")
 	_marks()
+	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
 	_intent_badges()
+	_intent_arcs()
 	var shown: Unit = sel if sel else info_unit
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)
@@ -1464,18 +1652,64 @@ func _intent_badges() -> void:
 		add_child(l)
 		_badges.append(l)
 
+## with Threats on, an arc runs from each enemy to the company he means to strike
+var _arcs: MeshInstance3D
+func _intent_arcs() -> void:
+	if _arcs: _arcs.queue_free(); _arcs = null
+	if not show_threats or b.phase != "player" or b.intent.list.is_empty(): return
+	var im := ImmediateMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = true
+	for x: Dictionary in b.intent.list:
+		var a: UnitNode = nodes.get(int(x.e))
+		var z: UnitNode = nodes.get(int(x.t))
+		if not a or not z: continue
+		var p0 := a.position + Vector3(0, 2.0, 0)
+		var p1 := z.position + Vector3(0, 2.0, 0)
+		var side := (p1 - p0).cross(Vector3.UP).normalized()
+		var up := clampf(p0.distance_to(p1) * 0.22, 1.5, 6.0)
+		var fat := clampf(float(x.dmg) / 40.0, 0.55, 1.3)
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, m)
+		for i in 21:
+			var k := i / 20.0
+			var p := p0.lerp(p1, k) + Vector3(0, sin(k * PI) * up, 0)
+			# widening to a head at the far end
+			var w := fat * (0.35 + 0.5 * k) if k < 0.86 else fat * 1.9 * (1.0 - k) / 0.14
+			im.surface_set_color(Color(1.0, 0.34, 0.22, 0.3 + 0.65 * k))
+			im.surface_add_vertex(p - side * w)
+			im.surface_set_color(Color(1.0, 0.34, 0.22, 0.3 + 0.65 * k))
+			im.surface_add_vertex(p + side * w)
+		im.surface_end()
+	if im.get_surface_count() == 0: return
+	_arcs = MeshInstance3D.new()
+	_arcs.mesh = im
+	_arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_arcs)
+
 func _actions() -> Array:
 	var out := []
 	var u := sel
 	if not u or b.phase != "player" or b.over: return out
 	if moved:
-		out.append(["Done", func(): _simple(func(): b.order_wait(u)), true, "End this company's orders here"])
-		if undo_ok: out.append(["Undo march", _undo, true])
+		out.append(["Done", func(): _simple(func(): b.order_wait(u)), true, "End this company's orders here (X)", "done"])
+		if undo_ok: out.append(["Undo march", _undo, true, "Back to where they started (U)", "undo"])
 	else:
-		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order (costs nothing)"])
-	for ab in b.abilities_ready(u):
-		if ab == "brace": out.append(["Brace", func(): _simple(func(): b.order_brace(u)), b.cp >= b.cost(u) or u.paid >= 0, "Set spears against a charge: +30% defence from the front"])
-	if not moved:
+		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order. It costs nothing (X)", "hold"])
+	var pays := b.cp >= b.cost(u) or u.paid >= 0
+	if not u.away:
+		for ab in u.abs():
+			var why := b.ab_why(u, ab)
+			match ab:
+				"brace": out.append(["Brace", func(): _simple(func(): b.order_brace(u)), pays and why == "", "Set spears against a charge. +30% defence from the front, and they strike horsemen first. " + why, "brace"])
+				"wall": out.append(["Shield wall", func(): _simple(func(): b.order_wall(u)), pays and why == "", "+35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back. Until your next turn. " + why, "wall"])
+				"ready": out.append(["Stand ready", func(): _simple(func(): b.order_ready(u)), pays, "Hold their shots for the first two enemy companies to come into range.", "ready"])
+				_: if why != "": out.append([AB_NAME[ab], func(): pass, false, why + ".", ab])
+		if u.cls != "siege": out.append(["Face", _face_mode, true, "Turn on the spot. It costs nothing. Blows from the side do 25% more damage and from behind 50% more.", "face"])
+	if not moved and not u.away:
 		for k in ["kit", "wine", "pitch"]:
 			if int(b.sup.get(k, 0)) <= 0: continue
 			var S: Dictionary = DB.data().supplies[k]
@@ -1488,40 +1722,32 @@ func _actions() -> Array:
 					busy = false
 					if u.acted: _clear_sel()
 					await _after()
-				else: _simple(func(): b.use_sup(u, k)), ok, S.d])
+				else: _simple(func(): b.use_sup(u, k)), ok and pays, S.d, k])
 		for o in b.relief_targets(u):
-			if b.maniples(u, o): out.append(["Step through %s" % o.name, func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike"])
-			else: out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
-	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders"]]
+			if b.maniples(u, o): out.append(["Step through %s" % o.name, func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike", "relieve"])
+			else: out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line", "relieve"])
+	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders", "hold"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)
-		out.append(["Take ship · %s" % War.dr(Sea.fare(u)), func(): _take_ship(u), wy == "", wy if wy != "" else "Sail from this town and land on another shore. It takes a turn or two."])
+		out.append(["Take ship · %s" % War.dr(Sea.fare(u)), func(): _take_ship(u), wy == "", wy if wy != "" else "Sail from this town and land on another shore. It takes a turn or two.", "ship"])
 	if u.hero and b.mode == "war" and not u.acted:
 		var w := b.scenario as War
 		var fc := w.found_cost("A")
 		var here := b.hex_of(u)
 		var why := "" if w.can_found_at(here) else "Stand on open ground at least 3 hexes from any town"
 		if why == "" and w.gold("A") < fc: why = "Costs %s drachmae" % War.dr(fc)
-		out.append(["Found a city · %s" % War.dr(fc), func(): war_do(func(): w.order_found(u), "found"), why == "", "Found a city where %s stands. It pays and recruits like any town. %s" % [b.hero_name, why]])
+		out.append(["Found a city · %s" % War.dr(fc), func(): war_do(func(): w.order_found(u), "found"), why == "", "Found a city where %s stands. It pays and recruits like any town. %s" % [b.hero_name, why], "city"])
 		for t in w.envoy_towns(u):
 			var tt: Dictionary = t
 			var ec := w.envoy_cost(tt)
 			out.append(["Envoys to %s · %s" % [tt.name, War.dr(ec)], func(): war_do(func(): w.send_envoys(u, tt), "envoys"), w.gold("A") >= ec,
-				"Gifts and promises. Goodwill %d of 100. At 100 the town joins you." % mini(100, int(tt.fav.get("A", 0)))])
+				"Gifts and promises. Goodwill %d of 100. At 100 the town joins you." % mini(100, int(tt.fav.get("A", 0))), "envoy"])
 	if u.hero and not u.acted:
 		var g := Duel.can_start(b, u)
-		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard"])
+		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard", "duel"])
 		else:
 			var r := Duel.refused_by(b, u)
-			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Break his line, wound him, or wait until he comes on."])
-	if u.hero:
-		for k in b.skills:
-			var S := DB.skill(k)
-			if S.has("act"):
-				out.append(["%s (%d)" % [S.n, int(S.cost)], func():
-					b.use_skill(k)
-					await play(b.take_events())
-					_refresh(), b.mom >= int(S.cost), S.d])
+			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Break his line, wound him, or wait until he comes on.", "duel"])
 	return out
 
 ## Menon calls out the enemy general: the armies hold, and the two fight it out in close-up
@@ -1693,9 +1919,17 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif not preview and ev is InputEventKey and ev.is_pressed() and not ev.is_echo() and hud:
 		var kc := (ev as InputEventKey).keycode
-		if kc == KEY_ESCAPE and sel and not busy:
+		if kc == KEY_ESCAPE and aim_k != "" and not busy:
+			aim_stop()
+			get_viewport().set_input_as_handled()
+		elif kc == KEY_ESCAPE and sel and not busy:
 			_deselect()
 			get_viewport().set_input_as_handled()
+		elif kc >= KEY_1 and kc <= KEY_9 and not busy and not hud.modal and not hud.dialogue_open():
+			if hud.press_action(kc - KEY_1): get_viewport().set_input_as_handled()
+		elif kc in [KEY_ENTER, KEY_KP_ENTER] and not busy and not hud.modal and not hud.dialogue_open() and plan.has("t") and sel:
+			get_viewport().set_input_as_handled()
+			_do_attack(sel, plan.t, plan.dest)
 		elif kc in [KEY_F, KEY_TAB, KEY_C, KEY_T, KEY_U, KEY_X]:
 			get_viewport().set_input_as_handled()
 			key(kc, (ev as InputEventKey).shift_pressed)
@@ -1747,6 +1981,7 @@ func _teach_select(u: Unit) -> void:
 	if b.turn >= 2: prompts.ask("ground")
 	if u.cls == "missile" or u.cls == "skirm": prompts.ask("woods")
 	if str(u.d.get("ab", "")) != "" and not u.hero: prompts.ask("ability")
+	if b.turn >= 2 and not u.hero: prompts.ask("facing")
 	if b.turn >= 2 and b.sup.values().any(func(n): return int(n) > 0): prompts.ask("supplies")
 
 func _teach_forecast(f: Dictionary) -> void:
@@ -1782,5 +2017,6 @@ func _teach() -> void:
 		if b.turn >= 2: prompts.ask("intent")
 		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")
 		if b.weather != "clear": prompts.ask("weather")
+		if Commands.known(b).any(func(k: String) -> bool: return Commands.why_not(b, k) == ""): prompts.ask("momentum")
 		if b.turn >= 3: prompts.ask("chronicle")
 	prompts.pump()

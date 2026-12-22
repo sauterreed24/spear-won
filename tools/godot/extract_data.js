@@ -1,6 +1,9 @@
 // Pulls the rules tables out of the old web build (src/*.js) into game/data/*.json,
 // so the Godot port uses exactly the numbers the web build was balanced with.
 // Usage: node tools/godot/extract_data.js
+// STOP: game/data/rules.json has gone its own way since R13 (skill trees, commands, drills). Running this would
+// put the old skills back, so it asks for --force.
+if (!process.argv.includes('--force')) { console.error('game/data is no longer made from the web build. Pass --force to overwrite it.'); process.exit(1); }
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), SRC = f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
 const ctx = { matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null, setItem() {} }, Math, JSON, console };

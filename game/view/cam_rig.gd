@@ -32,9 +32,9 @@ var enabled := true
 
 func _ready() -> void:
 	cam = Camera3D.new()
-	cam.fov = 40
+	cam.fov = 36
 	cam.near = 0.5
-	cam.far = 600
+	cam.far = 1100
 	add_child(cam)
 	_goal_target = target; _goal_dist = dist; _goal_yaw = yaw
 
@@ -92,16 +92,28 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("focus_pt", target if dist < 42.0 else Vector3(0, -9999, 0))
 
 func _apply() -> void:
-	# high and steep for the overview; low and along the lines when close, to see the men
-	var k := clampf((dist - 10.0) / 55.0, 0.0, 1.0)
-	pitch = deg_to_rad(lerpf(22.0, 54.0, sqrt(k)))
+	# down among the men when close, leaning over the field from further off, and only steep when the whole
+	# map is in view, so there is country and a horizon behind the fight at every zoom you play at
+	var k := clampf((dist - 10.0) / 85.0, 0.0, 1.0)
+	pitch = deg_to_rad(lerpf(19.0, 53.0, pow(k, 0.62)))
 	var off := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.position = target + off
 	# never dip into a hill
 	if field:
 		var g := field.height_at(cam.position.x, cam.position.z) + 3.0
 		if cam.position.y < g: cam.position.y = g
+		# nor look through one: if a shoulder of ground stands between, climb until the target is in sight
+		for i in 6:
+			var hid := 0.0
+			for s in [0.25, 0.45, 0.65, 0.82]:
+				var q := cam.position.lerp(target, s)
+				hid = maxf(hid, (field.height_at(q.x, q.z) + 0.6 - q.y) / (1.0 - s))
+			if hid <= 0.0: break
+			cam.position.y += hid * 0.6 + 0.2
 	cam.look_at(target + Vector3(0, 1.4 * (1.0 - k), 0), Vector3.UP)
+	# the orders lie along the bottom of the screen: from the tactics view, set the fight a little above the middle
+	cam.v_offset = -0.055 * dist * smoothstep(14.0, 30.0, dist)
+	if field: field.set_focus(dist)
 
 func _pan_world(d: Vector2) -> void:
 	ease_k = 8.0

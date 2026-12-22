@@ -3,6 +3,7 @@ extends Control
 ## The battle interface: top bar, unit card, orders, the strike forecast, dialogue, banners, the chronicle
 ## and choice boxes. It shows what BattleView tells it and calls back; it never changes the rules itself.
 
+signal command_pressed(k: String)
 signal end_turn_pressed
 signal menu_pressed
 signal dialogue_done
@@ -10,7 +11,6 @@ signal choice_made(i: int)
 
 var top: PanelContainer
 var turn_l: Label
-var cp_l: RichTextLabel
 var obj_l: Label
 var pips: Control
 var _cp := 0
@@ -25,6 +25,7 @@ var warn_l: Label
 
 var card: PanelContainer
 var card_box: VBoxContainer
+var actp: PanelContainer
 var actions: HFlowContainer
 var forecast: PanelContainer
 var fc_box: VBoxContainer
@@ -65,7 +66,7 @@ func _ready() -> void:
 	_build_banner()
 	_build_dialogue()
 	if talk_only:
-		for c in [top, card, forecast, tip, chron, warn]: c.visible = false
+		for c in [top, tools, ord, actp, card, forecast, tip, chron, warn]: c.visible = false
 		top.modulate.a = 0
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -79,10 +80,14 @@ func _layout() -> void:
 	narrow = vs.x < 760
 	var pad := 10.0
 	top.position = Vector2(pad, pad)
-	top.size = Vector2(vs.x - pad * 2, 0)
+	top.size = Vector2.ZERO
+	tools.size = Vector2.ZERO
+	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
+	obj_l.visible = not narrow
 	var th := top.get_combined_minimum_size().y
+	cmds.custom_minimum_size.x = 284
 	warn.position = Vector2(vs.x / 2 - warn.size.x / 2, th + pad * 2)
-	var cw := minf(380.0, vs.x - pad * 2)
+	var cw := minf(372.0, vs.x - pad * 2)
 	card.custom_minimum_size.x = cw
 	card.size = Vector2(cw, 0)
 	card.position = Vector2(pad, vs.y - card.get_combined_minimum_size().y - pad)
@@ -91,7 +96,6 @@ func _layout() -> void:
 	forecast.size = Vector2(fw, 0)
 	if narrow: forecast.position = Vector2(pad, th + pad * 2 + 40)
 	else: forecast.position = Vector2(vs.x - fw - pad, th + pad * 2)
-	tip.position = Vector2(vs.x - tip.size.x - pad, vs.y - tip.size.y - pad) if not narrow else Vector2(pad, th + pad * 2)
 	chron.size = Vector2(minf(420.0, vs.x - pad * 2), minf(360.0, vs.y * 0.45))
 	chron.position = Vector2(vs.x - chron.size.x - pad, th + pad * 2)
 	var dw := minf(860.0, vs.x - pad * 2)
@@ -106,15 +110,34 @@ func _process(_d: float) -> void:
 	# panels change height with their content; keep them anchored to their corners
 	var vs := get_viewport_rect().size
 	var pad := 10.0
-	card.position.y = vs.y - card.get_combined_minimum_size().y - pad
+	ord.size = Vector2.ZERO
+	var os := ord.get_combined_minimum_size()
+	ord.position = Vector2(vs.x - os.x - pad, vs.y - os.y - pad)
+	var foot := vs.y - (os.y + pad if narrow else 0.0)
+	card.position.y = foot - card.get_combined_minimum_size().y - pad
 	card.size.y = 0
+	# the orders sit between the card and the corner
+	actp.size = Vector2.ZERO
+	var x0 := card.position.x + card.size.x + pad if card.visible and not narrow else pad
+	var x1 := ord.position.x - pad if not narrow else vs.x - pad
+	actions.custom_minimum_size.x = 0
+	var want := -6.0
+	for c: Control in actions.get_children(): if not c.is_queued_for_deletion(): want += c.get_combined_minimum_size().x + 6
+	actions.custom_minimum_size.x = clampf(want, 0, x1 - x0 - 20)
+	var asz := actp.get_combined_minimum_size()
+	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
+	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
+	hint.position = Vector2((vs.x - hint.size.x) * 0.5, top.size.y + top.position.y + pad)
+	if hov.visible:
+		var m := get_local_mouse_position() + Vector2(20, 16)
+		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
 	if dlg.visible:
 		dlg.size.y = 0
 		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
 	var th := top.size.y + top.position.y + pad
 	if not narrow: forecast.position.y = th
 	chron.position.y = th
-	warn.position.y = th + (forecast.size.y + pad if forecast.visible and not narrow else 0.0)
+	warn.position.y = th + (hint.size.y + pad if hint.visible else 0.0)
 	_place_bubble()
 	if narrow and card.visible: forecast.position.y = minf(forecast.position.y, card.position.y - forecast.get_combined_minimum_size().y - pad)
 
@@ -122,44 +145,36 @@ func _process(_d: float) -> void:
 
 func _build_top() -> void:
 	top = PanelContainer.new()
-	top.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.82), Color(UIKit.TERRA, 0.6), 1, 10, 8))
+	top.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45), 1, 10, 9))
 	add_child(top)
-	var hb := HFlowContainer.new()
-	hb.add_theme_constant_override("h_separation", 14)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
 	top.add_child(hb)
 	turn_l = UIKit.title("Turn 1", 22)
 	hb.add_child(turn_l)
-	var cpb := HBoxContainer.new()
-	cpb.add_theme_constant_override("separation", 6)
-	hb.add_child(cpb)
-	cpb.add_child(UIKit.label("Command", 18))
-	pips = Control.new()
-	pips.custom_minimum_size = Vector2(96, 24)
-	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pips.draw.connect(_draw_pips)
-	cpb.add_child(pips)
-	cp_l = UIKit.rich(18)
-	cp_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cp_l.custom_minimum_size.x = 120
-	cpb.add_child(cp_l)
-	obj_l = UIKit.label("", 17, UIKit.MUTED)
-	obj_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	obj_l = UIKit.label("", 17, UIKit.CREAM)
 	obj_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(obj_l)
-	threat_btn = UIKit.button("Threats", func(): pass, 16)
+	# the small switches, out of the way in the other corner
+	tools = PanelContainer.new()
+	tools.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45), 1, 10, 5))
+	add_child(tools)
+	var tb := HBoxContainer.new()
+	tb.add_theme_constant_override("separation", 5)
+	tools.add_child(tb)
+	threat_btn = _tool("threat", "Threats", "Show what the enemy can strike next turn, and who he means to strike (T)")
 	threat_btn.toggle_mode = true
-	threat_btn.tooltip_text = "Show every hex an enemy can strike next turn"
-	hb.add_child(threat_btn)
-	log_btn = UIKit.button("Chronicle", func(): chron.visible = not chron.visible, 16)
-	hb.add_child(log_btn)
-	speed_btn = UIKit.button("Speed 1x", func(): pass, 16)
-	hb.add_child(speed_btn)
-	var menu_btn := UIKit.button("Menu", func(): menu_pressed.emit(), 16)
+	tb.add_child(threat_btn)
+	log_btn = _tool("log", "Chronicle", "Everything that has happened in this battle")
+	log_btn.pressed.connect(func(): chron.visible = not chron.visible)
+	tb.add_child(log_btn)
+	speed_btn = UIKit.button("Speed 1x", func(): pass, 15)
+	speed_btn.tooltip_text = "How fast the battle is shown"
+	tb.add_child(speed_btn)
+	var menu_btn := UIKit.button("Menu", func(): menu_pressed.emit(), 15)
 	menu_btn.tooltip_text = "Pause, change settings, or save and leave (Esc)"
-	hb.add_child(menu_btn)
-	end_btn = UIKit.button("End turn", func(): end_turn_pressed.emit(), 20)
-	end_btn.add_theme_stylebox_override("normal", UIKit.box(Color("#5a3218"), UIKit.GOLD, 2, 8, 10))
-	hb.add_child(end_btn)
+	tb.add_child(menu_btn)
+	_build_orders()
 	warn = PanelContainer.new()
 	warn.add_theme_stylebox_override("panel", UIKit.box(Color(0.45, 0.06, 0.05, 0.9), UIKit.RED, 2, 8, 8))
 	warn_l = UIKit.label("", 18, UIKit.CREAM, UIKit.bold_font)
@@ -167,13 +182,140 @@ func _build_top() -> void:
 	warn.visible = false
 	warn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(warn)
+	hint = PanelContainer.new()
+	hint.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.92), Color("#6fb6e8"), 2, 8, 10))
+	hint_l = UIKit.label("", 18, UIKit.CREAM, UIKit.bold_font)
+	hint.add_child(hint_l)
+	hint.visible = false
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hint)
+	hov = PanelContainer.new()
+	hov.add_theme_stylebox_override("panel", UIKit.box(Color("#130d0a", 0.95), Color(UIKit.GOLD, 0.6), 1, 8, 9))
+	hov_l = UIKit.rich(16)
+	hov_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hov.add_child(hov_l)
+	hov.visible = false
+	hov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hov)
+
+var tools: PanelContainer
+var hint: PanelContainer
+var hint_l: Label
+var hov: PanelContainer
+var hov_l: RichTextLabel
+
+func _tool(ic: String, t: String, why: String) -> Button:
+	var b := UIKit.button("", func(): pass, 15)
+	b.icon = Icons.tex(ic, 52)
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(44, 38)
+	b.tooltip_text = UIKit.tip(t + ". " + why)
+	return b
+
+## the bottom right corner: command, momentum and what it buys, and End turn
+var ord: PanelContainer
+var cmds: HFlowContainer
+var laurels: Control
+var _mom := 0
+
+func _build_orders() -> void:
+	ord = PanelContainer.new()
+	ord.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.6), 1, 12, 12))
+	add_child(ord)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	ord.add_child(vb)
+	meters = VBoxContainer.new()
+	meters.add_theme_constant_override("separation", 4)
+	vb.add_child(meters)
+	var cpb := HBoxContainer.new()
+	cpb.tooltip_text = UIKit.tip("Command pays for orders. What you don't spend turns into momentum at the end of the turn.")
+	cpb.mouse_filter = Control.MOUSE_FILTER_PASS
+	meters.add_child(cpb)
+	var cl := UIKit.label("Command", 17)
+	cl.custom_minimum_size.x = 104
+	cpb.add_child(cl)
+	pips = Control.new()
+	pips.custom_minimum_size = Vector2(150, 24)
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pips.draw.connect(_draw_pips)
+	cpb.add_child(pips)
+	var mb := HBoxContainer.new()
+	mb.tooltip_text = UIKit.tip("Momentum pays for the general's commands. You gain 1 for each company you destroy, 1 for your first flank or rear attack each turn, and 1 for each command point left over. It holds 6.")
+	mb.mouse_filter = Control.MOUSE_FILTER_PASS
+	meters.add_child(mb)
+	var ml := UIKit.label("Momentum", 17)
+	ml.custom_minimum_size.x = 104
+	mb.add_child(ml)
+	laurels = Control.new()
+	laurels.custom_minimum_size = Vector2(150, 24)
+	laurels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	laurels.draw.connect(_draw_laurels)
+	mb.add_child(laurels)
+	cmds = HFlowContainer.new()
+	cmds.add_theme_constant_override("h_separation", 6)
+	cmds.add_theme_constant_override("v_separation", 6)
+	vb.add_child(cmds)
+	end_btn = UIKit.button("End turn", func(): end_turn_pressed.emit(), 22)
+	end_btn.custom_minimum_size.y = 50
+	end_btn.add_theme_stylebox_override("normal", UIKit.box(Color("#6a3a18"), UIKit.GOLD, 2, 8, 10))
+	end_btn.add_theme_stylebox_override("hover", UIKit.box(Color("#84491f"), UIKit.GOLD, 2, 8, 10))
+	vb.add_child(end_btn)
+var meters: VBoxContainer
+
+func _draw_laurels() -> void:
+	for i in 6:
+		var c := Vector2(9 + i * 23, laurels.size.y / 2)
+		var on := i < _mom
+		var pts := PackedVector2Array([c + Vector2(0, -9), c + Vector2(8, 0), c + Vector2(0, 9), c + Vector2(-8, 0)])
+		laurels.draw_colored_polygon(pts, Color("#6fb6e8") if on else Color("#25303a"))
+		pts.append(pts[0])
+		laurels.draw_polyline(pts, Color("#c8e6ff") if on else Color("#4a5a68"), 1.4, true)
+
+## the general's commands: [[skill id, why it can't be given now or ""], ...]; `on` is the one being aimed
+func set_commands(list: Array, on := "") -> void:
+	for c in cmds.get_children(): c.queue_free()
+	cmds.visible = list.size() > 0
+	for x: Array in list:
+		var S := DB.skill(x[0])
+		var b := UIKit.button("", func(): command_pressed.emit(x[0]), 14)
+		b.icon = Icons.tex(S.ic, 72)
+		b.expand_icon = true
+		b.custom_minimum_size = Vector2(52, 52)
+		var ok: bool = x[1] == ""
+		b.disabled = not ok and on != x[0]
+		b.add_theme_stylebox_override("normal", UIKit.box(Color("#12304a") if on != x[0] else Color("#2a6a9a"), Color("#6fb6e8") if on != x[0] else Color.WHITE, 2, 10, 8))
+		b.add_theme_stylebox_override("hover", UIKit.box(Color("#1d4a70"), Color("#c8e6ff"), 2, 10, 8))
+		b.add_theme_stylebox_override("disabled", UIKit.box(Color("#181d22", 0.8), Color("#3a4650"), 1, 10, 8))
+		b.add_theme_color_override("icon_disabled_color", Color(UIKit.MUTED, 0.4))
+		b.tooltip_text = UIKit.tip("%s. %d momentum" % [S.n, int(S.cost)] + "\n" + str(S.d).replace("Menon", hero_name) + ("" if ok else "\n" + x[1]))
+		var n := UIKit.label(str(int(S.cost)), 14, UIKit.CREAM if ok else UIKit.MUTED, UIKit.heavy_font)
+		n.position = Vector2(38, 30)
+		n.add_theme_color_override("font_outline_color", Color("#0a1822"))
+		n.add_theme_constant_override("outline_size", 6)
+		b.add_child(n)
+		cmds.add_child(b)
+
+## one line over the field while something is being picked; "" hides it
+func say_hint(t: String) -> void:
+	hint.visible = t != ""
+	hint_l.text = t
+	hint.size = Vector2.ZERO
+
+## a few words beside the pointer; "" hides them
+func hover_tip(t: String) -> void:
+	hov.visible = t != ""
+	if t == "" or hov_l.text == t: return
+	hov_l.text = t
+	hov.size = Vector2.ZERO
 
 func set_top(b: Battle, objective: String) -> void:
 	turn_l.text = "Turn %d" % b.turn
 	_cp = b.cp; _cp_max = b.cp_max
-	pips.custom_minimum_size.x = 16 * maxi(_cp_max, 1) + 4
+	_mom = b.mom
 	pips.queue_redraw()
-	cp_l.text = "Momentum [b]%d[/b]" % b.mom
+	laurels.queue_redraw()
 	obj_l.text = objective
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
 
@@ -189,18 +331,18 @@ func set_hurry(m: String) -> void:
 func set_drawing(on: bool, text := "") -> void:
 	end_btn.text = "Begin battle" if on else "End turn"
 	end_btn.tooltip_text = "Keep this line and start turn 1" if on else ""
-	pips.get_parent().visible = not on
-	cp_l.visible = not on
+	meters.visible = not on
+	if on: cmds.visible = false
 	if on:
 		turn_l.text = "Before battle"
 		obj_l.text = text
 		end_btn.disabled = false
 
 func _draw_pips() -> void:
-	for i in _cp_max:
-		var c := Vector2(8 + i * 16, pips.size.y / 2)
-		pips.draw_circle(c, 6.5, UIKit.GOLD if i < _cp else Color("#5a4a3a"))
-		pips.draw_arc(c, 6.5, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.0, true)
+	for i in maxi(_cp, _cp_max):
+		var c := Vector2(9 + i * 19, pips.size.y / 2)
+		pips.draw_circle(c, 7.5, UIKit.GOLD if i < _cp else Color("#5a4a3a"))
+		pips.draw_arc(c, 7.5, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.0, true)
 
 func set_warning(text: String) -> void:
 	warn.visible = text != ""
@@ -219,10 +361,15 @@ func _build_card() -> void:
 	card_box = VBoxContainer.new()
 	card_box.add_theme_constant_override("separation", 4)
 	vb.add_child(card_box)
+	actp = PanelContainer.new()
+	actp.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.6), 1, 12, 8))
+	add_child(actp)
 	actions = HFlowContainer.new()
+	actions.alignment = FlowContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("h_separation", 6)
 	actions.add_theme_constant_override("v_separation", 6)
-	vb.add_child(actions)
+	actp.add_child(actions)
+	actp.visible = false
 	card.visible = false
 
 func _bar(frac: float, col: Color, w := 150.0) -> Control:
@@ -290,33 +437,65 @@ func show_unit(u: Unit, b: Battle) -> void:
 	var h := b.hex_of(u)
 	if h: tags.append(h.ter().n + ("" if not h.ter().def else " (cover %+d%%)" % roundi(float(h.ter().def) * 100)))
 	if u.braced: tags.append("Braced")
+	if u.wall: tags.append("Shield wall")
+	if u.ready > 0: tags.append("Standing ready, shoots the next %s to come into range" % ("one" if u.ready == 1 else "two"))
+	if u.pinned: tags.append("Pinned, moves half as far")
+	if u.duped: tags.append("Following false orders")
+	if u.taunt: tags.append("Challenged by %s" % b.hero_name)
+	if u.away: tags.append("Has struck, can still fall back")
 	if u.acted and u.side == "A": tags.append("Orders given")
 	if b.concealed(u): tags.append("Hidden in the woods")
 	if u.side == "A" and not u.hero and u.alive(): tags.append("Costs %d command" % b.cost(u))
-	for k in u.traits():
-		var td := DB.trait_def(k)
-		tags.append(td.n)
 	if tags.size():
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size.x = 300
 		card_box.add_child(t)
-	if u.d.has("desc") and not u.hero:
+	var tr := u.traits()
+	if tr.size():
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 12)
+		card_box.add_child(fl)
+		for k in tr:
+			var one := HBoxContainer.new()
+			one.tooltip_text = UIKit.tip(DB.trait_def(k).d)
+			one.add_child(Icons.rect(DB.trait_def(k).ic, 20, UIKit.GREEN))
+			one.add_child(UIKit.label(DB.trait_def(k).n, 15, UIKit.GREEN))
+			fl.add_child(one)
+	if u.d.has("desc") and not u.hero and u.side != "A":
 		var dsc := UIKit.label(u.d.desc, 14, Color(UIKit.CREAM, 0.7))
 		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dsc.custom_minimum_size.x = 300
 		card_box.add_child(dsc)
 
-## orders: [[label, callable, enabled, tooltip], ...]
+## orders: [[label, callable, enabled, tooltip, icon], ...]. The number on a button is its key
 func set_actions(list: Array) -> void:
 	for ch in actions.get_children(): ch.queue_free()
-	for a in list:
-		var b := UIKit.button(a[0], a[1], 17)
+	for i in list.size():
+		var a: Array = list[i]
+		var b := UIKit.button(a[0], a[1], 15)
 		b.disabled = not a[2] if a.size() > 2 else false
-		if a.size() > 3: b.tooltip_text = a[3]
+		b.icon = Icons.tex(a[4] if a.size() > 4 else "sword", 60)
+		b.add_theme_constant_override("icon_max_width", 34)
+		b.add_theme_color_override("icon_disabled_color", Color(UIKit.MUTED, 0.35))
+		b.add_theme_color_override("icon_normal_color", Color("#f3c98a"))
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.custom_minimum_size = Vector2(92, 72)
+		b.tooltip_text = UIKit.tip((a[0] + ". " + a[3]) if a.size() > 3 and a[3] != "" else a[0])
+		if i < 9:
+			var n := UIKit.label(str(i + 1), 13, UIKit.MUTED)
+			n.position = Vector2(8, 3)
+			b.add_child(n)
 		actions.add_child(b)
-	actions.visible = list.size() > 0
-	if list.size(): card.visible = true
+	actp.visible = list.size() > 0
+
+## the number keys give the orders on screen
+func press_action(i: int) -> bool:
+	var l := actions.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	if i >= l.size() or (l[i] as Button).disabled: return false
+	(l[i] as Button).pressed.emit()
+	return true
 
 # ------------------------------------------------------------------ the forecast
 
@@ -350,50 +529,83 @@ func show_order(title: String, text: String, go: Array, cancel: Callable, no := 
 	row.add_child(gb)
 	row.add_child(UIKit.button(no, cancel, 16))
 
-## f is Battle.forecast(); go/alt are [label, callable] or []
-func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alt: Array, cancel: Callable) -> void:
+## one side of the fight: name, a bar with the strength it stands to lose cut out of it, and the numbers
+func _fc_side(u: Unit, lose: float, col: Color) -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var hb := HBoxContainer.new()
+	vb.add_child(hb)
+	hb.add_child(Icons.rect("c_" + u.cls, 22, col))
+	var n := UIKit.title(u.name, 18, col)
+	n.clip_text = true
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(n)
+	var left := maxf(0.0, u.hp - lose)
+	hb.add_child(UIKit.label("%d > %d" % [roundi(u.hp), roundi(left)] if lose > 0 else "%d" % roundi(u.hp), 18, UIKit.CREAM, UIKit.bold_font))
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0, 13)
+	bar.draw.connect(func():
+		var w := bar.size.x
+		bar.draw_rect(Rect2(0, 0, w, 13), Color(0, 0, 0, 0.6))
+		bar.draw_rect(Rect2(0, 0, w * u.hp / u.maxhp, 13), Color("#e0475a"))
+		bar.draw_rect(Rect2(0, 0, w * left / u.maxhp, 13), Color("#8fcf6a") if u.side == "A" else Color("#e8a070"))
+		for i in range(1, 10): bar.draw_line(Vector2(w * i / 10.0, 0), Vector2(w * i / 10.0, 13), Color(0, 0, 0, 0.35), 1.0))
+	vb.add_child(bar)
+	return vb
+
+## f is Battle.forecast(); go is [label, callable]; alts is [[label, callable, icon, chosen, tooltip], ...]
+func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, cancel: Callable) -> void:
 	for ch in fc_box.get_children(): ch.queue_free()
 	forecast.visible = true
-	var hd := UIKit.title("%s  vs  %s" % [a.name, d.name], 18, UIKit.GOLD)
-	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fc_box.add_child(hd)
-	var r := UIKit.rich(17)
+	fc_box.add_child(_fc_side(d, minf(d.hp, f.a.dmg), Color(DB.fac(d.fac).css).lightened(0.2)))
+	fc_box.add_child(_fc_side(a, minf(a.hp, f.c.dmg) if f.c else 0.0, UIKit.GOLD if a.hero else Color("#c9b6ff")))
+	var r := UIKit.rich(16)
 	var kp := roundi(f.kill_p * 100)
-	var t := "You deal [b]%d-%d[/b]  (%d%% crit)\n" % [f.lo, f.hi, f.a.crit]
-	t += "%s left with [b]%d / %d[/b]\n" % [d.name, roundi(f.d_hp), d.maxhp]
-	if kp > 0: t += "[color=#eabd45]Chance to destroy them: [b]%d%%[/b][/color]\n" % kp
+	var t := "You deal [b]%d-%d[/b], %d%% critical\n" % [f.lo, f.hi, f.a.crit]
+	if kp > 0: t += "[color=#eabd45]Chance to destroy them [b]%d%%[/b][/color]\n" % kp
 	if f.c:
-		t += "They strike back for [b]%d-%d[/b]" % [Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)]
-		if f.vantage: t += " [color=#e0475a](first, they have the vantage)[/color]"
-		t += "\n"
-		if f.die_p > 0.005: t += "[color=#e0475a]Chance you are destroyed: [b]%d%%[/b][/color]\n" % roundi(f.die_p * 100)
+		t += "They strike %s for [b]%d-%d[/b]\n" % ["[color=#e0475a]first[/color]" if f.vantage else "back", Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)]
+		if f.die_p > 0.005: t += "[color=#e0475a]Chance you are destroyed [b]%d%%[/b][/color]\n" % roundi(f.die_p * 100)
 	else:
 		t += "[color=#8fcf6a]No counter-blow[/color]\n"
 	match str(f.get("ground", "")):
 		"back": t += "[color=#eabd45]They'll be driven back a hex.[/color] You can step into their ground\n"
-		"held": t += "[color=#e0a080]Hard enough to drive them back, but the company behind will hold them up[/color]\n"
+		"held": t += "[color=#e0a080]The company behind will hold them up[/color]\n"
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
-	r.text = t
+	r.text = t.strip_edges()
 	fc_box.add_child(r)
 	var mods: Array = f.a.mods
 	if mods.size():
-		var m := UIKit.rich(15)
+		var m := UIKit.rich(14)
 		var parts: Array[String] = []
 		for md in mods:
 			var k := float(md[1])
-			var col := "#8fcf6a" if k > 1 else "#e0a080"
-			parts.append("[color=%s]%s %s[/color]" % [col, md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))])
+			parts.append("[color=%s]%s %s[/color]" % ["#8fcf6a" if k > 1 else "#e0a080", md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))])
 		m.text = " · ".join(parts)
 		fc_box.add_child(m)
+	if alts.size():
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 6)
+		fl.add_theme_constant_override("v_separation", 6)
+		fc_box.add_child(fl)
+		for x: Array in alts:
+			var b := UIKit.button(x[0], x[1], 15)
+			b.icon = Icons.tex(x[2], 40)
+			b.add_theme_constant_override("icon_max_width", 20)
+			b.tooltip_text = UIKit.tip(x[4])
+			if x[3]: b.add_theme_stylebox_override("normal", UIKit.box(Color("#4a3426"), UIKit.GOLD, 2, 8, 9))
+			fl.add_child(b)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	fc_box.add_child(row)
 	if go.size():
-		var gb := UIKit.button(go[0], go[1], 19)
-		gb.add_theme_stylebox_override("normal", UIKit.box(Color("#6a2a18"), UIKit.GOLD, 2, 8, 10))
+		var gb := UIKit.button(go[0], go[1], 20)
+		gb.icon = Icons.tex("strike", 44)
+		gb.add_theme_constant_override("icon_max_width", 24)
+		gb.add_theme_stylebox_override("normal", UIKit.box(Color("#7a2c1a"), UIKit.GOLD, 2, 8, 11))
+		gb.add_theme_stylebox_override("hover", UIKit.box(Color("#983a22"), UIKit.GOLD, 2, 8, 11))
 		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(gb)
-	if alt.size(): row.add_child(UIKit.button(alt[0], alt[1], 16))
 	row.add_child(UIKit.button("Cancel", cancel, 16))
 
 # ------------------------------------------------------------------ tile tip
@@ -637,6 +849,11 @@ func choose(heading: String, text: String, options: Array) -> int:
 		b.text = o[0] + ("" if o.size() < 2 or o[1] == "" else "\n" + o[1])
 		b.add_theme_font_override("font", UIKit.body_font)
 		b.add_theme_font_size_override("font_size", 17)
+		if o.size() > 2:
+			b.icon = Icons.tex(o[2], 88)
+			b.add_theme_constant_override("icon_max_width", 44)
+			b.add_theme_constant_override("h_separation", 14)
+			b.add_theme_color_override("icon_normal_color", UIKit.GOLD)
 		b.pressed.connect(func(): picked[0] = i; choice_made.emit(i))
 		vb.add_child(b)
 	add_child(p)

@@ -9,6 +9,8 @@ extends Node3D
 const DIR := "res://assets/units/"
 const CAP := 64           ## first allocation per kit; grows by doubling
 const FPS := 24.0
+## every kit in three weights: about 4,300 triangles, 1,300 and 330 (tools/art/crowd_lod.py)
+const LODS := ["", "@far", "@dot"]
 
 static var meta: Dictionary = {}
 static var anim_tex: ImageTexture
@@ -36,10 +38,21 @@ const PARTS := {
 	"celt": [0.0, 0.75, 1.0], "hastatus": [0.0, 0.0, 1.0], "princeps": [0.0, 0.4, 1.0], "triarius": [0.0, 0.9, 1.0], "militia": [0.0, 0.6, 1.0],
 }
 
+## the devices men of a kit paint on their shields, four to draw from (see device() in soldier.gdshader), and
+## how many of the men paint the field a colour of their own choosing instead of the army's
+const DEVICES := {
+	"hoplite": [3.0, 2.0, 4.0, 5.0, 0.35], "hoplite_mac": [1.0, 1.0, 1.0, 2.0, 0.12], "hero_mac": [1.0, 1.0, 1.0, 1.0, 0.0],
+	"pikeman": [1.0, 1.0, 2.0, 1.0, 0.1], "silver": [1.0, 1.0, 1.0, 1.0, -1.0], "agema": [1.0, 1.0, 1.0, 1.0, -2.0],
+	"libyan": [6.0, 6.0, 2.0, 4.0, 0.3], "sacred": [6.0, 6.0, 6.0, 6.0, -3.0], "swordsman": [7.0, 5.0, 7.0, 2.0, 0.3],
+	"iberian": [7.0, 5.0, 2.0, 7.0, 0.35], "celt": [5.0, 8.0, 3.0, 7.0, 0.75], "hastatus": [9.0, 9.0, 9.0, 9.0, 0.0],
+	"princeps": [9.0, 9.0, 9.0, 9.0, 0.0], "triarius": [9.0, 9.0, 9.0, 9.0, -3.0], "militia": [0.0, 7.0, 0.0, 2.0, 0.8],
+	"skirmisher": [0.0, 2.0, 4.0, 0.0, 0.4], "cav": [2.0, 0.0, 4.0, 2.0, 0.2], "numidian": [0.0, 0.0, 2.0, 0.0, 0.9],
+}
+
 class Batch:
 	var kit: String
 	var group: int
-	var far := false
+	var lod := 1                          ## 0 close, 1 middle, 2 far off (see LODS)
 	var hide_at := Vector3.ZERO
 	var mm: MultiMesh
 	var mmi: MultiMeshInstance3D
@@ -68,7 +81,7 @@ static func ready_data() -> bool:
 	var w := int(meta.anim_floats_per_row) / 4
 	var img := Image.create_from_data(w, int(meta.anim_rows), false, Image.FORMAT_RGBAF, raw)
 	anim_tex = ImageTexture.create_from_image(img)
-	kit_names = meta.kits.keys().filter(func(k: String): return not k.ends_with("@far"))
+	kit_names = meta.kits.keys().filter(func(k: String): return not "@" in k)
 	for name in meta.clips:
 		var c: Dictionary = meta.clips[name]
 		clips[name] = float((int(c.row) * 256 + int(c.frames)) * 2 + (1 if c.loop else 0))
@@ -120,7 +133,7 @@ static func release() -> void:
 	sets = {}; kit_set = {}; saddle = {}; saddle_speed = {}
 
 static func has_kit(kit: String) -> bool:
-	if kit.ends_with("@far"): return false
+	if "@" in kit: return false
 	if ready_data() and meta.kits.has(kit): return true
 	for set_name: String in SETS: load_set(set_name)
 	return kit_set.has(kit)
@@ -132,11 +145,16 @@ static func clip_len(name: String, kit := "") -> float:
 
 static func mesh(kit: String) -> ArrayMesh:
 	if meshes.has(kit): return meshes[kit]
+	if "|" in kit:
+		meshes[kit] = Regalia.build(kit.get_slice("@", 0))
+		return meshes[kit]
 	var m: Dictionary = meta
 	var dir := DIR
 	if kit_set.has(kit):
 		m = sets[kit_set[kit]].meta; dir = sets[kit_set[kit]].dir
-	if not m.kits.has(kit) and kit.ends_with("@far"): return mesh(kit.trim_suffix("@far"))
+	if not m.kits.has(kit) and "@" in kit:
+		# elephants and machines have two weights, not three
+		return mesh(kit.replace("@dot", "@far") if kit.ends_with("@dot") else kit.trim_suffix("@far"))
 	var k: Dictionary = m.kits[kit]
 	var raw := FileAccess.get_file_as_bytes(dir + k.file)
 	if raw.size() > 2 and raw[0] == 0x1f and raw[1] == 0x8b: raw = raw.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
@@ -145,21 +163,31 @@ static func mesh(kit: String) -> ArrayMesh:
 		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
 		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) \
 		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+	# skin and kit share one material, so they go to the card as one surface: one draw instead of two
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var pos := PackedVector3Array(); var nrm := PackedVector3Array(); var uv := PackedVector2Array()
+	var cu: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+	var idx := PackedInt32Array()
 	for s in k.surfaces:
 		var a: Dictionary = s.arrays
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = _v3(_floats(raw, a.pos))
-		arrays[Mesh.ARRAY_NORMAL] = _v3(_floats(raw, a.nrm))
-		arrays[Mesh.ARRAY_TEX_UV] = _v2(_floats(raw, a.uv))
-		arrays[Mesh.ARRAY_CUSTOM0] = _floats(raw, a.bones)
-		arrays[Mesh.ARRAY_CUSTOM1] = _floats(raw, a.weights)
-		arrays[Mesh.ARRAY_CUSTOM2] = _floats(raw, a.extra)
-		# the material colour of each vertex: COLOR is left to the soldier's own colour
-		arrays[Mesh.ARRAY_CUSTOM3] = _floats(raw, a.col)
+		var base := pos.size()
+		pos.append_array(_v3(_floats(raw, a.pos)))
+		nrm.append_array(_v3(_floats(raw, a.nrm)))
+		uv.append_array(_v2(_floats(raw, a.uv)))
+		# CUSTOM3 is the material colour of each vertex: COLOR is left to the soldier's own colour
+		var from: Array = [a.bones, a.weights, a.extra, a.col]
+		for i in 4: cu[i].append_array(_floats(raw, from[i]))
 		var ib: Array = a.idx
-		arrays[Mesh.ARRAY_INDEX] = raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		var own := raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
+		if base > 0: for i in own.size(): own[i] += base
+		idx.append_array(own)
+	arrays[Mesh.ARRAY_VERTEX] = pos
+	arrays[Mesh.ARRAY_NORMAL] = nrm
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	for i in 4: arrays[Mesh.ARRAY_CUSTOM0 + i] = cu[i]
+	arrays[Mesh.ARRAY_INDEX] = idx
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 	# animated men reach well outside their rest pose (pikes, falling bodies); elephants are tall
 	am.custom_aabb = AABB(Vector3(-6, -0.5, -6), Vector3(12, 6.0 if kit.begins_with("elephant") else 3.5, 12))
 	meshes[kit] = am
@@ -192,10 +220,31 @@ func now() -> float:
 func _process(_d: float) -> void:
 	_t0 += _d
 	RenderingServer.global_shader_parameter_set("crowd_time", now())
-	for b: Batch in batches.values():
+	for b: Batch in blist:
 		if b.dirty:
 			b.state_tex.update(b.state)
 			b.dirty = false
+	_look = (_look + 1) % 5
+	if _look == 0: _weigh()
+
+var _look := 0
+
+## each batch takes the weight of mesh its distance deserves, the fallen as well as the living
+func _weigh() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if not cam: return
+	var eye := cam.global_position
+	var far: float = Quality.far_at()
+	var near := far * 0.4
+	for b: Batch in blist:
+		var d := eye.distance_to(b.hide_at)
+		var beast := kit_set.has(b.kit) and b.kit != "horse" and b.kit != "horse_bare"
+		var n := near * (2.0 if beast else 1.0)
+		# a little slack either side so a company on the border doesn't flicker between the two
+		var want := 0 if d < n + (1.5 if b.lod == 0 else -1.5) else 1 if d < far + (2.0 if b.lod <= 1 else -2.0) else 2
+		if want != b.lod:
+			b.lod = want
+			b.mm.mesh = mesh(b.kit + str(LODS[want]))
 
 func _batch(kit: String, group: int) -> Batch:
 	var key := "%s|%d" % [kit, group]
@@ -206,7 +255,7 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mm = MultiMesh.new()
 	b.mm.transform_format = MultiMesh.TRANSFORM_3D
 	b.mm.use_colors = true
-	b.mm.mesh = mesh(kit)
+	b.mm.mesh = mesh(kit + str(LODS[b.lod]))
 	b.mat = ShaderMaterial.new()
 	b.mat.shader = shader
 	b.mat.set_shader_parameter("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
@@ -219,6 +268,17 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mat.set_shader_parameter("badge", parts[0])
 	b.mat.set_shader_parameter("beards", parts[1])
 	b.mat.set_shader_parameter("hair", parts[2])
+	var sh: Dictionary = meta.get("shields", {}).get(kit, {})
+	if not sh.is_empty() and DEVICES.has(kit):
+		b.mat.set_shader_parameter("shield_bone", float((meta.bones as Array).find("lowerarm_l")))
+		for ax: String in ["c", "u", "v", "n"]: b.mat.set_shader_parameter("shield_" + ax, Vector3(sh[ax][0], sh[ax][1], sh[ax][2]))
+		b.mat.set_shader_parameter("shield_r", Vector2(sh.r[0], sh.r[1]))
+		var dv: Array = DEVICES[kit]
+		b.mat.set_shader_parameter("dev_a", Vector4(dv[0], dv[1], dv[2], dv[3]))
+		b.mat.set_shader_parameter("dev_own", dv[4])
+	if kit.begins_with("std|"):
+		var fd: Array = Regalia.DEVICE.get(kit.get_slice("|", 1), [2.0, 0.0])
+		b.mat.set_shader_parameter("dev_a", Vector4(fd[0], fd[0], fd[0], fd[0]))
 	b.mmi = MultiMeshInstance3D.new()
 	b.mmi.multimesh = b.mm
 	b.mmi.material_override = b.mat
@@ -228,13 +288,6 @@ func _batch(kit: String, group: int) -> Batch:
 	blist.append(b)
 	_grow(b, CAP)
 	return b
-
-## switch a company between its detailed and its distant meshes
-func set_far(group: int, far: bool) -> void:
-	for b: Batch in blist:
-		if b.group == group and b.far != far:
-			b.far = far
-			b.mm.mesh = mesh(b.kit + ("@far" if far else ""))
 
 func _grow(b: Batch, cap: int) -> void:
 	var old := b.xf.size()
@@ -269,6 +322,16 @@ func add(kit: String, tint: Color, seed: float, group := 0) -> int:
 	_set_state(b, i, _clips_of(kit).idle, now() - randf() * 2.5, 0.0, 0.0)
 	return (blist.find(b) << 16) | i
 
+## things a man carries as a mesh of its own (the standard, the trumpet, an officer's crest): they go where he
+## goes and do what he does. Handle -> handle
+var worn := {}
+func wear(h: int, kit: String, tint: Color, seed: float, group := 0) -> void:
+	worn[h] = add(kit, tint, seed, group)
+
+## a light over a whole company, for a moment
+func glow(group: int, c: Color) -> void:
+	for b: Batch in blist: if b.group == group: b.mat.set_shader_parameter("glow", c)
+
 ## the fallen, oldest first
 var corpses: Array[int] = []
 
@@ -280,6 +343,9 @@ func remove(h: int) -> void:
 	b.mm.set_instance_transform(i, b.xf[i])
 	b.free_slots.append(i)
 	track.erase(h)
+	if worn.has(h):
+		remove(worn[h])
+		worn.erase(h)
 
 func place(h: int, xf: Transform3D) -> void:
 	var b: Batch = blist[h >> 16]
@@ -287,6 +353,7 @@ func place(h: int, xf: Transform3D) -> void:
 	b.xf[i] = xf
 	b.hide_at = xf.origin
 	b.mm.set_instance_transform(i, xf)
+	if worn.has(h): place(worn[h], xf)
 
 func kit_of(h: int) -> String:
 	return blist[h >> 16].kit
@@ -309,6 +376,14 @@ func play(h: int, clip: String, delay := 0.0, phase := 0.0, rate := 1.0) -> void
 	_set_state(b, i, packed, start, cur.r, cur.g, rate, cr.r)
 	var was: Array = track.get(h, ["", 0.0, 1.0])
 	track[h] = [clip, start, rate, was[0], was[1], was[2]]
+	if worn.has(h): _follow(worn[h], h)
+
+## the same clip from the same moment, so a pole stays in the fist that holds it
+func _follow(w: int, h: int) -> void:
+	var from: Batch = blist[h >> 16]
+	var to: Batch = blist[w >> 16]
+	for row in 2: to.state.set_pixel(w & 0xffff, row, from.state.get_pixel(h & 0xffff, row))
+	to.dirty = true
 
 # ------------------------------------------------------------------ riders
 

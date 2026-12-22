@@ -234,3 +234,23 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Only hastati, principes and triarii do it.** Every other army still has the ordinary relief, which takes command and the whole turn.
 - **The enemy's Rome sends in a fresh company once the one in front is under 60% and clearly worse off.** Sooner than that, he'd waste the first line.
 - **The elephants stay under 7,000 faces.** Their fault was the shape, and more faces didn't mend it.
+
+## R13: the general's hand
+
+- **Momentum also comes from the first flank or rear attack each turn.** Kills alone gave it to whoever was already winning.
+- **Each command once a turn.** Otherwise the best one is the only one.
+- **Every tree ends in one of two.** A general who can have everything has nothing to decide. Taking points back in camp is free, so trying things out costs nothing.
+- **A company chooses from its own pair, and the pairs never change.** It used to be offered two at random, so you couldn't plan. Changing your mind costs 600 drachmae.
+- **Companies from older saves keep what they learned,** even where it isn't in their tree.
+- **Turning on the spot is free.** Paying command to look at the enemy was never an interesting price.
+- **A shield wall has no flank.** It gives up its blow and its march for the turn, so it should be worth it.
+- **Taking a second look at the forecast never rolls a die.** The special orders sit in the forecast as switches and the numbers change as you press them.
+- **Town panels open on the left.** End turn stays in reach on the right.
+- **Icons from game-icons.net.** They're free for a paid game if the artists are credited, which the title screen does.
+
+## R13: The land
+
+- **The grass follows the camera.** One patch wraps round the view, so it stands thick wherever you look and costs the same on every map.
+- **Roads join up.** Loose road hexes are linked into one worn track that leads somewhere, because broken stretches looked like stains.
+- **The reach has one bright border and hardly any lines inside.** You're asking how far they can go, and the edge is the answer.
+- **The camera sits lower at the distance most turns are played.** You see the men's fronts and the country behind them instead of the tops of helmets.

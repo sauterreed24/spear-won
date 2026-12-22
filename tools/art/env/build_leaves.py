@@ -1,138 +1,174 @@
-"""Paints the leaf-cluster atlas for olive trees and scrub from real photographed leaves and twigs
-(Poly Haven's searsia_lucida scan, CC0): leaves are cut from the scan, narrowed and greyed toward
-olive leaves, and scattered along a scanned twig. Two clusters side by side, 1024x512 RGBA.
+"""Paints the leaf atlas for every tree and bush on the battlefield: four 512 px tiles in a 1024 px sheet.
 
-Output: tools/art/env/.cache/olive_leaves.png (embedded into vegetation.glb by build_props.py)
-Run: python3 -I tools/art/env/build_leaves.py
+  top left      olive: long narrow leaves, grey-green above and silver beneath
+  top right     holm oak and lentisk: short, broad, dark leaves with a waxy light side
+  bottom left   pine: tufts of long needles
+  bottom right  cypress and broom: feathery upright sprays
+
+Each leaf is drawn from nothing (ours, no photographs), shaded with a lit and a shaded half and a pale rib,
+darker where it lies deep in the cluster. Output: tools/art/env/.cache/leaves.png, embedded into
+vegetation.glb by build_props.py. Run: python3 -I tools/art/env/build_leaves.py
 """
 import math
 import os
 import random
-import sys
-from collections import deque
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import polyhaven as ph  # noqa: E402
-
-OUT = os.path.join(ph.CACHE, "olive_leaves.png")
-
-
-def components(mask: np.ndarray, min_area: int) -> list[tuple[int, int, int, int]]:
-    """Bounding boxes of 4-connected regions of a boolean mask."""
-    h, w = mask.shape
-    seen = np.zeros_like(mask, dtype=bool)
-    boxes = []
-    for y in range(0, h, 2):
-        for x in range(0, w, 2):
-            if not mask[y, x] or seen[y, x]:
-                continue
-            q = deque([(y, x)])
-            seen[y, x] = True
-            y0 = y1 = y
-            x0 = x1 = x
-            n = 0
-            while q:
-                cy, cx = q.popleft()
-                n += 1
-                y0, y1, x0, x1 = min(y0, cy), max(y1, cy), min(x0, cx), max(x1, cx)
-                for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
-                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
-                        seen[ny, nx] = True
-                        q.append((ny, nx))
-            if n >= min_area:
-                boxes.append((x0, y0, x1 + 1, y1 + 1))
-    return boxes
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = os.environ.get("PH_CACHE", os.path.join(HERE, ".cache"))
+OUT = os.path.join(CACHE, "leaves.png")
+T = 512
 
 
-def sprite(src: Image.Image, box, thresh: int) -> Image.Image:
-    im = src.crop(box)
-    a = np.asarray(im.convert("L")).astype(np.float32)
-    alpha = np.clip((a - thresh) * 8.0, 0, 255).astype(np.uint8)
-    out = im.convert("RGBA")
-    out.putalpha(Image.fromarray(alpha).filter(ImageFilter.GaussianBlur(0.6)))
-    return out
+def leaf(length: float, width: float, col, rng: random.Random) -> Image.Image:
+    """One leaf standing upright, drawn four times too large and shrunk."""
+    k = 4
+    w, h = max(3, int(width * k)), max(6, int(length * k))
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = yy / (h - 1)
+    x = (xx / (w - 1)) * 2 - 1
+    half = np.maximum(np.sin(np.pi * np.clip(t, 0, 1) ** 0.85), 0) ** 0.75
+    a = np.clip((half - np.abs(x)) * w * 0.35, 0, 1)
+    shade = np.where(x < 0, 1.12, 0.86) + 0.1 * (1 - t)
+    rib = np.exp(-((x * w / 2) ** 2) / (0.9 * k * 0.35) ** 2) * 0.22
+    rgb = np.stack([np.clip(c * shade + rib, 0, 1) for c in col], -1)
+    arr = np.concatenate([rgb, a[..., None]], -1)
+    im = Image.fromarray((arr * 255).astype(np.uint8), "RGBA")
+    return im.resize((max(2, w // 2), max(3, h // 2)), Image.LANCZOS)
 
 
-def olive_grade(leaf: Image.Image, rng: random.Random) -> Image.Image:
-    """Grey the leaf toward olive: dark grey-green on top, silvery underneath."""
-    arr = np.asarray(leaf).astype(np.float32)
-    rgb = arr[..., :3] / 255.0
-    lum = rgb @ np.array([0.3, 0.59, 0.11])
-    under = rng.random() < 0.35
-    base = np.array([0.62, 0.66, 0.55]) if under else np.array([0.36, 0.42, 0.26])
-    base = base * rng.uniform(0.88, 1.12)
-    col = base[None, None, :] * (0.55 + lum[..., None] * 0.9)
-    col = col * 0.8 + rgb * 0.2 * (0.75 if under else 0.6)
-    arr[..., :3] = np.clip(col * 255.0, 0, 255)
-    return Image.fromarray(arr.astype(np.uint8), "RGBA")
+def jitter(col, rng: random.Random, v=0.13, h=0.04):
+    b = rng.uniform(1 - v, 1 + v)
+    return [min(1.0, max(0.0, c * b + rng.uniform(-h, h) * 0.5)) for c in col]
 
 
-def cluster(leaves: list[Image.Image], twigs: list[Image.Image], size: int, seed: int) -> Image.Image:
+def sprig_tile(seed: int, n_sprigs: int, per: int, length, ratio, cols, spread: float) -> Image.Image:
+    """Sprigs fanning out of the middle, each a curved twig with leaves up both sides."""
     rng = random.Random(seed)
-    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    # a twig from the bottom centre fanning up, then leaves along it
-    twig = rng.choice(twigs)
-    s = size * 0.95 / max(twig.size)
-    twig = twig.resize((max(1, int(twig.width * s)), max(1, int(twig.height * s))), Image.LANCZOS)
-    twig = twig.rotate(rng.uniform(-15, 15), resample=Image.BICUBIC, expand=True)
-    tx = (size - twig.width) // 2
-    ty = size - twig.height
-    canvas.alpha_composite(twig, (max(tx, 0), max(ty, 0)))
-    ta = np.asarray(canvas)[..., 3]
-    ys, xs = np.nonzero(ta > 128)
-    cx, cy = size / 2, size * 0.55
-    n = 230
-    for i in range(n):
-        if len(xs) and rng.random() < 0.45:
-            k = rng.randrange(len(xs))
-            px, py = xs[k], ys[k]
-        else:
-            ang = rng.uniform(0, math.tau)
-            r = math.sqrt(rng.random()) * 0.4 * size
-            px, py = cx + math.cos(ang) * r, cy + math.sin(ang) * r * 0.85
-        leaf = olive_grade(rng.choice(leaves), rng)
-        # olive leaves are long and narrow
-        L = size * rng.uniform(0.1, 0.15)
-        lw = L * rng.uniform(0.26, 0.34)
-        leaf = leaf.resize((max(2, int(lw)), max(2, int(L))), Image.LANCZOS)
-        away = math.degrees(math.atan2(px - cx, -(py - cy)))
-        leaf = leaf.rotate(-away + rng.uniform(-55, 55), resample=Image.BICUBIC, expand=True)
-        # leaves deeper in the cluster are a little darker
-        d = math.hypot(px - cx, py - cy) / (size * 0.5)
-        dark = 0.72 + 0.28 * min(d, 1.0)
-        a = np.asarray(leaf).astype(np.float32)
-        a[..., :3] *= dark
-        leaf = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
-        canvas.alpha_composite(leaf, (int(px - leaf.width / 2), int(py - leaf.height / 2)))
-    # keep the edge ragged but inside the card
-    a = np.asarray(canvas).copy()
-    yy, xx = np.mgrid[0:size, 0:size]
-    edge = np.minimum(np.minimum(xx, size - 1 - xx), np.minimum(yy, size - 1 - yy))
-    a[..., 3] = (a[..., 3] * np.clip(edge / 6.0, 0, 1)).astype(np.uint8)
-    return Image.fromarray(a, "RGBA")
+    S = T * 2
+    cv = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    c = S / 2
+    for s in range(n_sprigs):
+        layer = s / max(1, n_sprigs - 1)          # early ones lie deepest
+        a = rng.uniform(0, math.tau)
+        r0 = rng.uniform(0.0, 0.42) * S * (0.45 + 0.55 * rng.random())
+        x = c + math.cos(a) * r0 * 0.75
+        y = c + math.sin(a) * r0 * 0.75
+        d = a + rng.uniform(-0.9, 0.9)
+        L = S * rng.uniform(*spread)
+        bend = rng.uniform(-0.9, 0.9)
+        pts = []
+        for i in range(per + 1):
+            t = i / per
+            pts.append((x + math.cos(d + bend * t) * L * t, y + math.sin(d + bend * t) * L * t, d + bend * t))
+        dr = ImageDraw.Draw(cv)
+        dark = 0.42 + 0.58 * layer
+        dr.line([(p[0], p[1]) for p in pts], fill=(int(96 * dark), int(80 * dark), int(56 * dark), 255), width=5)
+        for i, (px, py, pd) in enumerate(pts):
+            for side in (-1, 1):
+                col = jitter(rng.choice(cols), rng)
+                col = [v * dark for v in col]
+                ln = rng.uniform(*length) * (1.0 - 0.35 * i / per) * 2
+                im = leaf(ln, ln * rng.uniform(*ratio), col, rng)
+                ang = pd + side * rng.uniform(0.35, 0.95)
+                im = im.rotate(-math.degrees(ang) - 90, resample=Image.BICUBIC, expand=True)
+                ex = px + math.cos(ang) * ln * 0.9 - im.width / 2
+                ey = py + math.sin(ang) * ln * 0.9 - im.height / 2
+                if ex < 4 or ey < 4 or ex + im.width > S - 4 or ey + im.height > S - 4:
+                    continue
+                cv.alpha_composite(im, (int(ex), int(ey)))
+    return cv.resize((T, T), Image.LANCZOS)
+
+
+def pine_tile(seed: int) -> Image.Image:
+    rng = random.Random(seed)
+    S = T * 2
+    cv = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(cv)
+    n = 95
+    for s in range(n):
+        dark = 0.4 + 0.6 * s / n
+        a = rng.uniform(0, math.tau)
+        r = math.sqrt(rng.random()) * 0.36 * S
+        x, y = S / 2 + math.cos(a) * r, S / 2 + math.sin(a) * r
+        for i in range(46):
+            b = rng.uniform(0, math.tau)
+            L = S * rng.uniform(0.055, 0.115)
+            col = jitter([0.30, 0.40, 0.17], rng, 0.25)
+            g = tuple(int(255 * min(1, c * dark * 1.15)) for c in col) + (255,)
+            ex, ey = x + math.cos(b) * L, y + math.sin(b) * L
+            if not (6 < ex < S - 6 and 6 < ey < S - 6):
+                continue
+            dr.line([(x, y), (ex, ey)], fill=g, width=5)
+    return cv.resize((T, T), Image.LANCZOS)
+
+
+def spray_tile(seed: int) -> Image.Image:
+    """Upright feathery sprays: the tile's top is the outside of the crown."""
+    rng = random.Random(seed)
+    S = T * 2
+    cv = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(cv)
+    n = 120
+    for s in range(n):
+        dark = 0.4 + 0.6 * s / n
+        x = S * (0.5 + rng.gauss(0, 0.17))
+        y = S * rng.uniform(0.35, 0.97)
+        d = -math.pi / 2 + rng.gauss(0, 0.32) + (x / S - 0.5) * 0.8
+        L = S * rng.uniform(0.14, 0.3)
+        for i in range(26):
+            t = i / 25
+            px, py = x + math.cos(d) * L * t, y + math.sin(d) * L * t
+            for side in (-1, 1):
+                ln = S * 0.034 * (1.15 - t) + 6
+                b = d + side * rng.uniform(0.3, 0.7)
+                col = jitter([0.27, 0.36, 0.19], rng, 0.22)
+                g = tuple(int(255 * min(1, c * dark * 1.15)) for c in col) + (255,)
+                ex, ey = px + math.cos(b) * ln, py + math.sin(b) * ln
+                if 6 < ex < S - 6 and 6 < ey < S - 6:
+                    dr.line([(px, py), (ex, ey)], fill=g, width=9)
+    return cv.resize((T, T), Image.LANCZOS)
+
+
+def bleed(im: Image.Image) -> Image.Image:
+    """Fill the empty texels with the average leaf colour round them, so mipmaps never grow dark or pale rims."""
+    a = np.asarray(im).astype(np.float32) / 255
+    out = a[..., :3].copy()
+    for r in (2, 6, 18, 60, 200):
+        al = Image.fromarray((a[..., 3] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))
+        w = np.asarray(al).astype(np.float32) / 255
+        chans = []
+        for c in range(3):
+            pm = Image.fromarray((a[..., c] * a[..., 3] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))
+            chans.append(np.asarray(pm).astype(np.float32) / 255)
+        col = np.stack(chans, -1) / np.maximum(w[..., None], 1e-3)
+        if r == 2:
+            done = a[..., 3] > 0.35
+        hole = ~done & (w > 0.02)
+        out[hole] = col[hole]
+        done |= hole
+    a[..., :3] = out
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA")
 
 
 def main() -> None:
-    src = Image.open(ph.texture("searsia_lucida", "Diffuse", fmt="png")).convert("RGB")
-    arr = np.asarray(src.convert("L"))
-    top = arr[:420, 20:512] > 40
-    boxes = [b for b in components(top, 2000) if b[0] > 2 and b[2] < top.shape[1] - 2 and b[1] > 2 and b[3] < top.shape[0] - 2]
-    leaves = [sprite(src, (x0 + 20, y0, x1 + 20, y1), 40) for x0, y0, x1, y1 in boxes]
-    twig_box = (10, 370, 270, 1010)
-    twigs = [sprite(src, twig_box, 45), sprite(src, (280, 500, 512, 1024), 45)]
-    print("leaves", len(leaves))
-    size = 512
-    atlas = Image.new("RGBA", (size * 2, size), (0, 0, 0, 0))
-    atlas.paste(cluster(leaves, twigs, size, 1), (0, 0))
-    atlas.paste(cluster(leaves, twigs, size, 2), (size, 0))
-    # bleed colour into the transparent texels so mipmaps don't darken the edges
-    rgb = atlas.convert("RGB").filter(ImageFilter.MaxFilter(5))
-    bled = Image.composite(atlas.convert("RGB"), rgb, atlas.getchannel("A").point(lambda v: 255 if v > 8 else 0))
-    bled.putalpha(atlas.getchannel("A"))
-    bled.save(OUT)
+    olive = [(0.42, 0.47, 0.30), (0.36, 0.42, 0.25), (0.62, 0.66, 0.53), (0.47, 0.50, 0.33)]
+    oak = [(0.25, 0.33, 0.14), (0.31, 0.39, 0.17), (0.21, 0.28, 0.13), (0.38, 0.43, 0.20)]
+    tiles = [
+        sprig_tile(1, 92, 9, (23, 33), (0.20, 0.27), olive, (0.16, 0.30)),
+        sprig_tile(2, 96, 8, (19, 27), (0.42, 0.58), oak, (0.12, 0.24)),
+        pine_tile(3),
+        spray_tile(4),
+    ]
+    sheet = Image.new("RGBA", (T * 2, T * 2), (0, 0, 0, 0))
+    for i, t in enumerate(tiles):
+        cov = (np.asarray(t)[..., 3] > 110).mean()
+        print("tile", i, "coverage %.2f" % cov)
+        sheet.paste(bleed(t), ((i % 2) * T, (i // 2) * T))
+    os.makedirs(CACHE, exist_ok=True)
+    sheet.save(OUT)
     print(OUT)
 
 

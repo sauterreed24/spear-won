@@ -45,6 +45,8 @@ var pending_traits: Array = []    ## [{id, options}] for the view to ask about
 var boss_queue: Array = []         ## [general, phase] waiting to be played
 var duel_used := {}
 var sallied := {}
+var cmd_used := {}          ## the general's commands: which, and the turn it was last given
+var flank_mom := 0          ## the turn a flank attack last earned momentum
 var follow := {}            ## {id, i}: the company that may step into the ground it won, and which hex
 var no_ground := false       ## measuring only: play without giving ground
 var no_charge_told := false
@@ -179,7 +181,7 @@ func mk_unit(t: String, side: String, q: int, r: int, o: Dictionary = {}) -> Uni
 		var n := clampi(int(floor((u.lvl - 1) / 4.0)) + (1 if diff > 1.1 else 0) - (1 if diff < 0.9 else 0) - (1 if mode == "story" else 0), 0, 2)
 		for i in n:
 			var c := tr_choices(u)
-			if c.size(): u.doct.append(c[0])
+			if c.size(): u.doct.append(c[rng.randi_range(0, c.size() - 1)])
 	emit("spawn", unit_view(u))
 	return u
 
@@ -288,6 +290,8 @@ func in_zoc(u: Unit, h: Cell) -> bool:
 func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 	var start := hex_of(u)
 	var mv := (mv_override if mv_override >= 0 else u.mv) + (2 if u.side == "A" and has_skill("s1") and u.start_in_rad else 0) + u.mv_buff + (2 if u.has_tr("scouts") else 0)
+	if u.pinned: mv = maxi(2, mv / 2)
+	if u.away: mv = 4
 	var best := {start.i: {"c": 0, "prev": null, "h": start}}
 	var open: Array[Cell] = [start]
 	while open.size():
@@ -353,7 +357,7 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 	if p.is_empty(): return
 	place_unit(u, h)
 	u.moved_now = p.size() > 1
-	if u.d.has("charge") and p.size() >= 4: u.charged = true
+	if u.d.has("charge") and p.size() >= 4 and not u.pinned: u.charged = true
 	if p.size() > 1: u.facing = HexMap.dir_to(p[p.size() - 2], p[p.size() - 1])
 	var path := []
 	for c in p: path.append([c.q, c.r])
@@ -365,6 +369,27 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 		if u.side == "A" and not auto and not no_charge_told:
 			no_charge_told = true
 			text(u, "No room to charge here", "warn")
+	if p.size() > 1: _ready_fire(u)
+
+## companies standing ready shoot whoever comes into their range
+func _ready_fire(u: Unit) -> void:
+	if u.side == "N" or concealed(u): return
+	for o in units:
+		if not u.alive(): return
+		if o.ready <= 0 or not o.alive() or o.routed or o.side == u.side or o.side == "N" or targets_from(o, hex_of(o), [u]).is_empty(): continue
+		o.ready -= 1
+		var a_hex := hex_of(o)
+		o.facing = HexMap.dir_to(a_hex, hex_of(u))
+		var c := calc(o, u, a_hex, true)
+		var dmg := maxi(1, jround(c.dmg * 0.85 * rng.randf_range(0.92, 1.08)))
+		emit("clash", {"a": o.id, "d": u.id, "ranged": true})
+		text(o, "They were waiting", "warn")
+		apply_damage(u, dmg, o)
+		emit("strike", {"a": o.id, "d": u.id, "dmg": dmg, "crit": false, "flank": 0, "ranged": true, "counter": false, "hp": u.hp, "killed": not u.alive()})
+		gain_xp(o, dmg * 0.45)
+		add_fat(o, 6)
+		log_chron("%s were waiting and shot %s for [b]%d[/b]%s." % [chron_name(o), chron_name(u), dmg, "" if u.alive() else ", and they were [b]destroyed[/b]"], "good" if o.side == "A" else "bad")
+	check_boss_phases()
 
 # ------------------------------------------------------------------ fatigue, doctrines, concealment
 
@@ -385,14 +410,18 @@ func in_contact(u: Unit) -> bool:
 		if o and o.alive() and o.side != u.side and not o.routed: return true
 	return false
 
+## the pair of doctrines a company picks from next: one pair for each trait level, from its class's own tree
 func tr_choices(u: Unit) -> Array:
+	var tree := DB.drills(u.cls)
+	var have := u.traits().size()
 	var pool := []
-	for k in DB.data().traits:
-		if not u.has_tr(k) and u.cls in DB.trait_def(k).for: pool.append(k)
-	for i in range(pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp
-	return pool.slice(0, 2)
+	# companies from older saves learned at random: they carry on from the first pair they haven't touched
+	for i in tree.size():
+		var pair: Array = tree[(have + i) % tree.size()]
+		if pair.any(func(k: String) -> bool: return u.has_tr(k)): continue
+		pool = pair.duplicate()
+		break
+	return pool
 
 func give_tr(u: Unit, k: String) -> void:
 	if u.rec is Dictionary:
@@ -429,6 +458,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	var fd := HexMap.dir_diff(HexMap.dir_to(d_hex, a_hex), d.facing)
 	var front := d.d.has("front")
 	if not ranged and not counter:
+		if d.wall: fd = 0
 		if fd == 2:
 			var k := 1.45 if front else 1.25
 			mult *= k; mods.append(["Flank attack", k]); flank = 1
@@ -443,6 +473,9 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.ambush: mult *= 1.3; mods.append(["Ambush", 1.3])
 	if a.rush_now: mult *= 1.2; mods.append(["Shield rush", 1.2])
 	if a.wedge_now and not counter: mult *= 1.35; mods.append(["Wedge charge, no counter", 1.35])
+	if a.pin_now and not counter: mult *= 0.7; mods.append(["Pinning shots", 0.7])
+	if d.wall and ranged: mult *= 0.6; mods.append(["Shield wall", 0.6])
+	if shielded(d): mult *= 0.8; mods.append(["%s is beside them" % hero_name, 0.8])
 	if a.trample_now and not counter: mult *= 1.15; mods.append(["Trample", 1.15])
 	if a.side == "A" and (a.cls == "cav" or a.cls == "lcav") and has_skill("c5"):
 		for n in map.neighbors(d_hex):
@@ -465,6 +498,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 		if sup_n:
 			var k := 1.0 + 0.06 * mini(2, sup_n)
 			def *= k; mods.append(["Shoulder to shoulder" if sup_n > 1 else "Supported", 1.0 / k])
+	if d.wall: def *= 1.35; mods.append(["Shield wall", 1.0 / 1.35])
 	if d.braced and fd <= 1 and (d.cls != "pike" or formed_ground(d_hex)): def *= 1.3
 	def *= depth_def(d, a, d_hex, ranged, mods)
 	var nat := d.nature()
@@ -478,6 +512,12 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
 	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank}
+
+## companies beside the general, when he has learned to stand in the line with them
+func shielded(u: Unit) -> bool:
+	if u.side != "A" or u.hero or not has_skill("v8"): return false
+	var h := hero_of("A")
+	return h != null and HexMap.dist(u, h) == 1
 
 func depth_atk(a: Unit, d: Unit, a_hex: Cell, d_hex: Cell, ranged: bool, counter: bool, flank: int, mods: Array) -> float:
 	var k := 1.0
@@ -556,6 +596,24 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 	out["ground"] = Ground.outcome(self, a, d, a_hex, out)
 	return out
 
+const FLAGS := {"rush": "rush_now", "wedge": "wedge_now", "trample": "trample_now", "pin": "pin_now", "shove": "shove_now"}
+
+## the forecast for a special order: exactly what order_attack would do with the same opts
+func forecast_with(a: Unit, d: Unit, a_hex: Cell, opts: Dictionary) -> Dictionary:
+	var saved := {}
+	for k: String in FLAGS: saved[k] = a.get(FLAGS[k]); a.set(FLAGS[k], bool(opts.get(k, false)))
+	var was := a.charged
+	if will_charge(a, a_hex): a.charged = true
+	var f := forecast(a, d, a_hex)
+	a.charged = was
+	for k: String in FLAGS: a.set(FLAGS[k], saved[k])
+	return f
+
+## would marching to this hex give them the run-up for a charge?
+func will_charge(u: Unit, to: Cell) -> bool:
+	if not u.d.has("charge") or u.pinned or to == null or to == hex_of(u) or not DB.is_open(to.t): return false
+	return path_to(move_range(u), to).size() >= 4
+
 # ------------------------------------------------------------------ damage, morale, death, experience
 
 func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
@@ -568,6 +626,7 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
 		return
 	if src and d.hp < d.maxhp * 0.4 and not d.feats.has("thin_said"): shout(d, "thin")
 	elif d.mor < 30 and d.mor > 0 and not d.feats.has("waver_said"): shout(d, "waver")
+	if d.mor <= 0 and shielded(d): d.mor = 1
 	if d.mor <= 0 and not d.routed and not d.boss and not d.hero:
 		d.routed = true; d.mor = 0
 		emit("rout", {"id": d.id})
@@ -658,6 +717,7 @@ func level_up(u: Unit) -> void:
 
 ## one company attacks another, with the counter-blow. opts: rush, wedge, trample, volley, fire
 func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
+	if not a.alive() or not d.alive(): return
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
 	if scenario: scenario.on_attack(a, d)
 	var amb := concealed(a) and not a.ambush
@@ -675,7 +735,7 @@ func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 	if not ranged: add_fat(d, 10 if d.alive() and a.hp < ahp else 6)
 	var dealt := jround(dhp - maxf(0, d.hp))
 	var took := jround(ahp - maxf(0, a.hp))
-	var ab := "wedge-charged" if opts.get("wedge") else "trampled" if opts.get("trample") else "loosed a javelin storm at" if opts.get("volley") else "shield-rushed" if opts.get("rush") else ("loosed fire on" if ranged else "set fire to") if (opts.get("fire") or pitch) else "shot at" if ranged else "struck"
+	var ab := "wedge-charged" if opts.get("wedge") else "trampled" if opts.get("trample") else "loosed a javelin storm at" if opts.get("volley") else "pinned down" if opts.get("pin") else "put the pikes to" if opts.get("shove") else "shield-rushed" if opts.get("rush") else ("loosed fire on" if ranged else "set fire to") if (opts.get("fire") or pitch) else "shot at" if ranged else "struck"
 	var t := "%s %s %s for [b]%d[/b]" % [chron_name(a), ab, chron_name(d), dealt]
 	if not d.alive(): t += ", and they were [b]destroyed[/b]"
 	if took > 0: t += ". %s for [b]%d[/b]" % ["They shot back" if ranged else "They struck back", took]
@@ -696,6 +756,9 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 	if opts.get("rush"): a.rush_now = true
 	if opts.get("wedge"): a.wedge_now = true
 	if opts.get("trample"): a.trample_now = true
+	if opts.get("pin"): a.pin_now = true
+	if opts.get("shove"): a.shove_now = true
+	var ran := d.routed
 	var ground: String = forecast(a, d).ground if not no_ground else ""
 	if fc.vantage and can_counter(d, a, a_hex):
 		_strike(d, a, true, ranged, a, d, d_turn, opts)
@@ -704,7 +767,12 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 		_strike(a, d, false, ranged, a, d, d_turn, opts)
 		if d.alive() and can_counter(d, a, a_hex): _strike(d, a, true, ranged, a, d, d_turn, opts)
 	if d_turn >= 0 and d.alive(): d.facing = d_turn; emit("face", {"id": d.id, "facing": d.facing})
-	a.rush_now = false; a.wedge_now = false; a.trample_now = false
+	a.rush_now = false; a.wedge_now = false; a.trample_now = false; a.pin_now = false; a.shove_now = false
+	if opts.get("pin") and d.alive(): d.pinned = true; text(d, "Pinned", "warn")
+	# a company ridden down, or destroyed by the general himself, leaves them time for one more
+	var beaten := not d.alive() or (d.routed and not ran)
+	if a.alive() and beaten and a.again != turn and (a.has_tr("ride") or (a.hero and a.side == "A" and has_skill("v3") and not d.alive())): a.second = true
+	a.struck = true
 	if opts.get("rush"): d.mor -= 10
 	if opts.get("wedge"): d.mor -= 15
 	# splash: the javelin storm falls around the target, the elephant tramples everything beside it
@@ -737,12 +805,16 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 	if x.side == "A" and not first_blow:
 		first_blow = true
 		x.feats["first"] = 1
+	if x.side == "A" and r.flank and not is_counter and flank_mom != turn:
+		flank_mom = turn
+		mom = mini(6, mom + 1)
+		text(x, "+1 momentum", "crit")
 	if not is_counter:
 		Company.feat(y, "stood")
 		if r.flank: Company.feat(x, "flank")
 	apply_damage(y, dmg, x, r.flank)
 	if r.flank == 2 and y.alive(): shout(y, "rear")
-	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive()})
+	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive(), "fire": bool(opts.get("fire", false)) and x == a and not is_counter})
 	gain_xp(x, dmg * 0.45 * clampf(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (10 if x.side == "A" and y.boss else 0))
 	if opts.get("fire") and x == a: ignite_hex(hex_of(y))
 
@@ -843,8 +915,16 @@ func start_turn(side: String) -> void:
 	turn_side = side
 	var hero := hero_of(side)
 	var rad := cmd_radius() if side == "A" else 3
+	# what we did to the other side lasts for their turn and no longer
+	for u in units:
+		if u.side != side: u.pinned = false; u.duped = false; u.taunt = 0
 	for u in side_units(side):
+		if u.has_tr("terror"):
+			for n in map.neighbors(hex_of(u)):
+				var o := unit_at(n)
+				if o and o.side != u.side and not o.hero and o.boss == "" and not o.routed: o.mor = maxf(minf(o.mor, 5), o.mor - 10); text(o, "Terror", "warn")
 		u.acted = false; u.paid = -1; u.moved_now = false; u.charged = false; u.braced = false; u.buff_atk = 0; u.mv_buff = 0
+		u.wall = false; u.ready = 0; u.away = false; u.second = false; u.struck = false
 		u.ambush = side == "A" and has_skill("s4") and hex_of(u).t == "forest"
 		u.start_in_rad = hero != null and HexMap.dist(u, hero) <= rad
 		for k in u.cd.keys():
@@ -892,6 +972,10 @@ func _depth_turn(u: Unit) -> void:
 	if fat_state(u) == 2: u.mor -= 4
 	if u.has_tr("medic") and u.hp < u.maxhp:
 		var v := mini(8, int(u.maxhp - u.hp))
+		u.hp += v
+		emit("heal", {"id": u.id, "v": v, "hp": u.hp})
+	if u.side == "A" and not c and has_skill("t7") and u.hp < u.maxhp:
+		var v := mini(6, int(u.maxhp - u.hp))
 		u.hp += v
 		emit("heal", {"id": u.id, "v": v, "hp": u.hp})
 	if u.has_tr("rally"): u.mor = minf(u.mor_max, u.mor + 6)
@@ -965,6 +1049,7 @@ func run_ai(side: String) -> void:
 		var u: Unit = row[3]
 		if over: return
 		if not u.alive(): continue
+		if u.duped: u.acted = true; continue
 		if u.boss: boss_turn(u)
 		var beh := u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
 		var held := u.boss != "" and not boss_commits(u)
@@ -1117,8 +1202,8 @@ func threat_at(u: Unit, h: Cell) -> int:
 	var foes: Array[Unit] = []
 	var key := u.side + "|"
 	for o in units:
-		if o.alive() and o.side != u.side and not o.routed and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
-			foes.append(o); key += "%d:%d,%d;" % [o.id, o.q, o.r]
+		if o.alive() and o.side != u.side and not o.routed and not o.duped and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
+			foes.append(o); key += "%d:%d,%d%s;" % [o.id, o.q, o.r, "p" if o.pinned else ""]
 	if _threat_key != key:
 		var m := {}
 		for f in foes:
@@ -1157,7 +1242,14 @@ func ai_extra(u: Unit, h: Cell, t: Unit, fc: Dictionary) -> float:
 	if fat_state(u) == 2 and not fc.ranged: s -= 8
 	return s
 
+var _only: Unit = null        ## a challenged company thinks of nobody but the man who called it out
+
 func ai_pick(u: Unit, beh: String, mv_ov: int = -1):
+	if u.taunt:
+		_only = unit_by_id(u.taunt)
+		var r = _ai_pick(u, "advance", mv_ov) if _only and _only.alive() else null
+		_only = null
+		if r and r.best and r.best.has("t"): return r
 	# woods: the enemy can't pick out companies hidden more than two hexes away
 	if u.side != "A":
 		var hid: Array[Unit] = []
@@ -1191,6 +1283,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 		var keep: Array[Unit] = []
 		for f in foes: if f.ai != "watch": keep.append(f)
 		foes = keep
+	if _only: foes = [_only] as Array[Unit]
 	if foes.is_empty(): return null
 	var nearest := 99
 	for f in foes: nearest = mini(nearest, HexMap.dist(my_hex, f))
@@ -1272,7 +1365,7 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 	var foes: Array = P.foes
 	var siege: bool = P.siege
 	if not best:
-		if beh == "hold": return
+		if beh == "hold": _stand(u, foes); return
 		var goal = null
 		if beh == "follow" and P.hero: goal = P.hero
 		else:
@@ -1309,22 +1402,54 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 					if HexMap.dist(h, f) <= 2: dd += 1.5
 			if dd < bd: bd = dd; bh = h
 		if bh != my_hex: move_unit(u, bh, rg2)
+		_stand(u, foes)
 		return
 	if best.h != my_hex: move_unit(u, best.h, P.rg)
 	if not u.alive() or over: return
+	if best.has("t") and not best.t in targets_from(u, hex_of(u)): return
 	if best.has("gate"): attack_gate(u, best.gate)
 	elif best.t.alive():
-		var ab: String = u.d.get("ab", "")
 		var adj := HexMap.dist(u, best.t) == 1
 		var o := {}
-		for k in ["fire", "volley", "wedge", "trample"]:
-			if (k == "wedge" or k == "trample") and not adj: continue
-			if ab == k and not u.cd.get(k, 0) and (u.side != "A" or u.ally) and rng.randf() < (0.3 if k == "fire" else 0.4): o[k] = true
-		for k in o: u.cd[k] = 3
-		if o.get("wedge"): u.wedge_now = true
-		if o.get("trample"): u.trample_now = true
+		if u.side != "A" or u.ally:
+			for k in u.abs():
+				if not k in STRIKES or u.cd.get(k, 0) or (k in CLOSE) != adj: continue
+				if k == "shove" and Ground.outcome(self, u, best.t, hex_of(u), forecast_with(u, best.t, hex_of(u), {"shove": true})) != "back": continue
+				if rng.randf() < (0.3 if k == "fire" else 0.4): o[k] = true; u.cd[k] = 3; break
 		attack(u, best.t, o)
 		Ground.think(self, u, beh)
+		if over or not u.alive(): return
+		if u.second:
+			u.second = false; u.again = turn
+			ai_unit(u, beh, u.mv / 2)
+		elif u.has_tr("away") and not u.routed: _fall_back(u, foes)
+
+## the special orders that are a strike, and the ones among them that need the enemy next to you
+const STRIKES := ["rush", "wedge", "trample", "fire", "volley", "pin", "shove"]
+const CLOSE := ["rush", "wedge", "trample", "shove"]
+
+## a company with nobody to hit makes the best of where it stands: shields locked, spears set, or bows drawn
+func _stand(u: Unit, foes: Array) -> void:
+	if not u.alive() or u.hero or u.boss != "": return
+	var ab := u.abs()
+	var near := nearest_dist(hex_of(u), foes)
+	if "ready" in ab and near <= u.rng.y + 5: u.ready = 2
+	elif "wall" in ab and not u.moved_now and near <= 6: u.wall = true
+	elif "brace" in ab and not u.moved_now and near <= 6: u.braced = true
+
+## strike and away: back to the safest ground within two hexes
+func _fall_back(u: Unit, foes: Array) -> void:
+	u.away = true
+	var rg := move_range(u)
+	var here := hex_of(u)
+	var best := here
+	var bs := -1e9
+	for k in rg:
+		var h: Cell = rg[k].h
+		var s := mini(nearest_dist(h, foes), 4) * 2.0 - threat_at(u, h) * 1.5 + terr_def(h, u) * 4 - (0.0 if h == here else 0.5)
+		if s > bs: bs = s; best = h
+	if best != here: move_unit(u, best, rg)
+	u.away = false
 
 ## steps from every hex to `goal` for this company's feet (terrain only, ignoring who stands where), in hexes:
 ## each step counts its terrain cost over the company's cheapest step, so a ford two hexes away beats a river one away
@@ -1354,7 +1479,7 @@ func compute_intent(_force: bool = false) -> void:
 	if phase != "player" or over: return
 	var hits := {}
 	for e in units:
-		if not e.alive() or e.side == "A" or e.routed or e.ally or e.ai == "watch": continue
+		if not e.alive() or e.side == "A" or e.routed or e.ally or e.duped or e.ai == "watch": continue
 		var beh := e.ai if e.ai != "" else "guard" if e.guard else "skirmish" if (e.cls == "missile" or e.cls == "skirm") else "advance"
 		var P = ai_pick(e, beh)
 		if not P or not P.best or not P.best.has("t"): continue
@@ -1371,7 +1496,7 @@ func compute_intent(_force: bool = false) -> void:
 func danger_hexes() -> Dictionary:
 	var set := {}
 	for u in units:
-		if not u.alive() or u.side == "A" or u.routed or u.ai == "watch": continue
+		if not u.alive() or u.side == "A" or u.routed or u.duped or u.ai == "watch": continue
 		var rg := move_range(u)
 		for k in rg:
 			var vh: Cell = rg[k].h
@@ -1411,6 +1536,7 @@ func order_move(u: Unit, h: Cell) -> bool:
 	if not can_order(u) or not pay(u): return false
 	var before := world_sig(u)
 	move_unit(u, h, move_range(u))
+	if u.away or not u.alive(): finish_unit(u); return false
 	return world_sig(u) == before
 
 func order_undo(u: Unit, origin: Cell) -> void:
@@ -1441,40 +1567,72 @@ func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
 ## the special orders a company can give from where it stands
 func abilities_ready(u: Unit) -> Array:
 	var out := []
-	var ab: String = u.d.get("ab", "")
-	if ab == "": return out
+	if u.away: return out
 	var h := hex_of(u)
 	var tg := targets_from(u, h)
-	var adj := false
-	for t in tg:
-		if HexMap.dist(h, t) == 1: adj = true
-	if ab == "brace" and not u.moved_now: out.append("brace")
-	elif u.cd.get(ab, 0): pass
-	elif ab in ["rush", "wedge", "trample"] and adj: out.append(ab)
-	elif ab in ["fire", "volley"] and tg.size(): out.append(ab)
+	for ab in u.abs():
+		if ab_why(u, ab) == "" and (not ab in STRIKES or tg.any(func(t: Unit) -> bool: return can_strike_with(u, t, ab))): out.append(ab)
 	return out
 
+## why a special order can't be given yet, or ""
+func ab_why(u: Unit, ab: String) -> String:
+	if ab in ["brace", "wall"] and u.moved_now: return "They have to stand still for this"
+	var cd := int(u.cd.get(ab, 0))
+	if cd > 0: return "Ready again in %d turn%s" % [cd, "" if cd == 1 else "s"]
+	return ""
+
+func can_strike_with(u: Unit, t: Unit, ab: String) -> bool:
+	return can_strike_from(u, t, ab, hex_of(u))
+
+func can_strike_from(u: Unit, t: Unit, ab: String, from: Cell) -> bool:
+	return ab in STRIKES and ab_why(u, ab) == "" and (HexMap.dist(from, t) == 1 or not ab in CLOSE) and t in targets_from(u, from)
+
 func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
-	if not can_order(u) or not pay(u): return false
+	if not can_order(u) or u.away or not pay(u): return false
 	follow = {}
 	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
-	for k in ["rush", "fire", "wedge", "volley", "trample"]:
+	for k in STRIKES:
 		if opts.get(k): u.cd[k] = 2 if k == "rush" else 3
 	if opts.get("wedge"): u.wedge_now = true
 	if opts.get("trample"): u.trample_now = true
-	if u.alive() and t.alive(): attack(u, t, opts)
+	if u.alive() and t.alive() and t in targets_from(u, hex_of(u)): attack(u, t, opts)
 	finish_unit(u)
 	return true
 
 func order_gate(u: Unit, g: Cell, dest: Cell = null) -> bool:
-	if not can_order(u) or not pay(u): return false
+	if not can_order(u) or u.away or not pay(u): return false
 	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
-	attack_gate(u, g)
+	if u.alive(): attack_gate(u, g)
 	finish_unit(u)
 	return true
 
+## shields locked where they stand, until their next turn
+func order_wall(u: Unit) -> bool:
+	if not can_order(u) or u.away or u.moved_now or not "wall" in u.abs() or not pay(u): return false
+	u.wall = true
+	text(u, "Shield wall", "warn")
+	log_chron("%s locked their shields." % u.name)
+	finish_unit(u)
+	return true
+
+## bows drawn, waiting: the first two enemy companies to come into range are shot at
+func order_ready(u: Unit) -> bool:
+	if not can_order(u) or u.away or not "ready" in u.abs() or not pay(u): return false
+	u.ready = 2
+	text(u, "Standing ready", "warn")
+	log_chron("%s are standing ready to shoot." % u.name)
+	finish_unit(u)
+	return true
+
+## turn on the spot. It costs nothing and doesn't end their orders
+func order_face(u: Unit, dir: int) -> bool:
+	if u == null or u.side != "A" or not u.alive() or u.routed or phase != "player" or over: return false
+	u.facing = posmod(dir, 6)
+	emit("face", {"id": u.id, "facing": u.facing})
+	return true
+
 func order_brace(u: Unit) -> bool:
-	if not can_order(u) or not pay(u): return false
+	if not can_order(u) or u.away or not pay(u): return false
 	u.braced = true
 	text(u, "Braced", "warn")
 	finish_unit(u)
@@ -1485,6 +1643,15 @@ func order_wait(u: Unit) -> void:
 
 func finish_unit(u: Unit) -> void:
 	u.acted = true
+	if u.alive() and not u.routed and not over and u.side == "A" and phase == "player":
+		if u.second:
+			# one more: they've paid for this turn already
+			u.again = turn; u.acted = false; u.moved_now = false; u.charged = false
+			text(u, "Again!", "crit")
+		elif u.struck and u.has_tr("away") and not u.away:
+			u.away = true; u.acted = false
+		else: u.away = false
+	u.second = false; u.struck = false
 	after_action()
 
 func after_action() -> void:
@@ -1496,7 +1663,7 @@ func after_action() -> void:
 
 func use_sup(u: Unit, k: String) -> bool:
 	if not sup.get(k, 0): return false
-	if not can_order(u) or not pay(u): return false
+	if not can_order(u) or u.away or not pay(u): return false
 	sup[k] -= 1
 	match k:
 		"kit":
@@ -1521,7 +1688,7 @@ func use_sup(u: Unit, k: String) -> bool:
 
 func relief_targets(u: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
-	if not u or u.hero or u.cls == "siege" or u.routed: return out
+	if not u or u.hero or u.cls == "siege" or u.routed or u.away: return out
 	for n in map.neighbors(hex_of(u)):
 		var o := unit_at(n)
 		if o and o.side == u.side and not o.hero and not o.boss and o.alive() and o.cls != "siege" and in_contact(o) \
@@ -1575,30 +1742,7 @@ func _change_places(u: Unit, o: Unit) -> void:
 
 # Menon's active skills ---------------------------------------------------
 
-func use_skill(k: String) -> bool:
-	var S := DB.skill(k)
-	if not has_skill(k) or not S.has("act") or mom < int(S.cost) or phase != "player": return false
-	var hero := hero_of("A")
-	if not hero: return false
-	mom -= int(S.cost)
-	var R := cmd_radius()
-	var list: Array[Unit] = []
-	for o in side_units("A"):
-		if HexMap.dist(o, hero) <= R: list.append(o)
-	match k:
-		"c2":
-			for o in list: o.buff_atk = 1.25
-			emit("banner", {"text": "Paean!", "kind": "gold"})
-		"c3":
-			for o in list:
-				o.mor = minf(o.mor_max, o.mor + 40)
-				if o.routed: o.routed = false; o.acted = true; emit("rally", {"id": o.id})
-			emit("banner", {"text": "Rally to me!", "kind": "gold"})
-		"s5":
-			for o in list:
-				if not o.hero: o.acted = false; o.paid = -1
-			emit("banner", {"text": "Feigned retreat", "kind": "gold"})
-	return true
+func use_skill(k: String) -> bool: return Commands.use(self, k)
 
 # ------------------------------------------------------------------ saving a battle in progress
 
@@ -1612,7 +1756,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
 		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
 		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
-		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow,
+		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom,
 		"scenario": scenario.id() if scenario else "", "scenario_state": scenario.state if scenario else {}}
 
 ## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
@@ -1636,6 +1780,9 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 	for k in ["turn_side", "phase", "mode", "weather", "hero_name"]: b.set(k, o[k])
 	b.diff = float(o.diff); b.skills = o.skills; b.duel_used = o.duel_used; b.sup = o.sup; b.chron = o.chron
 	b.first_blow = o.get("first_blow", false)
+	b.flank_mom = int(o.get("flank_mom", 0))
+	var used: Dictionary = o.get("cmd_used", {})
+	for k in used: b.cmd_used[k] = int(used[k])
 	b.rng.seed = int(o.rng_seed); b.rng.state = int(o.rng_state)
 	if o.scenario != "":
 		b.scenario = Chapters.make(o.scenario)

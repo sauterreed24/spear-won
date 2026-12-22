@@ -67,7 +67,7 @@ War mode uses the same set of lights, changing with its weather every three turn
 
 ## Camera
 
-- **Tactics camera:** about 50 degrees down, 35 to 90 metres from the ground, a 40 degree field of view. It orbits, pans and zooms, and never clips into hills. At full zoom out the whole Beach map fits on a laptop screen.
+- **Tactics camera:** about 40 degrees down at the distance most turns are played, steepening to 53 with the whole map in view and falling to 20 beside the men, a 36 degree field of view. It orbits, pans and zooms, and never clips into hills. At full zoom out the whole Beach map fits on a laptop screen.
 - **Close-up combat scenes:** a 35 mm lens look, the camera at shoulder height 4 to 8 metres off, cutting between the two companies, with depth of field and a slight slow motion on the killing blow. This is where the hero models and animation quality matter most.
 - **Scale:** true scale. A hex is about 4.5 metres across (the web build's grid), a man is 1.8 metres, a horse 1.6 metres at the shoulder, an elephant 2.5 metres. A company shows 2 to 6 figures per hex as in the web build, standing in formation, with its banner bearer or officer in front.
 

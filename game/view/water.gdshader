@@ -12,9 +12,9 @@ uniform vec4 ctrl_rect = vec4(0.0, 0.0, 0.01, 0.01);
 uniform float max_depth = 6.0;
 uniform sampler2D wave_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
-uniform vec3 shallow : source_color = vec3(0.30, 0.66, 0.60);
-uniform vec3 mid : source_color = vec3(0.07, 0.36, 0.42);
-uniform vec3 deep : source_color = vec3(0.02, 0.11, 0.22);
+uniform vec3 shallow : source_color = vec3(0.26, 0.68, 0.62);
+uniform vec3 mid : source_color = vec3(0.05, 0.42, 0.48);
+uniform vec3 deep : source_color = vec3(0.03, 0.17, 0.32);
 uniform vec3 foam_col : source_color = vec3(0.92, 0.92, 0.88);
 uniform float wave_strength = 0.55;
 
@@ -33,43 +33,62 @@ void fragment() {
 	vec2 cuv = (wpos.xz - ctrl_rect.xy) * ctrl_rect.zw;
 	float edge = min(min(cuv.x, 1.0 - cuv.x), min(cuv.y, 1.0 - cuv.y));
 	float inside = smoothstep(0.0, 0.1, edge);
-	float db = texture(ctrl_b, cuv).b;
-	float d = mix(max_depth, db * db * max_depth, inside);
 	vec4 mn = texture(macro_noise, wpos.xz * 0.02 + vec2(t * 0.004, 0.0));
+	vec4 mf = texture(macro_noise, wpos.xz * 0.11 - vec2(t * 0.006, t * 0.003));
+	float db = texture(ctrl_b, cuv + (mf.rg - 0.5) * 1.4 * ctrl_rect.zw).b;
+	float d = mix(max_depth, db * db * max_depth, inside);
 
+	vec2 pgx = dFdx(wpos.xz);
+	vec2 pgy = dFdy(wpos.xz);
+	float px = sqrt(max(dot(pgx, pgx), dot(pgy, pgy)) + 1e-8) * 0.8;
 	float dist = length(wpos - CAMERA_POSITION_WORLD);
-	// waves: a long swell rolling toward the shore and a finer chop across it
-	vec2 n1 = wave(wpos.xz * 0.045 + vec2(0.0, t * 0.022));
-	vec2 n2 = wave(wpos.xz * 0.13 * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + vec2(t * 0.03, -t * 0.012));
-	float calm = mix(0.45, 1.0, smoothstep(0.0, 1.5, d));
-	vec2 nxy = n1 * 0.6 + n2 * 0.5;
-	if (dist < 60.0) nxy += wave(wpos.xz * 0.37 + vec2(-t * 0.05, t * 0.04)) * 0.35 * (1.0 - smoothstep(30.0, 60.0, dist));
-	nxy *= wave_strength * calm;
+	// waves: a long swell rolling toward the shore, a chop across it and ripples close by. Far off they
+	// flatten into a sheen, broken by lanes of calmer water
+	vec2 n1 = wave(wpos.xz * 0.031 + vec2(0.0, t * 0.017));
+	vec2 n2 = wave(wpos.xz * 0.093 * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) + vec2(t * 0.026, -t * 0.012));
+	vec2 n3 = wave(wpos.xz * 0.31 * mat2(vec2(0.6, -0.8), vec2(0.8, 0.6)) + vec2(-t * 0.05, t * 0.04));
+	float calm = mix(0.35, 1.0, smoothstep(0.0, 1.5, d));
+	vec2 nxy = n1 * 0.7 + n2 * 0.55 + n3 * 0.4 * (1.0 - smoothstep(40.0, 110.0, dist));
+	nxy *= wave_strength * calm * mix(1.0, 0.45, smoothstep(60.0, 300.0, dist)) * (0.65 + mn.g * 0.7);
 	vec3 nw = normalize(vec3(nxy.x, 1.0, -nxy.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 
-	vec3 col = mix(shallow, mid, smoothstep(0.15, 1.6, d));
-	col = mix(col, deep, smoothstep(1.8, 5.5, d));
-	col *= 0.9 + mn.r * 0.2;
-	float a = mix(0.3, 0.94, smoothstep(0.0, 2.2, d));
+	// clear over the sand, jade where the floor drops, then the deep blue; weed darkens the shallows
+	vec3 col = mix(shallow, mid, smoothstep(0.1, 1.5, d));
+	col = mix(col, deep, smoothstep(1.4, 5.0, d));
+	float weed = smoothstep(0.52, 0.66, mf.b * 0.6 + mn.a * 0.4) * smoothstep(0.25, 0.9, d) * (1.0 - smoothstep(2.0, 4.5, d));
+	col = mix(col, vec3(0.012, 0.085, 0.085), weed * 0.6);
+	// the sun shines through the top of each wave
+	float crest = clamp(n2.x * 0.7 + n1.y * 0.9, 0.0, 1.0);
+	col += mid * crest * 0.55 * calm;
+	float a = mix(0.15, 0.97, smoothstep(0.0, 1.3, d));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	a = mix(a, 1.0, fres * 0.8);
 
-	// foam: a ragged band at the waterline and lines of surf that roll in and fade
-	float fn = texture(macro_noise, wpos.xz * 0.21 + nxy * 0.08 + vec2(0.0, t * 0.01)).g;
-	float fn2 = mn.b;
-	float shore = 1.0 - smoothstep(0.0, 0.08 + fn * 0.12, d);
-	float phase = d * 3.2 - t * 0.9 + mn.g * 4.0;
-	float band = smoothstep(0.86, 0.99, sin(phase) * 0.5 + 0.5) * (1.0 - smoothstep(0.15, 0.7, d)) * smoothstep(0.03, 0.12, d);
-	float foam = clamp(shore * 1.1 + band * 0.8, 0.0, 1.0) * smoothstep(0.3, 0.62, fn * 0.6 + fn2 * 0.4 + shore * 0.3);
-	foam *= inside;
+	// foam: lace at the waterline, breathing in and out, and two or three lines of surf rolling in
+	float lace = texture(macro_noise, wpos.xz * 0.47 + nxy * 0.1).r * 0.55 + texture(macro_noise, wpos.xz * 0.23 + vec2(t * 0.01, 0.0)).g * 0.6;
+	float breath = 0.10 + 0.05 * sin(t * 0.55 + wpos.x * 0.07 + mn.g * 4.0);
+	float shore = 1.0 - smoothstep(breath * 0.3, breath + 0.12, d);
+	// on a wide flat shelf the depth alone would turn the whole bay white: keep foam near the actual waterline
+	float s0 = texture(ctrl_b, cuv).b;
+	vec2 gs = vec2(texture(ctrl_b, cuv + vec2(ctrl_rect.z, 0.0)).b, texture(ctrl_b, cuv + vec2(0.0, ctrl_rect.w)).b)
+		- vec2(texture(ctrl_b, cuv - vec2(ctrl_rect.z, 0.0)).b, texture(ctrl_b, cuv - vec2(0.0, ctrl_rect.w)).b);
+	float off_shore = s0 / max(length(gs) * 0.5, 0.004);
+	shore *= 1.0 - smoothstep(1.0, 3.2, off_shore);
+	float phase = d * 7.0 + t * 0.8 + mn.g * 7.0 + mf.g * 2.0;
+	float roll = pow(sin(phase) * 0.5 + 0.5, 7.0) * (1.0 - smoothstep(0.2, 1.15, d)) * smoothstep(0.05, 0.2, d) * smoothstep(0.35, 0.6, mn.b) * (1.0 - smoothstep(4.0, 10.0, off_shore));
+	float foam = clamp(shore * 1.4 + roll * 1.25, 0.0, 1.5) * smoothstep(0.42, 0.72, lace + shore * 0.32);
+	foam = clamp(foam, 0.0, 1.0) * inside;
+	// a few whitecaps out at sea
+	float caps = smoothstep(0.74, 0.9, crest * 0.7 + lace * 0.4) * smoothstep(2.5, 5.0, d) * smoothstep(0.5, 0.7, mn.r) * (1.0 - smoothstep(120.0, 260.0, dist));
+	foam = max(foam, caps * 0.5);
 
-	vec4 ov = hex_overlay(wpos.xz, smoothstep(12.0, 22.0, dist) * inside);
-	vec3 base = mix(col, foam_col, foam);
-	ALBEDO = mix(base, ov.rgb, ov.a * 0.7);
-	EMISSION = ov.rgb * ov.a * 0.3 * step(0.2, dot(ov.rgb, vec3(1.0)));
-	ALPHA = clamp(max(max(a, foam * 0.92), ov.a), 0.0, 1.0);
-	ROUGHNESS = mix(0.045, 0.75, foam);
+	vec4 ov = hex_overlay(wpos.xz, smoothstep(12.0, 22.0, dist) * inside, px, TIME);
+	ALBEDO = mix(mix(col, foam_col, foam), ov.rgb * 0.25, ov.a);
+	EMISSION = ov.rgb * ov.a * mark_gain;
+	ALPHA = clamp(max(max(a, foam * 0.94), ov.a), 0.0, 1.0);
+	// rougher far away: the glitter spreads into a broad path instead of single sparks
+	ROUGHNESS = mix(mix(0.06, 0.2, smoothstep(30.0, 200.0, dist)), 0.8, foam);
 	METALLIC = 0.0;
 	SPECULAR = 0.5;
 }

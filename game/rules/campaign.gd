@@ -110,7 +110,7 @@ func absorb(b: Battle) -> void:
 			Company.note(r, b.chapter, Company.battle_line(u))
 			if u.alive():
 				r.lvl = u.lvl; r.xp = u.xp; r.hp = u.maxhp; r.atk = u.atk; r.def = u.def; r.kills = u.kills
-				r.short = roundi((u.maxhp - u.hp) * (1.0 - Company.BACK))
+				r.short = roundi((u.maxhp - u.hp) * (1.0 - (0.75 if b.has_skill("t7") else Company.BACK)))
 			else:
 				r.lvl = maxi(1, u.lvl - 1); r.xp = 0; r.fallen = int(r.get("fallen", 0)) + 1
 				r.short = roundi(int(r.hp) * Company.BROKEN)
@@ -190,32 +190,60 @@ func promote(r: Dictionary, p: String) -> void:
 	r.hp = int(r.hp) + int(b.hp) - int(a.hp); r.atk = int(r.atk) + int(b.atk) - int(a.atk); r.def = int(r.def) + int(b.def) - int(a.def)
 	if r.get("name", a.n) == a.n: r.name = b.n
 
+const RETRAIN := 60       ## in the war chest's units: 600 drachmae
+
+## how many doctrines a company may know at its level, and whether it is owed one
+static func drills_due(r: Dictionary) -> bool:
+	var n := 0
+	for lv in DB.data().trait_levels: if int(r.lvl) >= int(lv): n += 1
+	return r.get("tr", []).size() < n
+
+## teach a doctrine in camp: free when the level is there and the pair untouched, for a price when it replaces its rival
+func teach(r: Dictionary, tier: int, k: String) -> bool:
+	var pair: Array = DB.drills(DB.unit(r.t).cls)[tier]
+	if not k in pair or int(r.lvl) < int(DB.data().trait_levels[tier]): return false
+	if not r.has("tr"): r.tr = []
+	if k in r.tr: return false
+	for o in pair:
+		if not o in r.tr: continue
+		if int(data.talents) < RETRAIN: return false
+		data.talents = int(data.talents) - RETRAIN
+		r.tr[r.tr.find(o)] = k
+		return true
+	# a company that learned at random in an older save has no room for a third choice at this level
+	if not drills_due(r): return false
+	r.tr.append(k)
+	return true
+
 func sup_count() -> int:
 	var n := 0
 	for k in data.sup: n += int(data.sup[k])
 	return n
 
 func can_buy_sup(k: String) -> bool:
-	return sup_count() < SUP_MAX and int(data.talents) >= int(DB.data().supplies[k].cost)
+	return sup_count() < SUP_MAX and int(data.talents) >= sup_cost(k)
 
 func buy_sup(k: String) -> bool:
 	if not can_buy_sup(k): return false
-	data.talents = int(data.talents) - int(DB.data().supplies[k].cost)
+	data.talents = int(data.talents) - sup_cost(k)
 	data.sup[k] = int(data.sup.get(k, 0)) + 1
 	return true
 
-func can_learn(k: String) -> bool:
-	var H: Dictionary = data.hero
-	if int(H.sp) <= 0 or k in H.skills: return false
-	for q in DB.skill(k).req:
-		if not q in H.skills: return false
-	return true
+func can_learn(k: String) -> bool: return int(data.hero.sp) > 0 and DB.skill_open(k, data.hero.skills)
 
 func learn(k: String) -> bool:
 	if not can_learn(k): return false
 	data.hero.skills.append(k)
 	data.hero.sp = int(data.hero.sp) - 1
 	return true
+
+## hand every point back, to be spent again: free in camp, so no choice is a trap
+func unlearn_all() -> void:
+	data.hero.sp = int(data.hero.sp) + data.hero.skills.size()
+	data.hero.skills = []
+
+func sup_cost(k: String) -> int:
+	return roundi(int(DB.data().supplies[k].cost) * (0.67 if "t2" in data.hero.skills else 1.0))
 
 ## after a won battle: pay, honours (a quick win and an army brought home whole), spoils, the next chapter.
 ## `res` is what the scenario's choose() returned. Returns a summary for the victory screen.
@@ -248,12 +276,13 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 ## a sensible player's spending in camp, for the bot campaign (test/bot.js botCamp)
 func bot_camp() -> void:
 	var H: Dictionary = data.hero
-	for k in ["c1", "v1", "c2", "c4", "v2", "s1", "c3", "s2", "v3", "v4", "c5", "s3", "v5", "s4", "s5"]:
+	for k in ["c1", "v1", "c2", "c4", "v2", "s1", "c3", "c6", "s2", "v4", "c5", "v5", "s3", "s5", "t1", "t3", "t7", "t4", "t5"]:
 		if int(H.sp) <= 0: break
 		learn(k)
 	for r in data.roster:
 		var p := promotions(r)
 		if p.size(): promote(r, p[0])
+		for i in DB.drills(DB.unit(r.t).cls).size(): if drills_due(r): teach(r, i, DB.drills(DB.unit(r.t).cls)[i][0])
 	var s := slots()
 	for g in 6:
 		if data.roster.size() >= s: break
@@ -267,5 +296,5 @@ func bot_camp() -> void:
 	Asks.answer(self, true)
 	fill_all()
 	for k in ["kit", "kit", "wine", "kit", "pitch", "kit"]:
-		if sup_count() >= SUP_MAX or int(data.talents) < int(DB.data().supplies[k].cost) + 100: break
+		if sup_count() >= SUP_MAX or int(data.talents) < sup_cost(k) + 100: break
 		buy_sup(k)
