@@ -215,3 +215,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Stepping forward costs no command but tires the men a little.** The real price is where it leaves them.
 - **The enemy makes the same choice.** He steps up unless it means leaving better ground or facing three companies.
 - **On Companion the Beach hits 2% harder.** The new rule had made the hardest level easier for the bot, from 33 wins in 60 to 44. It's back to 31.
+
+## R11: every people its own soldiers
+
+- **Macedon wears purple, Carthage red.** The two sides you see most often must never be mistaken for each other.
+- **The Sacred Band keeps white and gold in any army.** They were the citizens of Carthage and should look like money.
+- **Gauls fight bare to the waist, each man in his own check.** Ancient writers say so, and nobody else on the field looks like it.
+- **The Roman lines differ by armour:** a square chest plate, then mail, then mail with a long spear and a pale shield. You can see which line you've reached.
+- **Silver Shields and hypaspists differ by metal.** Silver faces and gilded helmets for the veterans, purple faces for the rest.
+- **Clothes hide the body under them.** Hips and thighs used to push through tunics in motion.

@@ -649,8 +649,14 @@ func _capture(args: Array) -> void:
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
+	if what == "wardrobe":
+		await _wardrobe(out, args)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
 	if what == "clash":
-		await _clash(out, "rear" in args, "ground" in args)
+		if "pairs" in args: await _pairs(out, args)
+		else: await _clash(out, "rear" in args, "ground" in args)
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
@@ -1268,6 +1274,99 @@ func _fallen(out: String) -> void:
 	await _shot(out + "/fallen.png")
 
 ## a melee exchange in slow motion, shot at fixed moments of game time
+## every kind of soldier side by side, close enough to judge the work: `wardrobe [unit unit ...]`
+func _wardrobe(out: String, args: Array) -> void:
+	_clear()
+	var root := Node3D.new()
+	add_child(root)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, 28, 0)
+	sun.light_energy = 0.95
+	sun.light_color = Color(1.0, 0.94, 0.84)
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#b9ad94")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.72, 0.76, 0.85)
+	env.ambient_light_energy = 0.4
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	we.environment = env
+	root.add_child(we)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new(); pm.size = Vector2(80, 80)
+	ground.mesh = pm
+	ground.material_override = UnitNode.mat(Color("#8d7752"))
+	root.add_child(ground)
+	var crowd := Crowd.new()
+	root.add_child(crowd)
+	UnitNode.field_crowd = crowd
+	UnitNode.field_height = Callable()
+	var from := args.find("wardrobe") + 1
+	var kinds: Array = args.slice(from) if from > 0 and from < args.size() else ["phalanx", "hypaspist", "argyraspid", "hoplite", "elymian", "campanian", "militia", "libyan", "sacred", "iberian", "celt", "hastati", "principes", "triarii", "velites", "peltast", "agrianian", "slinger", "archer"]
+	var cam := Camera3D.new()
+	cam.fov = 13
+	root.add_child(cam)
+	cam.make_current()
+	var per := 7
+	for page in ceili(kinds.size() / float(per)):
+		var hs: Array[int] = []
+		var row: Array = kinds.slice(page * per, page * per + per)
+		for i in row.size():
+			var d := DB.unit(str(row[i]))
+			var v := {"t": str(row[i]), "cls": d.cls, "fac": d.get("f", "neu"), "mounted": false}
+			var kit := UnitNode.kit_for(v)
+			var tint: Color = UnitNode.CLOTH.get(v.fac, Color("#8a7a5a"))
+			for j in 2:
+				var h := crowd.add(kit, tint, 0.23 + 0.37 * j + 0.04 * i, 0)
+				crowd.place(h, Transform3D(Basis(Vector3.UP, PI + (-0.5 if j == 0 else 2.4)), Vector3((i - (row.size() - 1) / 2.0) * 1.55 + j * 0.7, 0, -1.4 * j)))
+				crowd.play(h, "ready" if j == 0 and kit not in ["archer", "slinger"] else "idle_free" if kit in ["archer", "slinger"] else "idle")
+				hs.append(h)
+		cam.position = Vector3(0, 1.7, 14.5)
+		cam.look_at(Vector3(0, 1.0, 0), Vector3.UP)
+		await _frames(14)
+		await _shot(out + "/wardrobe%d.png" % page)
+		for h in hs: crowd.remove(h)
+	UnitNode.field_crowd = null
+
+## one kind of company fights another on open ground: `clash pairs <kind> <kind>`
+func _pairs(out: String, args: Array) -> void:
+	camp = Campaign.create()
+	var i := args.find("pairs")
+	var bt := Battle.new()
+	bt.map = HexMap.parse(PackedStringArray(["...........", "...........", "...........", "...........", "...........", "..........."]))
+	bt.mode = "drill"
+	bt.auto = true
+	var put := func(t: String, side: String, c: int, r: int, o := {}) -> Unit:
+		var h := bt.map.at(c, r)
+		return bt.mk_unit(t, side, h.q, h.r, o)
+	put.call("hero", "A", 1, 5, {"hero": true, "name": "Menon"})
+	put.call("hypaspist", "A", 1, 3)
+	put.call("libyan", "B", 9, 1)
+	var a: Unit = put.call(str(args[i + 1]), "A", 4, 2)
+	var d: Unit = put.call(str(args[i + 2]), "B", 5, 2)
+	a.facing = HexMap.dir_to(a, d); d.facing = HexMap.dir_to(d, a)
+	bt.cp = 3; bt.phase = "player"
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view.rig.look_at_point(view.nodes[a.id].position, 26)
+	view.rig.snap()
+	await _frames(10)
+	view.hud.visible = false
+	bt.attack(a, d)
+	view.play(bt.take_events())
+	var t0 := view.crowd.now()
+	var k := 0
+	for at: float in [0.6, 1.1, 1.6, 3.4]:
+		while view.crowd.now() - t0 < at: await get_tree().process_frame
+		await _shot(out + "/pair%d.png" % k)
+		k += 1
+
 ## two companies at blows, close up. `rear` picks an attack from behind
 func _clash(out: String, rear := false, ground := false) -> void:
 	camp = Campaign.create()

@@ -165,3 +165,15 @@ func test_keys_step_through_the_companies_and_hold() -> void:
 	assert_true(first.acted, "X holds it in place")
 	await v.key(KEY_F, false)
 	assert_gt(v.rig._goal_dist, 50.0, "F draws back to the whole field")
+
+## a player should know a company by looking at it: every people and guard has a dress of its own, near and far
+func test_every_people_has_its_own_dress() -> void:
+	var seen := {}
+	for t: String in UnitNode.DRESS:
+		var kit: String = UnitNode.DRESS[t]
+		assert_true(Crowd.has_kit(kit) and Crowd.meta.kits.has(kit + "@far"), "%s has nothing to wear" % t)
+		assert_false(seen.has(kit), "%s is dressed like %s" % [t, seen.get(kit, "")])
+		seen[kit] = t
+		assert_true(kit in UnitNode.SPEARS or kit in UnitNode.SWORDS, "%s doesn't know how to strike" % t)
+	assert_gt(UnitNode.CLOTH.mac.h - 0.5, 0.2, "Macedon is purple")
+	assert_lt(UnitNode.CLOTH.car.h, 0.05, "Carthage is red")

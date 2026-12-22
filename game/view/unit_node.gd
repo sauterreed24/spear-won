@@ -39,7 +39,7 @@ var _last_xf := Transform3D()
 var _clip := "idle"
 
 ## the dyed cloth of each army: the art direction's palette, deeper than the ring colours
-const CLOTH := {"mac": Color("#7a2a4a"), "car": Color("#9e2233"), "ely": Color("#6f7d3a"), "cam": Color("#c06a28"),
+const CLOTH := {"mac": Color("#5a3078"), "car": Color("#a3201f"), "ely": Color("#6f7d3a"), "cam": Color("#c06a28"),
 	"syr": Color("#2a7f96"), "rom": Color("#b8432c"), "reb": Color("#5f6a32"), "neu": Color("#8a7a5a")}
 
 static func kit_for(v: Dictionary) -> String:
@@ -47,6 +47,8 @@ static func kit_for(v: Dictionary) -> String:
 	var cls: String = v.cls
 	var a: int = DB.unit(v.t).a
 	var mac: bool = v.fac == "mac"
+	var own: String = DRESS.get(str(v.t), "")
+	if own != "" and Crowd.has_kit(own): return own
 	match cls:
 		"hero": return "hero_mac" if mac else "swordsman"
 		"heavy": return ("hoplite_mac" if mac else "hoplite") if a == 0 else "swordsman"
@@ -69,6 +71,11 @@ static func kit_for(v: Dictionary) -> String:
 		"siege": return "engine" if Crowd.has_kit("engine") else ""
 	return ""
 
+## peoples and guards with a look of their own; everyone else is dressed by the work they do
+const DRESS := {"argyraspid": "silver", "agema": "agema", "libyan": "libyan", "sacred": "sacred", "iberian": "iberian", "celt": "celt",
+	"hastati": "hastatus", "principes": "princeps", "triarii": "triarius", "militia": "militia"}
+const SPEARS := ["hoplite", "hoplite_mac", "pikeman", "silver", "libyan", "sacred", "triarius", "militia"]     ## they thrust
+const SWORDS := ["swordsman", "agema", "iberian", "celt", "hastatus", "princeps"]                             ## they cut
 const RIDERS := ["cav_mac", "cav", "lcav", "numidian"]
 var riders := false          ## men are mounted: each has a horse ("hh") and sits in its saddle
 var beasts := false          ## men are elephants, chariots or engines: each entry carries its BeastRig ("rig")
@@ -202,7 +209,6 @@ func _beast_layout() -> Array[Vector3]:
 	return [Vector3(-1.3, 0, 0.25), Vector3(1.3, 0, -0.25)]
 
 func _cloth() -> Color:
-	if info.t == "sacred": return Color("#e6e1d6")
 	if info.hero: return Color("#8a2a3c")
 	return CLOTH.get(info.fac, Color("#8a7a5a"))
 
@@ -334,7 +340,7 @@ func _go_clip(m: Dictionary, on: bool, fast: bool) -> void:
 		else: crowd.play(m.hh, "idle", 0.0, randf() * 2.0)
 		return
 	if on: crowd.play(m.h, "run" if fast else "march", 0.0, randf() * 0.3, clampf(float(m.v) / (RUN_MPS if fast else WALK_MPS), 0.8, 1.9))
-	else: crowd.play(m.h, ("ready" if kit in ["hoplite", "hoplite_mac", "pikeman", "swordsman"] else _idle_clip()) if fighting else _idle_clip(), 0.0, randf())
+	else: crowd.play(m.h, ("ready" if kit in SPEARS or kit in SWORDS else _idle_clip()) if fighting else _idle_clip(), 0.0, randf())
 
 func _walk_men(xf: Transform3D, d: float) -> void:
 	var still := true
@@ -366,12 +372,21 @@ func _walk_men(xf: Transform3D, d: float) -> void:
 ## a man in the first two ranks keeps at it: a blow, a shield raised, a breath
 func _trade(m: Dictionary, step: float) -> void:
 	m.next = float(m.next) - step
-	if m.next > 0.0 or beasts: return
+	if m.next > 0.0: return
 	m.next = randf_range(0.7, 1.5)
-	if riders: crowd.play(m.h, attack_clip(false)); return
+	if beasts:
+		m.next = randf_range(1.8, 2.8)
+		(m.rig as BeastRig).attack(false)
+		return
+	if riders:
+		crowd.play(m.h, attack_clip(false))
+		if m.row == 0 and randf() < 0.3:
+			crowd.play(m.hh, "rear")
+			crowd.play(m.hh, "idle", Crowd.clip_len("rear", crowd.kit_of(m.hh)), randf())
+		return
 	var r := randf()
 	if m.row == 0 and r < 0.6 or r < 0.3: crowd.play(m.h, attack_clip(false))
-	elif r < 0.85 and kit in ["hoplite", "hoplite_mac", "swordsman"]: crowd.play(m.h, "block")
+	elif r < 0.85 and kit != "pikeman" and (kit in SPEARS or kit in SWORDS): crowd.play(m.h, "block")
 
 ## the line gives ground (or takes it)
 func give(by: Vector3) -> void:
@@ -517,11 +532,11 @@ func anim_move(on: bool, speed := 0.0) -> void:
 		if m.alive: crowd.play(m.h, clip if on else _idle_clip(), 0.0, randf() * 0.4 if on else 0.0, rate if on else 1.0)
 
 func attack_clip(ranged: bool) -> String:
+	if kit in SPEARS: return "thrust"
+	if kit in SWORDS: return "slash" if randf() < 0.5 else "slash2"
 	match kit:
 		"numidian": return "ride_throw"
 		"cav_mac", "cav", "lcav": return "ride_strike"
-		"hoplite", "hoplite_mac", "pikeman": return "thrust"
-		"swordsman": return "slash" if randf() < 0.5 else "slash2"
 		"skirmisher": return "throw"
 		"slinger": return "throw_free"
 		"archer": return "shoot"
@@ -545,7 +560,7 @@ func anim_attack(ranged: bool) -> void:
 		var m: Dictionary = men[i]
 		if not m.alive: continue
 		if ranged or i < files * 2: crowd.play(m.h, attack_clip(ranged), randf() * 0.25)
-		else: crowd.play(m.h, "ready" if kit in ["hoplite", "hoplite_mac", "pikeman"] else _idle_clip())
+		else: crowd.play(m.h, "ready" if kit in SPEARS else _idle_clip())
 
 func anim_hurt() -> void:
 	if men.is_empty(): return

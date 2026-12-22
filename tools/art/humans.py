@@ -21,7 +21,7 @@ builds instead the crews of the elephants, chariots and stone-throwers: their ow
 drivers, javelin men, engineers) and clips (riding a neck, driving, winding a windlass, loading,
 pushing), as crew.json, crew_anim.bin and crew_*.bin. Same skeleton, so the game draws them alike.
 """
-import bpy, bmesh, sys, os, json, math
+import bpy, bmesh, sys, os, json, math, gzip
 import numpy as np
 from mathutils import Vector, Matrix
 
@@ -215,8 +215,14 @@ def grip(side):
 # ------------------------------------------------------------------ colours
 
 BRONZE = (0.62, 0.42, 0.2); GOLD = (0.85, 0.65, 0.28); LINEN = (0.86, 0.82, 0.72); WOOD = (0.42, 0.29, 0.17)
-LEATHER = (0.36, 0.24, 0.15); IRON = (0.55, 0.55, 0.56); WHITE = (0.93, 0.91, 0.86); HAIR = (0.12, 0.09, 0.07)
+LEATHER = (0.36, 0.24, 0.15); SILVER = (0.78, 0.79, 0.8); STEEL = (0.5, 0.51, 0.53); CREAM = (0.9, 0.86, 0.74); CRIMSON = (0.5, 0.07, 0.09); SINEW = (0.72, 0.62, 0.46); IRON = (0.55, 0.55, 0.56); WHITE = (0.93, 0.91, 0.86); HAIR = (0.12, 0.09, 0.07)
 TINT = (0.85, 0.85, 0.85)   # painted: the game tints these by army (mask 1)
+
+# what a surface is made of, for the shader (the same slot as the optional parts below, which end at 6)
+LINEN_M, MAIL_M, WOOL_M, HAMMERED_M, CHECK_M = 7.0, 8.0, 9.0, 10.0, 11.0
+def made_of(p, m):
+    p.mr = [(a, b, m if c == 0.0 else c, d) for a, b, c, d in p.mr]
+    return p
 
 # ------------------------------------------------------------------ clothes and armour from the body
 
@@ -225,12 +231,105 @@ def tunic(col=TINT, mask=1.0):
     def sel(i):
         d = BW[i]; z = BV[i].z
         if wsum(d, ["neck_01", "Head"]) > 0.25: return False
+        if z < HIP + 0.02: return False         # the skirt takes over here
         if wsum(d, TORSO + ["clavicle_l", "clavicle_r"]) > 0.45: return True
         if wsum(d, ["upperarm_l", "upperarm_r"]) > 0.5:
             return (BV[i] - bone_head("upperarm_" + ("l" if BV[i].x * LEFT > 0 else "r"))).length < 0.13
-        if wsum(d, ["thigh_l", "thigh_r"]) > 0.5: return z > KNEE + (HIP - KNEE) * 0.55
         return False
-    return shell(sel, 0.012, col, 0.0, 0.9, mask)
+    return made_of(shell(sel, 0.012, col, 0.0, 0.9, mask), WOOL_M)
+
+def yoke(col, mask, trim=None):
+    """The shoulder flaps of a linen corslet: a broad band over each shoulder, tied down on the chest."""
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([tuple(v) for v in BV], [tuple(q.vertices) for q in body.data.polygons])
+    top = bone_head("clavicle_l").z; sp = bone_head("spine_03"); n = 6 if FAR else 12
+    p = Part()
+    for sx in (-1, 1):
+        rows = []
+        for j in range(n + 1):
+            t = j / n; a = math.radians(-38 + 205 * t)      # from the breast, over the shoulder, to the shoulder blade
+            d = Vector((0, -math.cos(a), math.sin(a)))
+            row = []
+            for e, out in ((-1, 0.026), (-0.86, 0.045), (0.86, 0.045), (1, 0.026)):
+                o = Vector((sx * 0.102 + e * 0.047, sp.y, top - 0.09))
+                loc, nor, _i, _d = tree.ray_cast(o + d * 0.6, -d, 0.6)
+                if loc is None: loc, nor = o + d * 0.1, d
+                k = min(range(len(BV)), key=lambda q: (BV[q] - loc).length_squared)
+                w = {b: x for b, x in BW[k].items() if b in TORSO or b.startswith("clavicle")} or {"spine_03": 1.0}
+                tot = sum(w.values()); w = {b: x / tot for b, x in w.items()}
+                row.append(p.add(loc + d * out, (nor + d + Vector((e * 0.8 if abs(e) == 1 else 0, 0, 0))).normalized(), w, col, 0.0, 0.85, 0.0, mask))
+            rows.append(row)
+        for j in range(n):
+            for x in range(3):
+                A, B = rows[j], rows[j + 1]
+                p.tri(A[x], A[x + 1], B[x + 1]); p.tri(A[x], B[x + 1], B[x])
+    return made_of(p, LINEN_M)
+
+def mail(hem_drop=0.1):
+    """An iron mail shirt to the hips with short sleeves and doubled shoulders."""
+    def sel(i):
+        d = BW[i]; z = BV[i].z
+        if wsum(d, ["neck_01", "Head"]) > 0.3: return False
+        if wsum(d, ["upperarm_l", "upperarm_r"]) > 0.5:
+            return (BV[i] - bone_head("upperarm_" + ("l" if BV[i].x * LEFT > 0 else "r"))).length < 0.11
+        return wsum(d, TORSO + ["clavicle_l", "clavicle_r"]) > 0.45 and z > HIP + 0.02
+    k = made_of(shell(sel, 0.026, STEEL, 0.35, 0.5), MAIL_M)
+    k.extend(made_of(yoke(STEEL, 0.0), MAIL_M))
+    for i in range(len(k.mr)): k.mr[i] = (0.35, 0.5, MAIL_M, 0.0)
+    k.extend(made_of(skirt(HIP - hem_drop, STEEL, 0.0, flare=0.062, metal=0.35, rough=0.5), MAIL_M))
+    return k
+
+def trousers(col, mask):
+    """Celtic bracae: loose on the thigh, tied in at the ankle."""
+    def sel(i):
+        d = BW[i]; z = BV[i].z
+        return wsum(d, ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01"]) > 0.6 and ANKLE + 0.03 < z < HIP + 0.1
+    def off(i):
+        z = BV[i].z
+        return 0.012 + 0.022 * max(0.0, math.sin(math.pi * min(1.0, (z - ANKLE) / (HIP - ANKLE))))
+    return made_of(shell(sel, 0.02, col, 0.0, 0.95, mask, offset_fn=off), CHECK_M)
+
+def shoes(high=0.0, col=LEATHER):
+    """Leather shoes; high adds a boot up the shin."""
+    def sel(i):
+        d = BW[i]
+        return wsum(d, ["foot_l", "foot_r", "ball_l", "ball_r"]) > 0.35 or (wsum(d, ["calf_l", "calf_r"]) > 0.5 and BV[i].z < ANKLE + 0.02 + high)
+    return shell(sel, 0.007, col, 0.0, 0.75)
+
+def belt(col=LEATHER, z=None, wide=0.03):
+    z = HIP + 0.1 if z is None else z
+    def sel(i): return wsum(BW[i], TORSO) > 0.6 and abs(BV[i].z - z) < wide + 0.02
+    return shell(sel, 0.034, col, 0.0, 0.6)
+
+def pectoral(kind="square"):
+    """A bronze plate on the chest and its straps: the Roman square one or the Italian three discs."""
+    c = bone_head("spine_03"); front = min(BV[k].y for k in range(len(BV)) if wsum(BW[k], TORSO) > 0.6 and abs(BV[k].x) < 0.08 and abs(BV[k].z - c.z) < 0.08)
+    p = Part(); w = {"spine_03": 1.0}
+    if kind == "square":
+        p.extend(box((0.23, 0.018, 0.23), Matrix.Translation((0, front - 0.03, c.z + 0.02)), w, BRONZE, 0.8, 0.35))
+        p.extend(box((0.17, 0.018, 0.17), Matrix.Translation((0, front - 0.037, c.z + 0.02)), w, tuple(x * 1.15 for x in BRONZE), 0.8, 0.3))
+    else:
+        for x, z in ((-0.075, 0.06), (0.075, 0.06), (0.0, -0.06)):
+            xf = frame_at(Vector((x, front - 0.018, c.z + z)), Vector((0, -1, 0)))
+            p.extend(lathe([(0.0, 0.03), (0.045, 0.026), (0.078, 0.012), (0.08, 0.0)], seg(14, 8), xf, w, lambda r, h, a: (BRONZE, 0.0), 0.8, 0.33))
+    p = made_of(p, HAMMERED_M)
+    def strap(i):
+        v = BV[i]; d = BW[i]
+        if wsum(d, ["neck_01", "Head", "upperarm_l", "upperarm_r"]) > 0.35: return False
+        return wsum(d, TORSO + ["clavicle_l", "clavicle_r"]) > 0.55 and v.z > c.z - 0.13 and (0.06 < abs(v.x) < 0.125 or abs(v.z - c.z + 0.06) < 0.035)
+    p.extend(shell(strap, 0.024, LEATHER, 0.0, 0.7))
+    return p
+
+def torque():
+    n = bone_head("neck_01"); near = [BV[k] for k in range(len(BV)) if abs(BV[k].z - n.z - 0.015) < 0.03 and wsum(BW[k], ["neck_01", "spine_03", "clavicle_l", "clavicle_r"]) > 0.6 and abs(BV[k].x) < 0.11]
+    if not near: return Part()
+    cy = (min(v.y for v in near) + max(v.y for v in near)) / 2; R = 0.092
+    p = Part(); m = seg(18, 10); w = {"spine_03": 0.5, "neck_01": 0.5}
+    for k in range(m):
+        a0 = math.pi * 2 * k / m; d = Vector((math.sin(a0), -math.cos(a0), 0))
+        xf = frame_at(Vector((0, cy, n.z + 0.01 - 0.02 * math.cos(a0))) + d * R, Vector((d.y, -d.x, 0)))
+        p.extend(box((0.022, 0.022, 2.1 * math.pi * R / m), xf, w, GOLD, 0.9, 0.28))
+    return p
 
 def cuirass(col, metal, rough, mask=0.0, band=None):
     lo = HIP + 0.06
@@ -241,23 +340,27 @@ def cuirass(col, metal, rough, mask=0.0, band=None):
     def cf(i):
         if band and abs(BV[i].z - (lo + 0.07)) < 0.045: return band, 1.0
         return col, mask
-    return shell(sel, 0.028, col, metal, rough, mask, col_fn=cf)
+    return made_of(shell(sel, 0.028, col, metal, rough, mask, col_fn=cf), HAMMERED_M if metal > 0.4 else LINEN_M)
 
 def greaves():
     def sel(i):
         d = BW[i]; z = BV[i].z
         return wsum(d, ["calf_l", "calf_r"]) > 0.6 and ANKLE + 0.05 < z < KNEE + 0.04
-    return shell(sel, 0.012, BRONZE, 0.8, 0.35)
+    return made_of(shell(sel, 0.012, BRONZE, 0.8, 0.35), HAMMERED_M)
 
-def skirt(hem, col, mask, strips=False, flare=0.07):
+def skirt(hem, col, mask, strips=False, flare=0.07, trim=None, metal=0.0, rough=0.85):
     """A skirt or a ring of leather strips round the hips, swinging with the thighs."""
     segs = seg(20, 10); rows = 2 if FAR else 4
     top = HIP + 0.1
     pc = bone_head("pelvis")
     p = Part(); grid = []
+    ts = [j / rows for j in range(rows + 1)]
+    if trim: ts = [x * 0.88 for x in ts] + [0.8801, 1.0]
+    trim_from = rows + 1
+    rows = len(ts) - 1
     for j in range(rows + 1):
-        t = j / rows; z = top + (hem - top) * t
-        near = [k for k in range(len(BV)) if abs(BV[k].z - z) < 0.035 and wsum(BW[k], TORSO + ["thigh_l", "thigh_r"]) > 0.5]
+        t = ts[j]; z = top + (hem - top) * t
+        near = [k for k in range(len(BV)) if abs(BV[k].z - z) < 0.055 and wsum(BW[k], TORSO + ["thigh_l", "thigh_r"]) > 0.5]
         row = []
         for i in range(segs):
             a = 2 * math.pi * i / segs
@@ -265,7 +368,7 @@ def skirt(hem, col, mask, strips=False, flare=0.07):
             r = 0.12
             for k in near:
                 d = BV[k] - Vector((pc.x, pc.y, BV[k].z))
-                if d.length > 1e-4 and d.normalized().dot(dirv) > 0.93: r = max(r, d.length)
+                if d.length > 1e-4 and d.normalized().dot(dirv) > (0.86 if abs(dirv.x) < 0.5 and dirv.y < 0 else 0.93): r = max(r, d.length)
             r += 0.02 + flare * t
             if strips and i % 2 == 1: r -= 0.008
             pos = Vector((pc.x, pc.y, z)) + dirv * r
@@ -278,15 +381,43 @@ def skirt(hem, col, mask, strips=False, flare=0.07):
                 wt["pelvis"] -= 0.6 * t * (1 - k)
             c = col
             if strips: c = tuple(x * (0.82 if i % 2 else 1.0) for x in col)
-            row.append(p.add(pos, dirv, wt, c, 0.0, 0.85, 0.0, mask))
+            m = mask
+            if trim and j >= trim_from: c, m = trim
+            row.append(p.add(pos, dirv, wt, c, metal, rough, 0.0, m))
         grid.append(row)
     for j in range(rows):
         for i in range(segs):
             a, b = grid[j][i], grid[j][(i + 1) % segs]; c, d = grid[j + 1][i], grid[j + 1][(i + 1) % segs]
             p.tri(a, c, d); p.tri(a, d, b)
-    return p
+    return made_of(p, WOOL_M if metal == 0.0 else 0.0)
 
-def helmet(kind, col=BRONZE, metal=0.8, crest=None, crest_mask=1.0):
+def strips(hem, col, mask, flare=0.06, trim=None):
+    """Pteruges: two layers of stiff linen strips hanging from the corslet, each strip its own."""
+    k = Part()
+    for layer in range(1 if FAR else 2):
+        base = skirt(hem + 0.03 * layer, col, mask, flare=flare)
+        n = seg(20, 10); rows = 2 if FAR else 4
+        p = Part()
+        for i in range(n):
+            for side in (0,):
+                q = []
+                for j in range(rows + 1):
+                    a = base.v[j * n + i]; b = base.v[j * n + (i + 1) % n]
+                    na = base.n[j * n + i]; wa = base.w[j * n + i]; wb = base.w[j * n + (i + 1) % n]
+                    f0, f1 = (0.07, 0.93) if not layer else (0.42, 0.58)
+                    if layer:   # the under layer shows in the gaps
+                        f0, f1 = -0.3, 0.3
+                    pa, pb = a.lerp(b, f0) + na * (0.012 - 0.01 * layer), a.lerp(b, f1) + na * (0.012 - 0.01 * layer)
+                    c, m = (trim if trim and j == rows else (col, mask))
+                    c = tuple(x * (0.96 if i % 2 else 1.0) * (0.75 if layer else 1.0) for x in c)
+                    q.append((p.add(pa, na, wa, c, 0.0, 0.8, 0.0, m), p.add(pb, na, wb, c, 0.0, 0.8, 0.0, m)))
+                for j in range(rows):
+                    a, b = q[j]; c, d = q[j + 1]
+                    p.tri(a, c, d); p.tri(a, d, b)
+        k.extend(p)
+    return made_of(k, LINEN_M)
+
+def helmet(kind, col=BRONZE, metal=0.8, crest=None, crest_mask=1.0, plumes=None, tail=None):
     """Bronze helmet round the head: 'phrygian' (Macedonian, tall forward peak), 'attic' (cheek guards),
     'boeotian' (open with a brim), 'pilos' (simple cone)."""
     hv = [k for k in range(len(BV)) if BW[k].get("Head", 0) > 0.6]
@@ -310,6 +441,8 @@ def helmet(kind, col=BRONZE, metal=0.8, crest=None, crest_mask=1.0):
                 pos += Vector((0, -0.07, 0.06)) * (max(0.0, d.z) ** 3) * (0.4 + 0.6 * front)
                 pos.z += 0.05 * max(0.0, d.z) ** 2
             if kind == "pilos": pos.z += 0.12 * max(0.0, d.z) ** 3
+            if kind == "konos": pos.z += 0.16 * max(0.0, d.z) ** 2.2
+            if kind == "montefortino": pos.z += 0.045 * max(0.0, d.z) ** 3
             row.append((pos, d, th, front))
         grid.append(row)
     keepv = {}
@@ -318,7 +451,8 @@ def helmet(kind, col=BRONZE, metal=0.8, crest=None, crest_mask=1.0):
         side = abs(math.sin(a))
         if kind == "attic": lim = 1.05 * (1 - front) + 0.98 * front * (1 - side) + 1.5 * side * front
         elif kind == "boeotian": lim = 1.12
-        elif kind == "pilos": lim = 1.08
+        elif kind in ("pilos", "konos", "cap"): lim = 1.08
+        elif kind == "montefortino": lim = 1.04 + 0.28 * max(0.0, -math.cos(a))
         else: lim = 1.0 + 0.5 * (1 - front)
         return th <= lim * (math.pi / 2) * (1.0 if front < 0.5 else 1.0)
     for j, row in enumerate(grid):
@@ -337,19 +471,111 @@ def helmet(kind, col=BRONZE, metal=0.8, crest=None, crest_mask=1.0):
     if kind == "boeotian":   # a flared brim
         brim = lathe([(R.x * 0.98, 0.0), (R.x * 1.35, -0.03)], segs, Matrix.Translation(ctr - Vector((0, 0, R.z * 0.15))), w, lambda r, h, a: (col, 0.0), metal, 0.35)
         p.extend(brim)
+    rim = lambda out, drop, c=col, me=metal: lathe([(1.0, 0.012), (1.0 + out, -drop)], segs, Matrix.Translation(ctr - Vector((0, 0, R.z * 0.12))) @ Matrix.Diagonal((R.x * 1.0, R.y * 1.0, 1.0, 1.0)), w, lambda r, h, a: (c, 0.0), me, 0.35)
+    if kind == "konos": p.extend(rim(0.1, 0.008))
+    if kind == "montefortino":
+        p.extend(rim(0.07, 0.006))
+        p.extend(lathe([(0.0, 0.05), (0.02, 0.04), (0.024, 0.02), (0.012, 0.0)], seg(8, 6), Matrix.Translation(ctr + Vector((0, 0, R.z + 0.035))), w, lambda r, h, a: (col, 0.0), metal, 0.35))
+        for sx in (-1, 1):      # cheek plates
+            xf = Matrix.Translation(ctr + Vector((sx * R.x * 0.93, -R.y * 0.42, -R.z * 0.62))) @ Matrix.Rotation(sx * 0.35, 4, "Z")
+            p.extend(box((0.012, 0.085, 0.125), xf, w, col, metal, 0.35))
+        if plumes:              # three tall feathers
+            for sx in (-0.05, 0.0, 0.05):
+                xf = Matrix.Translation(ctr + Vector((sx * 0.7, 0.0, R.z + 0.04))) @ Matrix.Rotation(sx * 6.5, 4, "Y")
+                q = []
+                for hw, z, y in ((0.006, 0.0, 0.0), (0.024, 0.07, 0.0), (0.027, 0.15, 0.008), (0.018, 0.21, 0.02), (0.002, 0.25, 0.034)):
+                    c = tuple(x * (0.75 + z) for x in plumes[0])
+                    q.append([p.add(xf @ Vector((e * hw, y, z)), (0, -1, 0.2), w, c, 0.0, 0.95, 0.0, plumes[1]) for e in (-1, 1)])
+                for m_ in range(4):
+                    a, b = q[m_]; c, d = q[m_ + 1]
+                    p.tri(a, b, d); p.tri(a, d, c)
+    if tail:                    # a horsehair tail hanging from the crown
+        n = 4 if FAR else 8; rows = []
+        for j in range(n):
+            t = j / (n - 1); an = math.pi * (0.5 + 0.62 * t)
+            root = ctr + Vector((0, -math.cos(an) * R.y * (1.12 + 0.25 * t), math.sin(an) * R.z * 1.05 + 0.075 * (1 - t)))
+            hw = 0.034 * (0.55 + 0.9 * math.sin(math.pi * min(1.0, 0.12 + 0.8 * t))) * (1.0 if j < n - 1 else 0.3)
+            out = Vector((0, -math.cos(an), math.sin(an)))
+            c = tuple(x * (0.8 if j % 2 else 1.0) for x in tail[0])
+            rows.append([p.add(root + Vector((sx * hw, 0, 0)) + out * d, Vector((sx * 0.6, 0, 0)) + out * (1 if d > 0 else -0.3), w, c, 0.0, 0.95, 0.0, tail[1]) for sx, d in ((-1, -0.02), (-0.7, 0.025), (0.7, 0.025), (1, -0.02))])
+        for j in range(n - 1):
+            for x in range(3):
+                A, B = rows[j], rows[j + 1]
+                p.tri(A[x], A[x + 1], B[x + 1]); p.tri(A[x], B[x + 1], B[x])
+    for i in range(len(p.mr)):
+        if p.mr[i][0] > 0.4 and p.mr[i][2] == 0.0: p.mr[i] = (p.mr[i][0], p.mr[i][1], HAMMERED_M, 0.0)
     if crest:
         top = ctr + Vector((0, 0, R.z))
-        n = 4 if FAR else 9
+        n = 6 if FAR else 14
+        # one smooth fan of horsehair from the brow to the nape, thick at the root and thin at the edge
+        rows = []
         for k in range(n):
             t = k / (n - 1)
-            a = math.pi * (0.15 + 0.75 * t)
-            pos = ctr + Vector((0, -math.cos(a) * R.y * 1.05, math.sin(a) * R.z * 1.05 + 0.05))
-            h = 0.11 * math.sin(math.pi * (0.1 + 0.8 * t)) + 0.03
-            xf = frame_at(pos + Vector((0, 0, h / 2)), Vector((0, 0, 1)), Vector((0, 1, 0)))
-            p.extend(box((0.03, 0.075, h), xf, w, crest, 0.0, 0.9, crest_mask))
+            a = math.pi * (0.15 + 0.78 * t)
+            root = ctr + Vector((0, -math.cos(a) * R.y * 1.0, math.sin(a) * R.z * 1.0 + 0.03))
+            out = Vector((0, -math.cos(a) * 0.75, math.sin(a) + 0.15)).normalized()
+            h = 0.045 + 0.085 * math.sin(math.pi * (0.08 + 0.82 * t)) ** 0.7
+            edge = root + out * h
+            shade_ = 0.86 if k % 2 else 1.0
+            c0 = tuple(x * 0.7 for x in crest); c1 = tuple(x * shade_ for x in crest)
+            rows.append([p.add(root + Vector((sx * 0.018, 0, 0)), (sx, 0, 0), w, c0, 0.0, 0.95, 0.0, crest_mask) for sx in (-1, 1)] +
+                        [p.add(edge + Vector((sx * 0.011, 0, 0)), Vector((sx, 0, 0)) + out * 0.6, w, c1, 0.0, 0.95, 0.0, crest_mask) for sx in (-1, 1)])
+        for k in range(n - 1):
+            A, B = rows[k], rows[k + 1]
+            for x, y in ((0, 2), (2, 3), (3, 1)):
+                p.tri(A[x], A[y], B[y]); p.tri(A[x], B[y], B[x])
+        for e in (rows[0], rows[-1]): p.tri(e[0], e[2], e[3]); p.tri(e[0], e[3], e[1])
     return p
 
-def shield(kind, face, face_mask, emblem=None):
+def on_face(p, shapes, height, col, mask=0.0, metal=0.0, rough=0.6):
+    """Paint on a shield: flat polygons (lists of x, y) laid just over its face."""
+    # cut each shape small enough to follow the curve
+    def cut(t, k):
+        if k == 0: return [t]
+        a, b, c = t; m = lambda u, v: ((u[0] + v[0]) / 2, (u[1] + v[1]) / 2)
+        ab, bc, ca = m(a, b), m(b, c), m(c, a)
+        return [x for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)) for x in cut(q, k - 1)]
+    small = []
+    for pts in shapes:
+        size = max(math.dist(u, v) for u in pts for v in pts)
+        if len(pts) <= 4 and size > 0.15 and not FAR:
+            for i in range(1, len(pts) - 1): small += [list(t) for t in cut((pts[0], pts[i], pts[i + 1]), 2 if size > 0.22 else 1)]
+        else: small.append(pts)
+    for pts in small:
+        if len(pts) == 3:
+            p.tri(*[p.add((x, y, height(x, y) + 0.006), (0, 0, 1), {}, col, metal, rough, 0.0, mask) for x, y in pts]); continue
+        cx = sum(q[0] for q in pts) / len(pts); cy = sum(q[1] for q in pts) / len(pts)
+        c0 = p.add((cx, cy, height(cx, cy) + 0.007), (0, 0, 1), {}, col, metal, rough, 0.0, mask)
+        ids = [p.add((x, y, height(x, y) + 0.006), (0, 0, 1), {}, col, metal, rough, 0.0, mask) for x, y in pts]
+        for i in range(len(ids)): p.tri(c0, ids[i], ids[(i + 1) % len(ids)])
+
+def arc(cx, cy, r0, r1, a0, a1, n=6):
+    """A curved band, as quads."""
+    out = []
+    for k in range(n):
+        x, y = a0 + (a1 - a0) * k / n, a0 + (a1 - a0) * (k + 1) / n
+        out.append([(cx + r * math.cos(a), cy + r * math.sin(a)) for r, a in ((r0, x), (r1, x), (r1, y), (r0, y))])
+    return out
+
+def disc(cx, cy, r, n=12): return [[(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]]
+
+def aspis_h(x, y):
+    r = math.hypot(x, y) / 0.46
+    return 0.11 - 0.012 * min(r / 0.35, 1.0) - max(0.0, r - 0.35) / 0.35 * 0.032 - max(0.0, r - 0.7) * 0.05
+
+TANIT = [[(0.0, 0.03), (-0.13, -0.2), (0.13, -0.2)], [(-0.16, 0.03), (-0.16, 0.06), (0.16, 0.06), (0.16, 0.03)],
+         [(-0.16, 0.06), (-0.16, 0.12), (-0.13, 0.12), (-0.13, 0.06)], [(0.13, 0.06), (0.13, 0.12), (0.16, 0.12), (0.16, 0.06)]] + disc(0.0, 0.14, 0.062)
+
+def triskeles():
+    out = disc(0, 0, 0.055)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + math.pi / 2
+        rot = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+        for q in ([(0.03, -0.04), (0.17, -0.005), (0.19, 0.045), (0.03, 0.04)], [(0.15, 0.0), (0.19, 0.02), (0.15, 0.17), (0.115, 0.16)], [(0.115, 0.16), (0.15, 0.17), (0.09, 0.2), (0.07, 0.18)]):
+            out.append([rot(x, y) for x, y in q])
+    return out
+
+def shield(kind, face, face_mask, emblem=None, paint=CREAM, metal=0.0, rough=0.5):
     """A shield in its own frame: face toward local -z... returned in a local frame (z = outward)."""
     w = {}
     if kind == "aspis":
@@ -359,7 +585,10 @@ def shield(kind, face, face_mask, emblem=None):
             if r >= R * 0.92: return BRONZE, 0.0
             if h < 0: return LEATHER, 0.0
             return face, face_mask
-        p = lathe(prof, seg(22), Matrix(), w, cf, 0.0, 0.5)
+        p = lathe(prof, seg(26), Matrix(), w, cf, metal, rough)
+        for i in range(len(p.mr)):
+            if p.col[i][:3] == BRONZE: p.mr[i] = (0.7, 0.4, HAMMERED_M, 0.0)
+        if emblem in ("tanit", "triskeles"): on_face(p, TANIT if emblem == "tanit" else triskeles(), aspis_h, paint, 0.0, 0.8 if paint == GOLD else 0.0, 0.4)
         if emblem == "star":
             q = Part(); c0 = q.add((0, 0, 0.115), (0, 0, 1), w, GOLD, 0.9, 0.3, 1.0)
             pts = []
@@ -381,17 +610,36 @@ def shield(kind, face, face_mask, emblem=None):
         for i, v in enumerate(p.v):
             if v.y > R * 0.55: v.y = R * 0.55 - (v.y - R * 0.55) * 0.5
         return p
-    if kind == "oval":      # thureos
-        R = 0.42
-        prof = [(0.0, 0.07), (R * 0.5, 0.06), (R * 0.9, 0.03), (R, 0.0), (R - 0.01, -0.01), (0, -0.015)]
+    if kind in ("oval", "scutum"):      # the thureos and the Roman scutum: tall, bent round the body, a wooden spine
+        RX, RY, bend = (0.33, 0.6, 0.55) if kind == "scutum" else (0.31, 0.56, 0.25)
+        prof = [(0.0, 0.0), (0.45, 0.0), (0.8, 0.0), (0.94, 0.0), (0.945, 0.008), (1.0, 0.006), (1.0, -0.012), (0.0, -0.014)]
         def cf(r, h, a):
-            if r >= R * 0.95: return LEATHER, 0.0
+            if r > 0.942: return (LEATHER if kind == "oval" else BRONZE), 0.0
+            if h < -0.01: return WOOD, 0.0
             return face, face_mask
-        p = lathe(prof, seg(24), Matrix(), w, cf, 0.0, 0.7)
-        for v in p.v: v.y *= 1.55
-        # a spine boss down the middle
-        p.extend(box((0.05, 1.1, 0.02), Matrix.Translation((0, 0, 0.075)), w, WOOD, 0.0, 0.7))
-        p.extend(box((0.16, 0.12, 0.05), Matrix.Translation((0, 0, 0.09)), w, IRON, 0.7, 0.4))
+        p = lathe(prof, seg(28), Matrix(), w, cf, 0.0, 0.65)
+        hgt = lambda x, y: 0.06 - bend * x * x
+        for i, v in enumerate(p.v):
+            v.x *= RX; v.y *= RY; v.z += hgt(v.x, v.y)
+            p.n[i] = Vector((2 * bend * v.x, 0, 1)).normalized() * (1 if p.n[i].z >= 0 else -1)
+        spine = lathe([(0.004, -0.42), (0.022, -0.3), (0.036, -0.1), (0.05, 0.0), (0.036, 0.1), (0.022, 0.3), (0.004, 0.42)], 8, Matrix.Translation((0, 0, 0.062)) @ Matrix.Rotation(-math.pi / 2, 4, "X"), w, lambda r, h, a: (WOOD, 0.0), 0.0, 0.7)
+        p.extend(spine)
+        p.extend(box((0.24, 0.11, 0.012), Matrix.Translation((0, 0, 0.078)), w, IRON, 0.75, 0.4))
+        p.extend(lathe([(0.0, 0.075), (0.035, 0.06), (0.055, 0.02), (0.057, 0.0)], seg(10, 6), Matrix.Translation((0, 0, 0.075)), w, lambda r, h, a: (IRON, 0.0), 0.75, 0.4))
+        if emblem == "wings":     # a pair of wings above and below the boss
+            sh = []
+            for sy in (-1, 1):
+                for sx in (-1, 1):
+                    for k in range(3):
+                        y0 = sy * (0.12 + 0.085 * k); sh.append([(sx * 0.05, y0), (sx * (0.24 - 0.045 * k), y0 + sy * 0.05), (sx * (0.2 - 0.04 * k), y0 + sy * 0.09), (sx * 0.05, y0 + sy * 0.05)])
+            on_face(p, sh, hgt, paint)
+        elif emblem == "swirl":   # Celtic trumpet spirals, one above and one below
+            sh = []
+            for sy in (-1, 1):
+                sh += arc(0.0, sy * 0.3, 0.1, 0.145, 0.3, 5.2, 9) + arc(sy * 0.05, sy * 0.3, 0.035, 0.07, 2.4, 7.4, 8)
+            on_face(p, sh, hgt, paint)
+        elif emblem == "bands":   # Iberian: two broad bars across
+            on_face(p, [[(-0.26, sy * 0.3 - 0.04), (0.26, sy * 0.3 - 0.04), (0.26, sy * 0.3 + 0.04), (-0.26, sy * 0.3 + 0.04)] for sy in (-1, 1)], hgt, paint)
         return p
     raise ValueError(kind)
 
@@ -423,12 +671,11 @@ def sword(blade=0.62):
 
 def bow():
     w = {}; p = Part(); n = 14; L = 1.25
-    prev = None
-    for k in range(n + 1):
-        t = k / n - 0.5
-        pos = Vector((0, -0.12 * (1 - (2 * t) ** 2) + 0.06 * (2 * t) ** 4, t * L))
-        q = box((0.022, 0.03, L / n * 1.05), frame_at(pos, Vector((0, 0, 1))), w, LEATHER if abs(t) < 0.08 else WOOD, 0.0, 0.7)
-        p.extend(q)
+    at = lambda t: Vector((0, -0.12 * (1 - (2 * t) ** 2) + 0.06 * (2 * t) ** 4, t * L))
+    for k in range(n):
+        t0, t1 = k / n - 0.5, (k + 1) / n - 0.5
+        d = at(t1) - at(t0); mid = (t0 + t1) / 2
+        p.extend(box((0.024 - 0.022 * abs(mid), 0.03 - 0.026 * abs(mid), d.length * 1.08), frame_at((at(t0) + at(t1)) / 2, d, Vector((1, 0, 0))), w, LEATHER if abs(mid) < 0.08 else WOOD, 0.0, 0.7))
     p.extend(box((0.003, 0.003, L * 0.98), Matrix.Translation((0, 0.02, 0)), w, LINEN, 0.0, 0.9))
     return p
 
@@ -444,13 +691,13 @@ def hold(part, side, along, grip_at, pose=("Idle_Shield_Loop", 0.3), up=None):
     xf = frame_at(ctr, axis, up or Vector((0, 0, 1))) @ Matrix.Translation((0, 0, -grip_at))
     return place(part, to_rest("hand_" + side, xf), "hand_" + side)
 
-def on_forearm(part, pose=("Idle_Shield_Loop", 0.3), out=0.1, lift=0.0):
+def on_forearm(part, pose=("Idle_Shield_Loop", 0.3), out=0.1, lift=0.0, upright=False):
     """Strap a shield to the left forearm, its face to the front in the holding pose."""
     set_pose(*pose)
     a = AW @ arm.pose.bones["lowerarm_l"].head; b = AW @ arm.pose.bones["hand_l"].head
     mid = a.lerp(b, 0.55)
     fwd = Vector((0, -1, 0.0))
-    xf = frame_at(mid + fwd * out + Vector((0, 0, lift)), fwd, (b - a).normalized())
+    xf = frame_at(mid + fwd * out + Vector((0, 0, lift)), fwd, Vector((0, 0, 1)) if upright else (b - a).normalized())
     return place(part, to_rest("lowerarm_l", xf), "lowerarm_l")
 
 def cloak(col, mask):
@@ -483,7 +730,7 @@ def cloak(col, mask):
             wt = {"spine_03": max(0.0, 1.0 - 1.6 * t), "spine_02": min(0.6, 1.2 * t), "pelvis": max(0.0, 1.4 * t - 0.4)}
             wt = {k: v for k, v in wt.items() if v > 0}
             c = tuple(x * (0.92 if (i % 2) else 1.0) for x in col)
-            r.append(p.add(grid[j][i], (0, 1, 0), wt, c, 0.0, 0.9, 0.0, mask))
+            r.append(p.add(grid[j][i], (0, 1, 0), wt, c, 0.0, 0.9, WOOL_M, mask))
         ids.append(r)
     for j in range(rows):
         for i in range(cols):
@@ -501,13 +748,17 @@ def carried(part, wname):
 HAIRDIR = os.path.join(SRC, "universal-base-characters/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)")
 def hair(name, col, part_id):
     """A hairstyle or beard from the base character kit, bound to the head, as an optional part."""
-    if FAR: return Part()
+    if FAR:                     # far off, a man's hair is a cap of colour; without it he looks shaved
+        if name == "Hair_Beard": return Part()
+        k = helmet("cap", col=col, metal=0.0)
+        k.mr = [(0.0, 0.8, part_id, d) for a, b, c, d in k.mr]
+        return k
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(HAIRDIR, name + ".gltf"))
     new = [o for o in bpy.data.objects if o not in before]
     for o in new:
         if o.type == "MESH":
-            d = o.modifiers.new("dec", "DECIMATE"); d.ratio = 0.3
+            d = o.modifiers.new("dec", "DECIMATE"); d.ratio = 0.45 if name == "Hair_Long" else 0.3
             bpy.context.view_layer.objects.active = o
             bpy.ops.object.modifier_apply(modifier="dec")
     p = Part()
@@ -524,85 +775,151 @@ def hair(name, col, part_id):
                 ids.append(remap[vi])
             for k in range(1, len(ids) - 1): p.tri(ids[0], ids[k], ids[k + 1])
     for o in new: bpy.data.objects.remove(o)
+    if name == "Hair_Long":     # thinned out, it sinks into the crown: lift it clear
+        c = bone_head("Head") + Vector((0, 0, 0.08))
+        for i, v in enumerate(p.v): p.v[i] = v + (v - c).normalized() * 0.014
     return p
 
 # optional parts: 1 the army badge on the shield, 2 a beard, 3 hair; the game decides who shows them
 BEARD, HAIRP = 2.0, 3.0
 
-def kit(name):
-    k = Part()
-    if name in ("hoplite", "hoplite_mac"):      # hypaspists, hoplites, the Sacred Band, Libyan spearmen
-        mac = name == "hoplite_mac"
-        k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.16, LINEN, 0.0, strips=True, flare=0.05))
-        k.extend(greaves()); k.extend(helmet("phrygian" if mac else "attic", crest=TINT))
-        k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(on_forearm(shield("aspis", BRONZE if mac else TINT, 0.0 if mac else 1.0, emblem="star" if mac else None)))
-        k.extend(carried(shaft(2.5, 0.016, 0.02, WOOD, head=True, butt=True), "w_spear"))
-    elif name == "hero_mac":      # Menon and Macedonian officers: gilded helmet, bronze cuirass, cloak, sword
-        k.extend(tunic()); k.extend(cuirass(BRONZE, 0.85, 0.3)); k.extend(skirt(HIP - 0.17, LINEN, 0.0, strips=True, flare=0.05))
-        k.extend(greaves()); k.extend(helmet("phrygian", col=GOLD, metal=0.9, crest=WHITE, crest_mask=0.0))
-        k.extend(cloak(TINT, 1.0))
-        k.extend(on_forearm(shield("aspis", BRONZE, 0.0, emblem="star")))
-        k.extend(hold(sword(), "r", "up", 0.0))
-    elif name == "pikeman":       # the phalanx
-        k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.14, LINEN, 0.0, strips=True))
-        k.extend(helmet("phrygian", crest=None))
-        k.extend(on_forearm(shield("pelte", BRONZE, 0.0), out=0.06))
-        k.extend(carried(shaft(5.6, 0.016, 0.024, WOOD, head=True, head_len=0.3, butt=True), "w_pike"))
-    elif name == "swordsman":     # heavy infantry with sword and oval shield; also the hero
-        k.extend(tunic()); k.extend(cuirass(BRONZE, 0.8, 0.35)); k.extend(skirt(HIP - 0.18, TINT, 1.0, strips=True))
-        k.extend(greaves()); k.extend(helmet("boeotian", crest=TINT))
-        k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(on_forearm(shield("oval", TINT, 1.0)))
-        k.extend(hold(sword(), "r", "up", 0.0))
-    elif name == "skirmisher":    # javelin men: one in the throwing hand, two spare behind the shield
-        k.extend(tunic()); k.extend(skirt(KNEE + 0.14, TINT, 1.0, flare=0.09))
-        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(on_forearm(shield("pelte", TINT, 1.0), out=0.05))
-        k.extend(carried(shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14), "w_jav"))
-        for j in (-1, 1):
-            sp = shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14)
-            xf = Matrix.Rotation(math.radians(80 + 6 * j), 4, "X") @ Matrix.Translation((0.04 * j, 0, -0.75))
-            k.extend(on_forearm(place(sp, xf, "lowerarm_l"), out=-0.02))
-    elif name == "archer":
-        k.extend(tunic()); k.extend(skirt(KNEE + 0.14, TINT, 1.0, flare=0.09)); k.extend(helmet("pilos", col=LEATHER, metal=0.0))
-        k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(hold(bow(), "l", "up", 0.0, pose=("Idle_Loop", 0.3)))
-        k.extend(place(box((0.12, 0.1, 0.55), Matrix.Translation((0, 0, 0)), {}, LEATHER), Matrix.Translation(bone_head("spine_03") + Vector((LEFT * 0.08, 0.2, 0.0))) @ Matrix.Rotation(math.radians(-20), 4, "Y"), "spine_03"))
-    elif name == "slinger":
-        k.extend(tunic(LINEN, 0.0)); k.extend(skirt(KNEE + 0.14, LINEN, 0.0, flare=0.09))
-        k.extend(hair("Hair_Buzzed", HAIR, HAIRP)); k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(on_forearm(box((0.18, 0.12, 0.22), Matrix(), {}, LEATHER), out=0.0))
-    elif name == "cav_mac":       # the Companions: Boeotian helmet, bronze cuirass, cloak, cornel-wood lance
-        k.extend(tunic()); k.extend(cuirass(BRONZE, 0.85, 0.3)); k.extend(skirt(HIP - 0.15, LINEN, 0.0, strips=True, flare=0.06))
-        k.extend(helmet("boeotian", col=BRONZE, crest=None))
-        k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(cloak(TINT, 1.0))
-        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance"))
-    elif name == "cav":           # Greek, Punic and Italian horsemen: crested helmet, linen cuirass, small shield
-        k.extend(tunic()); k.extend(cuirass(LINEN, 0.0, 0.85, 0.0, band=TINT)); k.extend(skirt(HIP - 0.15, TINT, 1.0, strips=True, flare=0.06))
-        k.extend(helmet("attic", crest=TINT))
-        k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(on_forearm(shield("pelte", TINT, 1.0), pose=("Idle_Loop", 0.3), out=0.05))
-        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance"))
-    elif name == "lcav":          # scouts: felt cap, no armour, a lance
-        k.extend(tunic()); k.extend(skirt(KNEE + 0.16, TINT, 1.0, flare=0.08))
-        k.extend(helmet("pilos", col=LEATHER, metal=0.0))
-        k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance"))
-    elif name == "numidian":      # bareback riders: a short tunic, a small round shield, a fistful of javelins
-        k.extend(tunic()); k.extend(skirt(KNEE + 0.2, TINT, 1.0, flare=0.08))
-        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); k.extend(hair("Hair_Beard", HAIR, BEARD))
-        k.extend(on_forearm(shield("pelte", LEATHER, 0.0), pose=("Idle_Loop", 0.3), out=0.05))
-        k.extend(carried(shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14), "w_jav"))
-        for j in (-1, 1):
-            sp = shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14)
-            xf = Matrix.Rotation(math.radians(80 + 6 * j), 4, "X") @ Matrix.Translation((0.04 * j, 0, -0.75))
-            k.extend(on_forearm(place(sp, xf, "lowerarm_l"), pose=("Idle_Loop", 0.3), out=-0.02))
+def corslet(trim=(TINT, 1.0), body=LINEN, m=0.0, under=True):
+    """The linen corslet: body, shoulder flaps edged in the army's colour, two layers of strips, the tunic showing below."""
+    k = cuirass(body, 0.0, 0.85, m, band=trim[0])
+    k.extend(yoke(trim[0], trim[1]))
+    k.extend(strips(HIP - 0.1, body, m, trim=trim))
+    if under: k.extend(skirt(HIP - 0.21, TINT, 1.0, flare=0.055))
     return k
 
+def bronze(under=True, col=BRONZE, metal=0.85):
+    k = cuirass(col, metal, 0.3)
+    k.extend(strips(HIP - 0.09, CREAM, 0.0, trim=(TINT, 1.0)))
+    if under: k.extend(skirt(HIP - 0.21, TINT, 1.0, flare=0.055))
+    return k
+
+def spear(): return carried(shaft(2.5, 0.016, 0.02, WOOD, head=True, butt=True), "w_spear")
+def lance(): return carried(shaft(3.4, 0.014, 0.019, WOOD, head=True, head_len=0.22, butt=True), "w_lance")
+def javelins(k, pose=("Idle_Shield_Loop", 0.3)):
+    k.extend(carried(shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14), "w_jav"))
+    for j in (-1, 1):
+        sp = shaft(1.5, 0.01, 0.012, WOOD, head=True, head_len=0.14)
+        xf = Matrix.Rotation(math.radians(80 + 6 * j), 4, "X") @ Matrix.Translation((0.04 * j, 0, -0.75))
+        k.extend(on_forearm(place(sp, xf, "lowerarm_l"), pose=pose, out=-0.02))
+
+def kit(name):
+    k = Part()
+    beard = lambda col=HAIR: k.extend(hair("Hair_Beard", col, BEARD))
+    if name == "hoplite":         # the Greeks of Sicily: crested helmet, linen corslet, the three legs of the island on the shield
+        k.extend(tunic()); k.extend(corslet()); k.extend(greaves()); k.extend(shoes()); k.extend(helmet("attic", crest=TINT)); beard()
+        k.extend(on_forearm(shield("aspis", TINT, 1.0, emblem="triskeles"))); k.extend(spear())
+    elif name in ("hoplite_mac", "silver"):      # the hypaspists; the Silver Shields are the same men with better kit
+        fine = name == "silver"
+        k.extend(tunic())
+        k.extend(bronze() if fine else corslet())
+        k.extend(greaves()); k.extend(shoes()); k.extend(helmet("phrygian", col=GOLD if fine else BRONZE, metal=0.85, crest=CREAM if fine else TINT, crest_mask=0.0 if fine else 1.0)); beard()
+        k.extend(on_forearm(shield("aspis", SILVER if fine else TINT, 0.0 if fine else 1.0, emblem="star", metal=0.4 if fine else 0.0, rough=0.35 if fine else 0.5))); k.extend(spear())
+    elif name == "agema":         # the King's own guard: sword, purple cloak, gilded helmet
+        k.extend(tunic()); k.extend(bronze()); k.extend(greaves()); k.extend(shoes()); k.extend(cloak(TINT, 1.0))
+        k.extend(helmet("phrygian", col=GOLD, metal=0.9, crest=TINT))
+        k.extend(on_forearm(shield("aspis", TINT, 1.0, emblem="star"))); k.extend(hold(sword(), "r", "up", 0.0))
+    elif name == "hero_mac":      # Menon and Macedonian officers: gilded helmet, bronze cuirass, cloak, sword
+        k.extend(tunic()); k.extend(bronze(col=(0.7, 0.5, 0.24))); k.extend(greaves()); k.extend(shoes(0.1))
+        k.extend(helmet("phrygian", col=GOLD, metal=0.9, crest=WHITE, crest_mask=0.0)); k.extend(cloak(TINT, 1.0)); k.extend(belt(LEATHER))
+        k.extend(on_forearm(shield("aspis", BRONZE, 0.0, emblem="star", metal=0.6, rough=0.35))); k.extend(hold(sword(), "r", "up", 0.0))
+    elif name == "pikeman":       # the phalanx
+        k.extend(tunic()); k.extend(corslet()); k.extend(greaves()); k.extend(shoes()); k.extend(helmet("phrygian", crest=None)); beard()
+        k.extend(on_forearm(shield("pelte", BRONZE, 0.0), out=0.06))
+        k.extend(carried(shaft(5.6, 0.016, 0.024, WOOD, head=True, head_len=0.3, butt=True), "w_pike"))
+    elif name == "libyan":        # Carthage's African spearmen: long loose tunics, plain cone helmets, the sign of Tanit
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.05, TINT, 1.0, flare=0.09, trim=(CREAM, 0.0))); k.extend(yoke(CREAM, 0.0)); k.extend(belt(LEATHER)); k.extend(shoes())
+        k.extend(helmet("konos", col=(0.55, 0.4, 0.22))); beard()
+        k.extend(on_forearm(shield("aspis", CREAM, 0.0, emblem="tanit", paint=CRIMSON), upright=True)); k.extend(spear())
+    elif name == "sacred":        # the Sacred Band: citizens of Carthage in white and gold
+        k.extend(tunic(WHITE, 0.0)); k.extend(cuirass(GOLD, 0.85, 0.3)); k.extend(strips(HIP - 0.1, WHITE, 0.0, trim=(GOLD, 0.0))); k.extend(skirt(HIP - 0.22, WHITE, 0.0, flare=0.055, trim=(TINT, 1.0)))
+        k.extend(greaves()); k.extend(shoes()); k.extend(cloak(WHITE, 0.0)); k.extend(helmet("attic", col=GOLD, metal=0.9, crest=WHITE, crest_mask=0.0)); beard()
+        k.extend(on_forearm(shield("aspis", WHITE, 0.0, emblem="tanit", paint=GOLD), upright=True)); k.extend(spear())
+    elif name == "swordsman":     # Campanians and other Italians for hire: three-disc breastplate, feathers, oval shield
+        k.extend(tunic()); k.extend(skirt(HIP - 0.2, TINT, 1.0, flare=0.06, trim=(CREAM, 0.0))); k.extend(pectoral("discs")); k.extend(belt(BRONZE, wide=0.035)); k.extend(greaves()); k.extend(shoes())
+        k.extend(helmet("montefortino", plumes=(TINT, 1.0))); beard()
+        k.extend(on_forearm(shield("oval", TINT, 1.0, emblem="bands"), upright=True)); k.extend(hold(sword(), "r", "up", 0.0))
+    elif name == "iberian":       # white tunics edged in crimson, sinew caps, the curved sword
+        k.extend(tunic(WHITE, 0.0)); k.extend(skirt(HIP - 0.24, WHITE, 0.0, flare=0.07, trim=(CRIMSON, 0.0))); k.extend(belt(BRONZE, wide=0.03)); k.extend(shoes(0.1))
+        k.extend(helmet("cap", col=SINEW, metal=0.0, tail=(TINT, 1.0))); beard()
+        k.extend(on_forearm(shield("oval", TINT, 1.0, emblem="bands"), upright=True)); k.extend(hold(sword(0.55), "r", "up", 0.0))
+    elif name == "celt":          # bare to the waist, checked trousers, a gold torque, long hair, a long sword
+        k.extend(trousers(TINT, 1.0)); k.extend(belt(LEATHER, z=HIP + 0.09, wide=0.03)); k.extend(shoes()); k.extend(torque())
+        k.extend(hair("Hair_Long", (0.42, 0.24, 0.1), HAIRP)); k.extend(hair("Hair_Beard", (0.42, 0.24, 0.1), BEARD))
+        k.extend(on_forearm(shield("scutum", (0.24, 0.33, 0.24), 0.0, emblem="swirl"), upright=True)); k.extend(hold(sword(0.82), "r", "up", 0.0))
+    elif name == "hastatus":      # the young men of the first line: a square plate on the chest
+        k.extend(tunic()); k.extend(skirt(HIP - 0.24, TINT, 1.0, flare=0.065)); k.extend(pectoral()); k.extend(belt()); k.extend(shoes())
+        k.extend(helmet("montefortino", plumes=((0.1, 0.08, 0.1), 0.0)))
+        k.extend(on_forearm(shield("scutum", TINT, 1.0, emblem="wings"), upright=True)); k.extend(hold(sword(), "r", "up", 0.0))
+    elif name == "princeps":      # men in their prime, in mail
+        k.extend(tunic()); k.extend(mail()); k.extend(skirt(HIP - 0.24, TINT, 1.0, flare=0.06)); k.extend(belt()); k.extend(shoes()); k.extend(greaves())
+        k.extend(helmet("montefortino", tail=(TINT, 1.0))); beard()
+        k.extend(on_forearm(shield("scutum", TINT, 1.0, emblem="wings", paint=GOLD), upright=True)); k.extend(hold(sword(), "r", "up", 0.0))
+    elif name == "triarius":      # the oldest, with the long spear
+        k.extend(tunic()); k.extend(mail()); k.extend(skirt(HIP - 0.24, TINT, 1.0, flare=0.06)); k.extend(belt()); k.extend(shoes()); k.extend(greaves()); k.extend(cloak((0.45, 0.36, 0.25), 0.0))
+        k.extend(helmet("montefortino", plumes=(CREAM, 0.0))); beard((0.4, 0.38, 0.36))
+        k.extend(on_forearm(shield("scutum", CREAM, 0.0, emblem="wings", paint=CRIMSON), upright=True)); k.extend(spear())
+    elif name == "militia":       # farmers with a spear and whatever hung on the wall
+        k.extend(tunic((0.55, 0.45, 0.31), 0.0)); k.extend(skirt(KNEE + 0.12, (0.55, 0.45, 0.31), 0.0, flare=0.085, trim=(TINT, 1.0))); k.extend(belt()); k.extend(shoes())
+        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); beard()
+        k.extend(on_forearm(shield("oval", (0.5, 0.37, 0.22), 0.0), upright=True)); k.extend(spear())
+    elif name == "skirmisher":    # javelin men: one in the throwing hand, two spare behind the shield
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.14, TINT, 1.0, flare=0.09, trim=(CREAM, 0.0))); k.extend(belt()); k.extend(shoes(0.08))
+        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); beard()
+        k.extend(on_forearm(shield("pelte", TINT, 1.0), out=0.05)); javelins(k)
+    elif name == "archer":
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.14, TINT, 1.0, flare=0.09, trim=(CREAM, 0.0))); k.extend(belt()); k.extend(shoes(0.14)); k.extend(helmet("pilos", col=LEATHER, metal=0.0)); beard()
+        k.extend(hold(bow(), "l", "up", 0.0, pose=("Idle_Loop", 0.3)))
+        k.extend(place(box((0.12, 0.1, 0.55), Matrix.Translation((0, 0, 0)), {}, LEATHER), Matrix.Translation(bone_head("spine_03") + Vector((LEFT * 0.08, 0.2, 0.0))) @ Matrix.Rotation(math.radians(-20), 4, "Y"), "spine_03"))
+    elif name == "slinger":       # Balearic islanders: a rough tunic, a bag of stones, spare slings round the head
+        k.extend(tunic((0.62, 0.52, 0.37), 0.0)); k.extend(skirt(KNEE + 0.16, (0.62, 0.52, 0.37), 0.0, flare=0.09, trim=(TINT, 1.0))); k.extend(belt(TINT if False else LEATHER)); k.extend(shoes())
+        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); beard()
+        k.extend(on_forearm(box((0.18, 0.12, 0.22), Matrix(), {}, LEATHER), out=0.0))
+    elif name == "cav_mac":       # the Companions: Boeotian helmet, bronze cuirass, cloak, cornel-wood lance
+        k.extend(tunic()); k.extend(bronze(under=False)); k.extend(shoes(0.12)); k.extend(helmet("boeotian", col=BRONZE, crest=None)); beard()
+        k.extend(cloak(TINT, 1.0)); k.extend(lance())
+    elif name == "cav":           # Greek, Punic and Italian horsemen: crested helmet, linen corslet, small shield
+        k.extend(tunic()); k.extend(corslet(under=False)); k.extend(shoes(0.12)); k.extend(helmet("attic", crest=TINT)); beard()
+        k.extend(on_forearm(shield("pelte", TINT, 1.0), pose=("Idle_Loop", 0.3), out=0.05)); k.extend(lance())
+    elif name == "lcav":          # scouts: felt cap, no armour, a lance
+        k.extend(tunic()); k.extend(skirt(KNEE + 0.16, TINT, 1.0, flare=0.08)); k.extend(belt()); k.extend(shoes(0.12)); k.extend(helmet("pilos", col=LEATHER, metal=0.0)); beard()
+        k.extend(lance())
+    elif name == "numidian":      # bareback riders: a short tunic, a small round shield, a fistful of javelins
+        k.extend(tunic(CREAM, 0.0)); k.extend(skirt(KNEE + 0.2, CREAM, 0.0, flare=0.08, trim=(TINT, 1.0))); k.extend(belt())
+        k.extend(hair("Hair_SimpleParted", HAIR, HAIRP)); beard()
+        k.extend(on_forearm(shield("pelte", LEATHER, 0.0), pose=("Idle_Loop", 0.3), out=0.05)); javelins(k, ("Idle_Loop", 0.3))
+    return k
+
+def shade(parts, dist=0.22, rays=20):
+    """Bake how much open sky each point sees into its colour (cloth under armour, the neck under a helmet)."""
+    from mathutils.bvhtree import BVHTree
+    # what a man carries is painted flat: it moves about him, so it never sits in one shadow
+    keep = lambda w: not any(b.startswith("w_") for b in w) and not (len(w) == 1 and next(iter(w)) in ("lowerarm_l", "hand_l", "hand_r"))
+    verts = []; tris = []
+    for p in parts:
+        base = len(verts); verts += [tuple(v) for v in p.v]
+        tris += [tuple(x + base for x in t) for t in p.tris if keep(p.w[t[0]]) and not 0.5 < p.mr[t[0]][2] < 3.5]
+    tree = BVHTree.FromPolygons(verts, tris)
+    dirs = []
+    for k in range(rays):
+        z = (k + 0.5) / rays; a = k * 2.399963; q = math.sqrt(1 - z * z)
+        dirs.append(Vector((q * math.cos(a), q * math.sin(a), z)))
+    for p in parts:
+        for i in range(len(p.v)):
+            if not keep(p.w[i]): continue
+            n = p.n[i]; m = frame_at(Vector((0, 0, 0)), n).to_3x3(); o = p.v[i] + n * 0.006; hit = 0.0
+            for d in dirs:
+                h = tree.ray_cast(o, m @ d, dist)
+                if h[0] is not None: hit += 1.0 - 0.6 * h[3] / dist
+            a = max(0.3, 1.0 - 0.85 * hit / rays); c = p.col[i]
+            p.col[i] = (c[0] * a, c[1] * a, c[2] * a, c[3])
+
 KITS = ["hoplite", "hoplite_mac", "hero_mac", "pikeman", "swordsman", "skirmisher", "archer", "slinger",
-        "cav_mac", "cav", "lcav", "numidian"]
+        "cav_mac", "cav", "lcav", "numidian", "libyan", "sacred", "iberian", "celt", "hastatus", "princeps", "triarius",
+        "militia", "silver", "agema"]
 
 # ------------------------------------------------------------------ clips
 
@@ -751,13 +1068,21 @@ def bake(clips=None, anim_file="anim.bin"):
 
 # ------------------------------------------------------------------ export
 
-def body_part():
+def body_part(name=""):
+    """The body, less what the clothes always cover: a hip or thigh moving under a tunic would show through it."""
     p = Part()
     me = body.data
+    low, high = (ANKLE + 0.08, HIP + 0.06) if name == "celt" else (HIP - 0.14, bone_head("spine_03").z - 0.02)
+    def hid(i):
+        d = BW[i]
+        if not low < BV[i].z < high: return False
+        if name == "celt": return wsum(d, ["pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01"]) > 0.7
+        return wsum(d, TORSO) > 0.7 or (BV[i].z > HIP - 0.14 and wsum(d, ["pelvis", "thigh_l", "thigh_r"]) > 0.7)
     me.calc_loop_triangles() if hasattr(me, "calc_loop_triangles") else None
     uvl = me.uv_layers.active.data
     remap = {}
     for tri in me.loop_triangles:
+        if all(hid(i) for i in tri.vertices): continue
         ids = []
         for li in tri.loops:
             vi = me.loops[li].vertex_index
@@ -794,10 +1119,10 @@ def export():
             "ride_pelvis": ride_seat()}
     for far in (False, True):
         use_body(far)
-        bp = body_part()
         for base in KITS:
             kname = base + ("@far" if far else "")
-            kp = kit(base)
+            bp = body_part(base); kp = kit(base)
+            shade([bp, kp])
             surfaces = []; offset = 0; chunks = []
             for sname, part, uv in (("body", bp, True), ("kit", kp, False)):
                 n, t, blobs = write_part(part, None, uv)
@@ -806,7 +1131,7 @@ def export():
                     b = arr.tobytes(); s["arrays"][key] = [offset, len(b)]; offset += len(b); chunks.append(b)
                 surfaces.append(s)
             with open(os.path.join(OUT, kname.replace("@", "_") + ".bin"), "wb") as f:
-                for c in chunks: f.write(c)
+                f.write(gzip.compress(b"".join(chunks), 9, mtime=0))
             meta["kits"][kname] = {"file": kname.replace("@", "_") + ".bin", "surfaces": surfaces}
             print("kit", kname, [(s["name"], s["verts"], s["tris"]) for s in surfaces])
     with open(os.path.join(OUT, "humans.json"), "w") as f: json.dump(meta, f, indent=1)
@@ -875,10 +1200,10 @@ def export_crew():
             "kits": {}, "ride_pelvis": ride_seat()}
     for far in (False, True):
         use_body(far)
-        bp = body_part()
         for base in CREW_KITS:
             kname = base + ("@far" if far else "")
-            kp = crew_kit(base)
+            bp = body_part(); kp = crew_kit(base)
+            shade([bp, kp])
             surfaces = []; offset = 0; chunks = []
             for sname, part, uv in (("body", bp, True), ("kit", kp, False)):
                 n, t, blobs = write_part(part, None, uv)
@@ -887,7 +1212,7 @@ def export_crew():
                     b = arr.tobytes(); s["arrays"][key] = [offset, len(b)]; offset += len(b); chunks.append(b)
                 surfaces.append(s)
             with open(os.path.join(OUT, kname.replace("@", "_") + ".bin"), "wb") as f:
-                for c in chunks: f.write(c)
+                f.write(gzip.compress(b"".join(chunks), 9, mtime=0))
             meta["kits"][kname] = {"file": kname.replace("@", "_") + ".bin", "surfaces": surfaces}
             print("kit", kname, [(s["name"], s["verts"], s["tris"]) for s in surfaces])
     with open(os.path.join(OUT, "crew.json"), "w") as f: json.dump(meta, f, indent=1)

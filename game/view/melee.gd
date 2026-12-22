@@ -5,12 +5,12 @@ extends RefCounted
 ## keeps them fighting and brings them home.
 
 ## from the line to the first man, by weapon: a pike keeps a man further off than a sword does
-const FRONT := {"pikeman": 1.5, "hoplite": 0.78, "hoplite_mac": 0.78, "swordsman": 0.55, "skirmisher": 0.8, "archer": 0.9, "slinger": 0.9,
+const FRONT := {"pikeman": 1.5, "skirmisher": 0.8, "archer": 0.9, "slinger": 0.9,
 	"cav_mac": 1.35, "cav": 1.35, "lcav": 1.35, "numidian": 1.6, "chariot": 2.2, "engine": 2.4}
 
 static func _front(n: UnitNode) -> float:
 	if n.kit.begins_with("elephant"): return 2.0
-	return float(FRONT.get(n.kit, 0.7))
+	return float(FRONT.get(n.kit, 0.55 if n.kit in UnitNode.SWORDS else 0.78))
 
 ## places for `n`'s men, on its own side of the line that `mid` and `ahead` (toward the enemy) give:
 ## [{m, at, row}], the nearest men taking the front

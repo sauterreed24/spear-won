@@ -126,6 +126,9 @@ void fragment() {
 		SPECULAR = 0.3;
 	} else if (vext.w > 0.5) {
 		vec3 a = mix(texture(tex_light, UV).rgb, texture(tex_dark, UV).rgb, smoothstep(0.35, 0.95, seed) * 0.85);
+		// vertex colour holds how much open sky each point sees; dust and dirt gather toward the feet
+		a *= mix(0.55, 1.0, vcol.r);
+		a = mix(a, vec3(0.42, 0.33, 0.22), smoothstep(0.5, 0.0, opos.y) * 0.35 * (0.5 + 0.5 * h1(seed * 4.7)));
 		ALBEDO = a * vec3(1.02, 0.96, 0.9);
 		NORMAL_MAP = texture(tex_normal, UV).rgb;
 		ROUGHNESS = texture(tex_rough, UV).r;
@@ -141,6 +144,58 @@ void fragment() {
 		c *= mix(0.9, 1.05, g);
 		// a slight variation of hue between men so a company isn't cloned
 		c *= 1.0 + (h1(seed * 13.0) - 0.5) * 0.1 * (1.0 - metal);
+		// what the thing is made of (tools/art/humans.py): 7 quilted linen, 8 mail, 9 wool, 10 beaten bronze, 11 checked wool.
+		// Each pattern fades before it gets too fine for the screen
+		float around = atan(opos.x, opos.z);
+		float px = length(fwidth(opos));
+		float bump = 0.0;
+		if (vext.z > 6.5 && vext.z < 7.5) {
+			float near = 1.0 - smoothstep(0.004, 0.02, px);
+			float seam = smoothstep(0.38, 0.5, abs(fract(opos.y * 24.0) - 0.5));
+			float weave = vnoise(opos * vec3(320.0, 90.0, 320.0));
+			c *= 1.0 - near * (0.2 * seam + 0.1 * weave);
+			c = mix(c, c * vec3(0.86, 0.76, 0.6), smoothstep(0.5, 0.85, vnoise(opos * 9.0 + seed * 31.0)) * 0.35);
+			bump = -seam * near * 0.0015;
+		} else if (vext.z > 7.5 && vext.z < 8.5) {
+			float near = 1.0 - smoothstep(0.004, 0.014, px);
+			vec2 q = vec2(around * 26.0, opos.y * 130.0);
+			q.x += 0.5 * mod(floor(q.y), 2.0);
+			float ring = abs(length(fract(q) - 0.5) - 0.33);
+			float wire = 1.0 - smoothstep(0.05, 0.16, ring);
+			c *= mix(0.72, mix(0.35, 1.35, wire), near);
+			bump = wire * near * 0.0012;
+		} else if (vext.z > 8.5 && vext.z < 9.5 || vext.z > 10.5) {
+			// cloth hangs in folds below the belt and creases above it
+			float low = smoothstep(1.05, 0.75, opos.y);
+			float fold = sin(around * 17.0 + vnoise(opos * 5.0 + seed * 7.0) * 5.0) * 0.5 + 0.5;
+			float crease = vnoise(opos * vec3(16.0, 26.0, 16.0) + seed * 11.0);
+			float f = mix(crease, fold, low);
+			if (vext.z > 10.5) {
+				// Celtic checks: bars both ways, dark over light, and each man's own pair of colours
+				vec2 k = vec2(atan(abs(opos.x) - 0.1, opos.z) * 1.6, opos.y * 9.0);
+				float bars = step(0.5, fract(k.x)) + step(0.5, fract(k.y));
+				float thin = max(step(0.9, fract(k.x + 0.22)), step(0.9, fract(k.y + 0.22)));
+				vec3 dye = h1(seed * 8.3) < 0.4 ? vec3(0.2, 0.3, 0.2) : h1(seed * 8.3) < 0.7 ? vec3(0.42, 0.29, 0.14) : t * 0.8;
+				c = mix(dye * 0.75, dye * 1.2, bars * 0.5) * (base.r / 0.85);
+				c = mix(c, vec3(0.55, 0.46, 0.27) * (base.r / 0.85), thin * 0.5);
+				f = crease;
+			}
+			c *= mix(0.72, 1.12, f);
+			bump = f * 0.006;
+		} else if (vext.z > 9.5 && vext.z < 10.5) {
+			float dent = vnoise(opos * 34.0 + seed * 5.0);
+			c *= mix(0.98, 1.3, dent);
+			// brown tarnish in the hollows
+			c = mix(c, c * vec3(0.68, 0.62, 0.55), smoothstep(0.5, 0.95, vnoise(opos * 12.0 + seed * 3.0)) * 0.4);
+			bump = dent * 0.0022;
+		}
+		if (bump != 0.0 && px < 0.03) {
+			vec3 bx = dFdx(VERTEX); vec3 by = dFdy(VERTEX);
+			vec3 g1 = cross(by, NORMAL); vec3 g2 = cross(NORMAL, bx);
+			float dt = dot(bx, g1);
+			NORMAL = normalize(abs(dt) * NORMAL - sign(dt) * (dFdx(bump) * g1 + dFdy(bump) * g2));
+		}
+		c = mix(c, vec3(0.4, 0.31, 0.2), smoothstep(0.55, 0.0, opos.y) * 0.4 * (1.0 - metal));
 		ALBEDO = c;
 		// polished bronze mirrors whatever is round it, and seen from above that is mostly dark ground:
 		// full metal turned shields black at noon and by night. Part metal keeps its own colour in any light.

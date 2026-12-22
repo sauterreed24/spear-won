@@ -32,6 +32,8 @@ static var kit_set: Dictionary = {}     ## kit -> set name, for kits outside hum
 const PARTS := {
 	"hoplite": [0.0, 0.8, 1.0], "hoplite_mac": [1.0, 0.0, 1.0], "hero_mac": [1.0, 0.0, 1.0], "pikeman": [0.0, 0.0, 1.0],
 	"swordsman": [0.0, 0.5, 1.0], "skirmisher": [0.0, 0.6, 1.0], "archer": [0.0, 0.7, 1.0], "slinger": [0.0, 0.7, 1.0],
+	"silver": [1.0, 0.8, 1.0], "agema": [1.0, 0.0, 1.0], "libyan": [0.0, 0.8, 1.0], "sacred": [0.0, 0.7, 1.0], "iberian": [0.0, 0.5, 1.0],
+	"celt": [0.0, 0.75, 1.0], "hastatus": [0.0, 0.0, 1.0], "princeps": [0.0, 0.4, 1.0], "triarius": [0.0, 0.9, 1.0], "militia": [0.0, 0.6, 1.0],
 }
 
 class Batch:
@@ -137,6 +139,7 @@ static func mesh(kit: String) -> ArrayMesh:
 	if not m.kits.has(kit) and kit.ends_with("@far"): return mesh(kit.trim_suffix("@far"))
 	var k: Dictionary = m.kits[kit]
 	var raw := FileAccess.get_file_as_bytes(dir + k.file)
+	if raw.size() > 2 and raw[0] == 0x1f and raw[1] == 0x8b: raw = raw.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	var am := ArrayMesh.new()
 	var flags := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
 		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
