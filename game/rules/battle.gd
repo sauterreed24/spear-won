@@ -814,7 +814,7 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 		if r.flank: Company.feat(x, "flank")
 	apply_damage(y, dmg, x, r.flank)
 	if r.flank == 2 and y.alive(): shout(y, "rear")
-	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive()})
+	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive(), "fire": bool(opts.get("fire", false)) and x == a and not is_counter})
 	gain_xp(x, dmg * 0.45 * clampf(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (10 if x.side == "A" and y.boss else 0))
 	if opts.get("fire") and x == a: ignite_hex(hex_of(y))
 

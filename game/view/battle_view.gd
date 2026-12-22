@@ -365,6 +365,7 @@ func _sync() -> void:
 		# dim the companies that have had their orders
 		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
 		n.ring.transparency = 0.6 if done else 0.0
+		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
 
 ## the small signs over a company
@@ -559,7 +560,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				a.anim_attack(true)
 				if not a.men.is_empty(): await wait(0.45)
 				Audio.sfx("bow" if a.kit == "archer" else "throw", a.position)
-				await _shoot(a, d)
+				await _shoot(a, d, bool(e.get("fire", false)))
 				Audio.sfx("thud" if a.kit == "slinger" else "body", d.position, -3.0)
 				_impact(d.position, 0.6, false)
 			else:
@@ -786,66 +787,15 @@ func _play_one(e: Dictionary, follow := true) -> void:
 
 ## a ring of gold running out over the ground: the general's voice carrying
 func _ripple(p: Vector3, r: float) -> void:
-	var mi := MeshInstance3D.new()
-	var q := PlaneMesh.new()
-	q.size = Vector2(2, 2)
-	mi.mesh = q
-	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = """shader_type spatial;
-render_mode unshaded, depth_test_disabled, cull_disabled, shadows_disabled;
-uniform float k = 0.0;
-void fragment() {
-	float d = length(UV * 2.0 - 1.0);
-	float ring = smoothstep(k - 0.16, k, d) * (1.0 - smoothstep(k, k + 0.02, d));
-	ALBEDO = vec3(1.0, 0.8, 0.36);
-	ALPHA = (ring * 0.7 + (1.0 - smoothstep(0.0, k, d)) * 0.12) * (1.0 - k) * step(d, 1.0);
-}"""
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.scale = Vector3(r, 1, r)
-	add_child(mi)
-	mi.position = p + Vector3(0, 0.6, 0)
-	var tw := create_tween()
-	tw.tween_method(func(v: float): m.set_shader_parameter("k", v), 0.0, 1.0, 1.0 / spd).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(mi.queue_free)
+	Fx.burst(self, p, "command", r)
 
 ## Dark Sky: a few hundred arrows coming down on one hex and the ground round it
 func _arrow_rain(at: Vector3) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.035, 0.035, 1.0)
-	bm.material = UnitNode.mat(Color("#2c2016"))
-	mm.mesh = bm
-	mm.instance_count = 220
-	var ends: Array[Vector3] = []
-	var late := PackedFloat32Array()
-	for i in mm.instance_count:
-		var a := randf() * TAU
-		var d := sqrt(randf()) * HexMap.HW * 1.4
-		var p := at + Vector3(cos(a) * d, 0, sin(a) * d)
-		p.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y) + 0.3
-		ends.append(p)
-		late.append(randf() * 0.55)
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	var dirv := Vector3(0.35, -1.0, 0.2).normalized()
-	var bas := Basis.looking_at(dirv, Vector3.RIGHT)
-	var step := func(k: float):
-		for i in ends.size():
-			var t := clampf((k - late[i]) / 0.45, 0.0, 1.0)
-			mm.set_instance_transform(i, Transform3D(bas, ends[i] - dirv * 26.0 * (1.0 - t)))
-	step.call(0.0)
-	var tw := create_tween()
-	tw.tween_method(step, 0.0, 1.0, 1.1 / spd)
+	Fx.burst(self, at, "arrows", HexMap.HW * 1.4)
 	await wait(0.6)
 	Audio.sfx("body", at)
 	_impact(at, 1.4, false)
-	await tw.finished
-	get_tree().create_timer(5.0).timeout.connect(mi.queue_free)
+	await wait(0.5)
 
 func _bob(n: UnitNode, t: float) -> void:
 	var tw := create_tween()
@@ -872,7 +822,10 @@ func _lunge(a: UnitNode, d: UnitNode) -> void:
 	await wait(0.12)
 
 ## a volley: one missile per shooter, from each man to a spot inside the target's hex
-func _shoot(a: UnitNode, d: UnitNode) -> void:
+func _shoot(a: UnitNode, d: UnitNode, fire := false) -> void:
+	if not a.men.is_empty():
+		await wait(Fx.volley(a, d, spd, fire) * spd)
+		return
 	var srcs: Array[Vector3] = []
 	if a.men.is_empty(): srcs.append(a.position + Vector3(0, 2.0, 0))
 	else:
@@ -993,10 +946,7 @@ func _stone_dust(p: Vector3, n: int, col: Color, size: float, life: float, speed
 
 ## where blows land: bronze sparks and a puff of dust kicked up from the ground
 func _impact(p: Vector3, k := 1.0, sparks := true) -> void:
-	var g := p
-	if field: g.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y)
-	if sparks: _burst(g + Vector3(0, 1.3, 0), int(14 * k), Color(1.0, 0.82, 0.45), 0.05, 0.35, 5.0, 0.0, 1.4)
-	_burst(g + Vector3(0, 0.3, 0), int(10 * k), Color(0.66, 0.58, 0.45, 0.8), 0.5, 1.1, 1.6, -0.6, 2.2)
+	Fx.hit(self, p, k, sparks)
 
 func _burst(p: Vector3, n: int, col: Color, size: float, life: float, speed: float, grav: float, spread: float) -> void:
 	var ps := CPUParticles3D.new()

@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3fyc6tx3xnr4"
-path="res://.godot/imported/plate.png-1fcb4ad42e99ddb03c568e18ab269b8c.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/units/plate.png"
-dest_files=["res://.godot/imported/plate.png-1fcb4ad42e99ddb03c568e18ab269b8c.ctex"]
 
 [params]
 
