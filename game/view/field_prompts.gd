@@ -13,7 +13,7 @@ const STORY := ["draw", "select", "command", "forecast", "flank", "push", "stand
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
 	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
-	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
+	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
@@ -25,7 +25,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 	var click := "Tap" if touch else "Click"
 	match k:
 		"draw":
-			return "Before the first turn you choose who stands where. %s a company, then a blue hex to move it there or another company to change places. Look at their line first. Pikes want open ground in front of them and slingers want a hill behind. Threats shows what they can reach on turn 1. Press Begin battle when the line suits you." % click
+			return "Before the first turn you choose who stands where. %s a company, then a blue hex to move it there or another company to change places. Look at their line first. Pikes want open ground in front of them and slingers want a hill behind. Danger shows what they can reach on turn 1. Press Begin battle when the line suits you." % click
 		"select":
 			return "The blue hexes are where this company can march. %s one and they go%s. You can take a march back with Undo march if it showed you nothing new. Enemies on red hexes are in reach. %s one to see the forecast, then press Strike." % [click, " (tap it once to see the path and again to march)" if touch else "", click]
 		"command":
@@ -48,7 +48,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"woods":
 			return "Archers, slingers and javelinmen can't shoot through a forest hex unless they shoot from high ground. Stone-throwers lob over it. Your foot companies in a forest are hidden until they strike or an enemy stands next to them."
 		"intent":
-			return "Press the eye in the top corner, or T, to see every hex the enemy can strike next turn. The red arrows show who means to strike whom. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows, and a red warning comes up if he could fall." % H
+			return "Press Danger in the top corner, or T, to see every hex the enemy can strike next turn. The red arrows show who means to strike whom. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows, and a red warning comes up if he could fall." % H
 		"ground":
 			return "Every kind of company has ground it likes and ground it hates. A phalanx falls apart in woods, marsh and rivers. Horsemen want open plains. Skirmishers like woods and hills. When the ground helps or hurts a blow, the forecast says so."
 		"fatigue":

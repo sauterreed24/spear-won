@@ -285,3 +285,8 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The scouts' count only shows who stands on the field now.** Companies that arrive later in a battle stay a surprise.
 - **Town orders are sorted by what you can do now** instead of by kind of building, because that is the question the panel is opened to answer.
 - **A new campaign warns before it replaces the old one.** It used to go without a word.
+
+## R18: never stuck
+
+- **The show never holds the rules.** If a step of the show fails, the turn goes on without it. A missed animation is a small thing and a lost war isn't.
+- **A choice can't be closed without choosing.** It covers the field, so its buttons have to be on the screen at every size, and a test holds every one of them to that.

@@ -191,6 +191,7 @@ func warm_up(c: Curtain = null) -> void:
 
 func _process(delta: float) -> void:
 	_drew_at = Time.get_ticks_usec()
+	_watch_step(delta)
 	UnitNode.grow = snappedf(lerpf(1.0, 1.34, smoothstep(18.0, 42.0, rig.dist)), 0.03) if not preview else 1.0
 	# floating words shrink with the camera so a close-up stays readable
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
@@ -526,6 +527,8 @@ func resume() -> void:
 	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)
 	hud.banner("Turn %d" % b.turn, "The battle goes on")
 	_refresh()
+	# a choice that was waiting when the battle was saved is asked again
+	if b.phase == "player" and b.mode == "war" and not (b.scenario as War).pending_event().is_empty(): await _after()
 
 # ------------------------------------------------------------------ companies on the field
 
@@ -568,7 +571,10 @@ func swap_armies(other: Battle) -> void:
 	b = other
 	for u in b.units: if u.alive(): _spawn(b.unit_view(u), false)
 
+## the field as the rules have it. The rules run ahead of the show, so while something is being shown (a button can be
+## pressed at any time) the companies are left to it: the one being shot down is still needed for the volley to land
 func _sync() -> void:
+	if _playing > 0: return
 	for u in b.units:
 		var n: UnitNode = nodes.get(u.id)
 		if not u.alive():
@@ -598,7 +604,15 @@ func _status(u: Unit, done: bool) -> Array[String]:
 func wait(t: float) -> void:
 	await get_tree().create_timer(t / spd).timeout
 
+var _playing := 0                ## shows running now; the field is put to rights once none is
+var _step := 0                   ## the step of the show that began last
+var _step_done := 0              ## and the last one that is over
+var _step_t := 0.0
+signal _stepped
+const STEP_MOST := 20.0          ## no step lasts this long unless something in it broke
+
 func play(evs: Array) -> void:
+	_playing += 1
 	var i := 0
 	while i < evs.size():
 		# companies that march one after another (standing orders, an advancing line) march together
@@ -606,15 +620,16 @@ func play(evs: Array) -> void:
 		while j < evs.size() and (evs[j].e == "move" or (evs[j].e == "face" and j > i)): j += 1
 		var moves := evs.slice(i, j).filter(func(x): return x.e == "move")
 		if moves.size() > 1:
-			await _play_together(evs.slice(i, j))
+			await _show_step(_play_together.bind(evs.slice(i, j)))
 			i = j
 			continue
-		await _play_one(evs[i])
+		await _show_step(_play_one.bind(evs[i]))
 		i += 1
 	if _riding > 0.0:
 		var t := _riding + 0.03
 		_riding = 0.0
 		await get_tree().create_timer(t).timeout
+	_playing -= 1
 	_pull_back()
 	_sync()
 	if _end_event.size():
@@ -622,6 +637,29 @@ func play(evs: Array) -> void:
 		_end_event = {}
 		await wait(0.6)
 		finished.emit(won)
+
+## one step of the show. If it breaks off half way it is passed over (_watch_step), and the turn goes on
+func _show_step(what: Callable) -> void:
+	_step += 1
+	_step_t = 0.0
+	var mine := _step
+	var run := func() -> void:
+		await what.call()
+		_end_step(mine)
+	run.call()
+	while _step_done < mine: await _stepped
+
+func _end_step(n: int) -> void:
+	if n <= _step_done: return
+	_step_done = n
+	_stepped.emit()
+
+func _watch_step(delta: float) -> void:
+	if _step_done >= _step: return
+	_step_t += delta
+	if _step_t > STEP_MOST:
+		push_warning("a step of the show never ended and was passed over")
+		_end_step(_step)
 
 func _play_together(group: Array) -> void:
 	var mid := Vector3.ZERO
@@ -727,8 +765,12 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			# one line through the middle of every hex, bends rounded off, walked without a stop
 			var road := Curve3D.new()
 			road.bake_interval = 0.4
+			road.up_vector_enabled = false
 			var at: Array[Vector3] = [n.position]
-			for i in range(1, path.size()): at.append(field.cell_pos(b.map.hex_at(int(path[i][0]), int(path[i][1]))))
+			for i in range(1, path.size()):
+				var next := field.cell_pos(b.map.hex_at(int(path[i][0]), int(path[i][1])))
+				if next.distance_to(at[-1]) > 0.05: at.append(next)
+			if at.size() < 2: at.append(dest)
 			for i in at.size():
 				var h := (at[mini(i + 1, at.size() - 1)] - at[maxi(i - 1, 0)]) / 6.0
 				road.add_point(at[i], -h, h)
@@ -737,6 +779,8 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var t := 0.0
 			while gone < whole - 0.02 and is_instance_valid(n):
 				await get_tree().process_frame
+				# a company can leave the field, or the player the battle, while it marches
+				if not is_instance_valid(n): break
 				var dt := get_process_delta_time() * spd
 				t += dt
 				n.pace = spd
@@ -1748,6 +1792,7 @@ func _after() -> void:
 				var sub := ""
 				if parts.size() > 1: sub = "You gain %s drachmae" % parts[1].trim_prefix("+") if parts[1].begins_with("+") else "Costs %s drachmae" % parts[1]
 				ops.append([parts[0], sub])
+			_autosave()       # closing the game here loses neither the turn nor the choice
 			var i := await hud.choose(pe.t, pe.b, ops)
 			var said := (b.scenario as War).resolve_event(i)
 			await play(b.take_events())
@@ -1839,10 +1884,12 @@ func _back_out() -> void:
 	elif sel: _deselect()
 
 func _undo() -> void:
-	if not sel or not undo_ok or not origin: return
+	if busy or not sel or not undo_ok or not origin: return
 	var u := sel
+	busy = true
 	b.order_undo(u, origin)
 	await play(b.take_events())
+	busy = false
 	await _select(u)
 
 func _end_turn() -> void:

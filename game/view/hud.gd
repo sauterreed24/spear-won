@@ -107,7 +107,7 @@ func _layout() -> void:
 	dlg.position = Vector2((vs.x - dw) / 2, vs.y - dlg.get_combined_minimum_size().y - pad * 3)
 	ban.position = Vector2(0, vs.y * 0.3)
 	ban.size = Vector2(vs.x, 0)
-	if modal: _center(modal)
+	_place_modal()
 
 func _place_tools() -> void:
 	tools.size = Vector2.ZERO
@@ -117,6 +117,7 @@ func _process(_d: float) -> void:
 	# panels change height with their content; keep them anchored to their corners
 	var vs := get_viewport_rect().size
 	var pad := 10.0
+	_place_modal()
 	ord.size = Vector2.ZERO
 	var os := ord.get_combined_minimum_size()
 	ord.position = Vector2(vs.x - os.x - pad, vs.y - os.y - pad)
@@ -933,11 +934,21 @@ func _place_bubble() -> void:
 
 # ------------------------------------------------------------------ choices and modals
 
-func _center(c: Control) -> void:
+## the choice stands in the middle of the screen, as tall as its words and never taller than the screen. Its words
+## learn their width a picture after they are written and are measured far too tall before that, so its place is
+## worked out again in every picture (_process), never once and for all
+func _place_modal() -> void:
+	if not is_instance_valid(modal): return
 	var vs := get_viewport_rect().size
-	c.size = Vector2.ZERO
-	var ms := c.get_combined_minimum_size()
-	c.position = (vs - ms) / 2
+	var w := minf(620.0, vs.x - 24.0)
+	modal.custom_minimum_size.x = w
+	_modal_words.custom_minimum_size.x = w - 48.0
+	_modal_scroll.custom_minimum_size.y = minf(_modal_words.get_combined_minimum_size().y, maxf(120.0, vs.y - 64.0))
+	modal.size = Vector2.ZERO
+	modal.position = ((vs - modal.get_combined_minimum_size()) * 0.5).max(Vector2(4, 4))
+
+var _modal_words: VBoxContainer
+var _modal_scroll: ScrollContainer
 
 ## a modal with a heading, text and options [[title, sub], ...]; returns the index picked
 func choose(heading: String, text: String, options: Array) -> int:
@@ -949,11 +960,15 @@ func choose(heading: String, text: String, options: Array) -> int:
 	add_child(shade)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.97), UIKit.GOLD, 2, 12, 18))
-	var w := minf(620.0, get_viewport_rect().size.x - 24)
-	p.custom_minimum_size.x = w
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(sc)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	p.add_child(vb)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(vb)
+	_modal_words = vb
+	_modal_scroll = sc
 	var h := UIKit.title(heading, 26)
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(h)
@@ -981,7 +996,7 @@ func choose(heading: String, text: String, options: Array) -> int:
 		vb.add_child(b)
 	add_child(p)
 	modal = p
-	_center(p)
+	_place_modal()
 	await choice_made
 	modal = null
 	p.queue_free()

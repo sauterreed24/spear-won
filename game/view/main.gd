@@ -543,6 +543,11 @@ func _capture(args: Array) -> void:
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
+	if what == "choice":
+		await _choice_shots(out)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
 	if what == "perf":
 		await _perf(out)
 		print("CAPTURE DONE")
@@ -1652,6 +1657,23 @@ func _deeds() -> void:
 	c.add_child(ds)
 	await ds.closed
 	c.queue_free()
+
+## R18 captures: a War with one of its events waiting for an answer, and the field once it's given
+func _choice_shots(out: String) -> void:
+	camp = Campaign.create()
+	var bt := War.create("mac", "car", "s", 1.0, 99)
+	bt.take_events()
+	bt.start()
+	bt.take_events()
+	(bt.scenario as War).state.pending = "merc"
+	if not await _war_view(bt): return
+	view.resume()
+	await _frames(6)
+	await _shot(out + "/choice.png")
+	(view.hud.modal.find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	while view.busy: await get_tree().process_frame
+	await _frames(4)
+	await _shot(out + "/choice-made.png")
 
 ## R4 captures: a prompt on the field, Hurry, the Field manual, a victory with deeds, the Deeds page
 func _teach_shots(out: String) -> void:

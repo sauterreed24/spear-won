@@ -1,0 +1,143 @@
+extends Node
+## Plays the real game with real clicks, choices and menus and all, and says so when a button can't be reached, nothing
+## can be clicked, a turn never comes back or a script fails. Run it with play_by_hand.sh.
+var m: Main
+var rng := RandomNumberGenerator.new()
+var last := ""
+var said := {}
+var tally := {}
+func soft(id: String, t: String) -> void:
+	tally[id] = [int(tally.get(id, [0, 0])[0]) + 1 if int(tally.get(id, [0, -9])[1]) >= Engine.get_process_frames() - 6 else 1, Engine.get_process_frames()]
+	if tally[id][0] >= 8 and not get_tree().paused: bad(t)
+func bad(t: String) -> void:
+	if said.has(t): return
+	said[t] = 1
+	print("PROBLEM ", t, "   after: ", last)
+func fr(n: int) -> void:
+	for i in n: await get_tree().process_frame
+func click(p: Vector2, btn := MOUSE_BUTTON_LEFT) -> void:
+	var mv := InputEventMouseMotion.new(); mv.position = p; mv.global_position = p; mv.relative = Vector2(1,1)
+	get_viewport().push_input(mv, true)
+	for d in [true, false]:
+		var e := InputEventMouseButton.new(); e.button_index = btn; e.pressed = d; e.position = p; e.global_position = p
+		get_viewport().push_input(e, true)
+func key(k: int) -> void:
+	for d in [true, false]:
+		var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = d
+		get_viewport().push_input(e, true)
+func buttons(n: Node, out: Array) -> void:
+	if n is CanvasItem and not n.is_visible_in_tree(): return
+	if n.is_queued_for_deletion(): return
+	if n is BaseButton and not n.disabled: out.append(n)
+	for c in n.get_children(): buttons(c, out)
+func in_scroll(c: Node) -> bool:
+	var p := c.get_parent()
+	while p:
+		if p is ScrollContainer: return true
+		p = p.get_parent()
+	return false
+func label(b: Node) -> String:
+	if "head" in b: return str(b.head)
+	if "title" in b: return str(b.title)
+	return (b.text if b is Button and b.text != "" else str(b.get_path()).right(50)).replace("\n", " | ")
+func reach(b: Control) -> bool:
+	var p := b.get_global_rect().get_center()
+	var mv := InputEventMouseMotion.new(); mv.position = p; mv.global_position = p
+	get_viewport().push_input(mv, true)
+	var h := get_viewport().gui_get_hovered_control()
+	return h == b or (h and b.is_ancestor_of(h))
+func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS; _go()
+func _go() -> void:
+	rng.seed = int(OS.get_environment("SEED")); seed(rng.seed)
+	var vs := Vector2i(int(OS.get_environment("W")), int(OS.get_environment("H")))
+	get_window().size = vs
+	m = load("res://view/main.tscn").instantiate() if ResourceLoader.exists("res://view/main.tscn") else Main.new()
+	get_tree().root.add_child(m)
+	await fr(10)
+	print("VS ", get_viewport().get_visible_rect().size)
+	var t0 := Time.get_ticks_msec()
+	var mode := OS.get_environment("MODE")
+	var secs := float(OS.get_environment("SECS"))
+	var busy0 := 0
+	var none0 := 0
+	var turns := 0; var steps := 0; var modals := 0; var seen_t := -1
+	while (Time.get_ticks_msec() - t0) / 1000.0 < secs:
+		steps += 1
+		await fr(2)
+		var v: BattleView = m.view
+		var S := get_viewport().get_visible_rect()
+		if v and not v.preview:
+			v.spd = 80.0
+			if v.b.turn != seen_t: seen_t = v.b.turn; turns += 1
+		if v and not v.hud: v = null
+		var L := []
+		buttons(m, L)
+		var ok := []
+		for b: Control in L:
+			var r := b.get_global_rect()
+			var cc := r.get_center()
+			if not S.has_point(cc):
+				if not in_scroll(b) and b.modulate.a > 0: soft("o" + label(b), "off screen: %s %s" % [label(b), r])
+				continue
+			if not S.grow(2).encloses(r) and not in_scroll(b): soft("c" + label(b), "cut off: %s %s" % [label(b), r])
+			ok.append(b)
+		if v and v.hud and v.hud.modal: modals += 1
+		var hit := []
+		for b in ok: if reach(b): hit.append(b)
+		if hit.is_empty() and not (v and v.hud and v.hud.dialogue_open()):
+			if none0 == 0: none0 = Time.get_ticks_msec()
+			elif Time.get_ticks_msec() - none0 > 15000: 
+				var h := get_viewport().gui_get_hovered_control()
+				bad("nothing to click for 15 s: buttons %s  over %s  paused %s view %s %s" % [L.map(label), h.get_path() if h else null, get_tree().paused, v, [v.busy, v._computer, v.b.phase, v.b.over, v.b.turn, v._end_event] if v else []]); none0 = 0
+		else: none0 = 0
+		if v and not v.preview and v.busy and not v.hud.modal and not v.hud.dialogue_open() and not get_tree().paused and not (v.hud.duel and v.hud.duel.visible) and not v.b.over and L.size() > 0:
+			if busy0 == 0: busy0 = Time.get_ticks_msec()
+			elif Time.get_ticks_msec() - busy0 > 15000: bad("busy for 15 s, turn %d phase %s" % [v.b.turn, v.b.phase]); busy0 = 0
+		else: busy0 = 0
+		if v and v.hud and v.hud.dialogue_open() and rng.randf() < 0.8:
+			last = "dialogue"; click(S.size * 0.5); continue
+		var fight: bool = v != null and v.hud != null and not v.preview
+		if fight and not v.busy and not v.hud.modal and rng.randf() < 0.55:
+			# a company, an enemy near it or a hex, clicked where it stands on the screen
+			var p := Vector2.INF
+			var pool: Array = v.b.units.filter(func(u): return u.alive() and v.nodes.has(u.id))
+			var w := rng.randf()
+			if w < 0.7 and pool.size():
+				var u: Unit = pool[rng.randi() % pool.size()]
+				if rng.randf() < 0.5 and v.sel == null:
+					var mine: Array = v.b.side_units("A").filter(func(x): return v.b.can_order(x))
+					if mine.size(): u = mine[rng.randi() % mine.size()]
+				v.rig.look_at_point(v.nodes[u.id].position, 40.0); v.rig.snap() if v.rig.has_method("snap") else null
+				await fr(1)
+				if not is_instance_valid(v) or not v.nodes.has(u.id): continue
+				p = v.rig.cam.unproject_position(v.nodes[u.id].position + Vector3(0, 1, 0)); last = "tap " + u.name
+			elif v.sel:
+				var cs: Array = v.b.map.neighbors(v.b.hex_of(v.sel))
+				p = v.rig.cam.unproject_position(v.field.cell_pos(cs[rng.randi() % cs.size()])); last = "tap hex"
+			else: p = Vector2(rng.randf() * S.size.x, rng.randf() * S.size.y); last = "tap anywhere"
+			if S.has_point(p): click(p)
+			continue
+		if rng.randf() < 0.06:
+			var k: int = [KEY_ESCAPE, KEY_TAB, KEY_F, KEY_C, KEY_T, KEY_U, KEY_X, KEY_SPACE, KEY_ENTER, KEY_1, KEY_2, KEY_3, KEY_F3, KEY_M, KEY_G][rng.randi() % 15]
+			last = "key " + OS.get_keycode_string(k); key(k); continue
+		if hit.is_empty(): continue
+		var b: Control = hit[rng.randi() % hit.size()]
+		var lab := label(b)
+		if fight and rng.randf() < 0.25:
+			for x in hit: if label(x).begins_with("End turn"): b = x; lab = "End turn"
+		if not fight:
+			var want: String = {"war": "War for Sicily", "story": "New campaign", "field": "A single battle"}[mode]
+			for x in hit: if label(x) == want and rng.randf() < 0.7: b = x; lab = want
+			for x in hit: if label(x) in ['Veteran','Recruit','Start the war','To the beach','March','Begin battle','A new war','To battle'] and rng.randf() < 0.4: b = x; lab = label(x)
+		if lab.contains("Save and leave") and rng.randf() < 0.7: continue
+		if lab.contains("over") and lab.contains("Start this") and rng.randf() < 0.8: continue
+		if ('Library' in lab or lab in ['Chronicle','Field manual','Credits']) and rng.randf() < 0.8: continue
+		if (lab in ['Close','Back to the battle'] or 'Back' in lab): pass
+		elif not fight and rng.randf() < 0.3:
+			for x in hit: if label(x) in ['Close', 'Back']: b = x; lab = label(x)
+		if lab.to_lower().contains("fullscreen") or lab == "Quit" or lab.contains("Erase"): continue
+		last = "press " + lab
+		if OS.get_environment("LOUD"): print("  ", last)
+		click(b.get_global_rect().get_center())
+	print("DONE ", mode, " seed ", rng.seed, " steps ", steps, " turns ", turns, " choice pictures ", modals)
+	get_tree().quit()
