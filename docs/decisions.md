@@ -254,3 +254,7 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Roads join up.** Loose road hexes are linked into one worn track that leads somewhere, because broken stretches looked like stains.
 - **The reach has one bright border and hardly any lines inside.** You're asking how far they can go, and the edge is the answer.
 - **The camera sits lower at the distance most turns are played.** You see the men's fronts and the country behind them instead of the tops of helmets.
+- **Reach goes back to a filled tile for each hex** (this replaces "one bright border"). Reed plays by picking hexes, and he shouldn't have to count them himself.
+- **Men are drawn up to a third larger when the camera is high.** True scale is right close up and unreadable from where orders are given.
+- **Builds are judged in motion in the browser, next to the old web game,** because still pictures hid how the marching looked.
+- **The game is handed over as a Windows download on GitHub, not a website.** It is private, free, has no visit limit, and shows the full graphics. Pages would need the repo to be public.

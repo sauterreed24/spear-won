@@ -3,7 +3,7 @@ shader_type spatial;
 // shallows, foam where it meets the beach and in lines of surf rolling in, two layers of moving
 // waves, sun glitter and the sky reflected at a glancing angle. The depth comes from the field's
 // baked ground height (ctrl_b.b, stored as a square root), so it needs no depth or screen texture and runs on the web.
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx, shadows_disabled;
 
 #include "res://view/hexgrid.gdshaderinc"
 

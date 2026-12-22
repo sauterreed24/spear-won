@@ -81,4 +81,4 @@ static func watch(delta: float, vp: Viewport) -> bool:
 
 ## how far from the camera a company switches to its lighter soldiers
 static func far_at() -> float:
-	return [26.0, 42.0, 70.0][get_level()]
+	return [36.0, 70.0, 120.0][get_level()]

@@ -2,15 +2,15 @@
 // straight onto the surface. Field fills cell_tex (one texel a cell: which marks lie on it, as bits) and
 // cell_info (r = this cell shows the grid).
 //
-// The grid is a hairline. A reach is a light wash with one bright border round the whole of it, found by
-// asking each side of a hex whether the hex beyond belongs too. Targets wear an inset frame with strong
+// The grid is a fine line. Every hex a company can reach is its own filled tile with its own bright rim, so
+// the places to go can be counted at a glance; one an enemy can strike next turn has a red bead in it. Targets wear an inset frame with strong
 // corners, the way ahead is a ribbon from hex to hex, and it ends in a ring.
 
 uniform sampler2D cell_tex : filter_nearest, repeat_disable;
 uniform sampler2D cell_info : filter_nearest, repeat_disable;
 uniform vec2 map_size = vec2(20.0, 12.0);
 uniform float hex_r = 2.6;
-uniform float grid_strength = 0.34;
+uniform float grid_strength = 0.5;
 uniform float mark_gain = 0.6;      // how bright a mark must shine to read as itself under this light
 
 const int M_MOVE = 1;
@@ -98,8 +98,6 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 
 	// which sides look out of the reach, out of the danger, and where the path goes on
 	float hw = 1.7320508 * hex_r;
-	const int REACH = M_MOVE | M_ZONE | M_SEL | M_DEST | M_PATH;
-	float d_move = 9.0;
 	float d_bad = 9.0;
 	float d_path = 9.0;
 	bool in_move = (m & (M_MOVE | M_ZONE)) != 0;
@@ -109,7 +107,6 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 		for (int k = 0; k < 6; k++) {
 			int nm = cell_bits(ax + HEX_DIR[k]);
 			float dk = hw * 0.5 - dot(local, HEX_N[k]);
-			if ((nm & REACH) == 0) d_move = min(d_move, dk);
 			if ((nm & (M_DANGER | M_REACH)) == 0) d_bad = min(d_bad, dk);
 			if (in_path && (nm & (M_PATH | M_DEST | M_SEL)) != 0) {
 				float along = clamp(dot(local, HEX_N[k]), 0.0, hw * 0.5);
@@ -123,18 +120,25 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 		lay(res, c, 0.11 * hatch + 0.24 * exp(-d_bad * 2.6) + 0.75 * hex_line(d_bad, 0.05, px));
 	}
 	if (in_move) {
-		lay(res, vec3(0.62, 0.86, 1.0), 0.085 + 0.34 * exp(-d_move * 2.4));
-		lay(res, vec3(0.93, 0.99, 1.0), 0.95 * hex_line(d_move - 0.03, 0.05, px));
+		// a tile set a little inside its hex, so there is a clear seam between one and the next
+		float in_tile = smoothstep(0.1 - px * 0.5, 0.1 + px * 0.5, e);
+		lay(res, vec3(0.1, 0.42, 0.85), in_tile * (0.34 + 0.2 * exp(-(e - 0.1) * 2.6)));
+		lay(res, vec3(0.72, 0.92, 1.0), 0.85 * hex_line(abs(e - 0.14), 0.035, px));
+		if ((m & M_ZONE) != 0 && (m & (M_PATH | M_DEST)) == 0) {
+			float bead = length(local);
+			lay(res, vec3(0.12, 0.02, 0.02), 0.7 * (1.0 - smoothstep(0.27 - px, 0.27 + px, bead)));
+			lay(res, vec3(1.0, 0.3, 0.2), 1.0 - smoothstep(0.17 - px, 0.17 + px, bead));
+		}
 	}
 	float rr = length(local);
 	if (in_path) {
-		vec3 gold = vec3(1.0, 0.78, 0.3);
-		lay(res, vec3(0.16, 0.09, 0.02), 0.45 * (1.0 - smoothstep(0.16, 0.34, d_path)));
-		lay(res, gold, 0.95 * (1.0 - smoothstep(0.13 - px, 0.13 + px, d_path)));
+		vec3 gold = vec3(1.0, 0.66, 0.12);
+		lay(res, vec3(0.16, 0.09, 0.02), 0.6 * (1.0 - smoothstep(0.26, 0.42, d_path)));
+		lay(res, gold, 0.95 * (1.0 - smoothstep(0.2 - px, 0.2 + px, d_path)));
 		if ((m & M_DEST) != 0) {
 			float ring = abs(rr - 1.55);
-			lay(res, gold, 0.16 * (1.0 - smoothstep(1.4, 1.6, rr)) + 0.3 * exp(-ring * 5.0));
-			lay(res, vec3(1.0, 0.88, 0.5), hex_line(ring, 0.07, px));
+			lay(res, gold, 0.42 * smoothstep(0.1, 0.1 + px, e) + 0.2 * exp(-ring * 5.0));
+			lay(res, vec3(1.0, 0.92, 0.62), hex_line(abs(e - 0.17), 0.09, px));
 		}
 	}
 	if ((m & (M_TARGET | M_INTENT)) != 0) {
@@ -142,12 +146,12 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 		float beat = 0.85 + 0.15 * sin(time * 3.2);
 		// an inset frame, heavy at the six corners and thin along the sides
 		float corner = smoothstep(hex_r * 0.72, hex_r * 0.86, rr);
-		lay(res, c, 0.13 + 0.3 * exp(-abs(e - 0.2) * 3.2) * beat);
-		lay(res, mix(c, vec3(1.0, 0.75, 0.6), 0.35), beat * hex_line(abs(e - 0.22), mix(0.03, 0.1, corner), px));
+		lay(res, c, 0.34 + 0.3 * exp(-abs(e - 0.2) * 3.2) * beat);
+		lay(res, mix(c, vec3(1.0, 0.75, 0.6), 0.35), beat * hex_line(abs(e - 0.22), mix(0.06, 0.13, corner), px));
 	}
 	if ((m & M_SEL) != 0) {
-		lay(res, vec3(1.0, 0.86, 0.5), 0.22 * exp(-abs(e - 0.14) * 4.0));
-		lay(res, vec3(1.0, 0.94, 0.72), 0.95 * hex_line(abs(e - 0.14), 0.045, px));
+		lay(res, vec3(1.0, 0.72, 0.2), 0.4 * smoothstep(0.1, 0.1 + px, e) + 0.2 * exp(-abs(e - 0.14) * 4.0));
+		lay(res, vec3(1.0, 0.93, 0.7), 0.95 * hex_line(abs(e - 0.17), 0.09, px));
 	}
 	if ((m & M_HOVER) != 0) lay(res, vec3(1.0), 0.06 + 0.7 * hex_line(abs(e - 0.1), 0.03, px));
 	return res;

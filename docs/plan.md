@@ -6,12 +6,24 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R12 are on main. R13 is on main too, and the Godot game is the front page of the site. The old web game is at `/old/`.** The next plan goes at the top of the list below.
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R12 are on main. R13 is on main too, and Reed plays from the `play` release on GitHub, which rebuilds itself after every change to main. The Vercel site is parked. The old web game is in `dist/old/`.** The next plan goes at the top of the list below.
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R14. Clear orders (started Dec 22)
+
+Reed on the live build: "low-quality", the movement and look worse than before in many ways, and "I also like the clear hexes and obvious positions I can move to, not just a line." Filming both games doing the same march and fight showed he was right. At the zoom turns are played at, the browser drew the crudest soldiers, tiny and brown, and companies slid from hex to hex as blocks.
+
+- **Every hex you can reach is a filled tile.** The way there is gold, and a red bead marks a hex the enemy can strike next turn. Trees shrink on hexes with an order on them.
+- **Each hex tells you what it offers:** ground, cover, whether you can strike from it, whether you can be struck.
+- **Men you can see.** Better models at play distance, drawn a third larger from above and life size close up, brighter dyes, darker ground.
+- **Marches flow.** One rounded road, each man keeping his own place, a start and a slowing down.
+- **A calmer screen.** One top row, a roll of companies down the left, a smaller corner, plates and town names that never cover each other, and the panels step aside for a fight.
+- **Right click takes back** the aim, the march, then the company.
+- Decision it gives the player: which of the safe or exposed hexes to stand on, seen before the march instead of after it.
 
 ## R13. The general's hand (started Dec 22)
 

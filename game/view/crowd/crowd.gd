@@ -13,6 +13,7 @@ const FPS := 24.0
 const LODS := ["", "@far", "@dot"]
 
 static var meta: Dictionary = {}
+static var fill := 0.3                 ## see soldier.gdshader; the field sets it for the hour
 static var anim_tex: ImageTexture
 static var meshes: Dictionary = {}      ## kit -> ArrayMesh
 static var shader: Shader
@@ -258,6 +259,7 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mm.mesh = mesh(kit + str(LODS[b.lod]))
 	b.mat = ShaderMaterial.new()
 	b.mat.shader = shader
+	b.mat.set_shader_parameter("fill", fill)
 	b.mat.set_shader_parameter("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
 	if not kit_set.has(kit) or kit_set[kit] == "crew":
 		b.mat.set_shader_parameter("tex_light", textures.light)

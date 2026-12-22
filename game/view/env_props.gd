@@ -199,6 +199,14 @@ static func _outer(f: Field, rocks: Array, dens: float) -> void:
 
 # ------------------------------------------------------------------ meshes from the prop models
 
+## the leaf materials in use, and the orders they give way to: [texture of marks, columns and rows]
+static var leafy: Array[ShaderMaterial] = []
+static var orders: Array = []
+static func heed_orders(m: ShaderMaterial) -> void:
+	if orders.is_empty(): return
+	m.set_shader_parameter("cell_tex", orders[0])
+	m.set_shader_parameter("cell_map", orders[1])
+
 ## each kind's leaves: colour, the colour of the young leaves outside, how much it sways
 const LEAF_LOOK := {
 	"olive": [Color(0.98, 0.98, 0.9), Color(1.0, 1.0, 0.92), 1.0],
@@ -242,6 +250,8 @@ static func _prop_material(m: Material) -> Material:
 		if _mat_cache.has(nm): return _mat_cache[nm]
 		var sm := ShaderMaterial.new()
 		sm.shader = preload("res://view/foliage.gdshader")
+		leafy.append(sm)
+		heed_orders(sm)
 		sm.set_shader_parameter("leaves", bm.albedo_texture)
 		var look: Array = LEAF_LOOK.get(nm.trim_prefix("leaves_"), LEAF_LOOK.oak)
 		sm.set_shader_parameter("tint", look[0])
@@ -254,6 +264,8 @@ static func _prop_material(m: Material) -> Material:
 		if _mat_cache.has(nm): return _mat_cache[nm]
 		var bk := ShaderMaterial.new()
 		bk.shader = preload("res://view/bark.gdshader")
+		leafy.append(bk)
+		heed_orders(bk)
 		bk.set_shader_parameter("albedo_tex", bm.albedo_texture)
 		bk.set_shader_parameter("normal_tex", bm.normal_texture)
 		_mat_cache[nm] = bk

@@ -91,6 +91,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 		return
 	rig.tapped.connect(_on_tap)
 	rig.hovered.connect(_on_hover)
+	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
 	if b.scenario: hud.note_fn = b.scenario.cell_note
@@ -99,6 +100,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	layer.add_child(hud)
 	hud.end_turn_pressed.connect(_end_turn)
 	hud.command_pressed.connect(command)
+	hud.company_pressed.connect(_from_roll)
 	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _refresh())
 	hud.speed_btn.pressed.connect(func():
 		var k := 3.0 if _hurried else 1.0
@@ -114,6 +116,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 		layer.move_child(war_ui, 0)
 
 func _process(delta: float) -> void:
+	UnitNode.grow = snappedf(lerpf(1.0, 1.34, smoothstep(18.0, 42.0, rig.dist)), 0.03) if not preview else 1.0
 	# floating words shrink with the camera so a close-up stays readable
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
 	for n in _badges:
@@ -123,6 +126,7 @@ func _process(delta: float) -> void:
 		for i in _town_marks:
 			var l: Node = _town_marks[i].back() if _town_marks[i].size() else null
 			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
+	if b and not preview: _spread_plates(delta)
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
@@ -131,6 +135,50 @@ func _process(delta: float) -> void:
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
 	elif ev is InputEventMouseMotion and ev.relative.length() > 0 and not (ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)): pass
+
+## no plate or town name covers another: the nearest keeps its place and the ones behind move up clear of it
+func _spread_plates(delta: float) -> void:
+	var high := get_viewport().get_visible_rect().size.y
+	var one := high / 900.0
+	var k := 1.0 - exp(-delta * 14.0)
+	var all: Array = []
+	for id in nodes:
+		var n: UnitNode = nodes[id]
+		if not is_instance_valid(n) or not n.bar_bg or not n.bar_bg.is_visible_in_tree(): continue
+		var r := n.plate_box(rig.cam, high)
+		if r.size.x > 0.0: all.append([r, n])
+	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0].position.y > y[0].position.y)
+	var set_down: Array[Rect2] = []
+	for x: Array in all:
+		var r := _clear_of(x[0], set_down, 90.0 * one)
+		set_down.append(r)
+		var n: UnitNode = x[1]
+		n.lift_plate(lerpf(n.plate_up, (x[0].position.y - r.position.y) / one, k))
+	for i in _town_marks:
+		var l: Label3D = _town_marks[i].back() as Label3D if _town_marks[i].size() else null
+		if not is_instance_valid(l) or not l.font or rig.cam.is_position_behind(l.global_position): continue
+		var deep := -(rig.cam.global_transform.affine_inverse() * l.global_position).z
+		# a point of the lettering on this screen
+		var px := l.pixel_size * l.scale.x * high / (2.0 * deep * tan(deg_to_rad(rig.cam.fov) * 0.5))
+		var wide := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * px
+		var tall := l.font_size * 0.8 * px
+		var p := rig.cam.unproject_position(l.global_position)
+		var was := Rect2(p.x - wide * 0.5, p.y - tall * 0.5, wide, tall)
+		var r := _clear_of(was, set_down, 160.0 * one)
+		set_down.append(r)
+		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k)
+
+func _clear_of(r: Rect2, others: Array[Rect2], most: float) -> Rect2:
+	var out := r
+	for turn in 8:
+		var hit := false
+		for o in others:
+			if out.intersects(o):
+				out.position.y = o.position.y - out.size.y - 1.0
+				hit = true
+		if not hit: return out
+		if r.position.y - out.position.y > most: return r
+	return out
 
 ## begin the battle: the intro, then the first turn
 func begin(intro: Array) -> void:
@@ -185,7 +233,7 @@ func _draw_refresh() -> void:
 			if b.map.cells[i].cost() < 99: field.mark(b.map.cells[i], "danger", "threat")
 	for i in b.draw_zone():
 		var c: Cell = b.map.cells[i]
-		if sel == null: field.mark(c, "zone", "range")
+		if sel == null: field.mark(c, "move", "range")
 		elif b.can_draw_up(sel, c): field.mark(c, "move", "range")
 	if sel: field.mark(b.hex_of(sel), "sel", "range")
 	hud.show_unit(sel if sel else info_unit, b)
@@ -272,9 +320,15 @@ func view_lines(now := false) -> void:
 	if b.mode == "war":
 		# the island is too big for one fight to set the view: north stays up
 		var h := b.hero_of("A")
-		rig.look_at_point(nodes[h.id].position if h and nodes.has(h.id) else own, 52.0)
+		var here: Vector3 = nodes[h.id].position if h and nodes.has(h.id) else own
+		# lean inland, so the towns to go for are on the screen rather than open sea
+		var towns: Array = (b.scenario as War).state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A").map(func(t: Dictionary) -> Vector3: return field.cell_pos(b.map.cells[int(t.i)]))
+		towns.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.distance_to(here) < y.distance_to(here))
+		var mid := here
+		for t: Vector3 in towns.slice(0, 3): mid += t
+		rig.look_at_point(here.lerp(mid / (1.0 + mini(3, towns.size())), 0.8), 52.0)
 	elif hud.narrow: rig.frame_lines(own, foe, 62.0)
-	else: rig.frame_lines(own, foe, 42.0)
+	else: rig.frame_lines(own, foe, 44.0)
 	if b.scenario and b.mode != "war": rig._goal_yaw += deg_to_rad(b.scenario.view_turn())
 	if now: rig.snap()
 
@@ -442,6 +496,7 @@ func _close_in(pa: Vector3, pd: Vector3) -> void:
 	if _saved_view.is_empty():
 		_saved_view = {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
 	for l in _badges: l.visible = false
+	hud.clear_for_fight(true)
 	var v := pd - pa
 	var side := atan2(v.x, v.z) + PI * 0.5
 	if absf(wrapf(side - rig._goal_yaw, -PI, PI)) > PI * 0.5: side += PI
@@ -450,6 +505,7 @@ func _close_in(pa: Vector3, pd: Vector3) -> void:
 	await wait(0.55)
 
 func _pull_back() -> void:
+	hud.clear_for_fight(false)
 	if _saved_view.is_empty(): return
 	rig._goal_target = _saved_view.t
 	rig._goal_dist = _saved_view.d
@@ -496,28 +552,41 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				return
 			var u := b.unit_by_id(int(e.id))
 			if follow and u and u.side != "A": await _follow(n.position)
-			var step := 0.16 if n.info.mounted else 0.22
 			# real men cover a hex (4.5 m) at a run; horses faster
-			if not n.men.is_empty(): step = 0.5 if n.info.mounted else 0.62
-			n.anim_move(true, HexMap.HW / step)
+			var pace := 10.0 if n.info.mounted else 6.6
+			n.pace = spd
+			n.march(pace)
 			var steps: AudioStreamPlayer3D = null
 			if not preview:
 				if n.info.mounted: Audio.sfx("gallop", n.position)
 				else: steps = Audio.loop_at("march", n)
-			for i in range(1, path.size()):
-				var p: Array = path[i]
-				var to := field.cell_pos(b.map.hex_at(int(p[0]), int(p[1])))
-				var dirv := to - n.position
-				var tw := create_tween()
-				if dirv.length() > 0.01:
-					var ang := atan2(dirv.x, dirv.z) + PI
-					var from := n.body.rotation.y
-					var to_a := from + wrapf(ang - from, -PI, PI)
-					tw.parallel().tween_property(n.body, "rotation:y", to_a, minf(0.18, step * 0.4) / spd)
-				tw.parallel().tween_property(n, "position", to, step / spd)
-				if n.men.is_empty(): _bob(n, step / spd)
-				await tw.finished
-			n.anim_move(false)
+			# one line through the middle of every hex, bends rounded off, walked without a stop
+			var road := Curve3D.new()
+			road.bake_interval = 0.4
+			var at: Array[Vector3] = [n.position]
+			for i in range(1, path.size()): at.append(field.cell_pos(b.map.hex_at(int(path[i][0]), int(path[i][1]))))
+			for i in at.size():
+				var h := (at[mini(i + 1, at.size() - 1)] - at[maxi(i - 1, 0)]) / 6.0
+				road.add_point(at[i], -h, h)
+			var whole := road.get_baked_length()
+			var gone := 0.0
+			var t := 0.0
+			while gone < whole - 0.02 and is_instance_valid(n):
+				await get_tree().process_frame
+				var dt := get_process_delta_time() * spd
+				t += dt
+				n.pace = spd
+				# into their stride, and easing up at the end
+				gone = minf(whole, gone + pace * dt * clampf(minf(0.35 + t * 2.4, 0.3 + (whole - gone) * 0.45), 0.0, 1.0))
+				var here := road.sample_baked(gone, true)
+				var ahead := road.sample_baked(minf(whole, gone + 0.7), true) - road.sample_baked(maxf(0.0, gone - 0.3), true)
+				n.position = here
+				if Vector2(ahead.x, ahead.z).length() > 0.05:
+					n.body.rotation.y = lerp_angle(n.body.rotation.y, atan2(ahead.x, ahead.z) + PI, 1.0 - exp(-9.0 * dt))
+				if follow and u and u.side == "A" and rig.dist < 60.0 and not _on_screen(here): rig.look_at_point(here)
+			if not is_instance_valid(n): Audio.stop_loop(steps); return
+			n.position = dest
+			n.march(0.0)
 			Audio.stop_loop(steps)
 			n.set_facing(int(e.facing))
 		"face":
@@ -1093,6 +1162,7 @@ func _on_hover(sp: Vector2) -> void:
 	field.clear_marks("path")
 	if c and rg.has(c.i) and not b.unit_at(c):
 		for h in b.path_to(rg, c): field.mark(h, "path", "path")
+		field.mark(c, "dest", "path")
 
 ## what the pointer is over, in a few words: who they are, and what a blow at them would do
 var _hov_key := ""
@@ -1100,7 +1170,7 @@ func _hover_words(sp: Vector2) -> void:
 	if touch or busy or drawing or preview or hud.dialogue_open() or hud.modal or b.over: hud.hover_tip(""); _hov_key = ""; return
 	var over: Control = get_viewport().gui_get_hovered_control()
 	var o: Unit = _pick_unit(sp) if over == null else null
-	if o == null: hud.hover_tip(""); _hov_key = ""; return
+	if o == null: _hex_words(_pick_cell(sp) if over == null and sel and mode == "move" and aim_k == "" and not moved else null); return
 	var key := "%d/%d/%s/%d/%d" % [o.id, sel.id if sel else 0, mode, roundi(o.hp), b.turn]
 	if key == _hov_key: return
 	_hov_key = key
@@ -1119,6 +1189,19 @@ func _hover_words(sp: Vector2) -> void:
 		if o.duped: goes = "\n[color=#8cc8f0]Following false orders[/color]"
 		if o.ready > 0: goes = "\n[color=#e08a70]Standing ready to shoot whoever comes in range[/color]"
 		t += goes
+	hud.hover_tip(t)
+
+## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
+func _hex_words(c: Cell) -> void:
+	if c == null or not rg.has(c.i) or c == b.hex_of(sel) or b.unit_at(c): hud.hover_tip(""); _hov_key = ""; return
+	var key := "hex%d/%d" % [sel.id, c.i]
+	if key == _hov_key: return
+	_hov_key = key
+	var t := "[b]March here[/b]   %s" % c.ter().n
+	var cover := roundi(float(c.ter().def) * 100)
+	if cover: t += "\n[color=%s]Cover %+d%%[/color]" % ["#8fcf6a" if cover > 0 else "#e08a70", cover]
+	if b.targets_from(sel, c).size(): t += "\n[color=#eabd45]You can strike from here[/color]"
+	if _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
 	hud.hover_tip(t)
 
 # ------------------------------------------------------------------ the general's commands and facing
@@ -1335,6 +1418,17 @@ func _clear_sel() -> void:
 		ways = {}
 		sea.show_ships(b.scenario as War)
 
+## a company was picked off the roll at the side of the screen
+func _from_roll(id: int) -> void:
+	var u := b.unit_by_id(id)
+	if not u or busy or hud.dialogue_open() or hud.modal or not nodes.has(id): return
+	if aim_k != "": aim_stop()
+	rig.look_at_point(nodes[id].position)
+	if b.can_order(u): await _select(u)
+	elif sel == null:
+		info_unit = u
+		_refresh()
+
 func _deselect() -> void:
 	if sel and moved and not sel.acted:
 		var prev := sel
@@ -1535,6 +1629,13 @@ func _simple(fn: Callable) -> void:
 	busy = false
 	await _after()
 
+## right click takes back the last thing chosen: the aim, then the march, then the company
+func _back_out() -> void:
+	if preview or busy or not hud or hud.dialogue_open() or hud.modal or b.over: return
+	if aim_k != "": aim_stop()
+	elif sel and moved and undo_ok: _undo()
+	elif sel: _deselect()
+
 func _undo() -> void:
 	if not sel or not undo_ok or not origin: return
 	var u := sel
@@ -1574,6 +1675,28 @@ func _end_turn() -> void:
 
 # ------------------------------------------------------------------ refresh
 
+## hexes the enemy companies near `u` could strike next turn: the red beads in its reach
+var _hot: Dictionary = {}
+var _hot_for := ""
+func _find_hot(u: Unit) -> void:
+	var key := "%d/%d/%d" % [u.id, b.turn, b.units.reduce(func(s: int, o: Unit) -> int: return (s * 31 + o.q * 97 + o.r * 7 + (1 if o.alive() else 0)) % 1000003, 7)]
+	if key == _hot_for: return
+	_hot_for = key
+	_hot.clear()
+	var mine := b.hex_of(u)
+	for o in b.units:
+		if not o.alive() or o.side == u.side or o.routed or o.duped or o.ai == "watch": continue
+		if HexMap.dist(b.hex_of(o), mine) > 12: continue
+		var from := b.move_range(o)
+		for k in rg:
+			var c: Cell = rg[k].h
+			if _hot.has(c.i): continue
+			for f in from:
+				var vh: Cell = from[f].h
+				var d := HexMap.dist(vh, c)
+				var r := b.range_of(o, vh)
+				if d >= r.x and d <= r.y: _hot[c.i] = true; break
+
 func _marks() -> void:
 	field.clear_marks("range")
 	field.clear_marks("threat")
@@ -1596,9 +1719,12 @@ func _marks() -> void:
 		field.mark(b.hex_of(sel), "sel", "range")
 		return
 	if mode == "move" or (mode == "target" and not moved):
+		_find_hot(sel)
 		for k in rg:
 			var c: Cell = rg[k].h
-			if c != b.hex_of(sel): field.mark(c, "move", "range")
+			if c == b.hex_of(sel): continue
+			field.mark(c, "move", "range")
+			if _hot.has(c.i): field.mark(c, "zone", "range")
 		for i in atk_set:
 			var o := b.unit_at(b.map.cells[i])
 			if o and o.side != "A": field.mark(b.map.cells[i], "target", "range")
@@ -1620,6 +1746,8 @@ func _refresh() -> void:
 	else: hud.set_warning("")
 	_marks()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
+	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and b.cp >= b.cost(u),
+		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
 	_intent_badges()
 	_intent_arcs()
 	var shown: Unit = sel if sel else info_unit
@@ -1870,6 +1998,9 @@ func _place_name(t: String, col: Color, size: int) -> Label3D:
 	l.modulate = col
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
+	# after the sea, which would otherwise be painted over the name of a town on the shore
+	l.render_priority = 9
+	l.outline_render_priority = 8
 	add_child(l)
 	return l
 

@@ -88,13 +88,23 @@ func _layout() -> void:
 	var pad := 10.0
 	var th := pad
 	if view.hud: th = view.hud.top.position.y + view.hud.top.size.y + pad
-	bar.position = Vector2(pad, th)
+	# beside the turn and the aim where there is room, under them where there isn't
+	var beside := false
+	if view.hud:
+		var free := view.hud.tools.position.x - (view.hud.top.position.x + view.hud.top.size.x) - pad * 2
+		beside = bar.size.x > 0.0 and bar.size.x <= free
+		view.hud.roll_shown = not is_open()
+		if beside: th = view.hud.top.position.y
+		if beside: bar.position = Vector2(view.hud.top.position.x + view.hud.top.size.x + pad, th)
+		else: bar.position = Vector2(pad, th)
 	# one line on a wide screen, and as many as it takes on a phone
 	var hb: Control = bar.get_child(0)
 	var one := 14.0 * (hb.get_child_count() - 1)
 	for ch: Control in hb.get_children(): one += ch.get_combined_minimum_size().x
 	hb.custom_minimum_size.x = minf(ceilf(one), vs.x - pad * 2 - 16)
 	bar.size = Vector2.ZERO
+	if view.hud and not beside: view.hud.roll_top = bar.position.y + bar.size.y + pad
+	elif view.hud: view.hud.roll_top = maxf(bar.position.y + bar.size.y, view.hud.top.position.y + view.hud.top.size.y) + pad
 	var sw := minf(440.0, vs.x - pad * 2)
 	var y := th + bar.size.y + pad
 	# on the left, so End turn stays in reach on the right

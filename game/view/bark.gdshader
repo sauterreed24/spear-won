@@ -12,6 +12,7 @@ uniform vec3 tint : source_color = vec3(0.95, 0.82, 0.68);
 varying vec3 wpos;
 
 void vertex() {
+	VERTEX *= 1.0 - 0.56 * over_order(MODEL_MATRIX[3].xz);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

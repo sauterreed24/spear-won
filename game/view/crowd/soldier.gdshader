@@ -35,6 +35,7 @@ varying vec4 vext;
 varying vec3 opos;
 varying vec4 shn;      // the way the shield faces, to the eye; w = 1 on the shield
 
+uniform float fill = 0.3;      // light of their own when seen from high up; less where the picture is exposed for the dark
 float h1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
 
 void vertex() {
@@ -231,7 +232,7 @@ void fragment() {
 		float px = length(fwidth(opos));
 		float fine = 1.0 - smoothstep(0.004, 0.03, px);
 		// colours are picked as a painter sees them; light needs them as they reflect
-		vec3 dyed = lin(tint) * 1.25;
+		vec3 dyed = lin(tint) * 1.9;
 		// no two vats of dye come out alike, and no two summers fade them alike
 		float man = h1(sd * 13.0), man2 = h1(sd * 29.0 + 0.4);
 		dyed *= mix(0.72, 1.3, man);
@@ -361,5 +362,6 @@ void fragment() {
 		ROUGHNESS = clamp((metal > 0.3 ? min(vext.y, 0.42) : max(vext.y, 0.7)) + (g - 0.5) * 0.22, 0.16, 1.0);
 		SPECULAR = 0.4;
 	}
-	EMISSION = glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
+	// seen from the height orders are given from, men in their own shade still have to show their colours
+	EMISSION = ALBEDO * fill * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 }

@@ -180,9 +180,13 @@ void fragment() {
 	vec3 n = normalize(T * nxy.x + B * nxy.y + N * max(nz, 0.2));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
+	// a shade under the photographs: bleached ground drowns the men standing on it
+	col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.08) * 0.8;
 	// hex grid and orders: mostly light of their own, so they read the same at noon and by night
 	float gfade = smoothstep(12.0, 22.0, dist) * L.inside;
 	vec4 ov = hex_overlay(wpos.xz, gfade, px, TIME);
+	// under water the sea carries the orders, so they aren't drawn twice
+	ov.a *= smoothstep(-0.1, 0.02, wpos.y - water_y);
 	ALBEDO = mix(col, ov.rgb * 0.25, ov.a);
 	EMISSION = ov.rgb * ov.a * mark_gain + col * fire_col.rgb * fire * fire_col.a;
 	// far ground seen at a grazing angle should not pick up a sheen of sky
