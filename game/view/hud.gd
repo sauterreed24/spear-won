@@ -4,6 +4,7 @@ extends Control
 ## and choice boxes. It shows what BattleView tells it and calls back; it never changes the rules itself.
 
 signal command_pressed(k: String)
+signal company_pressed(id: int)
 signal end_turn_pressed
 signal menu_pressed
 signal dialogue_done
@@ -84,8 +85,9 @@ func _layout() -> void:
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
 	obj_l.visible = not narrow
+	threat_btn.text = "" if vs.x < 1100 else "Danger"
+	log_btn.text = "" if vs.x < 1100 else "Chronicle"
 	var th := top.get_combined_minimum_size().y
-	cmds.custom_minimum_size.x = 284
 	warn.position = Vector2(vs.x / 2 - warn.size.x / 2, th + pad * 2)
 	var cw := minf(372.0, vs.x - pad * 2)
 	card.custom_minimum_size.x = cw
@@ -116,6 +118,9 @@ func _process(_d: float) -> void:
 	var foot := vs.y - (os.y + pad if narrow else 0.0)
 	card.position.y = foot - card.get_combined_minimum_size().y - pad
 	card.size.y = 0
+	roll.visible = roll_shown and not narrow and not talk_only and not dlg.visible and roll.get_child_count() > 0
+	roll.position = Vector2(pad, maxf(roll_top, top.position.y + top.size.y + pad))
+	roll.size = Vector2(0, maxf(60.0, (card.position.y if card.visible else vs.y) - roll.position.y - pad))
 	# the orders sit between the card and the corner
 	actp.size = Vector2.ZERO
 	var x0 := card.position.x + card.size.x + pad if card.visible and not narrow else pad
@@ -162,7 +167,7 @@ func _build_top() -> void:
 	var tb := HBoxContainer.new()
 	tb.add_theme_constant_override("separation", 5)
 	tools.add_child(tb)
-	threat_btn = _tool("threat", "Threats", "Show what the enemy can strike next turn, and who he means to strike (T)")
+	threat_btn = _tool("threat", "Danger", "Show what the enemy can strike next turn, and who he means to strike (T)")
 	threat_btn.toggle_mode = true
 	tb.add_child(threat_btn)
 	log_btn = _tool("log", "Chronicle", "Everything that has happened in this battle")
@@ -206,9 +211,9 @@ var hov_l: RichTextLabel
 
 func _tool(ic: String, t: String, why: String) -> Button:
 	var b := UIKit.button("", func(): pass, 15)
+	b.text = t
 	b.icon = Icons.tex(ic, 52)
-	b.add_theme_constant_override("icon_max_width", 24)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override("icon_max_width", 22)
 	b.custom_minimum_size = Vector2(44, 38)
 	b.tooltip_text = UIKit.tip(t + ". " + why)
 	return b
@@ -226,15 +231,25 @@ func _build_orders() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	ord.add_child(vb)
+	cmds = HFlowContainer.new()
+	cmds.add_theme_constant_override("h_separation", 6)
+	cmds.add_theme_constant_override("v_separation", 6)
+	vb.add_child(cmds)
+	_ord_box = vb
+	var row := HBoxContainer.new()
+	_ord_row = row
+	row.add_theme_constant_override("separation", 14)
+	vb.add_child(row)
 	meters = VBoxContainer.new()
-	meters.add_theme_constant_override("separation", 4)
-	vb.add_child(meters)
+	meters.add_theme_constant_override("separation", 2)
+	meters.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(meters)
 	var cpb := HBoxContainer.new()
 	cpb.tooltip_text = UIKit.tip("Command pays for orders. What you don't spend turns into momentum at the end of the turn.")
 	cpb.mouse_filter = Control.MOUSE_FILTER_PASS
 	meters.add_child(cpb)
-	var cl := UIKit.label("Command", 17)
-	cl.custom_minimum_size.x = 104
+	var cl := UIKit.label("Command", 15)
+	cl.custom_minimum_size.x = 84
 	cpb.add_child(cl)
 	pips = Control.new()
 	pips.custom_minimum_size = Vector2(150, 24)
@@ -245,23 +260,106 @@ func _build_orders() -> void:
 	mb.tooltip_text = UIKit.tip("Momentum pays for the general's commands. You gain 1 for each company you destroy, 1 for your first flank or rear attack each turn, and 1 for each command point left over. It holds 6.")
 	mb.mouse_filter = Control.MOUSE_FILTER_PASS
 	meters.add_child(mb)
-	var ml := UIKit.label("Momentum", 17)
-	ml.custom_minimum_size.x = 104
+	var ml := UIKit.label("Momentum", 15)
+	ml.custom_minimum_size.x = 84
 	mb.add_child(ml)
 	laurels = Control.new()
 	laurels.custom_minimum_size = Vector2(150, 24)
 	laurels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	laurels.draw.connect(_draw_laurels)
 	mb.add_child(laurels)
-	cmds = HFlowContainer.new()
-	cmds.add_theme_constant_override("h_separation", 6)
-	cmds.add_theme_constant_override("v_separation", 6)
-	vb.add_child(cmds)
 	end_btn = UIKit.button("End turn", func(): end_turn_pressed.emit(), 22)
-	end_btn.custom_minimum_size.y = 50
+	end_btn.custom_minimum_size = Vector2(158, 56)
+	end_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end_btn.add_theme_stylebox_override("normal", UIKit.box(Color("#6a3a18"), UIKit.GOLD, 2, 8, 10))
 	end_btn.add_theme_stylebox_override("hover", UIKit.box(Color("#84491f"), UIKit.GOLD, 2, 8, 10))
-	vb.add_child(end_btn)
+	row.add_child(end_btn)
+	_left_l = UIKit.label("", 13, Color(UIKit.CREAM, 0.8))
+	_left_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_left_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_left_l.offset_top = -21
+	_left_l.offset_bottom = -3
+	end_btn.add_child(_left_l)
+	roll = VFlowContainer.new()
+	roll.add_theme_constant_override("h_separation", 5)
+	roll.add_theme_constant_override("v_separation", 5)
+	roll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(roll)
+	move_child(roll, 0)
+var _left_l: Label
+var _ord_box: VBoxContainer
+var _ord_row: HBoxContainer
+var roll: VFlowContainer         ## one tile for each of our companies, down the left side
+var roll_shown := true
+var roll_top := 0.0
+
+## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them
+func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
+	for c in roll.get_children(): c.queue_free()
+	var n := 0
+	for u in b.side_units("A"):
+		var can: bool = ready.call(u)
+		if can: n += 1
+		var t := Button.new()
+		t.custom_minimum_size = Vector2(48, 48)
+		t.focus_mode = Control.FOCUS_NONE
+		t.icon = _sign(int(which.call(u)))
+		t.expand_icon = true
+		t.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var ground := Color("#4a2f7a") if not u.hero else Color("#7a5514")
+		var rim := Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35)
+		if not can and u != sel: ground = Color(UIKit.GLAZE, 0.85)
+		var st := UIKit.box(ground, rim, 3 if u == sel else 2 if can else 1, 8, 7)
+		st.content_margin_bottom = 13
+		var hot := st.duplicate() as StyleBoxFlat
+		hot.bg_color = ground.lightened(0.18)
+		t.add_theme_stylebox_override("normal", st)
+		t.add_theme_stylebox_override("hover", hot)
+		t.add_theme_stylebox_override("pressed", hot)
+		t.add_theme_color_override("icon_normal_color", UIKit.CREAM if can or u == sel else Color(UIKit.MUTED, 0.55))
+		t.tooltip_text = UIKit.tip("%s\nStrength %d of %d. %s" % [u.name, roundi(u.hp), u.maxhp, "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"])
+		var hp := u.hp / u.maxhp
+		t.draw.connect(func() -> void:
+			t.draw_rect(Rect2(6, 38, 36, 5), Color(0, 0, 0, 0.7))
+			t.draw_rect(Rect2(6, 38, 36.0 * clampf(hp, 0.0, 1.0), 5), UIKit.GREEN if hp > 0.5 else UIKit.GOLD if hp > 0.25 else UIKit.RED))
+		var id := u.id
+		t.pressed.connect(func(): company_pressed.emit(id))
+		roll.add_child(t)
+	_ready_n = n
+	_say_left()
+
+var _ready_n := 0
+var _clear_tw: Tween
+
+## the card, the orders and the roll step aside while a fight is shown close up
+func clear_for_fight(on: bool) -> void:
+	if not is_inside_tree() or is_equal_approx(card.modulate.a, 0.0 if on else 1.0): return
+	if _clear_tw: _clear_tw.kill()
+	_clear_tw = create_tween().set_parallel()
+	for c: Control in [card, actp, roll]: _clear_tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
+
+## the same signs the plates over the companies carry
+static var _signs: Dictionary = {}
+static func _sign(i: int) -> Texture2D:
+	if not _signs.has(i):
+		var a := AtlasTexture.new()
+		a.atlas = load("res://assets/units/plate.png")
+		a.region = Rect2(i % 8 * 64, i / 8 * 64, 64, 64)
+		_signs[i] = a
+	return _signs[i]
+
+## End turn says how many companies could still act, and lights up once none can
+func _say_left() -> void:
+	var on := end_btn.text == "End turn" and not end_btn.disabled
+	_left_l.text = "" if not on else "%d can still act" % _ready_n if _ready_n > 0 else "All orders given"
+	var bright := on and _ready_n == 0
+	end_btn.add_theme_stylebox_override("normal", _end_box(Color("#a8651c") if bright else Color("#5a3216"), on))
+	end_btn.add_theme_stylebox_override("hover", _end_box(Color("#c07826") if bright else Color("#84491f"), on))
+
+func _end_box(c: Color, words: bool) -> StyleBoxFlat:
+	var s := UIKit.box(c, UIKit.GOLD, 2, 8, 10)
+	if words: s.content_margin_bottom = 22; s.content_margin_top = 4
+	return s
 var meters: VBoxContainer
 
 func _draw_laurels() -> void:
@@ -277,6 +375,13 @@ func _draw_laurels() -> void:
 func set_commands(list: Array, on := "") -> void:
 	for c in cmds.get_children(): c.queue_free()
 	cmds.visible = list.size() > 0
+	# one or two sit beside the counters; more take a row of their own
+	var home: Container = _ord_row if list.size() <= 2 else _ord_box
+	if cmds.get_parent() != home:
+		cmds.reparent(home, false)
+		home.move_child(cmds, 0)
+	cmds.custom_minimum_size.x = 58 * list.size() - 6 if home == _ord_row else 0
+	cmds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for x: Array in list:
 		var S := DB.skill(x[0])
 		var b := UIKit.button("", func(): command_pressed.emit(x[0]), 14)
@@ -326,6 +431,7 @@ func set_hurry(m: String) -> void:
 	end_btn.text = {"": "End turn", "hurry": "Hurry", "on": "Hurrying"}[m]
 	end_btn.tooltip_text = {"": "", "hurry": "Play enemy turns three times faster for the rest of this battle (Space)", "on": "Watch enemy turns at normal speed again (Space)"}[m]
 	if m != "": end_btn.disabled = false
+	_say_left()
 
 ## before the first turn End turn begins the battle instead, and the order counters mean nothing yet
 func set_drawing(on: bool, text := "") -> void:
@@ -337,6 +443,7 @@ func set_drawing(on: bool, text := "") -> void:
 		turn_l.text = "Before battle"
 		obj_l.text = text
 		end_btn.disabled = false
+	_say_left()
 
 func _draw_pips() -> void:
 	for i in maxi(_cp, _cp_max):

@@ -191,6 +191,7 @@ const KEYS := [
 	["U", "Undo a march"],
 	["T", "Show or hide threats"],
 	["Space", "Hurry the enemy's turn"],
+	["Right click", "Take back a march, or let go of a company"],
 	["Esc", "Let go of a company, or pause"],
 ]
 

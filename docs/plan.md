@@ -13,6 +13,18 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R14. Clear orders (started Dec 22)
+
+Reed on the live build: "low-quality", the movement and look worse than before in many ways, and "I also like the clear hexes and obvious positions I can move to, not just a line." Filming both games doing the same march and fight showed he was right. At the zoom turns are played at, the browser drew the crudest soldiers, tiny and brown, and companies slid from hex to hex as blocks.
+
+- **Every hex you can reach is a filled tile.** The way there is gold, and a red bead marks a hex the enemy can strike next turn. Trees shrink on hexes with an order on them.
+- **Each hex tells you what it offers:** ground, cover, whether you can strike from it, whether you can be struck.
+- **Men you can see.** Better models at play distance, drawn a third larger from above and life size close up, brighter dyes, darker ground.
+- **Marches flow.** One rounded road, each man keeping his own place, a start and a slowing down.
+- **A calmer screen.** One top row, a roll of companies down the left, a smaller corner, plates and town names that never cover each other, and the panels step aside for a fight.
+- **Right click takes back** the aim, the march, then the company.
+- Decision it gives the player: which of the safe or exposed hexes to stand on, seen before the march instead of after it.
+
 ## R13. The general's hand (started Dec 22)
 
 Reed on his laptop: "I want the graphics and gameplay to be much better than they are currently. Also improve the skill trees, and anything else you can think of without any leash."

@@ -5,6 +5,9 @@
 // Shadow passes are left alone: the shadow stays whole.
 
 global uniform vec3 focus_pt;
+uniform sampler2D cell_tex : filter_nearest, repeat_disable;   // the orders on the hexes (hexgrid.gdshaderinc)
+uniform vec2 cell_map = vec2(0.0);                             // columns and rows; 0 = no orders to look for
+
 
 const float SEE_NEAR = 6.0;     // fade anything this close to the lens
 const float SEE_RADIUS = 7.0;   // and anything this near the camera-to-focus line
@@ -42,4 +45,23 @@ bool see_through_cut_r(vec3 wp, vec3 cam, vec2 frag, mat4 proj, float radius, fl
 
 bool see_through_cut(vec3 wp, vec3 cam, vec2 frag, mat4 proj) {
 	return see_through_cut_r(wp, cam, frag, proj, SEE_RADIUS, 1.0);
+}
+
+// 1 for a tree whose foot is on a hex with an order laid on it, else 0: those are drawn small, so the hex shows
+float over_order(vec2 foot) {
+	if (cell_map.x < 0.5) return 0.0;
+	const float R = 2.6;
+	float hw = 1.7320508 * R;
+	float r = foot.y / (1.5 * R);
+	float q = foot.x / hw - r * 0.5;
+	vec3 c = vec3(q, -q - r, r);
+	vec3 rc = round(c);
+	vec3 d = abs(rc - c);
+	if (d.x > d.y && d.x > d.z) rc.x = -rc.y - rc.z;
+	else if (d.y <= d.z) rc.z = -rc.x - rc.y;
+	int row = int(rc.z);
+	int col = int(rc.x) + (row - (row & 1)) / 2;
+	if (row < 0 || col < 0 || float(col) >= cell_map.x || float(row) >= cell_map.y) return 0.0;
+	vec4 t = texelFetch(cell_tex, ivec2(col, row), 0);
+	return t.r + t.g > 0.001 ? 1.0 : 0.0;
 }

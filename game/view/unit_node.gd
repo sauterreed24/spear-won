@@ -437,15 +437,16 @@ func _process(_d: float) -> void:
 		# a horse standing at the far end of the field needn't be reseated every frame
 		_tick = (_tick + 1) % 4
 		if turned or out or _tick == 0 or not cam or cam.global_position.distance_to(here) < 32.0: _seat_riders()
-	if not turned and not out: return
+	if not turned and not out and _grown == grow: return
 	_last_xf = xf
+	_grown = grow
 	var base := _floor(here) if height_fn.is_valid() else 0.0
 	for m in men:
 		if not m.alive: continue
 		var p: Vector3 = m.at if out else xf * m.off
 		# each man stands on the ground under his own feet; lifts and drops of the company carry over
 		if height_fn.is_valid(): p.y = _floor(p) + (xf.origin.y - base)
-		var scl: float = m.scl * xf.basis.y.length()
+		var scl: float = m.scl * xf.basis.y.length() * grow
 		var bas := (Basis(Vector3.UP, m.ang) if out else xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized().scaled(Vector3(scl, scl, scl))
 		if riders:
 			# the horse stands on the ground, pitched to the slope under it; the rider follows in _seat_riders
@@ -477,6 +478,10 @@ var fighting := false
 var pace := 1.0                ## the battle's speed
 var _dress_in := 0.0
 var _home := false             ## on the way back to the ranks
+var marching := false          ## on the road: each man keeps to his own place in the column as it bends
+## how much larger than life the men are drawn: life size close up, bigger from the height you give orders from
+static var grow := 1.0
+var _grown := 1.0
 
 func man_pos(m: Dictionary) -> Vector3: return m.at if out else body.global_transform * (m.off as Vector3)
 
@@ -546,6 +551,18 @@ func _go_clip(m: Dictionary, on: bool, fast: bool) -> void:
 func _walk_men(xf: Transform3D, d: float) -> void:
 	var still := true
 	var step := d * pace
+	if marching:
+		var head := xf.basis.get_euler().y
+		for m in men:
+			if not m.alive: continue
+			var to: Vector3 = xf * (m.off as Vector3)
+			var gone: Vector3 = (to - (m.at as Vector3)) * (1.0 - exp(-float(m.lag) * step))
+			gone.y = 0
+			m.at = (m.at as Vector3) + gone
+			m.at.y = to.y
+			var way := head if gone.length() < 0.004 else atan2(-gone.x, -gone.z)
+			m.ang = lerp_angle(m.ang, way, 1.0 - exp(-9.0 * step))
+		return
 	for m in men:
 		if not m.alive: continue
 		if _home:
@@ -608,6 +625,22 @@ func fall_in() -> void:
 	if not out: return
 	fighting = false
 	_dress()
+
+## on the march at `speed` metres a second, or (0) arrived: the last men close up and stand
+func march(speed: float) -> void:
+	if men.is_empty(): return
+	if speed > 0.0:
+		_step_out()
+		fighting = false; _home = false
+		marching = true
+		anim_move(true, speed)
+		for m in men: m.lag = randf_range(6.0, 11.0) if m.role < 0 else 12.0
+		return
+	marching = false
+	_home = true
+	for m in men:
+		if not m.alive: continue
+		m.v = 3.2; m.late = 0.0; m.run = true
 
 ## the company's place moves to `to` while its men, wherever they are, make their own way there
 func shift(to: Vector3, sec: float, back: bool) -> void:
@@ -723,7 +756,7 @@ const RUN_MPS := 2.7
 ## speed: metres a second the company covers; the men walk or run with their stride matched to it
 func anim_move(on: bool, speed := 0.0) -> void:
 	if men.is_empty(): return
-	if on and out:
+	if on and out and not marching:
 		# off they go: whoever is still out of his place is back in it at once
 		out = false; fighting = false; _home = false
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
@@ -747,7 +780,7 @@ func anim_move(on: bool, speed := 0.0) -> void:
 	if on and speed > 0.0:
 		if speed > WALK_MPS * 1.8:
 			clip = "run"
-			rate = clampf(speed / RUN_MPS, 0.8, 1.9)
+			rate = clampf(speed / (RUN_MPS * grow), 0.8, 1.9)
 		else:
 			rate = clampf(speed / WALK_MPS, 0.7, 1.6)
 	for m in men:
@@ -999,6 +1032,7 @@ func _build_bar() -> void:
 	_plate.render_priority = 10
 	_plate.set_shader_parameter("sheet", load("res://assets/units/plate.png"))
 	_plate.set_shader_parameter("army", (CLOTH.get(info.fac, Color("#8a7a5a")) as Color).lerp(side_col, 0.35))
+	_plate.set_shader_parameter("shift", 0.0)
 	_plate.set_shader_parameter("edge", GOLD if info.hero else Color(0.92, 0.26, 0.18) if info.boss != "" else Color(0.75, 0.86, 0.6) if info.side == "A" else Color(0.1, 0.07, 0.055))
 	_plate.set_shader_parameter("strong", Color(0.52, 0.76, 0.36) if info.side == "A" else Color(0.86, 0.3, 0.2))
 	_plate.set_shader_parameter("icon", float(_class_icon()))
@@ -1035,6 +1069,24 @@ func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:
 	return m
 
 ## how steady they are, 0 to 1: the slim bar under their strength. Not shown until somebody says
+## where the plate is on the screen, as a box round its foot, and how far (in points) it has been moved up to
+## stand clear of the others; the battle view works that out every frame
+var plate_up := 0.0
+func plate_box(cam: Camera3D, high: float) -> Rect2:
+	var at := bar_bg.global_position
+	var deep := -(cam.global_transform.affine_inverse() * at).z
+	if deep < 0.5: return Rect2()
+	var one := high / 900.0      # a point of the plate's drawing on this screen
+	var pt := 2.0 * deep * tan(deg_to_rad(cam.fov) * 0.5) / 900.0
+	var k := one * minf(1.0, 4.7 / 108.0 / pt)
+	var p := cam.unproject_position(at)
+	return Rect2(p.x - 55.0 * k, p.y - 25.0 * k, 108.0 * k, 26.0 * k)
+
+func lift_plate(up: float) -> void:
+	if absf(up - plate_up) < 0.05: return
+	plate_up = up
+	_plate.set_shader_parameter("shift", up)
+
 func set_morale(k: float) -> void:
 	_plate.set_shader_parameter("morale", clampf(k, 0.0, 1.0))
 

@@ -1,0 +1,1 @@
+Before (`before.jpg`): men too small to read and a reach drawn as one outline. `old-web-game.jpg` is the first web game doing the same march. After: a filled tile for every hex, readable men, marches that flow (`march.jpg`), and a fight close up (`fight.jpg`).

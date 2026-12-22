@@ -1,10 +1,11 @@
 class_name CamRig
 extends Node3D
-## The tactics camera: orbits a point on the ground. Mouse: drag to pan, right-drag to turn, wheel to zoom.
+## The tactics camera: orbits a point on the ground. Mouse: drag to pan, right-drag to turn, wheel to zoom, right-click to cancel.
 ## Touch: one finger pans, two fingers pinch to zoom and twist to turn. Keys: WASD or arrows pan, Q/E turn.
 
 signal tapped(pos: Vector2)
 signal hovered(pos: Vector2)
+signal backed_out         ## a right click that didn't turn the view
 
 var cam: Camera3D
 var target := Vector3.ZERO
@@ -172,6 +173,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				var was := _drag_btn
 				_drag = false
 				if was == MOUSE_BUTTON_LEFT and _moved < 12 and not _multi: tapped.emit(ev.position)
+				elif was == MOUSE_BUTTON_RIGHT and _moved < 8 and not _multi: backed_out.emit()
 				if _touches.is_empty(): _multi = false
 	if ev is InputEventMouseMotion:
 		hovered.emit(ev.position)

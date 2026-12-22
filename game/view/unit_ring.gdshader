@@ -20,11 +20,11 @@ void vertex() {
 void fragment() {
 	float aa = max(fwidth(UV.y), 0.004);
 	float front = smoothstep(0.5, 1.0, UV.x);
-	float wide = mix(0.085, 0.13, front) + 0.05 * chosen;
-	float mid = 0.8;
+	float wide = mix(0.15, 0.2, front) + 0.05 * chosen;
+	float mid = 0.74;
 	float line = smoothstep(wide + aa, wide - aa * 0.5, abs(UV.y - mid));
 	float key = smoothstep(wide + 0.09 + aa, wide + 0.02, abs(UV.y - mid));
-	float wash = smoothstep(0.0, mid, UV.y) * step(UV.y, mid) * (0.17 + 0.2 * chosen + 0.4 * glow.a);
+	float wash = smoothstep(0.0, mid, UV.y) * step(UV.y, mid) * (0.26 + 0.2 * chosen + 0.4 * glow.a);
 	vec3 c = mix(army, vec3(1.0, 0.86, 0.5), chosen * (0.55 + 0.25 * sin(crowd_time * 4.0)));
 	c = mix(c, glow.rgb, glow.a);
 	float a = max(wash, key * 0.5);

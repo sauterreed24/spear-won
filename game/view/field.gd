@@ -731,6 +731,9 @@ func _build_cell_textures() -> void:
 	_info_tex = ImageTexture.create_from_image(info)
 	for mat in [_ground_mat]:
 		_apply_hex_uniforms(mat)
+	# trees are drawn small on a hex with an order on it
+	EnvProps.orders = [_cell_tex, Vector2(map.cols, map.rows)]
+	for m: ShaderMaterial in EnvProps.leafy: EnvProps.heed_orders(m)
 
 func _apply_hex_uniforms(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("cell_tex", _cell_tex)
