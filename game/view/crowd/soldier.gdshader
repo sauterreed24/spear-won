@@ -354,6 +354,8 @@ void fragment() {
 		// turned shields black at noon and by night, so part of that is painted in and part left to the light.
 		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 		if (metal > 0.3) c *= mix(0.42, 1.55, smoothstep(-0.45, 0.95, up));
+		// the full renderer's sky fills shadows the web one leaves dark; the same dye needs to be a shade deeper there
+		if (!OUTPUT_IS_SRGB) c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.12) * 0.66;
 		ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
 		METALLIC = metal * 0.62;
 		ROUGHNESS = clamp((metal > 0.3 ? min(vext.y, 0.42) : max(vext.y, 0.7)) + (g - 0.5) * 0.22, 0.16, 1.0);

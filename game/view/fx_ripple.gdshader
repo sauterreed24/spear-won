@@ -17,10 +17,10 @@ void fragment() {
 	float a = 0.0;
 	for (int i = 0; i < 3; i++) {
 		float s = t * 1.35 - float(i) * 0.17;
-		float at = inward > 0.5 ? 1.0 - s : s;
-		float w = mix(0.022, 0.05, clamp(s, 0.0, 1.0));
+		float at = inward > 0.5 ? 1.0 - 0.65 * s : 0.35 + 0.65 * s;
+		float w = mix(0.026, 0.045, clamp(s, 0.0, 1.0));
 		float d = (r - at) / w;
-		float on = step(0.0, s) * step(s, 1.0) * (1.0 - clamp(s, 0.0, 1.0));
+		float on = step(0.0, s) * step(s, 1.0) * pow(1.0 - clamp(s, 0.0, 1.0), 0.6);
 		// a bright edge with a soft wake behind it
 		a += on * (exp(-d * d) + 0.35 * step(r, at) * exp(d * 0.35)) * (1.0 - 0.28 * float(i));
 	}

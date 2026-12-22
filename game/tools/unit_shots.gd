@@ -5,7 +5,7 @@ extends Node
 ##   look <chapter> <name>:<A|B|mid|x,z>:<distance>:<yaw degrees> ...
 ##   fight <chapter|drill> <attacker> <defender> <gap in hexes> <time> ...     one exchange, close
 ##   line <distance> <yaw> <unit> ...       kinds of company side by side on open ground
-##   fx <kind>:<time> ...                   the effects by name
+##   fx <kind> ...                          the effects by name, with the plates' chips and a flash
 ##   perf <chapter>                         draw calls and triangles at the overview, in the middle and close
 
 var v: BattleView
@@ -122,7 +122,37 @@ func _line(a: PackedStringArray) -> void:
 	await _frames(14)
 	await _shot("line")
 
-func _fx(_a: PackedStringArray) -> void: pass
+func _fx(a: PackedStringArray) -> void:
+	var camp := Campaign.create()
+	var bt := _drill()
+	_put(bt, "hero", "A", 0, 6, {"hero": true, "name": "Menon"})
+	var i := 0
+	for s in a.slice(2):
+		_put(bt, ["hoplite", "phalanx", "iberian"][i % 3], "A", 2 + i % 4 * 2, 1 + i / 4 * 3)
+		i += 1
+	bt.take_events()
+	_view(bt, camp)
+	var c := Vector3.ZERO
+	for u in bt.units: if u.t != "hero": c += v.nodes[u.id].position / i
+	_aim(c, 34, 15)
+	await _frames(10)
+	i = 0
+	var tags: Array = [["wall", "ready"], ["pinned", "duped"], ["taunted", "tired"], ["waver"], ["braced"], ["acted"], ["ready"]]
+	for u in bt.units:
+		if u.t == "hero": continue
+		var n: UnitNode = v.nodes[u.id]
+		Fx.burst(v, n.position, a[2 + i])
+		n.flash(Color(1.0, 0.8, 0.4))
+		n.set_morale(1.0 - i * 0.13)
+		var t: Array[String] = []
+		t.assign(tags[i % 7])
+		n.set_status(t)
+		n.set_hp(n.maxhp * (1.0 - i * 0.12))
+		i += 1
+	await _frames(12)
+	await _shot("fx_a")
+	await _frames(12)
+	await _shot("fx_b")
 
 func _perf(a: PackedStringArray) -> void:
 	_open(a[2])

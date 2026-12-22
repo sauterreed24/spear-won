@@ -466,7 +466,7 @@ func _raise_dust(xf: Transform3D, d: float) -> void:
 	var fx := Fx.of(self)
 	var big := 1.75 if beasts else 1.35 if riders else 0.95
 	var at := xf * Vector3(randf_range(-_half.x, _half.x) * 0.9, 0, _mid + randf_range(-0.2, 1.0) * _half.y)
-	fx.dust(at, 1.3, 0.5, big, 1.9, 0.0, xf.basis.z * _step * -0.12, 0.34)
+	fx.dust(at, 1.3, 0.5, big, 1.9, 0.0, xf.basis.z * _step * -0.12, 0.45)
 
 # ------------------------------------------------------------------ out of the ranks: the fight itself
 
@@ -514,9 +514,9 @@ func _shock(list: Array, ahead: Vector3, sec: float) -> void:
 	for x: Dictionary in list:
 		var from: Vector3 = x.m.at
 		var to: Vector3 = x.at
-		if randf() < (0.4 if not heavy else 1.0): fx.dust(from.lerp(to, 0.4), 1.2 if not heavy else 2.5, 0.4, 0.9 if not heavy else 1.5, 1.6, sec * 0.35, ahead * -0.5, 0.36)
+		if randf() < (0.4 if not heavy else 1.0): fx.dust(from.lerp(to, 0.4), 1.2 if not heavy else 2.5, 0.4, 0.9 if not heavy else 1.5, 1.6, sec * 0.35, ahead * -0.5, 0.5)
 		if int(x.row) > 0: continue
-		fx.dust(to + ahead * 0.3, 1.6 if not heavy else 3.5, 0.45, 1.0 if not heavy else 1.7, 1.6, sec * 0.85, -ahead * 0.3, 0.42)
+		fx.dust(to + ahead * 0.3, 2.2 if not heavy else 4.0, 0.5, 1.25 if not heavy else 2.0, 1.6, sec * 0.85, -ahead * 0.3, 0.6)
 		if randf() < 0.55: fx.sparks(to + ahead * 0.45 + Vector3(0, randf_range(1.0, 1.5) + (0.4 if heavy else 0.0), 0), 5.0, sec * randf_range(0.8, 1.1))
 		if heavy: fx.clods(to + Vector3(0, 0.1, 0), 4.0, 4.2, sec * 0.8)
 	get_tree().create_timer(sec * 0.85).timeout.connect(func() -> void: if is_inside_tree(): Fx.shake(self, 0.72 if heavy else 0.36, global_position))

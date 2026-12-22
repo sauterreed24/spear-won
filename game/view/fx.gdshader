@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 
 // Every puff, spark, chip and flame of a battle in one draw. Nothing is moved from the script after it is
 // thrown: each quad's transform carries its launch (velocity; start, life, size; fall, drag, picture + turn)
@@ -50,6 +50,7 @@ void vertex() {
 void fragment() {
 	vec4 s = texture(sheet, UV);
 	float a = s.a * col.a;
-	ALBEDO = col.rgb * s.r * a;
-	ALPHA = a * (1.0 - add * 0.85);
+	// sparks and flame burn past white where there is bloom to catch it
+	ALBEDO = col.rgb * s.r * (1.0 + add * 0.9);
+	ALPHA = a;
 }

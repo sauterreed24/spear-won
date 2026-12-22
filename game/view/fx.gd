@@ -20,7 +20,7 @@ const GOLD := Color(1.0, 0.76, 0.3)
 
 static var _here: Fx
 ## the colour of the ground's dust, sunlit; a field may set its own
-static var earth := Color(0.4, 0.29, 0.17)
+static var earth := Color(0.86, 0.73, 0.54)
 
 var _puffs: MultiMesh
 var _puff := 0
@@ -170,14 +170,14 @@ func toss(p: Vector3, vel: Vector3, col: Color, size: float, life: float, cell: 
 static func few(n: float) -> int: return ceili(n * [0.5, 0.8, 1.15][Quality.get_level()])
 
 ## earth kicked up round p: n puffs over `spread` metres
-func dust(p: Vector3, n: float, spread: float, size := 1.0, life := 1.5, wait := 0.0, dir := Vector3.ZERO, thick := 0.42) -> void:
+func dust(p: Vector3, n: float, spread: float, size := 1.0, life := 1.5, wait := 0.0, dir := Vector3.ZERO, thick := 0.55) -> void:
 	var sea := wet(p)
 	for k in few(n):
 		var a := randf() * TAU
 		var out := Vector3(cos(a), 0, sin(a))
 		var q := ground(p + out * spread * sqrt(randf())) + Vector3(0, 0.12 + size * 0.16, 0)
 		var c := Color(0.85, 0.92, 0.95) if sea else earth * randf_range(0.82, 1.12)
-		c.a = thick * randf_range(0.6, 1.0)
+		c.a = minf(1.0, thick * 1.6) * randf_range(0.7, 1.0)
 		if sea: toss(q, out * 0.8 + Vector3(0, randf_range(1.6, 3.2), 0), c, size * 0.4, 0.7, randi() % 4, -7.0, 0.5, wait)
 		else: toss(q, out * randf_range(0.2, 0.9) * size + dir + Vector3(0, randf_range(0.25, 0.8), 0), c, size * randf_range(0.7, 1.35), life * randf_range(0.7, 1.25), randi() % 4, 0.0, 1.5, wait + randf() * 0.1)
 
@@ -196,7 +196,7 @@ func sparks(p: Vector3, n: float, wait := 0.0) -> void:
 static func hit(parent: Node3D, p: Vector3, k := 1.0, with_sparks := true) -> void:
 	var f := of(parent)
 	var g := ground(p)
-	f.dust(g, 5.0 * k, 1.5, 1.0, 1.4)
+	f.dust(g, 10.0 * k, 1.7, 1.3, 1.6)
 	f.clods(g + Vector3(0, 0.2, 0), 5.0 * k)
 	if with_sparks:
 		for j in ceili(2.0 * k): f.sparks(g + Vector3(randf_range(-1.2, 1.2), randf_range(1.0, 1.6), randf_range(-1.2, 1.2)), 5.0, randf() * 0.18)
@@ -205,7 +205,7 @@ static func hit(parent: Node3D, p: Vector3, k := 1.0, with_sparks := true) -> vo
 ## a man goes down: the thump of him a moment later, and very little blood
 func fall(p: Vector3, wait: float, big := false) -> void:
 	p = ground(p)
-	dust(p, 5.0 if big else 1.6, 0.7 if big else 0.35, 1.5 if big else 0.75, 1.3, wait + 0.7, Vector3.ZERO, 0.36)
+	dust(p, 5.0 if big else 1.6, 0.7 if big else 0.35, 1.5 if big else 0.75, 1.3, wait + 0.7, Vector3.ZERO, 0.5)
 	if Quality.get_level() == 0: return
 	for k in 4:
 		var a := randf() * TAU
@@ -215,7 +215,7 @@ func fall(p: Vector3, wait: float, big := false) -> void:
 func drop_shield(p: Vector3, tint: Color, wait: float) -> void:
 	var a := randf() * TAU
 	p = ground(p + Vector3(cos(a), 0, sin(a)) * randf_range(0.4, 0.8))
-	var c := Color.from_hsv(tint.h, tint.s, tint.v * randf_range(0.45, 0.8))
+	var c := Color.from_hsv(tint.h, tint.s, tint.v * randf_range(0.8, 1.15))
 	if randf() < 0.25: c = Color(0.4, 0.3, 0.18)
 	var xf := Transform3D(Basis.from_euler(Vector3(randf_range(-0.22, 0.22), randf() * TAU, randf_range(-0.22, 0.22))), p + Vector3(0, 0.03, 0))
 	get_tree().create_timer(wait + 0.75).timeout.connect(func() -> void:
@@ -290,30 +290,31 @@ func _flame(p: Vector3, wait: float, burn: float) -> void:
 		toss(p + Vector3(randf_range(-0.12, 0.12), 0.2, randf_range(-0.12, 0.12)), Vector3(0, 0.5, 0), Color(1.0, 0.48, 0.13, 0.95), randf_range(0.35, 0.6), 0.55, FLAME, 0.0, 1.0, wait + k * burn / 4.0 * randf_range(0.8, 1.1))
 	toss(p + Vector3(0, 0.6, 0), Vector3(0.2, 0.9, 0), Color(0.16, 0.14, 0.13, 0.4), 1.0, 1.8, randi() % 4, 0.0, 0.6, wait + 0.4)
 
-## an effect by name, at a spot on the field
-static func burst(parent: Node3D, pos: Vector3, kind: String) -> void:
+## an effect by name, at a spot on the field. `r`: how wide, in metres, for those that spread (0 leaves it as it is)
+static func burst(parent: Node3D, pos: Vector3, kind: String, r := 0.0) -> void:
 	var f := of(parent)
 	var p := ground(pos)
 	match kind:
 		"command":
-			f._ripple(p, Color(1.0, 0.74, 0.26, 0.95), 3.4, 1.15)
+			f._ripple(p, Color(1.0, 0.74, 0.26, 0.95), r if r > 0.0 else 4.4, 1.15)
 			for k in few(12.0):
 				var a := randf() * TAU
 				f.toss(p + Vector3(cos(a), 0.15, sin(a)) * randf_range(0.8, 2.3), Vector3(0, randf_range(0.5, 1.2), 0), Color(1.0, 0.76, 0.34, 0.8), randf_range(0.06, 0.12), randf_range(0.6, 1.1), GLOW, 0.0, 0.8, randf() * 0.3)
 		"rally":
-			f._ripple(p, Color(0.98, 0.93, 0.78, 0.9), 3.0, 1.0, true)
+			f._ripple(p, Color(0.98, 0.93, 0.78, 0.9), 4.2, 1.0, true)
 			f.dust(p, 8.0, 2.0, 0.8, 1.1)
 			for k in few(14.0):
 				var a := randf() * TAU
 				f.toss(p + Vector3(cos(a), 0.3, sin(a)) * randf_range(0.5, 2.0), Vector3(0, randf_range(1.2, 2.4), 0), Color(1.0, 0.86, 0.55, 0.8), randf_range(0.07, 0.13), randf_range(0.7, 1.2), GLOW, 0.0, 0.9, randf() * 0.35)
-		"dust": f.dust(p, 16.0, 2.2, 1.5, 2.0)
+		"dust": f.dust(p, 20.0, 2.6, 1.9, 2.2, 0.0, Vector3(0, 0.35, 0), 0.5)
 		"impact":
 			hit(parent, p, 2.0)
 			f.dust(p, 12.0, 1.0, 1.5, 1.9, 0.0, Vector3(0, 0.5, 0))
 		"arrows":
-			for k in 34:
+			var wide := r if r > 0.0 else 2.6
+			for k in clampi(int(wide * wide * 5.0), 20, 220):
 				var a := randf() * TAU
-				var q := ground(p + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * 2.6)
+				var q := ground(p + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * wide)
 				var from := q + Vector3(randf_range(-2.0, 2.0) - 9.0, 13.0, randf_range(-2.0, 2.0))
 				var wait := randf() * 0.4
 				f.shoot(from, q, 0.55, 1.5, 0.95, 0.011, STAY, Color(0.32, 0.21, 0.12), wait)
@@ -325,7 +326,7 @@ static func burst(parent: Node3D, pos: Vector3, kind: String) -> void:
 			f.toss(p + Vector3(0, 0.8, 0), Vector3.ZERO, Color(1.0, 0.45, 0.14, 0.5), 5.0, 1.4, GLOW, 0.0, 1.0)
 			for k in few(6.0): f.toss(p + Vector3(randf_range(-1.4, 1.4), 1.0, randf_range(-1.4, 1.4)), Vector3(0.3, 1.3, 0), Color(0.13, 0.12, 0.115, 0.5), 1.8, 2.6, randi() % 4, 0.0, 0.5, randf() * 0.9)
 		"fear":
-			f._ripple(p, Color(0.07, 0.045, 0.06, 0.85), 3.2, 1.1)
+			f._ripple(p, Color(0.07, 0.045, 0.06, 0.85), r if r > 0.0 else 4.4, 1.1)
 			for k in few(12.0):
 				var a := TAU * k / 12.0
 				f.toss(p + Vector3(cos(a), 0.12, sin(a)) * 0.9, Vector3(cos(a) * 3.0, 0.4, sin(a) * 3.0), Color(0.24, 0.2, 0.18, 0.5), 1.0, 1.2, randi() % 4, 0.0, 1.8)
