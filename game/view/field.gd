@@ -767,6 +767,9 @@ const BAKE_M := 10.0          ## how far past the field the painted ground reach
 const BAKE_PX := 34.0         ## texels to a metre, at most
 const BAKE_AREA := 7.5e6      ## texels in all, at most
 
+static func _compiling() -> bool:
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) > 0
+
 ## Lays the ground's seven photographed layers together once, seen from straight above, and keeps the picture.
 ## From then on the ground inside the field costs two texture reads a pixel (ground.gdshader). High on the
 ## full renderer keeps working it out afresh, since a card that can run it has the time.
@@ -790,8 +793,9 @@ func _paint_ground() -> void:
 		vp.own_world_3d = true
 		vp.size = sz
 		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.transparent_bg = on_card        # eight bits a colour, as the copy is: a browser won't copy between unlike pictures
 		vp.positional_shadow_atlas_size = 0
-		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on_card else SubViewport.UPDATE_ONCE
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var mi := MeshInstance3D.new()
 		mi.mesh = terrain.mesh
 		var m := ShaderMaterial.new()
@@ -813,11 +817,12 @@ func _paint_ground() -> void:
 		cam.current = true
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		if on_card:
-			# the painter's own shader may still be compiling, and until then the picture is blank
+		if on_card and _compiling():
+			# the painter's own shader was among those still to come, and the picture is blank: paint it again when it's in
 			for i in 1800:
-				if not is_inside_tree() or RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) == 0: break
+				if not is_inside_tree() or not _compiling(): break
 				await RenderingServer.frame_post_draw
+			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			for i in 2: if is_inside_tree(): await RenderingServer.frame_post_draw
 		if not is_inside_tree(): return
 		if on_card:
@@ -840,9 +845,7 @@ func _paint_ground() -> void:
 	_baked_mat.shader = preload("res://view/ground.gdshader")
 	_baked_mat.set_shader_parameter("baked_col", ims[0])
 	_baked_mat.set_shader_parameter("baked_nrm", ims[1])
-	# a picture copied on the card is the other way up
-	_baked_mat.set_shader_parameter("baked_rect", Vector4(r.position.x, r.end.y, 1.0 / r.size.x, -1.0 / r.size.y) if on_card
-		else Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y))
+	_baked_mat.set_shader_parameter("baked_rect", Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y))
 	for p in ["ground_albedo", "ground_normal", "water_y", "wet_all", "fire_col", "mark_gain", "field_rect"]:
 		_baked_mat.set_shader_parameter(p, _ground_mat.get_shader_parameter(p))
 	_apply_hex_uniforms(_baked_mat)

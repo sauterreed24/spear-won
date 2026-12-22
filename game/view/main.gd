@@ -45,6 +45,7 @@ func _fit_ui() -> void:
 	w.content_scale_size = Vector2i(roundi(s.x / k), roundi(s.y / k))
 
 func _clear() -> void:
+	get_viewport().disable_3d = false
 	if view: view.queue_free(); view = null
 	if ui: ui.queue_free(); ui = null
 
@@ -92,7 +93,9 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 		if Time.get_ticks_msec() - last[0] < 30 or not is_inside_tree(): return
 		await get_tree().process_frame
 		last[0] = Time.get_ticks_msec()
+	get_viewport().disable_3d = true          # nobody sees a half-made field, so the card needn't draw it
 	await v.setup(bt, c, is_preview, pace)
+	get_viewport().disable_3d = false
 	if dress.is_valid(): dress.call()
 	await v.warm_up(cur)
 	Quality.rest()
@@ -615,6 +618,11 @@ static func _honour(ok: bool) -> String:
 
 ## godot --path game -- --capture out_dir [title|battle|forecast]
 func _capture(args: Array) -> void:
+	if not Art.here():
+		var c := Curtain.raise(self, "", true)
+		JavaScriptBridge.eval("SW.up()", true)
+		if not await Art.wait(c): return
+		c.queue_free()
 	var out: String = args[args.find("--capture") + 1]
 	var what: String = args[args.find("--capture") + 2] if args.size() > args.find("--capture") + 2 else "battle"
 	FieldPrompts.enabled = false

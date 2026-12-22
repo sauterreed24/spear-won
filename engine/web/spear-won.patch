@@ -1,82 +1,14 @@
---- a/drivers/gles3/shader_gles3.h
-+++ b/drivers/gles3/shader_gles3.h
-@@ -94,6 +94,7 @@
- 			LocalVector<GLint> uniform_location;
- 			LocalVector<GLint> texture_uniform_locations;
- 			bool build_queued = false;
-+			uint64_t asked_at = 0;
- 			bool ok = false;
- 			Specialization() {
- 				id = 0;
-@@ -107,6 +108,17 @@
+--- a/drivers/gles3/rasterizer_scene_gles3.h
++++ b/drivers/gles3/rasterizer_scene_gles3.h
+@@ -875,7 +875,7 @@
+ 	/* PIPELINES */
  
- 	void _get_uniform_locations(Version::Specialization &spec, Version *p_version);
- 	void _compile_specialization(Version::Specialization &spec, uint32_t p_variant, Version *p_version, uint64_t p_specialization);
-+	void _finish_specialization(Version::Specialization &spec, Version *p_version);
-+
-+	// Spear-Won: programs are compiled when something is first drawn with them, never ahead "in case". Those of the 3D
-+	// scene compile in the background where the browser can do that, and whatever needs one is left out of the picture
-+	// until it is ready, so meeting a new material never stops the game.
-+	bool in_background = false;
-+	static int background_support;
-+	static uint32_t background_pending;
-+	static bool _can_compile_in_background();
-+	static bool _is_compiled(GLuint p_program);
-+	static uint64_t _frame();
+ 	virtual void mesh_generate_pipelines(RID p_mesh, bool p_background_compilation) override {}
+-	virtual uint32_t get_pipeline_compilations(RSE::PipelineSource p_source) override { return 0; }
++	virtual uint32_t get_pipeline_compilations(RSE::PipelineSource p_source) override { return p_source == RSE::PIPELINE_SOURCE_DRAW ? ShaderGLES3::get_background_pending() : 0; }
  
- 	void _clear_version(Version *p_version);
- 	void _initialize_version(Version *p_version);
-@@ -192,23 +204,26 @@
+ 	/* SDFGI UPDATE */
  
- 		Version::Specialization *spec = version->variants[p_variant].getptr(p_specialization);
- 		if (!spec) {
--			if (false) {
--				// Queue load this specialization and use defaults in the meantime (TODO)
--
--				spec = version->variants[p_variant].getptr(specialization_default_mask);
--			} else {
--				// Compile on the spot
--				Version::Specialization s;
--				_compile_specialization(s, p_variant, version, p_specialization);
--				version->variants[p_variant].insert(p_specialization, s);
--				spec = version->variants[p_variant].getptr(p_specialization);
--				if (shader_cache_dir_valid) {
--					_save_to_cache(version);
--				}
-+			Version::Specialization s;
-+			_compile_specialization(s, p_variant, version, p_specialization);
-+			version->variants[p_variant].insert(p_specialization, s);
-+			spec = version->variants[p_variant].getptr(p_specialization);
-+			if (shader_cache_dir_valid) {
-+				_save_to_cache(version);
-+			}
-+		}
-+		if (spec->build_queued) {
-+			uint64_t now = _frame();
-+			if (spec->asked_at == now) {
-+				return false; // The browser only answers between pictures.
-+			}
-+			spec->asked_at = now;
-+			if (!_is_compiled(spec->id)) {
-+				return false;
- 			}
--		} else if (spec->build_queued) {
--			// Still queued, wait
--			spec = version->variants[p_variant].getptr(specialization_default_mask);
-+			spec->build_queued = false;
-+			background_pending--;
-+			_finish_specialization(*spec, version);
- 		}
- 
- 		if (!spec || !spec->ok) {
-@@ -235,6 +250,7 @@
- 	virtual void _init() = 0;
- 
- public:
-+	static uint32_t get_background_pending() { return background_pending; }
- 	RID version_create();
- 
- 	void version_set_code(RID p_version, const HashMap<String, String> &p_code, const String &p_uniforms, const String &p_vertex_globals, const String &p_fragment_globals, const Vector<String> &p_custom_defines, const LocalVector<ShaderGLES3::TextureUniformData> &p_texture_uniforms, bool p_initialize = false);
 --- a/drivers/gles3/shader_gles3.cpp
 +++ b/drivers/gles3/shader_gles3.cpp
 @@ -34,9 +34,14 @@
@@ -335,30 +267,101 @@
  
  	if (shader_cache_dir != String()) {
  		StringBuilder hash_build;
---- a/drivers/gles3/rasterizer_scene_gles3.h
-+++ b/drivers/gles3/rasterizer_scene_gles3.h
-@@ -875,7 +875,7 @@
- 	/* PIPELINES */
+--- a/drivers/gles3/shader_gles3.h
++++ b/drivers/gles3/shader_gles3.h
+@@ -94,6 +94,7 @@
+ 			LocalVector<GLint> uniform_location;
+ 			LocalVector<GLint> texture_uniform_locations;
+ 			bool build_queued = false;
++			uint64_t asked_at = 0;
+ 			bool ok = false;
+ 			Specialization() {
+ 				id = 0;
+@@ -107,6 +108,17 @@
  
- 	virtual void mesh_generate_pipelines(RID p_mesh, bool p_background_compilation) override {}
--	virtual uint32_t get_pipeline_compilations(RSE::PipelineSource p_source) override { return 0; }
-+	virtual uint32_t get_pipeline_compilations(RSE::PipelineSource p_source) override { return p_source == RSE::PIPELINE_SOURCE_DRAW ? ShaderGLES3::get_background_pending() : 0; }
+ 	void _get_uniform_locations(Version::Specialization &spec, Version *p_version);
+ 	void _compile_specialization(Version::Specialization &spec, uint32_t p_variant, Version *p_version, uint64_t p_specialization);
++	void _finish_specialization(Version::Specialization &spec, Version *p_version);
++
++	// Spear-Won: programs are compiled when something is first drawn with them, never ahead "in case". Those of the 3D
++	// scene compile in the background where the browser can do that, and whatever needs one is left out of the picture
++	// until it is ready, so meeting a new material never stops the game.
++	bool in_background = false;
++	static int background_support;
++	static uint32_t background_pending;
++	static bool _can_compile_in_background();
++	static bool _is_compiled(GLuint p_program);
++	static uint64_t _frame();
  
- 	/* SDFGI UPDATE */
+ 	void _clear_version(Version *p_version);
+ 	void _initialize_version(Version *p_version);
+@@ -192,23 +204,26 @@
  
---- a/drivers/gles3/storage/texture_storage.h
-+++ b/drivers/gles3/storage/texture_storage.h
-@@ -249,6 +249,10 @@
- 	}
+ 		Version::Specialization *spec = version->variants[p_variant].getptr(p_specialization);
+ 		if (!spec) {
+-			if (false) {
+-				// Queue load this specialization and use defaults in the meantime (TODO)
+-
+-				spec = version->variants[p_variant].getptr(specialization_default_mask);
+-			} else {
+-				// Compile on the spot
+-				Version::Specialization s;
+-				_compile_specialization(s, p_variant, version, p_specialization);
+-				version->variants[p_variant].insert(p_specialization, s);
+-				spec = version->variants[p_variant].getptr(p_specialization);
+-				if (shader_cache_dir_valid) {
+-					_save_to_cache(version);
+-				}
++			Version::Specialization s;
++			_compile_specialization(s, p_variant, version, p_specialization);
++			version->variants[p_variant].insert(p_specialization, s);
++			spec = version->variants[p_variant].getptr(p_specialization);
++			if (shader_cache_dir_valid) {
++				_save_to_cache(version);
++			}
++		}
++		if (spec->build_queued) {
++			uint64_t now = _frame();
++			if (spec->asked_at == now) {
++				return false; // The browser only answers between pictures.
++			}
++			spec->asked_at = now;
++			if (!_is_compiled(spec->id)) {
++				return false;
+ 			}
+-		} else if (spec->build_queued) {
+-			// Still queued, wait
+-			spec = version->variants[p_variant].getptr(specialization_default_mask);
++			spec->build_queued = false;
++			background_pending--;
++			_finish_specialization(*spec, version);
+ 		}
  
- 	// texture state
-+	void gl_forget_sampling() {
-+		state_filter = RSE::CANVAS_ITEM_TEXTURE_FILTER_MAX;
-+		state_repeat = RSE::CANVAS_ITEM_TEXTURE_REPEAT_MAX;
+ 		if (!spec || !spec->ok) {
+@@ -235,6 +250,7 @@
+ 	virtual void _init() = 0;
+ 
+ public:
++	static uint32_t get_background_pending() { return background_pending; }
+ 	RID version_create();
+ 
+ 	void version_set_code(RID p_version, const HashMap<String, String> &p_code, const String &p_uniforms, const String &p_vertex_globals, const String &p_fragment_globals, const Vector<String> &p_custom_defines, const LocalVector<ShaderGLES3::TextureUniformData> &p_texture_uniforms, bool p_initialize = false);
+--- a/drivers/gles3/storage/render_scene_buffers_gles3.cpp
++++ b/drivers/gles3/storage/render_scene_buffers_gles3.cpp
+@@ -465,6 +465,13 @@
+ 
+ 	// Setup our back buffer
+ 
++	// Spear-Won: nothing to make, so nothing to ask. The status question below makes a browser wait for everything drawn
++	// so far, and this is called in every picture with water in it.
++	if (backbuffer3d.fbo != 0 && (backbuffer3d.color != 0 || !p_need_color) && (backbuffer3d.depth != 0 || !p_need_depth)) {
++		glBindFramebuffer(GL_FRAMEBUFFER, GLES3::TextureStorage::system_fbo);
++		return;
 +	}
- 	void gl_set_filter(RSE::CanvasItemTextureFilter p_filter) {
- 		if (p_filter == state_filter) {
- 			return;
++
+ 	if (backbuffer3d.fbo == 0) {
+ 		glGenFramebuffers(1, &backbuffer3d.fbo);
+ 	}
 --- a/drivers/gles3/storage/texture_storage.cpp
 +++ b/drivers/gles3/storage/texture_storage.cpp
 @@ -1875,6 +1875,34 @@
@@ -396,3 +399,32 @@
  	texture->path = p_path;
  }
  
+--- a/drivers/gles3/storage/texture_storage.h
++++ b/drivers/gles3/storage/texture_storage.h
+@@ -249,6 +249,10 @@
+ 	}
+ 
+ 	// texture state
++	void gl_forget_sampling() {
++		state_filter = RSE::CANVAS_ITEM_TEXTURE_FILTER_MAX;
++		state_repeat = RSE::CANVAS_ITEM_TEXTURE_REPEAT_MAX;
++	}
+ 	void gl_set_filter(RSE::CanvasItemTextureFilter p_filter) {
+ 		if (p_filter == state_filter) {
+ 			return;
+--- a/platform/web/display_server_web.cpp
++++ b/platform/web/display_server_web.cpp
+@@ -1139,7 +1139,13 @@
+ 		attributes.alpha = OS::get_singleton()->is_layered_allowed();
+ 		attributes.antialias = false;
+ 		attributes.majorVersion = 2;
++		// Spear-Won: draw straight to the page. Swap control means a second full-size buffer, two more copies of the whole
++		// screen and a question to the driver in every picture, and only a build with threads needs it.
++#ifdef THREADS_ENABLED
+ 		attributes.explicitSwapControl = true;
++#else
++		attributes.explicitSwapControl = false;
++#endif
+ 
+ 		webgl_ctx = emscripten_webgl_create_context(canvas_id, &attributes);
+ 		webgl2_inited = webgl_ctx && emscripten_webgl_make_context_current(webgl_ctx) == EMSCRIPTEN_RESULT_SUCCESS;

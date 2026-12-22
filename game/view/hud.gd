@@ -73,6 +73,7 @@ func _ready() -> void:
 	_layout()
 
 func _layout() -> void:
+	_place_tools.call_deferred()
 	var vs := get_viewport_rect().size
 	position = Vector2.ZERO
 	size = vs
@@ -82,11 +83,11 @@ func _layout() -> void:
 	var pad := 10.0
 	top.position = Vector2(pad, pad)
 	top.size = Vector2.ZERO
+	threat_btn.text = "" if vs.x < 1100 else "Danger"
+	log_btn.text = "" if vs.x < 1100 else "Chronicle"
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
 	obj_l.visible = not narrow
-	threat_btn.text = "" if vs.x < 1100 else "Danger"
-	log_btn.text = "" if vs.x < 1100 else "Chronicle"
 	var th := top.get_combined_minimum_size().y
 	warn.position = Vector2(vs.x / 2 - warn.size.x / 2, th + pad * 2)
 	var cw := minf(372.0, vs.x - pad * 2)
@@ -107,6 +108,10 @@ func _layout() -> void:
 	ban.position = Vector2(0, vs.y * 0.3)
 	ban.size = Vector2(vs.x, 0)
 	if modal: _center(modal)
+
+func _place_tools() -> void:
+	tools.size = Vector2.ZERO
+	tools.position = Vector2(get_viewport_rect().size.x - tools.get_combined_minimum_size().x - 10.0, 10.0)
 
 func _process(_d: float) -> void:
 	# panels change height with their content; keep them anchored to their corners

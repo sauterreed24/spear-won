@@ -1481,7 +1481,12 @@ func _select(u: Unit) -> void:
 			var dd := HexMap.dist(p, c)
 			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
 	if nodes.has(u.id): nodes[u.id].set_selected(true)
-	_refresh()
+	# the hexes light up at once and the panels follow in the next picture: both together are too much for one
+	_refresh_field()
+	if DisplayServer.get_name() != "headless":
+		await get_tree().process_frame
+		if sel != u or b.over: return
+	_refresh_panels()
 	_teach_select(u)
 
 func _clear_sel() -> void:
@@ -1870,10 +1875,19 @@ func _breathe() -> void:
 func _refresh() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
-	if war_ui: war_ui.refresh()
+	_refresh_field()
+	_refresh_panels()
+
+func _refresh_field() -> void:
+	if preview or not hud or drawing: return
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
 	_read_enemy()
 	_marks()
+
+func _refresh_panels() -> void:
+	if preview or not hud: return
+	if drawing: _draw_refresh(); return
+	if war_ui: war_ui.refresh()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
 	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and b.cp >= b.cost(u),
 		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)

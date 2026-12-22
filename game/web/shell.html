@@ -146,6 +146,7 @@ SW.up = () => { SW.shown = true; $('load').style.opacity = 0; setTimeout(() => {
 	await made;
 	engine.copyToFS('/boot.pck', b);
 	await engine.start({ args: ['--main-pack', '/boot.pck'].concat(CONFIG.args || []) });
+	setTimeout(() => SW.shown || SW.up(), 15000);       // the game lifts this page itself once it has drawn; never leave it down
 	try { engine.copyToFS('/art.pck', await art); SW.art.ready = true; } catch (e) { /* the game shows SW.art.error */ }
 	tidy([boot_url, art_url]);
 })().catch(SW.fail);
