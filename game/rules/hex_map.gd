@@ -53,11 +53,29 @@ func hex_at(q: int, r: int) -> Cell:
 	if row < 0 or col < 0 or row >= rows or col >= cols: return null
 	return cells[row * cols + col]
 
+## the hexes touching this one, worked out once. Read it, never change it
+var _near: Array = []
 func neighbors(h: Cell) -> Array[Cell]:
+	if _near.is_empty(): _near.resize(cells.size())
+	if _near[h.i] != null: return _near[h.i]
 	var out: Array[Cell] = []
 	for d in DIRS:
 		var n := hex_at(h.q + d.x, h.r + d.y)
 		if n: out.append(n)
+	_near[h.i] = out
+	return out
+
+## every hex no more than n steps away, itself among them, worked out once. Read it, never change it
+var _disc := {}
+func within(h: Cell, n: int) -> Array[Cell]:
+	var key := h.i * 64 + n
+	if _disc.has(key): return _disc[key]
+	var out: Array[Cell] = []
+	for dq in range(-n, n + 1):
+		for dr in range(maxi(-n, -dq - n), mini(n, -dq + n) + 1):
+			var c := hex_at(h.q + dq, h.r + dr)
+			if c: out.append(c)
+	_disc[key] = out
 	return out
 
 static func dist(a, b) -> int:

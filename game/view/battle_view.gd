@@ -48,8 +48,11 @@ var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag 
 
 var _height: Callable    ## ground height at (x, z), for the men
 
-func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
+## `pace`, when it is given, is waited on between steps with how far along it is (0 to 1)
+func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Callable()) -> void:
+	set_process(false)       # nothing to follow until there is a field, a camera and men
 	b = battle
+	b.breathe = _breathe
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -58,7 +61,10 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	add_child(field)
 	var tod: String = meta.get("tod", "dawn")
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
-	field.build(b.map, tod, b.weather)
+	var done := [0.0]
+	if pace.is_valid():
+		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
+	else: field.build(b.map, tod, b.weather)
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
@@ -77,14 +83,19 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	add_child(crowd)
 	var f := field
 	_height = func(x: float, z: float) -> float: return maxf(f.height_at(x, z), Field.WATER_Y - 0.35)
+	if pace.is_valid(): await pace.call(0.5)
 	for u in b.units:
-		if u.alive(): _spawn(b.unit_view(u), false)
+		if u.alive():
+			_spawn(b.unit_view(u), false)
+			done[0] += 0.2 / b.units.size()
+			if pace.is_valid(): await pace.call(done[0] + 0.05)
 	for c in b.map.cells:
 		if c.fire: field.set_fire(c, c.fire)
 	rig = CamRig.new()
 	rig.field = field
 	rig.bounds = Rect2(field.min_x, field.min_z, field.max_x - field.min_x, field.max_z - field.min_z)
 	add_child(rig)
+	set_process(true)
 	rig.frame_all()
 	if preview:
 		rig.enabled = false
@@ -115,7 +126,71 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
 
+## Make and draw, once and behind the curtain, everything a fight can ask for: the soldiers' three weights, the dust, the
+## arrows, the numbers, the burning hexes. A card meets each of them here instead of in the middle of a charge.
+func warm_up(c: Curtain = null) -> void:
+	var tell := func(k: float) -> void: if c: c.to(k)
+	var kits := {}
+	for x: Crowd.Batch in crowd.blist: kits[x.kit] = x
+	var i := 0
+	for k: String in kits:
+		for l: String in Crowd.LODS + ["@dot"]:
+			Crowd.mesh(k + l)
+			await _breathe()
+		i += 1
+		tell.call(0.75 + 0.1 * i / kits.size())
+	Audio.ready_sounds()
+	await _breathe()
+	if DisplayServer.get_name() == "headless": return
+	var eye := rig.cam.global_transform
+	var at := eye.origin - eye.basis.z * 14.0
+	var stage := Node3D.new()
+	add_child(stage)
+	for k: String in kits:
+		# men and beasts, near and far, in one line across the view
+		var x: Crowd.Batch = kits[k]
+		for far in 2:
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = MultiMesh.new()
+			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			mi.multimesh.use_colors = true
+			mi.multimesh.mesh = Crowd.mesh(k + ("@far" if far else ""))
+			mi.multimesh.instance_count = 1
+			mi.multimesh.set_instance_transform(0, Transform3D(Basis(), at))
+			mi.material_override = x.mat_far if far else x.mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if "|" not in k else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			stage.add_child(mi)
+	Fx.burst(self, at, "command")
+	Fx.hit(self, at)
+	_burst(at, 4, Color.WHITE, 0.1, 0.4, 1.0, -2.0, 0.5)
+	_burst(at, 4, Color.WHITE, 0.6, 0.4, 1.0, -2.0, 0.5)
+	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
+	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
+	_pop(at, "0123456789 -+!", Color.WHITE)
+	# the company's panel, with its lettering and portrait
+	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
+	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
+	var fire := b.map.cells[0]
+	if fire.fire <= 0: field.set_fire(fire, 1)
+	for k in ["move", "target", "sel", "zone", "danger", "dest", "path"]: field.mark(b.map.cells[1], k, "warm")
+	# drawn at least a few times, then for as long as the card is still at work on something (the engine built for the
+	# page does that in the background and says how much is left; others are done as soon as a picture is)
+	var t0 := Time.get_ticks_msec()
+	var most := 1
+	var calm := 0
+	while calm < 4 and Time.get_ticks_msec() - t0 < 30000:
+		await get_tree().process_frame
+		var left := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) if OS.has_feature("web") else 0
+		calm = calm + 1 if left == 0 and field.is_painted else 0
+		most = maxi(most, left)
+		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
+	stage.queue_free()
+	field.clear_marks("warm")
+	if hud and not preview and not drawing: hud.show_unit(null, b)
+	if fire.fire <= 0: field.set_fire(fire, 0)
+
 func _process(delta: float) -> void:
+	_drew_at = Time.get_ticks_usec()
 	UnitNode.grow = snappedf(lerpf(1.0, 1.34, smoothstep(18.0, 42.0, rig.dist)), 0.03) if not preview else 1.0
 	# floating words shrink with the camera so a close-up stays readable
 	var ls := clampf(rig.dist / 48.0, 0.35, 1.0)
@@ -773,7 +848,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n and not preview:
-				hud.shout(e.face, e.n, e.text, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0) if is_instance_valid(n) and n.is_inside_tree() else Vector3.INF)
+				hud.shout(e.face, e.n, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
 				await wait(0.5)
 		"captain":
 			hud.banner("%s is dead" % e.n, "Captain of %s" % e.of, "red")
@@ -1403,14 +1478,19 @@ func _select(u: Unit) -> void:
 	for o in b.units:
 		if o.alive() and o.side != u.side: prey.append(b.hex_of(o))
 	for c in b.map.cells:
-		if _enemy_gate(c): prey.append(c)
+		if c.t == "gate" and _enemy_gate(c): prey.append(c)
 	for p in spots:
 		var r := b.range_of(u, p)
 		for c in prey:
 			var dd := HexMap.dist(p, c)
 			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
 	if nodes.has(u.id): nodes[u.id].set_selected(true)
-	_refresh()
+	# the hexes light up at once and the panels follow in the next picture: both together are too much for one
+	_refresh_field()
+	if DisplayServer.get_name() != "headless":
+		await get_tree().process_frame
+		if sel != u or b.over: return
+	_refresh_panels()
 	_teach_select(u)
 
 func _clear_sel() -> void:
@@ -1695,7 +1775,7 @@ func _end_turn() -> void:
 	field.clear_marks()
 	hud.set_warning("")
 	_teach_end_turn()
-	b.end_player_turn()
+	await b.end_player_turn()
 	_computer = true
 	_apply_hurry()
 	await play(b.take_events())
@@ -1721,14 +1801,11 @@ func _find_hot(u: Unit) -> void:
 		if not o.alive() or o.side == u.side or o.routed or o.duped or o.ai == "watch": continue
 		if HexMap.dist(b.hex_of(o), mine) > 12: continue
 		var from := b.move_range(o)
-		for k in rg:
-			var c: Cell = rg[k].h
-			if _hot.has(c.i): continue
-			for f in from:
-				var vh: Cell = from[f].h
-				var d := HexMap.dist(vh, c)
-				var r := b.range_of(o, vh)
-				if d >= r.x and d <= r.y: _hot[c.i] = true; break
+		for f in from:
+			var vh: Cell = from[f].h
+			var r := b.range_of(o, vh)
+			for c in b.map.within(vh, r.y):
+				if rg.has(c.i) and not _hot.has(c.i) and HexMap.dist(vh, c) >= r.x: _hot[c.i] = true
 
 func _marks() -> void:
 	field.clear_marks("range")
@@ -1768,27 +1845,57 @@ func _marks() -> void:
 	field.mark(b.hex_of(sel), "sel", "range")
 
 var _intent_for := 0        ## the state of the battle the enemy's intent was last worked out for
+var _reading := 0           ## which reading of the enemy is under way; a newer one puts an older one aside
+
+## Reading the enemy's mind is the dearest thing done after an order, so it is done over the next few pictures and
+## shown when it is ready. Picking companies up and down doesn't change it.
+func _read_enemy() -> void:
+	var now := b.world_hash()
+	if now == _intent_for and not b.intent.is_empty(): return
+	_intent_for = now
+	_reading += 1
+	var mine := _reading
+	if b.intent.is_empty() or DisplayServer.get_name() == "headless": b.compute_intent(); return
+	if await b.compute_intent_slowly(func() -> bool: return mine != _reading or b.over or b.phase != "player") and mine == _reading and is_inside_tree():
+		_show_intent()
+
+func _show_intent() -> void:
+	var hero := b.hero_of("A")
+	if b.intent.get("lethal", false) and b.phase == "player" and hero:
+		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])
+	else: hud.set_warning("")
+	_intent_badges()
+	_intent_arcs()
+
+## the rules think for at most this long before the next picture is drawn
+const THINK_US := 5000
+var _drew_at := 0
+
+func _breathe() -> void:
+	if DisplayServer.get_name() == "headless" or Time.get_ticks_usec() - _drew_at < THINK_US: return
+	await get_tree().process_frame
+	_drew_at = Time.get_ticks_usec()
 
 func _refresh() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
-	if war_ui: war_ui.refresh()
+	_refresh_field()
+	_refresh_panels()
+
+func _refresh_field() -> void:
+	if preview or not hud or drawing: return
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
-	# reading the enemy's mind is the dearest thing done here, and picking companies up and down doesn't change it
-	var now := b.to_dict().hash()
-	if now != _intent_for or b.intent.is_empty():
-		b.compute_intent()
-		_intent_for = now
-	var hero := b.hero_of("A")
-	if b.intent.lethal and b.phase == "player" and hero:
-		hud.set_warning("%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)])
-	else: hud.set_warning("")
+	_read_enemy()
 	_marks()
+
+func _refresh_panels() -> void:
+	if preview or not hud: return
+	if drawing: _draw_refresh(); return
+	if war_ui: war_ui.refresh()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
 	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and b.cp >= b.cost(u),
 		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
-	_intent_badges()
-	_intent_arcs()
+	_show_intent()
 	var shown: Unit = sel if sel else info_unit
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)

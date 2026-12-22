@@ -73,6 +73,7 @@ func _ready() -> void:
 	_layout()
 
 func _layout() -> void:
+	_place_tools.call_deferred()
 	var vs := get_viewport_rect().size
 	position = Vector2.ZERO
 	size = vs
@@ -82,11 +83,11 @@ func _layout() -> void:
 	var pad := 10.0
 	top.position = Vector2(pad, pad)
 	top.size = Vector2.ZERO
+	threat_btn.text = "" if vs.x < 1100 else "Danger"
+	log_btn.text = "" if vs.x < 1100 else "Chronicle"
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
 	obj_l.visible = not narrow
-	threat_btn.text = "" if vs.x < 1100 else "Danger"
-	log_btn.text = "" if vs.x < 1100 else "Chronicle"
 	var th := top.get_combined_minimum_size().y
 	warn.position = Vector2(vs.x / 2 - warn.size.x / 2, th + pad * 2)
 	var cw := minf(372.0, vs.x - pad * 2)
@@ -107,6 +108,10 @@ func _layout() -> void:
 	ban.position = Vector2(0, vs.y * 0.3)
 	ban.size = Vector2(vs.x, 0)
 	if modal: _center(modal)
+
+func _place_tools() -> void:
+	tools.size = Vector2.ZERO
+	tools.position = Vector2(get_viewport_rect().size.x - tools.get_combined_minimum_size().x - 10.0, 10.0)
 
 func _process(_d: float) -> void:
 	# panels change height with their content; keep them anchored to their corners
@@ -881,9 +886,10 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 
 var _bub: PanelContainer
 var _bub_at: Callable
+var _bub_over: Node3D
 
-## a captain's words in a small bubble over his company. `at` gives the spot in the world, frame by frame
-func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) -> void:
+## a captain's words in a small bubble over his company, `over`. `at` gives the spot in the world, frame by frame
+func shout(face: String, who: String, words: String, over: Node3D, at: Callable, secs := 3.4) -> void:
 	if auto or talk_only: return
 	if is_instance_valid(_bub): _bub.queue_free()
 	_bub = PanelContainer.new()
@@ -903,6 +909,7 @@ func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) 
 	add_child(_bub)
 	move_child(_bub, 0)
 	_bub_at = at
+	_bub_over = over
 	_bub.modulate.a = 0.0
 	var tw := _bub.create_tween()
 	tw.tween_property(_bub, "modulate:a", 1.0, 0.15)
@@ -912,6 +919,8 @@ func shout(face: String, who: String, words: String, at: Callable, secs := 3.4) 
 
 func _place_bubble() -> void:
 	if not is_instance_valid(_bub): return
+	# the company he speaks for may leave the field before he has finished
+	if not is_instance_valid(_bub_over): _bub.queue_free(); _bub = null; return
 	var cam := get_viewport().get_camera_3d()
 	var p: Vector3 = _bub_at.call() if _bub_at.is_valid() else Vector3.INF
 	if not cam or p == Vector3.INF or cam.is_position_behind(p): _bub.visible = false; return

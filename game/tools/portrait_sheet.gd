@@ -7,7 +7,7 @@ func _init() -> void:
 	var ids: Array = Portraits.LOOKS.keys()
 	var cols := 5
 	var rows := ceili(ids.size() / float(cols))
-	var sheet := Image.create(cols * (px + 10) + 10, rows * (px + 10) + 10, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create_empty(cols * (px + 10) + 10, rows * (px + 10) + 10, false, Image.FORMAT_RGBA8)
 	sheet.fill(Color("#3a2e26"))
 	for i in ids.size():
 		var img := Image.new()

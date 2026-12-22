@@ -76,7 +76,9 @@ func test_a_single_battle_from_the_menu_to_the_result() -> void:
 	assert_true(await _press(m, "Large"))
 	assert_true(await _press(m, "Your army"))
 	assert_true(await _press(m, "To battle"))
-	await get_tree().process_frame
+	for i in 600:
+		if m.view and not m.view.preview and m._curtain == null: break
+		await get_tree().process_frame
 	assert_eq(m.view.b.mode, "field")
 	assert_eq(int(m.view.b.scenario.state.cfg.purse), 1350)
 	m.view.hud.auto = true

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- The page the game opens in. It shows the title picture at once, fetches what the menu needs (the engine and
+     boot.pck), and goes on fetching the battlefields' art (art.pck) while the player is at the menu. Both packs are
+     kept in the browser's own store under the build's fingerprint, so coming back costs no download at all.
+     tools/godot/webpack.py fills in SW_BUILD after the export. -->
+<link rel="preload" as="image" href="title.webp?v=SW_BUILD">
+$GODOT_HEAD_INCLUDE
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #ead9bd; background: #1b1411; overflow: hidden; touch-action: none; font-family: Georgia, "Times New Roman", serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#load { position: absolute; inset: 0; background: linear-gradient(rgba(15,10,7,.45), rgba(15,10,7,.45)), #1b1411 url("title.webp?v=SW_BUILD") center / cover no-repeat;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .5s; }
+#load h1 { font-weight: 400; font-size: clamp(38px, 7vw, 76px); font-variant: small-caps; color: #eabd45; margin: 0; text-shadow: 0 2px 18px #000; letter-spacing: .02em; }
+#load p { margin: .4em 1.2em 1.6em; font-size: 19px; text-align: center; text-shadow: 0 1px 8px #000; }
+#track { width: min(420px, 74vw); height: 5px; background: rgba(234,217,189,.2); border-radius: 3px; overflow: hidden; }
+#bar { width: 0; height: 100%; background: #eabd45; border-radius: 3px; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="load"><h1>Spear-Won</h1><p id="word">Sons of Opis Tactics</p><div id="track"><div id="bar"></div></div></div>
+<noscript>The game needs JavaScript.</noscript>
+<script>
+// a laptop with two graphics chips is asked for the fast one
+(function () { var g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, a) {
+	if (t === 'webgl2') a = Object.assign({}, a, { powerPreference: 'high-performance' }); return g.call(this, t, a); }; })();
+</script>
+<script src="$GODOT_URL?v=SW_BUILD"></script>
+<script>
+'use strict';
+const SW = window.SW = { art: { got: 0, total: SW_ART_SIZE, ready: false, error: '' }, boot: { got: 0, total: SW_BOOT_SIZE }, v: 'SW_BUILD' };
+const $ = id => document.getElementById(id), STORE = 'spear-won-packs';
+
+// ---------------------------------------------------------------- the packs, kept between visits
+async function pack(url, at) {
+	let store = null, res = null;
+	try { store = await caches.open(STORE); res = await store.match(url); } catch (e) { /* private windows have no store */ }
+	const had = !!res;
+	for (let turn = 0; !res; turn++) {
+		try { res = await fetch(url); if (!res.ok) { res = null; throw new Error('The server answered ' + url + ' with an error.'); } }
+		catch (e) { if (turn >= 4) throw e; await new Promise(ok => setTimeout(ok, 800 * (turn + 1))); }
+	}
+	const buf = new Uint8Array(at.total), reader = res.body.getReader();
+	at.got = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		buf.set(value, at.got); at.got += value.length;
+	}
+	if (at.got !== at.total) throw new Error(url + ' came through incomplete.');
+	if (store && !had) store.put(url, new Response(buf.slice().buffer)).catch(() => {});
+	return buf;
+}
+async function twice(url, at) {
+	try { return await pack(url, at); } catch (e) {
+		// a damaged copy in the store must never lock the player out
+		try { await (await caches.open(STORE)).delete(url); } catch (x) { /* nothing kept */ }
+		return pack(url, at);
+	}
+}
+async function tidy(keep) {
+	try { const s = await caches.open(STORE); for (const k of await s.keys()) if (!keep.some(u => k.url.endsWith(u))) await s.delete(k); } catch (e) { /* no store */ }
+}
+
+// ---------------------------------------------------------------- the engine: hand the browser its own response, so it can keep the compiled code
+const WASM = 'index.wasm?v=SW_BUILD';
+(function () {
+	const get = window.fetch, stream = WebAssembly.instantiateStreaming;
+	if (!stream) return;
+	const engine_file = get(WASM);
+	window.fetch = (u, o) => String(u).split('?')[0].endsWith('index.wasm') ? Promise.resolve(new Response(new Uint8Array(1), { headers: { 'Content-Type': 'application/wasm' } })) : get(u, o);
+	WebAssembly.instantiateStreaming = async (r, imports) => {
+		const res = await engine_file.catch(() => get(WASM));
+		try { return await stream.call(WebAssembly, res.clone(), imports); }
+		catch (e) { return WebAssembly.instantiate(await res.arrayBuffer(), imports); }
+	};
+})();
+
+// ---------------------------------------------------------------- music and weather, decoded away from the game's own thread
+SW.sound = (function () {
+	let ctx = null, out = null, on = true, amb_on = true;
+	const bufs = {}, now = {}, beds = {};
+	function up() {
+		if (ctx) return ctx;
+		ctx = new (window.AudioContext || window.webkitAudioContext)();
+		out = ctx.createGain(); out.gain.value = on ? 1 : 0; out.connect(ctx.destination);
+		out.bed = ctx.createGain(); out.bed.gain.value = amb_on ? 1 : 0; out.bed.connect(ctx.destination);
+		const wake = () => { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); };
+		for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, wake, true);
+		document.addEventListener('visibilitychange', () => document.hidden ? ctx.suspend() : ctx.resume());
+		return ctx;
+	}
+	const file = n => bufs[n] = bufs[n] || fetch('sound/' + n + '.ogg?v=SW_BUILD').then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(b => up().decodeAudioData(b)).catch(e => { delete bufs[n]; throw e; });
+	const fade = (g, to, sec) => { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, .0001), t); g.gain.linearRampToValueAtTime(to, t + sec); };
+	function start(n, loop, to, sec, dest) {
+		const s = ctx.createBufferSource(), g = ctx.createGain(), t = { s, g };
+		g.gain.value = 0; g.connect(dest); s.loop = loop; s.connect(g);
+		file(n).then(b => { if (t.dead) return; s.buffer = b; s.start(0); fade(g, to, sec); }).catch(() => {});
+		return t;
+	}
+	function drop(t, sec) { t.dead = true; fade(t.g, 0, sec); setTimeout(() => { try { t.s.stop(); } catch (e) { /* it never began */ } t.g.disconnect(); }, sec * 1000 + 100); }
+	return {
+		ready(list) { for (const n of list) file(n).catch(() => {}); },
+		// one track at a time; those in `pair` go on silently, so each keeps its place
+		music(n, sec, pair) {
+			up(); SW.sound.want = n;
+			for (const k in now) if (k !== n) { if (pair.includes(k) && pair.includes(n)) fade(now[k].g, 0, sec); else { drop(now[k], sec); delete now[k]; } }
+			if (!n) return;
+			if (now[n]) fade(now[n].g, .56, sec); else now[n] = start(n, true, .56, sec, out);
+		},
+		once(n) { up(); start(n, false, .56, .02, out); },
+		bed(n, vol) { up(); if (!beds[n]) { if (vol > 0) beds[n] = start(n, true, vol * .22, 2, out.bed); } else fade(beds[n].g, vol * .22, 2); },
+		mute(m, a) { on = m; amb_on = a; if (ctx) { fade(out, m ? 1 : 0, .15); fade(out.bed, a ? 1 : 0, .15); } },
+	};
+})();
+
+// ---------------------------------------------------------------- opening
+const CONFIG = $GODOT_CONFIG;
+const engine = new Engine(CONFIG);
+SW.fail = e => { console.error(e); $('track').style.display = 'none'; $('load').style.opacity = 1; $('load').style.display = 'flex';
+	$('word').textContent = 'The game could not start. ' + (e && e.message || e) + ' Reload the page to try again.'; };
+SW.up = () => { SW.shown = true; $('load').style.opacity = 0; setTimeout(() => { $('load').style.display = 'none'; }, 600); };
+(function tick(k) {
+	if (SW.shown) return;
+	const seen = SW.boot.got / SW.boot.total, t = performance.now() / 1000;
+	k = Math.max(k, Math.min(.97, seen * .35 + .62 * (1 - Math.exp(-t / 5))));
+	$('bar').style.width = (k * 100).toFixed(1) + '%';
+	requestAnimationFrame(() => tick(k));
+})(0);
+(async () => {
+	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+	if (missing.length) throw new Error('This browser is missing ' + missing.join(', ') + '.');
+	const boot_url = 'boot.pck?v=SW_BOOT_HASH', art_url = 'art.pck?v=SW_ART_HASH';
+	const boot = twice(boot_url, SW.boot), made = engine.init('index');
+	// the art comes second in line, so the menu is never kept waiting for it
+	const art = boot.then(() => twice(art_url, SW.art));
+	art.catch(e => { SW.art.error = String(e && e.message || e); });
+	const b = await boot;
+	await made;
+	engine.copyToFS('/boot.pck', b);
+	await engine.start({ args: ['--main-pack', '/boot.pck'].concat(CONFIG.args || []) });
+	setTimeout(() => SW.shown || SW.up(), 15000);       // the game lifts this page itself once it has drawn; never leave it down
+	try { engine.copyToFS('/art.pck', await art); SW.art.ready = true; } catch (e) { /* the game shows SW.art.error */ }
+	tidy([boot_url, art_url]);
+})().catch(SW.fail);
+</script>
+</body>
+</html>

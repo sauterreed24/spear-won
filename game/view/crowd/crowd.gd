@@ -349,7 +349,7 @@ func _grow(b: Batch, cap: int) -> void:
 	var old := b.xf.size()
 	b.xf.resize(cap)
 	b.color.resize(cap)
-	var st := Image.create(cap, 2, false, Image.FORMAT_RGBAF)
+	var st := Image.create_empty(cap, 2, false, Image.FORMAT_RGBAF)
 	if b.state: st.blit_rect(b.state, Rect2i(0, 0, old, 2), Vector2i.ZERO)
 	for i in range(old, cap): st.set_pixel(i, 1, Color(1, 1, 0, 0))
 	b.state = st

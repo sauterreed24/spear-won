@@ -95,11 +95,14 @@ static func no_chip(n := gpu()) -> bool:
 		if n.contains(w): return true
 	return false
 
-## Keeping it smooth on machines nobody has measured. A battle that runs under FLOOR frames a second is drawn
-## a step lighter (never the text), and one with time to spare is given a step back, once. What suited this
+## Keeping it smooth on machines nobody has measured. Fifty pictures a second on a sixty-a-second screen means every
+## fifth one stays up twice as long, which the eye reads as stutter, so the aim is the full sixty. A battle that falls
+## short through two windows running is drawn a step lighter (never the text). It is never changed back in the middle
+## of a fight: one that ran clean throughout opens the next battle a step finer. What suited this
 ## machine is remembered. Only a machine that is still slow at the lightest step starts its next battle on
 ## Low, and never one whose player has picked a level himself.
-const FLOOR := 45.0
+const FLOOR := 56.0
+const LATE := 1.0 / 45.0        ## a picture that missed its turn
 const STEPS := [1.0, 1.0, 0.85, 0.7]      ## how finely the field is drawn; step 0 also has the card smooth edges
 const WARM := 3.0
 const WINDOW := 2.0
@@ -109,6 +112,7 @@ static var _n := 0
 static var _slow := 0
 static var _warm := 0.0
 static var _good := 0                      ## windows in a row with nothing slow in them
+static var _bad := 0                       ## windows in a row that fell short
 static var _lightest_ok := 0               ## the best step this machine hasn't already failed at
 static var _from := -1                     ## the step the present run of turning down began at
 static var _from_fps := 0.0
@@ -134,7 +138,11 @@ static func picked() -> bool:
 	return cf.load(PATH) == OK and cf.has_section_key("graphics", "level")
 
 ## call when a battle opens: loading is slow on every machine and says nothing about the fight
-static func rest() -> void: _t = 0.0; _n = 0; _slow = 0; _warm = 0.0; _good = 0; _from = -1
+static func rest(vp: Viewport = null) -> void:
+	if vp and _good >= 10 and step > _lightest_ok:
+		step -= 1
+		_redraw(vp)
+	_t = 0.0; _n = 0; _slow = 0; _warm = 0.0; _good = 0; _bad = 0; _from = -1
 
 ## call every frame of a battle. True when it has just changed how the field is drawn
 static func watch(delta: float, vp: Viewport) -> bool:
@@ -142,23 +150,26 @@ static func watch(delta: float, vp: Viewport) -> bool:
 	_warm += delta
 	if _warm < WARM: return false
 	_t += delta; _n += 1
-	if delta > 1.0 / FLOOR: _slow += 1
+	if delta > LATE: _slow += 1
 	if _t < WINDOW: return false
 	var fps := _n / _t
-	# one long frame is a hitch, not a slow machine: only a window that is mostly slow counts
-	var bad := fps < FLOOR and _slow * 2 > _n
+	# a long frame or two is a hitch, not a slow machine
+	var bad := fps < FLOOR and _slow >= maxi(3, int(_n * 0.06))
 	var clean := _slow == 0 and fps > 57.0
 	_t = 0.0; _n = 0; _slow = 0
 	if bad:
 		_good = 0
 		if _stuck: return false
+		_bad += 1
+		if _bad < 2 and fps > 30.0: return false
+		_bad = 0
 		if _from < 0: _from = step; _from_fps = fps
 		_lightest_ok = maxi(_lightest_ok, step + 1)
 		if step < STEPS.size() - 1:
 			step = STEPS.size() - 1 if fps < 20.0 else step + 1
 			_redraw(vp)
 			return true
-		if fps < _from_fps * 1.15 and _from < step:
+		if fps < _from_fps * 1.08 and _from < step:
 			# a browser saving the battery, say, or a slow processor: a coarser picture bought nothing, so give it back
 			_stuck = true
 			step = _from
@@ -170,12 +181,8 @@ static func watch(delta: float, vp: Viewport) -> bool:
 			return true
 		return false
 	_from = -1
+	_bad = 0
 	_good = _good + 1 if clean else 0
-	if _good >= 5 and step > _lightest_ok:
-		_good = 0
-		step -= 1
-		_redraw(vp)
-		return true
 	return false
 
 static func _redraw(vp: Viewport) -> void:

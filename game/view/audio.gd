@@ -20,7 +20,14 @@ var _last := {}
 var _pool: Array[AudioStreamPlayer3D] = []
 var _amb: Array[AudioStreamPlayer] = []
 
+## In a browser the music and the weather are played by the page itself (SW.sound in web/shell.html). The engine would
+## unpack a whole track at once the first time it is heard, and the game stands still for as long as that takes
+var _page := false
+func _js(call_: String, args: Array) -> void:
+	JavaScriptBridge.eval("SW.sound.%s(%s)" % [call_, ",".join(args.map(func(x: Variant) -> String: return JSON.stringify(x)))], true)
+
 func _ready() -> void:
+	_page = OS.has_feature("web") and str(JavaScriptBridge.eval("String(!!(window.SW && SW.sound))", true)) == "true"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for b in ["Music", "Effects", "Ambience"]:
 		if AudioServer.get_bus_index(b) < 0:
@@ -43,7 +50,7 @@ func _ready() -> void:
 		p.panning_strength = 0.7
 		add_child(p)
 		_pool.append(p)
-	for n in ["amb_wind", "amb_surf"]:
+	for n in ([] if _page else ["amb_wind", "amb_surf"]):
 		var p := AudioStreamPlayer.new()
 		p.bus = "Ambience"
 		var s := _load(n) as AudioStreamOggVorbis
@@ -76,6 +83,14 @@ func _apply_mutes() -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), not music_on)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Effects"), not sfx_on)
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Ambience"), not sfx_on)
+	if _page: _js("mute", [music_on, sfx_on])
+
+## have every sound of a fight ready before it starts, so the first clash of shields isn't the moment they are fetched
+func ready_sounds() -> void:
+	for f in ResourceLoader.list_directory(DIR + "sfx"):
+		var s := _load("sfx/" + f.get_basename())
+		if s and OS.has_feature("web") and not AudioServer.is_stream_registered_as_sample(s): AudioServer.register_stream_as_sample(s)
+	if _page: _js("ready", [PAIR + ["boss", "victory", "defeat"]])
 
 # ------------------------------------------------------------------ music
 
@@ -84,6 +99,7 @@ func music(n: String) -> void:
 	if n == _want: return
 	var prev := _want
 	_want = n
+	if _page: _js("music", [n, 1.2 if n in PAIR and prev in PAIR else 1.8, PAIR]); return
 	for k in _tracks.keys():
 		if k == n: continue
 		var p: AudioStreamPlayer = _tracks[k]
@@ -107,6 +123,7 @@ func music(n: String) -> void:
 ## a one-shot cue (victory, defeat) that replaces the music
 func sting(n: String) -> void:
 	music("")
+	if _page: _js("once", [n]); return
 	var s := _load("music/" + n)
 	if not s: return
 	var p := AudioStreamPlayer.new()
@@ -177,6 +194,9 @@ func stop_loop(p: AudioStreamPlayer3D) -> void:
 
 ## wind always, surf by the sea; levels 0..1
 func ambience(wind: float, surf: float) -> void:
+	if _page:
+		_js("bed", ["amb_wind", wind]); _js("bed", ["amb_surf", surf])
+		return
 	for i in 2:
 		var p := _amb[i]
 		var v: float = [wind, surf][i]

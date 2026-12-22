@@ -45,6 +45,7 @@ func _fit_ui() -> void:
 	w.content_scale_size = Vector2i(roundi(s.x / k), roundi(s.y / k))
 
 func _clear() -> void:
+	get_viewport().disable_3d = false
 	if view: view.queue_free(); view = null
 	if ui: ui.queue_free(); ui = null
 
@@ -59,14 +60,55 @@ func _root_ui() -> Control:
 # ------------------------------------------------------------------ title
 
 ## a live battlefield behind the menus: the chapter the campaign is at, or the Beach for a new player
-func _backdrop(c: Campaign, key: String) -> void:
+func _backdrop(c: Campaign, key: String, heading := "") -> void:
 	var sc := Chapters.make(key)
 	var pb := sc.build(c, float(c.data.get("diff", 1.0)), 1)
 	pb.take_events()
+	await _open(pb, c, heading, true, func() -> void: view.title_view())
+
+## Opens a battlefield behind a curtain: the field is made a step at a time, everything the fight will use is drawn once,
+## and only then is it shown. False when it can't be (the art never came)
+var _curtain: Curtain
+func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress := Callable()) -> bool:
+	if _capturing:
+		# the picture-taking scenes want it all at once
+		_clear()
+		view = BattleView.new()
+		add_child(view)
+		view.setup(bt, c, is_preview)
+		if dress.is_valid(): dress.call()
+		return true
+	if not is_instance_valid(_curtain): _curtain = Curtain.raise(self, heading, view == null and ui == null)
+	var cur := _curtain
+	await get_tree().create_timer(0.2).timeout
+	if not is_inside_tree(): return false
+	_clear()
+	if not await Art.wait(cur): return false
 	view = BattleView.new()
 	add_child(view)
-	view.setup(pb, c, true)
-	view.title_view()
+	var v := view
+	var last := [Time.get_ticks_msec()]
+	var pace := func(k: float) -> void:
+		cur.to(k * 0.75)
+		if Time.get_ticks_msec() - last[0] < 30 or not is_inside_tree(): return
+		await get_tree().process_frame
+		last[0] = Time.get_ticks_msec()
+	get_viewport().disable_3d = true          # nobody sees a half-made field, so the card needn't draw it
+	await v.setup(bt, c, is_preview, pace)
+	get_viewport().disable_3d = false
+	if dress.is_valid(): dress.call()
+	await v.warm_up(cur)
+	Quality.rest()
+	_curtain = null
+	cur.lift()
+	if OS.has_feature("web"): JavaScriptBridge.eval("if (window.SW) SW.fields = (SW.fields || 0) + 1", true)
+	return true
+
+## a moment for the banner. False when the player has already gone somewhere else
+func _still_here(secs: float) -> bool:
+	var v := view
+	await get_tree().create_timer(secs).timeout
+	return is_instance_valid(v) and view == v
 
 ## dialogue and choices outside battle
 func _talker() -> Hud:
@@ -76,17 +118,19 @@ func _talker() -> Hud:
 	ui.add_child(h)
 	return h
 
+var _seen := false       ## the page has been told the game is on the screen
 func _title() -> void:
 	_clear()
 	var saved := Campaign.load_from()
-	if saved and int(saved.data.ch) < Campaign.CHAPTERS.size() and int(saved.data.ch) > 0:
-		var id: String = saved.chapter_meta().id
-		_backdrop(saved, Chapters.key_for(id, saved.data.flags) if Chapters.make(Chapters.key_for(id, saved.data.flags)) else "beach")
-	else:
-		_backdrop(Campaign.create(), "beach")
 	Audio.music("theme")
 	Audio.ambience(0.45, 0.6)
 	ui = _root_ui()
+	# a painting of the landing, drifting a little: the menu is there at once, and the card rests until there is a battle
+	var pic := Curtain.picture()
+	ui.add_child(pic)
+	pic.resized.connect(func() -> void: pic.pivot_offset = pic.size * Vector2(0.6, 0.55))
+	var drift := pic.create_tween().set_loops()
+	for to: float in [1.07, 1.0]: drift.tween_property(pic, "scale", Vector2.ONE * to, 24.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var shade := ColorRect.new()
 	shade.color = Color(0.06, 0.04, 0.03, 0.35)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -99,6 +143,9 @@ func _title() -> void:
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.8), 1, 14, 26))
 	center.add_child(p)
 	_no_chip_note.call_deferred(ui)
+	if OS.has_feature("web") and not _seen:
+		_seen = true
+		RenderingServer.frame_post_draw.connect(func() -> void: JavaScriptBridge.eval("SW.up && SW.up()", true), CONNECT_ONE_SHOT)
 	var vb := VBoxContainer.new()
 	# a short window (a 720p laptop, a browser with its bars) packs the menu closer so it all fits
 	vb.add_theme_constant_override("separation", 10 if get_viewport().get_visible_rect().size.y >= 820 else 5)
@@ -260,13 +307,14 @@ func _new_campaign(d: float) -> void:
 
 ## the camp before the next chapter: the road to Eryx, the evening's talk, then the camp screen
 func _open_camp() -> void:
-	_clear()
 	diff = float(camp.data.get("diff", 1.0))
 	var meta := camp.chapter_meta()
 	var id: String = meta.id
 	if int(camp.data.ch) > 0 and not camp.data.flags.has("map_" + id) and not camp.data.flags.has("int_" + id):
+		_clear()
 		await _open_map()
-	_backdrop(camp, Chapters.key_for(id, camp.data.flags))
+	await _backdrop(camp, Chapters.key_for(id, camp.data.flags), "The camp")
+	if view == null: return
 	view.rig.dist *= 0.85
 	view.rig._goal_dist = view.rig.dist
 	Audio.music("theme")
@@ -305,16 +353,13 @@ func _open_map() -> void:
 	ui = null
 
 func _start(c: Campaign) -> void:
-	_clear()
 	camp = c
 	diff = float(c.data.get("diff", diff))
 	var meta := c.chapter_meta()
 	var sc := Chapters.make(Chapters.key_for(meta.id, c.data.flags))
 	var bt := sc.build(c, diff, randi() % 1000000 + 1)
 	bt.take_events()
-	view = BattleView.new()
-	add_child(view)
-	view.setup(bt, c)
+	if not await _open(bt, c, meta.n): return
 	view.finished.connect(_on_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
@@ -323,8 +368,7 @@ func _start(c: Campaign) -> void:
 	for l in sc.intro_lines(): intro.append(l)
 	intro.append_array(Roads.arrival(c, meta.id))
 	view.hud.banner(meta.n, meta.date, "gold")
-	await get_tree().create_timer(1.6).timeout
-	view.begin(intro)
+	if await _still_here(1.6): view.begin(intro)
 
 func _continue() -> void:
 	var f := FileAccess.open(BATTLE_SAVE, FileAccess.READ)
@@ -337,10 +381,7 @@ func _continue() -> void:
 	var bt := Battle.from_dict(o.battle, camp.data.roster, camp.data.hero)
 	if bt.scenario: bt.scenario.camp = camp
 	diff = bt.diff
-	_clear()
-	view = BattleView.new()
-	add_child(view)
-	view.setup(bt, camp)
+	if not await _open(bt, camp, camp.chapter_meta().n): return
 	view.finished.connect(_on_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
@@ -430,10 +471,10 @@ func _on_finished(won: bool) -> void:
 
 ## the setup screen over a live map of the island: power, enemy, size and difficulty
 func _war_setup(cfg := {}) -> void:
-	_clear()
 	var seed_v: int = int(cfg.get("seed", randi() % 1000000 + 1))
 	var size: String = cfg.get("size", "m")
-	_war_backdrop(size, seed_v)
+	await _war_backdrop(size, seed_v)
+	if view == null: return
 	Audio.music("theme")
 	Audio.ambience(0.45, 0.5)
 	ui = _root_ui()
@@ -453,15 +494,13 @@ func _war_setup(cfg := {}) -> void:
 # ------------------------------------------------------------------ single battles
 
 func _field_setup(cfg := {}, page := 0) -> void:
-	_clear()
 	if cfg.is_empty(): cfg = FieldSetup.fresh()
 	var pb := FieldBattle.create(cfg)
-	view = BattleView.new()
-	add_child(view)
-	view.setup(pb, Campaign.create(), true)
-	# the armies stand in the part of the window the panel leaves free
-	view.setup_view()
-	if get_viewport().get_visible_rect().size.x > 1200: view.rig.cam.h_offset = -view.rig.dist * 0.3
+	var dress := func() -> void:
+		# the armies stand in the part of the window the panel leaves free
+		view.setup_view()
+		if get_viewport().get_visible_rect().size.x > 1200: view.rig.cam.h_offset = -view.rig.dist * 0.3
+	if not await _open(pb, Campaign.create(), FieldBattle.FIELDS[cfg.field].n, true, dress): return
 	Audio.music("theme")
 	Audio.ambience(0.45, 0.5)
 	ui = _root_ui()
@@ -473,34 +512,29 @@ func _field_setup(cfg := {}, page := 0) -> void:
 	fs.begin.connect(_start_field)
 
 func _start_field(cfg: Dictionary) -> void:
-	_clear()
 	DirAccess.remove_absolute(FIELD_SAVE)
 	camp = Campaign.create()
 	diff = float(cfg.diff)
 	var bt := FieldBattle.create(cfg, _officer())
-	_field_view(bt)
+	if not await _field_view(bt): return
 	view.hud.banner(FieldBattle.FIELDS[cfg.field].n, "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[cfg.foe].n], "gold")
-	await get_tree().create_timer(1.6).timeout
-	view.begin(bt.scenario.intro_lines())
+	if await _still_here(1.6): view.begin(bt.scenario.intro_lines())
 
-func _field_view(bt: Battle) -> void:
-	view = BattleView.new()
-	add_child(view)
-	view.setup(bt, camp)
+func _field_view(bt: Battle) -> bool:
+	if not await _open(bt, camp, FieldBattle.FIELDS[bt.scenario.state.cfg.field].n): return false
 	view.finished.connect(_on_field_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
 	Audio.ambience(0.55, 0.45)
+	return true
 
 func _continue_field() -> void:
 	var o = JSON.parse_string(FileAccess.get_file_as_string(FIELD_SAVE))
 	if not o is Dictionary or not o.has("battle"): _title(); return
-	_clear()
 	camp = Campaign.create()
 	var bt := Battle.from_dict(o.battle)
 	diff = bt.diff
-	_field_view(bt)
-	view.resume()
+	if await _field_view(bt): view.resume()
 
 func _on_field_finished(won: bool) -> void:
 	DirAccess.remove_absolute(FIELD_SAVE)
@@ -520,52 +554,46 @@ func _on_field_finished(won: bool) -> void:
 func _war_backdrop(size: String, seed_v: int) -> void:
 	var pb := War.create("mac", "car", size, 1.0, seed_v)
 	pb.take_events()
-	view = BattleView.new()
-	add_child(view)
-	view.setup(pb, Campaign.create(), true)
-	view.rig.dist *= 0.75
-	view.rig._goal_dist = view.rig.dist
+	await _open(pb, Campaign.create(), "War for Sicily", true, func() -> void:
+		view.rig.dist *= 0.75
+		view.rig._goal_dist = view.rig.dist)
 
 func _officer() -> String:
 	var saved := Campaign.load_from()
 	return str(saved.data.name) if saved else "Menon"
 
 func _start_war(cfg: Dictionary) -> void:
-	_clear()
 	camp = Campaign.create()
 	diff = float(cfg.diff)
 	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer())
 	bt.take_events()
-	_war_view(bt)
+	if not await _war_view(bt): return
 	var w := bt.scenario as War
 	view.hud.banner("War for Sicily", "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[w.state.foe].n], "gold")
-	await get_tree().create_timer(1.6).timeout
+	if not await _still_here(1.6): return
 	var lead: String = w.state.lead
 	var lines := []
 	if lead != "": lines.append({"c": lead, "t": War.LEAD_DESC[cfg.pfac]})
 	lines.append({"c": lead if lead != "" else "menon", "t": w.intro_text()})
 	view.begin(lines)
 
-func _war_view(bt: Battle) -> void:
-	view = BattleView.new()
-	add_child(view)
-	view.setup(bt, camp)
+func _war_view(bt: Battle) -> bool:
+	if not await _open(bt, camp, "War for Sicily"): return false
 	view.finished.connect(_on_war_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
 	Audio.ambience(0.55, 0.45)
+	return true
 
 func _continue_war() -> void:
 	var f := FileAccess.open(WAR_SAVE, FileAccess.READ)
 	if not f: _title(); return
 	var o = JSON.parse_string(f.get_as_text())
 	if not o is Dictionary or not o.has("battle"): _title(); return
-	_clear()
 	camp = Campaign.create()
 	var bt := Battle.from_dict(o.battle)
 	diff = bt.diff
-	_war_view(bt)
-	view.resume()
+	if await _war_view(bt): view.resume()
 
 func _on_war_finished(won: bool) -> void:
 	DirAccess.remove_absolute(WAR_SAVE)
@@ -590,6 +618,11 @@ static func _honour(ok: bool) -> String:
 
 ## godot --path game -- --capture out_dir [title|battle|forecast]
 func _capture(args: Array) -> void:
+	if not Art.here():
+		var c := Curtain.raise(self, "", true)
+		JavaScriptBridge.eval("SW.up()", true)
+		if not await Art.wait(c): return
+		c.queue_free()
 	var out: String = args[args.find("--capture") + 1]
 	var what: String = args[args.find("--capture") + 2] if args.size() > args.find("--capture") + 2 else "battle"
 	FieldPrompts.enabled = false
@@ -1671,16 +1704,22 @@ func _pause_menu() -> void:
 			_title()
 
 var _watched: BattleView
+var _long: Array[float] = []
+var _long_t := 0.0
 
 func _process(_d: float) -> void:
 	if view != _watched:
 		_watched = view
-		Quality.rest()
+		Quality.rest(get_viewport())       # between battles is the only time the picture is made finer
 	elif view and is_instance_valid(view) and not view.preview and not _paused and not _capturing and DisplayServer.window_is_focused():
 		Quality.watch(_d, get_viewport())
 	if _fps and _fps.visible:
+		# the average hides a freeze, so the longest picture of the last five seconds stands beside it
+		_long.append(_d)
+		_long_t += _d
+		while _long_t > 5.0 and _long.size() > 1: _long_t -= _long.pop_front()
 		var fps := maxf(1.0, Engine.get_frames_per_second())
-		_fps.text = "%d fps  %.1f ms  %s, step %d  %s" % [fps, 1000.0 / fps, Quality.NAMES[Quality.get_level()], Quality.step, Quality.gpu_short()]
+		_fps.text = "%d fps  longest %d ms  %s, step %d  %s" % [fps, roundi(1000.0 * float(_long.max())), Quality.NAMES[Quality.get_level()], Quality.step, Quality.gpu_short()]
 
 # ------------------------------------------------------------------ R4: the Field manual and Deeds
 
