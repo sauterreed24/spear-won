@@ -92,13 +92,13 @@ func _title() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(shade)
-	_no_chip_note()
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(center)
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.8), 1, 14, 26))
 	center.add_child(p)
+	_no_chip_note.call_deferred(ui)
 	var vb := VBoxContainer.new()
 	# a short window (a 720p laptop, a browser with its bars) packs the menu closer so it all fits
 	vb.add_theme_constant_override("separation", 10 if get_viewport().get_visible_rect().size.y >= 820 else 5)
@@ -1515,17 +1515,17 @@ func _perf(out: String) -> void:
 	f.store_line(rep)
 
 ## the browser is drawing on the processor: nothing the game does can make that quick, but one switch can
-func _no_chip_note() -> void:
-	if not (OS.has_feature("web") and Quality.no_chip()): return
+func _no_chip_note(on: Control) -> void:
+	if not is_instance_valid(on) or not (OS.has_feature("web") and Quality.no_chip()): return
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.94), UIKit.GOLD, 1, 8, 12))
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.97), UIKit.GOLD, 1, 8, 6))
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	p.offset_left = 12; p.offset_right = -12; p.offset_top = 8
-	var l := UIKit.label("Your browser isn't using your graphics chip, so the game will be very slow. In Chrome, open Settings, then System, and turn on \"Use graphics acceleration when available\". Relaunch Chrome and come back.", 16, UIKit.CREAM)
+	p.offset_left = 12; p.offset_right = -12; p.offset_top = 4
+	var l := UIKit.label("Your browser isn't using your graphics chip, so the game will be slow. In Chrome's settings, under System, turn on graphics acceleration and relaunch.", 16, UIKit.CREAM)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
-	ui.add_child(p)
+	on.add_child(p)
 
 # ------------------------------------------------------------------ frame counter (F3)
 
