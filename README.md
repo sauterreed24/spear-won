@@ -20,7 +20,7 @@ The game is being rebuilt in Godot 4 for Steam, in `game/`. The web build descri
 
 - **Layout:** `game/rules/` (the rules, no rendering), `game/chapters/` (story battles), `game/view/` (the battle screen), `game/data/rules.json` (balance tables taken from the web build), `game/tests/` (GUT tests).
 - **Tests:** `tools/godot/test.sh` runs every test headless. Needs Godot 4.7 on the path as `godot`.
-- **Builds:** `tools/godot/export.sh web` writes `dist/`; `tools/godot/export.sh windows` writes `build/windows/SpearWon.exe`.
+- **Builds:** `tools/godot/export.sh web` writes `build/web/`, on the engine in `engine/web/`; `tools/godot/export.sh windows` writes `build/windows/SpearWon.exe`.
 - **Screenshots:** `tools/godot/capture.sh docs/captures/<milestone>` (needs Xvfb; uses software rendering).
 - **Bot:** `godot --headless --path game -s res://tools/bot_run.gd -- 1.0 20` plays 20 Beach games on Veteran.
 

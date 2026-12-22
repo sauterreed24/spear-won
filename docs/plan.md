@@ -13,6 +13,20 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R16. No waiting, no freezing (started Dec 22)
+
+Reed on R15: the game takes too long to start, the frame rate wanders, and at "50 fps" it can still freeze out of nowhere. An average hides a freeze, so this milestone is judged by the longest picture, not the average.
+
+What measuring found, and what is done about each:
+
+- **Freezes in battle** came from the graphics card's programs being compiled the first time something was drawn: a blow, a zoom, a burning hex. Everything a fight can draw is now made and drawn once behind a loading card, and the page runs on our own build of the engine (`engine/web/`), which compiles only what is used and does it in the background.
+- **Hitches on a click or an enemy turn** came from the rules working out a whole answer in one picture. The rules are several times quicker, and the enemy thinks a little in each picture.
+- **The slow start** was a 90 MB file to fetch and a battlefield to build before the menu could show. The menu needs 2.5 MB of game data, shows a painting of the landing, and fetches the battlefields' art while you read it. The art is kept in the browser, so it is fetched once for each new version.
+- **The wandering frame rate** was partly the game changing its own picture quality mid-fight. It now aims for a full 60, waits for two bad stretches before it acts, and makes things finer only between battles.
+- F3 shows the longest picture of the last five seconds beside the frame rate.
+
+New decision for the player: none. This one is about how it feels.
+
 ## R15. Quick on a laptop (started Dec 22)
 
 Reed played the browser build on his laptop at 5 frames a second: "extremely slow", "do not sacrifice graphics quality", and it "needs to be very fun". Timing showed the rules were never the problem. The picture was: every blade, ring of mail and grain of sand was worked out again on every frame.

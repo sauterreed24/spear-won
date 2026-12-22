@@ -48,7 +48,9 @@ var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag 
 
 var _height: Callable    ## ground height at (x, z), for the men
 
-func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
+## `pace`, when it is given, is waited on between steps with how far along it is (0 to 1)
+func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Callable()) -> void:
+	set_process(false)       # nothing to follow until there is a field, a camera and men
 	b = battle
 	b.breathe = _breathe
 	camp = campaign
@@ -59,7 +61,10 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	add_child(field)
 	var tod: String = meta.get("tod", "dawn")
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
-	field.build(b.map, tod, b.weather)
+	var done := [0.0]
+	if pace.is_valid():
+		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
+	else: field.build(b.map, tod, b.weather)
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
@@ -78,14 +83,19 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 	add_child(crowd)
 	var f := field
 	_height = func(x: float, z: float) -> float: return maxf(f.height_at(x, z), Field.WATER_Y - 0.35)
+	if pace.is_valid(): await pace.call(0.5)
 	for u in b.units:
-		if u.alive(): _spawn(b.unit_view(u), false)
+		if u.alive():
+			_spawn(b.unit_view(u), false)
+			done[0] += 0.2 / b.units.size()
+			if pace.is_valid(): await pace.call(done[0] + 0.05)
 	for c in b.map.cells:
 		if c.fire: field.set_fire(c, c.fire)
 	rig = CamRig.new()
 	rig.field = field
 	rig.bounds = Rect2(field.min_x, field.min_z, field.max_x - field.min_x, field.max_z - field.min_z)
 	add_child(rig)
+	set_process(true)
 	rig.frame_all()
 	if preview:
 		rig.enabled = false
@@ -115,6 +125,65 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false) -> void:
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
+
+## Make and draw, once and behind the curtain, everything a fight can ask for: the soldiers' three weights, the dust, the
+## arrows, the numbers, the burning hexes. A card meets each of them here instead of in the middle of a charge.
+func warm_up(c: Curtain = null) -> void:
+	var tell := func(k: float) -> void: if c: c.to(k)
+	var kits := {}
+	for x: Crowd.Batch in crowd.blist: kits[x.kit] = x
+	var i := 0
+	for k: String in kits:
+		for l: String in Crowd.LODS + ["@dot"]:
+			Crowd.mesh(k + l)
+			await _breathe()
+		i += 1
+		tell.call(0.75 + 0.1 * i / kits.size())
+	Audio.ready_sounds()
+	await _breathe()
+	if DisplayServer.get_name() == "headless": return
+	var eye := rig.cam.global_transform
+	var at := eye.origin - eye.basis.z * 14.0
+	var stage := Node3D.new()
+	add_child(stage)
+	for k: String in kits:
+		# men and beasts, near and far, in one line across the view
+		var x: Crowd.Batch = kits[k]
+		for far in 2:
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = MultiMesh.new()
+			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			mi.multimesh.use_colors = true
+			mi.multimesh.mesh = Crowd.mesh(k + ("@far" if far else ""))
+			mi.multimesh.instance_count = 1
+			mi.multimesh.set_instance_transform(0, Transform3D(Basis(), at))
+			mi.material_override = x.mat_far if far else x.mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if "|" not in k else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			stage.add_child(mi)
+	Fx.burst(self, at, "command")
+	Fx.hit(self, at)
+	_burst(at, 4, Color.WHITE, 0.1, 0.4, 1.0, -2.0, 0.5)
+	_burst(at, 4, Color.WHITE, 0.6, 0.4, 1.0, -2.0, 0.5)
+	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
+	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
+	_pop(at, "0123456789 -+!", Color.WHITE)
+	var fire := b.map.cells[0]
+	if fire.fire <= 0: field.set_fire(fire, 1)
+	for k in ["move", "target", "sel", "zone", "danger", "dest", "path"]: field.mark(b.map.cells[1], k, "warm")
+	# drawn at least a few times, then for as long as the card is still at work on something (the engine built for the
+	# page does that in the background and says how much is left; others are done as soon as a picture is)
+	var t0 := Time.get_ticks_msec()
+	var most := 1
+	var calm := 0
+	while calm < 4 and Time.get_ticks_msec() - t0 < 30000:
+		await get_tree().process_frame
+		var left := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) if OS.has_feature("web") else 0
+		calm = calm + 1 if left == 0 and field.is_painted else 0
+		most = maxi(most, left)
+		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
+	stage.queue_free()
+	field.clear_marks("warm")
+	if fire.fire <= 0: field.set_fire(fire, 0)
 
 func _process(delta: float) -> void:
 	_drew_at = Time.get_ticks_usec()
@@ -1792,9 +1861,9 @@ func _show_intent() -> void:
 ## the rules think for at most this long before the next picture is drawn
 const THINK_US := 5000
 var _drew_at := 0
-var _breathe_anyway := false        ## for the test that a turn thought out slowly is the same turn
+
 func _breathe() -> void:
-	if DisplayServer.get_name() == "headless" and not _breathe_anyway or Time.get_ticks_usec() - _drew_at < THINK_US: return
+	if DisplayServer.get_name() == "headless" or Time.get_ticks_usec() - _drew_at < THINK_US: return
 	await get_tree().process_frame
 	_drew_at = Time.get_ticks_usec()
 

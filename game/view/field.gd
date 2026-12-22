@@ -83,7 +83,8 @@ static func ter_color(t: String) -> Color:
 static func fac_color(fac: String) -> Color:
 	return Color.hex((int(DB.fac(fac).col) << 8) | 0xff)
 
-func build(m: HexMap, time_of_day := "dawn", weather := "clear") -> void:
+## `pace`, when it is given, is waited on between the big steps so the screen can keep drawing
+func build(m: HexMap, time_of_day := "dawn", weather := "clear", pace := Callable()) -> void:
 	map = m
 	tod = time_of_day
 	wx = weather
@@ -113,15 +114,10 @@ func build(m: HexMap, time_of_day := "dawn", weather := "clear") -> void:
 	_summits()
 	footprints = Structures.footprints(self)
 	_level_zones()
-	_bake_heights()
-	_bake_ground()
-	_build_cell_textures()
-	_build_terrain()
-	_build_water()
-	EnvProps.build(self)
-	_upload_ground()
-	built = Structures.build(self)
-	_build_light()
+	for step: Callable in [_bake_heights, _bake_ground, _build_cell_textures, _build_terrain, _build_water, EnvProps.build.bind(self), _upload_ground,
+			func() -> void: built = Structures.build(self), _build_light]:
+		step.call()
+		if pace.is_valid(): await pace.call()
 	marks = Node3D.new()
 	marks.name = "Marks"
 	add_child(marks)
@@ -575,8 +571,8 @@ func _bake_ground() -> void:
 	_height_rect = _ctrl_rect
 	_ground_mat = ShaderMaterial.new()
 	_ground_mat.shader = preload("res://view/terrain.gdshader")
-	_ground_mat.set_shader_parameter("ground_albedo", preload("res://assets/env/ground/ground_albedo.webp"))
-	_ground_mat.set_shader_parameter("ground_normal", preload("res://assets/env/ground/ground_normal.webp"))
+	_ground_mat.set_shader_parameter("ground_albedo", load("res://assets/env/ground/ground_albedo.webp"))
+	_ground_mat.set_shader_parameter("ground_normal", load("res://assets/env/ground/ground_normal.webp"))
 	_ground_mat.set_shader_parameter("water_y", WATER_Y)
 	_ground_mat.set_shader_parameter("near_far", 0.0 if quality == 0 else 1.0)
 
@@ -604,7 +600,7 @@ func land_uniforms(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("ctrl_c", _ctrl_c_tex)
 	mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
 	mat.set_shader_parameter("field_rect", Vector4(min_x, min_z, max_x, max_z))
-	mat.set_shader_parameter("macro_noise", preload("res://assets/env/ground/macro_noise.png"))
+	mat.set_shader_parameter("macro_noise", load("res://assets/env/ground/macro_noise.png"))
 	mat.set_shader_parameter("height_map", _height_tex)
 	mat.set_shader_parameter("height_rect", _height_rect)
 
@@ -728,9 +724,9 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 
 ## one texel per hex: the overlay colour (cell_tex) and whether the hex shows the grid (cell_info)
 func _build_cell_textures() -> void:
-	_cell_img = Image.create(map.cols, map.rows, false, Image.FORMAT_RGBA8)
+	_cell_img = Image.create_empty(map.cols, map.rows, false, Image.FORMAT_RGBA8)
 	_cell_tex = ImageTexture.create_from_image(_cell_img)
-	var info := Image.create(map.cols, map.rows, false, Image.FORMAT_RGBA8)
+	var info := Image.create_empty(map.cols, map.rows, false, Image.FORMAT_RGBA8)
 	for c in map.cells:
 		var g := 0.0 if c.t == "sea" or c.t == "mount" else 1.0
 		info.set_pixel(c.col, c.row, Color(g, 0, 0, 1))
@@ -785,14 +781,17 @@ func _paint_ground() -> void:
 	var k := minf(minf(BAKE_PX, 4096.0 / maxf(r.size.x, r.size.y)), sqrt(BAKE_AREA / r.get_area()))
 	if quality == 0: k *= 0.7
 	var sz := Vector2i(int(r.size.x * k) & ~3, int(r.size.y * k) & ~3)
-	var ims: Array[Image] = []
+	# the page's own engine (engine/web) copies the picture on the card; any other has to fetch it back and hand it over
+	# again, and the game stands still while it does
+	var on_card := OS.has_feature("spearwon_engine")
+	var ims: Array[ImageTexture] = []
 	for part in 2:
 		var vp := SubViewport.new()
 		vp.own_world_3d = true
 		vp.size = sz
 		vp.msaa_3d = Viewport.MSAA_DISABLED
 		vp.positional_shadow_atlas_size = 0
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on_card else SubViewport.UPDATE_ONCE
 		var mi := MeshInstance3D.new()
 		mi.mesh = terrain.mesh
 		var m := ShaderMaterial.new()
@@ -814,7 +813,19 @@ func _paint_ground() -> void:
 		cam.current = true
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
+		if on_card:
+			# the painter's own shader may still be compiling, and until then the picture is blank
+			for i in 1800:
+				if not is_inside_tree() or RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) == 0: break
+				await RenderingServer.frame_post_draw
+			for i in 2: if is_inside_tree(): await RenderingServer.frame_post_draw
 		if not is_inside_tree(): return
+		if on_card:
+			var copy := ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGB8))
+			RenderingServer.texture_set_path(copy.get_rid(), "@paint_of:%d" % RenderingServer.viewport_get_texture(vp.get_viewport_rid()).get_id())
+			vp.queue_free()
+			ims.append(copy)
+			continue
 		var im := vp.get_texture().get_image()
 		vp.queue_free()
 		if im == null or im.is_empty():
@@ -823,13 +834,15 @@ func _paint_ground() -> void:
 			return
 		im.convert(Image.FORMAT_RGB8)
 		im.generate_mipmaps()
-		ims.append(im)
+		ims.append(ImageTexture.create_from_image(im))
 	_baked_rect = r
 	_baked_mat = ShaderMaterial.new()
 	_baked_mat.shader = preload("res://view/ground.gdshader")
-	_baked_mat.set_shader_parameter("baked_col", ImageTexture.create_from_image(ims[0]))
-	_baked_mat.set_shader_parameter("baked_nrm", ImageTexture.create_from_image(ims[1]))
-	_baked_mat.set_shader_parameter("baked_rect", Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y))
+	_baked_mat.set_shader_parameter("baked_col", ims[0])
+	_baked_mat.set_shader_parameter("baked_nrm", ims[1])
+	# a picture copied on the card is the other way up
+	_baked_mat.set_shader_parameter("baked_rect", Vector4(r.position.x, r.end.y, 1.0 / r.size.x, -1.0 / r.size.y) if on_card
+		else Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y))
 	for p in ["ground_albedo", "ground_normal", "water_y", "wet_all", "fire_col", "mark_gain", "field_rect"]:
 		_baked_mat.set_shader_parameter(p, _ground_mat.get_shader_parameter(p))
 	_apply_hex_uniforms(_baked_mat)
@@ -956,8 +969,8 @@ func _build_water() -> void:
 	_water_mat.set_shader_parameter("ctrl_b", _ctrl_b_tex)
 	_water_mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
 	_water_mat.set_shader_parameter("max_depth", MAX_DEPTH)
-	_water_mat.set_shader_parameter("wave_tex", preload("res://assets/env/water/water_normal.png"))
-	_water_mat.set_shader_parameter("macro_noise", preload("res://assets/env/ground/macro_noise.png"))
+	_water_mat.set_shader_parameter("wave_tex", load("res://assets/env/water/water_normal.png"))
+	_water_mat.set_shader_parameter("macro_noise", load("res://assets/env/ground/macro_noise.png"))
 	_apply_hex_uniforms(_water_mat)
 	water.material_override = _water_mat
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1296,7 +1309,7 @@ static func flame_mesh(list: Array, glow: float) -> MultiMeshInstance3D:
 	mi.name = "Flames"
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://view/flame.gdshader")
-	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
+	mat.set_shader_parameter("noise_tex", load("res://assets/env/ground/macro_noise.png"))
 	mat.set_shader_parameter("glow", glow)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1320,7 +1333,7 @@ func _build_mist() -> void:
 	var layers: int = [1, 2, 3][clampi(quality, 0, 2)]
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://view/mist.gdshader")
-	mat.set_shader_parameter("noise_tex", preload("res://assets/env/ground/macro_noise.png"))
+	mat.set_shader_parameter("noise_tex", load("res://assets/env/ground/macro_noise.png"))
 	var col := Color("#c4b2bc") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
 	mat.set_shader_parameter("tint", col)
 	for L in layers:
@@ -1494,7 +1507,7 @@ func _flush_marks() -> void:
 	_cell_img.fill(Color(0, 0, 0, 0))
 	for i in bits:
 		var c: Cell = map.cells[i]
-		_cell_img.set_pixel(c.col, c.row, Color8(bits[i] & 255, bits[i] >> 8, 0, 255))
+		_cell_img.set_pixel(c.col, c.row, Color.from_rgba8(bits[i] & 255, bits[i] >> 8, 0, 255))
 	_cell_tex.update(_cell_img)
 
 ## a hex draped on the ground, shrunk a little so neighbours read apart

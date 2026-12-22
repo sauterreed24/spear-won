@@ -2,10 +2,10 @@
 //   node tools/godot/webcheck.js <out-dir> [seconds-limit] ["capture mode ..."]
 // With a capture mode ("map byrsa", "draw", "carthage") the page starts in that scene instead, and a picture
 // is taken each time the scene says it has one, so screens deep in the campaign get checked in a browser too.
-// Serves dist itself (or the folder in SITE), waits on the page (not on fixed sleeps), and exits 1 on any console error.
+// Serves build/web (or the folder in SITE), waits on the page (not on fixed sleeps), and exits 1 on any console error.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const root = process.env.SITE || path.join(__dirname, '../../dist'), out = process.argv[2], limit = (+process.argv[3] || 110) * 1000, mode = process.argv[4];
+const root = process.env.SITE || path.join(__dirname, '../../build/web'), out = process.argv[2], limit = (+process.argv[3] || 110) * 1000, mode = process.argv[4];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png' };
 const srv = http.createServer((q, r) => {
   const f = path.join(root, path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^\/$/, '/index.html'));
@@ -38,10 +38,10 @@ const srv = http.createServer((q, r) => {
       if (!quit || !saved) throw new Error('the scene never finished, pictures: ' + saved);
     } else {
     await p.goto(`http://localhost:${srv.address().port}/`);
-    await p.waitForFunction(() => { const s = document.getElementById('status'); return !s || getComputedStyle(s).visibility === 'hidden' || getComputedStyle(s).display === 'none'; }, null, { timeout: left() });
-    await p.waitForTimeout(6000); await shot('web-title');
-    await p.mouse.click(640, 297); await p.waitForTimeout(9000); await shot('web-letter');
-    await p.mouse.click(640, 482); await p.waitForTimeout(14000); await shot('web-battle');
+    await p.waitForFunction(() => { return window.SW && SW.shown; }, null, { timeout: left() });
+    await p.waitForTimeout(2500); await shot('web-title');
+    await p.mouse.click(640, 297); await p.waitForTimeout(3000); await shot('web-letter');
+    await p.mouse.click(640, 482); await p.waitForFunction(() => SW.fields > 0, null, { timeout: left() }); await p.waitForTimeout(4000); await shot('web-battle');
     }
   } catch (e) { ok = false; console.log('stopped at', secs(), String(e).split('\n')[0]); }
   console.log('errors:', errs.length ? errs.slice(0, 10).join('\n') : 'none');

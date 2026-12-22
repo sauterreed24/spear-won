@@ -267,3 +267,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **A lighter picture that buys no speed is given back.** Then something else sets the pace, such as a browser saving the battery.
 - **Charging on costs two momentum, once a turn for each company, and it can't march again.** It should be a bold stroke, with the men left tired and out ahead of the line.
 - **Only the player charges on.** Momentum is Menon's, and the enemy has none to pay with.
+
+## R16: no waiting, no freezing
+
+- **Judge smoothness by the longest picture, not the average.** 50 a second with a half-second freeze is worse than a steady 40.
+- **The browser build runs on our own engine build.** Stock Godot compiles four forms of every shader up front and the rest in the middle of a fight, and no setting changes that. The patch is small and `engine/web/` can rebuild it. Windows stays on stock Godot.
+- **A loading card before every battle.** A few seconds of waiting where it's expected beats a freeze in a charge. The card carries tips that are true to the rules.
+- **The title is a painting, not a live battlefield.** The menu comes up at once and the laptop stays cool.
+- **The picture is only made finer between battles.** Changing it mid-fight is itself a hitch.
+- **The page plays the music.** The engine unpacks a whole track in one go, and the game stands still while it does.

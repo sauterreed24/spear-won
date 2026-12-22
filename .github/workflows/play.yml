@@ -8,9 +8,9 @@ name: Build the game
 on:
   push:
     branches: [main]
-    paths: ["game/**", "tools/godot/export.sh", ".github/workflows/play.yml"]
+    paths: ["game/**", "engine/web/template.zip", "tools/godot/export.sh", "tools/godot/webpack.py", ".github/workflows/play.yml"]
   pull_request:
-    paths: ["tools/godot/export.sh", "game/export_presets.cfg", ".github/workflows/play.yml"]
+    paths: ["tools/godot/export.sh", "tools/godot/webpack.py", "engine/web/template.zip", "game/web/**", "game/export_presets.cfg", ".github/workflows/play.yml"]
   workflow_dispatch:
 
 permissions:
@@ -65,17 +65,19 @@ jobs:
         run: |
           mkdir -p ~/.local/share/godot/export_templates
           ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT_V.stable
-          rm -f dist/index.*     # the committed copy is an old export
-          GODOT=~/godot/godot tools/godot/export.sh all
-          mkdir site && cp dist/index.* site/
+          WEB_OUT="$PWD/site" GODOT=~/godot/godot tools/godot/export.sh all
       - name: Check the build starts
         run: |
           test "$(stat -c %s build/windows/SpearWon.exe)" -gt 150000000
-          test -s site/index.html && test -s site/index.wasm && test "$(stat -c %s site/index.pck)" -gt 60000000
+          test -s site/index.html && test -s site/index.wasm && test -s site/title.webp && test -s site/sound/theme.ogg
+          test "$(stat -c %s site/art.pck)" -gt 40000000 && test "$(stat -c %s site/boot.pck)" -gt 1000000
+          if grep -E 'SW_(BUILD|BOOT|ART)|\$GODOT' site/index.html; then exit 1; fi
           for f in build/windows/SpearWon.exe site/index.pck; do
             timeout 120 ~/godot/godot --headless --main-pack "$f" --quit-after 200 2>&1 | tee run.log
             if grep -E "SCRIPT ERROR|Failed loading resource|Parse Error" run.log; then exit 1; fi
           done
+      # the page fetches boot.pck and art.pck; the whole pack was only for the check above
+      - run: rm site/index.pck
       - name: Pack
         run: cd build/windows && zip -q SpearWon-Windows.zip SpearWon.exe && ls -lh
       - name: Put it on the play release
