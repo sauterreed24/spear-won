@@ -7,12 +7,27 @@ func test_random_orders_break_nothing() -> void:
 		var b := T.beach([0.8, 1.0, 1.25][g % 3], 4000 + g)
 		var rng := RandomNumberGenerator.new(); rng.seed = 77 + g
 		var steps := 0
+		# every command and every special order, whoever could ever learn them
+		b.skills = DB.data().skills.keys()
+		for u in b.side_units("A"): if not u.hero: u.rec.tr = [["wall", "shove"], ["ready", "pin"], ["away", "ride"], ["terror", "firepots"]][rng.randi_range(0, 3)]
 		while not b.over and steps < 400:
 			steps += 1
 			var mine: Array[Unit] = []
 			for u in b.side_units("A"): if b.can_order(u): mine.append(u)
 			if mine.is_empty() or rng.randf() < 0.08:
 				b.end_player_turn()
+			elif rng.randf() < 0.2:
+				b.mom = maxi(b.mom, 3)
+				var ks := Commands.known(b).filter(func(k: String) -> bool: return Commands.why_not(b, k) == "")
+				if ks.size():
+					var k: String = ks[rng.randi_range(0, ks.size() - 1)]
+					var ts := Commands.targets(b, k)
+					var at: Cell = ts[rng.randi_range(0, ts.size() - 1)] if ts.size() else null
+					var two: Cell = null
+					if DB.skill(k).tgt == "swap":
+						var o := Commands.targets(b, k, b.unit_at(at))
+						if o.size(): two = o[rng.randi_range(0, o.size() - 1)]
+					if not Commands.use(b, k, at, two): errs.append("game %d: %s was offered and refused" % [g, k])
 			else:
 				var u: Unit = mine[rng.randi_range(0, mine.size() - 1)]
 				var roll := rng.randf()
@@ -30,9 +45,13 @@ func test_random_orders_break_nothing() -> void:
 						var t: Unit = tg[rng.randi_range(0, tg.size() - 1)]
 						var opts := {}
 						var ab := b.abilities_ready(u)
-						if ab.size() and rng.randf() < 0.5 and ab[0] != "brace": opts[ab[0]] = true
+						var one: String = ab[rng.randi_range(0, ab.size() - 1)] if ab.size() else ""
+						if one != "" and b.can_strike_from(u, t, one, b.attack_spot(u, t, false)) and rng.randf() < 0.6: opts[one] = true
 						b.order_attack(u, t, b.attack_spot(u, t, false), opts)
-				elif roll < 0.78: b.order_brace(u)
+				elif roll < 0.72: b.order_face(u, rng.randi_range(0, 5))
+				elif roll < 0.75: b.order_wall(u)
+				elif roll < 0.78: b.order_ready(u)
+				elif roll < 0.8: b.order_brace(u)
 				elif roll < 0.86: b.use_sup(u, ["kit", "wine", "pitch"][rng.randi_range(0, 2)])
 				elif roll < 0.92:
 					var rel := b.relief_targets(u)

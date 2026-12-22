@@ -150,16 +150,17 @@ func turn() -> void:
 	var hero := b.hero_of("A")
 	for u in b.side_units("A"):
 		if not u.hero and u.order == "follow": u.order = "advance"
-	if hero and b.has_skill("c2") and b.mom >= 2:
-		for o in b.side_units("B"):
-			if HexMap.dist(o, hero) <= 4: b.use_skill("c2"); break
+	_commands(hero)
 	var list: Array[Unit] = []
 	for u in b.side_units("A"):
 		if b.can_order(u): list.append(u)
 	var key := func(u: Unit) -> int: return (1 if u.hero else 0) * 2 + (0 if u.cls in ["missile", "siege", "skirm"] else 1)
 	list.sort_custom(func(x, y): return key.call(x) < key.call(y))
-	for u in list:
-		if b.over or not u.alive() or u.acted: continue
+	for i in list.size() + 1:
+		if i == list.size() - 1: _spare(hero)
+		if b.over: return
+		var u: Unit = list[mini(i, list.size() - 1)] if list.size() else null
+		if u == null or not u.alive() or u.acted: continue
 		if u.hero: hero_turn(u); continue
 		if u.hp < u.maxhp * 0.35 and b.sup.get("kit", 0) > 1 and b.cp >= b.cost(u) and u.lvl >= 5:
 			b.use_sup(u, "kit"); continue
@@ -174,6 +175,35 @@ func turn() -> void:
 		if not can and b.cp >= b.cost(u) and _batter(u, rg): continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
+
+## what the general's momentum goes on: one more order when somebody is still waiting, the paean before a fight,
+## and a second go for a company that can use it
+func _commands(hero: Unit) -> void:
+	if not hero: return
+	var near := b.side_units("B").filter(func(o: Unit) -> bool: return HexMap.dist(o, hero) <= 4)
+	if near.size():
+		for k in ["c2", "c7", "t8"]: if b.mom >= 2 and Commands.why_not(b, k) == "" and (k != "c7" or near.size() >= 4): Commands.use(b, k)
+	for k in ["t6", "s7", "s8"]:
+		if Commands.why_not(b, k) != "": continue
+		var best: Cell = null
+		var bv := 0.0
+		for c in Commands.targets(b, k):
+			var o := b.unit_at(c)
+			var v := 0.0
+			if k == "s8": for n in Commands.sky_hits(b, c).values(): v += n
+			elif o: v = o.hp
+			if v > bv: bv = v; best = c
+		if best and (k != "s8" or bv >= 30): Commands.use(b, k, best)
+
+## after the first round of orders
+func _spare(hero: Unit) -> void:
+	if not hero or not hero.alive() or b.over: return
+	if Commands.why_not(b, "c6") == "":
+		for c in Commands.targets(b, "c6"):
+			var u := b.unit_at(c)
+			var tg := b.targets_from(u, c)
+			if tg.size() and u.cls != "siege": Commands.use(b, "c6", c); b.ai_unit(u, "advance"); b.after_action(); return
+	if b.mom >= 3 and b.cp < 2 and Commands.why_not(b, "press") == "": Commands.use(b, "press")
 
 ## play the battle out. Returns {win, turns, lost, slain, hero_hp, stall}
 func play(max_turns: int = 30) -> Dictionary:

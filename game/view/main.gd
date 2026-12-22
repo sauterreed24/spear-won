@@ -192,11 +192,16 @@ func _title() -> void:
 		snd.text = snd_text.call())
 	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sr.add_child(snd)
-	var note := UIKit.label("The story, the War for Sicily and single battles. Press F3 in battle to see the frame rate.", 14, Color(UIKit.MUTED, 0.8))
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.visible = not short
-	vb.add_child(note)
+	var cr := UIKit.button("Credits", func(): _credits(), 14)
+	cr.flat = true
+	vb.add_child(cr)
+
+const CREDITS := ["Bodies from MakeHuman. Ground, rock, sky and plants from Poly Haven and ambientCG. Movement from Quaternius. All given freely to the public domain.",
+	"Icons by Lorc, Delapouite and the other artists of game-icons.net, licensed under Creative Commons BY 3.0. Recoloured for this game.",
+	"Orchestral samples from Versilian Studios Chamber Orchestra 2, and from the Sonatina Symphonic Orchestra by Mattias Westlund, licensed under Creative Commons Sampling Plus 1.0.",
+	"Lettering in Marcellus SC and Alegreya Sans, under the SIL Open Font License. Made with the Godot Engine, under the MIT licence."]
+func _credits() -> void:
+	await _modal("Credits", CREDITS, ["Back"])
 
 ## a centred panel with a heading, paragraphs and buttons; returns the button picked
 func _modal(heading: String, paras: Array, buttons: Array, accent := UIKit.GOLD) -> int:

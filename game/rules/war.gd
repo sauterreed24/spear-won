@@ -1050,12 +1050,7 @@ func buy_sup(t: Dictionary, k: String) -> bool:
 
 # ------------------------------------------------------------------ the general's skills
 
-func can_learn(k: String) -> bool:
-	if battle.sp <= 0 or battle.has_skill(k): return false
-	var S := DB.skill(k)
-	for q in S.req:
-		if not battle.has_skill(q): return false
-	return true
+func can_learn(k: String) -> bool: return battle.sp > 0 and DB.skill_open(k, battle.skills)
 
 func learn(k: String) -> bool:
 	if not can_learn(k): return false

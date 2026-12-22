@@ -6,12 +6,24 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R12 are on main.** The next plan goes at the top of the list below.
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R12 are on main. R13 is on its branch.** The next plan goes at the top of the list below.
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R13. The general's hand (started Dec 22)
+
+Reed on his laptop: "I want the graphics and gameplay to be much better than they are currently. Also improve the skill trees, and anything else you can think of without any leash."
+
+- **Four skill trees you can see.** 33 general's skills with pictures, lines between them, and a choice of one from two at the bottom of each tree. You can take your points back in camp for nothing.
+- **Commands.** Eleven of the skills are now things you do. Momentum pays for them: arrows on one hex, a challenge that makes one enemy come for Menon, two companies changing places, fields set alight, a second go for a company that has already struck.
+- **Drills.** Every kind of company has its own tree. One of two at levels 3, 6 and 9, and a promotion at 5. Shield walls, bows held ready, pinning shots, strike and away.
+- **A battle screen for laptops.** Orders with pictures and number keys along the bottom, commands above End turn, the numbers of a blow beside the pointer, and arrows from each enemy to the man he means to strike.
+- **The field and the men,** drawn again: ground, grass, trees, light, denser companies, bigger blows.
+- Decision it gives the player: spend momentum now or save it for something larger, which half of each tree to give up, and whether a company should strike, lock shields or wait with bows drawn.
+- Proof: tests for every command and drill, random play with all of them, both modes won by the bot, captures, a browser check.
 
 ## R12. Rome's war (started Dec 22)
 
