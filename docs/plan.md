@@ -23,6 +23,7 @@ Reed's War stopped at turn 3 behind an empty panel as tall as the screen, with n
 - **A choice waiting when a War was saved** is asked again when it's opened, and the War saves before it asks.
 - **The prompts call the Danger button by its name.**
 - **How it was found:** a tester that plays the real game with real clicks, choices and all (`tools/godot/play_by_hand.gd`). The bots answer choices themselves, so they had never seen this panel.
+- **Still open:** about one desktop run in ten of that tester ends in a crash ("corrupted double-linked list") after the game has been told to close, never while it is being played. A memory checker found nothing in four runs. The browser page has no such closing step. To be settled before the Steam build.
 
 ## R17. The title, the camp and the towns (started Dec 22)
 
