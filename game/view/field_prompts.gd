@@ -146,7 +146,9 @@ func _process(_d: float) -> void:
 	var y := hud.top.position.y + hud.top.size.y + pad
 	if view.war_ui: y += view.war_ui.bar.size.y + pad
 	if hud.narrow and hud.forecast.visible: y = hud.forecast.position.y + hud.forecast.size.y + pad
-	position = Vector2(pad, y)
+	var x := pad
+	if view.war_ui and view.war_ui.side.visible and not hud.narrow: x += view.war_ui.side.size.x + pad
+	position = Vector2(x, y)
 
 func off() -> bool:
 	return not enabled or view.preview or not view.hud or view.hud.auto or view.b.auto

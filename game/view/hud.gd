@@ -206,9 +206,10 @@ var hov_l: RichTextLabel
 
 func _tool(ic: String, t: String, why: String) -> Button:
 	var b := UIKit.button("", func(): pass, 15)
-	b.icon = Icons.tex(ic, 44)
-	b.expand_icon = true
-	b.custom_minimum_size = Vector2(40, 36)
+	b.icon = Icons.tex(ic, 52)
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(44, 38)
 	b.tooltip_text = UIKit.tip(t + ". " + why)
 	return b
 

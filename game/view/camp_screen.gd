@@ -90,7 +90,7 @@ func _layout() -> void:
 	if vs.x > 1200: w = minf(w, vs.x * 0.66)
 	if tab == "hero": w = minf(1440.0, vs.x - 40)
 	_panel.size = Vector2(w, vs.y - 40)
-	_panel.position = Vector2(20 if vs.x > 1200 else (vs.x - w) / 2, 20)
+	_panel.position = Vector2(20 if vs.x > 1200 and tab != "hero" else (vs.x - w) / 2, 20)
 	if _back: _back.position = Vector2(vs.x - _back.size.x - 20, vs.y - _back.size.y - 20)
 
 var _back: Button

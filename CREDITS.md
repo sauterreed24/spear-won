@@ -10,6 +10,12 @@ The game code, story, dialogue, Library text and the rendered score are original
 | Marcellus SC (font) | SIL Open Font License 1.1 | Loaded from Google Fonts. |
 | Alegreya Sans (font) | SIL Open Font License 1.1 | Loaded from Google Fonts. |
 
+## Pictures in the interface
+
+| What | Licence | Notes |
+|---|---|---|
+| 88 icons by Lorc, Delapouite and the other artists of [game-icons.net](https://game-icons.net) | CC BY 3.0 | In `game/data/icons.json`. The artists must be credited, which the title screen's Credits page does. |
+
 ## Samples used to render `music/` and `sfx/`
 
 | Library | Licence | Used for |

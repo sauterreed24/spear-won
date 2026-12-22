@@ -43,6 +43,7 @@ func _ready() -> void:
 	_towns_l.fit_content = true
 	_towns_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	hb.add_child(_towns_l)
+	for l: Control in [_gold, _towns_l]: l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(UIKit.button("Towns", func(): Audio.sfx("click"); _toggle("list"), 16))
 	_gen_btn = UIKit.button("General", func(): Audio.sfx("click"); _toggle("general"), 16)
 	hb.add_child(_gen_btn)
@@ -96,7 +97,8 @@ func _layout() -> void:
 	bar.size = Vector2.ZERO
 	var sw := minf(440.0, vs.x - pad * 2)
 	var y := th + bar.size.y + pad
-	side.position = Vector2(vs.x - sw - pad, y) if vs.x >= 760 else Vector2(pad, y)
+	# on the left, so End turn stays in reach on the right
+	side.position = Vector2(pad, y)
 	side.size = Vector2(sw, maxf(200.0, vs.y - y - pad))
 
 ## the side panel is open

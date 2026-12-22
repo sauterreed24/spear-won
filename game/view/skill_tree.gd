@@ -95,6 +95,7 @@ func _draw_board() -> void:
 			_board.draw_circle(p, 11, Color("#12304a") if st != "shut" else Color("#1b1f24"), true, -1, true)
 			_board.draw_arc(p, 11, 0, TAU, 30, Color("#6fb6e8") if st != "shut" else Color("#4a5560"), 1.5, true)
 			_board.draw_string(UIKit.bold_font, p + Vector2(-11, 5), tag, HORIZONTAL_ALIGNMENT_CENTER, 22, 15, UIKit.CREAM if st != "shut" else UIKit.MUTED)
+		_board.draw_multiline_string_outline(UIKit.bold_font, c + Vector2(-w * 0.145, R + 18), s.n, HORIZONTAL_ALIGNMENT_CENTER, w * 0.29, 14, 2, 7, Color("#1d1713"))
 		_board.draw_multiline_string(UIKit.bold_font, c + Vector2(-w * 0.145, R + 18), s.n, HORIZONTAL_ALIGNMENT_CENTER, w * 0.29, 14, 2, UIKit.CREAM if st != "shut" else Color(UIKit.MUTED, 0.65))
 
 func _at_point(p: Vector2) -> String:
