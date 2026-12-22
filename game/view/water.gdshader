@@ -69,8 +69,14 @@ void fragment() {
 	float lace = texture(macro_noise, wpos.xz * 0.47 + nxy * 0.1).r * 0.55 + texture(macro_noise, wpos.xz * 0.23 + vec2(t * 0.01, 0.0)).g * 0.6;
 	float breath = 0.10 + 0.05 * sin(t * 0.55 + wpos.x * 0.07 + mn.g * 4.0);
 	float shore = 1.0 - smoothstep(breath * 0.3, breath + 0.12, d);
+	// on a wide flat shelf the depth alone would turn the whole bay white: keep foam near the actual waterline
+	float s0 = texture(ctrl_b, cuv).b;
+	vec2 gs = vec2(texture(ctrl_b, cuv + vec2(ctrl_rect.z, 0.0)).b, texture(ctrl_b, cuv + vec2(0.0, ctrl_rect.w)).b)
+		- vec2(texture(ctrl_b, cuv - vec2(ctrl_rect.z, 0.0)).b, texture(ctrl_b, cuv - vec2(0.0, ctrl_rect.w)).b);
+	float off_shore = s0 / max(length(gs) * 0.5, 0.004);
+	shore *= 1.0 - smoothstep(1.0, 3.2, off_shore);
 	float phase = d * 7.0 + t * 0.8 + mn.g * 7.0 + mf.g * 2.0;
-	float roll = pow(sin(phase) * 0.5 + 0.5, 7.0) * (1.0 - smoothstep(0.2, 1.15, d)) * smoothstep(0.05, 0.2, d) * smoothstep(0.35, 0.6, mn.b);
+	float roll = pow(sin(phase) * 0.5 + 0.5, 7.0) * (1.0 - smoothstep(0.2, 1.15, d)) * smoothstep(0.05, 0.2, d) * smoothstep(0.35, 0.6, mn.b) * (1.0 - smoothstep(4.0, 10.0, off_shore));
 	float foam = clamp(shore * 1.4 + roll * 1.25, 0.0, 1.5) * smoothstep(0.42, 0.72, lace + shore * 0.32);
 	foam = clamp(foam, 0.0, 1.0) * inside;
 	// a few whitecaps out at sea
