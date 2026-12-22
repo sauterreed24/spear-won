@@ -13,6 +13,10 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## As told by Menon (Dec 22, 2026, on its own branch)
+
+A second answer to the same game, made for a phone and one thumb. It lives in `tale/`, and `IMPROVE.md` is its notebook. The Godot game is untouched and stays at `/new/`.
+
 ## R12. Rome's war (started Dec 22)
 
 Playing every power against every other turned up three faults in the War for Sicily, and Rome suffered from all of them.

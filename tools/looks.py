@@ -5,7 +5,7 @@ import asyncio, sys, json, os, pathlib
 #   writes OUTDIR/ch<k>-map.png, ch<k>-near.png, war-map.png, war-near.png
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'dist' / 'test.html').as_uri()
+URL = (ROOT / 'dist' / 'classic' / 'test.html').as_uri()
 CHROME = os.environ.get('CHROME')
 LAUNCH = dict(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': CHROME} if CHROME else {}))
 SL = 'const sl = ms => new Promise(r => setTimeout(r, ms));'
