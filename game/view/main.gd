@@ -125,125 +125,32 @@ func _title() -> void:
 	Audio.music("theme")
 	Audio.ambience(0.45, 0.6)
 	ui = _root_ui()
-	# a painting of the landing, drifting a little: the menu is there at once, and the card rests until there is a battle
-	var pic := Curtain.picture()
-	ui.add_child(pic)
-	pic.resized.connect(func() -> void: pic.pivot_offset = pic.size * Vector2(0.6, 0.55))
-	var drift := pic.create_tween().set_loops()
-	for to: float in [1.07, 1.0]: drift.tween_property(pic, "scale", Vector2.ONE * to, 24.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var shade := ColorRect.new()
-	shade.color = Color(0.06, 0.04, 0.03, 0.35)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui.add_child(center)
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.8), 1, 14, 26))
-	center.add_child(p)
+	var t := TitleScreen.new()
+	t.saved = saved
+	t.has = {"battle": FileAccess.file_exists(BATTLE_SAVE), "war": FileAccess.file_exists(WAR_SAVE), "field": FileAccess.file_exists(FIELD_SAVE)}
+	ui.add_child(t)
+	t.act.connect(_from_title.bind(saved))
 	_no_chip_note.call_deferred(ui)
 	if OS.has_feature("web") and not _seen:
 		_seen = true
 		RenderingServer.frame_post_draw.connect(func() -> void: JavaScriptBridge.eval("SW.up && SW.up()", true), CONNECT_ONE_SHOT)
-	var vb := VBoxContainer.new()
-	# a short window (a 720p laptop, a browser with its bars) packs the menu closer so it all fits
-	vb.add_theme_constant_override("separation", 10 if get_viewport().get_visible_rect().size.y >= 820 else 5)
-	vb.custom_minimum_size.x = minf(520.0, get_viewport().get_visible_rect().size.x - 90)
-	p.add_child(vb)
-	var short := get_viewport().get_visible_rect().size.y < 820
-	var t := UIKit.title("Spear-Won", 52 if short else 64)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(t)
-	var st := UIKit.title("Sons of Opis Tactics", 22, UIKit.CREAM)
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(st)
-	var blurb := UIKit.label("323 BC. Alexander lived. He turned west, and his army has landed on Sicily. You are Menon, a file leader of the hypaspists.", 17, UIKit.MUTED)
-	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(blurb)
-	vb.add_child(HSeparator.new())
-	if FileAccess.file_exists(BATTLE_SAVE):
-		vb.add_child(UIKit.button("Continue the battle", _continue, 22))
-	elif saved and int(saved.data.ch) > 0:
-		var ch := int(saved.data.ch)
-		if ch < Campaign.CHAPTERS.size() and Chapters.ported().has(Campaign.CHAPTERS[ch].id):
-			vb.add_child(UIKit.button("Continue the campaign\n%s" % Campaign.CHAPTERS[ch].n, func(): camp = saved; diff = float(saved.data.get("diff", 1.0)); _open_camp(), 20))
-		else:
-			var done := UIKit.label("Carthage has fallen and %s's story is told for now. Start a new campaign to make different choices." % saved.data.name, 15, UIKit.GOLD)
-			done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			vb.add_child(done)
-	var nc := UIKit.title("New campaign" if saved else "Chapter I. The Beach at Lilybaeum", 20, UIKit.GOLD)
-	nc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(nc)
-	var pair := func(items: Array, px: int, h: float) -> void:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		vb.add_child(row)
-		for it: Array in items:
-			var bt := UIKit.button(it[0], it[1], px)
-			bt.custom_minimum_size.y = h
-			bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			bt.size_flags_stretch_ratio = 1.0
-			if it.size() > 2: bt.tooltip_text = it[2]
-			row.add_child(bt)
-	pair.call([["Recruit", func(): _new_campaign(0.8), "Forgiving. The enemy hits softer."], ["Veteran", func(): _new_campaign(1.0), "The game as intended."],
-		["Companion", func(): _new_campaign(1.25), "Hard. Extra Numidians and sharper blows."]], 18, 50)
-	var dn := UIKit.label("Recruit is forgiving, Veteran is the game as intended and Companion is hard.", 14, UIKit.MUTED)
-	dn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(dn)
-	vb.add_child(HSeparator.new())
-	for m: Array in [["War for Sicily", "Macedon, Carthage, Rome or Syracuse, for the whole island.", WAR_SAVE, "Continue the war", _continue_war, "A new war", func(): _war_setup()],
-			["A single battle", "Pick the ground, buy an army and fight.", FIELD_SAVE, "Continue it", _continue_field, "Set one up", func(): _field_setup()]]:
-		var wt := UIKit.title(m[0], 20, UIKit.GOLD)
-		wt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vb.add_child(wt)
-		var wl := UIKit.label(m[1], 14, UIKit.MUTED)
-		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vb.add_child(wl)
-		var its := [[m[5], m[6]]]
-		if FileAccess.file_exists(m[2]): its.push_front([m[3], m[4]])
-		pair.call(its, 17, 42)
-	vb.add_child(HSeparator.new())
-	var lr := HBoxContainer.new()
-	lr.add_theme_constant_override("separation", 8)
-	vb.add_child(lr)
-	var lib := UIKit.button("The Library", func(): _library(), 15)
-	lib.tooltip_text = "The history behind the game"
-	lib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lr.add_child(lib)
-	var dd := UIKit.button("Deeds · %d of %d done" % [Deeds.count(), Deeds.LIST.size()], func(): _deeds(), 15)
-	dd.tooltip_text = "Goals that carry over from one game to the next"
-	dd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lr.add_child(dd)
-	var gfx := UIKit.button("Graphics: %s" % Quality.NAMES[Quality.get_level()], func(): pass, 15)
-	gfx.pressed.connect(func():
-		Quality.set_level((Quality.get_level() + 1) % 3, get_viewport())
-		gfx.text = "Graphics: %s" % Quality.NAMES[Quality.get_level()]
-		_title())
-	# Graphics and sound share a row, like the Library and Deeds
-	var sr := HBoxContainer.new()
-	sr.add_theme_constant_override("separation", 8)
-	vb.add_child(sr)
-	gfx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sr.add_child(gfx)
-	var snd := UIKit.button("", func(): pass, 15)
-	var snd_text := func(): return "Music: %s    Sound: %s" % ["On" if Audio.music_on else "Off", "On" if Audio.sfx_on else "Off"]
-	snd.text = snd_text.call()
-	snd.pressed.connect(func():
-		# cycles: both on, music off, both off
-		if Audio.music_on and Audio.sfx_on: Audio.set_music(false)
-		elif Audio.sfx_on: Audio.set_sfx(false)
-		else: Audio.set_music(true); Audio.set_sfx(true)
-		snd.text = snd_text.call())
-	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sr.add_child(snd)
-	var cr := UIKit.button("Credits", func(): _credits(), 14)
-	cr.flat = true
-	vb.add_child(cr)
+
+func _from_title(what: String, arg: Variant, saved: Campaign) -> void:
+	match what:
+		"battle": _continue()
+		"campaign":
+			camp = saved
+			diff = float(saved.data.get("diff", 1.0))
+			_open_camp()
+		"new": _new_campaign(float(arg))
+		"war_go": _continue_war()
+		"war_new": _war_setup()
+		"field_go": _continue_field()
+		"field_new": _field_setup()
+		"library": _library()
+		"deeds": _deeds()
+		"credits": _credits()
+		"graphics": Quality.set_level(int(arg), get_viewport())
 
 const CREDITS := ["Bodies from MakeHuman. Ground, rock, sky and plants from Poly Haven and ambientCG. Movement from Quaternius. All given freely to the public domain.",
 	"Icons by Lorc, Delapouite and the other artists of game-icons.net, licensed under Creative Commons BY 3.0. Recoloured for this game.",
@@ -334,6 +241,11 @@ func _open_camp() -> void:
 		camp.data.flags["int_" + id] = 1
 		camp.save()
 	var cs := CampScreen.new(camp, "%s. %s" % [meta.n, meta.date])
+	cs.view = view
+	cs.remake = func() -> Battle:
+		var pb := Chapters.make(Chapters.key_for(id, camp.data.flags)).build(camp, diff, 1)
+		pb.take_events()
+		return pb
 	ui.add_child(cs)
 	cs.march.connect(func(): camp.save(); _start(camp))
 	cs.to_title.connect(_title)
@@ -909,15 +821,16 @@ func _camp_shots(out: String) -> void:
 	camp.data.roster[0].lvl = 5; camp.data.roster[0].kills = 4; camp.data.roster[0].tr = ["rally"]
 	camp.data.roster[2].lvl = 3; camp.data.roster[2].kills = 2
 	camp.data.hero.lvl = 3; camp.data.hero.sp = 2; camp.data.hero.skills = ["c1"]
+	camp.data.flags.map_eryx = 1
 	_open_camp()
-	await _frames(60)
+	await _frames(4)
 	await _shot(out + "/camp-army.png")
 	var cs: CampScreen = null
 	for c in ui.get_children(): if c is CampScreen: cs = c
 	for t in ["recruit", "hero", "stores"]:
-		cs.tab = t
-		cs.refresh()
-		await _frames(10)
+		cs._go_tab(t)
+		await _frames(4)
+		view.rig.snap()
 		await _shot(out + "/camp-%s.png" % t)
 
 ## the men: a bubble in battle, the wreath, the camp, a company's record and the farewell

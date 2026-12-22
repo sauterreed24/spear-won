@@ -48,7 +48,7 @@ func _ready() -> void:
 	_gen_btn = UIKit.button("General", func(): Audio.sfx("click"); _toggle("general"), 16)
 	hb.add_child(_gen_btn)
 	side = PanelContainer.new()
-	side.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.94), Color(UIKit.TERRA, 0.75), 1, 12, 14))
+	side.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.92), Color(UIKit.TERRA, 0.5), 1, 10, 14))
 	side.visible = false
 	add_child(side)
 	var vb := VBoxContainer.new()
@@ -109,7 +109,8 @@ func _layout() -> void:
 	var y := th + bar.size.y + pad
 	# on the left, so End turn stays in reach on the right
 	side.position = Vector2(pad, y)
-	side.size = Vector2(sw, maxf(200.0, vs.y - y - pad))
+	# as tall as what's in it, up to the foot of the screen
+	side.size = Vector2(sw, clampf(_body.get_combined_minimum_size().y + _scroll.global_position.y - side.global_position.y + 16.0, 200.0, maxf(200.0, vs.y - y - pad)))
 
 ## the side panel is open
 func is_open() -> bool: return side.visible or hall != null
@@ -130,6 +131,19 @@ func open_town(t: Dictionary) -> void:
 	if town_i != War._i(t.i): tab = "build" if t.side == "A" else "info"
 	town_i = War._i(t.i)
 	refresh()
+	_visit(t)
+
+## the camera settles on the town, in the open part of the screen beside the panel
+func _visit(t: Dictionary) -> void:
+	var rig := view.rig
+	var p := view.field.cell_pos(w.cell(t))
+	var vs := get_viewport_rect().size
+	var far := clampf(rig._goal_dist, 30.0, 52.0)
+	if vs.x > 900.0:
+		var wide := 2.0 * far * tan(deg_to_rad(rig.cam.fov) * 0.5) * vs.aspect()
+		p -= Vector3(cos(rig._goal_yaw), 0, -sin(rig._goal_yaw)) * wide * (side.size.x * 0.5 / vs.x)
+	rig.ease_k = 5.0
+	rig.look_at_point(p, far)
 
 # ------------------------------------------------------------------ drawing
 
@@ -179,30 +193,50 @@ func _tabs(list: Array) -> void:
 		if tab == t[0]: b.add_theme_color_override("font_color", UIKit.GOLD)
 		hb.add_child(b)
 
-## a wide button with a name, a price on the right and a line of description
-func _row(title: String, price: String, desc: String, why: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.text = "%s%s\n%s" % [title, "   " + price if price != "" else "", why if why != "" else desc]
-	b.tooltip_text = desc
-	b.add_theme_font_override("font", UIKit.body_font)
-	b.add_theme_font_size_override("font_size", 15)
+## one thing you can order: what it is, how far it has come, what it does and what it costs. When it can't be had yet
+## the row says why
+func _row(title: String, price: String, desc: String, why: String, cb: Callable, icon := "", have := -1, most := 0) -> UIKit.PickRow:
 	var ok := why == ""
-	var edge := UIKit.GREEN if ok else Color(UIKit.MUTED, 0.35)
-	var idle := UIKit.box(Color(UIKit.GLAZE2, 0.95), edge, 1, 8, 8)
-	b.add_theme_stylebox_override("normal", idle)
-	b.add_theme_stylebox_override("disabled", idle)
-	b.add_theme_stylebox_override("pressed", idle)
-	b.add_theme_stylebox_override("hover", UIKit.box(Color(UIKit.GLAZE2, 1.0).lightened(0.06), edge, 2, 8, 8))
-	b.add_theme_color_override("font_color", UIKit.CREAM)
-	b.add_theme_color_override("font_hover_color", UIKit.GOLD)
-	b.add_theme_color_override("font_disabled_color", Color(UIKit.MUTED, 0.7))
-	b.disabled = not ok
-	b.pressed.connect(cb)
-	_body.add_child(b)
-	return b
+	var done := why == "Complete"
+	var row := UIKit.PickRow.new(false, ok)
+	row.tooltip_text = UIKit.tip(desc)
+	row.pressed.connect(cb)
+	_body.add_child(row)
+	if icon != "": row.hbox.add_child(UIKit.tile(icon, 42, UIKit.GOLD if done else UIKit.CREAM if ok else UIKit.MUTED))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.hbox.add_child(v)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(hb)
+	var t := UIKit.title(title, 18, UIKit.CREAM if ok or done else Color("#cdbd9f"))
+	t.clip_text = true
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(t)
+	if have >= 0: hb.add_child(UIKit.Pips.new(have, most))
+	if price != "": hb.add_child(UIKit.price(price, why != "Not enough drachmae"))
+	elif done: hb.add_child(UIKit.label("Finished", 15, UIKit.GOLD))
+	if desc != "": v.add_child(MenScreen.text(desc, 15, UIKit.MUTED))
+	if not ok and not done: v.add_child(MenScreen.text(why + ".", 15, Color("#e58a72")))
+	return row
+
+## small facts with an icon each, on one line
+func _facts(list: Array) -> void:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 16)
+	f.add_theme_constant_override("v_separation", 4)
+	_body.add_child(f)
+	for x: Array in list:
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 6)
+		hb.add_child(Icons.rect(x[0], 18, x[2]))
+		hb.add_child(UIKit.label(x[1], 17, x[2]))
+		f.add_child(hb)
 
 func _town() -> void:
 	var t: Dictionary = w.town_at(view.b.map.cells[town_i])
@@ -214,14 +248,15 @@ func _town() -> void:
 	_head.add_theme_color_override("font_color", col)
 	var size_n: String = War.BLD.hall.lv[clampi(War._i(bb.get("hall", 1)), 1, 3) - 1]
 	var who: String = "free city" if t.side == "N" else War.FAC[fac].n
-	var kind := "Capital of %s" % War.FAC[fac].n if t.cap else "%s, %s" % [size_n, who] if t.side != "N" else "%s, a free %s" % [size_n, "city" if t.seat else "town"]
+	var kind := "Capital of %s" % War.FAC[fac].n if t.cap else "%s, %s" % [size_n, who] if t.side != "N" else "A free %s" % ("city" if t.seat else "town")
 	_sub.text = kind
 	var bits := []
-	if t.side != "N": bits.append("Pays [b]%s[/b] a turn" % War.dr(w.town_income(t)) if t.side == "A" else "Pays its masters about [b]%s[/b]" % War.dr(w.town_income(t)))
-	bits.append("Walls [b]%d[/b]" % War._i(bb.get("walls", 0)) if War._i(bb.get("walls", 0)) else "No walls")
-	if War._i(t.unrest) > 0: bits.append("[color=#ffb070]Unrest, %d more turn%s[/color]" % [War._i(t.unrest), "s" if War._i(t.unrest) > 1 else ""])
-	if not t.siege.is_empty(): bits.append("[color=#e0475a]Besieged by %s, %d turn%s left[/color]" % [War.FAC[w.fac_of(t.siege.side)].n, War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""])
-	_rich("   ".join(bits), 16)
+	if t.side != "N": bits.append(["coins", "%s a turn" % War.dr(w.town_income(t)), UIKit.GOLD if t.side == "A" else UIKit.CREAM])
+	var wl := War._i(bb.get("walls", 0))
+	bits.append(["wall", "Walls, level %d" % wl if wl else "No walls", UIKit.CREAM if wl else UIKit.MUTED])
+	if War._i(t.unrest) > 0: bits.append(["shout", "Unrest, %d more turn%s" % [War._i(t.unrest), "s" if War._i(t.unrest) > 1 else ""], Color("#ffb070")])
+	if not t.siege.is_empty(): bits.append(["fire", "Besieged by %s, %d turn%s left" % [War.FAC[w.fac_of(t.siege.side)].n, War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""], UIKit.RED])
+	_facts(bits)
 	if t.side == "N":
 		_free_town(t)
 		return
@@ -241,59 +276,69 @@ func _town() -> void:
 		"raise": _raise_tab(t, bb, fac)
 		"agora": _agora_tab(t)
 
+const BLD_ICON := {"hall": "city", "market": "coins", "barracks": "shield", "stables": "cavalry", "workshop": "catapult", "walls": "wall", "temple": "temple",
+	"gymnasion": "boots", "harbour": "ship", "mercs": "bribe", "forum": "column", "arsenal": "anvil"}
+
+## what can be ordered now comes first, then what can't yet, then what is finished
 func _build_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
+	var now := []
+	var later := []
+	var done := []
 	for col in War.TREE:
-		var shown := false
 		for k: String in col[1]:
 			if not w.bld_allowed(k, fac, w.cell(t)): continue
-			if not shown:
-				_body.add_child(UIKit.title(col[0], 18, UIKit.CREAM))
-				shown = true
+			var lv := War._i(bb.get(k, 0))
+			if lv >= (War.BLD[k].cost as Array).size() - 1: done.append(k)
+			elif w.can_build(t, k) == "": now.append(k)
+			else: later.append(k)
+	for part: Array in [["You can build", now], ["Not yet", later], ["Finished", done]]:
+		if part[1].is_empty(): continue
+		_body.add_child(UIKit.title(part[0], 18, UIKit.GOLD if part[1] == now else UIKit.MUTED))
+		for k: String in part[1]:
 			var lv := War._i(bb.get(k, 0))
 			var B: Dictionary = War.BLD[k]
 			var top: int = (B.cost as Array).size() - 1
-			var name := w.bld_name(k, fac)
-			var now := ""
-			if k == "hall": now = B.lv[clampi(lv, 1, 3) - 1]
-			elif lv > 0: now = "level %d" % lv
-			var title := "%s%s" % [name, " · " + now if now != "" else ""]
-			if lv >= top:
-				_row(title, "", B.d, "Complete", func(): pass)
-				continue
-			var why := w.can_build(t, k)
-			var next := "Raise to %s" % B.lv[lv] if k == "hall" else "Build" if lv == 0 else "Raise to level %d" % (lv + 1)
-			_row("%s: %s" % [title, next], "%s dr." % War.dr(w.bld_cost(k, lv + 1, fac)), B.d, why, func():
-				view.war_do(func(): w.build_town("A", t, k), "build"))
+			var title := w.bld_name(k, fac)
+			if k == "hall" and lv < top: title = "Grow to a %s" % str(B.lv[clampi(lv, 1, 3)]).to_lower()
+			var price := "" if part[1] == done else War.dr(w.bld_cost(k, lv + 1, fac))
+			_row(title, price, B.d, "Complete" if part[1] == done else w.can_build(t, k), func():
+				view.war_do(func(): w.build_town("A", t, k), "build"), BLD_ICON.get(k, "city"), lv if top > 1 else -1, top)
 
 func _raise_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
-	_note("New companies stand next to the town and can move next turn. Each draws wages every turn.")
+	_note("New companies stand next to the town and can move next turn.")
 	for k: String in w.recruitable(fac, bb):
 		var d := DB.unit(k)
-		var desc := "Strength %d, attack %d, defence %d, move %d%s." % [int(d.hp), int(d.atk), int(d.def), int(d.mv) / 2, ", range %d" % int(d.rng) if int(d.get("rng", 1)) > 1 else ""]
-		_row("%s · %s" % [d.n, CampScreen.CLS_ICON.get(d.cls, d.cls)], "%s dr." % War.dr(w.unit_cost(k, fac, bb)),
-			desc, w.can_recruit(t, k), func(): view.war_do(func(): w.recruit("A", t, k), "raise"))
-		_body.get_child(_body.get_child_count() - 1).tooltip_text = "%s Wages %s a turn." % [desc, War.dr(w.wage_of(k, fac, "A"))]
+		var desc := "%s. Strength %d, attack %d, defence %d, move %d%s." % [CampScreen.CLS_ICON.get(d.cls, d.cls), int(d.hp), int(d.atk), int(d.def), int(d.mv) / 2, ", range %d" % int(d.r[1]) if int(d.r[1]) > 1 else ""]
+		var row := _row(str(d.n), War.dr(w.unit_cost(k, fac, bb)), desc, w.can_recruit(t, k), func(): view.war_do(func(): w.recruit("A", t, k), "raise"), "c_" + str(d.cls))
+		var v: Node = row.hbox.get_child(1)
+		var beats := FieldSetup._beats(d.cls)
+		if beats != "": v.add_child(MenScreen.text(beats, 15, UIKit.GREEN))
+		v.add_child(MenScreen.text("Draws %s a turn in wages." % War.dr(w.wage_of(k, fac, "A")), 15, UIKit.MUTED))
 	var lk := w.locked(fac, bb)
 	if lk.size():
-		_body.add_child(UIKit.title("Not yet", 17, UIKit.MUTED))
-		for row in lk:
-			_note("%s: needs %s" % [DB.unit(row[0]).n, w.req_text(row[1], fac)], Color(UIKit.MUTED, 0.75), 14)
+		_body.add_child(UIKit.title("Not yet", 18, UIKit.MUTED))
+		for x in lk:
+			var d := DB.unit(x[0])
+			_row(str(d.n), "", "", "Needs " + w.req_text(x[1], fac), func(): pass, "c_" + str(d.cls))
 
 func _agora_tab(t: Dictionary) -> void:
 	var n := 0
 	for x in view.b.sup: n += War._i(view.b.sup[x])
-	_note("The army can carry %d supplies. It carries %d now. Use them from a company's orders in the field." % [Battle.SUP_MAX, n])
+	_note("The army carries %d of %d supplies. Use them from a company's orders in the field." % [n, Battle.SUP_MAX])
 	var S: Dictionary = DB.data().supplies
 	for k: String in S:
 		var why := "" if w.can_buy_sup(t, k) else "The baggage is full" if n >= Battle.SUP_MAX else "Not enough drachmae"
-		_row("%s (you have %d)" % [S[k].n, War._i(view.b.sup.get(k, 0))], "%s dr." % War.dr(int(S[k].cost)), S[k].d, why, func():
-			view.war_do(func(): w.buy_sup(t, k), "buy"))
+		var have := War._i(view.b.sup.get(k, 0))
+		_row(str(S[k].n), War.dr(int(S[k].cost)), S[k].d + (" You have %d." % have if have else ""), why, func():
+			view.war_do(func(): w.buy_sup(t, k), "buy"), k)
 
 func _free_town(t: Dictionary) -> void:
 	var fa := mini(100, War._i(t.fav.get("A", 0)))
 	var fb := mini(100, War._i(t.fav.get("B", 0)))
 	_note("A free town with its own militia. Win it with gifts and promises, or march in and take it. Gifts bought here are lost if your companies attack its militia.")
-	_rich("Goodwill toward you [color=#eabd45][b]%d[/b][/color] of 100.   Toward %s [b]%d[/b]." % [fa, War.FAC[w.state.foe].n, fb], 16)
+	_body.add_child(UIKit.title("Goodwill", 18, UIKit.GOLD))
+	UIKit.stat(_body, "You", str(fa), fa / 100.0, UIKit.GOLD)
+	UIKit.stat(_body, War.FAC[w.state.foe].n, str(fb), fb / 100.0, Color(DB.fac(w.state.foe).css))
 	var hero := view.b.hero_of("A")
 	var cost := w.envoy_cost(t)
 	var why := ""
@@ -301,8 +346,8 @@ func _free_town(t: Dictionary) -> void:
 	elif HexMap.dist(hero, w.cell(t)) > 3: why = "Bring %s within 3 hexes" % view.b.hero_name
 	elif not view.b.can_order(hero): why = "%s has already given his orders" % view.b.hero_name
 	elif w.gold("A") < cost: why = "Not enough drachmae"
-	_row("Send envoys and silver", "%s dr." % War.dr(cost), "Each embassy costs more than the last. At 100 the town joins you with its militia.", why, func():
-		view.war_do(func(): w.send_envoys(hero, t), "envoys"))
+	_row("Send envoys and silver", War.dr(cost), "Each embassy costs more than the last. At 100 the town joins you with its militia.", why, func():
+		view.war_do(func(): w.send_envoys(hero, t), "envoys"), "envoy")
 
 func _list() -> void:
 	_head.text = "Towns of Sicily"
@@ -316,15 +361,13 @@ func _list() -> void:
 		for t in ts:
 			var bits := []
 			if t.cap: bits.append("capital")
-			if sd == "A": bits.append("pays %s" % War.dr(w.town_income(t)))
 			if sd == "N": bits.append("goodwill %d" % mini(100, War._i(t.fav.get("A", 0))))
 			if War._i(t.unrest) > 0: bits.append("unrest")
 			if not t.siege.is_empty(): bits.append("besieged")
 			var tt: Dictionary = t
-			_row(t.name, "", "", "", func():
-				view.rig.look_at_point(view.field.cell_pos(w.cell(tt)), 55)
-				open_town(tt))
-			(_body.get_child(_body.get_child_count() - 1) as Button).text = "%s\n%s" % [t.name, ", ".join(bits)]
+			_row(t.name, War.dr(w.town_income(t)) if sd == "A" else "", _cap(", ".join(bits)), "", func(): open_town(tt), "crown" if t.cap else "city")
+
+static func _cap(s: String) -> String: return s.left(1).to_upper() + s.substr(1) + ("." if s != "" else "")
 
 func _general() -> void:
 	side.visible = false

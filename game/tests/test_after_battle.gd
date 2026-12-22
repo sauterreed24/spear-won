@@ -15,7 +15,8 @@ func after_each() -> void:
 
 func _find(root: Node, text: String) -> Button:
 	for b: Button in root.find_children("*", "Button", true, false):
-		if b.text.begins_with(text) and b.is_visible_in_tree() and not b.is_queued_for_deletion(): return b
+		var says: String = b.head if b is TitleScreen.Choice else b.text
+		if says.begins_with(text) and b.is_visible_in_tree() and not b.is_queued_for_deletion(): return b
 	return null
 
 func _press(root: Node, text: String, frames := 400) -> bool:
@@ -72,7 +73,7 @@ func test_the_victory_is_safe_until_the_campaign_has_it() -> void:
 
 func test_a_single_battle_from_the_menu_to_the_result() -> void:
 	var m := await _main()
-	assert_true(await _press(m, "Set one up"))
+	assert_true(await _press(m, "A single battle"))
 	assert_true(await _press(m, "Large"))
 	assert_true(await _press(m, "Your army"))
 	assert_true(await _press(m, "To battle"))

@@ -1,24 +1,41 @@
 class_name CampScreen
 extends Control
-## The camp between battles (src/60-modes.js openCamp): who marches, who you hire, what the baggage carries,
-## and Menon's rank and skills. Sits over a live view of the next battlefield, so you plan against what
-## the scouts can see.
+## The camp between battles: who marches, who you hire, what the baggage carries, and Menon's rank and skills. It is
+## laid round the edges of the next battlefield, where the army already stands. Pick a company and the camera goes
+## to its men; send one to rest and it leaves the line.
 
 signal march
 signal to_title
 signal scouting(on: bool)
 
 var camp: Campaign
+var view: BattleView = null         ## the field behind, with the army on it
+var remake := Callable()            ## makes that field's battle again after the army has changed
 var tab := "army"
 var next_name := ""
-var _body: VBoxContainer
+var sel := ""                       ## the company picked, by its uid
+var want := ""                      ## the kind of company you're thinking of hiring
+var _top: PanelContainer
 var _money: Label
 var _tabs: HBoxContainer
-var _panel: PanelContainer
+var _go: Button
+var _panel: PanelContainer          ## the list
 var _scroll: ScrollContainer
+var _body: VBoxContainer
+var _sheet: PanelContainer          ## the one picked
+var _sheet_scroll: ScrollContainer
+var _sheet_box: VBoxContainer
+var _mid: VBoxContainer             ## over the open middle: the scouts' count
+var _talk: VBoxContainer            ## and a captain with something to ask
+var _back: Button
+var _foot: HBoxContainer
+var _rows: VBoxContainer            ## the top bar: one row, and a second for the tabs on a narrow screen
+var _line := ""                     ## who stands on the field now
 
 const CLS_ICON := {"heavy": "Heavy foot", "spear": "Spears", "pike": "Pikes", "skirm": "Skirmishers", "missile": "Missiles",
 	"cav": "Cavalry", "lcav": "Light horse", "ele": "Elephants", "chariot": "Chariots", "siege": "Engine", "hero": "Officer"}
+const PAD := 14.0
+const HURT := Color("#f08a78")
 
 func _init(c: Campaign, next_chapter: String) -> void:
 	camp = c
@@ -28,103 +45,212 @@ func _ready() -> void:
 	theme = UIKit.theme
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.93), Color(UIKit.TERRA, 0.7), 1, 14, 16))
-	add_child(_panel)
-	var slim := _slim()
+	_top = _box()
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", 8)
+	_top.add_child(_rows)
+	_rows.add_child(head)
+	var tvb := VBoxContainer.new()
+	tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tvb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tvb.add_theme_constant_override("separation", -3)
+	head.add_child(tvb)
+	var name := UIKit.title("Camp", 26)
+	tvb.add_child(name)
+	var nx := UIKit.label("Next: " + next_name, 16, UIKit.MUTED)
+	nx.clip_text = true
+	nx.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nx.tooltip_text = next_name
+	nx.mouse_filter = Control.MOUSE_FILTER_PASS
+	tvb.add_child(nx)
+	_tabs = HBoxContainer.new()
+	_tabs.add_theme_constant_override("separation", 6)
+	_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_tabs)
+	var purse := HBoxContainer.new()
+	purse.add_theme_constant_override("separation", 6)
+	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	purse.tooltip_text = "Drachmae in the war chest"
+	head.add_child(purse)
+	purse.add_child(Icons.rect("coins", 22, UIKit.GOLD))
+	_money = UIKit.label("", 21, UIKit.GOLD, UIKit.bold_font)
+	purse.add_child(_money)
+	_go = UIKit.main_button("March", func(): Audio.sfx("order"); march.emit(), 22)
+	_go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_go)
+
+	_panel = _box()
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	_panel.add_child(vb)
-	# header: where we march next, the war chest, and the march order
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	vb.add_child(head)
-	var tvb := VBoxContainer.new()
-	tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tvb.add_theme_constant_override("separation", 0)
-	head.add_child(tvb)
-	tvb.add_child(UIKit.title("Camp", 34))
-	var nx := UIKit.label("Next: " + next_name, 16, UIKit.MUTED)
-	nx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tvb.add_child(nx)
-	_money = UIKit.title("", 17 if slim else 24, UIKit.GOLD)
-	_money.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(_money)
-	var mb := UIKit.button("March", func(): Audio.sfx("order"); march.emit(), 22)
-	mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mb.custom_minimum_size = Vector2(90 if slim else 150, 50)
-	mb.add_theme_color_override("font_color", UIKit.GOLD)
-	mb.add_theme_stylebox_override("normal", UIKit.box(Color(UIKit.GLAZE2, 0.95), UIKit.GOLD, 2, 10, 10))
-	head.add_child(mb)
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", 8)
-	vb.add_child(_tabs)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(_scroll)
-	_body = VBoxContainer.new()
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 10)
-	_scroll.add_child(_body)
-	var foot := HBoxContainer.new()
+	_body = _column(_scroll)
+	_foot = HBoxContainer.new()
+	var foot := _foot
+	foot.add_theme_constant_override("separation", 8)
 	vb.add_child(foot)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(sp)
-	foot.add_child(UIKit.button("Look over the field", func(): _scout(true), 14))
-	foot.add_child(UIKit.button("Save and quit to the title", func(): camp.save(); to_title.emit(), 14))
+	for x: Array in [["See the field", func(): _scout(true)], ["Save and leave", func(): camp.save(); to_title.emit()]]:
+		var b := UIKit.button(x[0], x[1], 16)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(b)
+
+	_sheet = _box()
+	_sheet_scroll = ScrollContainer.new()
+	_sheet_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sheet.add_child(_sheet_scroll)
+	_sheet_box = _column(_sheet_scroll)
+	_mid = VBoxContainer.new()
+	_talk = VBoxContainer.new()
+	for m: VBoxContainer in [_mid, _talk]:
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(m)
 	_back = UIKit.button("Back to camp", func(): _scout(false), 20)
 	_back.custom_minimum_size = Vector2(180, 50)
 	_back.visible = false
 	add_child(_back)
-	get_viewport().size_changed.connect(_layout)
-	_layout()
+	_line = _who()
+	get_viewport().size_changed.connect(refresh)
 	refresh()
+	_settle()
 
-func _slim() -> bool: return get_viewport_rect().size.x < 640
+func _box() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.9), Color(UIKit.TERRA, 0.5), 1, 10, 12))
+	add_child(p)
+	return p
+
+func _column(sc: ScrollContainer) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	sc.add_child(v)
+	return v
+
+## no room for a list, the men and a sheet side by side: the sheet opens inside the list
+func _slim() -> bool: return get_viewport_rect().size.x < 1000
+
+func _side() -> float: return clampf(get_viewport_rect().size.x * 0.27, 330.0, 420.0)
 
 func _layout() -> void:
 	var vs := get_viewport_rect().size
-	var w := minf(1040.0, vs.x - 24)
-	if vs.x > 1200: w = minf(w, vs.x * 0.66)
-	if tab == "hero": w = minf(1440.0, vs.x - 40)
-	_panel.size = Vector2(w, vs.y - 40)
-	_panel.position = Vector2(20 if vs.x > 1200 and tab != "hero" else (vs.x - w) / 2, 20)
-	if _back: _back.position = Vector2(vs.x - _back.size.x - 20, vs.y - _back.size.y - 20)
+	var slim := _slim()
+	_top.position = Vector2(PAD, PAD)
+	_top.size = Vector2(vs.x - PAD * 2, 0)
+	var y := PAD * 2 + _top.get_combined_minimum_size().y
+	var full := tab == "hero" or slim
+	_panel.position = Vector2(PAD, y)
+	_panel.size = Vector2(vs.x - PAD * 2 if full else _side(), vs.y - y - PAD)
+	_sheet.size.x = _side()
+	_sheet.position = Vector2(vs.x - _side() - PAD, y)
+	_back.position = Vector2(vs.x - _back.size.x - 20, vs.y - _back.size.y - 20)
 
-var _back: Button
+## panels as tall as what's in them, once the text has wrapped
+func _process(_d: float) -> void:
+	if not _top.visible: return
+	_layout()
+	var vs := get_viewport_rect().size
+	var y := _sheet.position.y
+	if _sheet.visible:
+		_sheet_scroll.custom_minimum_size.y = minf(_sheet_box.get_combined_minimum_size().y, vs.y - y - PAD - 26)
+		_sheet.size.y = 0
+	var x0 := PAD * 2 + _side()
+	var w := vs.x - x0 * 2
+	_mid.position = Vector2(x0, y)
+	_mid.size = Vector2(w, 0)
+	_talk.size = Vector2(minf(w, 640.0), 0)
+	_talk.position = Vector2(x0 + (w - _talk.size.x) * 0.5, vs.y - PAD - _talk.get_combined_minimum_size().y)
+
 ## hide the camp to look over the battlefield ahead; the camera can be moved while it's hidden
 func _scout(on: bool) -> void:
-	_panel.visible = not on
+	for c: Control in [_top, _panel, _mid, _talk]: c.visible = not on
+	_sheet.visible = false
 	_back.visible = on
+	if on and view: view.camp_view()
 	scouting.emit(on)
+	if not on: refresh()
 
-func _card_w(cols: int) -> float:
-	return floorf((_panel.size.x - 32 - 10 * (cols - 1)) / cols) - 2
+# ------------------------------------------------------------------ the field behind
 
-func _cols() -> int:
-	var w := _panel.size.x
-	return 3 if w > 980 else 2 if w > 640 else 1
+func _who() -> String:
+	var out := []
+	for r: Dictionary in camp.data.roster: if r.get("dep", true): out.append("%s/%s/%d" % [r.uid, r.t, Company.short(r)])
+	return ",".join(out)
+
+func _rec(uid: String) -> Dictionary:
+	for r: Dictionary in camp.data.roster: if r.uid == uid: return r
+	return {}
+
+## the army on the field follows the list
+func _settle(look := true) -> void:
+	if not view: return
+	var now := _who()
+	if now != _line and remake.is_valid():
+		_line = now
+		view.line_up(remake.call())
+	if not look: return
+	if tab == "recruit" and want != "": view.show_guest(want); return
+	if tab == "army" and sel != "":
+		for u in view.b.units:
+			if u.side == "A" and u.rec is Dictionary and not u.hero and u.rec.get("uid", "") == sel: view.look_over(u); return
+	view.camp_view()
+
+## a click on the men themselves picks their company
+func _unhandled_input(e: InputEvent) -> void:
+	if not view or not _top.visible or tab != "army": return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+		var u := view.company_near(e.position)
+		if u and u.rec is Dictionary and u.rec.has("uid"): _pick_company(u.rec.uid)
+
+func _pick_company(uid: String) -> void:
+	sel = uid
+	refresh()
+	_settle()
+
+func _go_tab(t: String) -> void:
+	tab = t
+	if t == "recruit" and want == "" and camp.data.unlocked.size() and not _slim(): want = camp.data.unlocked[0]
+	_scroll.scroll_vertical = 0
+	refresh()
+	_settle()
+
+# ------------------------------------------------------------------ drawing
+
+func _empty(box: Control) -> void:
+	for c in box.get_children(): box.remove_child(c); c.queue_free()
 
 func refresh() -> void:
-	_layout()
-	_money.text = "%s drachmae" % _dr(int(camp.data.talents))
-	for c in _tabs.get_children(): c.queue_free()
-	var slots := camp.slots()
-	for t in [["army", "Army %d/%d" % [camp.deployed(), slots]], ["recruit", "Recruit"], ["stores", "Stores %d/%d" % [camp.sup_count(), Campaign.SUP_MAX]], ["hero", str(camp.data.name) + (" (%d)" % int(camp.data.hero.sp) if int(camp.data.hero.sp) > 0 else "")]]:
-		var b := UIKit.button(t[1], func(): Audio.sfx("click"); tab = t[0]; refresh(), 14 if _slim() else 17)
+	_money.text = _dr(int(camp.data.talents))
+	_go.custom_minimum_size = Vector2(84 if _slim() else 140, 48)
+	_foot.visible = tab != "hero"       # the tree needs the height
+	_empty(_tabs)
+	var narrow := get_viewport_rect().size.x < 760
+	var home: Node = _rows if narrow else _rows.get_child(0)
+	if _tabs.get_parent() != home: _tabs.reparent(home, false)
+	if not narrow: home.move_child(_tabs, 1)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if tab == "hero" and _slim() else ScrollContainer.SCROLL_MODE_DISABLED
+	var pts := int(camp.data.hero.sp)
+	for t in [["army", "Army"], ["recruit", "Recruit"], ["stores", "Stores"], ["hero", str(camp.data.name) + (" (%d)" % pts if pts > 0 else "")]]:
+		var b := UIKit.button(t[1], func(): _go_tab(t[0]), 14 if _slim() else 18)
 		b.toggle_mode = true
 		b.button_pressed = tab == t[0]
-		b.custom_minimum_size = Vector2(0 if _slim() else 120, 38)
+		b.custom_minimum_size = Vector2(0 if _slim() else 96, 40)
 		if tab == t[0]: b.add_theme_color_override("font_color", UIKit.GOLD)
+		if t[0] == "hero" and pts > 0: b.tooltip_text = "%d skill point%s to spend" % [pts, "" if pts == 1 else "s"]
 		_tabs.add_child(b)
-	for c in _body.get_children(): c.queue_free()
+	for x: Control in [_body, _sheet_box, _mid, _talk]: _empty(x)
 	match tab:
 		"army": _army()
 		"recruit": _recruit()
 		"stores": _stores()
 		"hero": _hero()
+	_sheet.visible = _sheet_box.get_child_count() > 0 and not _slim()
+	if _sheet.visible: _count()
+	_layout()
 
 static func _dr(n: int) -> String:
 	var s := str(n * 10)
@@ -134,55 +260,91 @@ static func _dr(n: int) -> String:
 		s = s.substr(0, s.length() - 3)
 	return s + out
 
-func _note(text: String) -> void:
-	var l := UIKit.label(text, 15, UIKit.MUTED)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.add_child(l)
+func _note(text: String) -> void: _body.add_child(MenScreen.text(text, 16, UIKit.MUTED))
 
-func _grid() -> GridContainer:
-	var g := GridContainer.new()
-	g.columns = _cols()
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
-	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(g)
-	return g
+func _heading(box: Control, text: String, col := UIKit.GOLD) -> void: box.add_child(UIKit.title(text, 19, col))
 
-func _card(g: GridContainer, title: String, right: String, accent: Color) -> VBoxContainer:
-	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE2, 0.92), Color(accent, 0.55), 1, 10, 12))
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.custom_minimum_size.x = _card_w(g.columns)
-	g.add_child(p)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5)
-	p.add_child(vb)
-	var hb := HBoxContainer.new()
-	vb.add_child(hb)
-	var t := UIKit.title(title, 19, UIKit.CREAM)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+## a name and a line under it, for the middle of a row
+func _two(row: UIKit.PickRow, name: String, under: String, col := UIKit.CREAM) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -1)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.hbox.add_child(v)
+	var t := UIKit.title(name, 18, col)
 	t.clip_text = true
-	hb.add_child(t)
-	if right != "": hb.add_child(UIKit.title(right, 18, UIKit.GOLD))
-	return vb
+	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(t)
+	if under != "":
+		var l := UIKit.label(under, 15, UIKit.MUTED)
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		v.add_child(l)
+	return v
 
-func _stats(vb: VBoxContainer, hp: int, atk: int, def: int, mv: int, rng := 1) -> void:
-	var r := UIKit.rich(15)
-	r.text = "Strength [b]%d[/b]   Attack [b]%d[/b]   Defence [b]%d[/b]   Move [b]%d[/b]%s" % [hp, atk, def, mv / 2, "   Range [b]%d[/b]" % rng if rng > 1 else ""]
-	vb.add_child(r)
+func _sheet_to() -> VBoxContainer:
+	if not _slim(): return _sheet_box
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE2, 0.7), Color(UIKit.GOLD, 0.5), 1, 7, 12))
+	_body.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	return v
 
-func _xp_bar(vb: VBoxContainer, frac: float) -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.45)
-	bg.custom_minimum_size = Vector2(0, 5)
-	var fg := ColorRect.new()
-	fg.color = Color("#6fb6e8")
-	fg.anchor_bottom = 1.0
-	fg.anchor_right = clampf(frac, 0.0, 1.0)
-	bg.add_child(fg)
-	vb.add_child(bg)
+func _stats(box: Container, d: Dictionary, hp: int, atk: int, def: int) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	box.add_child(v)
+	UIKit.stat(v, "Strength", str(hp), hp / 180.0, UIKit.GREEN)
+	UIKit.stat(v, "Attack", str(atk), atk / 40.0)
+	UIKit.stat(v, "Defence", str(def), def / 26.0)
+	UIKit.stat(v, "Move", str(int(d.mv) / 2), int(d.mv) / 16.0, Color("#c9b48c"))
+	if int(d.r[1]) > 1: UIKit.stat(v, "Range", str(int(d.r[1])), int(d.r[1]) / 5.0, Color("#6fb6e8"))
 
-# ------------------------------------------------------------------ tabs
+## what the scouts have counted on the far side, coloured by how the picked company would fare against each kind
+func _count() -> void:
+	if not view: return
+	var n := {}
+	for u in view.b.units:
+		if u.side == "B" and u.alive() and u.cls != "hero": n[u.cls] = int(n.get(u.cls, 0)) + 1
+	if n.is_empty(): return
+	var mine := ""
+	if tab == "army" and not _rec(sel).is_empty(): mine = DB.unit(_rec(sel).t).cls
+	elif tab == "recruit" and want != "": mine = DB.unit(want).cls
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.82), Color(UIKit.TERRA, 0.4), 1, 10, 8))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_mid.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	p.add_child(v)
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	v.add_child(hb)
+	hb.add_child(UIKit.label("The scouts count", 16, UIKit.MUTED))
+	var good := []
+	var bad := []
+	for c: String in n:
+		var col := UIKit.CREAM
+		if mine != "":
+			if DB.counter(mine, c) >= 1.2: col = UIKit.GREEN; good.append(str(CLS_ICON.get(c, c)).to_lower())
+			elif DB.counter(c, mine) >= 1.2: col = HURT; bad.append(str(CLS_ICON.get(c, c)).to_lower())
+		var one := HBoxContainer.new()
+		one.add_theme_constant_override("separation", 4)
+		one.tooltip_text = CLS_ICON.get(c, c)
+		hb.add_child(one)
+		one.add_child(UIKit.label(str(n[c]), 18, col, UIKit.bold_font))
+		one.add_child(Icons.rect("c_" + c, 22, col))
+	if good.size() or bad.size():
+		var r := HBoxContainer.new()
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
+		r.add_theme_constant_override("separation", 14)
+		v.add_child(r)
+		if good.size(): r.add_child(UIKit.label("Beats their " + " and ".join(good.slice(0, 2)), 15, UIKit.GREEN))
+		if bad.size(): r.add_child(UIKit.label("Fears their " + " and ".join(bad.slice(0, 2)), 15, HURT))
 
 ## one captain has something to ask before the next battle
 func _ask() -> void:
@@ -190,107 +352,143 @@ func _ask() -> void:
 	if a.is_empty(): return
 	var r := Asks.rec(camp, a)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE2, 0.95), UIKit.GOLD, 1, 10, 12))
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(p)
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.92), Color(UIKit.GOLD, 0.8), 1, 10, 12))
+	(_body if _slim() else _talk).add_child(p)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	p.add_child(hb)
-	hb.add_child(MenScreen.medal(Company.face(r), 56 if _slim() else 84, r.get("wr", []).size()))
+	var ans := int(a.ans)
+	hb.add_child(MenScreen.medal(Company.face(r), 52 if _slim() or ans != 0 else 76, r.get("wr", []).size()))
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 3)
 	hb.add_child(vb)
-	vb.add_child(MenScreen.text("Captain %s, %s" % [Company.title(r), r.get("name", DB.unit(r.t).n)], 15, UIKit.GOLD))
-	vb.add_child(MenScreen.text(Asks.words(camp, a), 18))
-	vb.add_child(MenScreen.text(Asks.terms(a), 14, UIKit.MUTED))
-	var ans := int(a.ans)
+	vb.add_child(MenScreen.text("Captain %s, %s" % [Company.title(r), r.get("name", DB.unit(r.t).n)], 16, UIKit.GOLD))
+	if ans == 0:
+		vb.add_child(MenScreen.text(Asks.words(camp, a), 19))
+		vb.add_child(MenScreen.text(Asks.terms(a) + " Marching without an answer counts as a no.", 15, UIKit.MUTED))
+	else: vb.add_child(MenScreen.text("You promised. " + Asks.terms(a).get_slice(" Say no", 0) if ans > 0 else "You told him no.", 16))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 6)
 	vb.add_child(row)
 	for o in [[true, "I promise", 1], [false, "Not this time", -1]]:
-		var b := UIKit.button(o[1], func():
+		if ans == o[2]: continue
+		var b := UIKit.button(o[1] if ans == 0 else "Change your mind", func():
 			Asks.answer(camp, o[0])
-			Audio.sfx("level" if o[0] else "click"); camp.save(); refresh(), 16)
+			Audio.sfx("level" if o[0] else "click"); camp.save(); refresh(), 17 if ans == 0 else 15)
 		b.custom_minimum_size.x = 130
-		if ans == o[2]: b.add_theme_color_override("font_color", UIKit.GOLD); b.text = ("Promised" if o[0] else "Told him no")
 		row.add_child(b)
-	if ans == 0: vb.add_child(MenScreen.text("If you march without answering, he'll take it as a no.", 14, UIKit.MUTED))
 
 func _army() -> void:
 	_ask()
-	_note("Up to %d companies march into the next battle. Half the men a company loses are fit again by the next one. The other half you can replace with new men, who cost money and know less, or you can rest the company for a battle and get everyone back." % camp.slots())
+	if sel != "" and _rec(sel).is_empty(): sel = ""
+	if sel == "" and not _slim() and camp.data.roster.size(): sel = camp.data.roster[0].uid
+	_heading(_body, "Marching, %d of %d" % [camp.deployed(), camp.slots()])
 	var all := camp.fill_all_cost()
 	if all > 0:
-		var fb := UIKit.button("Fill every company that marches: %s drachmae" % _dr(all), func():
+		var fb := UIKit.button("Fill the ranks for %s dr." % _dr(all), func():
 			if camp.fill_all() > 0: Audio.sfx("level"); camp.save()
-			refresh(), 16)
+			refresh(); _settle(), 16)
 		fb.disabled = int(camp.data.talents) <= 0
-		fb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		fb.tooltip_text = UIKit.tip("New men for every company that marches. They cost money and know less than the men they replace.")
 		_body.add_child(fb)
-	var g := _grid()
-	for r: Dictionary in camp.data.roster:
-		var d := DB.unit(r.t)
-		var dep: bool = r.get("dep", true)
-		var vb := _card(g, str(r.get("name", d.n)), "Lv %d" % int(r.lvl), UIKit.GOLD if dep else UIKit.MUTED)
-		var sub := "%s  ·  %d kills" % [CLS_ICON.get(d.cls, d.cls), int(r.get("kills", 0))]
-		if int(r.get("fallen", 0)): sub += "  ·  broken %d×" % int(r.fallen)
-		if r.has("epi"): sub += "  ·  " + str(r.epi)
-		var ch := HBoxContainer.new()
-		ch.add_theme_constant_override("separation", 10)
-		vb.add_child(ch)
-		ch.add_child(MenScreen.medal(Company.face(r), 58, r.get("wr", []).size()))
-		var cv := VBoxContainer.new()
-		cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cv.add_theme_constant_override("separation", 1)
-		ch.add_child(cv)
-		cv.add_child(MenScreen.text("Captain " + Company.title(r), 15))
-		cv.add_child(MenScreen.text("%s. %s" % [Company.NATURES[r.cap.nat].n, Company.NATURES[r.cap.nat].d], 14, UIKit.GREEN))
-		cv.add_child(MenScreen.text(sub, 14, UIKit.MUTED))
-		_xp_bar(vb, float(r.get("xp", 0)) / 100.0)
-		_stats(vb, int(r.hp), int(r.atk), int(r.def), int(d.mv), int(d.r[1]))
-		var sh := Company.short(r)
-		if sh > 0:
-			var x := Company.fill_xp(r)
-			vb.add_child(MenScreen.text("Marches with %d of %d men." % [int(r.hp) - sh, int(r.hp)] if dep else "Resting. Everyone will be back after this battle.", 15, Color("#f08a78") if dep else UIKit.GREEN))
-			if dep:
-				var nb := UIKit.button("New men: %s dr%s" % [_dr(Company.fill_cost(r)), ", -%d xp" % x if x else ""], func():
-					var c := Company.fill_cost(r)
-					if c > int(camp.data.talents): return
-					camp.data.talents = int(camp.data.talents) - c
-					Company.fill(r)
-					Audio.sfx("click"); camp.save(); refresh(), 15)
-				nb.disabled = Company.fill_cost(r) > int(camp.data.talents)
-				nb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				vb.add_child(nb)
-		var trs: Array = r.get("tr", [])
-		if trs.size():
-			var th := HFlowContainer.new()
-			th.add_theme_constant_override("h_separation", 12)
-			vb.add_child(th)
-			for k in trs:
-				var one := HBoxContainer.new()
-				one.tooltip_text = UIKit.tip(DB.trait_def(k).d)
-				one.add_child(Icons.rect(DB.trait_def(k).ic, 18, UIKit.GREEN))
-				one.add_child(UIKit.label(DB.trait_def(k).n, 14, UIKit.GREEN))
-				th.add_child(one)
-		var hb := HFlowContainer.new()
-		hb.add_theme_constant_override("h_separation", 6)
-		hb.add_theme_constant_override("v_separation", 6)
-		vb.add_child(hb)
-		var db := UIKit.button("In the line" if dep else "In reserve", func():
-			if camp.toggle_dep(r): Audio.sfx("click")
-			refresh(), 15)
-		if dep: db.add_theme_color_override("font_color", UIKit.GOLD)
-		hb.add_child(db)
-		hb.add_child(UIKit.button("Record", func(): show_record(r), 15))
-		var due := Campaign.drills_due(r) or camp.promotions(r).size() > 0
-		var tb := UIKit.button("Drill" + (" (new)" if due else ""), func(): show_drills(r), 15)
-		tb.tooltip_text = "The company's own tree: doctrines and promotion"
-		if due: tb.add_theme_color_override("font_color", UIKit.GOLD)
-		hb.add_child(tb)
-
+	var rest: Array = camp.data.roster.filter(func(r: Dictionary) -> bool: return not r.get("dep", true))
+	for r: Dictionary in camp.data.roster: if r.get("dep", true): _company_row(r)
+	_heading(_body, "Resting" if rest.size() else "Nobody is resting", UIKit.MUTED)
+	if rest.is_empty(): _note("A company that sits out a battle gets all its men back. One that marches gets back half of those it loses.")
+	for r: Dictionary in rest: _company_row(r)
 	MenScreen.dead(_body, camp)
+
+func _company_row(r: Dictionary) -> void:
+	var d := DB.unit(r.t)
+	var dep: bool = r.get("dep", true)
+	var row := UIKit.PickRow.new(sel == r.uid)
+	row.pressed.connect(func(): _pick_company("" if _slim() and sel == r.uid else str(r.uid)))
+	_body.add_child(row)
+	var m := MenScreen.medal(Company.face(r), 46, 0)
+	if not dep: m.modulate = Color(0.75, 0.72, 0.7)
+	row.hbox.add_child(m)
+	var v := _two(row, str(r.get("name", d.n)), "%s, level %d" % [CLS_ICON.get(d.cls, d.cls), int(r.lvl)], UIKit.CREAM if dep else UIKit.MUTED)
+	var sh := Company.short(r)
+	if sh > 0 and dep:
+		v.add_theme_constant_override("separation", 2)
+		v.add_child(UIKit.meter(float(int(r.hp) - sh) / int(r.hp), HURT, 5))
+	if Campaign.drills_due(r) or camp.promotions(r).size() > 0:
+		var st := Icons.rect("star", 20, UIKit.GOLD)
+		st.mouse_filter = Control.MOUSE_FILTER_PASS
+		st.tooltip_text = "Ready to learn a drill"
+		row.hbox.add_child(st)
+	if sel == r.uid: _company(r)
+
+## everything about the company you picked, and what you can do with it
+func _company(r: Dictionary) -> void:
+	var box := _sheet_to()
+	var d := DB.unit(r.t)
+	var dep: bool = r.get("dep", true)
+	var nm := UIKit.title(str(r.get("name", d.n)), 25)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not _slim(): box.add_child(nm)
+	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 12)
+	box.add_child(ch)
+	ch.add_child(MenScreen.medal(Company.face(r), 78, r.get("wr", []).size()))
+	var cv := VBoxContainer.new()
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cv.add_theme_constant_override("separation", 1)
+	ch.add_child(cv)
+	cv.add_child(MenScreen.text("Captain " + Company.title(r), 17))
+	cv.add_child(MenScreen.text("%s. %s" % [Company.NATURES[r.cap.nat].n, Company.NATURES[r.cap.nat].d], 16, UIKit.GREEN))
+	var kills := int(r.get("kills", 0))
+	var past := "Has broken %d compan%s" % [kills, "y" if kills == 1 else "ies"] if kills else "Hasn't broken anyone yet"
+	if int(r.get("fallen", 0)): past += ", and been broken %s" % ("once" if int(r.fallen) == 1 else "%d times" % int(r.fallen))
+	cv.add_child(MenScreen.text(past + "." + (" Known as " + str(r.epi) + "." if r.has("epi") else ""), 16, UIKit.MUTED))
+	var xp := HBoxContainer.new()
+	xp.add_theme_constant_override("separation", 10)
+	box.add_child(xp)
+	xp.add_child(UIKit.label("Level %d" % int(r.lvl), 16, UIKit.GOLD, UIKit.bold_font))
+	xp.add_child(UIKit.meter(float(r.get("xp", 0)) / 100.0, UIKit.GOLD, 6))
+	xp.tooltip_text = "%d of 100 experience toward the next level" % int(r.get("xp", 0))
+	_stats(box, d, int(r.hp), int(r.atk), int(r.def))
+	for k in r.get("tr", []):
+		var one := HBoxContainer.new()
+		one.add_theme_constant_override("separation", 8)
+		one.tooltip_text = UIKit.tip(DB.trait_def(k).d)
+		one.add_child(Icons.rect(DB.trait_def(k).ic, 20, UIKit.GREEN))
+		one.add_child(UIKit.label(DB.trait_def(k).n, 16, UIKit.GREEN))
+		box.add_child(one)
+	var sh := Company.short(r)
+	if sh > 0:
+		var x := Company.fill_xp(r)
+		box.add_child(MenScreen.text("Marches with %d of %d men." % [int(r.hp) - sh, int(r.hp)] if dep else "Everyone will be back after this battle.", 16, HURT if dep else UIKit.GREEN))
+		if dep:
+			var nb := UIKit.button("New men for %s dr.%s" % [_dr(Company.fill_cost(r)), " and %d xp" % x if x else ""], func():
+				var c := Company.fill_cost(r)
+				if c > int(camp.data.talents): return
+				camp.data.talents = int(camp.data.talents) - c
+				Company.fill(r)
+				Audio.sfx("click"); camp.save(); refresh(); _settle(), 16)
+			nb.disabled = Company.fill_cost(r) > int(camp.data.talents)
+			box.add_child(nb)
+	var due := Campaign.drills_due(r) or camp.promotions(r).size() > 0
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	box.add_child(hb)
+	var tb := UIKit.button("Drill", func(): show_drills(r), 17)
+	tb.tooltip_text = "The company's own tree: doctrines and promotion"
+	if due:
+		tb = UIKit.main_button("Choose a drill", func(): show_drills(r), 17)
+		tb.tooltip_text = "There is something new for them to learn"
+	hb.add_child(tb)
+	hb.add_child(UIKit.button("Record", func(): show_record(r), 17))
+	for b: Button in hb.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var full := not dep and camp.deployed() >= camp.slots()
+	var db := UIKit.button("Rest them this battle" if dep else "March with us", func():
+		if camp.toggle_dep(r): Audio.sfx("order"); camp.save()
+		refresh(); _settle(), 17)
+	db.disabled = full
+	box.add_child(db)
+	if full: box.add_child(MenScreen.text("The line is full. Rest another company first.", 15, UIKit.MUTED))
 
 func show_record(r: Dictionary) -> void:
 	var m := MenScreen.new()
@@ -300,39 +498,61 @@ func show_record(r: Dictionary) -> void:
 	m.queue_free()
 
 func _recruit() -> void:
-	_note("New companies join at level 1. Pick for the battle ahead: spears and pikes hold, heavy foot and cavalry break lines, skirmishers and archers soften them first.")
-	var g := _grid()
+	_heading(_body, "Companies for hire")
+	var full := camp.deployed() >= camp.slots()
+	_note("They join at level 1" + (" and wait in reserve, because the line is full." if full else " and march with you."))
 	for k: String in camp.data.unlocked:
 		var d := DB.unit(k)
-		var cost := camp.recruit_cost(k)
-		var vb := _card(g, str(d.n), _dr(cost), UIKit.TERRA)
-		vb.add_child(UIKit.label(CLS_ICON.get(d.cls, d.cls), 14, UIKit.MUTED))
-		_stats(vb, int(d.hp), int(d.atk), int(d.def), int(d.mv), int(d.r[1]))
-		var ds := UIKit.label(str(d.get("desc", "")), 14, UIKit.MUTED)
-		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vb.add_child(ds)
-		var b := UIKit.button("Recruit", func():
-			if camp.recruit(k).size(): Audio.sfx("level"); camp.save()
-			refresh(), 15)
-		b.disabled = not camp.can_recruit(k)
-		vb.add_child(b)
+		var row := UIKit.PickRow.new(want == k)
+		row.pressed.connect(func(): want = "" if _slim() and want == k else k; refresh(); _settle())
+		_body.add_child(row)
+		row.hbox.add_child(UIKit.tile("c_" + str(d.cls), 44))
+		_two(row, str(d.n), CLS_ICON.get(d.cls, d.cls))
+		row.hbox.add_child(UIKit.price(_dr(camp.recruit_cost(k)), camp.can_recruit(k)))
+		if want == k: _for_hire(k)
+
+func _for_hire(k: String) -> void:
+	var box := _sheet_to()
+	var d := DB.unit(k)
+	if not _slim(): box.add_child(UIKit.title(str(d.n), 25))
+	box.add_child(MenScreen.text(str(d.get("desc", "")), 17))
+	_stats(box, d, int(d.hp), int(d.atk), int(d.def))
+	var beats := FieldSetup._beats(d.cls)
+	if beats != "": box.add_child(MenScreen.text(beats, 16, UIKit.GREEN))
+	var cost := camp.recruit_cost(k)
+	var b := UIKit.main_button("Hire for %s dr." % _dr(cost), func():
+		var r := camp.recruit(k)
+		if r.is_empty(): return
+		Audio.sfx("level"); camp.save()
+		refresh(); _settle(), 18)
+	b.disabled = not camp.can_recruit(k)
+	box.add_child(b)
+	if b.disabled: box.add_child(MenScreen.text("You need %s more." % _dr(cost - int(camp.data.talents)) if cost > int(camp.data.talents) else "You have as many companies as you can feed.", 15, HURT))
 
 func _stores() -> void:
-	_note("Any company can use one of these in battle after it moves, in place of its attack. The baggage train carries %d." % Campaign.SUP_MAX)
-	var g := _grid()
+	_heading(_body, "In the baggage, %d of %d" % [camp.sup_count(), Campaign.SUP_MAX])
+	_note("Any company can use one of these in battle after it moves, in place of its attack.")
 	var S: Dictionary = DB.data().supplies
 	for k: String in S:
 		var d: Dictionary = S[k]
-		var vb := _card(g, str(d.n), _dr(camp.sup_cost(k)), UIKit.GREEN)
-		var ds := UIKit.label(str(d.d), 15, UIKit.CREAM)
-		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vb.add_child(ds)
-		vb.add_child(UIKit.label("In the baggage: %d" % int(camp.data.sup.get(k, 0)), 15, UIKit.MUTED))
-		var b := UIKit.button("Buy", func():
+		var have := int(camp.data.sup.get(k, 0))
+		var row := UIKit.PickRow.new(false, false)
+		row.live = false
+		_body.add_child(row)
+		row.hbox.add_child(UIKit.tile(k, 48))
+		var v := _two(row, str(d.n), "")
+		v.add_child(MenScreen.text(str(d.d), 16, UIKit.MUTED))
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		v.add_child(hb)
+		var hl := UIKit.label("You have %d" % have, 16, UIKit.GOLD if have else UIKit.MUTED, UIKit.bold_font)
+		hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(hl)
+		var b := UIKit.button("Buy for %s dr." % _dr(camp.sup_cost(k)), func():
 			if camp.buy_sup(k): Audio.sfx("click"); camp.save()
-			refresh(), 15)
+			refresh(), 16)
 		b.disabled = not camp.can_buy_sup(k)
-		vb.add_child(b)
+		hb.add_child(b)
 
 func _hero() -> void:
 	var H: Dictionary = camp.data.hero
@@ -342,18 +562,26 @@ func _hero() -> void:
 	for r in ranks:
 		if int(r.lvl) <= int(H.lvl): rk = r
 		elif next.is_empty(): next = r
-	var g := _grid()
-	g.columns = 1
-	var vb := _card(g, "%s, %s" % [camp.data.name, rk.n], "Level %d" % int(H.lvl), UIKit.GOLD)
-	var t := "%s. Command %d a turn, radius %d." % [str(rk.d).trim_suffix("."), int(rk.cp) + (1 if "c4" in H.skills else 0), int(rk.rad) + (1 if "c1" in H.skills else 0)]
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	_body.add_child(top)
+	top.add_child(MenScreen.medal("menon", 58))
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 1)
+	top.add_child(vb)
+	var first := HFlowContainer.new()
+	first.add_theme_constant_override("h_separation", 18)
+	vb.add_child(first)
+	first.add_child(UIKit.title("%s, %s" % [camp.data.name, rk.n], 24))
+	var r := UIKit.label("Level %d.  Strength %d.  Attack %d.  Defence %d." % [int(H.lvl), int(H.hp), int(H.atk), int(H.def)], 17, UIKit.CREAM)
+	r.size_flags_vertical = Control.SIZE_SHRINK_END
+	r.mouse_filter = Control.MOUSE_FILTER_PASS
+	r.tooltip_text = "%d of 100 experience toward the next level" % int(H.xp)
+	first.add_child(r)
+	var t := "%s. Command %d a turn, reaching %d hexes." % [str(rk.d).trim_suffix("."), int(rk.cp) + (1 if "c4" in H.skills else 0), int(rk.rad) + (1 if "c1" in H.skills else 0)]
 	if not next.is_empty(): t += " Next rank, %s, at level %d." % [next.n, int(next.lvl)]
-	var tl := UIKit.label(t, 15, UIKit.MUTED)
-	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(tl)
-	_xp_bar(vb, float(H.xp) / 100.0)
-	var r := UIKit.rich(16)
-	r.text = "Strength [b]%d[/b]   Attack [b]%d[/b]   Defence [b]%d[/b]   Skill points [color=#eabd45][b]%d[/b][/color]" % [int(H.hp), int(H.atk), int(H.def), int(H.sp)]
-	vb.add_child(r)
+	vb.add_child(MenScreen.text(t, 16, UIKit.MUTED))
 	var tree := SkillTree.new()
 	tree.hero_name = camp.data.name
 	tree.pick = _pick
@@ -395,14 +623,14 @@ func show_drills(r: Dictionary) -> void:
 		var t := UIKit.title("%s, level %d" % [r.get("name", DB.unit(r.t).n), int(r.lvl)], 27)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(t)
-		hb.add_child(UIKit.button("Close", func(): shade.queue_free(); refresh(), 17))
+		hb.add_child(UIKit.button("Close", func(): shade.queue_free(); refresh(); _settle(), 17))
 		vb.add_child(MenScreen.text("One doctrine from each pair. Changing your mind later costs %s drachmae of drill." % _dr(Campaign.RETRAIN), 16, UIKit.MUTED))
 		var bd := DrillBoard.new(r)
 		bd.on_pick = func(tier: int, k: String, swap: bool):
 			if camp.teach(r, tier, k): Audio.sfx("level"); camp.save()
 			elif swap: Audio.sfx("thud")
 			self_fill.call(self_fill)
-			_money.text = "%s drachmae" % _dr(int(camp.data.talents))
+			_money.text = _dr(int(camp.data.talents))
 		bd.on_promote = func(k: String): camp.promote(r, k); Audio.sfx("level"); camp.save(); self_fill.call(self_fill)
 		vb.add_child(bd)
 		var old: Array = r.get("tr", []).filter(func(k: String) -> bool: return not DB.drills(DB.unit(r.t).cls).any(func(pr: Array) -> bool: return k in pr))
