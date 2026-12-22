@@ -48,9 +48,11 @@ The target is a commercial PC tactics game, judged next to Total War battles for
 
 ## How Reed plays it
 
-- Reed plays the Windows build from GitHub: https://github.com/sauterreed24/spear-won/releases/tag/play. Every push to `main` that changes the game rebuilds it and replaces the download (`.github/workflows/play.yml`). The repo is private, so he signs in to GitHub. Keep that one address working.
+- Reed plays in the browser from the Play link at the top of the README: https://sauterreed24.github.io/spear-won/ (GitHub Pages). He doesn't want to download anything. Every push to `main` that changes the game rebuilds it (`.github/workflows/play.yml`). Keep that link working.
+- The same run also replaces the Windows build at https://github.com/sauterreed24/spear-won/releases/tag/play.
+- The repo is public (Reed's choice, Dec 22, 2026). Never commit a key, a private address or anything personal.
 - To let him try something before it is merged, build it with `tools/godot/export.sh windows` and send him the zip.
-- Judge the look in the Forward+ renderer first, since that is what he plays.
+- Judge the look and speed in the browser build first, since that is what he plays.
 - The Vercel site is parked (Reed, Dec 22, 2026: he hit the free limit and cares about the game, not the site). `vercel.json` switches its deployments off. Don't turn them back on, and don't commit a new web export with each change: `dist/` is about 125 MB every time. The old web game stays in `dist/old/`.
 
 ## Writing (every string a player can read)

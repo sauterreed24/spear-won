@@ -1,6 +1,7 @@
-# Builds the Windows game and keeps the newest one at a single address:
-#   https://github.com/sauterreed24/spear-won/releases/tag/play
-# Every push to main that changes the game replaces the download. A pull request that changes how the
+# Builds the game and keeps the newest one at two addresses:
+#   in the browser:  https://sauterreed24.github.io/spear-won/  (GitHub Pages, Source: GitHub Actions)
+#   for Windows:     https://github.com/sauterreed24/spear-won/releases/tag/play
+# Every push to main that changes the game updates both. While Pages is off, the browser half is skipped. A pull request that changes how the
 # game is built only proves the build works; it publishes nothing.
 name: Build the game
 
@@ -23,11 +24,14 @@ env:
   GODOT_V: 4.7.1
 
 jobs:
-  windows:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write     # to replace the file on the "play" release
+      pages: read         # to see whether Pages is on
+    outputs:
+      pages: ${{ steps.pages.outputs.on }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,7 +51,7 @@ jobs:
         id: godot
         with:
           path: ~/godot
-          key: godot-${{ env.GODOT_V }}-windows
+          key: godot-${{ env.GODOT_V }}-windows-web
       - name: Get Godot
         if: steps.godot.outputs.cache-hit != 'true'
         run: |
@@ -56,17 +60,22 @@ jobs:
           for f in Godot_v$GODOT_V-stable_linux.x86_64.zip Godot_v$GODOT_V-stable_export_templates.tpz SHA512-SUMS.txt; do curl -fsSLO "$base/$f"; done
           sha512sum -c --ignore-missing SHA512-SUMS.txt
           unzip -q Godot_v$GODOT_V-stable_linux.x86_64.zip && mv Godot_v$GODOT_V-stable_linux.x86_64 ~/godot/godot
-          unzip -qj Godot_v$GODOT_V-stable_export_templates.tpz 'templates/windows_release_x86_64*' templates/version.txt -d ~/godot/templates
+          unzip -qj Godot_v$GODOT_V-stable_export_templates.tpz 'templates/windows_release_x86_64*' templates/web_nothreads_release.zip templates/version.txt -d ~/godot/templates
       - name: Build
         run: |
           mkdir -p ~/.local/share/godot/export_templates
           ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT_V.stable
-          GODOT=~/godot/godot tools/godot/export.sh windows
+          rm -f dist/index.*     # the committed copy is an old export
+          GODOT=~/godot/godot tools/godot/export.sh all
+          mkdir site && cp dist/index.* site/
       - name: Check the build starts
         run: |
           test "$(stat -c %s build/windows/SpearWon.exe)" -gt 150000000
-          timeout 120 ~/godot/godot --headless --main-pack build/windows/SpearWon.exe --quit-after 200 2>&1 | tee run.log
-          ! grep -E "SCRIPT ERROR|Failed loading resource|Parse Error" run.log
+          test -s site/index.html && test -s site/index.wasm && test "$(stat -c %s site/index.pck)" -gt 60000000
+          for f in build/windows/SpearWon.exe site/index.pck; do
+            timeout 120 ~/godot/godot --headless --main-pack "$f" --quit-after 200 2>&1 | tee run.log
+            if grep -E "SCRIPT ERROR|Failed loading resource|Parse Error" run.log; then exit 1; fi
+          done
       - name: Pack
         run: cd build/windows && zip -q SpearWon-Windows.zip SpearWon.exe && ls -lh
       - name: Put it on the play release
@@ -86,3 +95,29 @@ jobs:
           gh release view play >/dev/null 2>&1 || gh release create play --target "$GITHUB_SHA" --title "Play Spear-Won" --notes-file notes.md
           gh release upload play build/windows/SpearWon-Windows.zip --clobber
           gh release edit play --title "Play Spear-Won" --notes-file notes.md --latest
+      - name: Is Pages on?
+        id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" >/dev/null 2>&1; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::GitHub Pages is off, so the browser version was not published. Turn it on in Settings, Pages, Source: GitHub Actions, then run this again."; fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on == 'true'
+        with:
+          path: site
+
+  browser:
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -4,13 +4,11 @@ A turn-based tactics game set in an alternate 323 BC. Alexander lives, turns wes
 
 ## Play it
 
-**[Download the newest game for Windows](https://github.com/sauterreed24/spear-won/releases/tag/play)** (sign in to GitHub first, since this repository is private).
+**[Play Spear-Won in your browser](https://sauterreed24.github.io/spear-won/)**. No download and no sign-in. It is made for a laptop or desktop with a mouse. The first load is large, so give it a minute.
 
-1. Click **SpearWon-Windows.zip** on that page.
-2. Open the zip and run **SpearWon.exe**. Nothing to install.
-3. The first time, Windows may say it doesn't know the app. Choose **More info**, then **Run anyway**.
+[![Alexander's army landing on Sicily](docs/captures/r14/landing.jpg)](https://sauterreed24.github.io/spear-won/)
 
-The page updates itself after every change to `main`. Saves stay on your computer when you replace the file.
+The page updates itself after every change to `main`, and your saves stay in your browser. There is also a [Windows version](https://github.com/sauterreed24/spear-won/releases/tag/play) with better graphics.
 
 ## The first web game
 
@@ -126,4 +124,4 @@ The bot lives in `test/bot.js` and only exists in `test.html`. Scenario scripts 
 
 ## License
 
-All rights reserved. This repository is private and not open source.
+All rights reserved. The code and art are here to look at, not to reuse. Third-party parts keep their own licences, listed in `CREDITS.md`.
