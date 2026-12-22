@@ -1,7 +1,7 @@
 class_name UnitNode
 extends Node3D
-## One company on the field: its soldiers (real rigged men drawn by the Crowd), the coloured ring and
-## the strength bar. Elephants, chariots and stone-throwers are BeastRigs: the beast or machine with
+## One company on the field: its soldiers (real rigged men drawn by the Crowd) in the order their arms call
+## for, the officer, standard and trumpet at their head, the painted edge they stand inside and their plate. Elephants, chariots and stone-throwers are BeastRigs: the beast or machine with
 ## its crew and team. Soldiers fall one by one as the company loses strength and stay where they fell.
 
 const SKIN := Color(0.78, 0.6, 0.45)
@@ -18,14 +18,12 @@ var figs: Array[Node3D] = []
 var shown := 0
 var ring: MeshInstance3D
 var bar_bg: MeshInstance3D
-var bar_fill: MeshInstance3D
-var fill_mesh: QuadMesh
+var bar_fill: MeshInstance3D  ## an empty stand-in: the plate draws the whole bar
 var side_col: Color
 var hp := 0.0
 var maxhp := 1.0
 var routed := false
 var body: Node3D          ## everything that lunges and turns
-const BAR_W := 2.2
 
 ## the battlefield that new companies join, set by the battle view. Each company then keeps its own, so an
 ## old field on its way out never writes into the one that replaces it
@@ -34,7 +32,7 @@ static var field_height: Callable
 var crowd: Crowd = field_crowd
 var height_fn: Callable = field_height        ## ground height at (x, z)
 var kit := ""
-var men: Array[Dictionary] = []             ## {h, off, yaw, alive}
+var men: Array[Dictionary] = []             ## {h, off, yaw, alive, rank, role, kit, scl}; role -1 for the ranks
 var _last_xf := Transform3D()
 var _clip := "idle"
 
@@ -104,10 +102,10 @@ func setup(v: Dictionary) -> void:
 	side_col = fac_color(v.fac)
 	body = Node3D.new()
 	add_child(body)
-	_build_ring()
 	kit = kit_for(v)
 	if kit != "": _build_men()
 	else: _build_figs()
+	_build_ring()
 	_build_bar()
 	set_facing(int(v.facing), true)
 	_leave_out(hp / maxhp)
@@ -116,8 +114,10 @@ func setup(v: Dictionary) -> void:
 ## a company that marches under strength has gaps in it from the start, and nobody falls to make them
 func _leave_out(k: float) -> void:
 	if men.is_empty() or k >= 1.0: return
+	# the gaps are at the back; whoever leads them is still there
+	var order: Array = men.filter(func(m: Dictionary) -> bool: return int(m.role) >= 0) + men.filter(func(m: Dictionary) -> bool: return int(m.role) < 0)
 	for i in range(maxi(1, ceili(men.size() * k)), men.size()):
-		var m: Dictionary = men[i]
+		var m: Dictionary = order[i]
 		m.alive = false
 		if beasts:
 			for h: int in m.rig.handles(): crowd.remove(h)
@@ -126,21 +126,69 @@ func _leave_out(k: float) -> void:
 		crowd.remove(m.h)
 		if m.has("hh"): crowd.remove(m.hh)
 
+## the painted edge round the ground the company stands on. It follows the lie of the land, turns with the
+## company and is heavier along the front
+const RIM := 40
 func _build_ring() -> void:
 	ring = MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 1.75; t.outer_radius = 1.95; t.rings = 24; t.ring_segments = 4
-	ring.mesh = t
-	ring.scale = Vector3(1, 0.12, 1)
-	ring.position.y = 0.05
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = side_col.lerp(Color.WHITE, 0.15) if info.side != "A" else side_col.lerp(Color.WHITE, 0.3)
-	if info.boss: m.albedo_color = Color(0.95, 0.3, 0.25)
-	if info.hero: m.albedo_color = GOLD
-	ring.material_override = m
+	ring.mesh = ArrayMesh.new()
+	_ring_mat = ShaderMaterial.new()
+	_ring_mat.shader = load("res://view/unit_ring.gdshader")
+	var c := side_col.lerp(Color.WHITE, 0.12)
+	if info.boss: c = Color(0.95, 0.24, 0.18)
+	if info.hero: c = GOLD
+	_ring_mat.set_shader_parameter("army", c)
+	ring.material_override = _ring_mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
+
+var _ring_mat: ShaderMaterial
+var _plate: ShaderMaterial
+var _half := Vector2(1.7, 1.7)      ## half the company's front and half its depth
+var _mid := 0.0                     ## how far behind the hex's centre the middle of it stands
+
+func _lay_ring(xf: Transform3D) -> void:
+	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
+	var origin := ring.global_position
+	for k in RIM:
+		var a := TAU * (k + 0.5) / RIM
+		# a square with its corners well rounded
+		var c := cos(a); var q := sin(a)
+		var e := pow(pow(absf(c), 4.2) + pow(absf(q), 4.2), -1.0 / 4.2)
+		var front := clampf((-q * e - 0.75) * 8.0, 0.0, 1.0)
+		for j in 2:
+			var out := 0.34 if j == 1 else -0.3
+			var p := xf * Vector3(c * e * (_half.x + out), 0, q * e * (_half.y + out) + _mid)
+			v.append(Vector3(p.x, _floor(p) + 0.05, p.z) - origin)
+			uv.append(Vector2(front, j))
+		var i := k * 2; var n := (k + 1) % RIM * 2
+		ix.append_array(PackedInt32Array([i, i + 1, n + 1, i, n + 1, n]))
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = ix
+	var am: ArrayMesh = ring.mesh
+	am.clear_surfaces()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+
+## The ground under the company, read once at nine points while it moves and exactly once it stands: forty men
+## asking for the height of the ground sixty times a second is what a march would cost otherwise
+var _lie := PackedFloat32Array()
+var _lie_at := Vector3.ZERO
+var _rough := false
+const LIE := 2.6
+func _survey(c: Vector3, moving: bool) -> void:
+	_rough = moving and height_fn.is_valid()
+	if not _rough: return
+	_lie_at = c
+	_lie.resize(9)
+	for j in 3: for i in 3: _lie[j * 3 + i] = float(height_fn.call(c.x + (i - 1) * LIE, c.z + (j - 1) * LIE))
+
+func _floor(p: Vector3) -> float:
+	if not height_fn.is_valid(): return p.y
+	if not _rough: return float(height_fn.call(p.x, p.z))
+	var u := clampf((p.x - _lie_at.x) / LIE + 1.0, 0.0, 1.999); var w := clampf((p.z - _lie_at.z) / LIE + 1.0, 0.0, 1.999)
+	var i := int(u); var j := int(w)
+	u -= i; w -= j
+	return lerpf(lerpf(_lie[j * 3 + i], _lie[j * 3 + i + 1], u), lerpf(_lie[j * 3 + i + 3], _lie[j * 3 + i + 4], u), w)
 
 ## formation offsets inside a hex for n figures, front rank first (local -z is the front)
 static func formation(n: int, big: bool) -> Array:
@@ -170,34 +218,69 @@ func _build_figs() -> void:
 		figs.append(f)
 	shown = n
 
-## soldiers in ranks inside the hex, front rank first (local -z is the front)
+## How each kind of company stands: files and ranks at Low, Medium and High, the space between men across and
+## deep, how far a man strays from his place, and whether alternate ranks stand in the gaps.
+## Pikes stand deepest and closest, shields locked behind; swordsmen need room to swing; javelins and bows
+## make a loose screen.
+const ORDER := {
+	"pike": [[6, 5], [8, 6], [9, 7], 0.5, 0.62, 0.035, false],
+	"spear": [[6, 4], [8, 5], [8, 6], 0.52, 0.72, 0.045, false],
+	"sword": [[5, 4], [7, 5], [8, 5], 0.6, 0.78, 0.085, true],
+	"levy": [[5, 4], [7, 5], [7, 6], 0.58, 0.72, 0.15, false],
+	"loose": [[4, 4], [6, 4], [6, 5], 0.76, 0.98, 0.2, true],
+}
+
+func _order() -> String:
+	if kit in ["pikeman", "silver"]: return "pike" if kit == "pikeman" else "spear"
+	if info.cls in ["skirm", "missile"]: return "loose"
+	if kit == "militia": return "levy"
+	return "sword" if kit in SWORDS else "spear"
+
+## the places in the ranks, front rank first (local -z is the front): [place, rank]
 func _men_layout() -> Array:
-	var cls: String = info.cls
 	var out := []
-	if cls == "hero":
-		return [Vector3.ZERO]
-	if riders:
-		# two ranks of three horses, nose to tail, a little staggered
-		var rr := RandomNumberGenerator.new()
-		rr.seed = int(info.id) * 131 + 7
-		for k in 2:
-			for f in 3:
-				out.append(Vector3((f - 1) * 1.35 + (0.3 if k == 1 else 0.0) + rr.randf_range(-0.1, 0.1), 0, (k - 0.5) * 2.25 + rr.randf_range(-0.12, 0.12)))
-		return out
-	var loose := cls == "skirm" or cls == "missile"
-	var files := 4 if not loose else 4
-	var ranks := 4 if not loose else 3
-	var sx := 0.92 if not loose else 1.15
-	var sz := 0.95 if not loose else 1.25
 	var r := RandomNumberGenerator.new()
 	r.seed = int(info.id) * 131 + 7
+	var q := Quality.get_level()
+	if info.cls == "hero":
+		# the general, and his guard in an arc behind him
+		out.append([Vector3(0, 0, -0.85), 0])
+		var n: int = [4, 6, 8][q]
+		for k in n:
+			var a := lerpf(-1.25, 1.25, float(k) / (n - 1))
+			out.append([Vector3(sin(a) * 1.5 + r.randf_range(-0.08, 0.08), 0, cos(a) * 1.15 - 0.05 + r.randf_range(-0.08, 0.08)), 1])
+		return out
+	if riders:
+		# the shock horse in a wedge behind its leader, everyone else in two loose lines; each rank rides in the gaps
+		var rows: Array = [[1, 2, 3], [1, 2, 3, 4], [1, 2, 3, 4, 3]][q]
+		if kit in ["lcav", "numidian"]: rows = [[3, 3], [4, 3, 2], [4, 4, 3]][q]
+		var gap := 1.0 if kit == "cav_mac" or kit == "cav" else 1.22
+		var deep := 1.28 if rows.size() > 3 else 1.45
+		for k in rows.size():
+			for f in rows[k]:
+				var x: float = (f - (rows[k] - 1) / 2.0) * gap
+				if kit in ["lcav", "numidian"]: x += r.randf_range(-0.14, 0.14)
+				out.append([Vector3(x + r.randf_range(-0.05, 0.05), 0, (k - (rows.size() - 1) / 2.0) * deep + r.randf_range(-0.1, 0.1)), k])
+		return out
+	var o: Array = ORDER[_order()]
+	var files: int = o[q][0]
+	var ranks: int = o[q][1]
 	for k in ranks:
 		for f in files:
-			var x := (f - (files - 1) / 2.0) * sx
-			var z := (k - (ranks - 1) / 2.0) * sz
-			if loose: x += (k % 2) * sx * 0.5 - sx * 0.25
-			var j := 0.06 if not loose else 0.28
-			out.append(Vector3(x + r.randf_range(-j, j), 0, z + r.randf_range(-j, j)))
+			var x: float = (f - (files - 1) / 2.0) * o[3]
+			var z: float = (k - (ranks - 1) / 2.0) * o[4] + 0.32
+			if o[6]: x += (0.25 if k % 2 else -0.25) * o[3]
+			var j: float = o[5]
+			out.append([Vector3(x + r.randf_range(-j, j), 0, z + r.randf_range(-j, j)), k])
+	return out
+
+## the men who lead: their part, and where they stand in front of the ranks
+func _leaders(front: float) -> Array:
+	if info.cls == "hero": return [[Regalia.STANDARD, Vector3(0.95, 0, -0.45)]]
+	if riders: return []
+	var loose := _order() == "loose"
+	var out := [[Regalia.STANDARD, Vector3(0.05, 0, front - 0.62)], [Regalia.OFFICER, Vector3(0.85 if not loose else -0.8, 0, front - 0.74)]]
+	if not loose and Quality.get_level() > 0: out.append([Regalia.TRUMPET, Vector3(-0.8, 0, front - 0.6)])
 	return out
 
 ## where each beast stands in the hex (its own origin: an elephant's centre, a chariot's axle, the
@@ -214,7 +297,7 @@ func _cloth() -> Color:
 
 func _build_men() -> void:
 	riders = kit in RIDERS
-	var offs := _men_layout()
+	var offs: Array = [] if BeastRig.is_beast(kit) else _men_layout()
 	_spots = offs
 	var tint := _cloth()
 	var r := RandomNumberGenerator.new()
@@ -224,22 +307,52 @@ func _build_men() -> void:
 		_spots = _beast_layout()
 		for o: Vector3 in _beast_layout():
 			var rig := BeastRig.make(crowd, kit, tint, r.randf(), int(info.id), str(info.fac))
-			men.append({"h": rig.h, "off": o, "yaw": r.randf_range(-0.06, 0.06), "alive": true, "rig": rig})
+			men.append({"h": rig.h, "off": o, "yaw": r.randf_range(-0.06, 0.06), "alive": true, "rig": rig, "rank": 0, "role": -1, "kit": kit})
 		shown = men.size()
+		_half = Vector2(2.0, 1.9)
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return
-	for o in offs:
-		var h := crowd.add(kit, tint, r.randf(), int(info.id))
-		var yaw := r.randf_range(-0.12, 0.12) if info.cls != "skirm" else r.randf_range(-0.35, 0.35)
-		var m := {"h": h, "off": o, "yaw": yaw, "alive": true}
-		if riders:
-			m.yaw = r.randf_range(-0.08, 0.08)
-			m.hh = crowd.add("horse_bare" if kit == "numidian" else "horse", tint, r.randf(), int(info.id))
-			crowd.play(m.hh, "idle", 0.0, r.randf() * 3.0)
-		men.append(m)
-		crowd.play(h, _idle_clip(), 0.0, r.randf() * 2.0)
+	var lo := Vector2(99, 99); var hi := Vector2(-99, -99)
+	for o: Array in offs:
+		var k := kit
+		if info.cls == "hero" and int(o[1]) > 0: k = GUARD.get(info.fac, "hoplite")
+		_enlist(k, o[0], int(o[1]), -1, tint, r)
+		lo = lo.min(Vector2(o[0].x, o[0].z)); hi = hi.max(Vector2(o[0].x, o[0].z))
+	for l: Array in _leaders(lo.y):
+		var k := kit
+		if info.cls == "hero": k = GUARD.get(info.fac, "hoplite")
+		_enlist(k, l[1], 0, l[0], tint, r)
+		lo = lo.min(Vector2(l[1].x, l[1].z))
+	if riders:
+		# the leader of the wedge, and the standard at his shoulder
+		for part: Array in [[0, Regalia.OFFICER], [1 if men.size() < 8 else 2, Regalia.STANDARD]]:
+			if kit == "numidian": continue
+			men[part[0]].role = part[1]
+			crowd.wear(men[part[0]].h, "std|%s|w_lance" % info.fac, tint, Regalia.seed_of(part[1], r.randf()), int(info.id))
 	shown = men.size()
+	_half = Vector2(maxf(hi.x, -lo.x) + (0.5 if riders else 0.42), (hi.y - lo.y) * 0.5 + (0.95 if riders else 0.42))
+	_mid = (hi.y + lo.y) * 0.5
+	if info.cls == "hero": _half = Vector2(1.75, 1.6); _mid = 0.0
 	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
+const GUARD := {"mac": "hoplite_mac", "syr": "hoplite", "car": "sacred", "rom": "triarius", "cam": "swordsman"}
+
+func _enlist(k: String, at: Vector3, rank: int, role: int, tint: Color, r: RandomNumberGenerator) -> void:
+	# no two men the same height, and none quite in line
+	var m := {"h": 0, "off": at, "yaw": r.randf_range(-0.09, 0.09), "alive": true, "rank": rank, "role": role, "kit": k,
+		"scl": r.randf_range(0.93, 0.99)}
+	if info.cls in ["skirm", "missile"]: m.yaw = r.randf_range(-0.35, 0.35)
+	if info.cls == "hero" and rank == 0 and role < 0: m.scl = 1.08; m.yaw = 0.0
+	# dye varies from man to man (the shader does the rest)
+	var c := Color.from_hsv(fposmod(tint.h + r.randf_range(-0.012, 0.012), 1.0), clampf(tint.s * r.randf_range(0.82, 1.08), 0.0, 1.0), tint.v)
+	m.h = crowd.add(k, c, r.randf(), int(info.id))
+	if riders:
+		m.yaw = r.randf_range(-0.07, 0.07)
+		m.hh = crowd.add("horse_bare" if kit == "numidian" else "horse", tint, r.randf(), int(info.id))
+		crowd.play(m.hh, "idle", 0.0, r.randf() * 3.0)
+	if role >= 0: crowd.wear(m.h, "std|%s|%s" % [info.fac, "w_pike" if k == "pikeman" else "w_spear"], tint, Regalia.seed_of(role, r.randf()), int(info.id))
+	men.append(m)
+	crowd.play(m.h, _idle_clip(), 0.0, r.randf() * 2.0)
 
 var _spots: Array = []         ## the places in the hex, front rank first
 
@@ -247,53 +360,113 @@ func _idle_clip() -> String:
 	if riders: return "ride"
 	return "idle_free" if kit == "archer" or kit == "slinger" else "idle"
 
-var _far := false
+## how a man stands when nothing is asked of him: with the enemy close the front ranks bring their shields up
+## and their points down, and the men behind keep theirs in the air
+func _rest(m: Dictionary) -> String:
+	if riders: return "ride"
+	if routed: return "idle_free"
+	if (_alert or _set) and int(m.role) != Regalia.STANDARD and int(m.role) != Regalia.TRUMPET and int(m.rank) < (3 if kit == "pikeman" else 2) and (m.kit in SPEARS or m.kit in SWORDS): return "ready"
+	return _idle_clip()
+
+## the men who carry the standard and the trumpet don't strike with them
+const DEEDS := ["ready", "thrust", "slash", "slash2", "throw", "throw_free", "shoot", "aim", "block", "ride_strike", "ride_throw"]
+func _do(m: Dictionary, clip: String, delay := 0.0, phase := 0.0, rate := 1.0) -> void:
+	if (int(m.role) == Regalia.STANDARD or int(m.role) == Regalia.TRUMPET) and clip in DEEDS: clip = "ride" if riders else "idle"
+	crowd.play(m.h, clip, delay, phase, rate)
+
+static var _field: Array[UnitNode] = []
+var _alert := false            ## an enemy company is a hex or so away
+var _set := false              ## they have been told to stand fast (see set_status)
+var _ear := randf() * 0.8
+
+func _enter_tree() -> void: _field.append(self)
+func _exit_tree() -> void: _field.erase(self)
+
+func _listen() -> void:
+	var near := false
+	for o in _field:
+		if o == self or o.info.is_empty() or o.info.side == info.side or o.hp <= 0.0 or o.crowd != crowd: continue
+		if o.global_position.distance_squared_to(global_position) < 52.0: near = true; break
+	if near == _alert: return
+	_alert = near
+	_stand()
+
+func _stand() -> void:
+	if men.is_empty() or beasts or riders or out or _step > 0.0: return
+	for m in men: if m.alive: _do(m, _rest(m), randf() * 0.5, randf())
+
+var _was := Vector3.INF
+var _step := 0.0               ## metres a second just now
+var _dusty := 0.0
+var _faded := -1.0
+var _tick := randi() % 4
 
 func _process(_d: float) -> void:
 	if not is_inside_tree(): return
 	var cam := get_viewport().get_camera_3d()
-	# bars keep a steady size on screen instead of filling it in a close-up
-	if cam and bar_bg:
+	if cam and wreath:
 		var s := clampf(cam.global_position.distance_to(global_position) / 55.0, 0.15, 1.0)
-		bar_bg.scale = Vector3.ONE * s
-		bar_fill.scale = Vector3.ONE * s
-		if wreath: wreath.scale = Vector3.ONE * s
-	if men.is_empty(): return
-	# detailed men close to the camera, light ones further off
-	if cam:
-		var d := cam.global_position.distance_to(global_position)
-		var fa := Quality.far_at()
-		var far := d > (fa + 4.0 if not _far else fa - 4.0)
-		if far != _far: _far = far; crowd.set_far(int(info.id), far)
+		wreath.scale = Vector3.ONE * s
+	# the web renderer has no fading of its own, so the ring and the plate are told
+	var f := (1.0 - ring.transparency) * 8.0 + (1.0 - bar_bg.transparency)
+	if f != _faded:
+		_faded = f
+		_ring_mat.set_shader_parameter("fade", 1.0 - ring.transparency)
+		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.82, ring.transparency))
 	var xf := body.global_transform
+	var here := global_position
+	_step = here.distance_to(_was) / maxf(_d, 0.001) if _was != Vector3.INF else 0.0
+	if _step > 40.0: _step = 0.0       # set down somewhere else, not marched there
+	_was = here
+	var turned := not xf.is_equal_approx(_last_xf)
+	if turned: _survey(here, _step > 0.0)
+	if turned: _lay_ring(xf)
+	if men.is_empty(): _last_xf = xf; return
+	_ear -= _d
+	if _ear <= 0.0: _ear = 0.7; _listen()
+	if _step > 0.5 and not beasts or _step > 0.3 and beasts: _raise_dust(xf, _d)
 	if _dress_in > 0.0:
 		_dress_in -= _d
 		if _dress_in <= 0.0 and not out: _dress()
 	if out: _walk_men(xf, _d)
 	if beasts:
+		_last_xf = xf
 		_place_beasts(xf, _d)
 		return
-	if riders: _seat_riders()
-	if xf.is_equal_approx(_last_xf) and not out: return
+	if riders:
+		# a horse standing at the far end of the field needn't be reseated every frame
+		_tick = (_tick + 1) % 4
+		if turned or out or _tick == 0 or not cam or cam.global_position.distance_to(here) < 32.0: _seat_riders()
+	if not turned and not out: return
 	_last_xf = xf
-	var scl := 1.08 if info.cls == "hero" else 1.0
-	var base := 0.0
-	if height_fn.is_valid(): base = float(height_fn.call(global_position.x, global_position.z))
+	var base := _floor(here) if height_fn.is_valid() else 0.0
 	for m in men:
 		if not m.alive: continue
 		var p: Vector3 = m.at if out else xf * m.off
 		# each man stands on the ground under his own feet; lifts and drops of the company carry over
-		if height_fn.is_valid(): p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
+		if height_fn.is_valid(): p.y = _floor(p) + (xf.origin.y - base)
+		var scl: float = m.scl * xf.basis.y.length()
 		var bas := (Basis(Vector3.UP, m.ang) if out else xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized().scaled(Vector3(scl, scl, scl))
 		if riders:
 			# the horse stands on the ground, pitched to the slope under it; the rider follows in _seat_riders
 			var fwd := -bas.z.normalized()
-			var hf := float(height_fn.call(p.x + fwd.x * 1.1, p.z + fwd.z * 1.1)) if height_fn.is_valid() else p.y
-			var hb := float(height_fn.call(p.x - fwd.x * 1.1, p.z - fwd.z * 1.1)) if height_fn.is_valid() else p.y
-			var pitch := atan2(hf - hb, 2.2)
-			crowd.place(m.hh, Transform3D(bas * Basis(Vector3.RIGHT, pitch), p))
+			var hf := _floor(p + fwd * 1.1) if height_fn.is_valid() else p.y
+			var hb := _floor(p - fwd * 1.1) if height_fn.is_valid() else p.y
+			crowd.place(m.hh, Transform3D(bas * Basis(Vector3.RIGHT, atan2(hf - hb, 2.2)), p))
 			continue
 		crowd.place(m.h, Transform3D(bas, p))
+
+## the dust of feet and hooves, thicker the faster they go, hanging behind them
+func _raise_dust(xf: Transform3D, d: float) -> void:
+	var rate := (5.0 if not riders else 9.0) * clampf(_step / 5.0, 0.3, 1.8)
+	if beasts: rate = 9.0
+	_dusty += d * rate
+	if _dusty < 1.0: return
+	_dusty -= 1.0
+	var fx := Fx.of(self)
+	var big := 1.75 if beasts else 1.35 if riders else 0.95
+	var at := xf * Vector3(randf_range(-_half.x, _half.x) * 0.9, 0, _mid + randf_range(-0.2, 1.0) * _half.y)
+	fx.dust(at, 1.3, 0.5, big, 1.9, 0.0, xf.basis.z * _step * -0.12, 0.34)
 
 # ------------------------------------------------------------------ out of the ranks: the fight itself
 
@@ -322,6 +495,7 @@ func join_line(list: Array, ahead: Vector3, sec: float, charge: bool) -> void:
 	_step_out()
 	_home = false
 	fighting = true
+	var ahead_n := ahead.normalized()
 	for x: Dictionary in list:
 		var m: Dictionary = x.m
 		m.to = x.at
@@ -331,6 +505,33 @@ func join_line(list: Array, ahead: Vector3, sec: float, charge: bool) -> void:
 		m.v = maxf(1.2, (m.at as Vector3).distance_to(m.to) / maxf(sec * 0.7, 0.05))
 		m.next = randf_range(0.0, 0.5)
 		_go_clip(m, true, charge)
+	if charge: _shock(list, ahead_n, sec / maxf(pace, 0.1))
+
+## the lines meet: dust off the run in, then the jar of it all along the front
+func _shock(list: Array, ahead: Vector3, sec: float) -> void:
+	var fx := Fx.of(self)
+	var heavy := riders or beasts
+	for x: Dictionary in list:
+		var from: Vector3 = x.m.at
+		var to: Vector3 = x.at
+		if randf() < (0.4 if not heavy else 1.0): fx.dust(from.lerp(to, 0.4), 1.2 if not heavy else 2.5, 0.4, 0.9 if not heavy else 1.5, 1.6, sec * 0.35, ahead * -0.5, 0.36)
+		if int(x.row) > 0: continue
+		fx.dust(to + ahead * 0.3, 1.6 if not heavy else 3.5, 0.45, 1.0 if not heavy else 1.7, 1.6, sec * 0.85, -ahead * 0.3, 0.42)
+		if randf() < 0.55: fx.sparks(to + ahead * 0.45 + Vector3(0, randf_range(1.0, 1.5) + (0.4 if heavy else 0.0), 0), 5.0, sec * randf_range(0.8, 1.1))
+		if heavy: fx.clods(to + Vector3(0, 0.1, 0), 4.0, 4.2, sec * 0.8)
+	get_tree().create_timer(sec * 0.85).timeout.connect(func() -> void: if is_inside_tree(): Fx.shake(self, 0.72 if heavy else 0.36, global_position))
+
+## horses, elephants or a wedge come through the front: the men they meet are knocked back off their feet
+func brunt(ahead: Vector3, sec: float) -> void:
+	if beasts or men.is_empty(): return
+	get_tree().create_timer(sec * 0.9).timeout.connect(func() -> void:
+		if not is_inside_tree(): return
+		for m in men:
+			if not m.alive or not out or int(m.get("row", 9)) > 1 or randf() > 0.6: continue
+			if riders: _do(m, "ride_hit", randf() * 0.12); crowd.play(m.hh, "hit", randf() * 0.12)
+			else: _do(m, "knock", randf() * 0.14)
+			m.to = (m.to as Vector3) + ahead * randf_range(0.25, 0.85)
+			m.v = 2.6; m.late = 0.0; m.next = randf_range(0.9, 1.6))
 
 func _go_clip(m: Dictionary, on: bool, fast: bool) -> void:
 	m.run = on
@@ -339,8 +540,8 @@ func _go_clip(m: Dictionary, on: bool, fast: bool) -> void:
 		if on: crowd.play(m.hh, "gallop" if fast else "walk", 0.0, randf() * 0.3)
 		else: crowd.play(m.hh, "idle", 0.0, randf() * 2.0)
 		return
-	if on: crowd.play(m.h, "run" if fast else "march", 0.0, randf() * 0.3, clampf(float(m.v) / (RUN_MPS if fast else WALK_MPS), 0.8, 1.9))
-	else: crowd.play(m.h, ("ready" if kit in SPEARS or kit in SWORDS else _idle_clip()) if fighting else _idle_clip(), 0.0, randf())
+	if on: _do(m, "run" if fast else "march", 0.0, randf() * 0.3, clampf(float(m.v) / (RUN_MPS if fast else WALK_MPS), 0.8, 1.9))
+	else: _do(m, ("ready" if m.kit in SPEARS or m.kit in SWORDS else _idle_clip()) if fighting else _rest(m), 0.0, randf())
 
 func _walk_men(xf: Transform3D, d: float) -> void:
 	var still := true
@@ -379,14 +580,20 @@ func _trade(m: Dictionary, step: float) -> void:
 		(m.rig as BeastRig).attack(false)
 		return
 	if riders:
-		crowd.play(m.h, attack_clip(false))
+		_do(m, attack_clip(false))
 		if m.row == 0 and randf() < 0.3:
 			crowd.play(m.hh, "rear")
 			crowd.play(m.hh, "idle", Crowd.clip_len("rear", crowd.kit_of(m.hh)), randf())
 		return
 	var r := randf()
-	if m.row == 0 and r < 0.6 or r < 0.3: crowd.play(m.h, attack_clip(false))
-	elif r < 0.85 and kit != "pikeman" and (kit in SPEARS or kit in SWORDS): crowd.play(m.h, "block")
+	if m.row == 0 and r < 0.6 or r < 0.3:
+		_do(m, attack_clip(false, m.kit))
+		if m.row == 0 and randf() < 0.16:
+			# steel on a shield rim here and there along the line, and feet dragging in the dirt
+			var on := Vector3(-sin(m.ang), 0, -cos(m.ang))
+			if randf() < 0.6: Fx.of(self).sparks((m.at as Vector3) + on * 0.55 + Vector3(0, _floor(m.at) - (m.at as Vector3).y + randf_range(1.0, 1.5), 0), 4.0, 0.25)
+			else: Fx.of(self).dust(m.at, 1.0, 0.3, 0.8, 1.3, 0.1, Vector3.ZERO, 0.34)
+	elif r < 0.85 and kit != "pikeman" and (m.kit in SPEARS or m.kit in SWORDS): _do(m, "block")
 
 ## the line gives ground (or takes it)
 func give(by: Vector3) -> void:
@@ -419,21 +626,38 @@ func shift(to: Vector3, sec: float, back: bool) -> void:
 func _dress() -> void:
 	if men.is_empty() or riders and not out and shown == men.size(): return
 	var live: Array = men.filter(func(m: Dictionary) -> bool: return m.alive)
-	if live.is_empty() or info.cls == "hero": 
-		if out: _home = true; for m: Dictionary in live: m.v = 2.4; m.late = 0.0
+	if live.is_empty() or info.cls == "hero" or beasts:
+		if out:
+			_home = true
+			for m: Dictionary in live: m.v = 2.4; m.late = 0.0
 		return
 	_step_out()
+	# the leaders keep their own places
+	var order := live.filter(func(m: Dictionary) -> bool: return int(m.role) >= 0 and not riders)
+	live = live.filter(func(m: Dictionary) -> bool: return int(m.role) < 0 or riders)
 	var spots: Array = _spots.slice(0, live.size())
 	var xf := body.global_transform
-	var order := []
-	for s: Vector3 in spots:
-		var w := xf * s
-		var best: Dictionary = live[0]
-		for m: Dictionary in live:
-			if (m.at as Vector3).distance_squared_to(w) < (best.at as Vector3).distance_squared_to(w): best = m
-		live.erase(best)
-		best.off = s
-		order.append(best)
+	# rank by rank: the nearest men step up, and nobody walks across the company to do it
+	var by := live.map(func(m: Dictionary) -> Array: return [(xf.affine_inverse() * (m.at as Vector3)).z, m])
+	by.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var i := 0
+	while i < by.size():
+		var j := i
+		while j < by.size() and int(spots[j][1]) == int(spots[i][1]): j += 1
+		var row: Array = by.slice(i, j).map(func(x: Array) -> Array: return [(xf.affine_inverse() * (x[1].at as Vector3)).x, x[1]])
+		row.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+		var free: Array = spots.slice(i, j)
+		# a rank that isn't full stands in the middle
+		if j == by.size():
+			var whole: Array = _spots.filter(func(o: Array) -> bool: return int(o[1]) == int(spots[i][1]))
+			var skip := (whole.size() - free.size()) / 2
+			free = whole.slice(skip, skip + free.size())
+		free.sort_custom(func(x: Array, y: Array) -> bool: return x[0].x < y[0].x)
+		for k in row.size():
+			var m: Dictionary = row[k][1]
+			m.off = free[k][0]; m.rank = free[k][1]
+			order.append(m)
+		i = j
 	for m: Dictionary in order:
 		m.v = maxf(1.1, (m.at as Vector3).distance_to(xf * (m.off as Vector3)) / 0.8)
 		m.late = randf() * 0.2
@@ -483,15 +707,13 @@ func anim(clip: String, spread := 0.0, front := 0, others := "") -> void:
 	if beasts:
 		for m in men: if m.alive: (m.rig as BeastRig).play(clip, randf() * spread)
 		return
-	var files := 4
-	for i in men.size():
-		var m: Dictionary = men[i]
+	for m in men:
 		if not m.alive: continue
 		var c := clip
-		if front > 0 and i >= files * front: 
+		if front > 0 and int(m.rank) >= front:
 			if others == "": continue
 			c = others
-		crowd.play(m.h, c, randf() * spread)
+		_do(m, c, randf() * spread)
 
 ## the company moves: march (or run) in step-ish, then stand
 ## ground speeds of the motion-captured cycles, measured from the feet (tools/art/humans.py clips)
@@ -529,12 +751,14 @@ func anim_move(on: bool, speed := 0.0) -> void:
 		else:
 			rate = clampf(speed / WALK_MPS, 0.7, 1.6)
 	for m in men:
-		if m.alive: crowd.play(m.h, clip if on else _idle_clip(), 0.0, randf() * 0.4 if on else 0.0, rate if on else 1.0)
+		# drilled men keep step, or near enough
+		if m.alive: _do(m, clip if on else _rest(m), 0.0, randf() * (0.12 if kit in SPEARS else 0.45), rate if on else 1.0)
 
-func attack_clip(ranged: bool) -> String:
-	if kit in SPEARS: return "thrust"
-	if kit in SWORDS: return "slash" if randf() < 0.5 else "slash2"
-	match kit:
+func attack_clip(_ranged: bool, k := "") -> String:
+	if k == "": k = kit
+	if k in SPEARS: return "thrust"
+	if k in SWORDS: return "slash" if randf() < 0.5 else "slash2"
+	match k:
 		"numidian": return "ride_throw"
 		"cav_mac", "cav", "lcav": return "ride_strike"
 		"skirmisher": return "throw"
@@ -547,33 +771,42 @@ func anim_attack(ranged: bool) -> void:
 	if beasts:
 		for m in men: if m.alive: (m.rig as BeastRig).attack(ranged)
 		return
-	var files := 4
 	if riders:
-		for i in men.size():
-			var m: Dictionary = men[i]
+		for m in men:
 			if not m.alive: continue
-			crowd.play(m.h, attack_clip(ranged), randf() * 0.25)
+			_do(m, attack_clip(ranged), randf() * 0.25)
 			# the front horses rear into the enemy, the others stamp
-			if not ranged and i < 3 and randf() < 0.4: crowd.play(m.hh, "rear", randf() * 0.15)
+			if not ranged and int(m.rank) == 0 and randf() < 0.4: crowd.play(m.hh, "rear", randf() * 0.15)
 		return
-	for i in men.size():
-		var m: Dictionary = men[i]
+	if info.cls == "hero":
+		# he fights; his guard keep their shields up and leave him room
+		for m in men:
+			if not m.alive: continue
+			if int(m.rank) == 0 and int(m.role) < 0 or fighting and int(m.get("row", 9)) == 0: _do(m, attack_clip(ranged, m.kit), randf() * 0.12)
+			else: _do(m, "ready", randf() * 0.2)
+		return
+	for m in men:
 		if not m.alive: continue
-		if ranged or i < files * 2: crowd.play(m.h, attack_clip(ranged), randf() * 0.25)
-		else: crowd.play(m.h, "ready" if kit in SPEARS else _idle_clip())
+		var row := int(m.get("row", m.rank)) if fighting else int(m.rank)
+		if ranged: _do(m, attack_clip(true, m.kit), randf() * 0.3)
+		elif row < 2: _do(m, attack_clip(false, m.kit), randf() * 0.25)
+		else: _do(m, "ready" if m.kit in SPEARS else _idle_clip())
 
 func anim_hurt() -> void:
 	if men.is_empty(): return
 	if beasts:
 		for m in men: if m.alive and randf() < 0.7: (m.rig as BeastRig).hurt()
 		return
-	for i in mini(4, men.size()):
-		var m: Dictionary = men[i]
-		if not (m.alive and randf() < 0.6): continue
+	# the blow runs back through them: the front reels hardest, a beat before the men behind
+	for m in men:
+		if not m.alive: continue
+		var row := int(m.get("row", m.rank)) if fighting else int(m.rank)
+		if row > 2 or randf() > [0.75, 0.4, 0.15][row]: continue
+		var late := row * 0.09 + randf() * 0.14
 		if riders:
-			crowd.play(m.h, "ride_hit", randf() * 0.15)
-			if randf() < 0.5: crowd.play(m.hh, "hit", randf() * 0.15)
-		else: crowd.play(m.h, "hit" if randf() < 0.7 else "knock", randf() * 0.15)
+			_do(m, "ride_hit", late)
+			if randf() < 0.5: crowd.play(m.hh, "hit", late)
+		else: _do(m, "hit" if randf() < 0.65 or row > 0 else "knock", late)
 
 func anim_settle() -> void:
 	if men.is_empty(): return
@@ -584,14 +817,14 @@ func anim_settle() -> void:
 	for m in men:
 		if not m.alive: continue
 		if riders: crowd.play(m.hh, "idle", randf() * 0.4, randf() * 3.0)
-		crowd.play(m.h, _idle_clip() if not routed or riders else "idle_free", randf() * 0.4)
+		_do(m, _rest(m), randf() * 0.4)
 
 func anim_cheer() -> void:
 	if beasts:
 		for m in men: if m.alive: (m.rig as BeastRig).cheer()
 		return
 	for m in men:
-		if m.alive and randf() < 0.7: crowd.play(m.h, "ride_cheer" if riders else "cheer", randf() * 0.3)
+		if m.alive and randf() < 0.8: _do(m, "ride_cheer" if riders else "cheer", randf() * 0.4)
 
 ## a man falls where he stands and stays there; the company closes up around the gap
 func _kill(m: Dictionary, delay: float) -> void:
@@ -599,8 +832,9 @@ func _kill(m: Dictionary, delay: float) -> void:
 	if beasts:
 		var rig: BeastRig = m.rig
 		rig.die(delay)
+		Fx.of(self).fall(rig.xf.origin, delay + 0.6, true)
 		crowd.corpses.append_array(rig.handles())
-		while crowd.corpses.size() > MAX_CORPSES:
+		while crowd.corpses.size() > MAX_CORPSES[Quality.get_level()]:
 			crowd.remove(crowd.corpses.pop_front())
 		return
 	if riders:
@@ -614,10 +848,13 @@ func _kill(m: Dictionary, delay: float) -> void:
 		crowd.corpses.append(m.hh)
 	crowd.play(m.h, "die", delay)
 	crowd.corpses.append(m.h)
-	while crowd.corpses.size() > MAX_CORPSES:
+	var at := crowd.transform_of(m.h).origin
+	Fx.of(self).fall(at, delay, riders)
+	if randf() < 0.3 and not kit in ["archer", "slinger", "hero_mac"]: Fx.of(self).drop_shield(at, _cloth(), delay)
+	while crowd.corpses.size() > MAX_CORPSES[Quality.get_level()]:
 		crowd.remove(crowd.corpses.pop_front())
 
-const MAX_CORPSES := 260
+const MAX_CORPSES := [160, 320, 520]
 
 ## every remaining man falls (the company is destroyed)
 func fall_all() -> void:
@@ -733,30 +970,49 @@ func _engine(f: Node3D) -> void:
 	_mesh(f, shape("arm"), WOOD.darkened(0.2), Vector3(0, 1.1, -0.2), Vector3(deg_to_rad(-35), 0, 0))
 	for p in [Vector3(-0.8, 0, 0.8), Vector3(0.8, 0, 0.8)]: _man(f, p, false)
 
+const ICON := {"spear": 0, "pike": 1, "sword": 2, "bow": 3, "sling": 4, "jav": 5, "cav": 6, "ele": 7, "chariot": 8, "siege": 9, "hero": 10, "boss": 11}
+
+func _class_icon() -> int:
+	if info.hero: return ICON.hero
+	if info.boss != "" and info.cls == "hero": return ICON.boss
+	match str(info.cls):
+		"pike", "ele", "chariot", "siege": return ICON[info.cls]
+		"cav", "lcav": return ICON.cav
+		"skirm": return ICON.jav
+		"missile": return ICON.bow if DB.unit(info.t).a == 2 else ICON.sling
+	return ICON.sword if DB.unit(info.t).a == 1 else ICON.spear
+
+## the plate over their heads (see unit_plate.gdshader). bar_bg carries it; bar_fill stays for those who fade both
 func _build_bar() -> void:
-	var top := 3.3
-	if info.mounted: top = 4.0
-	if info.cls == "ele": top = 6.4 if kit == "elephant_ind" else 5.4
+	var top := 2.9
+	if info.mounted: top = 3.3
+	if info.cls == "ele": top = 6.0 if kit == "elephant_ind" else 5.0
+	if kit == "pikeman": top = 3.3
 	bar_bg = MeshInstance3D.new()
-	var q := QuadMesh.new(); q.size = Vector2(BAR_W + 0.16, 0.36)
+	var q := QuadMesh.new()
+	q.size = Vector2(250, 56)
+	q.center_offset = Vector3(0, 23, 0)
 	bar_bg.mesh = q
-	bar_bg.material_override = _bar_mat(Color(0.08, 0.05, 0.04, 0.85))
+	bar_bg.custom_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 5, 8))
+	_plate = ShaderMaterial.new()
+	_plate.shader = load("res://view/unit_plate.gdshader")
+	_plate.render_priority = 10
+	_plate.set_shader_parameter("sheet", load("res://assets/units/plate.png"))
+	_plate.set_shader_parameter("army", (CLOTH.get(info.fac, Color("#8a7a5a")) as Color).lerp(side_col, 0.35))
+	_plate.set_shader_parameter("edge", GOLD if info.hero else Color(0.92, 0.26, 0.18) if info.boss != "" else Color(0.75, 0.86, 0.6) if info.side == "A" else Color(0.1, 0.07, 0.055))
+	_plate.set_shader_parameter("strong", Color(0.52, 0.76, 0.36) if info.side == "A" else Color(0.86, 0.3, 0.2))
+	_plate.set_shader_parameter("icon", float(_class_icon()))
+	bar_bg.material_override = _plate
 	bar_bg.position.y = top
 	add_child(bar_bg)
 	bar_fill = MeshInstance3D.new()
-	fill_mesh = QuadMesh.new(); fill_mesh.size = Vector2(BAR_W, 0.22)
-	bar_fill.mesh = fill_mesh
-	var c := side_col.lerp(Color.WHITE, 0.25)
-	if info.side == "A": c = Color(0.55, 0.82, 0.45)
-	if info.hero or info.boss != "": c = GOLD
-	bar_fill.material_override = _bar_mat(c, 1)
 	bar_fill.position.y = top
 	add_child(bar_fill)
 	if int(info.get("wr", 0)) > 0:
 		# the king's wreath, beside the bar for the rest of the war
 		wreath = MeshInstance3D.new()
 		var wq := QuadMesh.new(); wq.size = Vector2(0.95, 0.95)
-		wq.center_offset = Vector3(-BAR_W / 2 - 0.62, 0, 0)
+		wq.center_offset = Vector3(-2.15, 0.25, 0)
 		wreath.mesh = wq
 		var wm := _bar_mat(Color.WHITE, 2)
 		wm.albedo_texture = Portraits.wreath()
@@ -778,11 +1034,63 @@ func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:
 	m.fixed_size = false
 	return m
 
+## how steady they are, 0 to 1: the slim bar under their strength. Not shown until somebody says
+func set_morale(k: float) -> void:
+	_plate.set_shader_parameter("morale", clampf(k, 0.0, 1.0))
+
+const TAGS := ["wall", "ready", "pinned", "duped", "taunted", "braced", "tired", "waver", "acted"]
+var _tags: Array[String] = []
+
+## small chips over the plate, four at the most, bad news first
+func set_status(tags: Array[String]) -> void:
+	if tags == _tags: return
+	_tags = tags.duplicate()
+	var ids: Array[int] = []
+	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired", "acted"]:
+		if t in tags and ids.size() < 4: ids.append(TAGS.find(t))
+	_plate.set_shader_parameter("chip_n", ids.size())
+	ids.resize(4)
+	_plate.set_shader_parameter("chips", Vector4i(ids[0], ids[1], ids[2], ids[3]))
+	var fast := "wall" in tags or "braced" in tags or "ready" in tags
+	if fast != _set: _set = fast; _stand()
+
+## a brief light over the company and the ground it stands on
+func flash(color: Color) -> void:
+	if _pulse: _pulse.kill()
+	_pulse = create_tween()
+	_pulse.tween_method(func(k: float) -> void:
+		var c := Color(color, k)
+		_ring_mat.set_shader_parameter("glow", c)
+		if crowd: crowd.glow(int(info.id), c), 0.0, 1.0, 0.12).set_ease(Tween.EASE_OUT)
+	_pulse.tween_method(func(k: float) -> void:
+		var c := Color(color, k)
+		_ring_mat.set_shader_parameter("glow", c)
+		if crowd: crowd.glow(int(info.id), c), 1.0, 0.0, 0.6).set_ease(Tween.EASE_IN)
+var _pulse: Tween
+
+## arrows left standing in some of their shields
+func stick(n: int, sec: float) -> void:
+	if beasts or men.is_empty(): return
+	get_tree().create_timer(sec).timeout.connect(func() -> void:
+		if not is_inside_tree() or men.is_empty(): return
+		for k in n:
+			var m: Dictionary = men[randi() % men.size()]
+			if m.alive and int(m.role) < 0 and not crowd.worn.has(m.h) and Crowd.meta.get("shields", {}).has(m.kit):
+				crowd.wear(m.h, "stuck|" + str(m.kit), Color.WHITE, randf(), int(info.id))
+				crowd.place(m.h, crowd.transform_of(m.h)))
+
+var _drain: Tween
 func set_hp(v: float) -> void:
+	var was := clampf(hp / maxhp, 0, 1)
 	hp = maxf(0, v)
 	var k := clampf(hp / maxhp, 0, 1)
-	fill_mesh.size = Vector2(maxf(0.001, BAR_W * k), 0.22)
-	fill_mesh.center_offset = Vector3(-BAR_W / 2 + BAR_W * k / 2, 0, 0)
+	_plate.set_shader_parameter("hp", k)
+	if was > k and is_inside_tree():
+		if _drain: _drain.kill()
+		_drain = create_tween()
+		_plate.set_shader_parameter("hit", was - k)
+		_drain.tween_interval(0.35)
+		_drain.tween_method(func(x: float) -> void: _plate.set_shader_parameter("hit", x), was - k, 0.0, 0.5)
 	if not men.is_empty():
 		var alive := men.filter(func(m): return m.alive)
 		var keep := maxi(1, ceili(men.size() * k)) if hp > 0 else 0
@@ -790,11 +1098,14 @@ func set_hp(v: float) -> void:
 		# casualties come from the front ranks, where the fighting is
 		while lose > 0:
 			var live: Array = men.filter(func(m): return m.alive)
-			var m: Dictionary = live[randi() % mini(live.size(), 8 if not beasts else 2)]
+			# the general, his standard and the officers are the last to go
+			var ranks: Array = live.filter(func(m): return int(m.role) < 0 and not (info.cls == "hero" and int(m.rank) == 0))
+			if ranks.size(): live = ranks
+			var m: Dictionary = live[randi() % mini(live.size(), 14 if not beasts else 2)]
 			if fighting:
 				# in a fight it's the men at the line who fall, and the man behind steps up
 				live.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x.get("row", 0)) < int(y.get("row", 0)))
-				m = live[randi() % mini(live.size(), 5 if not beasts else 2)]
+				m = live[randi() % mini(live.size(), 9 if not beasts else 2)]
 				for o: Dictionary in live:
 					if o != m and int(o.get("row", 0)) == int(m.get("row", 0)) + 1:
 						o.to = m.to; o.row = m.row; o.v = 1.6; o.late = 0.5
@@ -836,11 +1147,11 @@ func set_routed(on: bool) -> void:
 		return
 	if not men.is_empty():
 		for m in men:
-			if m.alive: crowd.play(m.h, "idle_free" if on and not riders else _idle_clip(), randf() * 0.3)
+			if m.alive: _do(m, _rest(m), randf() * 0.3)
 			m.yaw = randf_range(-1.2, 1.2) if on else randf_range(-0.12, 0.12)
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return
 	for f in figs: f.rotation.z = 0.25 if on else 0.0
 
 func set_selected(on: bool) -> void:
-	ring.scale = Vector3(1.12, 0.2, 1.12) if on else Vector3(1, 0.12, 1)
+	_ring_mat.set_shader_parameter("chosen", 1.0 if on else 0.0)

@@ -1,0 +1,99 @@
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+
+// A company's plate, all in one quad: class on a tile in the army's colour, strength in ten pips, morale under
+// it, and what the company is doing on small chips above. It keeps a steady size on the screen, and gives way
+// (never wider than its hex) when the camera is high. Measured in points of a 900-line screen.
+uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
+uniform vec3 army : source_color;
+uniform vec3 edge : source_color;       // gold for heroes, red for enemy captains, dark for the rest
+uniform vec3 strong : source_color;
+uniform float hp = 1.0;
+uniform float hit = 0.0;                // strength just lost, shown pale for a moment
+uniform float morale = -1.0;
+uniform float icon = 0.0;
+uniform ivec4 chips = ivec4(-1);
+uniform int chip_n = 0;
+uniform float fade = 1.0;
+uniform float widest = 4.7;             // metres
+varying vec2 px;
+varying float words;
+varying float fat;
+
+void vertex() {
+	vec3 o = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float pt = 2.0 * max(-o.z, 0.1) / (abs(PROJECTION_MATRIX[1][1]) * 900.0);
+	float s = min(pt, widest / 108.0);
+	px = VERTEX.xy;
+	words = step(0.86, s / pt);
+	fat = s / pt;
+	POSITION = PROJECTION_MATRIX * vec4(o + vec3(px * s, 0.0), 1.0);
+}
+
+float box(vec2 p, vec2 lo, vec2 hi, float r) {
+	vec2 h = (hi - lo) * 0.5 - r;
+	vec2 q = abs(p - (lo + hi) * 0.5) - h;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float ink(vec2 cell, vec2 size, vec2 p) {       // p from 0 to 1, y up
+	if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) return 0.0;
+	return texture(sheet, (cell + vec2(p.x, 1.0 - p.y) * size) / 512.0).a;
+}
+void over(inout vec4 d, vec3 c, float a) {
+	float o = a + d.a * (1.0 - a);
+	d.rgb = o > 0.0 ? (c * a + d.rgb * d.a * (1.0 - a)) / o : c;
+	d.a = o;
+}
+vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+
+void fragment() {
+	float aa = max(length(dFdx(px)), length(dFdy(px))) * 0.75;
+	vec4 d = vec4(0.0);
+	vec3 glaze = lin(vec3(0.105, 0.075, 0.062));
+	vec3 cream = lin(vec3(0.965, 0.918, 0.816));
+	float low = morale >= 0.0 ? 0.0 : 3.0;
+	// the bar's bed, then the tile over its end
+	float bed = box(px, vec2(-34.0, 1.5 + low), vec2(52.0, 20.5), 3.0);
+	over(d, glaze, 0.35 * smoothstep(3.0, -1.0, bed));
+	over(d, glaze, 0.92 * smoothstep(aa, -aa, bed));
+	float x = (px.x + 26.0) / 74.0;
+	float pip = fract(x * 10.0);
+	float in_bar = smoothstep(aa, -aa, box(px, vec2(-26.0, 9.0), vec2(48.0, 17.5), 1.0));
+	float gap = smoothstep(0.0, max(aa * 0.14, 0.02), min(pip, 1.0 - pip) - 0.045);
+	gap = mix(1.0, gap, fat);
+	over(d, lin(vec3(0.3, 0.23, 0.19)), in_bar * 0.55);
+	over(d, lin(vec3(0.98, 0.86, 0.66)), in_bar * step(x, hp + hit) * gap);
+	over(d, strong * (0.82 + 0.3 * smoothstep(9.0, 17.0, px.y)), in_bar * step(x, hp) * gap);
+	if (morale >= 0.0) {
+		float mb = smoothstep(aa, -aa, box(px, vec2(-26.0, 4.0), vec2(48.0, 7.0), 0.8));
+		over(d, lin(vec3(0.3, 0.23, 0.19)), mb * 0.55);
+		over(d, morale < 0.35 ? lin(vec3(0.93, 0.42, 0.2)) : lin(vec3(0.92, 0.74, 0.3)), mb * step(x, morale));
+	}
+	float tile = box(px, vec2(-54.0, -2.0), vec2(-28.0, 24.0), 4.0);
+	over(d, edge, smoothstep(aa, -aa, tile));
+	over(d, army * (0.8 + 0.35 * smoothstep(-2.0, 24.0, px.y)), smoothstep(aa, -aa, tile + 2.0));
+	vec2 ip = (px - vec2(-52.0, 0.0)) / 22.0;
+	float ic = ink(vec2(mod(icon, 8.0), floor(icon / 8.0)) * 64.0, vec2(64.0), ip);
+	over(d, glaze, 0.6 * ink(vec2(mod(icon, 8.0), floor(icon / 8.0)) * 64.0, vec2(64.0), ip + vec2(-0.03, 0.045)));
+	over(d, cream, ic);
+	if (chip_n > 0 && px.y > 25.0) {
+		float w = words > 0.5 ? 58.0 : 22.0;
+		float left = -0.5 * w * float(chip_n) - 1.0;
+		float at = (px.x - left) / w;
+		int k = int(floor(at));
+		if (k >= 0 && k < chip_n) {
+			int id = chips[k];
+			vec2 q = vec2(fract(at) * w, px.y - 28.0);
+			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, 20.0), 4.0);
+			// good news on dark glaze, bad news on red
+			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
+			over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
+			over(d, ground, smoothstep(aa, -aa, b + 1.3));
+			float f = float(id);
+			over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), (q - vec2(3.0, 2.0)) / 16.0));
+			if (words > 0.5) over(d, cream, ink(vec2(mod(f, 4.0) * 128.0, 256.0 + floor(f / 4.0) * 64.0), vec2(128.0, 64.0), (q - vec2(19.0, 0.5)) / vec2(37.0, 18.5)));
+		}
+	}
+	ALBEDO = d.rgb;
+	ALPHA = d.a * fade;
+}
