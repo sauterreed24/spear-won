@@ -1,9 +1,9 @@
 import asyncio, sys, json, os, pathlib
-# Screenshots and scripted steps against dist/test.html.
+# Screenshots and scripted steps against dist/classic/test.html.
 # usage: python3 tools/shot.py W H mouse|touch "js:<code>" "js:@file.js" "wait:ms" "shot:out.png" "click:#selector" "clickjs:<code returning [x,y]>"
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'dist' / 'test.html').as_uri()
+URL = (ROOT / 'dist' / 'classic' / 'test.html').as_uri()
 CHROME = os.environ.get('CHROME')  # optional path to a Chrome binary; otherwise Playwright's own Chromium
 LAUNCH = dict(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': CHROME} if CHROME else {}))
 async def main():

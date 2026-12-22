@@ -130,6 +130,8 @@ export const BREAKS = [
 ];
 export const HOME = [L('philinna', 'That\u2019s enough. You\u2019ve been dead four times and I want my bed.'), L('menon', 'Tomorrow. I\u2019ll tell it right tomorrow.')];
 
+export const OPEN = [L('philinna', 'He\u2019ll tell you all about it. You only have to keep his cup full.'), L('korax', 'Do the one with Alexander!'), L('menon', 'They\u2019re all the one with Alexander.')];
+export const PLAIN = ['There were about as many of them as there were of us', 'It was a fair fight on good ground', 'Nothing strange happened', 'It went the way these things go', 'We were lucky'];
 export const END = {
   q: ['korax', 'And then what happened to him? The king?'],
   a: [['He went on west. He\u2019ll be at the Pillars by now.', 'west'], ['He got old. He\u2019s a bore about Persia.', 'old'], ['(Say nothing.)', 'true']],

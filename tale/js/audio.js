@@ -10,7 +10,7 @@ export function wake() {
   const m = A.createBufferSource(); m.buffer = noise; m.loop = true; const f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .8; const g = A.createGain(); g.gain.value = .022; m.connect(f); f.connect(g); g.connect(out); m.start(); const lfo = A.createOscillator(); lfo.frequency.value = .37; const lg = A.createGain(); lg.gain.value = .009; lfo.connect(lg); lg.connect(g.gain); lfo.start();
   // The reed pipe: two notes, breathing with the thumb.
   drone = A.createGain(); drone.gain.value = 0; const bp = A.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.4; drone.f = bp; drone.o = [146.8, 220.6].map(h => { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(bp); o.start(); return o; }); bp.connect(drone); drone.connect(out);
-  for (const n of ['clash1', 'clash2', 'clash3', 'shield1', 'shield2', 'body1', 'body2']) fetch('sfx/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => A.decodeAudioData(b)).then(b => bufs[n] = b).catch(() => { });
+  for (const n of ['clash1', 'clash2', 'clash3', 'shield1', 'shield2', 'body1', 'body2']) fetch('snd/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => A.decodeAudioData(b)).then(b => bufs[n] = b).catch(() => { });
   tick();
 }
 export const mute = v => { on = !v; if (out) out.gain.value = on ? .9 : 0; };

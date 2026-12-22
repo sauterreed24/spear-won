@@ -1,9 +1,9 @@
 import asyncio, sys, json, os, pathlib
-# Runs JavaScript inside dist/test.html in a headless browser and prints the result.
+# Runs JavaScript inside dist/classic/test.html in a headless browser and prints the result.
 # usage: python3 tools/run.py "<js expression>"   or   python3 tools/run.py @checks/fuzz.js
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'dist' / 'test.html').as_uri()
+URL = (ROOT / 'dist' / 'classic' / 'test.html').as_uri()
 CHROME = os.environ.get('CHROME')  # optional path to a Chrome binary; otherwise Playwright's own Chromium
 LAUNCH = dict(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': CHROME} if CHROME else {}))
 async def main():
