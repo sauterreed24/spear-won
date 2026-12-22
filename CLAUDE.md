@@ -10,6 +10,8 @@ The new game lives in `game/` (the Godot project). Everything else at the root (
 
 Reed owns the game. He directs and plays every build. He does not read code.
 
+**Since Dec 22, 2026** the front page of `dist/` is a third game, *Spear-Won, as told by Menon*, in `tale/` (see `IMPROVE.md`). The first web build is served from `dist/classic/` and the Godot export stays at `dist/new/`.
+
 ## How you work: no leash
 
 Reed has given you full latitude. You don't need his go-ahead for design, code, structure or milestones.
