@@ -12,6 +12,7 @@ const WATER_Y := 0.25
 const STEP := 1.0        ## terrain mesh spacing over the field, in metres
 const HSTEP := 1.0       ## baked height grid spacing
 const CTRL_M := 36.0     ## how far the baked ground layers reach beyond the field
+const DEEP := -2.6        ## a sea floor below this is never seen
 const MAX_DEPTH := 6.0   ## sea depth that reads as open water
 const OUTER := 620.0     ## how far the land and sea run toward the horizon
 
@@ -67,6 +68,10 @@ var _roads: Array = []                ## [Vector2 a, Vector2 b, width at a, widt
 var _grass: Array = []               ## [MultiMeshInstance3D, patch size] that follow the camera
 var _ground_mat: ShaderMaterial
 var _water_mat: ShaderMaterial
+var _baked_mat: ShaderMaterial        ## the painted ground (ground.gdshader) once _paint_ground has finished
+var _baked_rect := Rect2()
+signal painted                        ## the ground has been painted, or never will be
+var is_painted := false
 var _cell_img: Image
 var _cell_tex: ImageTexture
 var _info_tex: ImageTexture
@@ -120,6 +125,7 @@ func build(m: HexMap, time_of_day := "dawn", weather := "clear") -> void:
 	marks = Node3D.new()
 	marks.name = "Marks"
 	add_child(marks)
+	_paint_ground()
 
 ## fires burn on the walls and in the camps from dusk on, and in the storm's gloom
 func lit() -> bool:
@@ -751,6 +757,7 @@ func _build_terrain() -> void:
 	terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	terrain.name = "Terrain"
 	add_child(terrain)
+	_axes = [xs, zs]
 	# a coarser copy of the land casts the hills' shadows, at a fraction of the cost
 	var shadow := _grid_mesh(_axis(min_x, max_x, STEP * 2.5), _axis(min_z, max_z, STEP * 2.5), false)
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -758,6 +765,125 @@ func _build_terrain() -> void:
 	shadow.position.y = -0.45
 	shadow.name = "TerrainShadow"
 	add_child(shadow)
+
+var _axes: Array = []
+const BAKE_M := 10.0          ## how far past the field the painted ground reaches
+const BAKE_PX := 34.0         ## texels to a metre, at most
+const BAKE_AREA := 7.5e6      ## texels in all, at most
+
+## Lays the ground's seven photographed layers together once, seen from straight above, and keeps the picture.
+## From then on the ground inside the field costs two texture reads a pixel (ground.gdshader). High on the
+## full renderer keeps working it out afresh, since a card that can run it has the time.
+func _paint_ground() -> void:
+	if DisplayServer.get_name() == "headless" or quality >= 2:
+		is_painted = true
+		painted.emit()
+		return
+	var r := Rect2(min_x - BAKE_M, min_z - BAKE_M, max_x - min_x + BAKE_M * 2.0, max_z - min_z + BAKE_M * 2.0)
+	# to the lines of the mesh, so the painted piece and the rest meet exactly
+	r = r.intersection(Rect2(_axes[0][0], _axes[1][0], 1e5, 1e5))
+	var k := minf(minf(BAKE_PX, 4096.0 / maxf(r.size.x, r.size.y)), sqrt(BAKE_AREA / r.get_area()))
+	if quality == 0: k *= 0.7
+	var sz := Vector2i(int(r.size.x * k) & ~3, int(r.size.y * k) & ~3)
+	var ims: Array[Image] = []
+	for part in 2:
+		var vp := SubViewport.new()
+		vp.own_world_3d = true
+		vp.size = sz
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.positional_shadow_atlas_size = 0
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var mi := MeshInstance3D.new()
+		mi.mesh = terrain.mesh
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://view/terrain_bake.gdshader")
+		for p: Dictionary in _ground_mat.shader.get_shader_uniform_list():
+			m.set_shader_parameter(p.name, _ground_mat.get_shader_parameter(p.name))
+		m.set_shader_parameter("bake_part", part)
+		mi.material_override = m
+		vp.add_child(mi)
+		var cam := Camera3D.new()
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.keep_aspect = Camera3D.KEEP_HEIGHT
+		cam.size = r.size.y
+		cam.near = 1.0
+		cam.far = 400.0
+		cam.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(r.get_center().x, 200.0, r.get_center().y))
+		vp.add_child(cam)
+		add_child(vp)
+		cam.current = true
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree(): return
+		var im := vp.get_texture().get_image()
+		vp.queue_free()
+		if im == null or im.is_empty():
+			is_painted = true
+			painted.emit()
+			return
+		im.convert(Image.FORMAT_RGB8)
+		im.generate_mipmaps()
+		ims.append(im)
+	_baked_rect = r
+	_baked_mat = ShaderMaterial.new()
+	_baked_mat.shader = preload("res://view/ground.gdshader")
+	_baked_mat.set_shader_parameter("baked_col", ImageTexture.create_from_image(ims[0]))
+	_baked_mat.set_shader_parameter("baked_nrm", ImageTexture.create_from_image(ims[1]))
+	_baked_mat.set_shader_parameter("baked_rect", Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y))
+	for p in ["ground_albedo", "ground_normal", "water_y", "wet_all", "fire_col", "mark_gain", "field_rect"]:
+		_baked_mat.set_shader_parameter(p, _ground_mat.get_shader_parameter(p))
+	_apply_hex_uniforms(_baked_mat)
+	_paint_fires()
+	# the country beyond the field keeps the old way: little of it is ever on the screen
+	var whole := terrain.mesh as ArrayMesh
+	var arr := whole.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var on := PackedByteArray(); on.resize(vs.size())
+	var rr := r.grow(0.01)
+	for i in vs.size(): on[i] = 1 if rr.has_point(Vector2(vs[i].x, vs[i].z)) else 0
+	var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, ix.size(), 3):
+		var inn := on[ix[t]] + on[ix[t + 1]] + on[ix[t + 2]] == 3
+		var q := parts[1] if inn else parts[0]
+		q.append(ix[t]); q.append(ix[t + 1]); q.append(ix[t + 2])
+		parts[1 if inn else 0] = q
+	for n in 2:
+		if parts[n].is_empty(): continue
+		arr[Mesh.ARRAY_INDEX] = parts[n]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi: MeshInstance3D = terrain
+		if n == 1:
+			mi = MeshInstance3D.new()
+			mi.name = "Ground"
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.material_override = _baked_mat
+		mi.mesh = am
+		if n == 1: add_child(mi)
+	is_painted = true
+	painted.emit()
+
+## how much firelight falls on each metre of the painted ground
+func _paint_fires() -> void:
+	if _baked_mat == null: return
+	var w := maxi(1, int(_baked_rect.size.x)); var h := maxi(1, int(_baked_rect.size.y))
+	var f := PackedFloat32Array(); f.resize(w * h)
+	var n := int(_ground_mat.get_shader_parameter("n_fires")) if _ground_mat.get_shader_parameter("n_fires") != null else 0
+	var pts: Variant = _ground_mat.get_shader_parameter("fire_pos")
+	for k in n:
+		var p: Vector4 = pts[k]
+		var lx := p.x - _baked_rect.position.x; var lz := p.z - _baked_rect.position.y
+		for j in range(maxi(0, int(lz - p.w)), mini(h - 1, int(lz + p.w)) + 1):
+			for i in range(maxi(0, int(lx - p.w)), mini(w - 1, int(lx + p.w)) + 1):
+				var g := Vector3(_baked_rect.position.x + i + 0.5, 0, _baked_rect.position.y + j + 0.5)
+				g.y = height_at(g.x, g.z)
+				var d := g.distance_to(Vector3(p.x, p.y, p.z))
+				var a := 1.0 - smoothstep(0.0, p.w, d)
+				f[j * w + i] += a * a
+	var by := PackedByteArray(); by.resize(w * h)
+	for i in f.size(): by[i] = int(clampf(f[i] * 0.5, 0.0, 1.0) * 255.0)
+	_baked_mat.set_shader_parameter("fire_map", ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_L8, by)))
 
 func _grid_mesh(xs: PackedFloat32Array, zs: PackedFloat32Array, normals: bool) -> MeshInstance3D:
 	var nx := xs.size()
@@ -784,9 +910,12 @@ func _grid_mesh(xs: PackedFloat32Array, zs: PackedFloat32Array, normals: bool) -
 	for j in nz - 1:
 		for i in nx - 1:
 			var a := j * nx + i
+			# deep water hides its floor (water.gdshader), so there is no floor there to draw
+			if verts[a].y < DEEP and verts[a + 1].y < DEEP and verts[a + nx].y < DEEP and verts[a + nx + 1].y < DEEP: continue
 			idx[o] = a; idx[o + 1] = a + 1; idx[o + 2] = a + nx
 			idx[o + 3] = a + 1; idx[o + 4] = a + nx + 1; idx[o + 5] = a + nx
 			o += 6
+	idx.resize(maxi(o, 3))
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -1075,7 +1204,7 @@ func _build_light() -> void:
 	_apply_grade(e)
 	# marks shine by their own light: as bright on the screen at noon as by the moon
 	Crowd.fill = clampf(0.17 / e.tonemap_exposure, 0.05, 0.3)
-	for m in [_ground_mat, _water_mat]: m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
+	for m: ShaderMaterial in _over_mats(): m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()
 	env.name = "Env"
 	env.environment = e
@@ -1095,7 +1224,7 @@ func _build_fx(fire_k: float, wet: float) -> void:
 	Structures.set_param("wet", wet)
 	Structures.set_param("sway", 2.2 if wx == "storm" else 1.0)
 	Structures.set_param("windows", clampf(fire_k * 0.7, 0.0, 1.0))
-	_ground_mat.set_shader_parameter("wet_all", wet)
+	for m: ShaderMaterial in _over_mats(): m.set_shader_parameter("wet_all", wet)
 	var pts := []
 	if fire_k > 0.0 and built:
 		_build_flames(built.flames)
@@ -1127,13 +1256,17 @@ func _build_fx(fire_k: float, wet: float) -> void:
 	var arr := PackedVector4Array()
 	for p in pts: arr.append(p)
 	while arr.size() < 24: arr.append(Vector4(0, -1000, 0, 0.1))
-	for m in [Structures.material(true), Structures.material(false), _ground_mat]:
+	for m in [Structures.material(true), Structures.material(false)] + _over_mats():
 		m.set_shader_parameter("n_fires", pts.size())
 		m.set_shader_parameter("fire_pos", arr)
 		m.set_shader_parameter("fire_col", Color(1.0, 0.5, 0.2, 0.55 * fire_k))
+	_paint_fires()
 	if wx == "mist": _build_mist()
 	if wx == "rain" or wx == "storm": _build_rain(wx == "storm")
 	_bolt_t = 3.0
+
+func _over_mats() -> Array:
+	return [_ground_mat, _water_mat] + ([_baked_mat] if _baked_mat else [])
 
 func _build_flames(list: Array) -> void:
 	if list.is_empty(): return

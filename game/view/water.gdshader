@@ -61,7 +61,8 @@ void fragment() {
 	// the sun shines through the top of each wave
 	float crest = clamp(n2.x * 0.7 + n1.y * 0.9, 0.0, 1.0);
 	col += mid * crest * 0.55 * calm;
-	float a = mix(0.15, 0.97, smoothstep(0.0, 1.3, d));
+	// deep water hides its floor altogether, so Field leaves the floor out there
+	float a = mix(mix(0.15, 0.97, smoothstep(0.0, 1.3, d)), 1.0, smoothstep(1.3, 1.9, d));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	a = mix(a, 1.0, fres * 0.8);
 

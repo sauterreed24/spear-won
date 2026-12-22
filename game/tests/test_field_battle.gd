@@ -53,25 +53,45 @@ func test_a_single_battle_survives_a_save() -> void:
 	assert_eq(FieldBattle.foe_army(again), FieldBattle.foe_army(c), "fighting it again meets the same army")
 	assert_false(Bot.new(d).play(30).stall)
 
+func _watch(fps: float, secs: float, vp: Viewport) -> void:
+	for i in int(fps * secs): Quality.watch(1.0 / fps, vp)
+
 func test_a_slow_machine_is_turned_down_and_a_fast_one_is_not() -> void:
-	if Quality.picked(): pass_test("someone has picked a level here"); return
 	var vp := SubViewport.new()
 	add_child_autofree(vp)
 	var was := Quality.get_level()
-	Quality.step = 0
-	Quality.rest()
-	for i in 60 * 30: Quality.watch(1.0 / 60.0, vp)
+	var last := Quality.STEPS.size() - 1
+	var fresh := func(at: int):
+		Quality.step = at; Quality._lightest_ok = 0; Quality._stuck = false; Quality.rest()
+	fresh.call(0)
+	_watch(60, 30, vp)
 	assert_eq(Quality.step, 0, "60 frames a second is left alone")
-	Quality.rest()
-	for i in 20 * 9: Quality.watch(1.0 / 20.0, vp)
+	fresh.call(0)
+	_watch(30, 2.5, vp)
 	assert_eq(Quality.step, 0, "nothing in the first seconds, while things load")
-	for i in 20 * 30: Quality.watch(1.0 / 20.0, vp)
-	assert_eq(Quality.step, 2)
-	assert_almost_eq(vp.scaling_3d_scale, 0.7, 0.01)
-	assert_eq(Quality.get_level(), 0, "and the next battle starts on Low")
-	Quality.step = 0
+	_watch(30, 3, vp)
+	assert_eq(Quality.step, 1, "first the edges are smoothed the cheap way, at full size")
+	assert_almost_eq(vp.scaling_3d_scale, 1.0, 0.01)
+	_watch(60, 60, vp)
+	assert_eq(Quality.step, 1, "that was enough, and it doesn't go back to what was too slow")
+	fresh.call(1)
+	_watch(60, 30, vp)
+	assert_eq(Quality.step, 0, "time to spare buys the finer picture")
+	fresh.call(1)
+	_watch(5, 6, vp)
+	assert_eq(Quality.step, last, "a crawl goes straight to the lightest step")
+	fresh.call(1)
+	_watch(30, 60, vp)
+	assert_eq(Quality.step, 1, "where a lighter picture buys nothing, the good one comes back")
+	for i in 60 * 20: Quality.watch(0.4 if i % 100 == 0 else 1.0 / 60.0, vp)
+	assert_eq(Quality.step, 1, "one long frame now and then is not a slow machine")
 	Quality.level = was
-	Quality.rest()
+	fresh.call(0)
+
+func test_it_knows_when_no_graphics_chip_is_drawing() -> void:
+	assert_true(Quality.no_chip("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"))
+	assert_true(Quality.no_chip("ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)"))
+	assert_false(Quality.no_chip("ANGLE (Intel, Intel(R) Arc(TM) Graphics (0x00007D55) Direct3D11 vs_5_0 ps_5_0, D3D11)"))
 
 func _press(root: Node, text: String) -> bool:
 	for b: Button in root.find_children("*", "Button", true, false):
