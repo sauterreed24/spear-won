@@ -13,6 +13,17 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R18. Never stuck
+
+Reed's War stopped at turn 3 behind an empty panel as tall as the screen, with no way on.
+
+- **The panel.** Every choice (War's events, a company's doctrine) was measured before its words knew their width, came out 3,600 points tall and stood with its words above the screen and its buttons below. It is now placed again in every picture, never taller than the screen, and scrolls if it must.
+- **A button during the enemy's turn could stop the game for good.** Pressing Danger while a company was being shot to pieces took its men away in the middle of the volley, and the turn never came back. The field now waits for the show to end.
+- **A show that breaks is passed over** after twenty seconds instead of holding up the turn.
+- **A choice waiting when a War was saved** is asked again when it's opened, and the War saves before it asks.
+- **The prompts call the Danger button by its name.**
+- **How it was found:** a tester that plays the real game with real clicks, choices and all (`tools/godot/play_by_hand.gd`). The bots answer choices themselves, so they had never seen this panel.
+
 ## R17. The title, the camp and the towns (started Dec 22)
 
 Reed asked for these three to be brought up to the standard of the battles. They were boxes of text laid over a painting and a live battlefield nobody could see.
