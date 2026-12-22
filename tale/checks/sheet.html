@@ -1,7 +1,0 @@
-<meta charset=utf-8><body style="margin:0"><canvas id=c width=1400 height=900></canvas><script type=module>
-import * as F from '../js/fig.js';const c=document.getElementById('c').getContext('2d');
-for(const [n,P] of [[0,F.DAY],[1,F.NIGHT]]){c.fillStyle=P.ground;c.fillRect(0,n*450,1400,450);let x=70;const at=(fx,y,s=1.3)=>{c.save();c.translate(x,n*450+y);c.scale(s,s);fx();c.restore()};
-for(const [p,k,kit] of [['walk',.2,'menon'],['brace',0,'mine2'],['lean',0,'menon'],['thrust',.75,'mine2'],['run',.2,'menon'],['fall',.5,'menon'],['fall',1,'menon'],['stand',0,'king'],['brace',0,'punic'],['brace',0,'libyan'],['brace',0,'elym'],['lean',0,'tribe'],['lean',0,'capt']]){at(()=>F.man(c,P,F.POSE[p](k),F.KIT[kit]),150,1.1);x+=103}
-x=130;for(const b of ['elephant','lion','ox','chariot','horse']){at(()=>F.BEAST[b](c,P,.15,b=='horse'?F.KIT.king:0),360,1.15);x+=b=='elephant'?230:b=='chariot'?260:230}
-x=1280;at(()=>F.ship(c,P,.1,n),330,.9);F.meander(c,0,n*450+390,1400,26,P.ink,P.ground);F.greek(c,'ΑΛΕΞΑΝΔΡΟΣ ΜΕΝΩΝ ΚΑΛΟΣ',20,n*450+425,16,P.ink)}
-document.title='ok'</script>

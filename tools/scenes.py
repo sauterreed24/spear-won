@@ -5,7 +5,7 @@ import asyncio, sys, json, os, pathlib
 #   CHECKS=1 also runs checks/overlap.js and checks/hudclash.js on every screen it shoots
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / 'dist' / 'classic' / 'test.html').as_uri()
+URL = (ROOT / 'dist' / 'test.html').as_uri()
 CHROME = os.environ.get('CHROME')
 LAUNCH = dict(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **({'executable_path': CHROME} if CHROME else {}))
 SL = 'const sl = ms => new Promise(r => setTimeout(r, ms));'

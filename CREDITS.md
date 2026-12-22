@@ -10,10 +10,6 @@ The game code, story, dialogue, Library text and the rendered score are original
 | Marcellus SC (font) | SIL Open Font License 1.1 | Loaded from Google Fonts. |
 | Alegreya Sans (font) | SIL Open Font License 1.1 | Loaded from Google Fonts. |
 
-## Spear-Won, as told by Menon (`tale/`)
-
-All figures, borders and lettering are drawn in code. Music, voices and most effects are synthesized in the browser. The seven clash, shield and body sounds in `tale/snd/` are copies of the ones in `sfx/`. Fonts are Marcellus SC and Alegreya Sans, cut down to the letters used (OFL texts in `tale/fonts/`).
-
 ## Samples used to render `music/` and `sfx/`
 
 | Library | Licence | Used for |

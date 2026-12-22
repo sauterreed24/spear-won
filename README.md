@@ -1,11 +1,5 @@
 # Spear-Won: Sons of Opis Tactics
 
-**Spear-Won, as told by Menon** is the front page now: an old soldier in a wine shop tells a war story, and every lie he tells turns up on the battlefield. One thumb, portrait phone, about 360 KB. Source in `tale/`, build with `tools/tale.sh`, notes in `IMPROVE.md`.
-
-The two older games are still here and keep their saves: the first web game at `/classic/` (source in `src/`) and the Godot rebuild at `/new/` (source in `game/`). The rest of this page is about them.
-
-## The first web game
-
 A turn-based tactics game set in an alternate 323 BC. Alexander lives, turns west, and lands on Sicily. You command his file leader, Menon, through a seven-chapter story (Act I in Sicily, Act II in Africa), or fight a sandbox War for Sicily against Carthage, Rome or Syracuse. A Library of about fifty entries covers the real and alternate history behind it.
 
 The whole game is one HTML page built with three.js. Music and sound effects are separate mp3 files next to it.
@@ -29,7 +23,7 @@ Every other branch pushed to GitHub gets its own preview link too, listed under 
 
 ## Running it locally
 
-Open `dist/classic/index.html` through any web server, for example:
+Open `dist/index.html` through any web server, for example:
 
 ```
 cd dist && python3 -m http.server 8000
@@ -45,8 +39,8 @@ tools/build.sh
 
 `build.py` joins every `src/*.js` file in name order into one script, wraps it in `src/00-head.html`, and writes:
 
-- `dist/classic/index.html`: the game, loading three.js r128 from cdnjs.
-- `dist/classic/test.html`: the same game plus `test/*.js` (the bot) and a `window.__T` hook, loading three.js from `node_modules`. Not committed.
+- `dist/index.html`: the game, loading three.js r128 from cdnjs.
+- `dist/test.html`: the same game plus `test/*.js` (the bot) and a `window.__T` hook, loading three.js from `node_modules`. Not committed.
 
 `build.sh` also syntax-checks both pages. There is no bundler and no framework.
 
