@@ -41,7 +41,7 @@ export class Battle {
   gap(s) { let n = 0; for (let i = 0; i < ROWS; i++) n += this.broke[s][i]; return n / ROWS; }
 
   // ---- thumb ----
-  hold(row) { if (!this.held) { this.held = true; this.press = 0; this.say('press', { row }); const c = this.cap; if (c.state === 'shove' && c.t > (this.knack ? 1.6 : 1.9) && Math.abs(row - c.row) < 2.1 && !c.met) this.meet(); } this.thumb = clamp(row, 0, ROWS - 1); }
+  hold(row) { if (!this.held) { this.held = true; this.press = 0; this.say('press', { row }); const c = this.cap; if (c.state === 'shove' && c.t > (this.knack ? 1.6 : 1.9) && Math.abs(row - c.row) < 2.1 && !c.met) this.meet(); else if (c.state === 'gather' && c.t < .6 && Math.abs(row - c.row) < 2.1) this.say('early', { row }); } this.thumb = clamp(row, 0, ROWS - 1); }
   let() { if (this.held) { this.held = false; this.say('release'); } }
   // Pressing just as their shove lands throws it back.
   meet() { const c = this.cap; c.met = true; c.state = 'tired'; c.t = 2.6; for (let i = 0; i < ROWS; i++) { const g = bell(i - c.row, 2.2); this.fear[1][i] += g * (this.knack ? .56 : .4); this.x[i] += g * 15; if (g > .5) this.kill(1, i); } this.say('meet', { row: c.row }); }
@@ -66,7 +66,7 @@ export class Battle {
       for (let i = 2; i < ROWS - 2; i++) { const thin = 7 - this.file[0][i].length + this.fear[0][i] * 2 + this.r() * 2.5; if (thin > best && !this.broke[1][i]) { best = thin; bi = i; } }
       c.row = bi; c.state = 'gather'; c.t = 1.5; c.met = false; this.say('gather', { row: bi });
     } else if (c.state === 'gather') { c.state = 'shove'; c.t = 2.4; this.say('shove', { row: c.row }); }
-    else { c.state = 'tired'; c.t = 1.4; }
+    else { this.say('landed', { row: c.row }); c.state = 'tired'; c.t = 1.4; }
   }
 
   // Men drift along the back of the line toward where they're wanted, one file at a time.
@@ -94,19 +94,22 @@ export class Battle {
     const N = ROWS, x = this.x, c = this.cap, f = this.file, nx = Float32Array.from(x);
     const tired = this.wind <= .02; if (tired && !this.spent) { this.spent = true; this.say('spent'); } if (this.wind > .3) this.spent = false;
     const going = this.held && !this.spent;
+    // Men with nobody pushing them start looking over their shoulders. Doing nothing isn't a plan.
+    this.lull = this.held ? 0 : (this.lull || 0) + dt; const slack = clamp((this.lull - 4) / 8, 0, 1);
     this.wind = clamp(this.wind + dt * (this.held ? -.155 : (this.rain ? .19 : .27) * this.lungs * (this.weary ? .7 : 1)), 0, 1);
     if (this.songT > 0) this.songT -= dt; if (this.sun > 0) this.sun -= dt;
     for (let i = 0; i < N; i++) {
       const a = f[0][i].length, b = f[1][i].length;
       const g = bell(i - this.thumb, 2.0) * this.press;
-      let me = Math.pow(a, .75) * this.power[0] * (this.held ? (going ? .92 + 1.25 * g : .75) : 1);
+      let me = Math.pow(a, .75) * this.power[0] * (this.held ? (going ? .92 + 1.25 * g : .75) : 1 - .24 * slack);
       let sh = c.state === 'shove' ? 1.35 * bell(i - c.row, 2.2) : c.state === 'gather' ? -.12 : c.state === 'tired' ? -.42 * bell(i - c.row, 4) : 0;
       let them = Math.pow(b, .75) * this.power[1] * (1 + sh);
       if (this.sun > 0) them *= .35; if (this.songT > 0) me *= 1.35;
       if (this.king) me *= 1 + 1.5 * bell(i - this.king.row, 2.4);
-      if (this.giant && this.file[1][i].includes(this.giant)) them *= 1.9;
+      if (this.giant && this.file[1][i].includes(this.giant)) them *= 1.45;
       for (const q of this.beasts) if (!q.mad && Math.abs(q.row - i) < 1.3) them += q.push * (this.held && Math.abs(this.thumb - q.row) < 1.6 ? .55 : 1);
-      if (this.river) { const d = x[i] - W * .5; me *= d > -6 && d < 26 ? .72 : 1; them *= d < 6 && d > -26 ? .72 : 1; }
+      if (this.river) { const d = x[i] - W * .5; me *= d > 9 && d < 60 ? .72 : 1; them *= d < -9 && d > -60 ? .86 - .2 * (1 - slack) * (1 - slack) : 1; }
+      if (this.hill && i < 5 && !this.top) them *= 1.28;
       if (this.broke[0][i]) me = 0; if (this.broke[1][i]) them = 0;
       let v = clamp((me - them) * 4.2, -34, 34) * (this.rain ? .7 : 1);
       const L = x[Math.max(0, i - 1)], R = x[Math.min(N - 1, i + 1)];
@@ -116,7 +119,7 @@ export class Battle {
       const meHurt = clamp(out - 9, 0, 40) / 26, themHurt = clamp(-out - 9, 0, 40) / 26;
       const kb = (this.held ? 1 + .25 * g : .8);
       if (a && b && this.t > 1.1) {
-        this.acc[0][i] += this.guard * PACE * dt * (.10 * kb + clamp(them - me, 0, 6) * .075 + meHurt * .7 + (this.giant && f[1][i].includes(this.giant) ? .8 : 0));
+        this.acc[0][i] += this.guard * PACE * dt * (.10 * kb + clamp(them - me, 0, 6) * .075 + meHurt * .7 + (this.giant && f[1][i].includes(this.giant) ? 1.1 : 0));
         this.acc[1][i] += PACE * dt * (.10 + clamp(me - them, 0, 6) * .085 + themHurt * .8);
       }
       // Fear runs along the line from man to man.
@@ -143,6 +146,8 @@ export class Battle {
     this.broke[s][i] = 1; const F = this.file[s][i]; for (const m of F) { m.st = 'run'; m.t = this.r(); m.v = 60 + this.r() * 50; } this.gone.push(...F); F.length = 0;
     for (const d of [-1, 1, -2, 2]) { const j = i + d; if (j >= 0 && j < ROWS) this.fear[s][j] += Math.abs(d) === 1 ? .24 / this.nerve[s] : .1 / this.nerve[s]; }
     if (this.giant && this.giant.st === 'run') this.giant = null;
+    // Whoever clears the top of the hill comes down on the rest.
+    if (this.hill && !this.top && !this.over && i < 5) { let n = 0; for (let k = 0; k < 5; k++) n += this.broke[s][k]; if (n > 2) { this.top = 1; for (let k = 0; k < ROWS; k++) this.fear[s][k] += s ? .42 : .2; this.say('top', { s }); } }
     this.say('crack', { s, row: i });
   }
   end(win) { this.over = { win, t: 0 }; const s = 1 - win; for (let i = 0; i < ROWS; i++) if (!this.broke[s][i]) this.crack(s, i); this.held = false; this.say('end', { win }); }
@@ -162,8 +167,8 @@ export class Battle {
       // Pikes held against him turn him round, and then he belongs to nobody.
       if (q.kind === 'elephant' && !this.over && q.x < to + 12) {
         const g = this.held && !this.spent && Math.abs(this.thumb - q.row) < 1.6 && this.file[0][i].length >= 4;
-        q.hurt = clamp(q.hurt + ((g ? .30 : -.05) + (this.pig ? .2 : 0)) * dt, 0, 1); if (this.pig && !this.pigged) { this.pigged = 1; this.say('pig'); } q.pike = g;
-        if (q.hurt >= 1) { q.mad = true; this.say('mad', { q }); for (let k = 0; k < ROWS; k++) this.fear[1][k] += .3 * bell(k - i, 3); }
+        q.hurt = clamp(q.hurt + ((g ? .22 : -.04) + (this.pig ? .2 : 0)) * dt, 0, 1); if (this.pig && !this.pigged) { this.pigged = 1; this.say('pig'); } q.pike = g;
+        if (q.hurt >= 1) { q.mad = true; this.say('mad', { q }); for (let k = 0; k < ROWS; k++) this.fear[1][k] += .24 * bell(k - i, 3); }
       }
     }
     if (this.spook) for (const q of this.beasts) if (q.kind === 'elephant' && !q.mad) q.hurt = Math.min(1, q.hurt + .13 * dt);
@@ -174,7 +179,7 @@ export class Battle {
     if (this.arrows) { this.arrowT -= dt; if (this.arrowT < 0) { this.arrowT = 3.4 / this.arrows; let row = 0, b = -1; for (let i = 1; i < ROWS - 1; i++) { const n = this.file[0][i].length + this.r(); if (n > b) { b = n; row = i; } } this.volley = { row, t: 1.1 }; this.say('volley', { row }); } }
     if (this.volley) { this.volley.t -= dt; if (this.volley.t < 0) { const r = this.volley.row, z = this.blind ? (this.blindN = (this.blindN || 0) + 1) % 3 ? 1 : 0 : 0; for (const j of [r - 1, r, r + 1]) if (j >= 0 && j < ROWS && this.file[z][j].length > (z ? 1 : 4)) { this.kill(z, j); if (z) this.fear[1][j] += .12; else if (this.file[0][j].length > 6) this.kill(0, j); } this.say('arrows', { row: r, s: z }); this.volley = null; } }
     if (this.chariots) { this.chT = (this.chT ?? 3) - dt; if (this.chT < 0 && !this.chariot) { this.chT = 7.5 / this.chariots; const row = clamp(Math.round((this.held ? this.thumb : ROWS / 2) + (this.r() - .5) * 8), 2, ROWS - 3); this.chariot = { row, x: W + 60, warn: 1.5, hit: 0 }; this.say('chariot', { row }); } }
-    const h = this.chariot; if (h) { if (h.warn > 0) h.warn -= dt; else if (this.rain && h.x < W * .74) { h.mired = (h.mired || 0) + dt; if (h.mired > 2.2) this.chariot = null; } else { h.x -= 250 * dt; const f = this.file[0][h.row]; if (h.x < this.x[h.row] && h.x > this.x[h.row] - f.length * RANK && f.length > 2 && !h.stop) { h.hit += dt * 26; while (h.hit > 1 && f.length > 2) { h.hit--; this.kill(0, h.row); } } if (h.x < -60) this.chariot = null; } }
+    const h = this.chariot; if (h) { if (h.warn > 0) h.warn -= dt; else if (this.rain && h.x < W * .74) { h.mired = (h.mired || 0) + dt; if (h.mired > 2.2) this.chariot = null; } else { h.x -= 250 * dt; const f = this.file[0][h.row]; if (h.x < this.x[h.row] && h.x > this.x[h.row] - f.length * RANK && f.length > 2 && !h.stop) { h.hit += dt * 17; while (h.hit > 1 && f.length > 2) { h.hit--; this.kill(0, h.row); } } if (h.x < -60) this.chariot = null; } }
     if (this.king) { this.king.t -= dt; const i = Math.round(this.king.row); if (this.held) this.king.row += clamp(this.thumb - this.king.row, -5 * dt, 5 * dt); this.kc = (this.kc || 0) + dt; if (this.kc > .55) { this.kc = 0; this.kill(1, clamp(i, 0, ROWS - 1)); } if (this.king.t < 0) { this.king = null; this.say('kingGone'); } }
     const v = this.cav; if (v) { v.row += v.dir * 5.4 * dt; const i = Math.round(v.row); if (i !== v.last && i >= 0 && i < ROWS) { v.last = i; const f = this.file[1][i]; for (let k = 0; k < 2 && f.length > 1; k++) { const m = f.pop(); m.st = 'fall'; m.t = 0; this.gone.push(m); this.fallen[1]++; } this.fear[1][i] += .42; this.say('ride', { row: i }); } if (v.row < -5 || v.row > ROWS + 5) this.cav = null; }
   }
