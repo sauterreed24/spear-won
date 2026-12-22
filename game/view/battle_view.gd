@@ -1672,16 +1672,16 @@ func _intent_arcs() -> void:
 		var p1 := z.position + Vector3(0, 2.0, 0)
 		var side := (p1 - p0).cross(Vector3.UP).normalized()
 		var up := clampf(p0.distance_to(p1) * 0.22, 1.5, 6.0)
-		var fat := clampf(float(x.dmg) / 60.0, 0.25, 0.8)
+		var fat := clampf(float(x.dmg) / 40.0, 0.55, 1.3)
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, m)
 		for i in 21:
 			var k := i / 20.0
 			var p := p0.lerp(p1, k) + Vector3(0, sin(k * PI) * up, 0)
 			# widening to a head at the far end
 			var w := fat * (0.35 + 0.5 * k) if k < 0.86 else fat * 1.9 * (1.0 - k) / 0.14
-			im.surface_set_color(Color(1.0, 0.34, 0.22, 0.12 + 0.68 * k))
+			im.surface_set_color(Color(1.0, 0.34, 0.22, 0.3 + 0.65 * k))
 			im.surface_add_vertex(p - side * w)
-			im.surface_set_color(Color(1.0, 0.34, 0.22, 0.12 + 0.68 * k))
+			im.surface_set_color(Color(1.0, 0.34, 0.22, 0.3 + 0.65 * k))
 			im.surface_add_vertex(p + side * w)
 		im.surface_end()
 	if im.get_surface_count() == 0: return
