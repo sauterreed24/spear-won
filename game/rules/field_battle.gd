@@ -152,6 +152,7 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 	var lords: Array = [null, null]
 	for u in sb.units:
 		var i := 0 if u.side == "A" else 1
+		if u.king: continue
 		if u.hero or u.boss != "": lords[i] = sb.hex_of(u)
 		else: ends[i].append(sb.hex_of(u))
 	var mine: int = int(c.end)
@@ -185,6 +186,7 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 		b.units.erase(u)
 	if waits(c): for u in b.units: if u.side == "B" and u.boss == "": u.guard = 4
 	s.state.foes0 = s.state.foes_all
+	b.spear = KingSpear.fresh()
 	b.take_events()
 	return b
 

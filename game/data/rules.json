@@ -1194,6 +1194,32 @@
    ],
    "charge": 1,
    "desc": "Roman citizen cavalry."
+  },
+  "king": {
+   "n": "Alexander",
+   "f": "mac",
+   "cls": "cav",
+   "hp": 118,
+   "atk": 30,
+   "def": 18,
+   "mv": 12,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 100,
+   "N": 4,
+   "m": "royalile",
+   "a": 0,
+   "gr": [
+    60,
+    55,
+    45
+   ],
+   "charge": 1,
+   "cost": 0,
+   "promoted": 1,
+   "desc": "He rides at the point of the first squadron. He takes no orders from anyone and costs no command."
   }
  },
  "bosses": {

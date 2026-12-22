@@ -53,11 +53,14 @@ func _duel(h: Unit, g: Unit) -> void:
 
 func hero_turn(h: Unit) -> void:
 	# call the general out when Menon is fresh enough to take a bad round
+	if h.king:
+		var L := King.best_line(b)
+		if L.size() and King.charge(b, L.to): return
 	var g := Duel.can_start(b, h) if duels else null
 	if g and h.hp > h.maxhp * 0.5:
 		_duel(h, g)
 		return
-	if h.hp < h.maxhp * 0.45 and b.sup.get("kit", 0) > 0 and not h.acted:
+	if not h.king and h.hp < h.maxhp * 0.45 and b.sup.get("kit", 0) > 0 and not h.acted:
 		b.use_sup(h, "kit")
 		if h.acted: return
 	var foes: Array[Unit] = []
@@ -65,10 +68,10 @@ func hero_turn(h: Unit) -> void:
 		if o.alive() and o.side != "A" and o.ai != "watch": foes.append(o)
 	var TM := threat_map(h)
 	var risk := func(x: Cell) -> float: return TM.get(x.i, 0.0)
-	var safe := func(x: Cell, extra: float) -> bool: return h.hp - extra - risk.call(x) > h.maxhp * 0.3
+	var safe := func(x: Cell, extra: float) -> bool: return h.hp - extra - risk.call(x) > h.maxhp * (0.42 if h.king else 0.3)
 	var rg := b.move_range(h)
 	# a fresh Menon walks up to the general and calls him out, as the web build's bot did (test/bot.js botHero)
-	if duels and h.hp > h.maxhp * 0.7:
+	if duels and not h.king and h.hp > h.maxhp * 0.7:
 		for o in foes:
 			if o.boss == "" or b.duel_used.has("%d:%d" % [o.id, o.ph]) or not b.boss_out(o): continue
 			for n in b.map.neighbors(b.hex_of(o)):
@@ -105,7 +108,7 @@ func hero_turn(h: Unit) -> void:
 		return
 	var front: Array[Unit] = []
 	for o in b.side_units("A"):
-		if o != h: front.append(o)
+		if o != h and not o.king: front.append(o)
 	var goal = null
 	var gd := 1e9
 	for o in front:
@@ -149,19 +152,19 @@ func turn() -> void:
 	_quarters()
 	var hero := b.hero_of("A")
 	for u in b.side_units("A"):
-		if not u.hero and u.order == "follow": u.order = "advance"
+		if not u.hero and not u.king and u.order == "follow": u.order = "advance"
 	_commands(hero)
 	var list: Array[Unit] = []
 	for u in b.side_units("A"):
 		if b.can_order(u): list.append(u)
-	var key := func(u: Unit) -> int: return (1 if u.hero else 0) * 2 + (0 if u.cls in ["missile", "siege", "skirm"] else 1)
+	var key := func(u: Unit) -> int: return (1 if u.hero or u.king else 0) * 2 + (0 if u.cls in ["missile", "siege", "skirm"] else 1)
 	list.sort_custom(func(x, y): return key.call(x) < key.call(y))
 	for i in list.size() + 1:
 		if i == list.size() - 1: _spare(hero)
 		if b.over: return
 		var u: Unit = list[mini(i, list.size() - 1)] if list.size() else null
 		if u == null or not u.alive() or u.acted: continue
-		if u.hero: hero_turn(u); continue
+		if u.hero or u.king: hero_turn(u); continue
 		if u.hp < u.maxhp * 0.35 and b.sup.get("kit", 0) > 1 and b.cp >= b.cost(u) and u.lvl >= 5:
 			b.use_sup(u, "kit"); continue
 		var rg := b.move_range(u)
@@ -169,6 +172,7 @@ func turn() -> void:
 		for k in rg:
 			var vh: Cell = rg[k].h
 			if b.targets_from(u, vh).filter(func(o: Unit) -> bool: return o.ai != "watch").size() or ((u.cls == "siege" or u.d.has("struct")) and b.struct_targets(u, vh).size()): can = true; break
+		if KingSpear.party(b, u) and rg.has(int(b.spear.i)): can = true
 		if not can and u.cls == "siege" and b.cp >= b.cost(u):
 			b.pay(u); b.ai_unit(u, "advance"); b.after_action(); continue
 		# nothing to fight in reach but a gate: batter it, as a player stuck under the walls would

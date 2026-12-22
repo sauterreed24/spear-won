@@ -101,7 +101,7 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 		"paean": for o in in_circle(b): o.buff_atk = 1.25
 		"rally":
 			for o in in_circle(b):
-				o.mor = minf(o.mor_max, o.mor + 40)
+				o.lift(40)
 				if o.routed: o.routed = false; o.acted = true; b.emit("rally", {"id": o.id})
 		"again": _fresh(b, u)
 		"feign": for o in in_circle(b): if not o.hero and not o.routed: _fresh(b, o)

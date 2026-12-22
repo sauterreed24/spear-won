@@ -37,7 +37,7 @@ static func create(hero_name: String = "Menon") -> Campaign:
 	c.data = {"v": 1, "ch": 0, "flags": {}, "talents": 150, "unlocked": ["hypaspist", "phalanx", "agrianian", "archer"],
 		"hero": {"lvl": 1, "xp": 0, "hp": 100, "atk": 26, "def": 18, "skills": [], "sp": 1},
 		"roster": [rec("hypaspist", 2, {"name": "Hypaspists of the Line"}), rec("hypaspist", 1), rec("phalanx", 2), rec("agrianian", 1), rec("archer", 1)],
-		"log": [], "name": hero_name, "sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}, "dead": []}
+		"log": [], "name": hero_name, "sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}, "dead": [], "king": King.fresh()}
 	c.muster()
 	return c
 
@@ -65,6 +65,7 @@ func upgrade() -> void:
 		for k in ["lvl", "xp", "hp", "atk", "def", "kills", "short"]:
 			if r.has(k): r[k] = int(r[k])
 	for k in data.sup: data.sup[k] = int(data.sup[k])
+	King.of(self)
 	muster()
 
 func to_json() -> String: return JSON.stringify(data)
@@ -249,6 +250,7 @@ func sup_cost(k: String) -> int:
 ## `res` is what the scenario's choose() returned. Returns a summary for the victory screen.
 func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictionary:
 	absorb(b)
+	King.settle(self, b)
 	var meta := chapter_meta()
 	var pay := roundi(float(res.get("talents", 0)) * (1.2 if "t1" in data.hero.skills else 1.0))
 	data.talents = int(data.talents) + pay

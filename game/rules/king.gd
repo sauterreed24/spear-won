@@ -1,0 +1,206 @@
+class_name King
+extends RefCounted
+## Alexander on the field, with the first squadron of the Companions round him. He takes no orders and costs no
+## command. Once a battle he can charge straight through everything in a line of hexes. He has seven charges left
+## in him for the whole campaign. An eighth kills him.
+## Battle.king: {left: charges before this battle's, used: has he charged today, dead: did he die today, how}
+## Campaign.data.king: {charges, alive, spent: [chapter ids he charged in], fell: chapter id}
+
+const CHARGES := 7
+const REACH := 6                ## how far a charge carries
+const BLOW := 1.7               ## each company he goes through takes this many times an ordinary blow
+const BLOW_BOSS := 0.7          ## a general's own guard stands up to it better
+const LAST := 1.5               ## the eighth
+const SHOCK := 30               ## morale it costs each of them
+const SIGHT := 12               ## and everyone of theirs within two hexes of the line
+const SCREEN := 0.65            ## the Companions keep missiles off him
+const GRIEF := 25               ## what his death costs every company of ours that day
+const CEILING := 15             ## and how much lower their spirits stand ever after
+const STIFF := [1.16, 1.14, 1.12, 1.06, 1.08]   ## how much fuller the enemy's companies are in the first chapters
+const LVL := [4, 5, 6, 7, 8, 9, 10]
+
+static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": ""}
+
+static func of(camp: Campaign) -> Dictionary:
+	if not camp.data.get("king") is Dictionary: camp.data.king = fresh()
+	var k: Dictionary = camp.data.king
+	k.charges = int(k.get("charges", CHARGES)); k.alive = bool(k.get("alive", true))
+	if not k.has("spent"): k.spent = []
+	if not k.has("fell"): k.fell = ""
+	return k
+
+static func lives(camp: Campaign) -> bool: return camp == null or bool(of(camp).alive)
+
+static func tidy(k: Dictionary) -> Dictionary:
+	if k.is_empty(): return {}
+	return {"left": int(k.get("left", 0)), "used": bool(k.get("used", false)), "dead": bool(k.get("dead", false)), "how": str(k.get("how", ""))}
+
+static func unit(b: Battle) -> Unit:
+	for u in b.units: if u.king and u.alive(): return u
+	return null
+
+## he takes the field beside Menon at the start of a story battle, or the army stands there without him
+static func join(b: Battle, camp: Campaign) -> void:
+	if camp == null: return
+	var k := of(camp)
+	if not k.alive:
+		b.king = {"left": 0, "used": false, "dead": false, "how": ""}
+		for u in b.units: if u.side == "A": mourn(u)
+		return
+	b.king = {"left": k.charges, "used": false, "dead": false, "how": ""}
+	var h := b.hero_of("A")
+	if h == null: return
+	var at := _place(b, h)
+	if at == null: return
+	b.mk_unit("king", "A", at.q, at.r, {"king": true, "name": "Alexander", "fac": "mac", "lvl": LVL[clampi(b.chapter, 0, LVL.size() - 1)], "facing": h.facing, "order": "hold"})
+	# they know who is coming, and they have brought more men for it
+	if b.chapter < STIFF.size():
+		for u in b.units:
+			if u.side == "B": u.maxhp = roundi(u.maxhp * STIFF[b.chapter]); u.hp = u.maxhp
+
+static func mourn(u: Unit) -> void:
+	u.mor_max = maxf(40, u.mor_max - CEILING)
+	u.mor = minf(u.mor, u.mor_max)
+
+## beside Menon, behind the line rather than in front of it
+static func _place(b: Battle, h: Unit) -> Cell:
+	var best: Cell = null
+	var bs := -1e9
+	var foes := b.side_units("B")
+	for n in b.map.within(b.hex_of(h), 2):
+		if n.edge or n.cost() >= 99 or n.water() or n.t in ["gate", "marsh", "forest"] or b.unit_at(n): continue
+		var s := b.nearest_dist(n, foes) * 1.0 - HexMap.dist(n, h) * 3.0
+		if s > bs: bs = s; best = n
+	return best if best else b.free_near(b.hex_of(h))
+
+## after a battle is won: what it cost him is written down. A battle lost and fought again never happened
+static func settle(camp: Campaign, b: Battle) -> void:
+	var k := of(camp)
+	if b.king.is_empty(): return
+	if b.king.used:
+		k.charges = maxi(0, k.charges - 1)
+		k.spent.append(str(camp.chapter_meta().id))
+	if b.king.dead:
+		k.alive = false
+		k.fell = str(camp.chapter_meta().id)
+		camp.data.flags.kingDead = true
+
+# ------------------------------------------------------------------ the charge
+
+static func why_not(b: Battle) -> String:
+	var u := unit(b)
+	if u == null or b.king.is_empty(): return "He isn't on the field"
+	if b.king.used: return "He has charged once today"
+	if not b.can_order(u): return "He has had his turn"
+	if u.moved_now: return "He charges from where he starts the turn"
+	if lines(b).is_empty(): return "Nobody stands in a straight line from him with room beyond"
+	return ""
+
+## would this one kill him?
+static func fatal(b: Battle) -> bool: return int(b.king.get("left", 0)) <= 0
+
+## every charge he could make from here: landing cell index -> {to, dir, path: [Cell], hits: [Unit]}.
+## He goes through friend and enemy alike and is stopped by trees, walls, rivers and heights
+static func lines(b: Battle) -> Dictionary:
+	var out := {}
+	var u := unit(b)
+	if u == null: return out
+	var from := b.hex_of(u)
+	for dir in 6:
+		var path: Array[Cell] = []
+		var hits: Array[Unit] = []
+		var c := from
+		for step in REACH:
+			c = _next(b, c, dir)
+			if c == null or c.edge or c.cost() >= 4 or c.water() or c.t in ["forest", "gate", "wall", "marsh"] or c.fire > 0: break
+			path.append(c)
+			var o := b.unit_at(c)
+			if o and o.side == "B": hits.append(o)
+			if o == null and hits.size(): out[c.i] = {"to": c, "dir": dir, "path": path.duplicate(), "hits": hits.duplicate()}
+	return out
+
+static func _next(b: Battle, c: Cell, dir: int) -> Cell:
+	for n in b.map.neighbors(c): if HexMap.dir_to(c, n) == dir: return n
+	return null
+
+## what it would do: [{id, dmg, kill_p}], and nothing answers back
+static func forecast(b: Battle, line: Dictionary) -> Array:
+	var u := unit(b)
+	return line.hits.map(func(o: Unit) -> Dictionary:
+		var d := _blow(b, u, o)
+		return {"id": o.id, "dmg": d, "kill_p": Battle.kill_chance(d, 0, o.hp)})
+
+static func _blow(b: Battle, u: Unit, o: Unit) -> int:
+	var dir := o.facing
+	o.facing = HexMap.dir_to(b.hex_of(o), b.hex_of(u))      # met from the front: the forecast doesn't depend on who turned where
+	var c := b.calc(u, o, b.hex_of(u), false, true)
+	o.facing = dir
+	return maxi(1, Battle.jround(c.dmg * BLOW * (BLOW_BOSS if o.boss != "" else 1.0) * (LAST if fatal(b) else 1.0)))
+
+static func charge(b: Battle, to: Cell) -> bool:
+	if why_not(b) != "" or to == null: return false
+	var line: Dictionary = lines(b).get(to.i, {})
+	if line.is_empty(): return false
+	var u := unit(b)
+	var last := fatal(b)
+	b.king.used = true
+	var from := b.hex_of(u)
+	var path := [[from.q, from.r]]
+	for c: Cell in line.path: path.append([c.q, c.r])
+	u.facing = int(line.dir)
+	b.emit("king_charge", {"id": u.id, "path": path, "facing": u.facing, "hits": line.hits.map(func(o: Unit) -> int: return o.id), "last": last,
+		"left": maxi(0, int(b.king.left) - 1)})
+	b.log_chron("The king charged.%s" % (" It was the eighth." if last else ""), "gold")
+	var dmg := {}
+	for o: Unit in line.hits: dmg[o.id] = _blow(b, u, o)
+	b.place_unit(u, to)
+	u.moved_now = true
+	for o: Unit in line.hits:
+		if not o.alive(): continue
+		o.mor -= SHOCK
+		var n := maxi(1, Battle.jround(dmg[o.id] * b.rng.randf_range(0.92, 1.08)))
+		b.apply_damage(o, n, u)
+		b.emit("king_hit", {"id": o.id, "by": u.id, "dmg": n, "hp": o.hp, "killed": not o.alive()})
+		b.log_chron("He went through %s for [b]%d[/b]%s." % [b.chron_name(o), n, "" if o.alive() else ", and they were [b]destroyed[/b]"], "good")
+	for o in b.side_units("B"):
+		if o in line.hits or o.routed: continue
+		for c: Cell in line.path:
+			if HexMap.dist(o, c) <= 2: o.mor = maxf(1, o.mor - SIGHT); break
+	b.emit("king_done", {"id": u.id, "last": last})
+	b.add_fat(u, 45)
+	b.check_boss_phases()
+	if last: b.king.how = "eighth"; b.die(u, null)
+	else: b.finish_unit(u)
+	if last: b.after_action()
+	return true
+
+## he is dead: called from Battle.die
+static func fell(b: Battle, by: Unit) -> void:
+	b.king.dead = true
+	if str(b.king.get("how", "")) == "": b.king.how = "cut down"
+	for o in b.side_units("A"):
+		o.mor = maxf(1.0 if o.mor > 0 else o.mor, o.mor - GRIEF)
+		o.mor_max = maxf(40, o.mor_max - CEILING)
+	b.emit("king_dead", {"how": b.king.how, "by": by.name if by else ""})
+	b.log_chron("Alexander is dead.", "bad")
+
+# ------------------------------------------------------------------ the bot
+
+## the best charge from here, or {} when it isn't worth one of the seven
+static func best_line(b: Battle) -> Dictionary:
+	if why_not(b) != "" or fatal(b): return {}
+	var u := unit(b)
+	var best := {}
+	var bs := 95.0
+	var all := lines(b)
+	for i: int in all:
+		var L: Dictionary = all[i]
+		var s := 0.0
+		for f: Dictionary in forecast(b, L):
+			var o := b.unit_by_id(f.id)
+			s += minf(f.dmg, o.hp) + f.kill_p * 30 + (15 if o.boss != "" else 0) + (12 if o.mor - SHOCK - f.dmg * 0.45 <= 0 else 0)
+		var near := 0
+		for o in b.side_units("B"): if not o in L.hits and HexMap.dist(o, L.to) <= 2: near += 1
+		s -= near * 14.0 + (60.0 if u.hp < u.maxhp * 0.5 else 0.0)
+		if s > bs: bs = s; best = L
+	return best

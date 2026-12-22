@@ -49,7 +49,9 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	var meta: Dictionary = Campaign.CHAPTERS[battle.chapter] if c else {}
 	battle.weather = meta.get("wx", "clear")
 	setup()
+	King.join(battle, c)
 	Roads.apply(self)
+	battle.spear = KingSpear.fresh()
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
