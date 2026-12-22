@@ -262,3 +262,12 @@ func test_build_recruit_envoys_and_found_spend_the_chest() -> void:
 	assert_eq(w.state.towns.size(), n + 1)
 	assert_eq(spot.t, "town")
 	assert_eq(int(w.bld(w.town_at(spot)).walls), 1, "Macedonian colonies start walled")
+
+func test_the_enemy_general_gathers_an_army_before_he_marches() -> void:
+	var b := _war("mac", "car", 913)
+	var w := b.scenario as War
+	for i in 5:
+		b.end_player_turn(); b.events.clear()
+		var g: Array = b.side_units("B").filter(func(u: Unit) -> bool: return u.boss != "")
+		if g.size() and b.turn < War.MUSTER and b.side_units("B").size() < 8: assert_lte(HexMap.dist(g[0], w.cap_cell("B")), 4, "turn %d" % b.turn)
+	assert_eq(w.cap_town("A").side, "A")

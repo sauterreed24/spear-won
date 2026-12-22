@@ -74,6 +74,7 @@ const BLD := {
 const TREE := [["Civic", ["hall", "market", "harbour", "forum"]], ["Army", ["barracks", "stables", "gymnasion", "mercs"]], ["Defence", ["walls", "workshop", "arsenal"]], ["Gods", ["temple"]]]
 const FOUND_COST := 400
 const SUPPLY_R := 6
+const MUSTER := 9          ## the enemy general stays home until this turn, or until his army is big enough
 const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydikeia", "Pella Nea", "Aigai Sikelike", "Hephaisteia", "Kassandreia"],
 	"car": ["Qart-Hadasht Sikelit", "Rus-Melqart", "Ziz Hadasht", "Mahanet", "Bet-Tanit"],
 	"rom": ["Colonia Fregellana", "Latina Nova", "Castra Sicula", "Forum Siculum"], "syr": ["Dionysias", "Timoleonteion", "Neapolis", "Akrai Nea"]}
@@ -1323,6 +1324,14 @@ func _ai_goals(P: Dictionary) -> void:
 	for t in towns_of("B"):
 		for a in b.side_units("A"):
 			if HexMap.dist(a, cell(t)) <= 3: threat = true
+	# the general gathers an army at home before he marches. Until then he fights only whoever comes within his reach
+	for u in units:
+		if u.boss == "": continue
+		if b.turn < MUSTER and field.size() < int(P.mass) + 2:
+			var home := HexMap.dist(u, capB) <= 1
+			_set_goal(u, null if home else capB)
+			u.ai = "hold" if home else ""
+		elif u.ai == "hold": u.ai = ""
 	if int(P.mass) and field.size() < int(P.mass) and not threat and b.turn > 2:
 		var neu: Array = towns_of("N")
 		for u in field:

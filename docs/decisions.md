@@ -204,3 +204,4 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **What a voyage costs is certain and shown first.** Only a storm is luck, and you can see the weather before you sail.
 - **Carthage sails 12 hexes a turn and everyone else 8.** It's the one power that should feel at home on the water.
 - **A pass is always cut to a town that mountains shut off.** 45 of 120 small and medium maps had Messana cut off from the rest, and wars with Rome there ended in a stalemate.
+- **The enemy general stays home until turn 9 or until he has an army.** He used to be under your walls on turn 3, before you had built anything. He still fights anyone who comes within his reach.

@@ -10,8 +10,8 @@ Taken with the `sea` capture, in software rendering.
 
 The bot played 20 whole wars on Veteran with ships in use, five for each power, up to 40 turns.
 
-- Won 11, lost 8, one unfinished. The same bot without ships, before the map was fixed, won 10, lost 5 and left 5 unfinished.
+- Won 15, lost 4, one unfinished. The same bot before this milestone won 10, lost 5 and left 5 unfinished.
 - All five unfinished wars were Syracuse against Rome. Mountains had shut Messana off, so Rome never came out. 45 of 120 small and medium maps had that fault and none of 180 has it now.
-- The enemy put 18 companies to sea in the 20 wars.
-
-Macedon still loses 3 wars in 5 to Carthage by turn 10 in the bot's hands, with ships or without.
+- Macedon used to lose its capital by turn 10 in three wars of five, because Hamilcar marched on it alone from the first turn. He now gathers an army first, and the bot won all five.
+- The enemy put 15 companies to sea in the 20 wars.
+- Rome is the hardest power to win with, at 1 of 5.
