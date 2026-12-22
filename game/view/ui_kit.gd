@@ -79,6 +79,7 @@ static func init() -> void:
 	theme.set_stylebox("separator", "HSeparator", rule)
 	var grab := box(Color(TERRA, 0.55), Color.TRANSPARENT, 0, 4, 0)
 	for st in ["grabber", "grabber_highlight", "grabber_pressed"]: theme.set_stylebox(st, "VScrollBar", grab)
+	theme.set_constant("scrollbar_h_separation", "ScrollContainer", 8)
 	theme.set_stylebox("scroll", "VScrollBar", box(Color(0, 0, 0, 0.25), Color.TRANSPARENT, 0, 4, 3))
 
 ## tooltips don't wrap by themselves: break them into short lines
@@ -150,3 +151,105 @@ class Portrait extends Control:
 		# red-figure portraits (view/portraits.gd), drawn at twice the size for sharp edges on hi-dpi screens
 		var px := 128 if size.x <= 64 else 256
 		draw_texture_rect(Portraits.texture(who, px), Rect2(Vector2.ZERO, size), false)
+
+## a whole row you can press, with anything in it
+class PickRow extends PanelContainer:
+	signal pressed
+	var on := false          ## the one that is picked
+	var live := true         ## can be pressed
+	var hbox: HBoxContainer
+	var _hot := false
+	func _init(is_on := false, is_live := true) -> void:
+		on = is_on; live = is_live
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if live: mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hbox = HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 10)
+		hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(hbox)
+		mouse_entered.connect(func() -> void: _hot = true; _dress())
+		mouse_exited.connect(func() -> void: _hot = false; _dress())
+		_dress()
+	func _dress() -> void:
+		var bg := Color("#4a3018") if on else Color("#3a2a20") if _hot and live else Color(GLAZE2, 0.9 if live else 0.45)
+		add_theme_stylebox_override("panel", UIKit.box(bg, GOLD if on or (_hot and live) else Color(TERRA, 0.35 if live else 0.15), 1, 7, 8))
+	func _gui_input(e: InputEvent) -> void:
+		if live and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and Rect2(Vector2.ZERO, size).has_point(e.position):
+			accept_event()
+			Audio.sfx("click", Vector3.INF, -6.0)
+			pressed.emit()
+
+## levels as diamonds, like momentum in battle
+class Pips extends Control:
+	var have := 0
+	var most := 3
+	func _init(n: int, m: int) -> void:
+		have = n; most = m
+		custom_minimum_size = Vector2(m * 14, 14)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		for i in most:
+			var c := Vector2(7 + i * 14, size.y * 0.5)
+			var p := PackedVector2Array([c + Vector2(0, -5), c + Vector2(5, 0), c + Vector2(0, 5), c + Vector2(-5, 0)])
+			if i < have: draw_colored_polygon(p, GOLD)
+			p.append(p[0])
+			draw_polyline(p, GOLD if i < have else Color(MUTED, 0.5), 1.0, true)
+
+## a number with a bar, so two companies can be compared at a glance
+static func stat(box: Container, name: String, value: String, k: float, col := TERRA) -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	box.add_child(hb)
+	var l := label(name, 16, MUTED)
+	l.custom_minimum_size.x = 74
+	hb.add_child(l)
+	hb.add_child(meter(k, col, 8))
+	var v := label(value, 16, CREAM, bold_font)
+	v.custom_minimum_size.x = 34
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hb.add_child(v)
+
+static func meter(k: float, col: Color, tall := 6) -> Control:
+	var bg := Panel.new()
+	bg.add_theme_stylebox_override("panel", box(Color(0, 0, 0, 0.45), Color.TRANSPARENT, 0, tall / 2, 0))
+	bg.custom_minimum_size = Vector2(20, tall)
+	bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fg := Panel.new()
+	fg.add_theme_stylebox_override("panel", box(col, Color.TRANSPARENT, 0, tall / 2, 0))
+	fg.anchor_right = clampf(k, 0.0, 1.0)
+	fg.anchor_bottom = 1.0
+	fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.add_child(fg)
+	return bg
+
+## an icon on a dark tile
+static func tile(icon: String, px := 42, col := CREAM) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", box(Color("#130d0a"), Color(col, 0.4), 1, 6, int(px * 0.16)))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(Icons.rect(icon, int(px * 0.68), col))
+	return p
+
+## a price: a coin and a number, red when the chest can't meet it
+static func price(text: String, ok := true) -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 5)
+	hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := GOLD if ok else Color("#e58a72")
+	hb.add_child(Icons.rect("coins", 17, c))
+	hb.add_child(label(text, 17, c, bold_font))
+	return hb
+
+## the one button a page is for
+static func main_button(text: String, cb: Callable, px := 20) -> Button:
+	var b := button(text, cb, px)
+	b.add_theme_stylebox_override("normal", box(Color("#6b3a18"), GOLD, 2, 9, 10))
+	b.add_theme_stylebox_override("hover", box(Color("#8a4c20"), GOLD, 2, 9, 10))
+	b.add_theme_stylebox_override("pressed", box(Color("#50290f"), GOLD, 2, 9, 10))
+	return b

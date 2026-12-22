@@ -276,3 +276,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The title is a painting, not a live battlefield.** The menu comes up at once and the laptop stays cool.
 - **The picture is only made finer between battles.** Changing it mid-fight is itself a hitch.
 - **The page plays the music.** The engine unpacks a whole track in one go, and the game stands still while it does.
+
+## R17: the title, the camp and the towns
+
+- **The camp's list and sheet stand at the sides and the middle stays open.** The army is already on the field behind, and it's the best thing we have to show.
+- **The camera picks its own side of a company:** in front if it can, with the sun on the men and no wall or neighbour in between.
+- **Resting a company takes effect on the field at once,** so the line you see is the line that marches.
+- **The scouts' count only shows who stands on the field now.** Companies that arrive later in a battle stay a surprise.
+- **Town orders are sorted by what you can do now** instead of by kind of building, because that is the question the panel is opened to answer.
+- **A new campaign warns before it replaces the old one.** It used to go without a word.

@@ -205,7 +205,7 @@ func _process(delta: float) -> void:
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
-		rig._goal_yaw = _title_yaw + sin(_orbit) * 0.35 if _title_low else base + sin(_orbit) * 0.5
+		rig._goal_yaw = _title_yaw + sin(_orbit) * _sway if _title_low else base + sin(_orbit) * 0.5
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
@@ -358,18 +358,107 @@ func _draw_back() -> void:
 ## behind the title: down among our own men on the shore, turning slowly, instead of a map from above
 var _title_low := false
 var _title_yaw := 0.0
+var _sway := 0.35            ## how far the view swings behind a menu
 func title_view() -> void:
 	var h := b.hero_of("A")
 	var at: Vector3 = nodes[h.id].position if h and nodes.has(h.id) else _centre("A")
 	rig.frame_lines(at, _centre("B"), 22.0)
 	rig._goal_target = at
 	_title_yaw = rig._goal_yaw - 0.4 + (deg_to_rad(b.scenario.view_turn()) if b.scenario else 0.0)
-	for id in nodes:
-		var n: UnitNode = nodes[id]
-		for x: Node3D in [n.ring, n.bar_bg, n.bar_fill]: x.visible = false
+	_bare()
 	rig._goal_yaw = _title_yaw
 	_title_low = true
 	rig.snap()
+
+## the men alone, without plates or painted edges
+func _bare() -> void:
+	for id in nodes:
+		var n: UnitNode = nodes[id]
+		for x: Node3D in [n.ring, n.bar_bg, n.bar_fill]: x.visible = false
+
+# ---- the camp: the army on its next field, looked over one company at a time
+
+var _guest: Unit = null       ## a company for hire, standing with the army while you think about it
+
+## back to the whole line
+func camp_view() -> void:
+	_send_off()
+	_sway = 0.35
+	var at := _centre("A")
+	rig.frame_lines(at, _centre("B"), 34.0)
+	rig._goal_target = at
+	_title_yaw = rig._goal_yaw - 0.4 + (deg_to_rad(b.scenario.view_turn()) if b.scenario else 0.0)
+	rig.ease_k = 3.0
+
+## the army after a change of who marches
+func line_up(other: Battle) -> void:
+	_guest = null
+	swap_armies(other)
+	_bare()
+
+## go to a company and look it in the face
+func look_over(u: Unit) -> void:
+	if not u or not nodes.has(u.id): camp_view(); return
+	var p: Vector3 = nodes[u.id].position
+	rig.look_at_point(p, 15.0 if u.cls in ["ele", "chariot", "siege", "cav", "lcav"] else 12.5)
+	_title_yaw = _best_side(u)
+	_sway = 0.12
+	rig._goal_yaw = rig.yaw + wrapf(_title_yaw - rig.yaw, -PI, PI)
+	_orbit = 0.0
+	rig.ease_k = 3.0
+
+## where to stand to see a company well: from in front if we can, with the light on them and nobody in the way
+func _best_side(u: Unit) -> float:
+	var n: UnitNode = nodes[u.id]
+	var p := n.position
+	var front := n.body.rotation.y - PI
+	var sun := field.sun.global_transform.basis.z if field.sun else Vector3.UP
+	var near: Array = []
+	for c in b.map.cells:
+		var q := field.cell_pos(c)
+		var o := b.unit_at(c)
+		if q.distance_to(p) < 16.0 and ((o and o != u) or c.t in ["wall", "gate", "temple", "fort", "town", "mount", "forest"]): near.append(Vector2(q.x - p.x, q.z - p.z))
+	var best := front
+	var top := -INF
+	for i in range(-7, 8):
+		var yaw := front + i * 0.35
+		var d := Vector2(sin(yaw), cos(yaw))
+		var mark := cos(i * 0.35) * 0.9 + d.dot(Vector2(sun.x, sun.z).normalized()) * 1.1
+		for q: Vector2 in near:
+			var along := q.dot(d)
+			if along > 1.5 and absf(q.cross(d)) < 3.4: mark -= 1.3 if along < 9.0 else 0.6
+		if mark > top: top = mark; best = yaw
+	return best
+
+## stand a company for hire beside the officer and look it over
+func show_guest(kind: String) -> void:
+	_send_off()
+	var h := b.hero_of("A")
+	var c := b.free_near(b.hex_of(h)) if h else null
+	if not c: return
+	_guest = b.mk_unit(kind, "A", c.q, c.r)
+	b.take_events()
+	_spawn(b.unit_view(_guest), false)
+	_bare()
+	look_over(_guest)
+
+func _send_off() -> void:
+	if not _guest: return
+	_lift(_guest.id)
+	b.remove_unit(_guest)
+	b.units.erase(_guest)
+	_guest = null
+
+## the company of ours nearest a point on the screen
+func company_near(at: Vector2, within := 90.0) -> Unit:
+	var best: Unit = null
+	for u in b.units:
+		if u.side != "A" or u == _guest or not nodes.has(u.id): continue
+		var p: Vector3 = nodes[u.id].position + Vector3(0, 1, 0)
+		if rig.cam.is_position_behind(p): continue
+		var d := rig.cam.unproject_position(p).distance_to(at)
+		if d < within: within = d; best = u
+	return best
 
 ## the setup screen of a single battle: from behind your line, looking at his, swaying a little
 func setup_view() -> void:
