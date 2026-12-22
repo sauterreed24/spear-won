@@ -39,6 +39,10 @@ The feeling to protect: you say something stupid to impress a child, and two sec
 - **An elephant always in the middle.** Players push the middle, so it always got turned and was a present. It turns up on a wing now.
 - **"Twice what we had" doubling them.** Too much at the first battle, where new players are most tempted by it. It's a bit over a quarter more now, and still the hardest answer.
 
+- **Doing nothing used to win the river battle.** The enemy stood in the water and died there. A new player found it. Men left without orders lose heart now, and both armies start in the middle.
+- **Two new players couldn't tell who was winning.** So there are eight shields a side on the lower border, wavering men shake, and a shove you throw back sends the arrows the other way.
+- **The first battles all felt the same under the thumb.** Now the mountain has a top worth taking, at the river you back off, at Tunis riders come round your ends, and at Carthage you go round the Sacred Band.
+
 ## Best ideas not built
 
 - **Somebody else's version.** Finish an evening and send it as a link. Your friend plays your lies, as heckled by you, and sends it back worse.

@@ -243,3 +243,5 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Losing breaks the pot and never sends you back further than the battle you're in.** A joke is only funny if you can get back up quickly.
 - **The regulars hold him to one old lie in the first two battles and two after that.** Two from the start ended most of the test evenings before the river.
 - **It keeps its own save.** The older games' saves are never read or written.
+- **Every place asks something different of the thumb.** Two new players said holding and letting go would wear thin by the fifth battle.
+- **Tips sit over the neck of the pot.** Over the fight, they hid the thing they were teaching.
