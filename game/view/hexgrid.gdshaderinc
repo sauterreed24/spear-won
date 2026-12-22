@@ -10,7 +10,7 @@ uniform sampler2D cell_tex : filter_nearest, repeat_disable;
 uniform sampler2D cell_info : filter_nearest, repeat_disable;
 uniform vec2 map_size = vec2(20.0, 12.0);
 uniform float hex_r = 2.6;
-uniform float grid_strength = 0.2;
+uniform float grid_strength = 0.34;
 uniform float mark_gain = 0.6;      // how bright a mark must shine to read as itself under this light
 
 const int M_MOVE = 1;
@@ -123,7 +123,7 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 		lay(res, c, 0.11 * hatch + 0.24 * exp(-d_bad * 2.6) + 0.75 * hex_line(d_bad, 0.05, px));
 	}
 	if (in_move) {
-		lay(res, vec3(0.62, 0.86, 1.0), 0.13 + 0.4 * exp(-d_move * 2.4));
+		lay(res, vec3(0.62, 0.86, 1.0), 0.085 + 0.34 * exp(-d_move * 2.4));
 		lay(res, vec3(0.93, 0.99, 1.0), 0.95 * hex_line(d_move - 0.03, 0.05, px));
 	}
 	float rr = length(local);

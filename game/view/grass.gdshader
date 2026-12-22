@@ -61,13 +61,13 @@ void vertex() {
 
 	vec3 tone = land_tone(p, d) * land_tint * (1.0 - wet_all * 0.35);
 	vec3 mean = land_mean(L);
-	root = mean * tone * (1.0 - L.shade * 0.42) * 0.42;
+	root = mean * tone * (1.0 - L.shade * 0.42) * mix(0.42, 0.7, smoothstep(22.0, 75.0, d));
 	vec3 straw = vec3(0.60, 0.44, 0.19);
 	vec3 sage = vec3(0.24, 0.27, 0.085);
 	float rnd = fract(INSTANCE_CUSTOM.w * 7.31);
 	vec3 c = mix(straw, sage, clamp(green * 1.1 + (rnd - 0.5) * 0.5, 0.0, 1.0));
 	c = mix(c, vec3(0.66, 0.46, 0.16), barley * 0.8);
-	c = mix(c, mean, 0.2) * tone * (0.65 + 0.8 * fract(rnd * 5.7));
+	c = mix(c, mean, 0.2) * tone * mix(0.65 + 0.8 * fract(rnd * 5.7), 1.0, smoothstep(22.0, 75.0, d) * 0.8);
 	if (kind > 0.5 && COLOR.r > 0.5) {
 		// heads: poppies and daisies in the green, thistles and yarrow in the dry
 		vec3 dry = rnd < 0.5 ? vec3(0.34, 0.2, 0.42) : vec3(0.75, 0.6, 0.14);

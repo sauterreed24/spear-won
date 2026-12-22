@@ -234,3 +234,10 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Only hastati, principes and triarii do it.** Every other army still has the ordinary relief, which takes command and the whole turn.
 - **The enemy's Rome sends in a fresh company once the one in front is under 60% and clearly worse off.** Sooner than that, he'd waste the first line.
 - **The elephants stay under 7,000 faces.** Their fault was the shape, and more faces didn't mend it.
+
+## R13: The land
+
+- **The grass follows the camera.** One patch wraps round the view, so it stands thick wherever you look and costs the same on every map.
+- **Roads join up.** Loose road hexes are linked into one worn track that leads somewhere, because broken stretches looked like stains.
+- **The reach has one bright border and hardly any lines inside.** You're asking how far they can go, and the edge is the answer.
+- **The camera sits lower at the distance most turns are played.** You see the men's fronts and the country behind them instead of the tops of helmets.

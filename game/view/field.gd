@@ -932,13 +932,10 @@ func _build_light() -> void:
 	e.ssao_power = 1.4
 	e.ssao_light_affect = 0.15
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if quality < 2 else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 60.0, 260.0)
-	e.ssil_enabled = quality >= 2
-	e.ssil_radius = 4.0
-	e.ssil_intensity = 0.8
 	# mist with body to it, so low sun and firelight stand in the air as shafts (Steam build, High)
 	if quality >= 2 and mood != "day":
 		e.volumetric_fog_enabled = true
-		e.volumetric_fog_density = 0.006 if mood != "night" else 0.009
+		e.volumetric_fog_density = 0.0035 if mood != "night" else 0.006
 		e.volumetric_fog_albedo = Color(0.95, 0.9, 0.86)
 		e.volumetric_fog_anisotropy = 0.55
 		e.volumetric_fog_length = 130.0
@@ -976,12 +973,13 @@ func _build_light() -> void:
 			sun.shadow_opacity = 0.95
 			pano.energy_multiplier = 0.8
 			e.ambient_light_energy = 0.7
-			e.tonemap_exposure = 0.8
-			e.fog_light_color = Color("#a5838a")
-			e.fog_density = 0.0024
-			e.fog_sun_scatter = 0.5
+			e.tonemap_exposure = 0.66
+			e.fog_light_color = Color("#927684")
+			e.fog_density = 0.0008
+			e.fog_light_energy = 0.7
+			e.fog_sun_scatter = 0.05
 			e.fog_height = 1.6
-			e.fog_height_density = 0.06
+			e.fog_height_density = 0.01
 			e.glow_intensity = 0.5
 			_grade(Color("#130d20"), Color("#ffeed8"), 1.05, 1.12)
 			fire_k = 0.9
@@ -992,11 +990,11 @@ func _build_light() -> void:
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 112.0)
 			sun.light_color = Color("#a3bcff")
 			sun.light_energy = 1.35
-			sun.shadow_opacity = 0.92
+			sun.shadow_opacity = 0.86
 			pano.energy_multiplier = 0.35
 			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.ambient_light_color = Color("#3c4d78")
-			e.ambient_light_energy = 0.7
+			e.ambient_light_color = Color("#4a5f92")
+			e.ambient_light_energy = 1.5
 			e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 			e.tonemap_exposure = 1.35
 			e.fog_light_color = Color("#1c2942")
@@ -1065,9 +1063,15 @@ func _build_light() -> void:
 	if wx == "mist" and mood != "dusk":
 		e.fog_density *= 2.5
 		e.fog_height_density = maxf(e.fog_height_density, 0.18)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# the web renderer keeps less of the sky in the shade: give it back
+		e.ambient_light_energy *= 1.7
+		sun.shadow_opacity *= 0.9
+		_grade_con = 1.0 + (_grade_con - 1.0) * 0.3
+		_grade_sat *= 0.92
 	_apply_grade(e)
 	# marks shine by their own light: as bright on the screen at noon as by the moon
-	for m in [_ground_mat, _water_mat]: m.set_shader_parameter("mark_gain", 0.62 / e.tonemap_exposure)
+	for m in [_ground_mat, _water_mat]: m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()
 	env.name = "Env"
 	env.environment = e
