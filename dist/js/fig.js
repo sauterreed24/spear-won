@@ -72,6 +72,8 @@ export const KIT = {
   libyan: { shield: 'white', emb: 'crescent', crest: 'ink', kilt: 'white', helm: 1, spear: 52 },
   elym: { shield: 'white', emb: 'ball', crest: 'white', kilt: 'red', helm: 'none', band: 'white', bare: 1, beard: 1, spear: 48 },
   tribe: { shield: 'white', emb: 'bull', crest: 'ink', kilt: 'white', helm: 'none', band: 'white', bare: 1, spear: 44, sr: 14 },
+  band: { shield: 'white', emb: 'tanit', crest: 'red', crestH: 14, kilt: 'white', helm: 1, gold: 1, cloak: 'white', spear: 58 },
+  rider: { shield: 'white', emb: 'ball', crest: 'ink', kilt: 'white', helm: 'none', band: 'white', bare: 1, spear: 50 },
   king: { shield: 'white', emb: 'star', crest: 'white', crestH: 16, kilt: 'white', helm: 1, gold: 1, cloak: 'red', spear: 80, butt: 40 },
   capt: { shield: 'white', emb: 'bull', crest: 'red', crestH: 18, kilt: 'red', helm: 1, gold: 1, cloak: 'white', spear: 56 },
 };
