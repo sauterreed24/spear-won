@@ -3,7 +3,7 @@
   "installCommand": "echo no install needed",
   "buildCommand": "rm -f dist/music dist/sfx && cp -r music sfx dist/",
   "outputDirectory": "dist",
-  "git": { "deploymentEnabled": { "main": true } },
+  "git": { "deploymentEnabled": false },
   "redirects": [
     { "source": "/new", "destination": "/", "permanent": false },
     { "source": "/new/:path*", "destination": "/", "permanent": false }
