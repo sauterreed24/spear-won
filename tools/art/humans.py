@@ -215,7 +215,7 @@ def grip(side):
 # ------------------------------------------------------------------ colours
 
 BRONZE = (0.62, 0.42, 0.2); GOLD = (0.85, 0.65, 0.28); LINEN = (0.86, 0.82, 0.72); WOOD = (0.42, 0.29, 0.17)
-LEATHER = (0.36, 0.24, 0.15); SILVER = (0.78, 0.79, 0.8); STEEL = (0.5, 0.51, 0.53); CREAM = (0.9, 0.86, 0.74); CRIMSON = (0.5, 0.07, 0.09); SINEW = (0.72, 0.62, 0.46); IRON = (0.55, 0.55, 0.56); WHITE = (0.93, 0.91, 0.86); HAIR = (0.12, 0.09, 0.07)
+LEATHER = (0.36, 0.24, 0.15); SILVER = (0.78, 0.79, 0.8); STEEL = (0.5, 0.51, 0.53); MAILC = (0.46, 0.42, 0.37); CREAM = (0.9, 0.86, 0.74); CRIMSON = (0.5, 0.07, 0.09); SINEW = (0.72, 0.62, 0.46); IRON = (0.55, 0.55, 0.56); WHITE = (0.93, 0.91, 0.86); HAIR = (0.12, 0.09, 0.07)
 TINT = (0.85, 0.85, 0.85)   # painted: the game tints these by army (mask 1)
 
 # what a surface is made of, for the shader (the same slot as the optional parts below, which end at 6)
@@ -273,10 +273,10 @@ def mail(hem_drop=0.1):
         if wsum(d, ["upperarm_l", "upperarm_r"]) > 0.5:
             return (BV[i] - bone_head("upperarm_" + ("l" if BV[i].x * LEFT > 0 else "r"))).length < 0.11
         return wsum(d, TORSO + ["clavicle_l", "clavicle_r"]) > 0.45 and z > HIP + 0.02
-    k = made_of(shell(sel, 0.026, STEEL, 0.35, 0.5), MAIL_M)
-    k.extend(made_of(yoke(STEEL, 0.0), MAIL_M))
-    for i in range(len(k.mr)): k.mr[i] = (0.35, 0.5, MAIL_M, 0.0)
-    k.extend(made_of(skirt(HIP - hem_drop, STEEL, 0.0, flare=0.062, metal=0.35, rough=0.5), MAIL_M))
+    k = made_of(shell(sel, 0.026, MAILC, 0.12, 0.6), MAIL_M)
+    k.extend(made_of(yoke(MAILC, 0.0), MAIL_M))
+    for i in range(len(k.mr)): k.mr[i] = (0.12, 0.6, MAIL_M, 0.0)
+    k.extend(made_of(skirt(HIP - hem_drop, MAILC, 0.0, flare=0.062, metal=0.12, rough=0.6), MAIL_M))
     return k
 
 def trousers(col, mask):

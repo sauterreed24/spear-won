@@ -655,7 +655,8 @@ func _capture(args: Array) -> void:
 		get_tree().quit()
 		return
 	if what == "clash":
-		if "pairs" in args: await _pairs(out, args)
+		if "maniples" in args: await _maniples(out)
+		elif "pairs" in args: await _pairs(out, args)
 		else: await _clash(out, "rear" in args, "ground" in args)
 		print("CAPTURE DONE")
 		get_tree().quit()
@@ -1366,6 +1367,43 @@ func _pairs(out: String, args: Array) -> void:
 		while view.crowd.now() - t0 < at: await get_tree().process_frame
 		await _shot(out + "/pair%d.png" % k)
 		k += 1
+
+## Rome's second line going in for the first: the order on the card, then the change
+func _maniples(out: String) -> void:
+	camp = Campaign.create()
+	var bt := Battle.new()
+	bt.map = HexMap.parse(PackedStringArray(["...........", "...........", "...........", "...........", "...........", "..........."]))
+	bt.mode = "drill"
+	bt.auto = true
+	var put := func(t: String, side: String, c: int, r: int, o := {}) -> Unit:
+		var h := bt.map.at(c, r)
+		return bt.mk_unit(t, side, h.q, h.r, o)
+	put.call("hero", "A", 1, 4, {"hero": true, "name": "Postumius"})
+	var tired: Unit = put.call("hastati", "A", 5, 2, {"fac": "rom"})
+	var fresh: Unit = put.call("principes", "A", 4, 2, {"fac": "rom"})
+	put.call("hastati", "A", 5, 3, {"fac": "rom"})
+	put.call("triarii", "A", 4, 3, {"fac": "rom"})
+	var d: Unit = put.call("phalanx", "B", 6, 2, {"fac": "mac"})
+	put.call("hypaspist", "B", 6, 3, {"fac": "mac"})
+	tired.hp = 40.0; tired.fat = 60
+	for u in bt.units: u.facing = HexMap.dir_to(u, d) if u.side == "A" and u != d else HexMap.dir_to(u, tired)
+	bt.cp = 3; bt.cp_max = 3; bt.phase = "player"
+	bt.take_events()
+	_clear()
+	view = BattleView.new()
+	add_child(view)
+	view.setup(bt, camp)
+	view._select(fresh)
+	view.rig.look_at_point(view.nodes[tired.id].position, 26)
+	view.rig.snap()
+	await _frames(12)
+	await _shot(out + "/step0.png")
+	view._step_through(fresh, tired)
+	await _frames(12)
+	await _shot(out + "/step1.png")
+	while view.busy: await get_tree().process_frame
+	await _frames(10)
+	await _shot(out + "/step2.png")
 
 ## two companies at blows, close up. `rear` picks an attack from behind
 func _clash(out: String, rear := false, ground := false) -> void:

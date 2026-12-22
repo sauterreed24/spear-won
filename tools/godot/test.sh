@@ -26,7 +26,7 @@ one() {
 		echo "ok    $f  $pass/$all  $((SECONDS - t0))s"
 	else
 		echo "FAIL  $f  $pass/$all  exit $rc  $((SECONDS - t0))s"; touch "$OUT/failed"
-		grep -nE '\[Failed\]|\[ERROR\]|SCRIPT ERROR|Parse Error|at line' <<<"$plain" | head -40 || true
+		grep -nE -A2 '\[Failed\]|\[ERROR\]|SCRIPT ERROR|Parse Error|at line' <<<"$plain" | head -40 || true
 	fi
 	echo "$pass $all" >> "$OUT/counts"
 }

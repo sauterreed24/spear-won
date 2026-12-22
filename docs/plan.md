@@ -6,12 +6,23 @@ Claude Code updates this file at the start of each milestone.
 
 ## Where things stand (Dec 21, 2026, night)
 
-- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R11 are on main.** The next plan goes at the top of the list below.
+- **R3b, R3c and R3e are on main:** both story acts, the camp, duels, the Library, portraits, War for Sicily, walls and towns, a light for each chapter, elephants, chariots and the stone-thrower. **R4 to R12 are on main.** The next plan goes at the top of the list below.
 
 - **R1 is done.** `docs/art-direction.md` sets the look (painted realism, warm grade, true scale). Reed decided on Dec 20 that nothing gets bought. The art comes from free CC0 libraries and from Blender, run headless on the cloud machine, as set out in `docs/free-assets.md`. The earlier paid shopping list is retired.
 - **R2 is done for the Beach.** The rules core (grid, units, terrain, combat and forecast, morale, fatigue, doctrines, XP, enemy AI, generals' phases, standing orders, supplies, relief, saves) is ported to GDScript in `game/rules/`, with 23 tests: forecast against the dice, flanks, rain, ZOC, woods screening missiles, undo after a trap, saves (including a save from the web build), a fuzzer, the bot winning on every difficulty, and the battle screen playing a whole battle through. Chapter I plays end to end at spear-won.vercel.app/new/ with stand-in figures, on desktop and phone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
+
+## R12. Rome's war (started Dec 22)
+
+Playing every power against every other turned up three faults in the War for Sicily, and Rome suffered from all of them.
+
+- **Two roads to every capital.** On the small map Messana had one open hex beside it. A single company there shut the city away, and a war against Rome never ended. Now two roads that share no ground run to each capital.
+- **The whole army turns up.** A power starts with four companies, but any that didn't fit next to its capital were left out without a word. Rome often began with one.
+- **The maniples.** Rome's line companies step through each other. It costs no command, and the fresh men can strike the same turn. The enemy's Rome does it too.
+- **Elephants with a proper back end,** and shadow in the creases of the hide.
+- Decision it gives the player: how deep to draw up a Roman line, and when to send in the second. Against Rome, whether to break a tired company now or meet a fresh one next turn.
+- Proof: 240 whole wars by the bot, tests for the roads, the armies and the maniples, captures, a browser check.
 
 ## R11. Every people its own soldiers (started Dec 22)
 
@@ -217,6 +228,6 @@ Find where battles go flat (Reed's playtest plus bot logs) and fix the battle de
 
 The remaining story chapters, camp, the campaign map and lasting choices, War mode with its four powers, Deeds, the Library.
 
-## R12. Steam
+## R13. Steam
 
 GodotSteam, achievements from the Deeds, cloud saves, controller support, settings and scalability, Windows, Mac and Linux builds, the store page and trailer (Reed approves anything public), and the CC0 re-render of the Sonatina parts of the score. Phones after that.

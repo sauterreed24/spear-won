@@ -1262,6 +1262,8 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 	u.acted = true
 	# a company that is watching (Bomilcar's wing at Tunis) neither moves nor strikes until the scenario says so
 	if beh == "watch": return
+	if stepped_back.get(u.id, 0) == turn: return
+	if (phase != "drill" or u.side != "A") and _step_through(u): mv_ov = 0
 	var P = ai_pick(u, beh, mv_ov)
 	if not P: return
 	if ai_withdraw(u, P): return
@@ -1526,8 +1528,38 @@ func relief_targets(u: Unit) -> Array[Unit]:
 			and step_cost(u, hex_of(o)) < 99 and step_cost(o, hex_of(u)) < 99: out.append(o)
 	return out
 
+## the maniples: Rome's line companies pass through each other. It costs no command, and the fresh men can strike
+## from the place they've taken in the same turn
+const LINES := ["hastati", "principes", "triarii"]
+var stepped_back := {}            ## unit id: the turn it was relieved in, so the enemy can't use a company twice
+
+func maniples(u: Unit, o: Unit) -> bool: return u.t in LINES and o.t in LINES
+
 func relieve(u: Unit, o: Unit) -> bool:
-	if not can_order(u) or not o in relief_targets(u) or not pay(u): return false
+	if not can_order(u) or not o in relief_targets(u): return false
+	if maniples(u, o):
+		if u.moved_now: return false
+		_change_places(u, o)
+		return true
+	if not pay(u): return false
+	_change_places(u, o)
+	finish_unit(u)
+	return true
+
+## the enemy's maniples do the same: a company sees a worn-out one in the line beside it and goes in for it
+func _step_through(u: Unit) -> bool:
+	if not u.t in LINES or u.moved_now: return false
+	var best: Unit = null
+	for o in relief_targets(u):
+		if not maniples(u, o) or stepped_back.get(o.id, 0) == turn: continue
+		if o.hp / o.maxhp > 0.6 or u.hp / u.maxhp < o.hp / o.maxhp + 0.25: continue
+		if not best or o.hp < best.hp: best = o
+	if not best: return false
+	stepped_back[best.id] = turn
+	_change_places(u, best)
+	return true
+
+func _change_places(u: Unit, o: Unit) -> void:
 	var ha := hex_of(u)
 	var hb := hex_of(o)
 	occ.erase(ha.i); occ.erase(hb.i)
@@ -1539,9 +1571,7 @@ func relieve(u: Unit, o: Unit) -> bool:
 	emit("move", {"id": o.id, "path": [[hb.q, hb.r], [ha.q, ha.r]], "facing": f, "with_prev": true})
 	o.mor = minf(o.mor_max, o.mor + 12); o.fat = maxf(0, o.fat - 12); o.acted = true; u.moved_now = true
 	text(o, "Relieved", "heal"); text(u, "Into the line", "warn")
-	log_chron("%s relieved %s in the line." % [u.name, o.name], "good")
-	finish_unit(u)
-	return true
+	log_chron("%s relieved %s in the line." % [u.name, o.name], "good" if u.side == "A" else "")
 
 # Menon's active skills ---------------------------------------------------
 

@@ -22,7 +22,7 @@ const FAC := {
 		"minus": ["Mercenaries cost 40% more to keep and turn sour fastest when pay is late.", "Few citizens fight. The Sacred Band is small and slow to replace."],
 		"hist": "A Phoenician colony that grew into a trading empire. Two suffetes and a council of rich families run it. It hires most of its soldiers and has the best fleet in the west."},
 	"rom": {"n": "Rome", "motto": "Citizens in arms", "hall": "Curia", "temple": "Temple of Mars", "inc": 1.0, "found": 0.75, "unique": ["forum"], "boss": "postumius", "levy": 0.85, "levy_pay": 0.8,
-		"plus": ["Legionaries are citizen levies. They cost 15% less to raise and 20% less to keep.", "Broken companies rally at the start of their turn if no enemy is next to them.", "The scutum. Hastati, principes and triarii take 15% less from missiles.", "New colonies cost 25% less to found."],
+		"plus": ["Legionaries are citizen levies. They cost 15% less to raise and 20% less to keep.", "Broken companies rally at the start of their turn if no enemy is next to them.", "The maniples. A line company can step through a tired one for no command and strike the same turn.", "The scutum. Hastati, principes and triarii take 15% less from missiles.", "New colonies cost 25% less to found."],
 		"minus": ["Poor horse. Equites only, with no elephants or heavy cavalry.", "The legion is still new in 322 BC and has few veterans."],
 		"hist": "A republic of farmers, deep in a long war with the Samnites. In 321 BC a whole Roman army will surrender at the Caudine Forks. In this story Rome crosses to Sicily nearly sixty years early."},
 	"syr": {"n": "Syracuse", "motto": "City of Dionysius", "hall": "Bouleuterion", "temple": "Temple of Athena", "inc": 1.1, "found": 1.0, "unique": ["arsenal"], "boss": "sosistratus", "walls": 0.7,
@@ -208,10 +208,21 @@ static func create(pfac: String, foe: String, size: String, diff: float, seed_va
 	w.relink()
 	return b
 
-func _spots(h: Cell) -> Array[Cell]:
+## where a power's first companies stand: beside the capital, then further out until everyone has a place.
+## Only the hexes next to it used to count, and on a spit like Messana's the rest of the army never turned up
+func _spots(h: Cell, need_n := 4) -> Array[Cell]:
 	var out: Array[Cell] = []
-	for n in battle.map.neighbors(h):
-		if n.cost() < 99 and not battle.unit_at(n): out.append(n)
+	var seen := {h.i: true}
+	var ring: Array[Cell] = [h]
+	while ring.size() and out.size() < need_n:
+		var next: Array[Cell] = []
+		for c in ring:
+			for n in battle.map.neighbors(c):
+				if seen.has(n.i) or n.edge or n.cost() >= 99: continue
+				seen[n.i] = true
+				next.append(n)
+				if not battle.unit_at(n) and town_at(n).is_empty(): out.append(n)
+		ring = next
 	return out
 
 ## your general: the officer named on the title screen for Macedon, the power's own leader for the others
@@ -446,44 +457,46 @@ func _roads() -> void:
 				elif not best.t in ["mount", "river", "sea", "town", "ford"] and best != b: best.t = "road"
 				cur = best
 
-## every town must be reachable on foot from every other: a mountain in the way becomes a pass
-## every town can be reached on foot. Where mountains (or a cove) shut one off, a pass is cut by the shortest way
+## every town can be reached on foot, and each capital by two roads that share no ground, so that one company in
+## a gap can't shut a city away. Messana sits on a spit: on the small map it had a single hex beside it
 func _connect() -> void:
+	for t in state.towns: _way(cell(t), cap_cell("A"), {})
+	var a := cap_cell("A")
+	var z := cap_cell("B")
+	var taken := {}
+	for c in _way(z, a, {}): if c != a and c != z: taken[c.i] = true
+	_way(z, a, taken)
+
+## the easiest way on foot between two towns, keeping off `shut`. Open ground is free to cross, a mountain takes
+## digging, and the sea is filled only when nothing else will do. Whatever was in the way is opened
+func _way(from: Cell, to: Cell, shut: Dictionary) -> Array[Cell]:
 	var m := battle.map
-	for t in state.towns:
-		var seen := {}
-		var start := cap_cell("A")
-		var open: Array[Cell] = [start]
-		seen[start.i] = true
-		while open.size():
-			var c: Cell = open.pop_back()
-			for n in m.neighbors(c):
-				if seen.has(n.i) or n.cost() >= 99 or n.edge: continue
-				seen[n.i] = true
-				open.append(n)
-		var from := cell(t)
-		if seen.has(from.i): continue
-		# open ground is free to cross, a mountain takes digging, and the sea is filled only when nothing else will do
-		var best := {from.i: 0}
-		var prev := {}
-		var todo: Array[Cell] = [from]
-		var hit: Cell = null
-		while todo.size():
-			var k := 0
-			for x in todo.size(): if best[todo[x].i] < best[todo[k].i]: k = x
-			var cur: Cell = todo[k]
-			todo.remove_at(k)
-			if seen.has(cur.i): hit = cur; break
-			for n in m.neighbors(cur):
-				if n.edge: continue
-				var d: int = best[cur.i] + (1 if n.cost() < 99 else 40 if n.t == "sea" else 8)
-				if best.has(n.i) and best[n.i] <= d: continue
-				best[n.i] = d
-				prev[n.i] = cur
-				if not n in todo: todo.append(n)
-		while hit and hit != from:
-			if hit.cost() >= 99: hit.t = "sand" if hit.t == "sea" else "hill"
-			hit = prev.get(hit.i)
+	var best := {from.i: 0}
+	var prev := {}
+	var done := {}
+	var todo: Array[Cell] = [from]
+	while todo.size():
+		var k := 0
+		for x in todo.size(): if best[todo[x].i] < best[todo[k].i]: k = x
+		var cur: Cell = todo[k]
+		todo.remove_at(k)
+		if cur == to: break
+		done[cur.i] = true
+		for n in m.neighbors(cur):
+			if n.edge or done.has(n.i) or shut.has(n.i): continue
+			var d: int = best[cur.i] + (1 if n.cost() < 99 else 160 if n.t == "sea" else 40)
+			if best.has(n.i) and best[n.i] <= d: continue
+			best[n.i] = d
+			prev[n.i] = cur
+			if not n in todo: todo.append(n)
+	var out: Array[Cell] = []
+	if not prev.has(to.i) and from != to: return out
+	var at: Cell = to
+	while at:
+		if at.cost() >= 99: at.t = "sand" if at.t == "sea" else "ford" if at.t == "river" else "hill"
+		out.append(at)
+		at = prev.get(at.i)
+	return out
 
 ## keep the saved map rows in step with the cells, so a founded city or a new road survives a save
 func sync_rows() -> void:

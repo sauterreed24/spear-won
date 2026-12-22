@@ -105,3 +105,51 @@ func test_men_meet_on_the_line_and_go_home() -> void:
 	for k in 120: for n in nodes: n._process(0.05)
 	for n in nodes: assert_false(n.out, "back in the ranks")
 	UnitNode.field_crowd = null
+
+## Rome's maniples: a fresh line steps through a tired one for nothing and still has its blow to strike
+func test_maniples_step_through_and_strike() -> void:
+	var b := _field()
+	var p := _pair(b)
+	var a: Unit = p[0]; var d: Unit = p[1]
+	b.place_unit(a, b.map.at(0, 0))
+	var front: Cell = b.map.at(2, 2)
+	var rear: Cell = b.map.at(1, 2)
+	var tired := b.mk_unit("hastati", "A", front.q, front.r)
+	var fresh := b.mk_unit("principes", "A", rear.q, rear.r)
+	tired.hp = 20
+	var cp := b.cp
+	assert_true(b.relieve(fresh, tired))
+	assert_eq(b.hex_of(fresh), front)
+	assert_eq(b.hex_of(tired), rear)
+	assert_eq(b.cp, cp, "it costs no command")
+	assert_true(tired.acted, "the tired men are done")
+	assert_false(fresh.acted)
+	assert_false(b.relieve(fresh, tired), "once a turn")
+	var was := d.hp
+	assert_true(b.order_attack(fresh, d, front))
+	assert_lt(d.hp, was, "and they strike from the front")
+	assert_true(fresh.acted)
+	assert_eq(T.invariants(b), [])
+
+func test_the_enemy_uses_his_second_line_too() -> void:
+	var b := _field()
+	var at: Cell = b.map.at(2, 2)
+	var front: Cell = b.map.at(3, 2)
+	var rear: Cell = b.map.at(4, 2)
+	b.mk_unit("hero", "A", at.q, at.r, {"hero": true, "name": "Menon"})
+	var tired := b.mk_unit("hastati", "B", front.q, front.r)
+	var fresh := b.mk_unit("principes", "B", rear.q, rear.r)
+	tired.hp = 25
+	b.phase = "ai"
+	b.ai_unit(fresh, "advance")
+	assert_eq(b.hex_of(fresh), front)
+	assert_eq(b.hex_of(tired), rear)
+	b.ai_unit(tired, "advance")
+	assert_eq(b.hex_of(tired), rear, "the men who stepped back stay back this turn")
+	assert_eq(T.invariants(b), [])
+
+func test_only_rome_does_it() -> void:
+	var b := _field()
+	var c: Cell = b.map.at(4, 4)
+	var e: Cell = b.map.at(5, 4)
+	assert_false(b.maniples(b.mk_unit("hoplite", "A", c.q, c.r), b.mk_unit("hastati", "A", e.q, e.r)))

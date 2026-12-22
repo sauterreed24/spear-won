@@ -71,12 +71,13 @@ func test_bot_plays_syracuse_40_turns() -> void:
 
 ## expected values from the web build's own functions (src/65-war.js wageOf, townIncome, aiIncK,
 ## netIncome, and the unrest and siege halving in src/66-wardepth.js), run in node on the same towns
-## and companies as T.war_money builds
+## and companies as T.war_money builds. Wages are higher here by the pay of the companies the web build left
+## out when there was no room beside a capital: velites and equites for Rome, archers for Macedon, horse for Syracuse
 const WEB_MONEY := [
-	["car", "rom", 1.0, {"incA": 239, "incB": 93, "paidB": 112, "upA": 88.95, "upB": 59.0, "netA": 150, "netB": 53}],
-	["mac", "syr", 1.25, {"incA": 212, "incB": 102, "paidB": 141, "upA": 73.95, "upB": 64.0, "netA": 138, "netB": 77}],
-	["rom", "mac", 0.8, {"incA": 195, "incB": 102, "paidB": 113, "upA": 44.25, "upB": 98.6, "netA": 151, "netB": 14}],
-	["syr", "car", 1.0, {"incA": 212, "incB": 116, "paidB": 132, "upA": 48.0, "upB": 118.6, "netA": 164, "netB": 13}],
+	["car", "rom", 1.0, {"incA": 239, "incB": 93, "paidB": 112, "upA": 88.95, "upB": 72.0, "netA": 150, "netB": 40}],
+	["mac", "syr", 1.25, {"incA": 212, "incB": 102, "paidB": 141, "upA": 78.45, "upB": 73.0, "netA": 134, "netB": 68}],
+	["rom", "mac", 0.8, {"incA": 195, "incB": 102, "paidB": 113, "upA": 54.0, "upB": 104.6, "netA": 141, "netB": 8}],
+	["syr", "car", 1.0, {"incA": 212, "incB": 116, "paidB": 132, "upA": 54.75, "upB": 118.6, "netA": 157, "netB": 13}],
 ]
 
 func test_income_and_upkeep_match_the_web_formulas() -> void:
@@ -271,3 +272,38 @@ func test_the_enemy_general_gathers_an_army_before_he_marches() -> void:
 		var g: Array = b.side_units("B").filter(func(u: Unit) -> bool: return u.boss != "")
 		if g.size() and b.turn < War.MUSTER and b.side_units("B").size() < 8: assert_lte(HexMap.dist(g[0], w.cap_cell("B")), 4, "turn %d" % b.turn)
 	assert_eq(w.cap_town("A").side, "A")
+
+## every company of the first army is on the map, however little room there is round the capital
+func test_the_whole_army_turns_up() -> void:
+	for size in ["s", "m", "l"]:
+		for sd in 6:
+			for pf: String in War.POWERS:
+				var foe := "car" if pf != "car" else "rom"
+				var b := War.create(pf, foe, size, 1.0, 800 + sd)
+				for side: String in ["A", "B"]:
+					var want: Array = War.ARMY[pf if side == "A" else foe]
+					var got := b.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and u.boss == "").size()
+					if got != want.size(): fail_test("%s v %s, %s map %d: side %s has %d companies of %d" % [pf, foe, size, 800 + sd, side, got, want.size()]); return
+	pass_test("nobody was left behind")
+
+## one company in a gap must never be able to shut a capital away: two roads that share no ground run between them
+func test_no_capital_hides_behind_one_hex() -> void:
+	for size in ["s", "m", "l"]:
+		for sd in 12:
+			var b := War.create("mac", "rom", size, 1.0, 700 + sd)
+			var w := b.scenario as War
+			var a := w.cap_cell("A")
+			var z := w.cap_cell("B")
+			for gap: Cell in b.map.cells:
+				if gap == a or gap == z or gap.edge or gap.cost() >= 99: continue
+				if HexMap.dist(gap, z) > 6 and HexMap.dist(gap, a) > 6: continue
+				var seen := {z.i: true, gap.i: true}
+				var open: Array[Cell] = [z]
+				while open.size() and not seen.has(a.i):
+					var c: Cell = open.pop_back()
+					for n in b.map.neighbors(c):
+						if seen.has(n.i) or n.edge or n.cost() >= 99: continue
+						seen[n.i] = true
+						open.append(n)
+				if not seen.has(a.i): fail_test("%s map %d: a company at %d,%d shuts %s away" % [size, 700 + sd, gap.q, gap.r, w.cap_town("B").name]); return
+	pass_test("every capital has two ways in")

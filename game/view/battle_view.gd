@@ -760,7 +760,11 @@ func _settle_later(n: UnitNode, t: float) -> void:
 	# a later blow puts it off, so nobody walks away in the middle of a fight
 	var k := int(n.get_meta("settle", 0)) + 1
 	n.set_meta("settle", k)
-	get_tree().create_timer(t / spd).timeout.connect(func(): if is_instance_valid(n) and int(n.get_meta("settle")) == k: n.anim_settle())
+	# by id, not by node: the screen can close before the men are back in their places
+	var id := n.get_instance_id()
+	get_tree().create_timer(t / spd).timeout.connect(func():
+		var m := instance_from_id(id) as UnitNode
+		if m and int(m.get_meta("settle")) == k: m.anim_settle())
 
 func _lunge(a: UnitNode, d: UnitNode) -> void:
 	var dirv := (d.position - a.position)
@@ -1178,6 +1182,23 @@ func _commit_move(u: Unit, h: Cell) -> void:
 	mode = "act"
 	_refresh()
 
+## Rome's lines: the fresh company takes the front and still has its blow to strike
+func _step_through(u: Unit, o: Unit) -> void:
+	if busy: return
+	busy = true
+	plan = {}
+	hud.hide_forecast()
+	field.clear_marks()
+	if not b.relieve(u, o): busy = false; return
+	await play(b.take_events())
+	busy = false
+	if b.over: _clear_sel(); _refresh(); return
+	origin = b.hex_of(u)
+	undo_ok = false
+	moved = true
+	mode = "act"
+	_refresh()
+
 ## choosing a landing: every shore the ships can reach is lit, and red where it would cost men
 func _take_ship(u: Unit) -> void:
 	ways = Sea.landings(b.scenario as War, u)
@@ -1469,7 +1490,8 @@ func _actions() -> Array:
 					await _after()
 				else: _simple(func(): b.use_sup(u, k)), ok, S.d])
 		for o in b.relief_targets(u):
-			out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
+			if b.maniples(u, o): out.append(["Step through %s" % o.name, func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike"])
+			else: out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line"])
 	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)
@@ -1713,6 +1735,7 @@ func key(k: int, shift: bool) -> bool:
 
 func _teach_select(u: Unit) -> void:
 	if not prompts or not u or u.side != "A": return
+	if b.relief_targets(u).any(func(o: Unit) -> bool: return b.maniples(u, o)): prompts.ask("maniples")
 	if b.mode == "war":
 		prompts.ask("money")
 		if b.turn >= 3 and Sea.why_not(b.scenario as War, u) == "": prompts.ask("ships")
@@ -1754,7 +1777,7 @@ func _teach() -> void:
 		if b.turn >= 5: prompts.ask("envoys")
 		if w.state.towns.any(func(t): return t.side == "A" and War._i(t.unrest) > 0): prompts.ask("unrest")
 	else:
-		if not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
+		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")
 		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")

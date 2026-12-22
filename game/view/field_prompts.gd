@@ -10,13 +10,13 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "select", "command", "forecast", "flank", "push", "standing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
-const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails"]
+const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
 	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "woods": "Woods", "intent": "Threats", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
-	"ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
+	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
 
 ## the words of one prompt, for this battle. `b` may be null (the manual outside a battle)
@@ -81,6 +81,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			var chest := ("You have %s drachmae in the chest. " % War.dr(w.gold("A"))) if w else "Your chest fills every turn. "
 			var foe := str(War.FAC[w.state.foe].n) if w else "The enemy"
 			return "%s%s one of your towns to raise companies or put up buildings. %s spends everything it gets." % [chest, click, foe]
+		"maniples":
+			return "Roman lines pass through each other. When hastati are worn down, a fresh company beside them can Step through. It costs no command, and the fresh men can strike from the front that same turn. So keep a second line close behind the first."
 		"unrest":
 			return "A captured town is restless for a few turns and pays half. If none of your companies is in it or next to it, it may throw you out."
 	return ""

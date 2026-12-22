@@ -177,3 +177,37 @@ func test_every_people_has_its_own_dress() -> void:
 		assert_true(kit in UnitNode.SPEARS or kit in UnitNode.SWORDS, "%s doesn't know how to strike" % t)
 	assert_gt(UnitNode.CLOTH.mac.h - 0.5, 0.2, "Macedon is purple")
 	assert_lt(UnitNode.CLOTH.car.h, 0.05, "Carthage is red")
+
+## Rome's second line goes in from its card and still has its blow to strike
+func test_step_through_from_the_card() -> void:
+	var b := Battle.new()
+	b.map = HexMap.parse(PackedStringArray([".......", ".......", ".......", ".......", "......."]))
+	b.auto = true; b.mode = "drill"
+	var put := func(t: String, side: String, c: int, r: int, o := {}) -> Unit:
+		var h := b.map.at(c, r)
+		return b.mk_unit(t, side, h.q, h.r, o)
+	put.call("hero", "A", 0, 4, {"hero": true, "name": "Postumius"})
+	var tired: Unit = put.call("hastati", "A", 2, 2)
+	var fresh: Unit = put.call("principes", "A", 1, 2)
+	var foe: Unit = put.call("libyan", "B", 3, 2)
+	foe.hp = 200; foe.maxhp = 200
+	b.cp = 3; b.cp_max = 3; b.phase = "player"
+	b.take_events()
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(b, Campaign.create())
+	v.hud.auto = true
+	v.spd = 400.0
+	await v._select(fresh)
+	var order := v._actions().filter(func(x: Array) -> bool: return str(x[0]).begins_with("Step through"))
+	assert_eq(order.size(), 1, "the order is on the card")
+	var front := b.hex_of(tired)
+	await order[0][1].call()
+	while v.busy: await get_tree().process_frame
+	assert_eq(b.hex_of(fresh), front)
+	assert_eq(v.sel, fresh, "they stay in hand")
+	assert_true(v.moved and v.mode == "act" and not fresh.acted, "with a blow still to strike")
+	assert_lt(v.nodes[fresh.id].position.distance_to(v.field.cell_pos(front)), 0.01)
+	assert_lt(v.nodes[tired.id].position.distance_to(v.field.cell_pos(b.hex_of(tired))), 0.01)
+	assert_eq(v._actions().filter(func(x: Array) -> bool: return str(x[0]).begins_with("Step through")).size(), 0, "once a turn")
+	assert_eq(b.cp, 3)

@@ -224,3 +224,13 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **The Roman lines differ by armour:** a square chest plate, then mail, then mail with a long spear and a pale shield. You can see which line you've reached.
 - **Silver Shields and hypaspists differ by metal.** Silver faces and gilded helmets for the veterans, purple faces for the rest.
 - **Clothes hide the body under them.** Hips and thighs used to push through tunics in motion.
+
+## R12: Rome's war
+
+- **Every capital has two ways in that share no hex.** One company in a gap should cost the attacker a detour, never the war.
+- **Filling in the sea for a road costs four times what cutting a mountain does.** The island keeps its shape wherever it can.
+- **First companies spread out until everyone has a place.** A cramped capital was a hidden handicap that no player could have known about.
+- **Stepping through costs no command, but the men who come out are done for the turn.** Rome's strength is depth, and it has to be paid for with companies.
+- **Only hastati, principes and triarii do it.** Every other army still has the ordinary relief, which takes command and the whole turn.
+- **The enemy's Rome sends in a fresh company once the one in front is under 60% and clearly worse off.** Sooner than that, he'd waste the first line.
+- **The elephants stay under 7,000 faces.** Their fault was the shape, and more faces didn't mend it.

@@ -55,7 +55,8 @@ FPS = 24
 SPECIES = {
     "african": dict(
         # trunk profile from the rump to the chest: (forward, top, bottom, half-width, egg)
-        body=[(-1.37, 1.86, 1.52, 0.14, 0.0), (-1.31, 2.00, 1.32, 0.36, 0.0), (-1.18, 2.14, 1.17, 0.53, 0.0), (-0.98, 2.25, 1.10, 0.62, -0.05),
+        rump=((-1.13, 1.70), (0.45, 0.34, 0.47)),
+        body=[(-1.42, 1.78, 1.56, 0.12, 0.0), (-1.33, 1.95, 1.36, 0.33, 0.0), (-1.18, 2.11, 1.20, 0.50, 0.0), (-0.98, 2.24, 1.10, 0.61, -0.05),
               (-0.70, 2.31, 1.06, 0.66, -0.08), (-0.30, 2.30, 1.04, 0.69, -0.10), (0.10, 2.32, 1.05, 0.69, -0.12),
               (0.45, 2.39, 1.10, 0.65, -0.15), (0.75, 2.45, 1.18, 0.58, -0.2), (1.00, 2.42, 1.30, 0.50, -0.15),
               (1.18, 2.27, 1.42, 0.40, 0.0), (1.28, 2.05, 1.58, 0.26, 0.0)],
@@ -75,7 +76,7 @@ SPECIES = {
                   st=[(-0.86, 1.82, 0.38, 0.30), (-0.78, 1.45, 0.32, 0.265), (-0.68, 1.08, 0.235, 0.215), (-0.72, 0.80, 0.205, 0.19),
                       (-0.76, 0.56, 0.188, 0.172), (-0.78, 0.41, 0.175, 0.165), (-0.775, 0.21, 0.178, 0.168), (-0.765, 0.06, 0.192, 0.18),
                       (-0.76, 0.0, 0.196, 0.185)]),
-        tail=[(-1.30, 1.98), (-1.37, 1.70), (-1.385, 1.42), (-1.385, 1.14)],
+        tail=[(-1.36, 1.93), (-1.47, 1.66), (-1.495, 1.39), (-1.49, 1.12)],
         skin=(0.42, 0.36, 0.31), mud=(0.52, 0.40, 0.29), freckle=0.0, tower=False,
         neck_seat=(1.16, -0.13), back_seat=(0.36, -0.08)),
     "indian": dict(
@@ -120,6 +121,9 @@ def build_prims():
     for s in (1, -1):
         add(ellipsoid(P(0.82, 1.80, 0.40 * s), (0.22, 0.40, 0.46)), 0.18, "body")
         add(ellipsoid(P(-0.88, 1.86, 0.40 * s), (0.25, 0.44, 0.48)), 0.2, "body")
+    if S.get("rump"):       # rounds off the back end; without it the profile stops at a flat wall
+        (rf, ru), rr = S["rump"]
+        add(ellipsoid(P(rf, ru), rr), 0.22, "body")
     (nf, nu), nr = S["neck"]
     add(ellipsoid(P(nf, nu), nr), 0.22, "body")
     hd = S["head"]
@@ -157,7 +161,7 @@ def build_prims():
     add(rcone(P(*t0), P(*t1), 0.07, 0.05), 0.08, "tail")
 
 def sdf_grid(step):
-    lo = np.array([-1.05, -2.35, -0.02]); hi = np.array([1.05, 1.55, 3.15])
+    lo = np.array([-1.05, -2.35, -0.02]); hi = np.array([1.05, 1.75, 3.15])
     n = np.ceil((hi - lo) / step).astype(int) + 1
     xs = [lo[i] + np.arange(n[i]) * step for i in range(3)]
     F = np.full(n, 1.0, dtype=np.float32)
@@ -220,7 +224,7 @@ def make_body_mesh(step, target_tris):
     bpy.ops.object.modifier_apply(modifier="smooth")
     tris = sum(len(p.vertices) - 2 for p in me.polygons)
     dec = o.modifiers.new("dec", "DECIMATE"); dec.ratio = target_tris / tris
-    dec.vertex_group = "detail"; dec.invert_vertex_group = True; dec.vertex_group_factor = 2.0; dec.use_collapse_triangulate = True
+    dec.vertex_group = "detail"; dec.invert_vertex_group = True; dec.vertex_group_factor = 1.0; dec.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier="dec")
     print("decimated to", len(me.polygons), "tris", round(time.time() - t0, 1), "s")
     return o
@@ -387,6 +391,13 @@ def body_part(o, weights):
     vs = np.array([v.co[:] for v in me.vertices])
     lab = labels_at(vs)
     NRM = sdf_normals(vs)
+    # how much open sky each point sees, from the distance field itself: dark in the creases behind the legs,
+    # under the belly and where the ears and trunk join
+    open_ = np.ones(len(vs))
+    for d, k in ((0.05, 0.9), (0.12, 0.8), (0.28, 0.6), (0.55, 0.35)):
+        open_ -= k * np.clip((d - np.asarray(sdf_at(vs + NRM * d)).reshape(-1)) / d, 0, 1) * 0.42
+    under = np.clip(0.72 + 0.4 * (NRM[:, 2] + 0.5), 0.6, 1.0)
+    open_ = np.clip(open_, 0.3, 1.0) * under
     S = SP
     skin = np.array(S["skin"]); mud = np.array(S["mud"])
     p = Part()
@@ -402,6 +413,7 @@ def body_part(o, weights):
         if n.z < -0.4 and L == "body": c = c * 0.82
         # the top of the back paler where the sun bleaches the dust
         if n.z > 0.6 and u > 2.0: c = c * 1.08
+        c = c * open_[i]
         ring = 0.0; fr = 0.0
         if L == "trunk":
             ring = 1.0
@@ -1105,7 +1117,7 @@ def build(species):
     err = max(max(abs(D[b][r][c] - (1.0 if r == c else 0.0)) for r in range(4) for c in range(4)) for b in BONES)
     print(species, "rest pose error", err)
     assert err < 3e-3, err
-    o = make_body_mesh(0.016, 4300)
+    o = make_body_mesh(0.016, 4450)
     ao = make_armature()
     w = heat_weights(o, ao)
     vs = np.array([v.co[:] for v in o.data.vertices])
@@ -1115,7 +1127,7 @@ def build(species):
     BLENDS["tower"] = back_blend(vs, w, TOWER_F, 0.42, 0.42)
     print("blends", {k: {b: round(x, 2) for b, x in v.items()} for k, v in BLENDS.items()})
     body, vs = body_part(o, w)
-    o2 = lod_copy(o, 950)
+    o2 = lod_copy(o, 1000)
     vs2 = np.array([v.co[:] for v in o2.data.vertices])
     w2 = fix_weights(vs2, labels_at(vs2), group_weights(o2))
     body2, vs2 = body_part(o2, w2)
