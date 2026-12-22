@@ -167,6 +167,9 @@ func warm_up(c: Curtain = null) -> void:
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE)
+	# the company's panel, with its lettering and portrait
+	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
+	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
 	var fire := b.map.cells[0]
 	if fire.fire <= 0: field.set_fire(fire, 1)
 	for k in ["move", "target", "sel", "zone", "danger", "dest", "path"]: field.mark(b.map.cells[1], k, "warm")
@@ -183,6 +186,7 @@ func warm_up(c: Curtain = null) -> void:
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
 	stage.queue_free()
 	field.clear_marks("warm")
+	if hud and not preview and not drawing: hud.show_unit(null, b)
 	if fire.fire <= 0: field.set_fire(fire, 0)
 
 func _process(delta: float) -> void:
