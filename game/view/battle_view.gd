@@ -130,8 +130,9 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 
 ## Make and draw, once and behind the curtain, everything a fight can ask for: the soldiers' three weights, the dust, the
 ## arrows, the numbers, the burning hexes. A card meets each of them here instead of in the middle of a charge.
-func warm_up(c: Curtain = null) -> void:
+func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	var tell := func(k: float) -> void: if c: c.to(k)
+	await _let_in(pause)
 	var kits := {}
 	for x: Crowd.Batch in crowd.blist: kits[x.kit] = x
 	var i := 0
@@ -145,7 +146,8 @@ func warm_up(c: Curtain = null) -> void:
 	await _breathe()
 	if DisplayServer.get_name() == "headless": return
 	var eye := rig.cam.global_transform
-	var at := eye.origin - eye.basis.z * 14.0
+	# the middle of the picture, which the rig sets lower than straight ahead: what is out of the picture is never drawn
+	var at := eye.origin - eye.basis.z * 14.0 + eye.basis.y * rig.cam.v_offset + eye.basis.x * rig.cam.h_offset
 	var stage := Node3D.new()
 	add_child(stage)
 	for k: String in kits:
@@ -192,6 +194,37 @@ func warm_up(c: Curtain = null) -> void:
 	field.clear_marks("warm")
 	if hud and not preview and not drawing: hud.show_unit(null, b)
 	if fire.fire <= 0: field.set_fire(fire, 0)
+
+## The first picture of a whole field asks the graphics card for every kind of drawing in one go, and that picture can take
+## a second. So a kind at a time is let into it. `pause` may hold the next one back while something else needs the time
+func _let_in(pause: Callable) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var kinds := {}
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if g.layers == 0: continue
+		var key := _kind(g)
+		if not kinds.has(key): kinds[key] = []
+		kinds[key].append([g, g.layers])
+		g.layers = 0
+	for k: String in kinds:
+		if pause.is_valid(): await pause.call()
+		for x: Array in kinds[k]: if is_instance_valid(x[0]): (x[0] as GeometryInstance3D).layers = x[1]
+		await get_tree().process_frame
+
+static func _kind(g: GeometryInstance3D) -> String:
+	var m := g.material_override
+	if m == null:
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = g.mesh
+			if mesh and mesh.get_surface_count(): m = g.get_active_material(0)
+		elif g is MultiMeshInstance3D and g.multimesh: mesh = g.multimesh.mesh
+		elif g is CPUParticles3D: mesh = g.mesh
+		if m == null and mesh and mesh.get_surface_count(): m = mesh.surface_get_material(0)
+	var how := str(m)
+	if m is ShaderMaterial and m.shader: how = str(m.shader.get_rid().get_id())
+	elif m is BaseMaterial3D: how = "%d %d %d %d" % [m.transparency, m.shading_mode, m.cull_mode, m.billboard_mode]
+	return "%s %s" % [g.get_class(), how]
 
 func _process(delta: float) -> void:
 	_drew_at = Time.get_ticks_usec()

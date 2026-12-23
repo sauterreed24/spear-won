@@ -36,11 +36,14 @@ func _js(call_: String, args: Array) -> void:
 func _ready() -> void:
 	_page = OS.has_feature("web") and str(JavaScriptBridge.eval("String(!!(window.SW && SW.sound))", true)) == "true"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for b in ["Music", "Effects", "Ambience"]:
-		if AudioServer.get_bus_index(b) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	# the count is set in one go: in a browser add_bus() puts each new one ahead of Master there, and every effect is silent
+	const BUSES := ["Music", "Effects", "Ambience"]
+	var first := AudioServer.bus_count
+	if AudioServer.get_bus_index(BUSES[0]) < 0:
+		AudioServer.bus_count = first + BUSES.size()
+		for i in BUSES.size():
+			AudioServer.set_bus_name(first + i, BUSES[i])
+			AudioServer.set_bus_send(first + i, "Master")
 	for b: String in LEVEL: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), LEVEL[b])
 	var cf := ConfigFile.new()
 	if cf.load(Quality.PATH) == OK:

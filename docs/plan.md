@@ -21,6 +21,8 @@ The premise gets teeth and the king gets off his portrait. Full brief: Reed's R1
 - **The King's Spear** (`rules/spear.gd`): thrown 2 to 6 hexes ahead before turn 1, first company there lifts the army, an enemy who ends his turn on it takes it, one more throw once it's won. Every story and single battle.
 - **Alexander fights** (`rules/king.gd`): he rides with the Companions, costs no command, and charges once a battle straight through a line of hexes. Seven for the campaign. The eighth kills him and the story goes on without him.
 - **New decisions:** how far to throw, whether to send it on again, and whether this battle is worth one of the king's seven.
+- **In the browser**, measured beside R18 on the same machine: the menu comes up just as fast (6 s), with 15.5 MB fetched first instead of 14.7. The beach is built behind the film in the stretches where the picture stands still.
+- **Battle sounds were silent in the browser** up to and including R18. Every blow and horn was started and none of it reached the speakers, with no error to show for it. They're heard now, each from its first moment even on a slow machine, and `tools/godot/webcheck.js` listens and fails if they go quiet again.
 
 Steps: [x] probes and R18 baseline (`docs/probes/`), [x] rules, tests, bots, saves, [x] opening, [x] the spear and the charge in 3D, [x] battle screen, [x] story, Library, voice, [x] sound, [x] the coins in camp, [x] struck down with enough left he is carried off and it costs two, [x] the king's death scene, [ ] outsider's playtest and its top five, [ ] captures, clip, merge.
 

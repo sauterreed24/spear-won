@@ -1047,7 +1047,7 @@ func _breath() -> void:
 func end_player_turn() -> void:
 	follow = {}
 	if phase != "player" or over: return
-	compute_intent(true)
+	await compute_intent_slowly(func() -> bool: return false)
 	var pend: Array[Unit] = []
 	for u in side_units("A"):
 		if u.paid >= 0: u.acted = true

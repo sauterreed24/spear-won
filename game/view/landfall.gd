@@ -53,7 +53,10 @@ func _ready() -> void:
 		view.crowd.wear(_king, "king|mac|w_lance", UnitNode.TYRIAN, Regalia.seed_of(Regalia.OFFICER, 0.5), 9999)
 		view.crowd.play(_king, "march_free")
 	_place(0.0)
-	# no plates or painted edges: this is what a man sees, not a general
+
+## no plates or painted edges: this is what a man sees, not a general. Done once the field has been drawn with them, so
+## the first look at them after the film finds them ready
+func bare() -> void:
 	for n: UnitNode in view.nodes.values():
 		for x: Node3D in [n.ring, n.bar_bg, n.bar_fill]:
 			if x and x.visible: x.visible = false; _hid.append(x)
