@@ -60,8 +60,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var h := view.hud
+	if h._clear_tw: h._clear_tw.kill()       # they were on their way back from the last blow
 	for x: Control in [h.card, h.actp, h.ord, h.roll, h.tip, h.forecast, h.chron, h.warn]:
-		_bare.append([x, x.modulate.a])
+		_bare.append([x, 1.0])
 		x.modulate.a = 0.0
 	h.hover_tip("")
 	h.turn_l.text = "The battle is won"

@@ -28,6 +28,7 @@ var _shown := 0.0
 static func raise(host: Node, heading := "", at_once := false) -> Curtain:
 	var c := Curtain.new()
 	c.layer = 50
+	c.process_mode = Node.PROCESS_MODE_ALWAYS      # paused while it was going up, it hung there in front of the menu for good
 	host.add_child(c)
 	c._make(heading)
 	if at_once: c._all.modulate.a = 1.0
@@ -96,6 +97,7 @@ func _process(d: float) -> void:
 func lift() -> void:
 	to(1.0)
 	_all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for x: Control in _all.find_children("*", "Control", true, false): x.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_property(_all, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(queue_free)

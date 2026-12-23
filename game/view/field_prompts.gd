@@ -217,6 +217,7 @@ func _ready() -> void:
 func _process(_d: float) -> void:
 	if not visible or not view.hud: return
 	var hud := view.hud
+	modulate.a = hud.card.modulate.a          # out of the way of a fight, a plan and the break, like the other panels
 	var vs := get_viewport_rect().size
 	var pad := 10.0
 	var w := minf(400.0, vs.x - pad * 2)

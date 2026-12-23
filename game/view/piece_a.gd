@@ -42,7 +42,7 @@ func under(u: Unit) -> bool: return Wagons.standing(v.b) and Wagons.why_not(v.b,
 ## with no company chosen: the boat's. It answers to nobody on the field and costs no command
 func orders() -> Array:
 	var b := v.b
-	if not Feint.afloat(b) or int(Feint.of(b).turn) == b.turn or b.phase != "player" or b.over or v.info_unit != null or v.aim_k != "": return []
+	if not Feint.afloat(b) or int(Feint.of(b).turn) == b.turn or b.phase != "player" or b.over or v.info_unit != null or v.aim_k != "" or Pursuit.on(b): return []
 	var out := []
 	# left and right as he's looking at it, or up and down when he's looking along it
 	var across := cos(v.rig._goal_yaw)
@@ -147,7 +147,7 @@ func words(c: Cell) -> String:
 
 ## the pointer, or a finger, is on the boat
 func at_boat(sp: Vector2) -> bool:
-	if boat == null or not Feint.afloat(v.b) or v.b.phase != "player": return false
+	if boat == null or not Feint.afloat(v.b) or v.b.phase != "player" or Pursuit.on(v.b): return false
 	var cam := v.rig.cam
 	var p := boat.global_position + Vector3(0, 1.0, 0)
 	if cam.is_position_behind(p): return false
@@ -231,7 +231,7 @@ func marks() -> void:
 	_done_looking()
 	_rub_out()
 	var b := v.b
-	if v.preview or b.phase != "player" or b.over: return
+	if v.preview or b.phase != "player" or b.over or Pursuit.on(b): return
 	if Wagons.standing(b):
 		_signs.append(_lane())
 		_name_it()

@@ -694,6 +694,7 @@ func play(evs: Array) -> void:
 			# the charge and everything it does to them is one scene, up to where he pulls up
 			var k := i
 			while k < evs.size() and evs[k].e != "king_done": k += 1
+			if general: await general.before(evs[i])
 			_no_marks()
 			feats.mount()
 			await _show_step(KingCharge.play.bind(self, evs[i], evs.slice(i + 1, k + 1)))
@@ -702,12 +703,14 @@ func play(evs: Array) -> void:
 		if evs[i].e == "break":
 			# and so is an army breaking, with everyone who runs and what becomes of their general
 			var k := BreakShow.reach(evs, i + 1)
+			if general: general.clear()
 			_no_marks()
 			await _show_step(BreakShow.play.bind(self, evs[i], evs.slice(i + 1, k)))
 			i = k
 			continue
 		var own := pieces.span(evs, i)
 		if own > 0:
+			if general: await general.before(evs[i])
 			await _show_step(pieces.show.bind(evs.slice(i, i + own)))
 			i += own
 			continue
@@ -1101,7 +1104,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n and not preview:
-				hud.shout(e.face, e.n, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
+				if general: general.say(int(e.id), e.face, e.n, e.text)
 				await wait(0.5)
 		"captain":
 			hud.banner("%s is dead" % e.n, "Captain of %s" % e.of, "red")
@@ -2101,6 +2104,7 @@ func _end_turn() -> void:
 		await _after()
 		if b.over: return
 	_clear_sel()
+	if info_unit: info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
 	busy = true
 	field.clear_marks()
 	hud.set_warning("")

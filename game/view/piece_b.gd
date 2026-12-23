@@ -241,7 +241,7 @@ func leap(u: Unit, c: Cell) -> void:
 func marks() -> void:
 	v.field.clear_marks("feat")
 	var b := v.b
-	if b.phase != "player": return
+	if b.phase != "player" or Pursuit.on(b): return
 	var c := ShipVolley.marked(b) if ShipVolley.on(b) else null
 	if c and v.aim_k != "ships": _stones_on(c, "feat")
 	elif c: v.field.mark(c, "dest", "feat")
@@ -378,7 +378,7 @@ func panels() -> void:
 		v.hud._ord_box.move_child(_press, 0)
 	var why := ShipVolley.why_not(b)
 	var on := v.aim_k == "ships"
-	_press.visible = b.phase == "player" and not v.drawing and not v.royal.throwing
+	_press.visible = b.phase == "player" and not Pursuit.on(b) and not v.drawing and not v.royal.throwing
 	_press.text = "The ships have nothing left" if ShipVolley.left(b) <= 0 else "The ships are aimed. Move it" if ShipVolley.marked(b) and not on else "Aim the ships · %d left" % ShipVolley.left(b)
 	_press.disabled = why != ""
 	_press.add_theme_stylebox_override("normal", UIKit.box(Color("#7a4a1c") if on else Color("#3b2415"), Color.WHITE if on else UIKit.GOLD, 2, 8, 8))

@@ -151,6 +151,7 @@ func tap(o: Unit) -> void:
 	v.busy = true
 	v.hud.hide_forecast()
 	v.hud.hover_tip("")
+	if v.prompts and v.prompts.cur in ["look", "call"]: v.prompts.close()       # he's doing it
 	await look()
 	v.busy = false
 	if v.sel == null: v.info_unit = o
@@ -264,6 +265,7 @@ func offer() -> void:
 	var b := v.b
 	if not Plan.can_call(b) or v.busy: return
 	tablet.touch = v.touch
+	if v.prompts and not v.prompts.off(): FieldPrompts.mark_seen("call")         # the tablet says all of that itself
 	tablet.open(b.plan.used.filter(func(k: String) -> bool: return k != b.plan.kind))
 	Audio.sfx("order", Vector3.INF, -6.0)
 
@@ -298,6 +300,16 @@ func back_out() -> bool:
 ## before any event is shown: if we were watching him and this isn't about him, go back to the field
 func before(e: Dictionary) -> void:
 	if _stay.size() and not e.e in ["word", "look", "army", "ledger", "chron", "text", "reveal"]: await _go_back()
+
+## an army is breaking: nobody finishes his sentence, and the view goes on from wherever it is
+func clear() -> void:
+	_words.clear()
+	if _herald_tw: _herald_tw.kill()
+	_herald.modulate.a = 0.0
+	tablet.close()
+	if _stay.is_empty(): return
+	_stay = {}
+	_curtain(false)
 
 func done() -> void:
 	if _stay.size(): _go_back()
@@ -342,7 +354,8 @@ func play(e: Dictionary) -> void:
 			if e.rings.size(): await v._follow(v.field.cell_pos(b.map.cells[int(e.i)]))
 			await v.wait(0.8)
 		"word":
-			_words.append({"id": int(e.id), "c": e.c, "t": e.text})
+			var who := b.unit_by_id(int(e.id))
+			if who: say(who.id, e.c, who.name, e.text)
 			if _stay.size(): await v.wait(1.5)
 		"foe_mom": bar.set_mom(int(e.n))
 		"foe_command": await _show_command(e)
@@ -354,16 +367,21 @@ func play(e: Dictionary) -> void:
 		"hide": for id in e.ids: v._lift(int(id))
 		"reveal": await _show_reveal(e)
 
+func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t})
+
 ## one line at a time over the head of whoever says it, and nobody waits for it
 func _speak() -> void:
-	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking: return
+	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking or _filming(): return
 	var w: Dictionary = _words.pop_front()
 	var n: UnitNode = v.nodes.get(int(w.id))
 	var u := v.b.unit_by_id(int(w.id))
 	if n == null or u == null: return
 	_free_at = Time.get_ticks_msec() + int(READ * 1000.0 / clampf(v.spd, 1.0, 2.0))
 	var up := 6.2 if u.cls == "ele" else 4.4
-	v.hud.shout(w.c, u.name, w.t, n, func() -> Vector3: return n.global_position + Vector3(0, up, 0))
+	v.hud.shout(w.c, w.n, w.t, n, func() -> Vector3: return n.global_position + Vector3(0, up, 0))
+
+## a scene is on with the orders and the cards put away: a line said now would be read by nobody
+func _filming() -> bool: return v.hud.modulate.a < 0.9 or v.has_node("BreakShow")
 
 func herald(t: String) -> void:
 	_herald_l.text = t
