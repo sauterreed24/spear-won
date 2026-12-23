@@ -39,6 +39,14 @@ const MUSIC := [[69.6, "theme"], [79.6, ""]]
 ## stretches where nothing on the screen moves, or nearly nothing: the beach is built in these
 const STILL := [[29.3, 30.6], [48.6, 50.7], [61.5, 63.1], [84.9, 86.9]]
 
+# what this film is made of. The king's death scene (vase_hour.gd) puts its own here
+var plan := SHOTS
+var words := WORDS
+var sounds := SOUNDS
+var hushes := HUSH
+var tunes := MUSIC
+var rests := STILL
+
 var t := 0.0
 var playing := false
 var lone := false             ## watched from the title: there is no beach to end on
@@ -147,7 +155,7 @@ func _ready() -> void:
 	full.add_child(_bar)
 	resized.connect(_fit)
 	_fit()
-	for s: Array in SHOTS:
+	for s: Array in plan:
 		var v: VaseShot = s[1].new()
 		v.film = self
 		v.visible = false
@@ -193,7 +201,7 @@ func play() -> void:
 	for v in shots:
 		for c in v.steps(): _todo.append(c)
 		_todo.append(func() -> void: v.ready_ = true)
-	for q: Array in SOUNDS: _todo.append(_fetch.bind(str(q[1])))
+	for q: Array in sounds: _todo.append(_fetch.bind(str(q[1])))
 	for i in 3: _todo.append(_fetch.bind("op_feet%d" % (i + 1)))
 	var a := Time.get_ticks_msec()
 	while _todo.size():
@@ -220,12 +228,15 @@ func _process(d: float) -> void:
 	t = next
 	seek(t)
 	_sound(was, t)
-	if t >= (WAIT + 0.6 if lone else LONG): _end(false)
+	if t >= last(): _end(false)
+
+## when it is over. Seen from the title there is no beach, so it ends on the name
+func last() -> float: return WAIT + 0.6 if lone else LONG
 
 func done_so_far() -> float: return float(how_far.call()) if how_far.is_valid() else 0.0
 
 func _stretch(at: float) -> Array:
-	for s: Array in STILL: if at >= float(s[0]) and at < float(s[1]): return s
+	for s: Array in rests: if at >= float(s[0]) and at < float(s[1]): return s
 	return []
 
 ## whether something heavy may be done now. A still moment can be held longer than it was drawn for, but not for ever:
@@ -244,7 +255,7 @@ func still() -> bool:
 ## show the moment `at`, exactly as it would be
 func seek(at: float) -> void:
 	var i := 0
-	while i < SHOTS.size() - 1 and at >= float(SHOTS[i + 1][0]): i += 1
+	while i < plan.size() - 1 and at >= float(plan[i + 1][0]): i += 1
 	if i != _now:
 		for v in shots: v.visible = false
 		_now = i
@@ -253,7 +264,7 @@ func seek(at: float) -> void:
 		shots[i].visible = true
 		shots[i].position = Vector2.ZERO
 		shots[i].scale = Vector2.ONE
-	shots[i].at(at - float(SHOTS[i][0]))
+	shots[i].at(at - float(plan[i][0]))
 	_mat.set_shader_parameter("fever", fever)
 	_mat.set_shader_parameter("now", at)
 	_mat.set_shader_parameter("dull", dull)
@@ -261,14 +272,15 @@ func seek(at: float) -> void:
 	_lids.openness = clampf(open, 0.0, 1.0)
 	if at >= TURN and not lone and on_turn.is_valid(): on_turn.call(); on_turn = Callable()
 	# the paint goes, from the spear's point outward
-	var w := VaseShot.u(at, TURN + 1.05, TURN + 2.1)
+	# (once the painted spear stands where the real one does)
+	var w := VaseShot.u(at, TURN + 1.32, TURN + 2.37)
 	var wiping := w > 0.0 and not lone
 	_mat.set_shader_parameter("from", on_screen(goal))
 	_mat.set_shader_parameter("wipe", -1.0 if not wiping else 0.02 + 2.3 * w * w * (1.6 - 0.6 * w))
 	_pic.visible = lone or w < 1.0
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if _pic.visible else SubViewport.UPDATE_DISABLED
 	var a := 0.0
-	for q: Array in WORDS:
+	for q: Array in words:
 		if at >= float(q[0]) and at < float(q[1]):
 			_words.text = q[2]
 			a = minf(VaseShot.u(at, q[0], float(q[0]) + 0.5), 1.0 - VaseShot.u(at, float(q[1]) - 0.4, q[1]))
@@ -304,18 +316,25 @@ func _voice(n: String, db: float, rate := 1.0) -> void:
 	add_child(p)
 	p.play()
 	p.finished.connect(p.queue_free)
-	if HUSH.has(n): _voices[n] = p
+	if hushes.has(n): _voices[n] = p
 
 func _sound(from: float, to: float) -> void:
-	for s: Array in SOUNDS:
+	for s: Array in sounds:
 		if float(s[0]) > from and float(s[0]) <= to: _voice(s[1], s[2], s[3] if s.size() > 3 else 1.0)
 	_feet(from, to)
-	for m: Array in MUSIC:
+	for m: Array in tunes:
 		if float(m[0]) > from and float(m[0]) <= to: Audio.music(m[1])
 	# the men stop talking one at a time as they see him
 	if to > 53.2 and to < 56.2 and _voices.has("op_argue") and is_instance_valid(_voices.op_argue): _voices.op_argue.volume_db = 0.0 - (to - 53.2) * 9.0
-	for n: String in HUSH:
-		if to > float(HUSH[n][0]) and to < float(HUSH[n][1]) + 0.5: _cut(n)
+	for n: String in hushes:
+		if to > float(hushes[n][0]) and to < float(hushes[n][1]) + 0.5: _cut(n)
+
+## what of the film can be heard now, by the names of the files
+func heard() -> Array[String]:
+	var out: Array[String] = []
+	for c in get_children():
+		if c is AudioStreamPlayer and c.playing and c.stream: out.append(c.stream.resource_path.get_file().get_basename())
+	return out
 
 func _cut(n: String) -> void:
 	if not _voices.has(n): return

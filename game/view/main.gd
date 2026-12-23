@@ -250,11 +250,11 @@ func _new_campaign(d: float) -> void:
 # ------------------------------------------------------------------ the opening
 
 ## the ferryman's coin, over whatever is on the screen
-func _raise_film() -> Opening:
+func _raise_film(film: Opening = null) -> Opening:
 	var over := CanvasLayer.new()
 	over.layer = 80
 	add_child(over)
-	var film := Opening.new()
+	if film == null: film = Opening.new()
 	over.add_child(film)
 	film.tree_exited.connect(over.queue_free)
 	Audio.music("")
@@ -272,12 +272,28 @@ func _watch_opening() -> void:
 	Audio.ambience(0.45, 0.6)
 	film.leave(0.8)
 
+## the hour by the king's bed, once, after the won battle he died in. The campaign has been saved owing it, so a game
+## closed before the end of it shows it again when the campaign is carried on
+func _the_hour() -> void:
+	if not King.hour_due(camp): return
+	var film := _raise_film(VaseHour.new(str(camp.data.name), true, int(King.of(camp).charges)))
+	_asleep(true)
+	film.play()
+	await film.finished
+	King.hour_seen(camp)
+	camp.save()
+	_asleep(false)
+	film.leave(0.6)
+
 ## what the men say, once the king is dead
 func _heard(lines: Array) -> Array:
 	return Story.heard(lines, Story.now(view.b.scenario) if view and view.b and view.b.mode == "story" and view.b.scenario.camp else camp.data.flags)
 
 ## the camp before the next chapter: the road to Eryx, the evening's talk, then the camp screen
 func _open_camp() -> void:
+	if King.hour_due(camp):
+		_clear()
+		await _the_hour()
 	diff = float(camp.data.get("diff", 1.0))
 	var meta := camp.chapter_meta()
 	var id: String = meta.id
@@ -463,6 +479,7 @@ func _on_finished(won: bool) -> void:
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
+	await _the_hour()
 	if sm.act_end:
 		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
 		lines.append_array(Story.act_one_end(camp.data.flags))
@@ -688,13 +705,21 @@ func _capture(args: Array) -> void:
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
-	if what == "opening_run":
-		await _opening_run(out, args.slice(args.find("--capture") + 3))
+	if what in ["opening_run", "hour_run"]:
+		# hour_run: the king's death scene the same way, and the camp after it
+		await _opening_run(out, args.slice(args.find("--capture") + 3), what == "hour_run")
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "hour":
+		# hour <seconds...>: stills of the king's death scene
+		await _opening_shots(out, args.slice(args.find("--capture") + 3), VaseHour.new("Menon", true, 2), "hour")
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
 	if what == "look":
 		# look <chapter key> <x> <z> <distance> <yaw degrees>: any spot on any story field
+		# look <chapter key> king <distance> <yaw degrees>: the king where he starts
 		await _look_shot(out, args.slice(args.find("--capture") + 3))
 		print("CAPTURE DONE")
 		get_tree().quit()
@@ -1257,13 +1282,13 @@ func _ship_shots(out: String) -> void:
 		await get_tree().create_timer(5.0).timeout
 		await _shot(out + "/%s-%s.png" % [row[0], row[2]])
 
-func _opening_shots(out: String, secs: Array) -> void:
-	var film := _raise_film()
+func _opening_shots(out: String, secs: Array, of: Opening = null, called := "opening") -> void:
+	var film := _raise_film(of)
 	film.lone = true
 	for s: String in secs:
 		film.seek(float(s))
 		await _frames(2)
-		await _shot(out + "/opening-%05.1f.png" % float(s))
+		await _shot(out + "/%s-%05.1f.png" % [called, float(s)])
 
 func _opening_clip(out: String, a: Array) -> void:
 	var film := _raise_film()
@@ -1293,20 +1318,37 @@ func _opening_end(out: String, secs: Array) -> void:
 		await _shot(out + "/opening-%05.1f.png" % float(s))
 
 ## the real thing, as a player gets it: pictures when the film's own clock reaches these seconds (past its end, seconds
-## since it ended), and a line for every picture that took long to come
-func _opening_run(out: String, secs: Array) -> void:
+## since it ended), and a line for every picture that took long to come and every sound that starts. `skip=<second>`
+## presses Skip there
+func _opening_run(out: String, secs: Array, hour := false) -> void:
 	_capturing = false
-	_new_campaign(1.0)
+	if hour:
+		camp = Campaign.create()
+		King.of(camp).merge({"charges": 2, "alive": false, "fell": "beach", "hour": true}, true)
+		camp.data.flags.kingDead = true
+		camp.data.ch = 1
+		_open_camp()
+	else: _new_campaign(1.0)
 	var film: Opening = null
 	for l in get_children(): for c in l.get_children(): if c is Opening: film = c
 	var last := Time.get_ticks_msec()
 	var since := 0.0
 	var at := 0.0
 	var told := false
+	var heard := {}
+	var skip := INF
+	for s: String in secs: if s.begins_with("skip="): skip = float(s.get_slice("=", 1))
 	for s: String in secs:
+		if s.begins_with("skip="): continue
 		while at < float(s) - 0.001:
 			await get_tree().process_frame
 			var now := Time.get_ticks_msec()
+			var ears: Array[String] = film.heard() if is_instance_valid(film) else ([] as Array[String])
+			for n in ears: if not heard.has(n): print("%6.2f  hears %s" % [film.t, n])
+			if ears.is_empty() and heard.size() and not (is_instance_valid(film) and film.playing): print("        nothing of the film is heard, %.2f s after it ended" % since)
+			heard.clear()
+			for n in ears: heard[n] = true
+			if is_instance_valid(film) and film.playing and film.t >= skip: print("%6.2f  skipped" % film.t); film._pressed_skip()
 			if is_instance_valid(film) and film.playing:
 				if now - last > 150: print("%6.2f  %4d ms  beach %s" % [film.t, now - last, "ready" if film.beach else "%.2f" % film.done_so_far()])
 				at = film.t
@@ -1314,7 +1356,7 @@ func _opening_run(out: String, secs: Array) -> void:
 			elif is_instance_valid(film) and not film.over(): at = 0.0
 			else:
 				since += (now - last) * 0.001
-				at = Opening.LONG + since
+				at = (VaseHour.ENDS if hour else Opening.LONG) + since
 			last = now
 		await _shot(out + "/run-%05.1f.png" % float(s))
 		last = Time.get_ticks_msec()
@@ -1329,11 +1371,17 @@ func _look_shot(out: String, a: Array) -> void:
 	add_child(view)
 	view.setup(bt, camp)
 	view.hud.auto = true
-	view.rig.look_at_point(Vector3(float(a[1]), 2, float(a[2])), float(a[3]))
+	var at := Vector3.ZERO
+	if a[1] == "king":
+		var u := King.unit(bt)
+		at = view.field.cell_pos(bt.map.hex_at(u.q, u.r)) + Vector3(0, 1.5, 0)
+		a.insert(1, "king")
+	else: at = Vector3(float(a[1]), 2, float(a[2]))
+	view.rig.look_at_point(at, float(a[3]))
 	view.rig._goal_yaw = deg_to_rad(float(a[4]))
 	view.rig.snap()
 	await _frames(5)
-	await _shot(out + "/look-%s-%s-%s.png" % [a[0], a[1], a[2]])
+	await _shot(out + "/look-%s-%s-%s.png" % [a[0], a[1], a[2] if a[1] != "king" else a[4]])
 
 ## the last battle: the quarters over the city, one taken, and the storm on the hill
 func _carthage_shots(out: String) -> void:

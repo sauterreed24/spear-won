@@ -5,7 +5,6 @@ extends Node3D
 
 const SPEAR := Vector2i(11, 10)         ## the hex the spear stands in
 const HIGH := 1.74                      ## a man's eyes
-const KING := Color("#5a3078")
 const WADE := 1.05                      ## his pace, metres a second
 
 var eye: Camera3D
@@ -48,8 +47,10 @@ func _ready() -> void:
 	eye.look_at_from_position(at, foot + Vector3(0.5, 1.45, 0), Vector3.UP)
 	_from = foot + Vector3(-1.5, 0, 3.6)
 	_to = foot + Vector3(-0.7, 0, -6.0)
-	if Crowd.has_kit("hero_mac"):
-		_king = view.crowd.add("hero_mac", KING, 0.31, 9999)
+	if Crowd.has_kit("foot_king"):
+		# the man who will be sitting his horse in a minute: gilded cuirass, white plumes, purple to the hem
+		_king = view.crowd.add("foot_king", UnitNode.TYRIAN, 0.31, 9999)
+		view.crowd.wear(_king, "king|mac|w_lance", UnitNode.TYRIAN, Regalia.seed_of(Regalia.OFFICER, 0.5), 9999)
 		view.crowd.play(_king, "march_free")
 	_place(0.0)
 	# no plates or painted edges: this is what a man sees, not a general
@@ -83,9 +84,10 @@ static func _stand_in() -> Node3D:
 ## where the spear is on the screen, so the painted one can be turned onto it: its foot, its length and how far it leans
 func aim(film: Opening) -> void:
 	var a := film.in_picture(eye.unproject_position(foot))
-	var b := film.in_picture(eye.unproject_position(foot + spear.global_basis.y.normalized() * 2.64))
+	var end: Vector3 = spear.call("top", eye.global_position) if spear.has_method("top") else foot + Vector3(0, 2.64, 0)
+	var b := film.in_picture(eye.unproject_position(end))
 	film.goal = a
-	film.goal_len = a.distance_to(b)
+	film.goal_len = a.distance_to(b) * 1290.0 / 1364.0      # the painted one is measured without the spike on its butt
 	film.goal_lean = (b - a).angle() + PI * 0.5
 
 ## the king walks from now on

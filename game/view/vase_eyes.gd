@@ -105,8 +105,8 @@ static func lid(o: float, amused := 0.0) -> Array[PackedVector2Array]:
 		up.append(low.lerp(high, o)); dn.append(low)
 	return [up, dn]
 
-## everything on his face that doesn't move
-static func king_face(k: VaseInk) -> void:
+## everything on his face that doesn't move. `fever` leaves the sweat on it
+static func king_face(k: VaseInk, fever := true) -> void:
 	# his hair spread on the pillow. There is no pillow: the black round him is the black of the other man's eye
 	var hair := VaseInk.smooth(PackedVector2Array([Vector2(-1000, 1000), Vector2(-1240, 760), Vector2(-1180, 420), Vector2(-1330, 120), Vector2(-1230, -240), Vector2(-1280, -620), Vector2(-980, -900), Vector2(-700, -1120), Vector2(-260, -1130), Vector2(40, -1240), Vector2(420, -1140), Vector2(800, -1080), Vector2(1060, -850), Vector2(1290, -560), Vector2(1230, -200), Vector2(1340, 140), Vector2(1190, 460), Vector2(1240, 780), Vector2(980, 1000)]), true, k.px)
 	k.loop(hair, T, 16.0); k.fill(hair, K)
@@ -149,7 +149,7 @@ static func king_face(k: VaseInk) -> void:
 	_both(k, func() -> void:
 		k.line("M 176 196 C 280 262 420 276 560 226", 7.0, K, 0.85)
 		k.line("M 210 236 C 300 290 420 304 520 274", 5.0, Color(K, 0.8), 0.9))
-	for q: Array in [[-560, -396, 1.0], [250, -420, 0.8], [-770, 170, 1.0], [812, 60, 0.9], [-300, 372, 0.7]]:
+	for q: Array in [] if not fever else [[-560, -396, 1.0], [250, -420, 0.8], [-770, 170, 1.0], [812, 60, 0.9], [-300, 372, 0.7]]:
 		var p := Vector2(q[0], q[1]); var z := float(q[2])
 		k.shape("M %.0f %.0f C %.0f %.0f %.0f %.0f %.0f %.0f C %.0f %.0f %.0f %.0f %.0f %.0f Z" % [p.x, p.y - 34 * z, p.x + 8 * z, p.y - 8 * z, p.x + 15 * z, p.y + 2 * z, p.x, p.y + 16 * z, p.x - 15 * z, p.y + 2 * z, p.x - 8 * z, p.y - 8 * z, p.x, p.y - 34 * z], W)
 
