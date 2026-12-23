@@ -398,12 +398,15 @@ func clear_for_fight(on: bool) -> void:
 	for c: Control in [card, actp, roll]: _clear_tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
 
 ## the talk after a battle is had over a field with no orders left on it
-func all_over(won: bool) -> void:
+func all_over(won: bool, war := false) -> void:
 	for c: Control in [ord, actp, card]: c.visible = false
 	roll_shown = false
 	say_hint("")
 	set_warning("")
-	turn_l.text = "The battle is won" if won else "The battle is lost"
+	_over_top(won, war)
+
+func _over_top(won: bool, war: bool) -> void:
+	turn_l.text = "The %s is %s" % ["war" if war else "battle", "won" if won else "lost"]
 	obj_l.text = ""
 
 ## the same signs the plates over the companies carry
@@ -504,7 +507,8 @@ func set_top(b: Battle, objective: String) -> void:
 		foe_l.tooltip_text = UIKit.tip("He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
-	if Pursuit.on(b): PursuitView.top(self, b)
+	if b.over: _over_top(b.won, b.mode == "war")
+	elif Pursuit.on(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""
@@ -1076,7 +1080,20 @@ func _place_bubble() -> void:
 	var s := _bub.get_combined_minimum_size()
 	var vs := get_viewport_rect().size
 	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
-	_bub.position = Vector2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)))
+	_bub.position = clear_of(Rect2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)), s.x, s.y))
+
+## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
+func clear_of(r: Rect2) -> Vector2:
+	var vs := get_viewport_rect().size
+	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet):
+		if not c.is_visible_in_tree() or c.modulate.a < 0.1: continue
+		var o := c.get_global_rect().grow(6.0)
+		if not o.intersects(r): continue
+		var ways: Array = [Vector2(o.end.x, r.position.y), Vector2(o.position.x - r.size.x, r.position.y), Vector2(r.position.x, o.end.y), Vector2(r.position.x, o.position.y - r.size.y)]
+		ways = ways.filter(func(p: Vector2) -> bool: return p.x >= 0 and p.y >= under() and p.x + r.size.x <= vs.x and p.y + r.size.y <= vs.y)
+		ways.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.distance_squared_to(r.position) < q.distance_squared_to(r.position))
+		if ways.size(): r.position = ways[0]
+	return r.position
 
 # ------------------------------------------------------------------ choices and modals
 

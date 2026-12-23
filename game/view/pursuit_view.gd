@@ -36,7 +36,7 @@ static func dress(v: BattleView) -> void:
 	var h := v.hud
 	var on := Pursuit.on(v.b) and not v.b.over
 	if not on:
-		if h.has_meta("chase"): h.remove_meta("chase"); h.meters.visible = true; h.threat_btn.visible = true; v.field.clear_marks(LAYER)
+		if h.has_meta("chase"): h.remove_meta("chase"); h.meters.visible = true; h.threat_btn.visible = true; h._place_tools.call_deferred(); v.field.clear_marks(LAYER)
 		return
 	h.set_meta("chase", true)
 	h.meters.visible = false

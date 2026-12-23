@@ -244,3 +244,13 @@ func test_the_cards_come_up_on_a_clear_screen() -> void:
 func test_a_deed_with_a_question_mark_has_no_full_stop() -> void:
 	assert_eq(Deeds._stop("What are you looking at?"), "")
 	assert_eq(Deeds._stop("Blooded"), ".")
+
+func test_a_line_of_speech_keeps_clear_of_the_panels() -> void:
+	var v: BattleView = await _view("halycus")
+	v.prompts.visible = true
+	v.prompts._body.text = "Click a blue hex to march there."
+	await wait_process_frames(3)
+	var o := v.prompts.get_global_rect()
+	for at: Vector2 in [o.position + Vector2(20, 10), o.end - Vector2(30, 20)]:
+		var p := v.hud.clear_of(Rect2(at, Vector2(200, 60)))
+		assert_false(o.intersects(Rect2(p, Vector2(200, 60))), "%s" % p)

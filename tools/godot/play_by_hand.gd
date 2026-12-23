@@ -112,6 +112,15 @@ func _go() -> void:
 		if v and v.hud and v.hud.modal: modals += 1
 		var hit := []
 		for b in ok: if reach(b): hit.append(b)
+		var map: Array = m.find_children("*", "RoadMap", true, false)
+		if map.size() and not map[0].walking and map[0].sel < 0 and map[0]._cards.size():
+			# the roads are cards, not buttons
+			var road: Control = map[0]._cards[rng.randi() % map[0]._cards.size()]
+			last = "pick a road"; click(road.get_global_rect().get_center()); none0 = 0; continue
+		if not (v and v.hud and v.hud.dialogue_open()): talk = ""
+		if hit.is_empty() and m.find_children("*", "Opening", true, false).size():
+			none0 = 0          # a film has nothing to press
+			if last != "film": note(heads, "watched a film"); last = "film"
 		if hit.is_empty() and not (v and v.hud and v.hud.dialogue_open()):
 			if none0 == 0: none0 = Time.get_ticks_msec()
 			elif Time.get_ticks_msec() - none0 > 15000: 
@@ -145,20 +154,20 @@ func _go() -> void:
 			last = "left and came back"; note(heads, "reopened in the pursuit" if Pursuit.on(v.b) else "reopened")
 			if OS.get_environment("LOUD"): print("  ", last)
 			if v.b.mode == "story": v._autosave()
-			if FileAccess.file_exists(m.BATTLE_SAVE) and v.b.mode == "story": await m._continue(); await fr(6)
+			if FileAccess.file_exists(m.BATTLE_SAVE) and v.b.mode == "story": m._continue(); await fr(6)
 			continue
 		if fight and not v.busy and not v.hud.modal and v.b.turn_started and v.b.phase == "player" and not v.b.over and v.aim_k == "":
 			var b2 := v.b
 			if Pursuit.running(b2) and b2.pursuit.k == "ride" and rng.randf() < 0.5:
 				var l := Pursuit.matches(b2)
 				if l.size():
-					await v._select(l[0][0])
+					v._select(l[0][0]); await fr(3)
 					if is_instance_valid(v) and v.nodes.has(l[0][1].id): last = "ride down " + l[0][1].name; await tap_unit(v, l[0][1]); note(heads, "sent after somebody")
 					continue
 			if Pursuit.running(b2) and b2.pursuit.k == "camp" and rng.randf() < 0.4:
 				var l := Pursuit.near_camp(b2)
 				if l.size():
-					await v._select(l[0])
+					v._select(l[0]); await fr(3)
 					last = "march into the camp"; note(heads, "sent to the camp")
 					if is_instance_valid(v) and v.sel: await tap_hex(v, Army.camp(b2, "B"))
 					continue
@@ -171,7 +180,8 @@ func _go() -> void:
 				b2.army["B" if rng.randf() < 0.8 else "A"].ledger = 200.0; since = Time.get_ticks_msec()
 				last = "an army has had enough"
 				var ours: Array = b2.side_units("A").filter(func(x: Unit) -> bool: return b2.can_order(x))
-				if ours.size(): await v._select(ours[0]); v._simple(func() -> void: b2.order_wait(ours[0]))
+				if ours.size(): v._select(ours[0]); await fr(3)
+				if ours.size() and is_instance_valid(v) and not b2.over: v._simple(func() -> void: b2.order_wait(ours[0]))
 				continue
 		if fight and not v.busy and not v.hud.modal and v.aim_k in PieceB.AIMS and rng.randf() < 0.7:
 			var on: Array = v.feats._reach.keys() if v.aim_k == "ships" else v.feats._spots.map(func(c: Cell) -> int: return c.i)
@@ -227,7 +237,8 @@ func _go() -> void:
 					v.b.place_unit(k, c)
 			if King.lines(v.b).is_empty(): v.b.place_unit(k, home)
 			v._sync()
-			await v._select(k)
+			v._select(k); await fr(3)
+			hit = hit.filter(func(x: Variant) -> bool: return is_instance_valid(x))
 			if not is_instance_valid(v): continue
 		if fight and not v.busy and not v.hud.modal and v.aim_k == "" and v.sel and rng.randf() < 0.5:
 			# an order of the king's that can be given is given

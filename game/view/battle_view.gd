@@ -741,7 +741,7 @@ func play(evs: Array) -> void:
 		var won: bool = _end_event.win
 		_end_event = {}
 		await wait(0.6)
-		hud.all_over(won)
+		hud.all_over(won, b.mode == "war")
 		finished.emit(won)
 
 ## one step of the show. If it breaks off half way it is passed over (_watch_step), and the turn goes on
