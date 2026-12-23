@@ -10,6 +10,8 @@ var duels_fought := 0
 var plan := "city"
 ## watch where their general looks and go and break what he's counting on. Off, it plays as if he had no plan
 var hinges := true
+## use the one thing each story battle is remembered for
+var pieces := true
 
 func _init(battle: Battle) -> void:
 	b = battle
@@ -30,6 +32,8 @@ func threat_map(h: Unit) -> Dictionary:
 		# a melee blow can come from the flank or the rear, which the straight calculation doesn't see
 		var dmg: float = b.calc(o, h, null, o.rng.y > 1, false).dmg * (1.3 if o.boss else 1.0) * (1.0 if o.rng.y > 1 else 1.3)
 		for i in seen: M[i] = M.get(i, 0.0) + dmg
+	var more: Dictionary = b.scenario.perils(h) if b.scenario else {}
+	for i: int in more: M[i] = M.get(i, 0.0) + more[i]
 	return M
 
 ## hit a gate from where the company stands, or from the nearest hex it can reach that touches one
@@ -247,7 +251,19 @@ func _pursue() -> void:
 			if row[1].alive() and b.can_order(row[0]): b.order_attack(row[0], row[1], row[2])
 	if not b.over: b.end_player_turn()
 
+## the best a company could do with a blow of its own this turn, 0 when there's nobody to strike
+func best_blow(u: Unit) -> float:
+	var best := 0.0
+	var rg := b.move_range(u)
+	for i: int in rg:
+		for t in b.targets_from(u, rg[i].h):
+			var f := b.forecast(u, t, rg[i].h)
+			best = maxf(best, f.a.dmg + f.kill_p * 40 - (f.c.dmg if f.c else 0.0))
+	return best
+
 func _orders() -> void:
+	if b.scenario and pieces: b.scenario.bot(self, false)
+	if b.over or Pursuit.on(b): return
 	_quarters()
 	var hero := b.hero_of("A")
 	for u in b.side_units("A"):
@@ -283,6 +299,7 @@ func _orders() -> void:
 		if not can and b.cp >= b.cost(u) and _batter(u, rg): continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
+	if b.scenario and pieces and not b.over and not Pursuit.on(b): b.scenario.bot(self, true)
 
 ## what the general's momentum goes on: one more order when somebody is still waiting, the paean before a fight,
 ## and a second go for a company that can use it

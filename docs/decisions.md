@@ -349,3 +349,19 @@ The general's plans and commands:
 - **Marines at Lilybaeum land on the sand.** They used to be put down in the water, and longer battles showed it.
 - **The red beads for a chosen company go by his plan too.** They used to show everywhere he could possibly go.
 - **A battle saved before this gets a plan at the end of his next turn.** Only companies already out of our sight can go into hiding once a battle has begun.
+
+The boat, the drill, the wagons and the lanes:
+
+- **"It goes home" means the guard company, and the boat can still land.** After two feints the men it drew off walk back to their posts. Taking the sixth company away from a player who used it too well would have punished him for it.
+- **Only a guard with none of ours within two hexes goes to look at the boat.** The same rule his plans go by.
+- **The sixth company fights from the turn after it lands, and it's lent for the day.** If it had joined the army for good, every later battle would have had to be made harder for it.
+- **A wagon stands there during our turn and rolls as his begins.** So you always get one turn to see it and move, and it's the first thing that happens to you if you don't.
+- **Anyone caught standing stops the wagon.** That is what makes stepping aside a question: whoever is behind them gets it.
+- **Any foot in the wagon's way can lock shields for it, without the doctrine.** Otherwise most players would never have a company that could.
+- **His own men get out of the wagon's way, and it stops for woods.** Running over his own bait would have looked like a mistake.
+- **The shout takes the company's turn, and riders who hear it go half as far on their next one.** Two hexes back is nothing to a horse that covers seven.
+- **Foot means men with shields and pikes for all three.** Javelin men and archers have no ranks to open or to shout from.
+- **After the first shout, riders keep clear of foot who are standing too quietly.** They heard what happened to the others.
+- **Open ranks take a quarter more from anyone on foot or horseback.** Without that it was always right to open them.
+- **A driver judges open ranks as closed, and the danger display says his blow comes to nothing.** He's the one who is fooled, not the player.
+- **A chariot that has gone through the lanes can't be turned round by Gisgo's order either.** It would have undone the one good thing about it.

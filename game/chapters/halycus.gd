@@ -33,6 +33,13 @@ func setup() -> void:
 	for row in [["chariot", 5, 2], ["chariot", 14, 2], ["chariot", 8, 3], ["libyan", 6, 4], ["libyan", 10, 4], ["libyan", 13, 4], ["slinger", 9, 2], ["slinger", 12, 2], ["punicCav", 17, 3]]:
 		E(row[0], row[1], row[2], {"lvl": Lv(3)})
 	state.boss = boss.id
+	state.piece = Lanes.fresh()
+
+func meets(a: Unit, d: Unit) -> bool: return Lanes.run_through(battle, a, d)
+func harmless(a: Unit, d: Unit, from: Cell) -> bool: return Lanes.through(battle, a, d, from)
+func stuck(u: Unit) -> bool: return Lanes.stuck(battle, u)
+func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float: return Lanes.dmg_mult(battle, a, d, ranged, mods)
+func bot(me: Bot, last: bool) -> void: if last: Lanes.bot(battle, me)
 
 func camp_at() -> Array: return [9, 0]
 func plans() -> Array: return ["envelop", "refuse", "retreat"]
@@ -41,6 +48,7 @@ func commit_line(_b: Unit) -> Array: return [{"c": "gisgo", "t": "Wheels forward
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	state.piece = Lanes.tidy(state.get("piece", {}))
 
 func intro_lines() -> Array:
 	return Story.heard([
@@ -60,6 +68,7 @@ func coming() -> Array:
 	return out
 
 func on_turn(t: int, side: String) -> void:
+	if side == "A": Lanes.close(battle)
 	if t == 2 and side == "A" and camp and camp.flag("elyAlly") and not state.get("ely"):
 		state.ely = 1
 		say([{"c": "akestes", "t": "Eryx keeps its word! Javelins, out of the trees!"}])

@@ -317,6 +317,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 		if u.cls == "lcav" or o.routed: continue
 		for n in map.neighbors(map.cells[i]): stop[n.i] = true
 	var shut: int = int(foe.get("shut", -1)) if u.side == "A" else -1
+	if scenario and u.side == "A" and scenario.shut() >= 0: held[scenario.shut()] = true
 	var by_ter := {}       # what a step into each kind of ground costs this company
 	# hexes to look at next, by how far they are: the nearest first, and among those the first found
 	var rings: Array = []
@@ -798,6 +799,7 @@ func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 		return
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
 	if scenario: scenario.on_attack(a, d)
+	if scenario and scenario.meets(a, d): return
 	var amb := concealed(a) and not a.ambush
 	if amb:
 		a.ambush = true
@@ -1435,6 +1437,9 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 	var bs := -1e9
 	var side_n := side_units(u.side).size()
 	var camps := Army.pulls(self, u)
+	if scenario:
+		var own: Dictionary = scenario.pulls(u)
+		for i: int in own: camps[i] = camps.get(i, 0.0) + own[i]
 	var near_enough := Plan.rein(self, _order, rg)
 	for k in near_enough:
 		if shun.size() and u.side == "A" and shun.has(k) and k != my_hex.i: continue
@@ -1543,12 +1548,13 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		var bd := 1e9
 		# walking distance, so a company finds the ford instead of standing on the bank opposite its target
 		var walk := walk_field(u, goal if goal is Cell else hex_of(goal))
+		var own: Dictionary = scenario.pulls(u) if scenario else {}
 		for k in rg2:
 			var h: Cell = rg2[k].h
 			var gdist: float = float(HexMap.dist(h, goal))
 			# engines want a firing distance, which is measured in a straight line; everyone else walks
 			if not siege and walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
-			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h)
+			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h) - float(own.get(h.i, 0.0)) * 0.15
 			if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
 			if beh == "skirmish" or siege:
 				for f in foes:
@@ -1666,6 +1672,7 @@ func _mind(out: Dictionary) -> Dictionary:
 	plan = was
 	var cut := Foe.bites(self, m.cmd)
 	for id: int in cut: out.hits[id] = out.hits.get(id, 0) + cut[id]
+	if scenario: for id: int in scenario.opens_with(): out.hits[id] = out.hits.get(id, 0) + scenario.opens_with()[id]
 	if m.cmd.get("k", "") == "sortie":
 		var e := unit_by_id(m.cmd.ids[0])
 		var t := unit_by_id(m.cmd.t)
@@ -1703,6 +1710,7 @@ func _read_mind(e: Unit, out: Dictionary, mind: Dictionary) -> void:
 		if not P or not P.best or not P.best.has("t"): return
 		var t: Unit = P.best.t
 		var fc := forecast(e, t, P.best.h)
+		if scenario and scenario.harmless(e, t, P.best.h): fc.a.dmg = 0
 		var hi := jround(fc.a.dmg * 1.08)
 		out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
 		out.hits[t.id] = out.hits.get(t.id, 0) + hi)
@@ -1728,6 +1736,7 @@ func danger_hexes() -> Dictionary:
 				for h in map.within(vh, r.y):
 					if r.x <= 0 or HexMap.dist(vh, h) >= r.x: set[h.i] = true)
 	if mind.cmd.get("k", "") == "sortie": for n in map.neighbors(map.cells[int(mind.cmd.i)]): set[n.i] = true
+	if scenario: for i: int in scenario.perils(null): set[i] = true
 	return set
 
 # ------------------------------------------------------------------ the player's orders
@@ -1984,7 +1993,7 @@ func use_skill(k: String) -> bool: return Commands.use(self, k)
 
 ## a quick fingerprint of all that could change what the enemy means to do: not for saving, only to tell "same" from "not"
 func world_hash() -> int:
-	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", ""), army.hash(), pursuit.hash(), plan.hash(), foe.hash()])
+	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", ""), army.hash(), pursuit.hash(), plan.hash(), foe.hash(), scenario.state.get("piece", {}).hash() if scenario else 0])
 	for u in units:
 		if not u.alive(): h = h * 31 + 7; continue
 		var bits := 0

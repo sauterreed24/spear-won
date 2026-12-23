@@ -118,6 +118,7 @@ static func _men(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func
 
 ## how good a blow this company could strike, with some more movement to do it: {t, s}
 static func _blow(b: Battle, u: Unit, more := 0) -> Dictionary:
+	if Plan.caught(b, u): return {}
 	u.mv_buff += more
 	b._order = Plan.order(b, u)
 	var P = b._ai_pick(u, "advance", -1)
@@ -130,7 +131,7 @@ static func _blow(b: Battle, u: Unit, more := 0) -> Dictionary:
 static func _strikes_again(b: Battle, list: Array) -> Dictionary:
 	var best := {}
 	for u: Unit in list:
-		if u.fat >= 80 or u.cls == "siege" or b.stepped_back.get(u.id, 0) == b.turn: continue
+		if u.fat >= 80 or u.cls == "siege" or Plan.caught(b, u) or b.stepped_back.get(u.id, 0) == b.turn: continue
 		for t in b.targets_from(u, b.hex_of(u)):
 			var f := b.forecast(u, t)
 			var s: float = f.a.dmg + f.kill_p * 50 - (f.c.dmg if f.c else 0.0)

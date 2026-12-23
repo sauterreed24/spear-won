@@ -1206,6 +1206,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var u := b.unit_by_id(int(e.id))
 			if n and u and not preview: hud.shout(e.c, u.name, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
 		"foe_mom": hud.set_top(b, b.scenario.objective() if b.scenario else "")
+		"boat", "drill", "wagon", "lanes": await _show_piece(e)
 		"foe_command":
 			var n: UnitNode = nodes.get(int(e.id))
 			hud.banner(e.n, e.name, "red")
@@ -1224,6 +1225,34 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await wait(0.6)
 		"end":
 			_end_event = e
+
+## something plain for each set piece, until they have models and a film of their own
+func _show_piece(e: Dictionary) -> void:
+	var up := Vector3(0, 4.2, 0)
+	var n: UnitNode = nodes.get(int(e.get("id", 0)))
+	match "%s %s" % [e.e, e.get("what", "")]:
+		"boat row", "boat land":
+			var at := field.cell_pos(b.map.cells[int(e.i)])
+			await _follow(at)
+			_pop(at + up, "The boat lands" if e.what == "land" else "The boat rows along the shore", UIKit.GOLD, 1.0)
+			if n: _pop(n.position + up, "They go to meet it", UIKit.CREAM, 0.9)
+		"boat doubt": if n: _pop(n.position + up, "They've seen through it", UIKit.CREAM, 0.9)
+		"drill ":
+			if n: _ripple(n.position, HexMap.HW * SilentDrill.REACH); n.anim_cheer(); _settle_later(n, 1.2)
+			Audio.sfx("horn")
+		"wagon stands":
+			_pop(field.cell_pos(b.map.cells[int(e.i)]) + up, "A wagon", UIKit.RED, 1.2)
+			for i in e.lane: _pop(field.cell_pos(b.map.cells[int(i)]) + Vector3(0, 1.5, 0), "\u2022", UIKit.RED, 1.2)
+		"wagon rolls":
+			await _follow(field.cell_pos(b.map.cells[int(e.i)]))
+			for i in e.lane:
+				_impact(field.cell_pos(b.map.cells[int(i)]), 0.8)
+				await wait(0.12)
+				if int(i) == int(e.i): break
+		"wagon gone": pass
+		"lanes open": if n: _pop(n.position + up, "Lanes open", UIKit.GOLD, 1.0)
+		"lanes through": if n: _pop(n.position + up, "Straight through", UIKit.GOLD, 1.1)
+	await wait(0.5)
 
 ## what became of his plan. What it was is only said once it's over
 func _show_plan(e: Dictionary) -> void:

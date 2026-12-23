@@ -39,6 +39,11 @@ func setup() -> void:
 	for p in [[2, 9], [6, 11], [10, 10], [14, 11]]: E("numidian", p[0], p[1], {"lvl": Lv(2)})
 	E("libyan", 7, 9, {"lvl": Lv(2)}); E("libyan", 11, 9, {"lvl": Lv(2)}); E("slinger", 9, 10, {"lvl": Lv(2)})
 	state.boss = boss.id
+	state.piece = SilentDrill.fresh()
+
+func on_attack(a: Unit, _d: Unit) -> void: SilentDrill.struck(battle, a)
+func pulls(u: Unit) -> Dictionary: return SilentDrill.pulls(battle, u)
+func bot(me: Bot, last: bool) -> void: if not last: SilentDrill.bot(battle, me)
 
 func camp_at() -> Array: return [9, 11]
 func fate() -> String: return "away"
@@ -49,6 +54,7 @@ func commit_line(_b: Unit) -> Array: return [{"c": "ailymas", "t": "We have wait
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	state.piece = SilentDrill.tidy(state.get("piece", {}))
 
 func intro_lines() -> Array:
 	return [
@@ -76,6 +82,7 @@ func coming() -> Array:
 	return out
 
 func on_turn(t: int, side: String) -> void:
+	if side == "B": SilentDrill.note(battle)
 	if side != "B" or not WAVES.has(t) or state.get("wave%d" % t): return
 	state["wave%d" % t] = 1
 	say(WAVE_SAY[t])

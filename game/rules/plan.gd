@@ -839,7 +839,10 @@ static func sign_of(b: Battle) -> Dictionary:
 # ------------------------------------------------------------------ carrying it out
 
 ## what the plan wants of this company, or {} when it thinks for itself
-static func order(b: Battle, u: Unit) -> Dictionary: return b.plan.orders.get(u.id, {}) if u.side == "B" and on(b) else {}
+static func order(b: Battle, u: Unit) -> Dictionary: 
+	if u.side != "B" or not on(b): return {}
+	var own: Dictionary = b.scenario.told(u) if b.scenario else {}
+	return own if own.size() else b.plan.orders.get(u.id, {})
 
 ## the hexes it may fight from
 static func rein(b: Battle, o: Dictionary, rg: Dictionary) -> Dictionary:
@@ -883,6 +886,7 @@ static func steadies(b: Battle, u: Unit) -> bool: return u.side == "B" and u.bos
 ## killing catches nobody out.) They hold where they are on his next turn, and strike back if
 ## they're struck, but they do nothing else
 static func caught(b: Battle, u: Unit) -> bool:
+	if u.side == "B" and b.scenario and b.scenario.stuck(u): return true
 	return u.side == "B" and on(b) and b.plan.stage == "broken" and b.plan.why != "run" and b.turn <= int(b.plan.until) and b.plan.roles.get(u.id, "") in FIGHTS[b.plan.kind]
 
 # ------------------------------------------------------------------ companies nobody can see

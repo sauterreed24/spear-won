@@ -37,6 +37,20 @@ func setup() -> void:
 		E(row[0], row[1], row[2], {"fac": "reb", "lvl": Lv(2), "guard": 2 if row[0] == "militia" else 4})
 	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(2)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(2)})
 	state.boss = boss.id
+	state.piece = Wagons.fresh()
+
+func on_turn(_t: int, side: String) -> void:
+	if side == "A": Wagons.bring(battle)
+	else: Wagons.roll(battle)
+
+func perils(u: Unit) -> Dictionary: return Wagons.perils(battle, u)
+func opens_with() -> Dictionary:
+	var out := {}
+	for x: Dictionary in Wagons.forecast(battle): out[x.id] = x.dmg
+	return out
+func shut() -> int: return int(Wagons.of(battle).i)
+func cell_note(c: Cell) -> String: return "The wagon comes down here when your turn is over." if c in Wagons.lane(battle) else ""
+func bot(_me: Bot, last: bool) -> void: Wagons.bot(battle, last)
 
 func camp_at() -> Array: return [8, 1]
 func of_carthage() -> bool: return false
@@ -47,6 +61,7 @@ func plan_ground(kind: String) -> Dictionary: return {"at": [[9, 6]], "run": [[8
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	state.piece = Wagons.tidy(state.get("piece", {}))
 
 func intro_lines() -> Array:
 	return [
@@ -56,6 +71,7 @@ func intro_lines() -> Array:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
+	Wagons.gone(battle)
 
 func outro() -> Dictionary:
 	return {"lines": [

@@ -88,6 +88,33 @@ func plan_never(_u: Unit) -> bool: return false
 ## one of the general's commands brings men up: "libyans", "arm", "doors" or "send"
 func called_up(_k: String) -> void: pass
 
+# the one thing each story battle is remembered for (Feint, SilentDrill, Wagons, Lanes...). What it has to remember is in
+# state.piece
+
+## where this company of his is sent whatever his plan says, in the shape of Plan's orders, or {}
+func told(_u: Unit) -> Dictionary: return {}
+## can this company of his do nothing this turn
+func stuck(_u: Unit) -> bool: return false
+## a blow is about to land. True when it went some other way and there's nothing left of it to settle
+func meets(_a: Unit, _d: Unit) -> bool: return false
+## will a blow he means to strike come to nothing? He doesn't know it. The danger display does
+func harmless(_a: Unit, _d: Unit, _from: Cell) -> bool: return false
+## strength this company of ours would lose for standing on a hex when his turn begins: {cell index: n}. With nobody named,
+## the hexes alone
+func perils(_u: Unit) -> Dictionary: return {}
+## strength each of ours will lose as his turn begins, as they stand: {unit id: n}
+func opens_with() -> Dictionary: return {}
+## what hexes are worth to a company that thinks for itself, on either side: {cell index: score}
+func pulls(u: Unit) -> Dictionary:
+	if u.side != "A": return {}
+	var out := perils(u)
+	for i: int in out: out[i] = -out[i]
+	return out
+## a hex no company of ours can march onto just now, or -1
+func shut() -> int: return -1
+## the bot's part in it, before its other orders and again after them
+func bot(_me: Bot, _last: bool) -> void: pass
+
 # camps and the end of an army: see Army and Pursuit
 
 ## [column, row] of the enemy's camp, or [] when he has none
