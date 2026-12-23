@@ -28,6 +28,7 @@ var _sheet_box: VBoxContainer
 var _mid: VBoxContainer             ## over the open middle: the scouts' count
 var _talk: VBoxContainer            ## and a captain with something to ask
 var _back: Button
+var coins: CoinTable                ## Ptolemy's count of the king's charges, in the bottom right corner
 var _foot: HBoxContainer
 var _rows: VBoxContainer            ## the top bar: one row, and a second for the tabs on a narrow screen
 var _line := ""                     ## who stands on the field now
@@ -109,6 +110,8 @@ func _ready() -> void:
 	for m: VBoxContainer in [_mid, _talk]:
 		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(m)
+	coins = CoinTable.new(camp)
+	add_child(coins)
 	_back = UIKit.button("Back to camp", func(): _scout(false), 20)
 	_back.custom_minimum_size = Vector2(180, 50)
 	_back.visible = false
@@ -147,6 +150,9 @@ func _layout() -> void:
 	_panel.size = Vector2(vs.x - PAD * 2 if full else _side(), vs.y - y - PAD)
 	_sheet.size.x = _side()
 	_sheet.position = Vector2(vs.x - _side() - PAD, y)
+	if coins.get_parent() == self:
+		coins.size = Vector2(_side(), 0)
+		coins.position = vs - coins.size - Vector2(PAD, PAD)
 	_back.position = Vector2(vs.x - _back.size.x - 20, vs.y - _back.size.y - 20)
 
 ## panels as tall as what's in them, once the text has wrapped
@@ -156,7 +162,7 @@ func _process(_d: float) -> void:
 	var vs := get_viewport_rect().size
 	var y := _sheet.position.y
 	if _sheet.visible:
-		_sheet_scroll.custom_minimum_size.y = minf(_sheet_box.get_combined_minimum_size().y, vs.y - y - PAD - 26)
+		_sheet_scroll.custom_minimum_size.y = minf(_sheet_box.get_combined_minimum_size().y, vs.y - y - PAD - 26 - (coins.size.y + 10 if coins.visible else 0.0))
 		_sheet.size.y = 0
 	var x0 := PAD * 2 + _side()
 	var w := vs.x - x0 * 2
@@ -167,7 +173,7 @@ func _process(_d: float) -> void:
 
 ## hide the camp to look over the battlefield ahead; the camera can be moved while it's hidden
 func _scout(on: bool) -> void:
-	for c: Control in [_top, _panel, _mid, _talk]: c.visible = not on
+	for c: Control in [_top, _panel, _mid, _talk, coins]: c.visible = not on
 	_sheet.visible = false
 	_back.visible = on
 	if on and view: view.camp_view()
@@ -242,12 +248,16 @@ func refresh() -> void:
 		if tab == t[0]: b.add_theme_color_override("font_color", UIKit.GOLD)
 		if t[0] == "hero" and pts > 0: b.tooltip_text = "%d skill point%s to spend" % [pts, "" if pts == 1 else "s"]
 		_tabs.add_child(b)
+	# on a narrow screen the table stands at the foot of the list of companies
+	if coins.get_parent() != self: coins.reparent(self, false)
 	for x: Control in [_body, _sheet_box, _mid, _talk]: _empty(x)
 	match tab:
 		"army": _army()
 		"recruit": _recruit()
 		"stores": _stores()
 		"hero": _hero()
+	coins.visible = tab != "hero" and (tab == "army" or not _slim())
+	if _slim() and tab == "army": coins.reparent(_body, false)
 	_sheet.visible = _sheet_box.get_child_count() > 0 and not _slim()
 	if _sheet.visible: _count()
 	_layout()

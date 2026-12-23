@@ -85,13 +85,14 @@ const WASM = 'index.wasm?v=SW_BUILD';
 
 // ---------------------------------------------------------------- music and weather, decoded away from the game's own thread
 SW.sound = (function () {
-	let ctx = null, out = null, on = true, amb_on = true;
+	let ctx = null, out = null, all = null, on = true, amb_on = true;
 	const bufs = {}, now = {}, beds = {};
 	function up() {
 		if (ctx) return ctx;
 		ctx = new (window.AudioContext || window.webkitAudioContext)();
-		out = ctx.createGain(); out.gain.value = on ? 1 : 0; out.connect(ctx.destination);
-		out.bed = ctx.createGain(); out.bed.gain.value = amb_on ? 1 : 0; out.bed.connect(ctx.destination);
+		all = ctx.createGain(); all.connect(ctx.destination);        // music and weather together, for duck()
+		out = ctx.createGain(); out.gain.value = on ? 1 : 0; out.connect(all);
+		out.bed = ctx.createGain(); out.bed.gain.value = amb_on ? 1 : 0; out.bed.connect(all);
 		const wake = () => { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); };
 		for (const e of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(e, wake, true);
 		document.addEventListener('visibilitychange', () => document.hidden ? ctx.suspend() : ctx.resume());
@@ -117,6 +118,7 @@ SW.sound = (function () {
 		},
 		once(n) { up(); start(n, false, .56, .02, out); },
 		bed(n, vol) { up(); if (!beds[n]) { if (vol > 0) beds[n] = start(n, true, vol * .22, 2, out.bed); } else fade(beds[n].g, vol * .22, 2); },
+		duck(yes) { up(); fade(all, yes ? .1 : 1, yes ? .25 : .9); },
 		mute(m, a) { on = m; amb_on = a; if (ctx) { fade(out, m ? 1 : 0, .15); fade(out.bed, a ? 1 : 0, .15); } },
 	};
 })();
