@@ -69,7 +69,7 @@ func _backdrop(c: Campaign, key: String, heading := "") -> void:
 ## Opens a battlefield behind a curtain: the field is made a step at a time, everything the fight will use is drawn once,
 ## and only then is it shown. False when it can't be (the art never came)
 var _curtain: Curtain
-func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress := Callable()) -> bool:
+func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress := Callable(), film: WeakRef = null) -> bool:
 	if _capturing:
 		# the picture-taking scenes want it all at once
 		_clear()
@@ -78,18 +78,33 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 		view.setup(bt, c, is_preview)
 		if dress.is_valid(): dress.call()
 		return true
-	if not is_instance_valid(_curtain): _curtain = Curtain.raise(self, heading, view == null and ui == null)
+	if not is_instance_valid(_curtain): _curtain = Curtain.raise(self, heading, film != null or view == null and ui == null)
 	var cur := _curtain
+	if film:
+		# the film stands in front of it. If it is skipped, or the art never comes, the curtain is what's behind
+		cur._all.visible = false
+		var id := cur.get_instance_id()
+		var f := _showing(film)
+		if not f: cur._all.visible = true
+		else: f.finished.connect(func(skipped: bool) -> void:
+			if not skipped: return
+			var c2 := instance_from_id(id) as Curtain
+			if c2: c2._all.visible = true
+			f.leave())
 	await get_tree().create_timer(0.2).timeout
 	if not is_inside_tree(): return false
 	_clear()
-	if not await Art.wait(cur): return false
+	if not await Art.wait(cur):
+		if _showing(film): _showing(film).stop()
+		return false
+	await _hold_for(film, cur)
 	view = BattleView.new()
 	add_child(view)
 	var v := view
 	var last := [Time.get_ticks_msec()]
 	var pace := func(k: float) -> void:
 		cur.to(k * 0.75)
+		await _hold_for(film, cur)
 		if Time.get_ticks_msec() - last[0] < 30 or not is_inside_tree(): return
 		await get_tree().process_frame
 		last[0] = Time.get_ticks_msec()
@@ -97,12 +112,31 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 	await v.setup(bt, c, is_preview, pace)
 	get_viewport().disable_3d = false
 	if dress.is_valid(): dress.call()
+	await _hold_for(film, cur)
 	await v.warm_up(cur)
+	if _showing(film): _asleep(true)
 	Quality.rest()
 	_curtain = null
 	cur.lift()
 	if OS.has_feature("web"): JavaScriptBridge.eval("if (window.SW) SW.fields = (SW.fields || 0) + 1", true)
 	return true
+
+## a field nobody can see yet is neither moved nor drawn
+func _asleep(on: bool) -> void:
+	get_viewport().disable_3d = on
+	if view: view.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+## while the film is running, heavy work is only done where nothing on the screen moves
+func _hold_for(film: WeakRef, cur: Curtain) -> void:
+	if cur and _showing(film):
+		var id := cur.get_instance_id()
+		_showing(film).how_far = func() -> float: var c := instance_from_id(id) as Curtain; return c._k if c else 1.0
+	while _showing(film) and not _showing(film).still(): await get_tree().process_frame
+
+## the film, if it is still running
+func _showing(film: WeakRef) -> Opening:
+	var f: Opening = film.get_ref() if film else null
+	return f if f and not f.over() else null
 
 ## a moment for the banner. False when the player has already gone somewhere else
 func _still_here(secs: float) -> bool:
@@ -147,6 +181,7 @@ func _from_title(what: String, arg: Variant, saved: Campaign) -> void:
 		"war_new": _war_setup()
 		"field_go": _continue_field()
 		"field_new": _field_setup()
+		"opening": _watch_opening()
 		"library": _library()
 		"deeds": _deeds()
 		"credits": _credits()
@@ -208,9 +243,39 @@ func _new_campaign(d: float) -> void:
 	camp.data.diff = d
 	DirAccess.remove_absolute(BATTLE_SAVE)
 	camp.save()
-	for page in Story.prologue(camp.data.name):
-		await _modal(page.h, page.p, ["To the beach"])
-	_start(camp)
+	var film := _raise_film()
+	film.play()
+	_start(camp, weakref(film))
+
+# ------------------------------------------------------------------ the opening
+
+## the ferryman's coin, over whatever is on the screen
+func _raise_film() -> Opening:
+	var over := CanvasLayer.new()
+	over.layer = 80
+	add_child(over)
+	var film := Opening.new()
+	over.add_child(film)
+	film.tree_exited.connect(over.queue_free)
+	Audio.music("")
+	Audio.ambience(0.0, 0.0)
+	return film
+
+## seen again from the title
+func _watch_opening() -> void:
+	var film := _raise_film()
+	film.lone = true
+	film.play()
+	await film.finished
+	Audio.music("theme")
+	Audio.ambience(0.45, 0.6)
+	film.leave(0.8)
+
+## what the men say, once the king is dead
+func _heard(lines: Array) -> Array:
+	var s: GDScript = load("res://rules/story.gd")
+	for m in s.get_script_method_list(): if m.name == "heard": return s.call("heard", lines, camp.data.flags)
+	return lines
 
 ## the camp before the next chapter: the road to Eryx, the evening's talk, then the camp screen
 func _open_camp() -> void:
@@ -229,13 +294,13 @@ func _open_camp() -> void:
 	ui = _root_ui()
 	var talk := _talker()
 	if id == "eryx" and not camp.data.flags.has("eryxPath"):
-		await talk.say(Story.eryx_lines(camp.data.flags))
+		await talk.say(_heard(Story.eryx_lines(camp.data.flags)))
 		var i := await talk.choose("The road to Eryx", "Eryx, or its gold?", Story.ERYX_OPTIONS)
 		camp.data.flags.eryxPath = "eryxB" if i == 1 else "eryxA"
 		camp.save()
 		if i == 1: _open_camp(); return   # the storm road has its own field
 	if not camp.data.flags.has("int_" + id):
-		var lines := Story.interlude(id, camp.data.flags)
+		var lines := _heard(Story.interlude(id, camp.data.flags))
 		if lines.size():
 			await talk.say(lines)
 		camp.data.flags["int_" + id] = 1
@@ -264,23 +329,60 @@ func _open_map() -> void:
 	ui.queue_free()
 	ui = null
 
-func _start(c: Campaign) -> void:
+func _start(c: Campaign, film: WeakRef = null) -> void:
 	camp = c
 	diff = float(c.data.get("diff", diff))
 	var meta := c.chapter_meta()
 	var sc := Chapters.make(Chapters.key_for(meta.id, c.data.flags))
 	var bt := sc.build(c, diff, randi() % 1000000 + 1)
 	bt.take_events()
-	if not await _open(bt, c, meta.n): return
+	var land: Array[Landfall] = []
+	var dress := func() -> void: if _showing(film): land.append(Landfall.on(view))
+	if not await _open(bt, c, meta.n, false, dress, film): return
 	view.finished.connect(_on_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
-	Audio.music("orders")
-	Audio.ambience(0.55, 0.45)
 	var intro := []
 	for l in sc.intro_lines(): intro.append(l)
 	intro.append_array(Roads.arrival(c, meta.id))
+	intro = _heard(intro)
+	if land.size():
+		if await _land(film, land[0]): return
+	Audio.music("orders")
+	Audio.ambience(0.55, 0.45)
 	view.hud.banner(meta.n, meta.date, "gold")
 	if await _still_here(1.6): view.begin(intro)
+
+## the end of the film: its last picture opens onto the beach we've made behind it. True when the player has gone elsewhere
+func _land(film: WeakRef, land: Landfall) -> bool:
+	var v := view
+	v.hud.visible = false
+	v.rig.enabled = false
+	# the first look from down there is taken behind the paint, so the turn doesn't wait for it
+	await _hold_for(film, null)
+	if not is_instance_valid(v) or view != v: return true
+	_asleep(false)
+	land.eye.make_current()
+	for i in 4: await get_tree().process_frame
+	var f := _showing(film)
+	if f:
+		land.aim(f)
+		land.film = f
+		_asleep(true)
+		f.on_turn = func() -> void:
+			_asleep(false)
+			land.go()
+			Audio.ambience(0.5, 0.6)
+		f.beach = true
+		await f.finished
+	if not is_instance_valid(v) or view != v: return true
+	_asleep(false)
+	v.hud.visible = true
+	v.rig.enabled = true
+	if is_instance_valid(f) and f.t >= Opening.LONG:
+		land.home()
+		f.leave()
+	else: land.done()
+	return false
 
 func _continue() -> void:
 	var f := FileAccess.open(BATTLE_SAVE, FileAccess.READ)
@@ -325,14 +427,14 @@ func _on_finished(won: bool) -> void:
 		else: _open_camp()
 		return
 	var o := sc.outro()
-	await hud.say(o.lines)
+	await hud.say(_heard(o.lines))
 	var ops := []
 	for x in o.options: ops.append([x.t, x.s])
 	var i := 0
 	if ops.size(): i = await hud.choose("Victory", o.prompt, ops)
 	var res := sc.choose(i)
 	if res.has("fleet"): await view.watch_fleet(str(res.fleet))
-	await hud.say(res.lines)
+	await hud.say(_heard(res.lines))
 	var noms := Company.nominees(b)
 	var best := 0
 	var men: MenScreen = null
@@ -565,6 +667,29 @@ func _capture(args: Array) -> void:
 		return
 	if what == "draw":
 		await _draw_shots(out)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "opening":
+		# opening <seconds...>: stills of the film the campaign opens with
+		await _opening_shots(out, args.slice(args.find("--capture") + 3))
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "opening_clip":
+		# opening_clip <from> <to> <pictures a second>: every picture of a stretch of it
+		await _opening_clip(out, args.slice(args.find("--capture") + 3))
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "opening_end":
+		# opening_end <seconds...>: its last moments over the real beach
+		await _opening_end(out, args.slice(args.find("--capture") + 3))
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "opening_run":
+		await _opening_run(out, args.slice(args.find("--capture") + 3))
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
@@ -1130,6 +1255,68 @@ func _ship_shots(out: String) -> void:
 		else: view.fleet.depart(6.0)
 		await get_tree().create_timer(5.0).timeout
 		await _shot(out + "/%s-%s.png" % [row[0], row[2]])
+
+func _opening_shots(out: String, secs: Array) -> void:
+	var film := _raise_film()
+	film.lone = true
+	for s: String in secs:
+		film.seek(float(s))
+		await _frames(2)
+		await _shot(out + "/opening-%05.1f.png" % float(s))
+
+func _opening_clip(out: String, a: Array) -> void:
+	var film := _raise_film()
+	film.lone = true
+	var fps := float(a[2]) if a.size() > 2 else 15.0
+	for i in int((float(a[1]) - float(a[0])) * fps):
+		film.seek(float(a[0]) + i / fps)
+		await get_tree().process_frame
+		await _shot(out + "/clip-%04d.png" % i)
+
+func _opening_end(out: String, secs: Array) -> void:
+	camp = Campaign.create()
+	var bt := Chapters.make("beach").build(camp, 1.0, 11)
+	bt.take_events()
+	await _open(bt, camp)
+	view.hud.visible = false
+	var film := _raise_film()
+	var land := Landfall.on(view)
+	await _frames(3)
+	land.aim(film)
+	film.beach = true
+	land.go()
+	for s: String in secs:
+		film.seek(float(s))
+		land._t = maxf(0.0, float(s) - Opening.TURN)
+		await _frames(3)
+		await _shot(out + "/opening-%05.1f.png" % float(s))
+
+## the real thing, as a player gets it: pictures when the film's own clock reaches these seconds (past its end, seconds
+## since it ended), and a line for every picture that took long to come
+func _opening_run(out: String, secs: Array) -> void:
+	_capturing = false
+	_new_campaign(1.0)
+	var film: Opening = null
+	for l in get_children(): for c in l.get_children(): if c is Opening: film = c
+	var last := Time.get_ticks_msec()
+	var since := 0.0
+	var at := 0.0
+	var told := false
+	for s: String in secs:
+		while at < float(s) - 0.001:
+			await get_tree().process_frame
+			var now := Time.get_ticks_msec()
+			if is_instance_valid(film) and film.playing:
+				if now - last > 150: print("%6.2f  %4d ms  beach %s" % [film.t, now - last, "ready" if film.beach else "%.2f" % film.done_so_far()])
+				at = film.t
+				if film.beach and not told: told = true; print("beach ready at %.2f" % at)
+			elif is_instance_valid(film) and not film.over(): at = 0.0
+			else:
+				since += (now - last) * 0.001
+				at = Opening.LONG + since
+			last = now
+		await _shot(out + "/run-%05.1f.png" % float(s))
+		last = Time.get_ticks_msec()
 
 func _look_shot(out: String, a: Array) -> void:
 	camp = Campaign.create()

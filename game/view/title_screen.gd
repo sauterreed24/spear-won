@@ -105,6 +105,7 @@ func show_page(p: String) -> void:
 			else: _add("War for Sicily", "Macedon, Carthage, Rome or Syracuse, for the whole island", "war_new")
 			if has.get("field"): _page("A single battle", "You left one unfinished", "field")
 			else: _add("A single battle", "Pick the ground, buy an army and fight", "field_new")
+			_small("Watch the opening", func() -> void: act.emit("opening", null))
 			_small("Library", func() -> void: act.emit("library", null))
 			_small("Deeds, %d of %d" % [Deeds.count(), Deeds.LIST.size()], func() -> void: act.emit("deeds", null))
 			_small("Settings", func() -> void: show_page("settings"))
