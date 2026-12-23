@@ -30,6 +30,7 @@ func threat_map(h: Unit) -> Dictionary:
 		# a melee blow can come from the flank or the rear, which the straight calculation doesn't see
 		var dmg: float = b.calc(o, h, null, o.rng.y > 1, false).dmg * (1.3 if o.boss else 1.0) * (1.0 if o.rng.y > 1 else 1.3)
 		for i in seen: M[i] = M.get(i, 0.0) + dmg
+	for i: int in b.falling: M[i] = M.get(i, 0.0) + b.falling[i]
 	return M
 
 ## hit a gate from where the company stands, or from the nearest hex it can reach that touches one
@@ -226,8 +227,13 @@ func _lead(men: Array, at: Cell, n: int) -> void:
 	men.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(x, at) * 10 - x.mv * 2 < HexMap.dist(y, at) * 10 - y.mv * 2)
 	for u: Unit in men.slice(0, n): u.goal_q = at.q; u.goal_r = at.r
 
+## what it does before the first turn
+func before() -> void:
+	if b.scenario and not b.turn_started: b.scenario.bot_piece(self, "before")
+
 func turn() -> void:
 	if not Pursuit.on(b): _orders()
+	if b.scenario and not b.over and not Pursuit.on(b): b.scenario.bot_piece(self, "after")
 	if Pursuit.on(b) and not b.over: _pursue()
 
 ## the enemy has broken: choose what the last turn goes on, and spend it
@@ -252,6 +258,8 @@ func _orders() -> void:
 	var hero := b.hero_of("A")
 	for u in b.side_units("A"):
 		if not u.hero and not u.king and u.order == "follow": u.order = "advance"
+	if b.scenario: b.scenario.bot_piece(self, "orders")
+	if b.over or Pursuit.on(b): return
 	_commands(hero)
 	_break_plan()
 	if b.over or Pursuit.on(b): return
@@ -316,7 +324,7 @@ func _spare(hero: Unit) -> void:
 ## play the battle out. Returns {win, turns, lost, slain, hero_hp, stall}
 func play(max_turns: int = 30) -> Dictionary:
 	b.auto = true
-	if b.phase == "idle" and not b.over: b.start()
+	if b.phase == "idle" and not b.over: before(); b.start()
 	while not b.over:
 		if b.turn > max_turns: return {"win": false, "stall": true, "turns": b.turn}
 		turn()

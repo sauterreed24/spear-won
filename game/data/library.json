@@ -523,8 +523,8 @@
    "sub": "Modern Marsala, westernmost point of Sicily",
    "b": "When Dionysius of Syracuse destroyed Motya in 397, the survivors were moved to Cape Lilybaeum, the westernmost point of Sicily, a day’s sail from Africa. Carthage made it the best-defended fortress it had on the island. On the landward side there was a wall with many towers and a ditch that Diodorus says was sixty cubits wide, about 27 metres. The harbours were guarded by shoals that only local pilots knew.\n\nDionysius tried to take it in 368 and failed. Pyrrhus besieged it for two months in 277 and gave up. Rome besieged it for nine years in the First Punic War and never took it by force. Carthage handed it over in the peace of 241.",
    "h": "",
-   "a": "This time Alexander is outside the walls, with Diades and his engines.",
-   "pl": "",
+   "a": "This time Alexander is outside the walls, with Diades and his engines.\n\nThe climbers come from a real night in 327. The men holding the Sogdian Rock told Alexander to come back with winged soldiers. Three hundred of his climbed it in the dark with iron tent pegs and flax ropes. Arrian says about thirty fell. At dawn the rest waved linen from the top, and the garrison gave up.",
+   "pl": "[b]The climbers.[/b] Before the first turn you can send one company of foot up the wall. It loses a tenth of its strength and gets in on turn 4, unseen. Show the flags and his army loses 15 morale, or keep hidden, get beside the gate and open it from turn 5. A blow gives them away. So does the daylight, on turn 8.",
    "rel": [
     "motya",
     "hamilcar",
@@ -613,7 +613,7 @@
    "b": "Carthage stood on a peninsula joined to the mainland by a narrow isthmus, and a great wall closed the isthmus off. In the middle was the Byrsa hill, the citadel, with the temple of Eshmun on top. The harbours lay below. Carthage is famous for its later double harbour, a rectangular merchant basin leading into a round naval harbour with sheds for warships and the admiral’s island in the middle. Archaeologists date it to the third or second century BC, so in 322 it may not have existed in that form yet.\n\nNear the harbours was the sacred precinct that modern scholars call the tophet. For centuries, urns holding the burnt bones of infants and young animals were buried there under stones dedicated to Baal Hammon and Tanit. Greek and Roman writers said Carthage sacrificed its children. Scholars still argue over how often, and what the burials mean.",
    "h": "",
    "a": "",
-   "pl": "",
+   "pl": "[b]Over the wall.[/b] Once in the battle for the city the king can jump down inside, as he did among the Malli in 326. For two turns he takes half of any blow, every enemy within four hexes goes for him, and a quarter that near can do nothing. If none of your companies ends a turn beside him he is struck down, and that costs two of his charges, or his life if he has fewer. When he is dead a company of foot can go, and it is lost if nobody gets to it.",
    "rel": [
     "carthage",
     "gods"
@@ -659,7 +659,7 @@
    "b": "Tunis was a small town on the shore of the lake behind Carthage, close enough that you could see the city across the water from its walls. The Greeks called it White Tunis, probably for its whitewashed walls.\n\nThis is where the Carthaginians first met Agathocles in battle, in 310 BC. Their Council gave the army to two commanders from rival families, Hanno and Bomilcar. Hanno led the Sacred Band in the centre and was killed. Bomilcar, on the other wing, pulled his men back when he saw Hanno fall. Some called it good sense. Others said he was already plotting to make himself master of the city. Agathocles took the Carthaginian camp. Diodorus says he found thousands of handcuffs there, brought along for the prisoners the Carthaginians expected to take.",
    "h": "",
    "a": "",
-   "pl": "",
+   "pl": "[b]Wounded elephants.[/b] At the Hydaspes in 326 the elephants of Porus, hurt and hemmed in, trampled his men as well as Alexander’s. An elephant with less than half its strength left runs three hexes straight away from whoever hurt it, once, and everyone it runs over loses a fifth of their full strength. It does nothing the turn after. Yours do it too. Hanno’s own beast doesn’t.",
    "rel": [
     "hanno",
     "agathocles",
@@ -836,10 +836,10 @@
    "cat": "war",
    "t": "Siege Craft",
    "sub": "Catapults, towers and rams",
-   "b": "Dionysius of Syracuse’s engineers built the first arrow-firing catapults in 399 BC. They were crossbows on stands, drawn back with a winch. Around 340 Philip’s engineers made them far more powerful with torsion, using springs of twisted sinew or hair, and built stone-throwers that could knock down battlements.\n\nAlexander’s engineers took Tyre, Gaza and the hill fortresses of Bactria. They used towers that rolled up to the walls, rams with roofs against stones and fire, and borers that picked the walls apart. Defenders fought back with fire, boiling sand, hooks to snatch the rams, and new walls built behind the breach.",
+   "b": "Dionysius of Syracuse’s engineers built the first arrow-firing catapults in 399 BC. They were crossbows on stands, drawn back with a winch. Around 340 Philip’s engineers made them far more powerful with torsion, using springs of twisted sinew or hair, and built stone-throwers that could knock down battlements.\n\nAlexander’s engineers took Tyre, Gaza and the hill fortresses of Bactria. They used towers that rolled up to the walls, rams with roofs against stones and fire, and borers that picked the walls apart. Defenders fought back with fire, boiling sand, hooks to snatch the rams, and new walls built behind the breach.\n\nIn 329 Alexander shot his way across the Jaxartes, the river that ended his empire in the north, with nomads riding up and down the far bank. Arrian puts the engines on the bank behind him. Curtius puts them on the rafts with the men.",
    "h": "",
    "a": "",
-   "pl": "[b]In the game.[/b] In War mode a walled town does not fall the moment you march in. A company has to hold it for as many turns as its walls have levels, plus one for a capital. An engine within two hexes takes a turn off the siege every turn. If the besiegers leave or die, the siege is lifted.",
+   "pl": "[b]In the game.[/b] In War mode a walled town does not fall the moment you march in. A company has to hold it for as many turns as its walls have levels, plus one for a capital. An engine within two hexes takes a turn off the siege every turn. If the besiegers leave or die, the siege is lifted.\n\n[b]Cape Hermaeum.[/b] The ships carry six volleys, one a turn. You choose a hex up to six from the water, and the stones come down as your next turn begins. They cost 40 strength there and 20 on the hexes round it, your own men included. The enemy sees the mark too and keeps off it if he can.",
    "rel": [
     "diades",
     "motya",

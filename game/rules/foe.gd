@@ -111,10 +111,10 @@ static func flanked(b: Battle, d: Unit) -> void:
 
 # ------------------------------------------------------------------ choosing. Everything here only looks
 
-static func _his(b: Battle, test: Callable) -> Array[Unit]: return b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not u.routed and u.ai != "watch" and test.call(u))
+static func _his(b: Battle, test: Callable) -> Array[Unit]: return b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not u.routed and u.ai != "watch" and u.bolt != 1 and test.call(u))
 static func _foot(u: Unit) -> bool: return u.cls in Battle.INF
 static func _rider(u: Unit) -> bool: return u.cls in ["cav", "lcav"]
-static func _men(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func(u: Unit) -> bool: return not u.routed)
+static func _men(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func(u: Unit) -> bool: return not u.routed and not u.unseen)
 
 ## how good a blow this company could strike, with some more movement to do it: {t, s}
 static func _blow(b: Battle, u: Unit, more := 0) -> Dictionary:
@@ -193,7 +193,7 @@ static func worth(b: Battle, k: String) -> Dictionary:
 		"hold", "hour", "vow", "drivers":
 			if k == "vow" and not b.scenario.holds("temple"): return {}
 			var kind := func(u: Unit) -> bool: return u.t == "sacred" if k == "vow" else u.cls == "ele" if k == "drivers" else true
-			var l := _his(b, func(u: Unit) -> bool: return kind.call(u) and u.mor < 45 and _pressed(b, u, 3))
+			var l := _his(b, func(u: Unit) -> bool: return kind.call(u) and (u.mor < 45 or (k == "drivers" and u.bolt == 0 and u.hp < u.maxhp * 0.75)) and _pressed(b, u, 3))
 			if l.is_empty(): return {}
 			l.sort_custom(func(x: Unit, y: Unit) -> bool: return x.mor < y.mor or (x.mor == y.mor and x.id < y.id))
 			return {"v": 28.0 * (1 if k == "hold" else l.size()), "ids": [l[0].id] if k == "hold" else _his(b, kind).map(func(u: Unit) -> int: return u.id)}

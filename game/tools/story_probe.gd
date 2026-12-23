@@ -35,6 +35,7 @@ func _init() -> void:
 				var bot := Bot.new(b)
 				var own0 := b.side_units("A").size() - 1
 				b.auto = true
+				bot.before()
 				b.start()
 				var lead := 0
 				var swaps := 0

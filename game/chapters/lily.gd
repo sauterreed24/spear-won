@@ -45,6 +45,7 @@ func setup() -> void:
 			["slinger", 3, 5, 5], ["slinger", 4, 8, 5], ["elephant", 3, 6, 4], ["libyan", 8, 2, 0], ["iberian", 9, 6, 0], ["slinger", 8, 9, 0]]:
 		E(row[0], row[1], row[2], {"lvl": Lv(4), "guard": row[3]})
 	state.boss = boss.id
+	state.rope = Climbers.fresh()
 
 func camp_at() -> Array: return [3, 3]
 func plans() -> Array: return ["retreat", "hammer", "reserve"]
@@ -53,7 +54,15 @@ func plan_waits(kind: String) -> bool: return kind == "reserve"
 func plan_ground(kind: String) -> Dictionary: return {"at": [[8, 4]], "run": [[7, 3], [7, 5]], "lair": [[5, 4], [5, 5]], "over": true} if kind == "retreat" else {}
 func commit_line(_b: Unit) -> Array: return [{"c": "hamilcar", "t": "The Sacred Band can hold the streets without me. I'm going to the gate."}]
 
+## three hundred men up the back of it, as at the Sogdian Rock
+func on_attack(a: Unit, _d: Unit) -> void: if a.unseen: Climbers.seen(battle, "struck")
+func on_move(u: Unit, h: Cell) -> void: if u.unseen and h == Army.camp(battle, "B"): Climbers.seen(battle, "camp")
+func bot_piece(_b: Bot, when: String) -> void:
+	if when == "before": Climbers.bot_sends(battle)
+	elif when == "orders": Climbers.bot_orders(battle)
+
 func relink() -> void:
+	Climbers.tidy(state)
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
@@ -77,6 +86,7 @@ func coming() -> Array:
 	return out
 
 func on_turn(t: int, side: String) -> void:
+	if side == "A": Climbers.turn(battle, t)
 	if t == 3 and side == "A" and _flag("agaHired") and not state.get("aga"):
 		state.aga = 1
 		say([{"c": "agathocles", "t": "Did you really think I'd wait for a gate? Campanians, up the harbour stairs!"}])

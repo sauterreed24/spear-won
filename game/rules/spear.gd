@@ -207,7 +207,7 @@ static func pull(b: Battle, u: Unit, h: Cell) -> float:
 
 ## the two companies nearest to it make for it when they have nobody to strike
 static func party(b: Battle, u: Unit) -> bool:
-	if not thrown(b) or b.spear.own == u.side or not fetches(u) or u.boss != "" or u.cls == "missile" or u.guard or u.ai != "": return false
+	if not thrown(b) or b.spear.own == u.side or not fetches(u) or u.boss != "" or u.cls == "missile" or u.guard or u.ai != "" or (b.scenario and b.scenario.draws(u)): return false
 	var c := cell(b)
 	var mine := HexMap.dist(u, c)
 	if mine > 12: return false
@@ -220,7 +220,7 @@ static func party(b: Battle, u: Unit) -> bool:
 static func goes(b: Battle, u: Unit, P: Dictionary) -> bool:
 	if not party(b, u): return false
 	var c := cell(b)
-	if not P.rg.has(c.i) or b.hex_of(u) == c: return false
+	if not P.rg.has(c.i) or b.hex_of(u) == c or b.falling.has(c.i): return false
 	if P.best and P.best.h == c: return false       # it is going anyway, and has someone to strike from there
 	return not (P.best and P.best.has("t") and b.forecast(u, P.best.t, P.best.h).kill_p > 0.6)
 
