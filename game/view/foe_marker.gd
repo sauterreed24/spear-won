@@ -47,6 +47,11 @@ func place() -> void:
 	# out along the line toward him until the edge
 	var k := minf(room.size.x * 0.5 / maxf(absf(d.x), 0.01), room.size.y * 0.5 / maxf(absf(d.y), 0.01))
 	var spot := mid + d * minf(k, 1.0)
+	# beside what he is saying, not on top of it
+	var said: Control = v.hud._bub if is_instance_valid(v.hud._bub) else null
+	if said and said.visible and said.get_global_rect().grow(14.0).has_point(spot):
+		var r := said.get_global_rect()
+		spot.x = r.position.x - R - 16.0 if r.position.x > room.position.x + R else r.end.x + R + 16.0
 	position = spot - Vector2(R, R)
 	var to := (at - spot).normalized() if at.distance_to(spot) > 1.0 else d.normalized()
 	if to.distance_to(way) > 0.02: way = to; queue_redraw()

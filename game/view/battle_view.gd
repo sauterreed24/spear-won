@@ -1641,6 +1641,7 @@ func _hover_words(sp: Vector2) -> void:
 			if f.c: t += "   take [color=#e08a70][b]%d[/b][/color]" % f.c.dmg
 			if f.kill_p > 0.01: t += "   [color=#eabd45]%d%% to destroy[/color]" % roundi(f.kill_p * 100)
 			more = feats.over(o, from, f)
+	elif o.side == "A" and could_fall(o, b.hex_of(o)) != "": t += "\n" + could_fall(o, b.hex_of(o))
 	elif o.side == "A" and int(b.intent.hits.get(o.id, 0)) > 0: t += "\n[color=#e08a70]Up to %d damage coming next turn[/color]" % int(b.intent.hits[o.id])
 	elif o.side != "A":
 		var goes := ""
@@ -2055,6 +2056,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	field.mark(b.hex_of(t), "target", "path")
 	var f := b.forecast_with(u, t, best, opts)
 	f.bolt = Bolting.forecast(b, u, t, best, f)
+	_stakes(f, u, t, best)
 	feats.keep(f.bolt)
 	var alts := []
 	for ab in u.abs():
@@ -2068,6 +2070,15 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	f.bolt = f.bolt.map(func(x: Dictionary) -> String: return Bolting.words(b, x))
 	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, _drop_plan)
 	_teach_forecast(f)
+
+## what a blow does beyond the two companies, under the names the forecast panel reads (Hud.beyond): how much comes off
+## their army, whether that breaks it, and whether it takes our men off the spear with somebody of his near enough to have it
+func _stakes(f: Dictionary, u: Unit, t: Unit, from: Cell) -> void:
+	if not b.has_method("stakes"): return
+	var s: Dictionary = b.call("stakes", u, t, from, f)
+	f.heart = float(s.army.n)
+	f.breaks = bool(s.army.breaks)
+	f.leaves_spear = bool(s.leaves_spear) and int(s.get("spear_risk", 1)) > 0
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
 	if busy: return

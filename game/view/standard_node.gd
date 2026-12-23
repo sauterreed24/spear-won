@@ -29,9 +29,9 @@ static func make(fac: String, dye: Color) -> StandardNode:
 	if not _meshes.has(top): _meshes[top] = _build(top)
 	n._m = ShaderMaterial.new()
 	n._m.shader = _shader
-	n._m.set_shader_parameter("tie", TIED)
-	n._m.set_shader_parameter("dye", dye)
-	n._m.set_shader_parameter("fill", Crowd.fill)
+	n._give("tie", TIED)
+	n._give("dye", dye)
+	n._give("fill", Crowd.fill)
 	n._body = MeshInstance3D.new()
 	n._body.mesh = _meshes[top]
 	n._body.material_override = n._m
@@ -41,7 +41,33 @@ static func make(fac: String, dye: Color) -> StandardNode:
 	return n
 
 static func release() -> void:
-	_shader = null; _meshes.clear()
+	_shader = null; _over = null; _meshes.clear()
+
+static var _over: Shader           ## the same thing drawn thin over whatever stands in front of it
+var _through: ShaderMaterial = null
+
+func _give(what: String, x: Variant) -> void:
+	_m.set_shader_parameter(what, x)
+	if _through: _through.set_shader_parameter(what, x)
+
+## among walls and towers the head of the pole and the ribbons are seen through them, faintly
+func see_through(on: bool) -> void:
+	if on == (_through != null): return
+	if not on:
+		_through = null
+		_m.next_pass = null
+		return
+	if _over == null:
+		_over = Shader.new()
+		_over.code = _shader.code.replace("render_mode cull_disabled;", "#define OVER\nrender_mode cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled;")
+	var had := {}
+	for k: String in ["tie", "dye", "trim", "fill"]:
+		var x: Variant = _m.get_shader_parameter(k)
+		if x != null: had[k] = x
+	_through = ShaderMaterial.new()
+	_through.shader = _over
+	for k: String in had: _through.set_shader_parameter(k, had[k])
+	_m.next_pass = _through
 
 ## the plan is gone: the pole drops, the ribbons fall down it, and it's slow to come up again
 func let_go(secs := 2.6) -> void: _drop = secs; _lies = secs
@@ -79,7 +105,7 @@ func _fly() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var s := size_at(cam.global_position.distance_to(global_position))
-		_m.set_shader_parameter("tall", s.x); _m.set_shader_parameter("thick", s.y); _m.set_shader_parameter("flag", s.z)
+		_give("tall", s.x); _give("thick", s.y); _give("flag", s.z)
 	var side := Vector3.UP.cross(_way).normalized()
 	_body.global_basis = Basis(side, LEAN * (1.0 - limp))
 	var fell := 0.0
@@ -90,9 +116,9 @@ func _fly() -> void:
 		fell = minf(over, smoothstep(0.0, 0.9, _drop))
 		_body.global_basis = Basis(_way, -1.32 * fell) * _body.global_basis
 	var inv := _body.global_basis.inverse()
-	_m.set_shader_parameter("way", inv * _way)
-	_m.set_shader_parameter("sky", (inv * Vector3.UP).lerp(Vector3.UP, fell).normalized())      # on the ground the cloth lies along the pole
-	_m.set_shader_parameter("limp", limp)
+	_give("way", inv * _way)
+	_give("sky", (inv * Vector3.UP).lerp(Vector3.UP, fell).normalized())      # on the ground the cloth lies along the pole
+	_give("limp", limp)
 
 static func _build(fac: String) -> ArrayMesh:
 	var st := SurfaceTool.new()

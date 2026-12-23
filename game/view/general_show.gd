@@ -154,6 +154,8 @@ func _look_at(i: int) -> void:
 	_at = i
 	_raise_flag()
 	if _flag: _flag.at = v.field.cell_pos(v.b.map.cells[i]) if i >= 0 else Vector3.INF
+	var g := general()
+	if _flag and g: _flag.see_through(v.b.map.within(v.b.hex_of(g), 2).any(func(c: Cell) -> bool: return c.t in ["wall", "gate", "fort", "town", "temple"]))
 
 ## his standard stands where its bearer stood; the man keeps his place beside it
 func _raise_flag() -> void:
@@ -260,7 +262,7 @@ func _go_up() -> void:
 	var s := _tablet_at()
 	var room := Rect2(84, v.hud.under() + 46, s.position.x - 84 - 40, vs.y - v.hud.under() - 46 - 70)
 	if room.size.x < 260.0: room = Rect2(20, v.hud.under(), vs.x - 40, vs.y - v.hud.under() - 40)      # an upright phone: the tablet covers half of it anyway
-	r.fit(pts, room, 34.0, 96.0)
+	r.fit(pts, room, 34.0, 108.0)
 	r.snap_under()
 	_above.at = r._goal_target
 

@@ -147,3 +147,13 @@ func test_the_figure_for_a_hex_is_for_menon_and_the_king_alone() -> void:
 	if not v.b.has_method("danger_at"): return
 	var h := v.b.hero_of("A")
 	assert_ne(v.could_fall(h, v.b.hex_of(h)), "")
+
+func test_the_view_comes_back_after_a_catch() -> void:
+	var v: BattleView = await _view()
+	v.rig.look_at_point(v._centre("A"), 44.0)
+	var t := v.rig._goal_target
+	v._saved_view = {"t": t, "d": 44.0, "y": v.rig._goal_yaw}       # as PursuitView.caught leaves it
+	v.rig.look_at_point(v._centre("B"), 22.0)
+	await v.play([{"e": "banner", "text": "x"}])
+	assert_eq(v.rig._goal_target, t)
+	assert_eq(v.rig._goal_dist, 44.0)

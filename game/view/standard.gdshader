@@ -64,4 +64,8 @@ void fragment() {
 	else c = vec3(0.4, 0.25, 0.13);
 	ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
 	EMISSION = ALBEDO * own * mix(0.12, max(fill, 0.24), smoothstep(10.0, 34.0, length(VERTEX)));
+#ifdef OVER
+	if (UV2.x < 0.5) discard;       // the pole itself stays behind the wall
+	ALPHA = 0.5;
+#endif
 }
