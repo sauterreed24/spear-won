@@ -9,12 +9,12 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "look", "armies", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
+const STORY := ["draw", "spear", "king", "throwon", "look", "armies", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
 	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "look": "What he's looking at", "armies": "The two armies", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
-	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
+	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
@@ -71,6 +71,14 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "The scroll in the top corner lists everything that has happened in this battle."
 		"quarters":
 			return "The stables send out elephants, the arsenal arms the citizens, and while the vow at the temple of Tanit holds, Hasdrubal and the Sacred Band take a fifth less damage. March a company onto the hex under the name to stop it for good. Hasdrubal stays on the Byrsa until he is badly hurt or has lost all three, and then he comes down with everyone he has left."
+		"boat":
+			return "Your sixth company is still in its boat behind the ships. %s the boat, or let go of the company you've chosen, and its orders come up. Once a turn it can row along the shore, and one of his guard companies leaves its post to meet it. He'll believe that twice. Or it can land where it lies and fight from the next turn on." % click
+		"drill":
+			return "Horses hate a sudden noise. A company of foot that stands a whole turn without marching or striking can Shout on the next, once a battle. Riders within %d hexes lose %d morale and shy back. The order is on the company's card, and it tells you who would hear it." % [SilentDrill.REACH, SilentDrill.FEAR]
+		"wagon":
+			return "They let the wagon go when your turn is over, and it runs down the red road until it hits somebody. Step aside, but look who's standing behind you. Or give foot in its way the order Lock shields. It goes over them, does next to nothing, and rolls on. Another comes every second turn until the gate is down."
+		"lanes":
+			return "Foot can Open lanes in their ranks. A chariot that charges them runs straight through, hurts nobody, and is stuck behind you for its next turn. Its driver can't see it coming. Everyone else hits open ranks harder, so do it where the chariots are coming. The order on a company's card tells you if one means to charge it."
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":
