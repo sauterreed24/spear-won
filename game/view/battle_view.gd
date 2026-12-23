@@ -205,7 +205,8 @@ func _let_in(pause: Callable) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var kinds := {}
 	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
-		if g.layers == 0: continue
+		# not what the ground's painter has in its own picture (_paint_ground): hidden there, the ground comes out blank
+		if g.layers == 0 or g.get_viewport() != get_viewport(): continue
 		var key := _kind(g)
 		if not kinds.has(key): kinds[key] = []
 		kinds[key].append([g, g.layers])
