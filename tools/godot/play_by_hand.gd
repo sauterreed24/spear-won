@@ -178,14 +178,14 @@ func _go() -> void:
 		if hit.is_empty(): continue
 		var b: Control = hit[rng.randi() % hit.size()]
 		var lab := label(b)
-		if fight and rng.randf() < 0.25:
+		if fight and rng.randf() < 0.45:
 			for x in hit: if label(x).begins_with("End turn") or label(x) in ["Begin battle", "Throw the spear"]: b = x; lab = label(x)
 		if not fight:
 			var want: String = {"war": "War for Sicily", "story": "New campaign", "field": "A single battle"}[mode]
 			for x in hit: if label(x) == want and rng.randf() < 0.7: b = x; lab = want
 			for x in hit: if label(x) in ['Veteran','Recruit','Start the war','To the beach','March','Begin battle','Throw the spear','A new war','To battle'] and rng.randf() < 0.4: b = x; lab = label(x)
-		if lab.contains("Save and leave") and rng.randf() < 0.7: continue
-		if lab.contains("over") and lab.contains("Start this") and rng.randf() < 0.8: continue
+		if lab.contains("Save and leave") and rng.randf() < 0.96: continue
+		if lab.contains("over") and lab.contains("Start this") and rng.randf() < 0.96: continue
 		if ('Library' in lab or lab in ['Chronicle','Field manual','Credits']) and rng.randf() < 0.8: continue
 		if (lab in ['Close','Back to the battle'] or 'Back' in lab): pass
 		elif not fight and rng.randf() < 0.3:

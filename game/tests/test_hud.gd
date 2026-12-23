@@ -51,3 +51,16 @@ func test_the_library_opens_every_entry_and_every_link_leads_somewhere() -> void
 	lib._fill_list()
 	assert_lt(lib._buttons.size(), d.entries.size(), "search narrows the list")
 	assert_gt(lib._buttons.size(), 0, "search finds the elephants")
+
+func test_the_duel_is_on_the_screen_from_its_first_moment() -> void:
+	var layer := CanvasLayer.new()
+	add_child_autofree(layer)
+	var hud := Hud.new()
+	layer.add_child(hud)
+	await get_tree().process_frame
+	hud.duel_show("Menon  80          Bostar  70", "Round 1", "He shifts his weight back.", "He has struck first in most of his fights, and he guards when he is tired or when the sun is in his eyes.", "Read him", true)
+	var vs := hud.get_viewport_rect()
+	for i in 4:
+		await get_tree().process_frame
+		if i > 0: assert_true(vs.encloses(hud.duel.get_global_rect()), "frame %d: %s" % [i, hud.duel.get_global_rect()])
+	hud.duel_pick.emit("strike")

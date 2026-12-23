@@ -1141,7 +1141,9 @@ func _build_duel() -> void:
 	var rc := CenterContainer.new()
 	rc.add_child(_du_read)
 	vb.add_child(rc)
+	_du_habit.custom_minimum_size.x = minf(600.0, get_viewport_rect().size.x - 60)
 	duel.visible = false
+	duel.minimum_size_changed.connect(_duel_settle)
 	add_child(duel)
 
 func _duel_place() -> void:
@@ -1150,6 +1152,14 @@ func _duel_place() -> void:
 	duel.custom_minimum_size.x = w
 	duel.size = Vector2(w, 0)
 	duel.position = Vector2((vs.x - w) / 2, vs.y - duel.get_combined_minimum_size().y - 24)
+	_duel_settle.call_deferred()
+
+## its words wrap a moment after they are set, and only then is its height known
+func _duel_settle() -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(duel): return
+	duel.size.y = 0
+	duel.position.y = get_viewport_rect().size.y - duel.get_combined_minimum_size().y - 24
 
 ## show the state of the duel; `pick` true waits for Menon's stance (or a read) and returns it
 func duel_show(names: String, round_text: String, tell: String, habit: String, read_text: String, pick: bool) -> String:
