@@ -30,6 +30,86 @@ static func undone(b: Battle) -> String:
 	var t := of(b)
 	return str(t.k) if int(t.bad) > 0 and b.turn - int(t.bad) <= FRESH else ""
 
+# ------------------------------------------------------------------ the chronicle, and what went wrong
+
+## one man and not a company: Menon, the king or a general
+static func one_man(u: Unit) -> bool: return u.hero or u.king or u.boss != ""
+
+static var _goes_on := RegEx.create_from_string("^(\\w|['\u2019]s)")
+
+## a line of the chronicle put right where it is about one man: "was" and "he" for him, and no "the enemy" before a name
+static func plain(b: Battle, line: String) -> String:
+	if b == null: return line
+	for u in b.units:
+		if not one_man(u) or not u.name in line: continue
+		var nm := u.name
+		if u.side != "A": for art: String in ["The enemy ", "the enemy ", "The ", "the "]:
+			var at := line.find(art + nm)
+			# (not "the enemy Bostar's Guard", which is a company)
+			while at >= 0 and not _goes_on.search(line.substr(at + (art + nm).length(), 2)):
+				line = line.substr(0, at) + line.substr(at + art.length())
+				at = line.find(art + nm)
+		line = line.replace(nm + " were ", nm + " was ")
+		if (nm + " for [b]") in line:
+			line = line.replace("They struck back", "He struck back").replace("They shot back", "He shot back").replace("and they were [b]destroyed[/b]", "and he was [b]killed[/b]")
+		line = line.replace("%s was destroyed" % nm, "%s was killed" % nm)
+	return line
+
+const COUNT := ["Nobody", "One company", "Two companies", "Three companies", "Four companies", "Five companies", "Six companies"]
+
+## who struck this man of ours in one turn, from the chronicle: {n: how many of them, last: the name of the one who struck
+## last, own: he fell to the answer to a blow of his own}
+static func _struck(b: Battle, u: Unit, turn: int) -> Dictionary:
+	var hits := {}
+	var out := {"n": 0, "last": "", "own": false}
+	for x: Dictionary in b.chron:
+		if int(x.t) != turn: continue
+		var t := plain(b, str(x.txt))
+		var by: Unit = null
+		for e in b.units:
+			if e.side == "A": continue
+			var nm := _of(e)
+			if t.to_lower().begins_with(nm.to_lower() + " ") or t.to_lower().begins_with("the enemy " + e.name.to_lower() + " "):
+				if by == null or e.name.length() > by.name.length(): by = e
+		if by and (" %s for [b]" % u.name) in t:
+			hits[by.name] = int(hits.get(by.name, 0)) + 1
+			out.last = _of(by); out.own = false
+		elif by == null and t.begins_with(u.name + " ") and (" back for [b]" in t):
+			for e in b.units:
+				if e.side != "A" and (e.name + " for [b]") in t: out.last = _of(e); out.own = true
+	# one company may have struck twice, and three of them may share a name
+	for nm: String in hits: out.n += mini(hits[nm], b.units.filter(func(e: Unit) -> bool: return e.side != "A" and e.name == nm).size())
+	return out
+
+static func _of(u: Unit) -> String: return u.name if one_man(u) else "the " + u.name
+
+static func _went(b: Battle, u: Unit, turn: int, fell: String) -> String:
+	var s := _struck(b, u, turn)
+	if s.last == "": return "%s %s on turn %d." % [u.name, fell, turn]
+	if s.own: return "%s went at %s on turn %d, and what they gave him back was too much." % [u.name, s.last, turn] if s.last.begins_with("the ") else "%s went at %s on turn %d and got the worst of it." % [u.name, s.last, turn]
+	if s.n <= 1: return "%s %s on turn %d, struck by %s." % [u.name, fell, turn, s.last]
+	return "%s got to %s on turn %d, and the last blow came from %s." % [COUNT[mini(s.n, 6)], u.name, turn, s.last]
+
+## for the defeat sheet, when Menon or the king went down: who reached him, and what their general was up to. "" when
+## neither of them did
+static func why(b: Battle) -> String:
+	if b.mode == "war" or b.won: return ""
+	var out: Array[String] = []
+	for u in b.units:
+		if u.side != "A" or u.alive(): continue
+		if u.hero: out.append(_went(b, u, b.turn, "fell"))
+	var king := King.unit_of(b)
+	if king and not king.alive() and str(b.king.get("how", "")) != "eighth":
+		var turn := 0
+		for x: Dictionary in b.chron: if str(x.txt).begins_with("The king was struck down") or str(x.txt) == "Alexander is dead.": turn = int(x.t)
+		if turn > 0: out.append(_went(b, king, turn, "went down"))
+	if out.is_empty(): return ""
+	var g := Plan.general(b)
+	if g and Plan.on(b) and b.plan.kind != "" and b.plan.stage in ["form", "move", "poised", "sprung"]:
+		var read := "you had read it" if Plan.read(b) else "you guessed it was something else" if b.plan.called == "wrong" else "nobody had read it"
+		out.append("%s %s %s, and %s." % [g.name, "had just sprung" if b.plan.stage == "sprung" else "was in the middle of", Plan.NAMES[b.plan.kind], read])
+	return " ".join(out)
+
 # ------------------------------------------------------------------ what is said about it
 
 ## when a battle is lost to a plan nobody saw
@@ -57,8 +137,8 @@ const AGAIN := {
 		{"c": "menon", "t": "And I'll watch where he's looking. He knows where they are."}],
 	"hammer": [{"c": "scout", "t": "I'll keep an eye on the trees. If the birds go up, somebody's in there."},
 		{"c": "menon", "t": "Then we go in after them, or burn it."}],
-	"": [{"c": "ptolemy", "t": "The same field and the same man. We know how he likes to stand now, and he thinks he knows us."},
-		{"c": "menon", "t": "Then we watch him first and march second."}]}
+	"": [{"c": "ptolemy", "t": "The same field and the same man. We know how he likes to stand now."},
+		{"c": "menon", "t": "Then we watch him before anybody marches."}]}
 
 ## said over the field when it is lost, or [] when no plan had much to do with it
 static func lost(b: Battle) -> Array:
@@ -121,7 +201,7 @@ const WAKE := {
 			{"c": "perdiccas", "t": "Nobody likes it. They'd like it less if they had to fight them twice."}]],
 	"none": [
 		[{"c": "perdiccas", "t": "We rode after them till dark and caught nobody. My horses are lame for nothing."},
-			{"c": "ptolemy", "t": "They were running for their lives, Perdiccas. You were only running for your supper."}]],
+			{"c": "ptolemy", "t": "They had a long start, Perdiccas, and nothing left to carry."}]],
 	"camp": [
 		[{"c": "ptolemy", "t": "I've been through his tents. Silver plate, eleven lamps, and a flute girl who says she's owed wages."},
 			{"c": "perdiccas", "t": "And every man who was in those tents has got away. I hope it's good silver."}],

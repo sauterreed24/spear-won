@@ -26,6 +26,7 @@ var _next := ["", ""]            ## the reason for the change about to be shown
 var _spent := 0.0                ## pips that have just gone, burning out
 var _gone := 0
 var _foe := Color("#c0392b")
+var _threat := 0.0               ## what the blow being weighed up would take off his army
 
 func _init() -> void:
 	name = "ArmyBar"
@@ -74,6 +75,12 @@ func because(side: String, why: String, n: float) -> void:
 	_next[s] = why if WHY.has(why) else "blood"
 	_why[s][why] = float(_why[s].get(why, 0.0)) + n
 
+## a blow is being weighed up: the stretch of his half it would take is hatched. 0 puts that away
+func threaten(n: float) -> void:
+	if is_equal_approx(n, _threat): return
+	_threat = maxf(n, 0.0)
+	_pic.queue_redraw()
+
 func set_mom(n: int) -> void:
 	if n < mom: _gone = mom - n; _spent = 0.9
 	mom = n
@@ -111,6 +118,11 @@ func _paint() -> void:
 			_pic.draw_rect(Rect2(mid + 2, y, was, h), Color("#f6e2b8", 0.85))
 			_pic.draw_rect(Rect2(mid + 2, y, now, h), col)
 			_pic.draw_rect(Rect2(mid + 2, y, now, 2.5), col.lightened(0.3))
+			var cut := minf(full * _threat / 100.0, now)
+			if cut > 0.0:
+				cut = minf(maxf(cut, 2.0), now)      # one point is a pixel and a half, and should still be seen
+				_pic.draw_rect(Rect2(mid + 2 + now - cut, y, cut, h), Color("#f6e2b8", 0.9))
+				_pic.draw_rect(Rect2(mid + 2 + now - cut, y - 1.0, cut, h + 2.0), Color("#1a120d", 0.8), false, 1.0)
 	# where they meet
 	_pic.draw_colored_polygon(PackedVector2Array([Vector2(mid, y - 2), Vector2(mid + 5, y + h * 0.5), Vector2(mid, y + h + 2), Vector2(mid - 5, y + h * 0.5)]), UIKit.GOLD)
 	var row := 18.0

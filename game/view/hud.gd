@@ -389,10 +389,13 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 
 var _ready_n := 0
 var _clear_tw: Tween
+var _cleared := false          ## what clear_for_fight was last asked for
 
 ## the card, the orders and the roll step aside while a fight is shown close up
 func clear_for_fight(on: bool) -> void:
-	if not is_inside_tree() or is_equal_approx(card.modulate.a, 0.0 if on else 1.0): return
+	# what was asked for last counts, not how it looks now: it may still be on its way there from the time before
+	if not is_inside_tree() or on == _cleared: return
+	_cleared = on
 	if _clear_tw: _clear_tw.kill()
 	_clear_tw = create_tween().set_parallel()
 	for c: Control in [card, actp, roll]: _clear_tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
@@ -490,7 +493,10 @@ func hover_tip(t: String, over: Control = null) -> void:
 	hov_l.text = t
 	hov.size = Vector2.ZERO
 
+var _of: Battle                  ## the battle on the screen, for the names in the chronicle
+
 func set_top(b: Battle, objective: String) -> void:
+	_of = b
 	turn_l.text = "Turn %d" % b.turn
 	_cp = b.cp; _cp_max = b.cp_max
 	_mom = b.mom
@@ -681,22 +687,53 @@ func _fit_actions(room: float) -> void:
 	for b in l: most = maxf(most, float(b.get_meta("wide")))
 	var w := most
 	while w > ORDER_W and _row_of(l, w) > room: w -= 4.0
-	var all := _row_of(l, w)
+	# still too long: smaller letters let the buttons with one long word in them give way too
+	var px := 15 if w >= most else 13
+	while px > 10 and px < 15 and _row_of(l, w, px) > room: px -= 1
+	var all := _row_of(l, w, px)
+	# and with more orders than one row can hold they become short, the sign beside the name, so that two rows of them
+	# stand no higher than one row did
+	var short := all > room and not narrow
+	if short: w = 88.0; px = 12
 	var want := clampf(all, 0.0, room)
 	if is_equal_approx(actions.custom_minimum_size.x, want) and is_equal_approx(float(actions.get_meta("w", 0.0)), w): return
+	for v: String in ["h_separation", "v_separation"]: actions.add_theme_constant_override(v, 4 if short else 6)
 	actions.set_meta("w", w)
 	for b in l:
 		var natural := float(b.get_meta("wide"))
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > w else TextServer.AUTOWRAP_OFF
-		b.add_theme_font_size_override("font_size", 13 if w < 80.0 else 15)
-		b.custom_minimum_size.x = minf(natural, w)
-		b.size = Vector2(minf(natural, w), 0)      # words wrap to the width a button has, so it has it before it's measured
+		var wide := _wide(b, w, px) if not short else maxf(w, ceilf(float(b.get_meta("word")) * px + SHORT_ICON + 20.0))
+		_dress_order(b, short)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if natural > wide else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", px)
+		b.custom_minimum_size.x = wide
+		b.size = Vector2(wide, 0)      # words wrap to the width a button has, so it has it before it's measured
 	actions.custom_minimum_size.x = want
 
-static func _row_of(l: Array[Button], w: float) -> float:
+const SHORT_ICON := 18
+static func _dress_order(b: Button, short: bool) -> void:
+	if bool(b.get_meta("short", false)) == short: return
+	b.set_meta("short", short)
+	b.add_theme_constant_override("icon_max_width", SHORT_ICON if short else 34)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if short else HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if short else VERTICAL_ALIGNMENT_TOP
+	b.custom_minimum_size.y = 40 if short else 72
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		if not short: b.remove_theme_stylebox_override(st); continue
+		var box := b.get_theme_stylebox(st).duplicate() as StyleBox
+		box.content_margin_left = 6; box.content_margin_right = 5; box.content_margin_top = 3; box.content_margin_bottom = 3
+		b.add_theme_stylebox_override(st, box)
+	if short: b.add_theme_constant_override("h_separation", 5)
+	else: b.remove_theme_constant_override("h_separation")
+	for c in b.get_children(): if c is Label: (c as Label).position = Vector2(3, -2) if short else Vector2(8, 3)
+
+static func _row_of(l: Array[Button], w: float, px := 13) -> float:
 	var sum := -6.0
-	for b in l: sum += minf(float(b.get_meta("wide")), w) + 6.0
+	for b in l: sum += _wide(b, w, px) + 6.0
 	return sum
+
+## how wide one order is when `w` is what there is for it: never so narrow that a word of its name would be cut in two
+static func _wide(b: Button, w: float, px: int) -> float:
+	return minf(float(b.get_meta("wide")), maxf(w, float(b.get_meta("word")) * px + float(b.get_meta("rim"))))
 
 ## orders: [[label, callable, enabled, tooltip, icon, look], ...]. The number on a button is its key. `look`, when there is
 ## one, is called with true when the pointer comes onto the button (a dead one too) and false when it goes
@@ -724,6 +761,12 @@ func set_actions(list: Array) -> void:
 			b.add_child(n)
 		actions.add_child(b)
 		b.set_meta("wide", ceilf(b.get_combined_minimum_size().x))
+		# its longest word, for each point of letter size
+		var word := 0.0
+		for x: String in b.text.split(" "): word = maxf(word, b.get_theme_font("font").get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x / 60.0)
+		b.set_meta("word", word)
+		b.set_meta("short", false)
+		b.set_meta("rim", b.get_theme_stylebox("normal").get_minimum_size().x + 2.0)
 	actions.set_meta("w", 0.0)
 	actp.visible = list.size() > 0
 
@@ -746,11 +789,24 @@ func _build_forecast() -> void:
 
 func hide_forecast() -> void:
 	forecast.visible = false
+	army.threaten(0.0)
+
+## what a blow would do to their army, and to the spear under the men who strike it. The rules put `heart` (how much comes
+## off their army), `breaks` and `leaves_spear` in the forecast
+static func beyond(f: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var n := float(f.get("heart", 0.0))
+	if f.get("breaks", false): out.append("[color=#eabd45][b]This breaks them.[/b][/color]")
+	elif n >= 0.5: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
+	elif n > 0.0: out.append("Takes less than 1 off their army")
+	if f.get("leaves_spear", false): out.append("[color=#ff9d86]This leaves the spear. They could take it.[/color]")
+	return out
 
 ## an order that wants a second look before it's given, in the forecast's place
 func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel", also := []) -> void:
 	for ch in fc_box.get_children(): ch.queue_free()
 	forecast.visible = true
+	army.threaten(0.0)
 	var hd := UIKit.title(title, 18, UIKit.GOLD)
 	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fc_box.add_child(hd)
@@ -817,6 +873,8 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"held": t += "[color=#e0a080]The company behind will hold them up[/color]\n"
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
+	for x in beyond(f): t += x + "\n"
+	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
 	r.text = t.strip_edges()
 	fc_box.add_child(r)
 	var mods: Array = f.a.mods
@@ -906,7 +964,7 @@ func _build_chron() -> void:
 
 func chron_add(turn: int, txt: String, cls: String) -> void:
 	var col: String = {"good": "#8fcf6a", "bad": "#e0475a", "gold": "#eabd45", "foe": "#e0a080"}.get(cls, "#f6ead0")
-	chron_text.append_text("[color=#8a7a62]T%d[/color]  [color=%s]%s[/color]\n" % [turn, col, txt])
+	chron_text.append_text("[color=#8a7a62]T%d[/color]  [color=%s]%s[/color]\n" % [turn, col, Tale.plain(_of, txt)])
 	var sc: ScrollContainer = chron_text.get_parent()
 	await get_tree().process_frame
 	sc.scroll_vertical = int(chron_text.size.y)
