@@ -746,8 +746,10 @@ static func _between(b: Battle, p: Dictionary) -> Cell:
 	var want := (near + _mid(centre)) / 2.0 if centre.size() else near
 	var best: Cell = null
 	var bs := 1e9
+	var g := general(b)
+	var own := b.hex_of(g) if g else null      # he can't be seen to look at the ground he's standing on
 	for c in b.map.cells:
-		if not _walk(c) or c.cost() > 4 or c.t in ["forest", "town", "temple"]: continue
+		if not _walk(c) or c.cost() > 4 or c.t in ["forest", "town", "temple"] or c == own: continue
 		var s := _at(c).distance_squared_to(want)
 		if s < bs: bs = s; best = c
 	return best

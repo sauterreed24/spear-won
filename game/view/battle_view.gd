@@ -44,6 +44,7 @@ var show_threats := false
 var _end_event: Dictionary = {}
 var _orbit := 0.0
 var royal: KingOrders                ## the King's Spear and the king's charge
+var general: GeneralShow = null      ## the enemy general: his look, his plans and commands, the two armies' bar
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
@@ -124,6 +125,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		hud.speed_btn.text = "Speed %dx" % int(base))
 	prompts = FieldPrompts.new(self)
 	hud.add_child(prompts)
+	general = GeneralShow.new(self)
+	add_child(general)
 	if b.mode == "war":
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
@@ -172,7 +175,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
-	if not preview: royal.warm(stage, at)
+	if not preview: royal.warm(stage, at); general.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -191,7 +194,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 		most = maxi(most, left)
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
 	stage.queue_free()
-	if not preview: royal.warmed()
+	if not preview: royal.warmed(); general.warmed()
 	field.clear_marks("warm")
 	if hud and not preview and not drawing: hud.show_unit(null, b)
 	if fire.fire <= 0: field.set_fire(fire, 0)
@@ -648,6 +651,7 @@ func _sync() -> void:
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
 	if not preview: royal.sync()
+	if general: general.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -698,6 +702,7 @@ func play(evs: Array) -> void:
 	_playing -= 1
 	if _playing > 0: return          # a scene of its own is showing these; what's around them goes on
 	_pull_back()
+	if general: general.done()
 	_sync()
 	if _end_event.size():
 		var won: bool = _end_event.win
@@ -793,9 +798,12 @@ func _pull_back() -> void:
 	_saved_view = {}
 
 func _play_one(e: Dictionary, follow := true) -> void:
-	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground"]):
+	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look"]):
 		_pull_back()
 		await wait(0.3)
+	if general:
+		await general.before(e)
+		if e.e in GeneralShow.EVENTS: await general.play(e); return
 	match e.e:
 		"sail":
 			var had := nodes.has(int(e.id))
@@ -971,8 +979,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"heal":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
-			_pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), UIKit.GREEN)
 			n.set_hp(float(e.hp))
+			# men who got their breath back come and stand in line again: a small number, and nobody waits for it
+			if e.has("why"): _pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), Color(UIKit.GREEN, 0.85), 0.62); return
+			_pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), UIKit.GREEN)
 			await wait(0.15)
 		"rout":
 			var n: UnitNode = nodes.get(int(e.id))
@@ -1154,13 +1164,6 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: _pop(n.position + Vector3(0, 5, 0), "Phase %d" % int(e.ph), UIKit.RED, 1.2)
 			await wait(0.4)
-		"army":
-			hud.set_top(b, b.scenario.objective() if b.scenario else "")
-		"ledger":
-			if e.why in ["flank", "general", "king"] or not e.has("side"): return
-			hud.say_hint("%s army %+d" % ["Our" if e.side == "A" else "Their", -int(e.n)])
-			await wait(0.4)
-			hud.say_hint("")
 		"camp":
 			var at := field.cell_pos(b.map.cells[int(e.i)])
 			Audio.sfx("level", at)
@@ -1188,42 +1191,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			else: return
 			await wait(1.0)
 		"climb", "volley", "bolt", "leap": await PieceShow.play(self, e)
-		"plan": await _show_plan(e)
-		"look":
-			# which way he is looking, not how far. His company's facing is left alone: that decides blows from the side
-			var n: UnitNode = nodes.get(int(e.id))
-			if n and int(e.i) >= 0 and not preview:
-				var way := field.cell_pos(b.map.cells[int(e.i)]) - n.position
-				way.y = 0
-				for k in 4: _pop(n.position + Vector3(0, 3.4, 0) + way.normalized() * (2.5 + k * 1.6), "\u2022", UIKit.CREAM, 1.2)
-		"call":
-			hud.banner("You've read him" if e.right else "You've read him wrong", Plan.NAMES[e.k] if e.right else "He gains by it", "gold" if e.right else "red")
-			for r: Dictionary in e.rings: _ripple(field.cell_pos(b.map.cells[int(r.i)]), (int(r.r) + 0.5) * HexMap.HW)
-			hud.set_top(b, b.scenario.objective() if b.scenario else "")
-			await wait(0.6)
-		"word":
-			# one line over his head, and nobody waits for it
-			var n: UnitNode = nodes.get(int(e.id))
-			var u := b.unit_by_id(int(e.id))
-			if n and u and not preview: hud.shout(e.c, u.name, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
-		"foe_mom": hud.set_top(b, b.scenario.objective() if b.scenario else "")
 		"boat", "drill", "wagon", "lanes": await _show_piece(e)
-		"foe_command":
-			var n: UnitNode = nodes.get(int(e.id))
-			hud.banner(e.n, e.name, "red")
-			hud.set_top(b, b.scenario.objective() if b.scenario else "")
-			Audio.sfx("horn")
-			if n: n.anim_cheer(); _settle_later(n, 1.2)
-			if int(e.i) >= 0: _ripple(field.cell_pos(b.map.cells[int(e.i)]), HexMap.HW * 0.6)
-			await wait(0.9)
-		"hide": for id in e.ids: _lift(int(id))
-		"reveal":
-			var at := field.cell_pos(b.map.hex_at(int(e.q), int(e.r)))
-			await _follow(at)
-			_spawn(e, true)
-			Audio.sfx("horn", at)
-			_pop(at + Vector3(0, 4.6, 0), {"sprung": "Out of hiding", "found": "Found them"}.get(e.why, "They come out"), UIKit.RED if e.why == "sprung" else UIKit.GOLD, 1.1)
-			await wait(0.6)
 		"end":
 			_end_event = e
 
@@ -1254,18 +1222,6 @@ func _show_piece(e: Dictionary) -> void:
 		"lanes open": if n: _pop(n.position + up, "Lanes open", UIKit.GOLD, 1.0)
 		"lanes through": if n: _pop(n.position + up, "Straight through", UIKit.GOLD, 1.1)
 	await wait(0.5)
-
-## what became of his plan. What it was is only said once it's over
-func _show_plan(e: Dictionary) -> void:
-	match e.what:
-		"sprung": hud.banner("He springs his plan", Plan.NAMES[e.k], "red")
-		"broken": hud.banner("His plan is broken", Plan.NAMES[e.k], "gold")
-		"dropped": hud.banner("He gives up his plan", Plan.NAMES[e.k], "")
-		_: return
-	if e.what != "dropped": Audio.sfx("rear" if e.what == "sprung" else "level", Vector3.INF, -4.0)
-	for id in e.ids: if nodes.has(int(id)): _ripple(nodes[int(id)].position, HexMap.HW * 0.6)
-	hud.set_top(b, b.scenario.objective() if b.scenario else "")
-	await wait(1.1)
 
 ## a ring of gold running out over the ground: the general's voice carrying
 func _ripple(p: Vector3, r: float) -> void:
@@ -1623,6 +1579,7 @@ func _hover_words(sp: Vector2) -> void:
 		if o.ready > 0: goes = "\n[color=#e08a70]Standing ready to shoot whoever comes in range[/color]"
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
+	if general: t += general.words(o)
 	hud.hover_tip(t)
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
@@ -1754,6 +1711,7 @@ func _on_tap(sp: Vector2) -> void:
 		if h and ways.has(h.i): _plan_voyage(u, h)
 		elif o == u or not h or h.t != "sea": _end_voyage()
 		return
+	if general and general.takes(o): await general.tap(o); return
 	if u and mode in ["move", "target"] and not moved:
 		if o == u: _deselect(); return
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
@@ -2120,6 +2078,7 @@ func _simple(fn: Callable) -> void:
 ## right click takes back the last thing chosen: the aim, then the march, then the company
 func _back_out() -> void:
 	if preview or busy or not hud or hud.dialogue_open() or hud.modal or b.over: return
+	if general.back_out(): return
 	if aim_k != "": aim_stop()
 	elif sel and moved and undo_ok: _undo()
 	elif sel: _deselect()
@@ -2581,7 +2540,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif not preview and ev is InputEventKey and ev.is_pressed() and not ev.is_echo() and hud:
 		var kc := (ev as InputEventKey).keycode
-		if kc == KEY_ESCAPE and aim_k != "" and not busy:
+		if kc == KEY_ESCAPE and general.back_out(): get_viewport().set_input_as_handled()
+		elif kc == KEY_ESCAPE and aim_k != "" and not busy:
 			aim_stop()
 			get_viewport().set_input_as_handled()
 		elif kc == KEY_ESCAPE and sel and not busy:
@@ -2684,6 +2644,8 @@ func _teach() -> void:
 	else:
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
+		if b.turn >= 2 and Plan.on(b) and Plan.look(b): prompts.ask("look")
+		if b.turn >= 2 and Army.on(b): prompts.ask("armies")
 		if b.turn >= 2: prompts.ask("intent")
 		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")
 		if b.weather != "clear": prompts.ask("weather")

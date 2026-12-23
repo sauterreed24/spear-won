@@ -34,6 +34,10 @@ var height_fn: Callable = field_height        ## ground height at (x, z)
 var kit := ""
 var men: Array[Dictionary] = []             ## {h, off, yaw, alive, rank, role, kit, scl}; role -1 for the ranks
 var _last_xf := Transform3D()
+## how far the men have turned from the way the company faces, to look at something. The painted edge doesn't turn with
+## them: that is Unit.facing, and it decides blows from the side
+var gaze := 0.0
+func _stand_xf() -> Transform3D: return body.global_transform * Transform3D(Basis(Vector3.UP, gaze), Vector3.ZERO) if gaze != 0.0 else body.global_transform
 var _clip := "idle"
 
 ## the dyed cloth of each army: the art direction's palette, deeper than the ring colours
@@ -430,14 +434,14 @@ func _process(_d: float) -> void:
 		_faded = f
 		_ring_mat.set_shader_parameter("fade", 1.0 - ring.transparency)
 		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.82, ring.transparency))
-	var xf := body.global_transform
+	var xf := _stand_xf()
 	var here := global_position
 	_step = here.distance_to(_was) / maxf(_d, 0.001) if _was != Vector3.INF else 0.0
 	if _step > 40.0: _step = 0.0       # set down somewhere else, not marched there
 	_was = here
 	var turned := not xf.is_equal_approx(_last_xf)
 	if turned: _survey(here, _step > 0.0)
-	if turned: _lay_ring(xf)
+	if turned: _lay_ring(body.global_transform)
 	if _flung.size(): _fly(_d)
 	if men.is_empty(): _last_xf = xf; return
 	_ear -= _d
@@ -501,14 +505,14 @@ var marching := false          ## on the road: each man keeps to his own place i
 static var grow := 1.0
 var _grown := 1.0
 
-func man_pos(m: Dictionary) -> Vector3: return m.at if out else body.global_transform * (m.off as Vector3)
+func man_pos(m: Dictionary) -> Vector3: return m.at if out else _stand_xf() * (m.off as Vector3)
 
 func _step_out() -> void:
 	if out: return
-	var xf := body.global_transform
+	var xf := _stand_xf()
 	for m in men:
 		m.at = xf * (m.off as Vector3)
-		m.ang = body.global_rotation.y + float(m.yaw)
+		m.ang = body.global_rotation.y + gaze + float(m.yaw)
 		m.run = false
 		m.late = 0.0
 	out = true
@@ -823,7 +827,7 @@ func _dress() -> void:
 	var order := live.filter(func(m: Dictionary) -> bool: return int(m.role) >= 0 and not riders)
 	live = live.filter(func(m: Dictionary) -> bool: return int(m.role) < 0 or riders)
 	var spots: Array = _spots.slice(0, live.size())
-	var xf := body.global_transform
+	var xf := _stand_xf()
 	# rank by rank: the nearest men step up, and nobody walks across the company to do it
 	var by := live.map(func(m: Dictionary) -> Array: return [(xf.affine_inverse() * (m.at as Vector3)).z, m])
 	if royal: for x: Array in by: if x[1].kit == "cav_king": x[0] = -99.0

@@ -30,6 +30,8 @@ var _pinch_a := 0.0
 var _multi := false
 var ease_k := 8.0          ## how fast the view follows its goal; lower for a slow sweep
 var enabled := true
+var shoulder := Transform3D()     ## somewhere else to look from for a moment (GeneralShow), and how far over there we are
+var shoulder_k := 0.0
 
 func _ready() -> void:
 	cam = Camera3D.new()
@@ -114,7 +116,10 @@ func _apply() -> void:
 	cam.look_at(target + Vector3(0, 1.4 * (1.0 - k), 0), Vector3.UP)
 	# the orders lie along the bottom of the screen: from the tactics view, set the fight a little above the middle
 	cam.v_offset = -0.055 * dist * smoothstep(14.0, 30.0, dist)
-	if field: field.set_focus(dist)
+	if shoulder_k > 0.0:
+		cam.transform = cam.transform.interpolate_with(shoulder, shoulder_k)
+		cam.v_offset *= 1.0 - shoulder_k
+	if field: field.set_focus(dist if shoulder_k < 0.5 else 60.0)
 
 func _pan_world(d: Vector2) -> void:
 	ease_k = 8.0
