@@ -33,6 +33,7 @@ static func build(name: String) -> ArrayMesh:
 	var bone := name.get_slice("|", 2)
 	if name.begins_with("king|"):
 		r._king()
+		if fac == "carried": Crowd.slump(r._p, r._n, r._b, r._w)
 		return r._mesh()
 	r._standard(fac, bone)
 	r._officer(fac)

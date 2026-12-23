@@ -142,6 +142,9 @@ func _process(_d: float) -> void:
 	if dlg.visible:
 		dlg.size.y = 0
 		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
+		# in the middle, unless that would lay it over the corner with End turn in it
+		var mid := (vs.x - dlg.size.x) * 0.5
+		dlg.position.x = mid if narrow or not ord.visible or ord.modulate.a < 0.1 else maxf(pad, minf(mid, ord.position.x - pad - dlg.size.x))
 	var th := top.size.y + top.position.y + pad
 	if not narrow: forecast.position.y = th
 	chron.position.y = th
@@ -864,6 +867,19 @@ func _build_banner() -> void:
 	ban_s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ban_s.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	ban_s.add_theme_constant_override("outline_size", 6)
+	# a soft shadow under the words, so they read over men and their plates
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g.colors = PackedColorArray([Color(0.03, 0.02, 0.02, 0.72), Color(0.03, 0.02, 0.02, 0.5), Color(0.03, 0.02, 0.02, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 128; gt.height = 128
+	ban.draw.connect(func() -> void:
+		var w := minf(maxf(ban_t.get_minimum_size().x, ban_s.get_minimum_size().x if ban_s.visible else 0.0) + 340.0, ban.size.x)
+		ban.draw_texture_rect(gt, Rect2((ban.size.x - w) * 0.5, -46.0, w, ban.size.y + 92.0), false))
 	ban.add_child(ban_t)
 	ban.add_child(ban_s)
 	ban.modulate.a = 0
@@ -871,6 +887,8 @@ func _build_banner() -> void:
 
 func banner(text: String, sub := "", kind := "") -> void:
 	ban_t.text = text
+	ban.size.y = 0
+	ban.queue_redraw()
 	ban_s.text = sub
 	ban_s.visible = sub != ""
 	ban_t.add_theme_color_override("font_color", UIKit.RED if kind == "red" else UIKit.GOLD if kind == "gold" else UIKit.CREAM)

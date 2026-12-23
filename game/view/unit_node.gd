@@ -75,6 +75,7 @@ const DRESS := {"argyraspid": "silver", "agema": "agema", "libyan": "libyan", "s
 const SPEARS := ["hoplite", "hoplite_mac", "pikeman", "silver", "libyan", "sacred", "triarius", "militia"]     ## they thrust
 const SWORDS := ["swordsman", "agema", "iberian", "celt", "hastatus", "princeps"]                             ## they cut
 const RIDERS := ["cav_mac", "cav", "lcav", "numidian"]
+var spared := 0              ## so many men are left standing whatever its strength says
 var royal := false           ## Alexander is at the head of it
 const IVORY := Color(0.97, 0.95, 0.88)
 const TYRIAN := Color("#6e1850")
@@ -722,6 +723,11 @@ func _fly(d: float) -> void:
 		crowd.place(f.m.h, Transform3D(bas.scaled(Vector3.ONE * float(f.m.scl)), p + (mid - bas * mid) * sin(PI * k)))
 		if down: _flung.erase(f)
 
+## the company is gone, but not before the last man thrown has come down
+func go_when_landed() -> void:
+	while _flung.size() and is_inside_tree(): await get_tree().process_frame
+	queue_free()
+
 ## our own men pull back to let the king through, and close up behind him
 func open_lane(at: Vector3, along: Vector3, wide := 1.75) -> void:
 	if men.is_empty() or beasts: return
@@ -1298,6 +1304,7 @@ func set_hp(v: float) -> void:
 	if not men.is_empty():
 		var alive := men.filter(func(m): return m.alive)
 		var keep := maxi(1, ceili(men.size() * k)) if hp > 0 else 0
+		keep = maxi(keep, mini(spared, alive.size()))
 		var lose := alive.size() - keep
 		# casualties come from the front ranks, where the fighting is
 		while lose > 0:
@@ -1305,6 +1312,9 @@ func set_hp(v: float) -> void:
 			# the general, his standard and the officers are the last to go
 			var ranks: Array = live.filter(func(m): return int(m.role) < 0 and not (info.cls == "hero" and int(m.rank) == 0))
 			if ranks.size(): live = ranks
+			# and the king after all of them
+			var under := live.filter(func(m): return m.kit != "cav_king")
+			if under.size(): live = under
 			var m: Dictionary = live[randi() % mini(live.size(), 14 if not beasts else 2)]
 			if fighting:
 				# in a fight it's the men at the line who fall, and the man behind steps up
