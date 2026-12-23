@@ -8,9 +8,6 @@ extends Scenario
 ## straight road from the main gate passes none of them. Storm the hill early against all three, or take the
 ## quarters first: with the last one gone Hasdrubal has nothing to hold the hill for, and comes down.
 const SHORT := {"stables": "stables", "arsenal": "arsenal", "temple": "temple"}
-const ELE_TURNS := [4, 7, 10]
-const CITIZENS_FROM := 4
-const CITIZENS_MAX := 5
 const VOW := 0.8
 
 var boss: Unit
@@ -67,8 +64,11 @@ func setup() -> void:
 ## he holds the Byrsa until he is wounded or has lost all three quarters
 func boss_holds() -> bool: return true
 func pursued() -> bool: return false
-func commit_turn() -> int: return 99 if quarters_held().size() else 1
-func commit_share() -> float: return 9.0
+func comes_down() -> bool: return quarters_held().is_empty()
+func plans() -> Array: return ["reserve", "retreat", "refuse"]
+func plan_waits(_kind: String) -> bool: return true
+## up the main street, with the Sacred Band in the side doors
+func plan_ground(kind: String) -> Dictionary: return {"at": [[10, 3]], "run": [[12, 3], [11, 3]], "lair": [[12, 2], [12, 4]]} if kind == "retreat" else {}
 func commit_line(_b: Unit) -> Array:
 	if quarters_held().size(): return [{"c": "hasdrubal", "t": "I won't bleed to death behind a door. Open it."}]
 	return [{"c": "hasdrubal", "t": "He has the rest of the city. There's nothing left up here to guard. Open the doors, I'm going down to him."}]
@@ -94,19 +94,18 @@ func cell_note(c: Cell) -> String:
 	for q in state.get("quarters", []):
 		if int(q.i) != c.i: continue
 		if q.own == "A": return "[color=#eabd45]Ours.[/color]"
-		return "[color=#ff9d86]Theirs.[/color] " + str({"stables": "Sends out elephants until you take it.", "arsenal": "Arms a company of citizens every other turn until you take it.",
+		return "[color=#ff9d86]Theirs.[/color] " + str({"stables": "He can send elephants out of it until you take it.", "arsenal": "He can arm the citizens from it until you take it.",
 			"temple": "While it stands, Hasdrubal and the Sacred Band take a fifth less damage."}[q.k])
 	return ""
 
-## what the quarters still in their hands do at the start of their turn
-func _city(t: int) -> void:
-	if holds("stables") and t in ELE_TURNS:
+## what the quarters still in their hands can send him when he calls for it
+func called_up(k: String) -> void:
+	if k == "doors" and holds("stables"):
 		if not state.get("ele"):
 			state.ele = 1
 			say([{"c": "scout", "t": "Elephants coming out of the wall! They keep them inside it, in stalls."}])
 		reinforce([[9, 5, "elephant", "B", {"lvl": Lv(9)}]])
-	if holds("arsenal") and t >= CITIZENS_FROM and t % 2 == 0 and int(state.get("armed", 0)) < CITIZENS_MAX:
-		if not state.get("armed"): say([{"c": "hasdrubal", "t": "Open the arsenal. Give a spear to anyone who can stand."}])
+	if k == "arm" and holds("arsenal"):
 		state.armed = int(state.get("armed", 0)) + 1
 		reinforce([[12, 6, "militia", "B", {"fac": "car", "lvl": Lv(9), "name": "Citizens of Carthage"}]])
 
@@ -149,7 +148,6 @@ func on_turn(t: int, side: String) -> void:
 		state.aga = 1
 		say([{"c": "agathocles", "t": "Harbour stairs again, {H}. I brought the Campanians. They're good at stairs."}])
 		reinforce([[15, 8, "agathocles", "A", {"ally": true, "fac": "syr", "lvl": 8, "name": "Agathocles"}], [14, 8, "campanian", "A", {"ally": true, "fac": "cam", "lvl": 7}]])
-	if side == "B": _city(t)
 	if side == "B" and quarters_held().is_empty() and not state.get("sally"):
 		# nothing left to guard: everyone still standing comes down the hill with him
 		state.sally = 1
@@ -160,11 +158,7 @@ func on_turn(t: int, side: String) -> void:
 		say([{"c": "hasdrubal", "t": "Remember Lilybaeum! Every citizen to the streets!"}])
 		reinforce([[15, 2, "libyan", "B", {"lvl": Lv(10)}], [15, 6, "libyan", "B", {"lvl": Lv(10)}]])
 
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "hasdrubal", "t": "Citizens to the walls! Every man who can lift a spear!"}])
-	if ph == 2: say([{"c": "hasdrubal", "t": "Sacred Band, to me! Elissa and Melqart!"}])
-
-## the last of the Sacred Band, once: when he is badly hurt, or at his side when he comes down
+## the last of the Sacred Band, once, at his side when he comes down
 func reserves(_b: Unit) -> void:
 	if state.get("band"): return
 	state.band = 1

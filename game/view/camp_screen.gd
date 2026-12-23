@@ -318,7 +318,7 @@ func _count() -> void:
 	if not view: return
 	var n := {}
 	for u in view.b.units:
-		if u.side == "B" and u.alive() and u.cls != "hero": n[u.cls] = int(n.get(u.cls, 0)) + 1
+		if u.side == "B" and (u.alive() or u.hid) and u.cls != "hero": n[u.cls] = int(n.get(u.cls, 0)) + 1
 	if n.is_empty(): return
 	var mine := ""
 	if tab == "army" and not _rec(sel).is_empty(): mine = DB.unit(_rec(sel).t).cls

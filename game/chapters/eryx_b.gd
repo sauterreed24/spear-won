@@ -40,7 +40,10 @@ func setup() -> void:
 
 func camp_at() -> Array: return [8, 1]
 func of_carthage() -> bool: return false
-func commit_turn() -> int: return 5
+func plans() -> Array: return ["retreat", "hammer", "reserve"]
+func plan_waits(kind: String) -> bool: return kind == "reserve"
+## the outer two run for the gate, and the javelins on the wall have the range of the ground in front of it
+func plan_ground(kind: String) -> Dictionary: return {"at": [[9, 6]], "run": [[8, 5], [10, 5]], "lair": [[8, 3], [9, 3]], "over": true} if kind == "retreat" else {}
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
@@ -50,13 +53,6 @@ func intro_lines() -> Array:
 		{"c": "entellos", "sub": "Lord of Eryx", "t": "This mountain was old when Troy burned. Go back to your ships, Macedonian."},
 		{"c": "ptolemy", "t": "Diades sent one stone-thrower and a lot of advice. Keep the engine alive and point it at the gate. There are goat paths up through the woods. Send the javelins that way."},
 		{"c": "menon", "t": "Right. We knock until somebody answers."}]
-
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "entellos", "t": "Roll the stones down on them!"}])
-	if ph == 2: say([{"c": "entellos", "t": "Lady of Eryx, give me one more hour."}])
-
-func reserves(_b: Unit) -> void:
-	reinforce([[7, 1, "militia", "B", {"fac": "reb", "lvl": Lv(2)}], [10, 1, "militia", "B", {"fac": "reb", "lvl": Lv(2)}]])
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})

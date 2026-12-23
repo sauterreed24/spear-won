@@ -78,7 +78,7 @@ static func _raw(b: Battle, side: String) -> float:
 	for u in b.units:
 		if u.side != side or not counts(u): continue
 		all += u.maxhp
-		if not u.alive(): lost += u.maxhp
+		if not u.alive() and not u.hid: lost += u.maxhp
 		elif u.routed: lost += u.maxhp * ROUTED
 	# companies certain to come are part of his army, so losing the first of them can't break it before they're here
 	if side == "B" and b.scenario:
@@ -105,7 +105,7 @@ static func fielded(b: Battle, side: String) -> int:
 
 static func fighting(b: Battle, side: String) -> int:
 	var n := 0
-	for u in b.units: if u.side == side and u.alive() and not u.routed and counts(u): n += 1
+	for u in b.units: if u.side == side and (u.alive() or u.hid) and not u.routed and counts(u): n += 1
 	return n
 
 static func general(b: Battle, side: String) -> Unit:
@@ -266,6 +266,7 @@ static func verdict(b: Battle) -> String:
 
 ## they throw down their shields and run. Then the battle is over, or there is one more turn to use it
 static func break_up(b: Battle, side: String) -> void:
+	Plan.end(b)
 	note(b)
 	b.army.broke = side
 	b.army.how = "spirit" if _raw(b, side) <= 0.0 else "last"

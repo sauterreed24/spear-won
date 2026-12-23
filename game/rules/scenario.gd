@@ -59,6 +59,7 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
+	Plan.join(battle)
 	return battle
 
 ## degrees to turn the opening view away from straight behind our line (a temple in the way, say)
@@ -66,13 +67,26 @@ func view_turn() -> float: return 0.0
 ## the ships that brought the army: {kind: "war" or "cargo", at: [column, row], yaw: degrees (0 = bow east,
 ## -90 = bow south), rig: mast up}; columns and rows may lie past the edge of the map
 func ships() -> Array: return []
-## the turn the enemy general leaves his place behind the line and fights, if nothing has drawn him out sooner
-func commit_turn() -> int: return 4
-## the share of his first companies he must lose before the general comes on himself
-func commit_share() -> float: return 1.0 / 3.0
+## has the enemy general a reason of this chapter's own to leave his place behind the line?
+func comes_down() -> bool: return false
 
 ## does the general stand his ground on his own hex until he comes on, instead of falling back out of reach?
 func boss_holds() -> bool: return false
+
+# the enemy general's plans and commands: see Plan and Foe
+
+## the plans he might settle on here, the likeliest first. [] for any that the ground allows
+func plans() -> Array: return []
+## places this chapter has in mind for one of them, as [column, row]: at: killing grounds, run: where the bait goes
+## back to, lair: where the men who strike wait, form: where the wings gather, deep: where the heavy end goes. over: the
+## men who strike do it across a wall
+func plan_ground(_kind: String) -> Dictionary: return {}
+## does this one wait until there's a way in through his walls?
+func plan_waits(_kind: String) -> bool: return false
+## a company that has no part in any plan
+func plan_never(_u: Unit) -> bool: return false
+## one of the general's commands brings men up: "libyans", "arm", "doors" or "send"
+func called_up(_k: String) -> void: pass
 
 # camps and the end of an army: see Army and Pursuit
 

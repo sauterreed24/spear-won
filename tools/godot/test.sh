@@ -11,7 +11,7 @@ JOBS=${JOBS:-$(nproc)}
 export OUT; OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 if [ $# -gt 0 ]; then files=("$@"); else
 	# the longest files first, so none is left running alone at the end
-	files=(test_war.gd test_bot.gd test_campaign.gd test_teach.gd)
+	files=(test_plan.gd test_war.gd test_bot.gd test_campaign.gd test_teach.gd)
 	for f in tests/test_*.gd; do f=$(basename "$f"); [[ " ${files[*]} " == *" $f "* ]] || files+=("$f"); done
 fi
 one() {

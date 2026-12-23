@@ -168,6 +168,8 @@ func test_reaching_it_lights_the_ground_and_offers_the_second_throw() -> void:
 func test_losing_it_shows_their_momentum() -> void:
 	var v: BattleView = await _beach()
 	var b := v.b
+	b.foe_mom = 0
+	v._refresh()
 	assert_false(v.hud.foe_l.visible)
 	var o: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]
 	b.place_unit(o, KingSpear.cell(b))

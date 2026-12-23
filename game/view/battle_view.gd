@@ -1187,8 +1187,55 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			elif e.what == "end" and e.k == "ride": hud.banner("%d caught" % int(e.caught), "", "gold")
 			else: return
 			await wait(1.0)
+		"plan": await _show_plan(e)
+		"look":
+			# which way he is looking, not how far. His company's facing is left alone: that decides blows from the side
+			var n: UnitNode = nodes.get(int(e.id))
+			if n and int(e.i) >= 0 and not preview:
+				var way := field.cell_pos(b.map.cells[int(e.i)]) - n.position
+				way.y = 0
+				for k in 4: _pop(n.position + Vector3(0, 3.4, 0) + way.normalized() * (2.5 + k * 1.6), "\u2022", UIKit.CREAM, 1.2)
+		"call":
+			hud.banner("You've read him" if e.right else "You've read him wrong", Plan.NAMES[e.k] if e.right else "He gains by it", "gold" if e.right else "red")
+			for r: Dictionary in e.rings: _ripple(field.cell_pos(b.map.cells[int(r.i)]), (int(r.r) + 0.5) * HexMap.HW)
+			hud.set_top(b, b.scenario.objective() if b.scenario else "")
+			await wait(0.6)
+		"word":
+			# one line over his head, and nobody waits for it
+			var n: UnitNode = nodes.get(int(e.id))
+			var u := b.unit_by_id(int(e.id))
+			if n and u and not preview: hud.shout(e.c, u.name, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
+		"foe_mom": hud.set_top(b, b.scenario.objective() if b.scenario else "")
+		"foe_command":
+			var n: UnitNode = nodes.get(int(e.id))
+			hud.banner(e.n, e.name, "red")
+			hud.set_top(b, b.scenario.objective() if b.scenario else "")
+			Audio.sfx("horn")
+			if n: n.anim_cheer(); _settle_later(n, 1.2)
+			if int(e.i) >= 0: _ripple(field.cell_pos(b.map.cells[int(e.i)]), HexMap.HW * 0.6)
+			await wait(0.9)
+		"hide": for id in e.ids: _lift(int(id))
+		"reveal":
+			var at := field.cell_pos(b.map.hex_at(int(e.q), int(e.r)))
+			await _follow(at)
+			_spawn(e, true)
+			Audio.sfx("horn", at)
+			_pop(at + Vector3(0, 4.6, 0), {"sprung": "Out of hiding", "found": "Found them"}.get(e.why, "They come out"), UIKit.RED if e.why == "sprung" else UIKit.GOLD, 1.1)
+			await wait(0.6)
 		"end":
 			_end_event = e
+
+## what became of his plan. What it was is only said once it's over
+func _show_plan(e: Dictionary) -> void:
+	match e.what:
+		"sprung": hud.banner("He springs his plan", Plan.NAMES[e.k], "red")
+		"broken": hud.banner("His plan is broken", Plan.NAMES[e.k], "gold")
+		"dropped": hud.banner("He gives up his plan", Plan.NAMES[e.k], "")
+		_: return
+	if e.what != "dropped": Audio.sfx("rear" if e.what == "sprung" else "level", Vector3.INF, -4.0)
+	for id in e.ids: if nodes.has(int(id)): _ripple(nodes[int(id)].position, HexMap.HW * 0.6)
+	hud.set_top(b, b.scenario.objective() if b.scenario else "")
+	await wait(1.1)
 
 ## a ring of gold running out over the ground: the general's voice carrying
 func _ripple(p: Vector3, r: float) -> void:
@@ -2094,6 +2141,11 @@ func _find_hot(u: Unit) -> void:
 	if key == _hot_for: return
 	_hot_for = key
 	_hot.clear()
+	if Foe.on(b):
+		# a general with a plan has told his companies where to go: the beads go by the same orders
+		var all := b.danger_hexes()
+		for i: int in all: if rg.has(i): _hot[i] = true
+		return
 	var mine := b.hex_of(u)
 	for o in b.units:
 		if not o.alive() or o.side == u.side or o.routed or o.duped or o.ai == "watch": continue

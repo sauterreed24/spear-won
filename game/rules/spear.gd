@@ -216,28 +216,35 @@ static func party(b: Battle, u: Unit) -> bool:
 		if o != u and fetches(o) and o.boss == "" and o.cls != "missile" and not o.guard and HexMap.dist(o, c) < mine: nearer += 1
 	return nearer < 2
 
-## a company of the party that can get there and has no better fight walks onto it and strikes from there if it can.
-## Returns true when it has gone
-static func go(b: Battle, u: Unit, P: Dictionary) -> bool:
+## a company of the party that can get there and has no better fight makes for it
+static func goes(b: Battle, u: Unit, P: Dictionary) -> bool:
 	if not party(b, u): return false
 	var c := cell(b)
 	if not P.rg.has(c.i) or b.hex_of(u) == c: return false
 	if P.best and P.best.h == c: return false       # it is going anyway, and has someone to strike from there
-	if P.best and P.best.has("t"):
-		var f := b.forecast(u, P.best.t, P.best.h)
-		if f.kill_p > 0.6: return false
-	b.move_unit(u, c, P.rg)
-	if not u.alive() or b.over: return true
-	var best: Unit = null
+	return not (P.best and P.best.has("t") and b.forecast(u, P.best.t, P.best.h).kill_p > 0.6)
+
+## and whom it would strike from there: {h, t}, or null
+static func blow(b: Battle, u: Unit, P: Dictionary):
+	var c := cell(b)
+	var best = null
 	var bs := 0.0
 	for t in b.targets_from(u, c, P.foes):
 		var f := b.forecast(u, t, c)
 		var s: float = f.a.dmg + f.kill_p * 60 - (f.c.dmg * 0.8 if f.c else 0.0)
-		if s > bs: bs = s; best = t
-	if best: b.attack(u, best)
+		if s > bs: bs = s; best = {"h": c, "t": t}
+	return best
+
+## it walks onto it and strikes from there if it can. Returns true when it has gone
+static func go(b: Battle, u: Unit, P: Dictionary) -> bool:
+	if not goes(b, u, P): return false
+	b.move_unit(u, cell(b), P.rg)
+	if not u.alive() or b.over: return true
+	var t = blow(b, u, P)
+	if t: b.attack(u, t.t)
 	return true
 
-## the enemy general spends what the spear gave him: a company near him goes in a second time
+## War only, until R21: the enemy general spends what the spear gave him and a company goes in a second time
 static func foe_spends(b: Battle, done: Array) -> void:
 	if b.foe_mom < AGAIN or b.over: return
 	var g: Unit = null

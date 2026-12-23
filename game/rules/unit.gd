@@ -79,9 +79,13 @@ var second := false      ## has earned another go
 var struck := false      ## has struck since its orders began
 var pin_now := false
 var shove_now := false
+var hid := false         ## waiting where nobody can see it (Plan): out of the fight until it comes out
+var firm := false        ## can't be routed until its side's next turn
+var loose := false       ## can't be struck from the side or behind until then
+var close := false       ## ranks closed: takes less until then
 var away := false        ## has struck and may still fall back
 
-func alive() -> bool: return hp > 0 and not gone
+func alive() -> bool: return hp > 0 and not gone and not hid
 
 ## spirits rise by n as far as they go, and never fall for being above it (the king's spear can lift them over)
 func lift(n: float) -> void: mor = maxf(mor, minf(mor_max, mor + n))

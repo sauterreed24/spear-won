@@ -42,10 +42,9 @@ func setup() -> void:
 
 func camp_at() -> Array: return [9, 11]
 func fate() -> String: return "away"
-func commit_turn() -> int: return 6
+func plans() -> Array: return ["envelop", "retreat", "hammer"]
 ## the sanctuary stands right behind the line: look along it from the side instead
 func view_turn() -> float: return 78.0
-func commit_share() -> float: return 0.75
 func commit_line(_b: Unit) -> Array: return [{"c": "ailymas", "t": "We have waited long enough for the priests to make up their minds. Up the mountain, all of you, with me!"}]
 
 func relink() -> void:
@@ -58,8 +57,7 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "Javelins up on the high ground. Hypaspists across the temple steps. Let them ride uphill. Horses hate it."}]
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk. Riders, wheel round!"}])
-	if ph == 2: say([{"c": "ailymas", "t": "To me! Every rider to me! We go through them!"}])
+	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk."}])
 
 ## Ailymas sends his riders up in waves, round the flanks for the sanctuary door, while he waits below
 const WAVES := {
@@ -85,9 +83,6 @@ func on_turn(t: int, side: String) -> void:
 	for w in WAVES[t]: list.append([w[0], w[1], w[2], "B", {"lvl": Lv(2)}])
 	for u in reinforce(list):
 		u.goal_q = at(8, 1).q; u.goal_r = at(8, 1).r
-
-func reserves(_b: Unit) -> void:
-	reinforce([[0, 11, "numidian", "B", {"lvl": Lv(2)}], [19, 11, "numidian", "B", {"lvl": Lv(2)}]])
 
 func check() -> String:
 	if battle.turn > HOLD and battle.turn_side == "A": return "win"

@@ -35,7 +35,8 @@ func setup() -> void:
 	state.boss = boss.id
 
 func camp_at() -> Array: return [9, 0]
-func commit_turn() -> int: return 3
+func plans() -> Array: return ["envelop", "refuse", "retreat"]
+func plan_ground(kind: String) -> Dictionary: return {"envelop": {"form": [[6, 4], [14, 4]]}, "refuse": {"deep": [[6, 4], [14, 4]]}}.get(kind, {})
 func commit_line(_b: Unit) -> Array: return [{"c": "gisgo", "t": "Wheels forward! Through the river, and I'll be in front of you!"}]
 
 func relink() -> void:
@@ -54,7 +55,8 @@ func intro_lines() -> Array:
 
 func coming() -> Array:
 	var out := super()
-	if not state.get("rf"): out.append_array([["libyan", Lv(3)], ["libyan", Lv(3)]])
+	# nobody comes when there's nobody left to call them
+	if not state.get("rf") and boss and boss.alive(): out.append_array([["libyan", Lv(3)], ["libyan", Lv(3)]])
 	return out
 
 func on_turn(t: int, side: String) -> void:
@@ -66,17 +68,11 @@ func on_turn(t: int, side: String) -> void:
 		state.reb = 1
 		say([{"c": "scout", "t": "Elymians in the woods to the east. Not ours. They want the Lady's gold back."}])
 		reinforce([[19, 9, "elymian", "B", {"fac": "reb", "lvl": 3}], [19, 11, "elymian", "B", {"fac": "reb", "lvl": 3}]])
-	if t == 4 and side == "B" and not state.get("rf"):
-		state.rf = 1
-		say([{"c": "gisgo", "t": "Libyans, forward! Drive them into the river!"}])
-		reinforce([[3, 0, "libyan", "B", {"lvl": Lv(3)}], [16, 0, "libyan", "B", {"lvl": Lv(3)}]])
 
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "gisgo", "t": "Whips! Faster! Ride them down!"}])
-	if ph == 2: say([{"c": "gisgo", "t": "Reserve squadron, to me!"}])
-
-func reserves(_b: Unit) -> void:
-	reinforce([[10, 0, "punicCav", "B", {"lvl": Lv(3)}]])
+func called_up(k: String) -> void:
+	if k != "libyans" or state.get("rf"): return
+	state.rf = 1
+	reinforce([[3, 0, "libyan", "B", {"lvl": Lv(3)}], [16, 0, "libyan", "B", {"lvl": Lv(3)}]])
 
 func outro() -> Dictionary:
 	return {"lines": [

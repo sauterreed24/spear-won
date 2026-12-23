@@ -8,6 +8,8 @@ var duels := true
 var duels_fought := 0
 ## in a city with quarters: take them first ("city"), or go straight for the general ("hill")
 var plan := "city"
+## watch where their general looks and go and break what he's counting on. Off, it plays as if he had no plan
+var hinges := true
 
 func _init(battle: Battle) -> void:
 	b = battle
@@ -148,6 +150,82 @@ func _quarters() -> void:
 				b.finish_unit(u)
 				break
 
+## what he is up to, from what anyone could see: where he is looking and what is there
+func read_plan() -> String:
+	var c := Plan.look(b)
+	if c == null: return ""
+	var u := b.unit_at(c)
+	if u and u.side == "B":
+		# light men no farther from us than half his army are there to be chased. Anybody else he watches is holding an end
+		var front := b.nearest_dist(c, b.side_units("A"))
+		var behind := b.side_units("B").filter(func(o: Unit) -> bool: return b.nearest_dist(o, b.side_units("A")) >= front).size()
+		return "retreat" if u.cls in ["lcav", "skirm", "missile", "cav"] and behind * 2 >= b.side_units("B").size() else "refuse"
+	if c.t == "forest": return "hammer"
+	return "reserve" if Plan.sign_of(b).size() or b.plan.stage == "poised" and Plan._covered(b, c, Plan._mid(b.side_units("A"))) else "envelop"
+
+const WORTH := 25.0          ## how much of a beating a broken plan is worth
+const BOLD := 5              ## how many of his companies a man will let within reach of him for the sake of a hinge
+
+## somebody goes and stands on it, or hits it from the side
+func _break_plan() -> void:
+	b.shun = {}
+	if not hinges or not Plan.live(b): return
+	var k := read_plan()
+	# he gives his companies one turn to show what they're about before he says it
+	if Plan.can_call(b) and b.turn > int(b.plan.n): Plan.say(b, k)
+	var at := Plan.look(b)
+	if at == null: return
+	for x: Dictionary in Plan.rings(b):
+		# (when the killing ground is the only way through his wall there's nothing for it but to go in)
+		if x.what == "ground" and not b.scenario.plan_waits("retreat"): for c in b.map.within(b.map.cells[int(x.i)], 2): b.shun[c.i] = true
+	var men := b.side_units("A").filter(func(u: Unit) -> bool: return b.can_order(u) and not u.hero and not u.king and u.cls != "siege" and b.cp >= b.cost(u))
+	if k in ["retreat", "refuse"]:
+		# the hinge is a company: the best blow from the side anyone can give it
+		var t := b.unit_at(at)
+		var best := {}
+		for u: Unit in men:
+			var rg := b.move_range(u)
+			for i: int in rg:
+				if not t in b.targets_from(u, rg[i].h, [t]) or b.shun.has(i): continue
+				var f := b.forecast(u, t, rg[i].h)
+				if not f.a.flank and f.kill_p < 0.7: continue
+				var s: float = f.a.dmg + f.kill_p * 40 - (f.c.dmg if f.c else 0.0) - b.threat_at(u, rg[i].h) * 2.0
+				if best.is_empty() or s > best.s: best = {"s": s, "u": u, "h": rg[i].h}
+		if best.size() and best.s > -WORTH: b.order_attack(best.u, t, best.h)
+		elif k == "refuse": _lead(men, at, 1)
+		return
+	# the hinge is a place: whoever can stand near enough and be hurt least for it
+	var near := {"hammer": 1, "envelop": 1, "reserve": 2}[k] as int
+	if k == "envelop" and int(b.plan.hinge) < 0:
+		# it isn't settled yet, but it won't be far from here
+		_lead(men, at, 1)
+		return
+	if b.side_units("A").any(func(u: Unit) -> bool: return u.acted and HexMap.dist(u, at) <= near): return
+	# there are three turns before anyone comes out of hiding, so nobody runs there alone on the first of them
+	var bold := BOLD * 2 if k == "envelop" else 2 if b.turn <= int(b.plan.n) else BOLD
+	var go := {}
+	for u: Unit in men:
+		var rg := b.move_range(u)
+		for i: int in rg:
+			var h: Cell = rg[i].h
+			if HexMap.dist(h, at) > near or b.threat_at(u, h) > bold: continue
+			var s: float = u.hp * 0.3 + b.terr_def(h, u) * 20 - b.threat_at(u, h) * 6.0 - HexMap.dist(h, at)
+			var hit: Unit = null
+			for t in b.targets_from(u, h): if hit == null or b.forecast(u, t, h).a.dmg > b.forecast(u, hit, h).a.dmg: hit = t
+			if hit: s += b.forecast(u, hit, h).a.dmg * 0.6
+			if go.is_empty() or s > go.s: go = {"s": s, "u": u, "h": h, "t": hit}
+	if go.size():
+		if go.t: b.order_attack(go.u, go.t, go.h)
+		else:
+			b.order_move(go.u, go.h)
+			if b.can_order(go.u): b.finish_unit(go.u)
+	elif k == "reserve": _lead(men, at, 1)
+
+## too far for this turn: the quickest there make for it when they've nobody to strike
+func _lead(men: Array, at: Cell, n: int) -> void:
+	men.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(x, at) * 10 - x.mv * 2 < HexMap.dist(y, at) * 10 - y.mv * 2)
+	for u: Unit in men.slice(0, n): u.goal_q = at.q; u.goal_r = at.r
+
 func turn() -> void:
 	if not Pursuit.on(b): _orders()
 	if Pursuit.on(b) and not b.over: _pursue()
@@ -175,6 +253,8 @@ func _orders() -> void:
 	for u in b.side_units("A"):
 		if not u.hero and not u.king and u.order == "follow": u.order = "advance"
 	_commands(hero)
+	_break_plan()
+	if b.over or Pursuit.on(b): return
 	var list: Array[Unit] = []
 	for u in b.side_units("A"):
 		if b.can_order(u): list.append(u)
@@ -182,6 +262,8 @@ func _orders() -> void:
 	list.sort_custom(func(x, y): return key.call(x) < key.call(y))
 	for i in list.size() + 1:
 		if i == list.size() - 1: _spare(hero)
+		# the line has moved and perhaps opened a way to it
+		if i == list.size() / 2: _break_plan()
 		if b.over or Pursuit.on(b): return
 		var u: Unit = list[mini(i, list.size() - 1)] if list.size() else null
 		if u == null or not u.alive() or u.acted: continue

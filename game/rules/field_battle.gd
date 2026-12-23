@@ -53,8 +53,6 @@ func their_camp() -> Cell: return _camp_of(1 - int(cfg().end))
 func _camp_of(at_end: int) -> Cell:
 	var c: Array = CAMPS[cfg().field][at_end]
 	return at(c[0], c[1])
-func commit_turn() -> int: return 7 if waits(cfg()) else 5
-func commit_share() -> float: return 0.5
 
 static func boss_of(fac: String) -> String: return War.FAC[fac].get("boss", "ptolemy") if fac != "mac" else "ptolemy"
 
@@ -161,8 +159,10 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 	for u in sb.units:
 		var i := 0 if u.side == "A" else 1
 		if u.king: continue
-		if u.hero or u.boss != "": lords[i] = sb.hex_of(u)
-		else: ends[i].append(sb.hex_of(u))
+		# where they were first put: the story's general may have hidden a company or two since
+		var h := sb.map.hex_at(u.home.x, u.home.y)
+		if u.hero or u.boss != "": lords[i] = h
+		else: ends[i].append(h)
 	var mine: int = int(c.end)
 	for cell in b.map.cells:
 		if cell.own == "mac": cell.own = c.pfac if mine == 0 else c.foe
@@ -196,6 +196,7 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 	s.state.foes0 = s.state.foes_all
 	b.spear = KingSpear.fresh()
 	Army.join(b, s.our_camp(), s.their_camp())
+	Plan.join(b)
 	b.take_events()
 	return b
 

@@ -37,7 +37,7 @@ func setup() -> void:
 	state.boss = boss.id
 
 func camp_at() -> Array: return [9, 0]
-func commit_turn() -> int: return 3
+func plans() -> Array: return ["retreat", "envelop", "hammer"]
 func commit_line(_b: Unit) -> Array: return [{"c": "naravas", "t": "They won't come off the sand to us. So we go down to them."}]
 
 func relink() -> void:
@@ -78,13 +78,6 @@ func on_turn(t: int, side: String) -> void:
 			{"c": "alexander", "t": "I didn't say that, {H}."}, {"c": "menon", "t": "There wasn't time, Basileus.", "dead": {}}, {"c": "alexander", "t": "No. There wasn't."}])
 		say(lines)
 		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(5)}], [17, 0, "libyan", "B", {"lvl": Lv(5)}]])
-
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "naravas", "t": "Go round them! Find the soft side!"}])
-	if ph == 2: say([{"c": "naravas", "t": "To me, brothers! All together this time!"}])
-
-func reserves(_b: Unit) -> void:
-	reinforce([[1, 0, "numidian", "B", {"lvl": Lv(8)}], [18, 0, "numidian", "B", {"lvl": Lv(8)}]])
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

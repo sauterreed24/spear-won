@@ -328,3 +328,24 @@ Where the rules differ from `docs/r20-the-look.md`, and why.
 - **On Companion the Beach has one more company of Libyans.** Bostar no longer has to be dug out of his fort, and the bot went from winning 25 of 40 to 32. With them guarding the fort it wins 18.
 - **A battle saved before this opens with at least 25 morale on each side.** Nobody should load a fight and be told it's over.
 - **War keeps its old rules, the general's 35 morale included.** It gets its own milestone.
+
+The general's plans and commands:
+
+- **Companies of ours within two hexes free his men to fight, whatever the plan says.** An army that let itself be hacked down while it got into position looked stupid. The two who run as bait never stop for us, and the thin end only does when we're beside it.
+- **His companies take a fifth less while a plan of his is under way.** Battles were over before a plan could come to anything, so holding together had to be worth something. Every blow in these battles also does a fifth less, for the same reason.
+- **Men a broken plan hung on do nothing but strike back on his next turn.** Losing 8 morale wasn't something you'd risk a company for.
+- **Strikers hit 75% harder on the turn it is sprung, and springing or breaking a plan moves 12 morale.** The design said 25% and 8, and told us to raise it if breaking hinges didn't pay. It still pays the bot about 8 points on Companion, not 15.
+- **A plan that dies because its men were killed catches nobody out.** Nobody read it.
+- **Hinges in woods are the two hexes his men are in, not the whole wood.** You'd have broken half of them by accident.
+- **The hidden reserve comes out on its fourth turn, or on the third if there's a hole in our line or we're close.** Waiting for a gap that never opens is no plan.
+- **The envelopment goes when both wings have somebody to strike.** Otherwise one wing charged alone.
+- **At Eryx and Lilybaeum "behind the wall" means there's a wall between them and the killing ground.** You can walk round Eryx's wall over the hill.
+- **Commands that make companies move farther or hit harder are settled as his turn begins.** The danger display works them out the same way, so it can't be wrong about them.
+- **Riders sent in a second time only strike from hexes they could have reached at the start of the turn.** Same reason.
+- **A general comes on when he's wounded, when his army is under 35, or when the chapter has a reason.** The turn clock is gone. He's worth watching while he stands there.
+- **The Libyans at Halycus, the citizens and the elephants at Carthage have to be paid for.** The companies that used to come up when a general was wounded are gone, except the ones a command brings.
+- **Bomilcar's wing defends itself when it's hurt, and comes on when Hanno pays to send for it.** One stray javelin used to bring the whole wing down on you.
+- **What he opened with last time is remembered even if you lose.** The rest of a lost battle is forgotten.
+- **Marines at Lilybaeum land on the sand.** They used to be put down in the water, and longer battles showed it.
+- **The red beads for a chosen company go by his plan too.** They used to show everywhere he could possibly go.
+- **A battle saved before this gets a plan at the end of his next turn.** Only companies already out of our sight can go into hiding once a battle has begun.

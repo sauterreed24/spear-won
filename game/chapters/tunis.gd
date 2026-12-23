@@ -48,12 +48,13 @@ func setup() -> void:
 
 func camp_at() -> Array: return [8, 0]
 func fate() -> String: return "fell"
+func plans() -> Array: return ["refuse", "reserve", "envelop"]
+func plan_never(u: Unit) -> bool: return u.id in state.get("wing", [])
 ## whoever is still only watching when Hanno's army goes doesn't wait to see the rest
 func on_break(side: String) -> void:
 	if side != "B" or state.get("gone"): return
 	state.gone = 1
 	if not state.get("provoked"): battle.withdraw(wing, "Bomilcar's wing left the field.")
-func commit_turn() -> int: return 4
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
@@ -79,13 +80,13 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "Pikes for the elephants, with lanes open to let them through. The Silver Shields go for Hanno."}])
 	return Story.heard(out, Story.now(self))
 
-## the wing joins the fight once any of it is hurt
+## the wing fights once any of it is hurt. It keeps to its own end of the field until Hanno sends for it
 func _watch() -> void:
 	if state.get("provoked") or state.get("gone"): return
 	for u in wing:
 		if u.alive() and u.hp >= u.maxhp: continue
 		state.provoked = 1
-		for w in wing: w.ai = ""
+		for w in wing: w.ai = ""; w.guard = 5
 		say([{"c": "bomilcar", "t": "So you want my horse in this too. Very well."}])
 		battle.emit("banner", {"text": "Bomilcar's wing joins the fight", "kind": "red"})
 		return
@@ -103,7 +104,6 @@ func on_turn(t: int, side: String) -> void:
 		reinforce([[19, 6, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6, "name": "Naravas' Riders"}], [19, 8, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6}]])
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "hanno", "t": "Elephants forward! Through the pikes!"}])
 	if ph == 2 and not state.get("gone"):
 		state.gone = 1
 		say([{"c": "hanno", "t": "Bomilcar! Bring up the right wing! Bomilcar!"},
@@ -112,8 +112,11 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 		battle.emit("banner", {"text": "Bomilcar's wing withdraws", "kind": "gold"})
 		battle.withdraw(wing, "Bomilcar's wing left the field.")
 
-func reserves(_b: Unit) -> void:
-	reinforce([[9, 0, "libyan", "B", {"lvl": Lv(10)}], [10, 0, "sacred", "B", {"lvl": Lv(10)}]])
+## Hanno's rider has reached Bomilcar: the wing that was only defending itself comes on
+func called_up(k: String) -> void:
+	if k != "send" or state.get("gone"): return
+	state.sent = 1
+	for u in wing: u.guard = 0
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

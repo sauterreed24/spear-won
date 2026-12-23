@@ -10,6 +10,8 @@ func _battle(key := "beach", seed_v := 7) -> Battle:
 	var b := Chapters.make(key).build(c, 1.0, seed_v)
 	b.auto = true
 	b.start()
+	# these are about the army and not what its general is up to, so nobody is in hiding and there is no plan to break
+	Plan.end(b)
 	b.events.clear()
 	return b
 

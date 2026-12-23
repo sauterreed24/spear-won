@@ -47,7 +47,10 @@ func setup() -> void:
 	state.boss = boss.id
 
 func camp_at() -> Array: return [3, 3]
-func commit_turn() -> int: return 7
+func plans() -> Array: return ["retreat", "hammer", "reserve"]
+func plan_waits(kind: String) -> bool: return kind == "reserve"
+## the companies in the field run for the gate, and the slingers inside have the range of the ground in front of it
+func plan_ground(kind: String) -> Dictionary: return {"at": [[8, 4]], "run": [[7, 3], [7, 5]], "lair": [[5, 4], [5, 5]], "over": true} if kind == "retreat" else {}
 func commit_line(_b: Unit) -> Array: return [{"c": "hamilcar", "t": "The Sacred Band can hold the streets without me. I'm going to the gate."}]
 
 func relink() -> void:
@@ -85,11 +88,7 @@ func on_turn(t: int, side: String) -> void:
 	if t == 5 and side == "B" and not _flag("agaBetrayed") and not state.get("fleet"):
 		state.fleet = 1
 		say([{"c": "scout", "t": "Punic ships in the harbour! They're landing marines."}])
-		reinforce([[2, 9, "libyan", "B", {"lvl": Lv(4)}], [3, 10, "iberian", "B", {"lvl": Lv(4)}]])
-
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "hamilcar", "t": "Fire the fields. Let them fight in the smoke."}])
-	if ph == 2: say([{"c": "hamilcar", "t": "Sacred Band of the citadel, to me. Now!"}])
+		reinforce([[3, 9, "libyan", "B", {"lvl": Lv(4)}], [4, 10, "iberian", "B", {"lvl": Lv(4)}]])
 
 func reserves(_b: Unit) -> void:
 	reinforce([[2, 3, "sacred", "B", {"lvl": Lv(5)}], [2, 4, "sacred", "B", {"lvl": Lv(5)}]])

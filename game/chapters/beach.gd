@@ -33,7 +33,7 @@ func setup() -> void:
 	state.boss = boss.id
 
 func camp_at() -> Array: return [5, 2]
-func commit_turn() -> int: return 4
+func plans() -> Array: return ["refuse", "reserve", "hammer"]
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
@@ -65,10 +65,6 @@ func on_turn(t: int, side: String) -> void:
 		var list := [[0, 6, "numidian", "B", {"lvl": Lv(1)}]]
 		if battle.diff > 1.1: list.append([0, 8, "numidian", "B", {"lvl": Lv(1)}])
 		reinforce(list)
-
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "bostar", "t": "Sacred Band! Lock shields and hold."}])
-	if ph == 2: say([{"c": "bostar", "t": "Signal the ships. I want every marine and every rower on this beach!"}])
 
 func reserves(_b: Unit) -> void:
 	reinforce([[1, 9, "libyan", "B", {"lvl": Lv(1)}], [2, 10, "libyan", "B", {"lvl": Lv(1)}]])

@@ -34,12 +34,12 @@ func test_the_whole_enemy_army_comes() -> void:
 	var c := _cfg(2, 77)
 	var b := FieldBattle.create(c)
 	var all := FieldBattle.foe_army(c).size()
-	var here := b.side_units("B").size() - 1
+	var here := b.units.filter(func(u: Unit) -> bool: return u.side == "B").size() - 1
 	assert_lt(here, all, "a second line hangs back")
 	b.auto = true
 	b.start()
 	b.scenario.on_turn(3, "A")
-	assert_eq(b.side_units("B").size() - 1, all)
+	assert_eq(b.units.filter(func(u: Unit) -> bool: return u.side == "B").size() - 1, all, "the ones he has hidden among them")
 
 func test_a_single_battle_survives_a_save() -> void:
 	var c := _cfg(6, 31)

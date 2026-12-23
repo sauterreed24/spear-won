@@ -24,7 +24,7 @@ He can't help looking at the one thing his plan depends on. You watch him, work 
 - **New decisions:** which part of his plan to break first, and what to do with a beaten army.
 - **Also here:** battles of 8 to 12 turns, and a White Tunis that Companion can win at least once in six.
 
-Steps: [x] army morale, the break and the pursuit in the rules, [ ] the general's plans, momentum and commands in the rules, [ ] the eight set pieces in the rules, [ ] tuning by the probes, [ ] the bar, the look, the break and the pursuit on screen, [ ] models, film and sound for the set pieces, [ ] talk and Library, [ ] random clicks, outsider, captures, merge.
+Steps: [x] army morale, the break and the pursuit in the rules, [x] the general's plans, momentum and commands in the rules, [ ] the eight set pieces in the rules, [ ] tuning by the probes, [ ] the bar, the look, the break and the pursuit on screen, [ ] models, film and sound for the set pieces, [ ] talk and Library, [ ] random clicks, outsider, captures, merge.
 
 ## R19. The king is on the field (done Dec 23)
 

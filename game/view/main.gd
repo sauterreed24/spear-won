@@ -440,7 +440,10 @@ func _on_finished(won: bool) -> void:
 		# the campaign goes back to how it was before the battle, and the next try is a little easier
 		var id: String = camp.chapter_meta().id
 		var back := Campaign.load_from()
-		if back: camp = back
+		if back:
+			# a general who has just beaten us doesn't open with the same plan the next time
+			if camp.data.has("opened"): back.data.opened = camp.data.opened
+			camp = back
 		camp.data.fails[id] = int(camp.data.fails.get(id, 0)) + 1
 		camp.save()
 		var nf := int(camp.data.fails[id])
