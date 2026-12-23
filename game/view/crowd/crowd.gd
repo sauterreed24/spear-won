@@ -39,7 +39,7 @@ const PARTS := {
 	"swordsman": [0.0, 0.5, 1.0], "skirmisher": [0.0, 0.6, 1.0], "archer": [0.0, 0.7, 1.0], "slinger": [0.0, 0.7, 1.0],
 	"silver": [1.0, 0.8, 1.0], "agema": [1.0, 0.0, 1.0], "libyan": [0.0, 0.8, 1.0], "sacred": [0.0, 0.7, 1.0], "iberian": [0.0, 0.5, 1.0],
 	"celt": [0.0, 0.75, 1.0], "hastatus": [0.0, 0.0, 1.0], "princeps": [0.0, 0.4, 1.0], "triarius": [0.0, 0.9, 1.0], "militia": [0.0, 0.6, 1.0],
-	"cav_king": [0.0, 0.0, 1.0],
+	"cav_king": [0.0, 0.0, 1.0], "foot_king": [0.0, 0.0, 1.0],
 }
 
 ## the devices men of a kit paint on their shields, four to draw from (see device() in soldier.gdshader), and
@@ -53,8 +53,9 @@ const DEVICES := {
 	"skirmisher": [0.0, 2.0, 4.0, 0.0, 0.4], "cav": [2.0, 0.0, 4.0, 2.0, 0.2], "numidian": [0.0, 0.0, 2.0, 0.0, 0.9],
 }
 
-## kits made out of another's mesh: the king wears a Companion's kit with the bronze gilded and rides a pale horse
-const MADE_FROM := {"cav_king": "cav_mac", "horse_king": "horse"}
+## kits made out of another's mesh: the king wears a Companion's kit with the bronze gilded and rides a pale horse.
+## On foot he is the same man with nothing in his hands
+const MADE_FROM := {"cav_king": "cav_mac", "foot_king": "cav_mac", "horse_king": "horse"}
 static func _source(kit: String) -> String:
 	var base := kit.get_slice("@", 0)
 	return kit.replace(base, MADE_FROM[base]) if MADE_FROM.has(base) else kit
@@ -212,6 +213,7 @@ static func mesh(kit: String) -> ArrayMesh:
 		if base > 0: for i in own.size(): own[i] += base
 		idx.append_array(own)
 	if src != kit: _regild(kit, cu)
+	if kit.begins_with("foot_king"): idx = _without("w_lance", idx, cu[0])
 	if "@" in kit: _fewer_bones(cu[0], cu[1], 1 if kit.ends_with("@dot") else 2)
 	arrays[Mesh.ARRAY_VERTEX] = pos
 	arrays[Mesh.ARRAY_NORMAL] = nrm
@@ -234,6 +236,14 @@ static func _regild(kit: String, cu: Array[PackedFloat32Array]) -> void:
 			var lit := clampf(cu[3][v] * 1.5, 0.55, 1.0)
 			cu[3][v] = 0.98 * lit; cu[3][v + 1] = 0.76 * lit; cu[3][v + 2] = 0.34 * lit
 			cu[2][v] = 0.9; cu[2][v + 1] = 0.26
+
+## everything but what hangs on one bone
+static func _without(bone: String, idx: PackedInt32Array, bones: PackedFloat32Array) -> PackedInt32Array:
+	var b := float((meta.bones as Array).find(bone))
+	var out := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		if bones[idx[i] * 4] != b: out.append_array(idx.slice(i, i + 3))
+	return out
 
 ## the lighter meshes hang each point on its heaviest one or two bones: nobody sees the difference from there,
 ## and every bone let go saves the graphics card six reads a point

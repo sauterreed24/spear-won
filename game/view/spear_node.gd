@@ -146,6 +146,10 @@ static func size_at(d: float) -> Vector3:
 	var k := smoothstep(14.0, 84.0, d)
 	return Vector3(lerpf(0.8, 2.5, k), lerpf(1.0, 5.6, k), lerpf(0.9, 4.0, k))
 
+## the top of the butt as an eye at `from` sees it, leaning as it leans and as tall as it is drawn from there
+func top(from: Vector3) -> Vector3:
+	return _body.global_transform * Vector3(0, LONG * size_at(from.distance_to(global_position)).x, 0)
+
 func _process(d: float) -> void:
 	if _quiver:
 		_q += d

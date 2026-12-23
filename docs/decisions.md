@@ -290,3 +290,11 @@ Design and technical calls made without stopping to ask, with one line of why. N
 
 - **The show never holds the rules.** If a step of the show fails, the turn goes on without it. A missed animation is a small thing and a lost war isn't.
 - **A choice can't be closed without choosing.** It covers the field, so its buttons have to be on the screen at every size, and a test holds every one of them to that.
+
+## R19: the king on the field
+
+- **The king's hour is shown after the result of the battle and before the camp or the act's ending.** You should know you won before you learn what it cost.
+- **It is owed until it has been seen.** The debt is in the save, so closing the game on the result panel doesn't lose it, and a battle that was lost never owes it.
+- **Its lines are captions with a name over them.** The talk box would cover his face.
+- **The king comes ashore empty handed.** He has just thrown his spear, and he is the same man you command a minute later.
+- **The king's plumes let some light through.** In their own shade white feathers took the blue of the sky.

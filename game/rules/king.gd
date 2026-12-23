@@ -4,7 +4,7 @@ extends RefCounted
 ## command. Once a battle he can charge straight through everything in a line of hexes. He has seven charges left
 ## in him for the whole campaign. An eighth kills him.
 ## Battle.king: {left: charges before this battle's, used: has he charged today, dead: did he die today, how}
-## Campaign.data.king: {charges, alive, spent: [chapter ids he charged in], fell: chapter id}
+## Campaign.data.king: {charges, alive, spent: [chapter ids he charged in], fell: chapter id, hour: is his death scene still to be shown}
 
 const CHARGES := 7
 const REACH := 6                ## how far a charge carries
@@ -20,7 +20,7 @@ const CEILING := 15             ## and how much lower their spirits stand ever a
 const STIFF := [1.16, 1.14, 1.12, 1.06, 1.08]   ## how much fuller the enemy's companies are in the first chapters
 const LVL := [4, 5, 6, 7, 8, 9, 10]
 
-static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": ""}
+static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": "", "hour": false}
 
 static func of(camp: Campaign) -> Dictionary:
 	if not camp.data.get("king") is Dictionary: camp.data.king = fresh()
@@ -28,6 +28,7 @@ static func of(camp: Campaign) -> Dictionary:
 	k.charges = int(k.get("charges", CHARGES)); k.alive = bool(k.get("alive", true))
 	if not k.has("spent"): k.spent = []
 	if not k.has("fell"): k.fell = ""
+	k.hour = bool(k.get("hour", false))
 	return k
 
 static func lives(camp: Campaign) -> bool: return camp == null or bool(of(camp).alive)
@@ -89,7 +90,13 @@ static func settle(camp: Campaign, b: Battle) -> void:
 	if b.king.dead:
 		k.alive = false
 		k.fell = str(camp.chapter_meta().id)
+		k.hour = true
 		camp.data.flags.kingDead = true
+
+## The hour by his bed (view/vase_hour.gd) is owed from the win he died in until it has been seen or skipped, and that
+## is saved: closing the game before or during it only puts it off
+static func hour_due(camp: Campaign) -> bool: return camp != null and bool(of(camp).hour)
+static func hour_seen(camp: Campaign) -> void: of(camp).hour = false
 
 # ------------------------------------------------------------------ the charge
 
