@@ -170,17 +170,18 @@ func test_losing_it_shows_their_momentum() -> void:
 	var b := v.b
 	b.foe_mom = 0
 	v._refresh()
-	assert_false(v.hud.foe_l.visible)
+	assert_eq(v.hud.army.mom, 0)
+	assert_false(v.hud.foe_l.visible, "his momentum is on the army bar in the story")
 	var o: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]
 	b.place_unit(o, KingSpear.cell(b))
 	KingSpear.foe_holds(b)
 	await v.play(b.take_events())
 	v._refresh()
-	assert_true(v.hud.foe_l.visible)
-	assert_true(v.hud._foe_n.text.begins_with("Bostar"))
+	assert_gt(v.hud.army.mom, 0)
+	assert_true(ArmyBar.his_hand(b).begins_with("Bostar"))
 	b.foe_mom = 0
 	v._refresh()
-	assert_false(v.hud.foe_l.visible, "and only while he has any")
+	assert_eq(v.hud.army.mom, 0, "and only while he has any")
 
 func test_a_saved_battle_comes_back_with_the_spear_and_the_king() -> void:
 	var v: BattleView = await _beach(5)

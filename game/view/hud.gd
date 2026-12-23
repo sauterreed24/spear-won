@@ -67,7 +67,7 @@ func _ready() -> void:
 	_build_banner()
 	_build_dialogue()
 	if talk_only:
-		for c in [top, tools, ord, actp, card, forecast, tip, chron, warn]: c.visible = false
+		for c in [top, tools, ord, actp, card, forecast, tip, chron, warn, army]: c.visible = false
 		top.modulate.a = 0
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -135,7 +135,8 @@ func _process(_d: float) -> void:
 	var asz := actp.get_combined_minimum_size()
 	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
-	hint.position = Vector2((vs.x - hint.size.x) * 0.5, top.size.y + top.position.y + pad)
+	_place_army(vs)
+	hint.position = Vector2((vs.x - hint.size.x) * 0.5, under())
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
@@ -145,7 +146,7 @@ func _process(_d: float) -> void:
 		# in the middle, unless that would lay it over the corner with End turn in it
 		var mid := (vs.x - dlg.size.x) * 0.5
 		dlg.position.x = mid if narrow or not ord.visible or ord.modulate.a < 0.1 else maxf(pad, minf(mid, ord.position.x - pad - dlg.size.x))
-	var th := top.size.y + top.position.y + pad
+	var th := under()
 	if not narrow: forecast.position.y = th
 	chron.position.y = th
 	warn.position.y = th + (hint.size.y + pad if hint.visible else 0.0)
@@ -166,6 +167,8 @@ func _build_top() -> void:
 	obj_l = UIKit.label("", 17, UIKit.CREAM)
 	obj_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(obj_l)
+	army = ArmyBar.new()
+	add_child(army)
 	# what the enemy's general has in hand, there only while he has any
 	foe_l = HBoxContainer.new()
 	foe_l.add_theme_constant_override("separation", 7)
@@ -224,6 +227,17 @@ func _build_top() -> void:
 	hov.visible = false
 	hov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hov)
+
+var army: ArmyBar                ## both armies' heart, and his general's hand, in the middle at the top
+## the first free line under the bars at the top
+func under() -> float: return maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0
+func _place_army(vs: Vector2) -> void:
+	if not army.visible: return
+	var w := army.size.x
+	var left := top.position.x + top.size.x + 8.0
+	var right := tools.position.x - 8.0
+	if right - left >= w: army.position = Vector2(clampf((vs.x - w) * 0.5, left, right - w), 10.0)
+	else: army.position = Vector2(maxf(4.0, (vs.x - w) * 0.5), maxf(top.position.y + top.size.y, tools.position.y + tools.size.y) + 6.0)
 
 var foe_l: HBoxContainer         ## the enemy general's momentum
 var _foe_n: Label
@@ -466,15 +480,15 @@ func set_top(b: Battle, objective: String) -> void:
 	_mom = b.mom
 	pips.queue_redraw()
 	laurels.queue_redraw()
-	obj_l.text = objective + ("   " + Army.words(b) if Army.on(b) else "")
-	foe_l.visible = b.foe_mom > 0
-	if b.foe_mom != _foe_mom:
+	obj_l.text = objective
+	# War has no plans yet, so what he holds there is only what the spear brought him
+	foe_l.visible = b.foe_mom > 0 and not Army.on(b)
+	if foe_l.visible and b.foe_mom != _foe_mom:
 		_foe_mom = b.foe_mom
 		_foe_n.text = "%s's momentum" % foe_general(b)
 		_foe_d.custom_minimum_size = Vector2(_foe_mom * 13, 20)
 		_foe_d.queue_redraw()
-		foe_l.tooltip_text = UIKit.tip("He gets two at the end of each turn, and more when you leave a company open to a blow from the side. He pays for his commands with it.\n\n" + "\n".join(Foe.card(b).map(func(x: Dictionary) -> String: return "%s (%d): %s" % [x.n, x.cost, x.d])) if Foe.on(b)
-			else "He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
+		foe_l.tooltip_text = UIKit.tip("He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
 
@@ -603,6 +617,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	if u.wall: tags.append("Shield wall")
 	if u.ready > 0: tags.append("Standing ready, shoots the next %s to come into range" % ("one" if u.ready == 1 else "two"))
 	if u.pinned: tags.append("Pinned, moves half as far")
+	if Breath.due(b, u): tags.append("Out of the fighting, gets %d back next turn" % Breath.gain(u))
 	if u.duped: tags.append("Following false orders")
 	if u.taunt: tags.append("Challenged by %s" % b.hero_name)
 	if u.away: tags.append("Has struck, can still fall back")
@@ -1042,7 +1057,7 @@ func _place_bubble() -> void:
 	var s := _bub.get_combined_minimum_size()
 	var vs := get_viewport_rect().size
 	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
-	_bub.position = Vector2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, top.size.y + 16, maxf(top.size.y + 16, vs.y - s.y - 8)))
+	_bub.position = Vector2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)))
 
 # ------------------------------------------------------------------ choices and modals
 

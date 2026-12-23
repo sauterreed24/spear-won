@@ -16,6 +16,7 @@ uniform sampler2DArray arch_normal : filter_linear_mipmap_anisotropic, repeat_en
 uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
 uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = sway phase
 uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
+uniform float gone = 0.0;            // 1 while we look over a general's shoulder: walls in the way go altogether
 uniform float wet = 0.0;             // storm: darker, glossier
 uniform float sway = 0.0;            // wind on cloth (banners, awnings)
 uniform float windows = 0.0;        // dusk and night: lamplight in some of the windows and slits
@@ -74,7 +75,7 @@ vec3 unpack_n(vec4 t) {
 }
 
 void fragment() {
-	if (see_through > 0.0 && local_y > 2.4 && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, 0.8 * see_through)) discard;
+	if (see_through > 0.0 && local_y > mix(2.4, 0.4, gone) && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, mix(0.8, 1.3, gone) * see_through)) discard;
 	vec3 N = normalize(tnrm);
 	vec3 col;
 	vec3 n_obj = N;

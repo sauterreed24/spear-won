@@ -42,7 +42,7 @@ func test_a_whole_battle_plays_on_the_screen() -> void:
 	var b := v.b
 	var bot := Bot.new(b)
 	b.auto = true
-	assert_true(v.hud.foe_l.tooltip_text.contains("Lock Shields"), "what he can buy is on the card")
+	assert_true(ArmyBar.his_hand(b).contains("Lock Shields"), "what he can buy is on the card")
 	var seen := {}
 	while not b.over and b.turn < 7:
 		bot.turn()

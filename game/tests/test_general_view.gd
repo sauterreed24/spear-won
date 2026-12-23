@@ -1,0 +1,129 @@
+extends GutTest
+## The enemy general across the field: what he looks at can be seen, clicking him shows it and brings out the tablet,
+## and the bar at the top says how much heart each army has left.
+
+func _view(kind := "envelop", ch := "beach") -> BattleView:
+	seed(7)
+	var c := Campaign.create()
+	for i in Campaign.CHAPTERS.size(): if ch.begins_with(Campaign.CHAPTERS[i].id): c.data.ch = i
+	var b := Chapters.make(ch).build(c, 1.0, 7)
+	if kind != "":
+		Plan.end(b)
+		b.plan.used = []
+		Plan.take(b, Plan.lay(b, kind, 1))
+	FieldPrompts.enabled = false
+	b.take_events()
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(b, c)
+	v.hud.auto = true
+	v.spd = 400.0
+	b.start()
+	await v.play(b.take_events())
+	v._refresh()
+	await wait_process_frames(2)
+	return v
+
+func test_his_men_and_his_standard_turn_to_what_he_looks_at() -> void:
+	var v: BattleView = await _view()
+	var b := v.b
+	var g := Plan.general(b)
+	var n: UnitNode = v.nodes[g.id]
+	var facing := g.facing
+	await wait_seconds(2.0)
+	var to := v.field.cell_pos(Plan.look(b)) - n.position
+	var way := Vector3(to.x, 0, to.z).normalized()
+	var flag := v.general._flag
+	assert_gt(flag._way.dot(way), 0.9, "the ribbons fly that way")
+	assert_gt((flag._body.global_basis.y * Vector3(1, 0, 1)).normalized().dot(way), 0.9, "and the pole leans that way")
+	assert_lt(flag.limp, 0.1)
+	assert_gt((-Basis(Vector3.UP, n.body.global_rotation.y + n.gaze).z).dot(way), 0.97, "his men have turned")
+	assert_eq(g.facing, facing, "the way the company faces is a matter for the rules")
+
+func test_clicking_him_brings_out_the_tablet_once_for_each_plan() -> void:
+	var v: BattleView = await _view()
+	var b := v.b
+	var g := Plan.general(b)
+	var gs := v.general
+	assert_true(gs.takes(g))
+	assert_false(gs.takes(b.side_units("B").filter(func(u: Unit) -> bool: return u != g)[0]), "only him")
+	await gs.tap(g)
+	assert_false(v.busy)
+	assert_eq(v.rig.shoulder_k, 0.0, "and the view is back where it was")
+	assert_true(v.rig.enabled)
+	assert_true(gs.tablet.visible)
+	var leaves: Array = gs.tablet._grid.get_children().filter(func(c: Node) -> bool: return c is Button)
+	assert_eq(leaves.size(), 5)
+	assert_true(gs.back_out(), "a right click puts it away")
+	assert_false(gs.tablet.visible)
+	await gs.tap(g)
+	var had := b.mom
+	await gs.guess("envelop")
+	assert_eq(b.plan.called, "right")
+	assert_eq(b.mom, had + 1)
+	assert_eq(gs.signs.rings(), Plan.rings(b).size(), "it's ringed on the ground")
+	await gs.tap(g)
+	assert_false(gs.tablet.visible, "one guess")
+
+func test_a_company_that_can_strike_him_strikes_him() -> void:
+	var v: BattleView = await _view()
+	var b := v.b
+	var g := Plan.general(b)
+	var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return not x.hero and not x.king)[0]
+	b.place_unit(u, b.map.neighbors(b.hex_of(g)).filter(func(c: Cell) -> bool: return b.unit_at(c) == null)[0])
+	v._refresh()
+	await v._select(u)
+	assert_true(v.atk_set.has(b.hex_of(g).i))
+	assert_false(v.general.takes(g))
+
+func test_the_bar_says_what_has_been_lost_and_why() -> void:
+	var v: BattleView = await _view()
+	var b := v.b
+	var bar := v.hud.army
+	assert_true(bar.visible)
+	assert_false(v.hud.obj_l.text.contains("100"), "the numbers are off the objective")
+	Army.hit(b, "B", 9, "camp")
+	await v.play(b.take_events())
+	assert_almost_eq(float(bar._val[1]), float(Army.bar(b)[1]), 0.01)
+	assert_true(bar.words().contains("The camp: 9"), bar.words())
+	assert_true(bar.words().contains("theirs has %d" % Army.bar(b)[1]))
+	var sum := 0
+	for x: Array in ArmyBar.reasons(b, "B", {}): sum += int(x[1])
+	assert_almost_eq(100 - sum, int(Army.bar(b)[1]), 1, "the reasons add up to what is gone")
+	for x: Dictionary in Foe.card(b): assert_true(ArmyBar.his_hand(b).contains(x.n))
+
+func test_every_sign_of_him_can_be_drawn() -> void:
+	for x: Dictionary in Plan.choices():
+		var t := PlanTablet.drawing(x.k)
+		assert_not_null(t, x.k)
+		assert_gt(t.get_width(), 200)
+	for w: String in ArmyBar.WHY: assert_not_null(Icons.tex(ArmyBar.WHY[w][0], 20), w)
+
+func test_the_standard_drops_when_his_plan_is_broken() -> void:
+	var v: BattleView = await _view("hammer")
+	var b := v.b
+	assert_not_null(v.general.signs._birds)
+	assert_true(v.general.signs._birds.visible, "birds up from the wood")
+	Plan._break(b, 0, "ground")
+	b.check_end()
+	await v.play(b.take_events())
+	v._refresh()
+	assert_false(v.general.signs._birds.visible)
+	assert_eq(v.general._at, -1)
+	assert_eq(v.general.signs.rings(), 0)
+	assert_true(v.general._stay.is_empty(), "the view is ours again")
+	assert_eq(Engine.time_scale, 1.0)
+	await wait_process_frames(2)
+
+func test_it_all_fits_on_a_small_screen() -> void:
+	var v: BattleView = await _view()
+	await v.general.tap(Plan.general(v.b))
+	await wait_process_frames(2)
+	var s := v.general.tablet.get_combined_minimum_size()
+	assert_lt(s.y, 768.0 - 57.0 - 115.0, "the tablet leaves End turn alone")
+	assert_lt(s.x, 420.0)
+	var vs := v.hud.get_viewport_rect().size
+	var r := v.hud.army.get_global_rect()
+	assert_false(r.intersects(v.hud.top.get_global_rect()))
+	assert_false(r.intersects(v.hud.tools.get_global_rect()))
+	assert_true(r.end.x <= vs.x)

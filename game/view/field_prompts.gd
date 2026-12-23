@@ -9,10 +9,10 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
+const STORY := ["draw", "spear", "king", "throwon", "look", "armies", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
-	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
+	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "look": "What he's looking at", "armies": "The two armies", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
@@ -32,6 +32,10 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Alexander rides with the Companions and costs no command. He stays where he is until you tell him otherwise. Once a battle, before he has moved, he can charge up to %d hexes straight through every company in a line, and nobody strikes back. The doctor thinks he has %d charges left in him for the whole campaign. One more after those would kill him." % [King.REACH, King.CHARGES]
 		"throwon":
 			return "This company is standing at the spear. Once a battle it can pull it out and Throw it on, up to %d hexes nearer the enemy. Whoever reaches it next is paid all over again. Until you do, your companies fight %d%% harder within %d hexes of where it stands, so it's worth asking whether you need it farther on." % [KingSpear.FAR, roundi((KingSpear.HARD - 1.0) * 100), KingSpear.ROUND]
+		"look":
+			return "Their general has a plan, and he can't stop looking at the one thing it depends on. His men turn that way and his standard leans toward it. %s him to look where he looks. Then you can say what you think he's up to, once for each plan. Take that ground or that company away from him before he springs it and you break the plan, which hurts his whole army." % click
+		"armies":
+			return "The bar at the top is the heart left in the two armies, ours on the left and theirs on the right. Lost strength drains it, and so do blows from the side and behind, a camp taken or a general killed. When theirs is gone the whole army runs, however many companies are left. The red diamonds are what their general has saved up for his commands. %s." % ("Tap either one to read more" if touch else "Rest the pointer on either one to read more")
 		"select":
 			return "The blue hexes are where this company can march. %s one and they go%s. You can take a march back with Undo march if it showed you nothing new. Enemies on red hexes are in reach. %s one to see the forecast, then press Strike." % [click, " (tap it once to see the path and again to march)" if touch else "", click]
 		"command":
@@ -149,7 +153,7 @@ func _process(_d: float) -> void:
 	custom_minimum_size.x = w
 	_body.custom_minimum_size.x = w - 28
 	size = Vector2(w, 0)
-	var y := hud.top.position.y + hud.top.size.y + pad
+	var y := hud.under()
 	if view.war_ui: y += view.war_ui.bar.size.y + pad
 	if hud.narrow and hud.forecast.visible: y = hud.forecast.position.y + hud.forecast.size.y + pad
 	var x := pad

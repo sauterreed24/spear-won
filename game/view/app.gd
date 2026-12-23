@@ -7,3 +7,6 @@ func _exit_tree() -> void:
 	UnitNode.field_crowd = null
 	UnitNode.field_height = Callable()
 	Crowd.release()
+	StandardNode.release()
+	PlanSigns.release()
+	PlanTablet.release()

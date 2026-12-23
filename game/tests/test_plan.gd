@@ -418,3 +418,14 @@ func test_a_bot_that_goes_for_the_hinge_does_better() -> void:
 			if bot.play(30).win: won[hinges] += 1
 	gut.p("went for the hinge %d of 20, ignored it %d of 20" % [won[true], won[false]])
 	assert_gt(won[true], won[false])
+
+## the middle of his line can be the very hex he stands on, and then nobody could tell where he was looking
+func test_he_never_looks_at_his_own_feet() -> void:
+	var c := Campaign.create()
+	for s in 6:
+		var b := Chapters.make("beach").build(c, 1.0, 7 + s)
+		Plan.end(b); b.plan.used = []
+		var p := Plan.lay(b, "envelop", 1)
+		if p.is_empty(): continue
+		Plan.take(b, p)
+		assert_ne(Plan.hinge(b), b.hex_of(Plan.general(b)).i)
