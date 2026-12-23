@@ -1,0 +1,22 @@
+R20, the bot plays the whole story 16 times on Veteran, up to 8 tries at each battle (in four: won within four).
+tools/godot/story_probe.sh 16 1.0 70 8
+
+battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
+beach        16   16  16/16    16/16       5-7-9    7      2       0.0    0%   5.7         3        1   25%   1.5    0.1    1.4
+eryxA         8    8   8/8      8/8        7-9-9    9      2       0.9   50%   5.1         1        0   88%   1.8    0.5    1.2
+eryxB         9    8   7/8      8/8      9-10-13   10      2       0.6   33%   3.8         1        1   11%   1.9    0.7    1.2
+halycus      23   16  11/16    16/16      6-8-15    8      2       0.9   43%   5.2         2        1   39%   2.7    0.8    1.6
+lily         16   16  16/16    16/16      6-8-20    8      2       0.1    6%   8.4         0        0    0%   1.8    0.2    1.4
+landing      27   16   9/16    16/16      4-7-11    8      2       0.7   41%   4.2         1        0   56%   2.2    0.2    1.9
+tunis        20   16  13/16    16/16       6-7-9    7      2       0.2   20%   6.4         1        0   55%   2.1    0.2    1.8
+byrsa        19   16  13/16    16/16      5-8-12    9      2       0.4   16%   9.7         0        0   37%   2.5    0.6    1.7
+
+138 battles, 112 won (81%), median 8 turns in a win and 8 in all, stalled 1
+the general's death was the breaking blow in 3 of 112 wins, and he was dead in 9
+the bar changed sides in 36 of 138 battles
+won with one company or none left standing: 0, turns gone on with after that: 0
+the king charged in 54 of the 138 battles he could have, and was struck down in 2
+how a win came: {'spirit': 99, 'general': 3, 'last': 4, 'other': 6}  a loss: {'spirit': 11, 'last': 13, 'other': 2}
+after the break: {'go': 26, 'camp': 22, 'ride': 42, 'none': 22}  their camp taken 84  what we had left, median 63.0
+heart lost besides the dead, his army in our wins: plan 32, flank 17, camp 7, gate 2, quarter 1, flags 1, city 1, general 0
+heart lost besides the dead, ours in our losses: flank 21, plan 9, camp 5

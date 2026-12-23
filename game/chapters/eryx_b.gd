@@ -34,8 +34,8 @@ func setup() -> void:
 	F("lithobolos", 10, 11, {"lvl": 2, "name": "Diades' Engine"})
 	boss = E("elymian", 8, 1, {"boss": "entellos", "fac": "reb", "guard": 2})
 	for row in [["elymian", 6, 3], ["elymian", 12, 3], ["elymian", 9, 2], ["militia", 8, 3], ["militia", 10, 3], ["militia", 7, 2]]:
-		E(row[0], row[1], row[2], {"fac": "reb", "lvl": Lv(2), "guard": 2 if row[0] == "militia" else 4})
-	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(2)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(2)})
+		E(row[0], row[1], row[2], {"fac": "reb", "lvl": Lv(1), "guard": 2 if row[0] == "militia" else 4})
+	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(1)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(1)})
 	state.boss = boss.id
 	state.piece = Wagons.fresh()
 

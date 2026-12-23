@@ -25,9 +25,12 @@ const TELLS := {
 	"hammer": "His line stops short and keeps away from the trees."}
 const WEIGHTS := [40.0, 35.0, 25.0, 20.0, 20.0]
 const HIT := 1.75               ## what his strikers do on the turn it is sprung
-const STEADY := 0.8           ## men who know what they're part of: what his companies take while a plan of his is under way
-const SHOCK := 12                ## morale it costs our army then
-const PRICE := 12                ## and his, when it is broken
+const HIT_READ := 1.25          ## and when we have called it, since our men are waiting for it
+const STEADY := 0.7           ## men who know what they're part of: what his companies take while a plan of his is under way
+const SHOCK := 16                ## morale it costs our army then
+const SHOCK_READ := 6            ## and when we have called it
+const PRICE := 6                 ## and his, when it is broken
+const PRICE_READ := 24           ## and when we have called it and then break it
 const MOM := 2                  ## momentum he loses with it
 const LAST := 5                 ## a plan not sprung by its fifth turn is given up
 const HIDDEN := 2
@@ -660,7 +663,7 @@ static func turn(b: Battle) -> void:
 		b.emit("plan", {"what": "sprung", "k": b.plan.kind, "i": hinge(b), "ids": _with(b, b.plan, FIGHTS[b.plan.kind]).map(func(u: Unit) -> int: return u.id)})
 		b.log_chron("%s sprang his plan. %s" % [general(b).name, TELLS[b.plan.kind]], "bad")
 		_all_out(b, "sprung")
-		Army.hit(b, "A", SHOCK, "plan")
+		Army.hit(b, "A", SHOCK_READ if read(b) else SHOCK, "plan")
 
 ## his turn is over: the hinge settles, a plan that came to nothing is dropped, and he thinks of the next one
 static func finish(b: Battle) -> void:
@@ -752,7 +755,7 @@ static func _between(b: Battle, p: Dictionary) -> Cell:
 ## a blow from the side or behind landed on one of his: does the plan hang on that company?
 static func flanked(b: Battle, d: Unit) -> void:
 	if not live(b) or d.side != "B" or b.plan.stage == "wait": return
-	if b.plan.kind in ["retreat", "refuse"] and d == _key(b, b.plan): b.plan_hit = true
+	if b.plan.kind in ["retreat", "refuse"] and d == _key(b, b.plan) and b.plan.stage != "form": b.plan_hit = true
 
 ## after every order on either side: has something happened that the plan can't live through
 static func watch(b: Battle) -> void:
@@ -787,7 +790,7 @@ static func _break(b: Battle, until: int, why: String) -> void:
 	b.log_chron("%s's plan is broken." % general(b).name, "gold")
 	word(b, general(b), 2)
 	_all_out(b, "found")
-	Army.hit(b, "B", PRICE, "plan")
+	Army.hit(b, "B", PRICE_READ if read(b) else PRICE, "plan")
 	_look(b)
 
 ## no more plans: he is dead, or his army is running
@@ -823,6 +826,12 @@ static func say(b: Battle, k: String) -> bool:
 	return true
 
 static func seen(b: Battle) -> bool: return live(b) and b.plan.called == "right"
+
+## did we call this one right, whatever has become of it since
+static func read(b: Battle) -> bool: return on(b) and b.plan.called == "right"
+
+## how much harder his strikers hit on the turn it is sprung
+static func hit(b: Battle) -> float: return HIT_READ if read(b) else HIT
 
 ## what is ringed on the ground once he has been read: [{i, r: hexes round it, what: "hinge" or "ground"}]
 static func rings(b: Battle) -> Array:

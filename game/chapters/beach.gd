@@ -28,7 +28,9 @@ func setup() -> void:
 	spawn_roster(spots([[13, 9], [12, 8], [14, 8], [11, 9], [10, 8], [15, 9]]), 5)
 	E("libyan", 8, 4, {"lvl": Lv(1)}); E("libyan", 11, 3, {"lvl": Lv(1), "guard": 5}); E("slinger", 7, 3, {"lvl": Lv(1)}); E("slinger", 4, 3, {"lvl": Lv(1), "guard": 6})
 	E("libyan", 6, 2, {"lvl": Lv(1), "guard": 3})
-	if battle.diff > 1.1: E("libyan", 6, 3, {"lvl": Lv(1), "guard": 3})
+	if battle.diff > 0.9:
+		E("libyan", 6, 3, {"lvl": Lv(1), "guard": 3})
+		E("slinger", 5, 3, {"lvl": Lv(1), "guard": 4})
 	boss = E("sacred", 5, 2, {"boss": "bostar", "guard": 3})
 	state.boss = boss.id
 	state.piece = Feint.fresh()

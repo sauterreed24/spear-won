@@ -32,16 +32,16 @@ func setup() -> void:
 	spawn_roster(spots([[2, 11], [3, 10], [1, 10], [4, 11], [2, 9], [5, 10], [3, 9], [0, 10], [6, 11], [1, 8], [4, 9]]), 10)
 	boss = E("elephant", 9, 2, {"boss": "hanno"})
 	var line := [["sacred", 8, 2], ["sacred", 10, 2], ["libyan", 6, 3], ["libyan", 12, 3], ["libyan", 9, 4], ["slinger", 7, 1], ["slinger", 11, 1],
-		["celt", 13, 2], ["iberian", 14, 3]]
-	if battle.diff > 1.1: line.append_array([["iberian", 5, 2], ["slinger", 13, 1]])
-	for row in line: E(row[0], row[1], row[2], {"lvl": Lv(8)})
+		["celt", 13, 2]]
+	for row in line: E(row[0], row[1], row[2], {"lvl": Lv(7)})
 	# two besides Hanno's own, on every difficulty, since what they do when they're hurt is what this battle is about (Bolting)
-	for c in [7, 11]: E("elephant", c, 3, {"lvl": Lv(8 if battle.diff > 1.1 else 7)})
+	for c in [7, 11]: E("elephant", c, 3, {"lvl": Lv(6)})
 	# Bomilcar's wing on the Carthaginian right. It stands and watches, as Bomilcar did at the real White Tunis
 	# in 310 BC, until someone hurts it. Then it fights.
 	wing = [E("punicCav", 2, 1, {"lvl": Lv(10), "name": "Bomilcar's Guard", "N": 4, "ai": "watch"}), E("punicCav", 1, 2, {"lvl": Lv(8), "ai": "watch"}),
 		E("punicCav", 3, 0, {"lvl": Lv(8), "ai": "watch"}), E("libyan", 3, 2, {"lvl": Lv(8), "ai": "watch"})]
 	state.boss = boss.id
+	state.road = 0
 	state.wing = wing.map(func(u: Unit) -> int: return u.id)
 
 func camp_at() -> Array: return [8, 0]
@@ -56,6 +56,8 @@ func on_break(side: String) -> void:
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	# (saved when the whole army was drawn up from the start)
+	if not state.has("road"): state.road = 1
 	wing.clear()
 	for k in state.get("wing", []):
 		var u := battle.unit_by_id(int(k))
@@ -96,10 +98,22 @@ func on_turn(t: int, side: String) -> void:
 	if t == 1 and side == "A" and not state.get("shown"):
 		state.shown = 1
 		for u in wing: battle.text(u, "Watching", "warn")
+	if t == 5 and side == "B" and not state.get("road"):
+		state.road = 1
+		say([{"c": "scout", "t": "Iberians on the road from the city. They've run most of the way here."}])
+		reinforce(_late().map(func(p: Array) -> Array: return [p[0], p[1], "iberian", "B", {"lvl": Lv(7)}]))
 	if t == 3 and side == "A" and _flag("numidAlly") and not state.get("num"):
 		state.num = 1
 		say([{"c": "naravas", "t": "Up, brothers! Their flank is wide open!"}])
 		reinforce([[19, 6, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6, "name": "Naravas' Riders"}], [19, 8, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6}]])
+
+func coming() -> Array:
+	var out := super()
+	if not state.get("road"): for i in _late().size(): out.append(["iberian", Lv(7)])
+	return out
+
+## men still on the road from the city when it begins
+func _late() -> Array: return [[12, 0], [10, 0], [14, 0]] if battle.diff > 0.9 else [[12, 0], [10, 0]]
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 2 and not state.get("gone"):

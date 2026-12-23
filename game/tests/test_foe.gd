@@ -106,7 +106,7 @@ func test_orders_that_steady_his_men() -> void:
 	var a := _ours(t)[0]
 	var was: float = t.calc(a, foot, null, false, false).dmg
 	_give(t, "close", [foot.id])
-	assert_almost_eq(float(t.calc(a, foot, null, false, false).dmg) / was, 0.85, 0.04)
+	assert_almost_eq(float(t.calc(a, foot, null, false, false).dmg) / was, 0.85, 0.04 + 0.5 / was)   # (blows are whole numbers, and smaller than they were)
 	var l := _battle("landing")
 	var r := _his(l, ["lcav", "cav"])[0]
 	var x := _ours(l)[0]

@@ -383,3 +383,22 @@ The set pieces at Lilybaeum, Cape Hermaeum, the White Tunis and Carthage:
 - **Somebody has to be beside him when either of the two turns ends, and once is enough.** His men came through the wall to him and stayed.
 - **While the king lives nobody else may jump.** When he is only out of today's battle, nobody can either.
 - **His captains and generals don't go for the king with the rest.** They have their own reasons to move, and a general drawn off his hill for free would be too good.
+
+Tuning by the probes (tables in `docs/probes/r20-*.txt`):
+
+- **Every blow in a story or single battle does 0.45 of what it does in War, not 0.8.** Battles were over in four turns, before a plan could be seen and answered.
+- **Blows from the side, shocks and neighbours running shake a line 0.4 as much, and the army loses 1 heart for a blow from the side and not 2.** Slower blows alone changed little, because battles were ending on morale and not on losses.
+- **Losing the whole army costs 66 heart and not 100.** An army now breaks when it is beaten and shaken, not when it is a bit over half dead. The last-company rule still ends a battle nobody has broken in.
+- **A company nobody is within two hexes of gets some strength back each turn, up to seven tenths.** It is the new decision in long battles: pull a mauled company out, or go after his before it recovers. His worn companies pull out too.
+- **An order to the whole of his army to fall back was tried and dropped.** On maps twelve rows deep it only gave us a free turn, and battles got shorter.
+- **Calling his plan makes breaking it worth 24 heart and not 6, and makes it cost us 6 and not 16 if he springs it.** Breaking a plan you haven't read is mostly luck, so that is where the prize shouldn't be.
+- **A blow from the side doesn't break a plan while he is still drawing up.** Fast riders were breaking plans on turn 1 that nobody had seen.
+- **His companies take 0.7 of a blow while a plan of his is under way, not 0.8.** It makes the plan the thing to go for first.
+- **The king's charge hits for three ordinary blows, not 2.1, and the bot takes a slightly worse one.** Blows were cut and his charge had stopped being worth a day of his life.
+- **From Chapter II his companies are a level up on Veteran too, as they were on Companion, and on Companion they hit 0.91 as hard as ours and not 0.95.** Veteran was too easy (92 of 96) and the two were too far apart.
+- **Two of Naravas' riders and two or three companies of Iberians at Tunis come later instead of standing in line at the start.** Reserves make a battle longer and turn it round, and the White Tunis was too hard because everyone hit us at once. On Companion their elephants are two levels lower for the same reason.
+- **At Lilybaeum the garrison loses 10 heart when a gate goes, and 4 a turn from turn 11 once it is down.** Rested companies behind walls could hold a breach past turn 30.
+- **When both armies break at once we don't win it with one company left.** One bot win in 183 came that way, and the design says none should.
+- **A scenario that has lost its campaign takes the chapter from the battle when it sets levels.** Reinforcements in a battle opened that way came a level lower.
+- **The White Tunis Iberians now come by the road on every difficulty.** They used to be Companion's extra, standing in line.
+- **Each lost try lowers his levels by one up to three times, not two.** The fourth try should be winnable.

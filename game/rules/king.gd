@@ -9,7 +9,7 @@ extends RefCounted
 const CHARGES := 7
 const REACH := 6                ## how far a charge carries
 const EASY := 0.6               ## an ordinary blow of his: they won't let him to the front of a fight he hasn't charged into
-const BLOW := 2.1               ## each company he goes through takes this many times an ordinary blow
+const BLOW := 3.0               ## each company he goes through takes this many times an ordinary blow
 const BLOW_BOSS := 0.7          ## a general's own guard stands up to it better
 const LAST := 1.5               ## the eighth
 const SHOCK := 30               ## morale it costs each of them
@@ -225,7 +225,7 @@ static func best_line(b: Battle) -> Dictionary:
 	if why_not(b) != "" or fatal(b): return {}
 	var u := unit(b)
 	var best := {}
-	var bs := 95.0
+	var bs := 85.0
 	var all := lines(b)
 	for i: int in all:
 		var L: Dictionary = all[i]

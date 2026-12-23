@@ -3,6 +3,9 @@ extends Scenario
 ## Chapter IV. The Walls of Lilybaeum, autumn 322 BC, night: engines against the gate, Hamilcar in the citadel.
 ## Ported from src/60-modes.js BATTLES.lily.
 
+const LONG := 11               ## from this turn, once the gate is down, the city wants it over
+const CITY := 4                ## and what that costs the garrison each turn
+const GATE := 10               ## heart the garrison loses when a gate goes
 var boss: Unit
 
 func id() -> String: return "lily"
@@ -43,7 +46,7 @@ func setup() -> void:
 	boss = E("sacred", 3, 3, {"boss": "hamilcar", "guard": 2})
 	for row in [["sacred", 4, 4, 3], ["sacred", 4, 2, 3], ["libyan", 5, 3, 3], ["libyan", 5, 5, 3], ["libyan", 5, 7, 3], ["slinger", 4, 6, 5],
 			["slinger", 3, 5, 5], ["slinger", 4, 8, 5], ["elephant", 3, 6, 4], ["libyan", 8, 2, 0], ["iberian", 9, 6, 0], ["slinger", 8, 9, 0]]:
-		E(row[0], row[1], row[2], {"lvl": Lv(4), "guard": row[3]})
+		E(row[0], row[1], row[2], {"lvl": Lv(3), "guard": row[3]})
 	state.boss = boss.id
 	state.rope = Climbers.fresh()
 
@@ -87,6 +90,12 @@ func coming() -> Array:
 
 func on_turn(t: int, side: String) -> void:
 	if side == "A": Climbers.turn(battle, t)
+	# a city with a hole in it doesn't hold out for ever, and one nobody could finish went on past turn 30
+	if side == "B" and t >= LONG and at(6, 4).gate_hp <= 0:
+		if not state.get("terms"):
+			state.terms = 1
+			say([{"c": "scout", "t": "There's a crowd outside the citadel. They're shouting at Hamilcar to ask for terms."}])
+		Army.hit(battle, "B", CITY, "city")
 	if t == 3 and side == "A" and _flag("agaHired") and not state.get("aga"):
 		state.aga = 1
 		say([{"c": "agathocles", "t": "Did you really think I'd wait for a gate? Campanians, up the harbour stairs!"}])
@@ -105,6 +114,7 @@ func reserves(_b: Unit) -> void:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
+	Army.hit(battle, "B", GATE, "gate")
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

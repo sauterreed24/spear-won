@@ -32,11 +32,16 @@ func _hurt(b: Battle, e: Unit, by: Unit) -> void:
 	b.apply_damage(e, 5, by)
 	Bolting.settle(b)
 
-func test_every_difficulty_has_two_besides_hannos_and_companion_keeps_the_iberians() -> void:
+func test_every_difficulty_has_two_besides_hannos_and_iberians_on_the_road() -> void:
 	for d in [1.0, 1.25]:
 		var b := _tunis(d)
 		assert_eq(b.side_units("B").filter(func(u: Unit) -> bool: return u.cls == "ele" and u.boss == "").size(), 2)
-		assert_eq(b.unit_at(b.map.at(5, 2)) != null, d > 1.1)
+		var ib := func() -> int: return b.side_units("B").filter(func(u: Unit) -> bool: return u.t == "iberian").size()
+		assert_eq(ib.call(), 0, "none are here yet")
+		b.scenario.on_turn(5, "B")
+		assert_eq(ib.call(), 3)
+		b.scenario.on_turn(5, "B")
+		assert_eq(ib.call(), 3, "and only once")
 
 func test_it_runs_three_hexes_straight_away_over_whoever_is_there() -> void:
 	var b := _tunis()

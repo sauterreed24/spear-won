@@ -305,6 +305,9 @@ func _orders() -> void:
 			b.pay(u); b.ai_unit(u, "advance"); b.after_action(); continue
 		# nothing to fight in reach but a gate: batter it, as a player stuck under the walls would
 		if not can and b.cp >= b.cost(u) and _batter(u, rg): continue
+		if can and b.cp >= b.cost(u) and Breath.worn(b, u):
+			var P = b.ai_pick(u, "advance")
+			if P and Breath.pull_out(b, u, P): b.pay(u); u.acted = true; b.after_action(); continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
 	if b.scenario and pieces and not b.over and not Pursuit.on(b): b.scenario.bot(self, true)

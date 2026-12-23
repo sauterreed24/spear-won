@@ -207,6 +207,25 @@ func test_a_broken_plan_costs_him_and_his_men_are_caught() -> void:
 	assert_ne(b.plan.kind, "hammer", "and he thinks of something else")
 	assert_eq(T.invariants(b), [])
 
+func test_a_plan_we_called_costs_more_to_lose_and_less_to_meet() -> void:
+	var b := _with("beach", "hammer")
+	assert_true(Plan.say(b, "hammer"))
+	b.ignite_hex(b.map.cells[int(b.plan.wood[0])])
+	b.check_end()
+	assert_eq(b.plan.stage, "broken")
+	assert_eq(float(b.army.B.ledger), float(Plan.PRICE_READ))
+
+func test_a_blow_from_the_side_while_he_draws_up_doesnt_break_it() -> void:
+	var b := _with("beach", "refuse")
+	var o := Plan._key(b, b.plan)
+	b.plan.stage = "form"
+	b.plan_hit = false
+	Plan.flanked(b, o)
+	assert_false(b.plan_hit, "there is nothing to break yet")
+	b.plan.stage = "move"
+	Plan.flanked(b, o)
+	assert_true(b.plan_hit)
+
 # ------------------------------------------------------------------ what his companies do about it
 
 func test_the_plan_changes_what_his_companies_do() -> void:
@@ -235,7 +254,7 @@ func test_strikers_hit_harder_on_the_turn_it_is_sprung_and_only_then() -> void:
 	var plain: float = b.calc(u, t, null, false, false).dmg
 	b.plan.stage = "sprung"
 	b.plan.at = b.turn
-	assert_almost_eq(float(b.calc(u, t, null, false, false).dmg) / plain, Plan.HIT, 0.06)
+	assert_almost_eq(float(b.calc(u, t, null, false, false).dmg) / plain, Plan.HIT, 0.06 + 1.0 / plain)   # (blows are whole numbers, and smaller than they were)
 	b.plan.at = b.turn - 1
 	assert_almost_eq(float(b.calc(u, t, null, false, false).dmg) / plain, 1.0, 0.03)
 
@@ -385,9 +404,9 @@ func test_a_battle_saved_before_he_had_plans_opens_and_he_thinks_of_one() -> voi
 
 # ------------------------------------------------------------------ is it worth reading him
 
-## tools/plan_probe.gd plays this for all eight battles. On Companion, 40 games of each from seed 7000, a bot that breaks
-## hinges won 172 of 320 and one that ignores them 148: 7 or 8 points, where the design asks for 15. Halycus is where it
-## matters most (27 against 19), and that is the one played here, so this only shows that reading him is worth something
+## tools/godot/battle_probe.sh plays this for all eight battles. On Companion, 24 games of each both ways, the bot that
+## reads him won 134 of 192 and the one that doesn't 87 (docs/probes/r20-hinges-companion.txt). Halycus is one of the
+## battles where it matters most, and it is the one played here
 func test_a_bot_that_goes_for_the_hinge_does_better() -> void:
 	var kept := FileAccess.get_file_as_string("res://tests/fixtures/camp-halycus.json")
 	var won := {true: 0, false: 0}

@@ -194,9 +194,9 @@ func F(t: String, c: int, r: int, o: Dictionary = {}) -> Unit:
 
 ## enemy level for this chapter: lower after defeats, higher on Companion
 func Lv(n: int) -> int:
-	var ch := int(camp.data.ch) if camp else 0
+	var ch := int(camp.data.ch) if camp else battle.chapter
 	var f := camp.fails_here() if camp else 0
-	return maxi(1, n - mini(2, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (1 if battle.diff > 1.1 and ch >= 1 else -1 if battle.diff < 0.9 else 0))
+	return maxi(1, n - mini(3, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (-1 if battle.diff < 0.9 else 1 if ch >= 1 else 0))
 
 func say(lines: Array) -> void:
 	battle.emit("say", {"lines": Story.heard(lines, Story.now(self))})

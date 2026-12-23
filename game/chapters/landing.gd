@@ -32,10 +32,10 @@ func setup() -> void:
 	boss = E("numidian", 10, 1, {"boss": "naravas"})
 	for row in [["numidian", 3, 2], ["numidian", 16, 2], ["numidian", 5, 4], ["numidian", 14, 4], ["libyan", 8, 2], ["libyan", 12, 2],
 			["slinger", 9, 1], ["slinger", 12, 1], ["libyan", 6, 1], ["celt", 14, 1]]:
-		E(row[0], row[1], row[2], {"lvl": Lv(7)})
-	if battle.diff > 1.1: E("numidian", 10, 4, {"lvl": Lv(7)})
+		E(row[0], row[1], row[2], {"lvl": Lv(6)})
 	state.boss = boss.id
 	state.ships = ShipVolley.fresh()
+	state.hills = 0
 
 func camp_at() -> Array: return [9, 0]
 func plans() -> Array: return ["retreat", "envelop", "hammer"]
@@ -46,6 +46,8 @@ func bot_piece(_b: Bot, when: String) -> void: if when == "after": ShipVolley.bo
 
 func relink() -> void:
 	ShipVolley.settle(battle)
+	# (saved when all his riders were on the field from the start)
+	if not state.has("hills"): state.hills = 1
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
@@ -64,7 +66,8 @@ func intro_lines() -> Array:
 
 func coming() -> Array:
 	var out := super()
-	if not state.get("lev"): out.append_array([["libyan", Lv(5)], ["libyan", Lv(5)]])
+	if not state.get("lev"): out.append_array([["libyan", Lv(4)], ["libyan", Lv(4)]])
+	if not state.get("hills"): out.append_array([["numidian", Lv(6)], ["numidian", Lv(6)]])
 	return out
 
 func on_turn(t: int, side: String) -> void:
@@ -73,6 +76,10 @@ func on_turn(t: int, side: String) -> void:
 		state.ely = 1
 		say([{"c": "akestes", "t": "The Lady's javelins, Macedonian. We came on the last ship."}])
 		reinforce([[3, 9, "elymian", "A", {"ally": true, "fac": "ely", "lvl": 5}], [16, 9, "elymian", "A", {"ally": true, "fac": "ely", "lvl": 5}]])
+	if t == 5 and side == "B" and not state.get("hills"):
+		state.hills = 1
+		say([{"c": "scout", "t": "Riders on both ends of the ridge. Naravas kept some back."}])
+		reinforce([[0, 3, "numidian", "B", {"lvl": Lv(6)}], [19, 3, "numidian", "B", {"lvl": Lv(6)}]])
 	if t == 3 and side == "B" and not state.get("lev"):
 		state.lev = 1
 		# the first order Menon gives that the king didn't. The king only remarks on it if he's near enough to be heard
@@ -83,7 +90,7 @@ func on_turn(t: int, side: String) -> void:
 		if k and h and HexMap.dist(k, h) <= 3: lines.append_array([
 			{"c": "alexander", "t": "I didn't say that, {H}."}, {"c": "menon", "t": "There wasn't time, Basileus.", "dead": {}}, {"c": "alexander", "t": "No. There wasn't."}])
 		say(lines)
-		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(5)}], [17, 0, "libyan", "B", {"lvl": Lv(5)}]])
+		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(4)}], [18, 0, "libyan", "B", {"lvl": Lv(4)}]])
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

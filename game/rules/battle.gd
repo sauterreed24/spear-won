@@ -14,7 +14,7 @@ const VET_NAMES := ["the Unbroken", "the Hammer", "the Old Shields", "the Grey W
 const SUP_MAX := 8
 ## Every blow in a battle where the enemy has a plan does this much of what it does in War. Armies that were finished in
 ## four turns gave him no time to carry one out, or us to see it and stop him
-const PACE := 0.8
+const PACE := 0.45
 
 var map: HexMap
 var units: Array[Unit] = []
@@ -535,7 +535,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.wedge_now and not counter: mult *= 1.35; mods.append(["Wedge charge, no counter", 1.35])
 	if a.pin_now and not counter: mult *= 0.7; mods.append(["Pinning shots", 0.7])
 	if d.wall and ranged: mult *= 0.6; mods.append(["Shield wall", 0.6])
-	if Plan.strikes(self, a) and not counter: mult *= Plan.HIT; mods.append(["As he planned it", Plan.HIT])
+	if Plan.strikes(self, a) and not counter: mult *= Plan.hit(self); mods.append(["As he planned it", Plan.hit(self)])
 	if Plan.steadies(self, d): mult *= Plan.STEADY; mods.append(["Their general has a plan", Plan.STEADY])
 	if d.close: mult *= 0.85; mods.append(["Close ranks", 0.85])
 	if shielded(d): mult *= 0.8; mods.append(["%s is beside them" % hero_name, 0.8])
@@ -574,11 +574,15 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
 	var hf := 0.55 + 0.45 * a.hp / a.maxhp
 	var dmg := a.atk * 2.2 * hf * mult * 30.0 / (30.0 + def * 1.4)
-	if a.side == "B": dmg *= (0.2 + 0.6 * diff) * ((0.92 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
+	if a.side == "B": dmg *= (0.35 + 0.45 * diff if Plan.on(self) else 0.2 + 0.6 * diff) * ((0.92 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
 	if Plan.on(self): dmg *= PACE
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
 	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank}
+
+const NERVE := 0.4
+## how hard it is on men to be struck from the side, to be ridden at, and to see their neighbours go
+func nerve() -> float: return NERVE if Plan.on(self) else 1.0
 
 ## companies beside the general, when he has learned to stand in the line with them
 func shielded(u: Unit) -> bool:
@@ -689,7 +693,7 @@ func will_charge(u: Unit, to: Cell) -> bool:
 func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
 	d.hp = maxf(0, d.hp - dmg)
 	var shock := src != null and src.d.has("shock") and not src.shocked
-	d.mor -= (dmg * 0.45 + (8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * (0.65 if d.has_tr("steady") else 1.0)
+	d.mor -= (dmg * 0.45 + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve()) * (0.65 if d.has_tr("steady") else 1.0)
 	if src and src.d.has("shock"): src.shocked = true
 	if d.hp <= 0:
 		die(d, src)
@@ -703,7 +707,7 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
 		log_chron("%s broke and ran" % d.name, "bad" if d.side == "A" else "good")
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
-			if o and o.side == d.side and not o.routed: o.mor -= 12
+			if o and o.side == d.side and not o.routed: o.mor -= 12 * nerve()
 	if d.cls == "ele": Bolting.hurt(self, d, src)
 	Army.note(self)
 
@@ -726,7 +730,7 @@ func die(d: Unit, src: Unit) -> void:
 			if o and o.side == "A" and not o.routed and shout(o, "friend"): break
 	var lord := d.boss != "" and Army.on(self)
 	for o in units:
-		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= Army.LORD_NEAR if lord else 10
+		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= Army.LORD_NEAR if lord else 10 * nerve()
 	if d.boss:
 		for o in units:
 			if not o.alive() or o.side != d.side: continue
@@ -1078,6 +1082,7 @@ func _depth_turn(u: Unit) -> void:
 		var v := mini(6, int(u.maxhp - u.hp))
 		u.hp += v
 		emit("heal", {"id": u.id, "v": v, "hp": u.hp})
+	Breath.take(self, u)
 	if u.has_tr("rally"): u.lift(6)
 	if u.nature() == "loved": u.lift(5)
 	if u.side == "A": u.revealed = false
@@ -1491,7 +1496,9 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 	return {"best": best, "rg": rg, "my_hex": my_hex, "siege": siege, "hero": hero, "foes": foes}
 
 func ai_withdraw(u: Unit, P: Dictionary) -> bool:
-	if u.boss or u.hero or u.king or u.guard or u.cls == "siege" or (u.side == "A" and not u.ally): return false
+	if u.boss or u.hero or u.king or u.cls == "siege" or (u.side == "A" and not u.ally): return false
+	if Breath.on(self): return Breath.pull_out(self, u, P)
+	if u.guard: return false
 	if not AI_TUNE.withdraw or u.hp > u.maxhp * 0.28 or P.rg.size() < 2: return false
 	if P.best and P.best.has("t"):
 		var f := forecast(u, P.best.t, P.best.h)
@@ -2011,13 +2018,15 @@ func use_skill(k: String) -> bool: return Commands.use(self, k)
 
 # ------------------------------------------------------------------ saving a battle in progress
 
-## the same thing with its whole numbers written as whole numbers, since a save brings them back as fractions
+## the same thing in the order and with the whole numbers a save would give it, so that a loaded battle hashes the same
 static func _whole(v: Variant) -> Variant:
 	if v is float: return int(v) if v == floorf(v) and absf(v) < 1e15 else v
 	if v is Array: return v.map(_whole)
 	if v is Dictionary:
 		var o := {}
-		for k in v: o[str(k)] = _whole(v[k])
+		var keys: Array = v.keys()
+		keys.sort_custom(func(x: Variant, y: Variant) -> bool: return str(x) < str(y))
+		for k in keys: o[str(k)] = _whole(v[k])
 		return o
 	return v
 

@@ -11,10 +11,10 @@ extends RefCounted
 ## its general fell, thin: fights to its last company}, camps: {side: {i: cell index, lost}}, purse: drachmae taken
 ## in the battle (in tens, as in the war chest), broke: the side that broke, how, shown: [A, B] as last announced}
 
-const LOSS := 100.0           ## what losing the whole army would cost
+const LOSS := 66.0           ## what losing the whole army would cost
 const ROUTED := 0.5            ## a company that has run counts for this much of its strength, until it rallies
-const FLANK := 2               ## each blow from the side or behind
-const FLANK_MAX := 6           ## and the most of that in one turn
+const FLANK := 1               ## each blow from the side or behind
+const FLANK_MAX := 3           ## and the most of that in one turn
 const CAMP := 12
 const SPEAR := 8
 const QUARTER := 4
@@ -119,7 +119,10 @@ static func broken(b: Battle, side: String) -> bool:
 	if _raw(b, side) <= 0.0: return true
 	# men he is still waiting for keep the last of them in the fight
 	if side == "B" and b.scenario and b.scenario.coming().size(): return false
-	return fighting(b, side) <= (0 if b.army[side].thin or all < THIN else 1)
+	return _spent(b, side)
+
+## down to the last company it had, or the last but one for an army of any size
+static func _spent(b: Battle, side: String) -> bool: return fighting(b, side) <= (0 if b.army[side].thin or fielded(b, side) < THIN else 1)
 
 ## tell the screen when either number has changed
 static func note(b: Battle) -> void:
@@ -208,7 +211,7 @@ static func worth(b: Battle, u: Unit, t: Unit, fc: Dictionary) -> float:
 	if not on(b) or not counts(t): return 0.0
 	if t.routed: return -12.0
 	var s := 0.0
-	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank]) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
+	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve()) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
 	if fc.a.flank and (int(b.army[t.side].ft) != b.turn or int(b.army[t.side].fn) * FLANK < FLANK_MAX): s += 4.0
 	var home := camp(b, u.side)
 	if home and HexMap.dist(b.hex_of(t), home) <= 2: s += 10.0
@@ -256,12 +259,12 @@ static func rings(b: Battle, side: String) -> Array:
 	if left.size(): out.append(left.map(func(u: Unit) -> int: return u.id))
 	return out
 
-## has either army broken? "" / "win" / "lose". When both have, the side that is acting has won
+## has either army broken? "" / "win" / "lose". When both have, the side that is acting has won, but not with one company
 static func verdict(b: Battle) -> String:
 	if not on(b): return ""
 	var ours := broken(b, "A")
 	var theirs := broken(b, "B")
-	if theirs and (not ours or b.turn_side == "A"): return "win"
+	if theirs and (not ours or b.turn_side == "A" and not _spent(b, "A")): return "win"
 	return "lose" if ours else ""
 
 ## they throw down their shields and run. Then the battle is over, or there is one more turn to use it

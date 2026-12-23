@@ -61,14 +61,14 @@ func test_men_he_is_sure_of_are_counted_before_they_come() -> void:
 	var f := _field()
 	assert_gt(f.scenario.coming().size(), 0, "a single battle's second line")
 
-func test_blows_from_the_side_cost_two_and_no_more_than_six_a_turn() -> void:
+func test_blows_from_the_side_cost_and_only_so_much_a_turn() -> void:
 	var b := _battle()
 	var d := _men(b, "A")[0]
 	for i in 5: Army.flanked(b, d)
-	assert_eq(b.army.A.ledger, 6.0)
+	assert_eq(b.army.A.ledger, float(Army.FLANK_MAX))
 	b.turn += 1
 	Army.flanked(b, d)
-	assert_eq(b.army.A.ledger, 8.0)
+	assert_eq(b.army.A.ledger, float(Army.FLANK_MAX + Army.FLANK))
 
 func test_a_real_flank_attack_is_noticed() -> void:
 	var b := _battle()
@@ -80,7 +80,7 @@ func test_a_real_flank_attack_is_noticed() -> void:
 		break
 	d.facing = posmod(HexMap.dir_to(b.hex_of(d), b.hex_of(a)) + 3, 6)
 	b.attack(a, d)
-	assert_eq(b.army.B.ledger, 2.0)
+	assert_eq(b.army.B.ledger, float(Army.FLANK))
 
 func test_the_spear_weighs_on_whoever_has_lost_it() -> void:
 	var b := _battle()
@@ -145,7 +145,16 @@ func test_an_army_with_one_company_left_is_broken() -> void:
 		assert_eq(Army.fighting(b, "A"), 1)
 		assert_true(b.check_end(), key)
 		assert_false(b.won, "one company never wins")
+	# not even when his army breaks at the same blow and it is our turn
+	var both := _battle()
+	both.turn_side = "A"
+	for u in _men(both, "A").slice(1): u.hp = 0; both.remove_unit(u)
+	both.army.B.ledger = 200.0
+	assert_true(both.check_end())
+	assert_false(both.won)
 	var b2 := _battle("tunis")
+	# the Iberians are still on the road until turn 5, so he isn't down to one company before that
+	b2.scenario.on_turn(5, "B")
 	for u in _men(b2, "B").slice(1): u.routed = true
 	assert_true(b2.check_end())
 	assert_true(Pursuit.asking(b2))
