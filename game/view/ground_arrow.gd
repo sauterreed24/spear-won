@@ -23,7 +23,7 @@ static func paint() -> StandardMaterial3D:
 	var under := _mat.duplicate() as StandardMaterial3D
 	under.no_depth_test = true
 	under.render_priority = 5
-	under.albedo_color = Color(1, 1, 1, 0.42)
+	under.albedo_color = Color(1, 1, 1, 0.7)
 	_mat.next_pass = under
 	return _mat
 

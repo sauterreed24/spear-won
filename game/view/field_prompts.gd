@@ -214,7 +214,10 @@ func _ready() -> void:
 	vb.add_child(_body)
 	visible = false
 
+var _again := false       ## held back while somebody was speaking
+
 func _process(_d: float) -> void:
+	if _again and not view.busy and not view.general.speaking() and not view.general.tablet.visible: _again = false; pump()
 	if not visible or not view.hud: return
 	var hud := view.hud
 	modulate.a = hud.card.modulate.a          # out of the way of a fight, a plan and the break, like the other panels
@@ -264,6 +267,8 @@ func pump() -> void:
 		_asking = false
 	if cur != "" or q.is_empty(): return
 	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing and not view.royal.throwing) or view.hud.dialogue_open(): return
+	# one thing at a time: a line said on the field is let finish, and _process asks again
+	if view.general and (view.general.speaking() or view.general.looking or view.general.tablet.visible): _again = true; return
 	var k: String = q.pop_front()
 	mark_seen(k)
 	cur = k

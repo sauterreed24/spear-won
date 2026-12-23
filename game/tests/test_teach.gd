@@ -29,8 +29,14 @@ func _view(seed_v := 77, auto := false, stage := 0) -> BattleView:
 	v.spd = 400.0
 	b.start()
 	await v.play(b.take_events())
+	_hushed(v)
 	v._refresh()
 	return v
+
+## whatever was being said when the turn opened is over: a lesson waits for that
+func _hushed(v: BattleView) -> void:
+	v.general._words.clear()
+	v.general._free_at = 0
 
 func _drop(v: BattleView) -> void:
 	v.queue_free()
@@ -343,3 +349,26 @@ func test_the_deeds_screen_counts() -> void:
 		q.append_array(n.get_children())
 		if n is Label and (n as Label).text.begins_with("2 of %d done" % Deeds.LIST.size()): found = true
 	assert_true(found, "the Deeds page says how many are done")
+
+func test_a_lesson_and_a_spoken_line_take_turns() -> void:
+	var v: BattleView = await _view(77, false, 2)
+	var g := v.general
+	v.prompts.close()
+	v.prompts.q.clear()
+	FieldPrompts.forget()
+	for k: String in ["look", "call", "bar", "breath"]: FieldPrompts.mark_seen(k)
+	v.prompts.ask("flank")
+	assert_true(v.prompts.visible)
+	g.say(v.b.hero_of("A").id, "menon", "Menon", "Hold there.")
+	for i in 5: g._speak()
+	assert_eq(g._words.size(), 1, "nobody speaks over a lesson")
+	assert_false(g.speaking())
+	v.prompts.close()
+	g._speak()
+	assert_eq(g._words.size(), 0, "then it is said")
+	assert_true(g.speaking())
+	v.prompts.ask("push")
+	assert_false(v.prompts.visible, "and the next lesson waits for him to finish")
+	g._free_at = 0
+	await wait_process_frames(3)
+	assert_eq(v.prompts.cur, "push")

@@ -113,23 +113,42 @@ func ring(list: Array) -> void:
 
 func rings() -> int: return _rings.size()
 
+var _line: MeshInstance3D
+var _line_of := ""
+
+## his companies marked out on the ground, by the cells they stand on, while the player is making up his mind about them
+func outline(cells: Array) -> void:
+	var key := str(cells)
+	if key == _line_of: return
+	_line_of = key
+	if _line: _line.queue_free(); _line = null
+	if cells.is_empty(): return
+	var on := {}
+	for i in cells: on[int(i)] = field.map.cells[int(i)]
+	_line = _lay(on, Color("#ff6a45"), true)
+	_line.material_override.set_shader_parameter("glow", Color(1.0, 0.42, 0.27, 0.55))
+
 ## the outer edge of every hex within r of a hex, laid on the ground
 func _draw(i: int, r: int, col: Color) -> MeshInstance3D:
+	var on := {}
+	for h in field.map.within(field.map.cells[i], r): on[h.i] = h
+	return _lay(on, col)
+
+## the edge round a number of hexes, or round each of them (`each`)
+func _lay(on: Dictionary, col: Color, each := false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c := field.map.cells[i]
-	var on := {}
-	for h in field.map.within(c, r): on[h.i] = h
+	var far := 1.0 if each else 1.06
 	for h: Cell in on.values():
 		var m := field.map.world(h)
 		for k in 6:
 			var a0 := deg_to_rad(60 * k - 30); var a1 := deg_to_rad(60 * (k + 1) - 30)
 			var mid := (a0 + a1) * 0.5
 			var beyond := field.cell_at_world(m.x + cos(mid) * HexMap.HW, m.y + sin(mid) * HexMap.HW)
-			if beyond and on.has(beyond.i): continue
+			if not each and beyond and on.has(beyond.i): continue
 			for s in 4:
 				var quad := []
-				for q: Array in [[s, 0.42, 0.0], [s, 1.06, 1.0], [s + 1, 1.06, 1.0], [s, 0.42, 0.0], [s + 1, 1.06, 1.0], [s + 1, 0.42, 0.0]]:
+				for q: Array in [[s, 0.42, 0.0], [s, far, 1.0], [s + 1, far, 1.0], [s, 0.42, 0.0], [s + 1, far, 1.0], [s + 1, 0.42, 0.0]]:
 					var e := Vector2(cos(a0), sin(a0)).lerp(Vector2(cos(a1), sin(a1)), q[0] / 4.0) * R * float(q[1])
 					var x := m.x + e.x; var z := m.y + e.y
 					st.set_uv(Vector2(1, q[2]))

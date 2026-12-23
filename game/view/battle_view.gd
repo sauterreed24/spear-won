@@ -257,6 +257,7 @@ func _process(delta: float) -> void:
 			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
 	if b and not preview: _spread_plates(delta)
 	if royal.throwing: royal.watch()
+	if is_instance_valid(royal.node): royal.node.choosing = not busy and (sel != null or aim_k != "")
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
@@ -266,8 +267,20 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
 	elif ev is InputEventMouseMotion and ev.relative.length() > 0 and not (ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)): pass
 
-## no plate or town name covers another: the nearest keeps its place and the ones behind move up clear of it
+## where a plate may go to get clear of the others, nearest its own place first: up a row at a time, and to either side.
+## In rows of 27 points and halves of its width, so a crowd of them settles into something like brickwork
+const SPOTS := [Vector2.ZERO, Vector2(0, 27), Vector2(-56, 0), Vector2(56, 0), Vector2(-56, 27), Vector2(56, 27), Vector2(0, 54), Vector2(0, -27),
+	Vector2(-56, 54), Vector2(56, 54), Vector2(0, 81), Vector2(-56, -27), Vector2(56, -27), Vector2(-56, 81), Vector2(56, 81), Vector2(-112, 0), Vector2(112, 0), Vector2(-112, 27), Vector2(112, 27), Vector2(0, 108), Vector2(-112, 54), Vector2(112, 54), Vector2(-168, 0), Vector2(168, 0)]
+var _plates_in := 0          ## pictures until they are sorted out again; they glide there in between
+
+## no plate or town name covers another: the nearest keeps its place and the ones behind move clear of it
 func _spread_plates(delta: float) -> void:
+	_plates_in -= 1
+	if _plates_in > 0:
+		var g := 1.0 - exp(-delta * 14.0)
+		for id: int in nodes: if is_instance_valid(nodes[id]) and nodes[id].bar_bg: (nodes[id] as UnitNode).glide_plate(g)
+		return
+	_plates_in = 4
 	var high := get_viewport().get_visible_rect().size.y
 	var one := high / 900.0
 	var k := 1.0 - exp(-delta * 14.0)
@@ -280,10 +293,11 @@ func _spread_plates(delta: float) -> void:
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0].position.y > y[0].position.y)
 	var set_down: Array[Rect2] = []
 	for x: Array in all:
-		var r := _clear_of(x[0], set_down, 90.0 * one)
-		set_down.append(r)
 		var n: UnitNode = x[1]
-		n.lift_plate(lerpf(n.plate_up, (x[0].position.y - r.position.y) / one, k))
+		var spot := _spot_for(x[0], set_down, one, n.plate_to)
+		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
+		n.plate_to = spot
+		n.glide_plate(k)
 	for i in _town_marks:
 		var l: Label3D = _town_marks[i].back() as Label3D if _town_marks[i].size() else null
 		if not is_instance_valid(l) or not l.font or rig.cam.is_position_behind(l.global_position): continue
@@ -297,6 +311,24 @@ func _spread_plates(delta: float) -> void:
 		var r := _clear_of(was, set_down, 160.0 * one)
 		set_down.append(r)
 		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k)
+
+## the first of SPOTS with nothing in it, or the one least covered. It stays where it was as long as that is free and
+## its own place isn't, or two of them would keep changing about
+func _spot_for(r: Rect2, others: Array[Rect2], one: float, was: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var least := INF
+	for i in SPOTS.size() + 1:
+		var at: Vector2 = SPOTS[0] if i == 0 else was if i == 1 else SPOTS[i - 1]
+		var q := Rect2(r.position + Vector2(at.x, -at.y) * one, r.size)
+		if i == 0 and was != Vector2.ZERO: q = q.grow(3.0 * one)
+		var over := 0.0
+		for o in others:
+			var x := q.intersection(o)
+			over += x.size.x * x.size.y
+			if over >= least: break
+		if over <= 0.0: return at
+		if over < least: least = over; best = at
+	return best
 
 func _clear_of(r: Rect2, others: Array[Rect2], most: float) -> Rect2:
 	var out := r
@@ -796,6 +828,25 @@ func _on_screen(p: Vector3) -> bool:
 	var r := get_viewport().get_visible_rect().grow(-60)
 	return r.has_point(s)
 
+## how the first turn is looked at: our line, the spear if one was thrown, and the enemy general with his standard too
+## when he is near enough to be had without going so high that nobody can be told apart
+func _open_view() -> void:
+	var pts: Array[Vector3] = []
+	for u in b.side_units("A"): if nodes.has(u.id): pts.append(nodes[u.id].position)
+	if KingSpear.thrown(b): pts.append(field.cell_pos(KingSpear.cell(b)))
+	pts.append_array(pieces.first_view())
+	var vs := get_viewport().get_visible_rect().size
+	var room := Rect2(vs.x * 0.09, hud.under() + 40, vs.x * 0.82, vs.y - hud.under() - 40 - 110)
+	rig.fit(pts, room, 40.0, 56.0)
+	var g := general.general()
+	if g == null or g.unseen or not nodes.has(g.id): return
+	var near := [rig._goal_target, rig._goal_dist]
+	var at: Vector3 = nodes[g.id].position
+	pts.append(at)
+	pts.append(at + Vector3(0, 6.0, 0))
+	rig.fit(pts, room, 40.0, 72.0)
+	if rig._goal_dist > 66.0: rig._goal_target = near[0]; rig._goal_dist = near[1]
+
 ## is it well inside the picture, and not under one of the panels?
 func _in_view(p: Vector3) -> bool:
 	if not _on_screen(p): return false
@@ -1178,11 +1229,15 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				Audio.sfx("turn")
 				Audio.music("orders" if e.side == "A" else "carthage")
 			if e.side == "A":
+				if crowd: crowd.thin_dead()
 				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
 				var hero := b.hero_of("A")
-				if b.turn == 1 and KingSpear.thrown(b) and b.mode != "war":
-					# the first thing to decide is who goes for it, so it is on the screen with the men who could
-					rig.look_at_point(_centre("A").lerp(field.cell_pos(KingSpear.cell(b)), 0.55), 46.0)
+				if b.turn == 1 and b.mode != "war" and not hud.auto:
+					await general.first_sight()
+					rig.ease_k = 2.6
+					_open_view()
+					await wait(0.9)
+					rig.ease_k = 8.0
 				elif hero and nodes.has(hero.id): _follow(nodes[hero.id].position)
 			else:
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
@@ -1459,7 +1514,8 @@ func _slowmo(scale: float, t: float) -> void:
 	Engine.time_scale = 1.0
 
 ## leaving the battle in the middle of a slow blow would leave the whole game slow
-func _exit_tree() -> void: Engine.time_scale = 1.0
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 ## carry a company over the ground to a point, keeping its feet on it, while the next one sets off
 func _ride_over(n: UnitNode, to: Vector3, t: float) -> void:
@@ -1606,8 +1662,32 @@ func _hex_words(c: Cell) -> void:
 	var cover := roundi(float(c.ter().def) * 100)
 	if cover: t += "\n[color=%s]Cover %+d%%[/color]" % ["#8fcf6a" if cover > 0 else "#e08a70", cover]
 	if b.targets_from(sel, c).size(): t += "\n[color=#eabd45]You can strike from here[/color]"
-	if _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
+	var could := could_fall(sel, c)
+	if could != "": t += "\n" + could
+	elif _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
+	if sel.king and _runs.has(c.i): t += "\n[color=#eabd45]He could charge from here%s[/color]" % ("" if int(_runs[c.i].hits) < 2 else ", through %d companies" % int(_runs[c.i].hits))
+	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
+
+## for Menon and the king, on a hex they might march to: what everybody who can get at them there could do together,
+## and whether it would bring them down. The rules work it out (Battle.danger_at)
+func could_fall(u: Unit, c: Cell) -> String:
+	if u == null or not (u.hero or u.king) or not b.has_method("danger_at"): return ""
+	var d: Dictionary = b.call("danger_at", u, c)
+	if d.is_empty(): return ""
+	var n: int = d.get("ids", []).size()
+	if n == 0: return "[color=#8fcf6a]No enemy can reach him here next turn[/color]"
+	var who := "One company" if n == 1 else "%d companies" % n
+	if d.get("fall", false): return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+	return "[color=#e08a70]%s could do up to %d to him here next turn. He has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+
+## the hexes the king could charge from this turn, by cell: {h, hits}. Asked for once, when he is picked (King.runs)
+var _runs := {}
+
+func _find_runs() -> void:
+	_runs = {}
+	var s: Script = King
+	if sel and sel.king and s.has_method("runs"): _runs = s.call("runs", b)
 
 # ------------------------------------------------------------------ the general's commands and facing
 
@@ -2215,6 +2295,7 @@ func _marks() -> void:
 	if sea and b.phase == "player":
 		# the shore an enemy fleet is making for
 		for s: Dictionary in Sea.ships(b.scenario as War, "B"): field.mark(b.map.cells[int(s.to)], "target", "threat")
+	_runs = {}
 	royal.marks()
 	pieces.marks()
 	feats.marks()
@@ -2234,6 +2315,8 @@ func _marks() -> void:
 		return
 	if mode == "move" or (mode == "target" and not moved):
 		_find_hot(sel)
+		_find_runs()
+		for i: int in _runs: if i != b.hex_of(sel).i and rg.has(i): field.mark(b.map.cells[i], "run", "range")
 		for k in rg:
 			var c: Cell = rg[k].h
 			if c == b.hex_of(sel): continue

@@ -22,6 +22,8 @@ var _read := ""
 var _grid: GridContainer
 var _tell: Label
 var _stakes: RichTextLabel
+var _guard: PressGuard       ## a click still on its way from the look over his shoulder is no guess
+var _tw: Tween
 
 static func release() -> void: _cache.clear()
 
@@ -61,6 +63,8 @@ func _init() -> void:
 	_stakes.text = stakes()
 	_stakes.custom_minimum_size = Vector2(PIC.x * 2 + 7, 0)
 	vb.add_child(_stakes)
+	_guard = PressGuard.new()
+	add_child(_guard)
 
 ## what a guess is worth, in the fewest words
 static func stakes() -> String:
@@ -77,6 +81,11 @@ func open(tried: Array = []) -> void:
 	_read = ""
 	visible = true
 	size = Vector2.ZERO
+	_guard.begin()
+	modulate.a = 0.0
+	if _tw: _tw.kill()
+	_tw = create_tween()
+	_tw.tween_property(self, "modulate:a", 1.0, PressGuard.UP)
 
 func close() -> void:
 	if not visible: return
@@ -110,6 +119,7 @@ func _leaf(x: Dictionary, tried: bool) -> Button:
 	bt.mouse_exited.connect(func() -> void: _say(""))
 	# a finger can't point without pressing, so its first press only reads the drawing out
 	bt.pressed.connect(func() -> void:
+		if not _guard.meant(): return
 		if touch and _read != x.k: _read = x.k; _say(x.d + " Tap again to say so."); return
 		picked.emit(x.k))
 	bt.set_meta("k", x.k)

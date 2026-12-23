@@ -15,7 +15,7 @@ uniform float icon = 0.0;
 uniform ivec4 chips = ivec4(-1);
 uniform int chip_n = 0;
 uniform float fade = 1.0;
-uniform float shift = 0.0;               // points up the screen, clear of the other plates
+uniform vec2 shift = vec2(0.0);          // points across and up the screen, clear of the other plates
 uniform float widest = 4.7;             // metres
 varying vec2 px;
 varying float words;
@@ -28,7 +28,7 @@ void vertex() {
 	px = VERTEX.xy;
 	words = step(0.86, s / pt);
 	fat = s / pt;
-	POSITION = PROJECTION_MATRIX * vec4(o + vec3(px.x * s, px.y * s + shift * pt, 0.0), 1.0);
+	POSITION = PROJECTION_MATRIX * vec4(o + vec3(px * s + shift * pt, 0.0), 1.0);
 }
 
 float box(vec2 p, vec2 lo, vec2 hi, float r) {

@@ -20,6 +20,22 @@ func _init(view: BattleView) -> void:
 	v = view
 	name = "PieceA"
 
+## the battle can be left in the middle of a scene: the sound and the clock are put right whatever was going on
+func _exit_tree() -> void:
+	Audio.duck(false)
+	if _filming: Engine.time_scale = 1.0
+
+var _filming := false
+var _began := 0                   ## when the scene did, in real milliseconds
+const HURRY := 7.0                ## how much faster it goes once he has had enough of it, as in the king's charge
+
+## a click or a key hurries one of these scenes along
+func _input(ev: InputEvent) -> void:
+	if not _filming or v.hud == null or v.hud.dialogue_open() or v.hud.modal: return
+	if not (ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] or ev is InputEventKey and ev.pressed and not ev.echo or ev is InputEventScreenTouch and ev.pressed): return
+	get_viewport().set_input_as_handled()
+	if Time.get_ticks_msec() - _began >= 400: Engine.time_scale = HURRY
+
 # ------------------------------------------------------------------ the orders
 
 ## those of the chosen company: [label, callable, enabled, tooltip, icon, what to do when the pointer comes and goes]
@@ -226,6 +242,12 @@ func _road(pts: Array[Vector3], col: Color, wide := 0.8, lines := true, from := 
 	v.add_child(a)
 	return a
 
+## what the opening view has to have in it besides our line: the boat off the beach
+func first_view() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if boat and Feint.afloat(v.b): out.append(boat.position + Vector3(0, 1.0, 0))
+	return out
+
 ## what lies on the ground all through the player's turn: the wagon's road and the guard's
 func marks() -> void:
 	_done_looking()
@@ -370,6 +392,8 @@ func show(evs: Array) -> void:
 	if v.hud: v.hud.show_words("")
 	v._pull_back()
 	if v.prompts and v.prompts.cur == e.e: v.prompts.close()         # he's doing it
+	_filming = true
+	_began = Time.get_ticks_msec()
 	match "%s %s" % [e.e, e.get("what", "")]:
 		"boat row": await _film_row(e)
 		"boat land": await _film_land(e, evs)
@@ -381,6 +405,9 @@ func show(evs: Array) -> void:
 		"lanes open": await _film_open(e)
 		"lanes through": await _film_through(e, evs)
 		"move ": await _film_meet(e)
+	_filming = false
+	Engine.time_scale = 1.0
+	Audio.duck(false)
 	v._pull_back()
 	v.rig.ease_k = 8.0
 
@@ -408,7 +435,7 @@ func _plain(evs: Array) -> void:
 func _tick() -> float:
 	await get_tree().process_frame
 	v._step_t = 0.0
-	return minf(get_process_delta_time(), 0.1) * v.spd
+	return minf(get_process_delta_time(), 0.1 * maxf(1.0, Engine.time_scale)) * v.spd
 
 func _wait(sec: float) -> void:
 	var t := 0.0

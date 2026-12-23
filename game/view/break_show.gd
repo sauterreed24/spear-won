@@ -274,7 +274,11 @@ func _draw_up(all: Array[UnitNode], chief: UnitNode) -> void:
 	var wide := 0.0
 	for n: UnitNode in list: wide = maxf(wide, Vector2(n.position.x - mid.x, n.position.z - mid.z).length())
 	view.rig.ease_k = 1.5
-	view.rig.look_at_point(mid, clampf(wide * 1.5 + 14.0, 34.0, 50.0))
+	# an army drawn up across the whole field (Tunis) needs more than one that has closed in: go up until they're all in it
+	var pts: Array[Vector3] = []
+	for n: UnitNode in list: pts.append(n.position)
+	var vs := view.get_viewport().get_visible_rect().size
+	view.rig.fit(pts, Rect2(vs * 0.07, vs * Vector2(0.86, 0.8)), clampf(wide * 1.5 + 14.0, 34.0, 50.0), 92.0)
 
 func _turn_to(n: UnitNode, all: Array[UnitNode]) -> void:
 	var others: Array[UnitNode] = []
