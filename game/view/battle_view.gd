@@ -1445,6 +1445,9 @@ func _slowmo(scale: float, t: float) -> void:
 	await get_tree().create_timer(t, true, false, true).timeout
 	Engine.time_scale = 1.0
 
+## leaving the battle in the middle of a slow blow would leave the whole game slow
+func _exit_tree() -> void: Engine.time_scale = 1.0
+
 ## carry a company over the ground to a point, keeping its feet on it, while the next one sets off
 func _ride_over(n: UnitNode, to: Vector3, t: float) -> void:
 	var from := n.position

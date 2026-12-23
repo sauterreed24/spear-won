@@ -125,7 +125,7 @@ func _go() -> void:
 			if none0 == 0: none0 = Time.get_ticks_msec()
 			elif Time.get_ticks_msec() - none0 > 15000: 
 				var h := get_viewport().gui_get_hovered_control()
-				bad("nothing to click for 15 s: buttons %s  over %s  paused %s view %s %s" % [L.map(label), h.get_path() if h else null, get_tree().paused, v, [v.busy, v._computer, v.b.phase, v.b.over, v.b.turn, v._end_event] if v else []]); none0 = 0
+				bad("nothing to click for 15 s, time at %.2f: buttons %s  over %s  paused %s view %s %s" % [Engine.time_scale, L.map(label), h.get_path() if h else null, get_tree().paused, v, [v.busy, v._computer, v.b.phase, v.b.over, v.b.turn, v._end_event] if v else []]); none0 = 0
 		else: none0 = 0
 		if v and not v.preview and v.busy and not v.hud.modal and not v.hud.dialogue_open() and not get_tree().paused and not (v.hud.duel and v.hud.duel.visible) and not v.b.over and L.size() > 0:
 			if busy0 == 0: busy0 = Time.get_ticks_msec()

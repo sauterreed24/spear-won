@@ -254,3 +254,12 @@ func test_a_line_of_speech_keeps_clear_of_the_panels() -> void:
 	for at: Vector2 in [o.position + Vector2(20, 10), o.end - Vector2(30, 20)]:
 		var p := v.hud.clear_of(Rect2(at, Vector2(200, 60)))
 		assert_false(o.intersects(Rect2(p, Vector2(200, 60))), "%s" % p)
+
+func test_leaving_in_a_slow_moment_does_not_leave_the_game_slow() -> void:
+	var v: BattleView = await _view("beach")
+	v.spd = 1.0
+	v._slowmo(0.35, 0.45)
+	assert_almost_eq(Engine.time_scale, 0.35, 0.01)
+	v.queue_free()
+	await wait_process_frames(2)
+	assert_eq(Engine.time_scale, 1.0)
