@@ -92,7 +92,7 @@ static func shout(b: Battle, u: Unit) -> bool:
 		o.mor = x.mor
 		o.pinned = true       # and the horses won't be hurried back
 		if x.runs: b.apply_damage(o, 0, null)       # nobody is hurt by it, but this is where men who have had enough run
-		b.arrived(o)
+		b.arrived(o, false)
 	b.finish_unit(u)
 	return true
 

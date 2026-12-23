@@ -29,7 +29,7 @@ static func why_not(b: Battle, k: String) -> String:
 	if k == "burn" or S.act == "burn": if b.wx_wet(): return "Too wet to burn"
 	match S.act:
 		"wind": if not h.acted: return "%s still has his orders to give" % b.hero_name
-		"feign": if not in_circle(b).any(func(u: Unit) -> bool: return u.acted and not u.hero and not u.routed): return "Nobody in the circle has acted yet"
+		"feign": if not in_circle(b).any(func(u: Unit) -> bool: return _can_again(b, u)): return "Nobody in the circle has acted yet"
 		"sky": if shooters(b).is_empty(): return "No archers or skirmishers in the command circle"
 		"lock": if not in_circle(b).any(func(u: Unit) -> bool: return u.cls in FOOT and not u.routed): return "No foot in the command circle"
 		"reserve": if b.free_near(b.hex_of(h)) == null: return "No room beside %s" % b.hero_name
@@ -53,7 +53,7 @@ static func targets(b: Battle, k: String, first: Unit = null) -> Array[Cell]:
 	var reach := int(S.get("rng", 0))
 	match S.act:
 		"again":
-			for u in in_circle(b): if not u.hero and u.acted and not u.routed: out.append(b.hex_of(u))
+			for u in in_circle(b): if _can_again(b, u): out.append(b.hex_of(u))
 		"swap":
 			var l := in_circle(b).filter(func(u: Unit) -> bool: return u.cls != "siege" and not u.routed and u != first)
 			for u: Unit in l:
@@ -105,7 +105,7 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 				o.lift(40)
 				if o.routed: o.routed = false; o.acted = true; b.emit("rally", {"id": o.id})
 		"again": _fresh(b, u)
-		"feign": for o in in_circle(b): if not o.hero and not o.routed: _fresh(b, o)
+		"feign": for o in in_circle(b): if not o.hero and not o.routed and not Bolting.out_of_hand(b, o): _fresh(b, o)
 		"lock": for o in in_circle(b): if o.cls in FOOT and not o.routed: o.wall = true; b.text(o, "Shield wall", "warn")
 		"swap":
 			var o := b.unit_at(with)
@@ -138,6 +138,9 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 			b.emit("banner", {"text": "The King's Reserve", "sub": "Silver Shields, sent by %s" % ("Ptolemy" if Story.now(b.scenario).get("kingDead") else "Alexander"), "kind": "gold"})
 	b.after_action()
 	return true
+
+## a company that has had its turn and could be given another. One whose beasts have bolted couldn't
+static func _can_again(b: Battle, u: Unit) -> bool: return u.acted and not u.hero and not u.routed and not Bolting.out_of_hand(b, u)
 
 static func _fresh(_b: Battle, u: Unit) -> void:
 	u.acted = false; u.away = false; u.moved_now = false; u.charged = false

@@ -44,7 +44,26 @@ static func ask(b: Battle) -> void:
 		if u.routed:
 			u.routed = false; u.mor = maxf(u.mor, 40)
 			b.emit("rally", {"id": u.id})
+	_clear_camp(b)
 	b.emit("pursuit", {"what": "ask"})
+
+## men who are running don't stop in their tents: whoever stands there is out of it before we choose where to go
+static func _clear_camp(b: Battle) -> void:
+	var c := Army.camp(b, "B")
+	var u := b.unit_at(c)
+	if u == null or u.side != "B": return
+	var ours := b.side_units("A")
+	var rg := b.move_range(u)
+	var best: Cell = null
+	for i: int in rg:
+		var h: Cell = rg[i].h
+		if h == c: continue
+		if best == null or rg[i].c < rg[best.i].c or (rg[i].c == rg[best.i].c and b.nearest_dist(h, ours) > b.nearest_dist(best, ours)): best = h
+	if best: b.move_unit(u, best, rg); return
+	best = b.free_near(c)
+	if best == null: return
+	b.place_unit(u, best)
+	b.emit("move", {"id": u.id, "path": [[c.q, c.r], [best.q, best.r]], "facing": u.facing})
 
 static func wake(camp: Campaign) -> Dictionary:
 	if camp == null: return {"fewer": 0, "let_go": 0}
@@ -57,7 +76,7 @@ static func wake(camp: Campaign) -> Dictionary:
 static func choices(b: Battle) -> Array:
 	var camp_why := ""
 	if Army.camp(b, "B") == null: camp_why = "You took it during the battle." if b.army.camps.has("B") else "There is no camp."
-	elif near_camp(b).is_empty(): camp_why = "Nobody can reach it this turn."
+	elif near_camp(b).is_empty(): camp_why = "His men are still in it." if b.unit_at(Army.camp(b, "B")) else "Nobody can reach it this turn."
 	return [
 		{"k": "ride", "n": "Ride them down", "ok": true, "why": "", "d": "Horse and light foot go 2 hexes farther, and any company you strike is gone. Every %d you catch is one company fewer the next time Carthage meets you, %d at most. Whoever strikes starts our next battle at %d morale." % [PAIR, FEWER, BLOWN]},
 		{"k": "camp", "n": "Take the camp", "ok": camp_why == "", "why": camp_why, "d": "End a march in it this turn. %s drachmae and %d supplies." % [War.dr(CAMP_GOLD), CAMP_SUP.size()]},

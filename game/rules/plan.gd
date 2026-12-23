@@ -27,6 +27,7 @@ const WEIGHTS := [40.0, 35.0, 25.0, 20.0, 20.0]
 const HIT := 1.75               ## what his strikers do on the turn it is sprung
 const HIT_READ := 1.25          ## and when we have called it, since our men are waiting for it
 const STEADY := 0.7           ## men who know what they're part of: what his companies take while a plan of his is under way
+const STEADY_READ := 0.85       ## and when we have called it: half of that is gone
 const SHOCK := 16                ## morale it costs our army then
 const SHOCK_READ := 6            ## and when we have called it
 const PRICE := 6                 ## and his, when it is broken
@@ -845,6 +846,61 @@ static func rings(b: Battle) -> Array:
 	if b.plan.kind == "retreat": out.append({"i": int(b.plan.ground), "r": 2, "what": "ground"})
 	return out
 
+## a plan we have named: how to break it from where things stand, for the screen. {} for any other. {k, text: one sentence,
+## cells: the hexes to stand on or to strike from, ids: the company to strike, turn: the turn he means to spring it
+## or -1 while he is waiting for something}
+static func advice(b: Battle) -> Dictionary:
+	if not seen(b): return {}
+	var p := b.plan
+	var out := {"k": p.kind, "text": "", "cells": [], "ids": [], "turn": due(b)}
+	if p.kind in ["retreat", "refuse"]:
+		var u := _key(b, p)
+		if u == null: return {}
+		# a blow from the side means nothing to him until they have begun to move (flanked)
+		var from := int(p.n) + 2 if p.stage == "form" else 0
+		var when := "once his men come out " if p.stage == "wait" else "from turn %d on " % from if from > b.turn else ""
+		out.ids = [u.id]
+		var here := b.hex_of(u)
+		for c in b.map.neighbors(here):
+			if _walk(c) and HexMap.dir_diff(HexMap.dir_to(here, c), u.facing) >= 2 and (b.unit_at(c) == null or b.unit_at(c).side == "A"): out.cells.append(c.i)
+		var what := "strike the marked %s from the side or behind." % u.name
+		if p.kind == "retreat": out.text = "Stay off the ringed ground, and %s%s" % [when, what]
+		else:
+			if when != "": what = when.strip_edges() + ", " + what
+			out.text = what[0].to_upper() + what.substr(1)
+		return out
+	var i := hinge(b)
+	if i < 0: return {}
+	var r: int = {"envelop": 1, "hammer": 1, "reserve": 2}[p.kind]
+	for c in b.map.within(b.map.cells[i], r): if _walk(c): out.cells.append(c.i)
+	match p.kind:
+		"envelop":
+			var from := int(p.n) + 2
+			out.text = "Have a company on or beside the ringed hex %s, and keep it there through his turn." % ("now" if p.stage != "wait" and b.turn >= from else "by turn %d" % from if p.stage != "wait" else "when his men come out")
+		"hammer": out.text = "End a march beside the ringed trees%s." % ("" if b.wx_wet() else ", or set fire to them")
+		"reserve": out.text = "End a march within 2 hexes of the ringed ground."
+	return out
+
+## the first turn he could spring it on, or -1 while he waits behind his walls or when there's nothing to spring
+static func due(b: Battle) -> int:
+	if not live(b) or b.plan.stage == "wait": return -1
+	var p := b.plan
+	var late: bool = p.kind == "reserve" and ((b.scenario != null and b.scenario.plan_waits("reserve")) or not _gap(b, p))
+	return maxi(b.turn, int(p.n) + (3 if late else 2))
+
+## what the army would lose, over and above the men, if a blow put paid to a plan we have named. gone: they are destroyed
+## or run, side: it was struck from the side or behind
+static func would_cost(b: Battle, d: Unit, gone: bool, side: bool) -> int:
+	if not seen(b) or d.side != "B": return 0
+	var p := b.plan
+	var hit := false
+	match p.kind:
+		"envelop": hit = gone and ["left", "right"].any(func(s: String) -> bool: return _with(b, p, [s]) == [d])
+		"retreat", "refuse":
+			var key := d == _key(b, p)
+			hit = (key and side and not p.stage in ["form", "wait"]) or (gone and (key or _with(b, p, FIGHTS[p.kind]) == [d]))
+	return PRICE_READ if hit else 0
+
 ## what gives a hidden company away on the plan's first two turns: {k: "dust" or "birds", i}, or {}
 static func sign_of(b: Battle) -> Dictionary:
 	if not live(b) or not b.plan.kind in ["reserve", "hammer"] or b.plan.stage == "poised": return {}
@@ -895,6 +951,8 @@ static func strikes(b: Battle, a: Unit) -> bool:
 
 ## an army that has been told what it's doing stands up to more. That goes when the plan does
 static func steadies(b: Battle, u: Unit) -> bool: return u.side == "B" and u.boss == "" and live(b) and b.plan.roles.has(u.id)
+
+static func steady(b: Battle) -> float: return STEADY_READ if read(b) else STEADY
 
 ## somebody read it, and the men it hung on are caught in the middle of it. (A plan that has only been worn away by
 ## killing catches nobody out.) They hold where they are on his next turn, and strike back if

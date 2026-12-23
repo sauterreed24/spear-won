@@ -178,7 +178,7 @@ static func on_move(b: Battle, u: Unit) -> void:
 static func foe_holds(b: Battle) -> void:
 	if not thrown(b) or b.spear.own == "B": return
 	var u := b.unit_at(cell(b))
-	if u == null or u.side != "B" or u.routed or not u.alive(): return
+	if u == null or u.side != "B" or u.routed or not u.alive() or Bolting.out_of_hand(b, u): return
 	b.spear.own = "B"
 	for o in b.side_units("A"): o.mor = maxf(1.0 if o.mor > 0 else o.mor, o.mor - DROP)
 	var got := 0
@@ -188,6 +188,21 @@ static func foe_holds(b: Battle) -> void:
 		b.spear.won = true
 	b.emit("spear", {"what": "lost", "i": int(b.spear.i), "by": u.id, "mom": got, "d": int(b.spear.d)})
 	b.log_chron("%s took the spear. Our men saw it go." % b.chron_name(u), "bad")
+
+## would going to that hex take the men who stand at our spear away from it
+static func leaves(b: Battle, u: Unit, to: Cell) -> bool:
+	return u != null and to != null and u.side == "A" and ours(b) and b.hex_of(u) == cell(b) and to != cell(b)
+
+## how many of his companies could march onto it next turn if nobody stood there
+static func takers(b: Battle) -> int:
+	if not thrown(b): return 0
+	var c := cell(b)
+	var o := b.unit_at(c)
+	b.occ.erase(c.i)
+	var n := b.side_units("B").filter(func(u: Unit) -> bool:
+		return fetches(u) and u.boss == "" and u.ai != "watch" and u.bolt != 1 and not u.duped and not Plan.caught(b, u) and b.move_range(u).has(c.i)).size()
+	if o: b.occ[c.i] = o
+	return n
 
 ## is this company fighting round a spear that is ours?
 static func stands_by(b: Battle, u: Unit, h: Cell = null) -> bool:
