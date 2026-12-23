@@ -57,9 +57,7 @@ func see_through(on: bool) -> void:
 		_through = null
 		_m.next_pass = null
 		return
-	if _over == null:
-		_over = Shader.new()
-		_over.code = _shader.code.replace("render_mode cull_disabled;", "#define OVER\nrender_mode cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled;")
+	if _over == null: _over = load("res://view/standard_over.gdshader")
 	var had := {}
 	for k: String in ["tie", "dye", "trim", "fill"]:
 		var x: Variant = _m.get_shader_parameter(k)

@@ -245,7 +245,7 @@ func _road(pts: Array[Vector3], col: Color, wide := 0.8, lines := true, from := 
 ## what the opening view has to have in it besides our line: the boat off the beach
 func first_view() -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	if boat and Feint.afloat(v.b): out.append(boat.position + Vector3(0, 1.0, 0))
+	if boat and Feint.afloat(v.b): for s: float in [-1.0, 1.0]: out.append(boat.position + boat.basis.x * BoatNode.HALF * s)
 	return out
 
 ## what lies on the ground all through the player's turn: the wagon's road and the guard's

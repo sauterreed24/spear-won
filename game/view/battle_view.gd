@@ -834,18 +834,19 @@ func _open_view() -> void:
 	var pts: Array[Vector3] = []
 	for u in b.side_units("A"): if nodes.has(u.id): pts.append(nodes[u.id].position)
 	if KingSpear.thrown(b): pts.append(field.cell_pos(KingSpear.cell(b)))
-	pts.append_array(pieces.first_view())
+	var more := pieces.first_view()
+	pts.append_array(more)
 	var vs := get_viewport().get_visible_rect().size
 	var room := Rect2(vs.x * 0.09, hud.under() + 40, vs.x * 0.82, vs.y - hud.under() - 40 - 110)
-	rig.fit(pts, room, 40.0, 56.0)
+	rig.fit(pts, room, 40.0, 56.0 if more.is_empty() else 70.0)
 	var g := general.general()
 	if g == null or g.unseen or not nodes.has(g.id): return
 	var near := [rig._goal_target, rig._goal_dist]
 	var at: Vector3 = nodes[g.id].position
 	pts.append(at)
 	pts.append(at + Vector3(0, 6.0, 0))
-	rig.fit(pts, room, 40.0, 72.0)
-	if rig._goal_dist > 66.0: rig._goal_target = near[0]; rig._goal_dist = near[1]
+	rig.fit(pts, room, 40.0, 80.0)
+	if rig._goal_dist > 76.0: rig._goal_target = near[0]; rig._goal_dist = near[1]
 
 ## is it well inside the picture, and not under one of the panels?
 func _in_view(p: Vector3) -> bool:
