@@ -1531,6 +1531,20 @@ func fan(c: Cell) -> Mesh:
 	fans[c.i] = mesh
 	return mesh
 
+## a round soft spot, so a flame has no corners
+static var _spot: GradientTexture2D
+static func _soft() -> GradientTexture2D:
+	if _spot: return _spot
+	_spot = GradientTexture2D.new()
+	_spot.width = 64; _spot.height = 64
+	_spot.fill = GradientTexture2D.FILL_RADIAL
+	_spot.fill_from = Vector2(0.5, 0.5); _spot.fill_to = Vector2(0.5, 0.0)
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	_spot.gradient = g
+	return _spot
+
 func set_fire(c: Cell, n: int) -> void:
 	if n <= 0:
 		if fires.has(c.i): fires[c.i].queue_free(); fires.erase(c.i)
@@ -1546,13 +1560,14 @@ func set_fire(c: Cell, n: int) -> void:
 	p.gravity = Vector3(0, 2.5, 0)
 	p.initial_velocity_min = 0.5; p.initial_velocity_max = 1.5
 	p.scale_amount_min = 0.5; p.scale_amount_max = 1.0
-	var q := QuadMesh.new(); q.size = Vector2(0.8, 0.8)
+	var q := QuadMesh.new(); q.size = Vector2(1.3, 1.3)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _soft()
 	q.material = m
 	p.mesh = q
 	var g := Gradient.new()

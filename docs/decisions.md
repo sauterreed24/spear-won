@@ -402,3 +402,10 @@ Tuning by the probes (tables in `docs/probes/r20-*.txt`):
 - **A scenario that has lost its campaign takes the chapter from the battle when it sets levels.** Reinforcements in a battle opened that way came a level lower.
 - **The White Tunis Iberians now come by the road on every difficulty.** They used to be Companion's extra, standing in line.
 - **Each lost try lowers his levels by one up to three times, not two.** The fourth try should be winnable.
+
+The break and the pursuit on screen:
+
+- **The camera stays where it pulled up to when an army breaks.** The next thing you decide is who to catch, and you need to see all of them for that.
+- **A company leaves 14 shields on the ground at most, whatever its size.** One for every man paved the field and hid the hexes.
+- **In the pursuit one press rides a company down, with no forecast.** The result is certain, so there is nothing to weigh.
+- **The wind stays up until the pursuit is over, with no music.** The fighting is done and it should sound like it.

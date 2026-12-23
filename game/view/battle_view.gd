@@ -64,6 +64,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	var tod: String = meta.get("tod", "dawn")
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
 	var done := [0.0]
+	CampView.mark_out(b)
 	if pace.is_valid():
 		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
 	else: field.build(b.map, tod, b.weather)
@@ -71,6 +72,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
 		for q in b.scenario.state.get("quarters", []): _quarter_dress(q)
+	camps = CampView.make(self)
 	var hulls: Array = b.scenario.ships() if b.scenario else []
 	fleet = Fleet.new()
 	add_child(fleet)
@@ -129,6 +131,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
 
+var camps: CampView               ## the banners over the two camps, or null where there are none
+
 ## Make and draw, once and behind the curtain, everything a fight can ask for: the soldiers' three weights, the dust, the
 ## arrows, the numbers, the burning hexes. A card meets each of them here instead of in the middle of a charge.
 func warm_up(c: Curtain = null, pause := Callable()) -> void:
@@ -143,6 +147,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 			await _breathe()
 		i += 1
 		tell.call(0.75 + 0.1 * i / kits.size())
+	await BreakShow.warm(self)
 	Audio.ready_sounds()
 	await _breathe()
 	if DisplayServer.get_name() == "headless": return
@@ -580,7 +585,7 @@ func resume() -> void:
 	busy = false
 	view_lines(true)
 	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)
-	hud.banner("Turn %d" % b.turn, "The battle goes on")
+	if not PursuitView.resume(self): hud.banner("Turn %d" % b.turn, "The battle goes on")
 	_refresh()
 	# a choice that was waiting when the battle was saved is asked again
 	if b.phase == "player" and b.mode == "war" and not (b.scenario as War).pending_event().is_empty(): await _after()
@@ -680,6 +685,13 @@ func play(evs: Array) -> void:
 			_no_marks()
 			await _show_step(KingCharge.play.bind(self, evs[i], evs.slice(i + 1, k + 1)))
 			i = k + 1
+			continue
+		if evs[i].e == "break":
+			# and so is an army breaking, with everyone who runs and what becomes of their general
+			var k := BreakShow.reach(evs, i + 1)
+			_no_marks()
+			await _show_step(BreakShow.play.bind(self, evs[i], evs.slice(i + 1, k)))
+			i = k
 			continue
 		# companies that march one after another (standing orders, an advancing line) march together
 		var j := i
@@ -1162,31 +1174,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await wait(0.4)
 			hud.say_hint("")
 		"camp":
-			var at := field.cell_pos(b.map.cells[int(e.i)])
-			Audio.sfx("level", at)
-			hud.banner("We've taken their camp" if e.side == "B" else "They've taken our camp", "%s drachmae" % War.dr(int(e.gold)) if int(e.gold) else "", "gold" if e.side == "B" else "red")
-			await wait(1.1)
-		"break":
-			_no_marks()
-			hud.banner("Their army breaks" if e.side == "B" else "Our army breaks", "They're throwing down their shields", "gold" if e.side == "B" else "red")
-			for ring: Array in e.rings:
-				for id in ring: if nodes.has(int(id)): nodes[int(id)].set_routed(true)
-				await wait(0.4)
-		"general":
-			var n: UnitNode = nodes.get(int(e.id))
-			if n:
-				if e.fate == "fell": n.fall_all(); await wait(0.6)
-				_lift(int(e.id))
-			hud.banner("%s %s" % [e.name, {"taken": "is taken", "away": "gets away", "fell": "is dead"}[e.fate]], "", "gold")
-			await wait(1.0)
-		"caught":
-			var a: UnitNode = nodes.get(int(e.a))
-			if a: a.anim_attack(bool(e.ranged)); await wait(0.4)
-		"pursuit":
-			if e.what == "start" and e.k != "go": hud.banner({"ride": "Ride them down", "camp": "Take the camp"}[e.k], "One turn. Orders cost nothing", "gold")
-			elif e.what == "end" and e.k == "ride": hud.banner("%d caught" % int(e.caught), "", "gold")
-			else: return
-			await wait(1.0)
+			if camps: await camps.taken(e)
+		"general": await BreakShow.general(self, e)
+		"caught": await PursuitView.caught(self, e)
+		"pursuit": await PursuitView.event(self, e)
 		"climb", "volley", "bolt", "leap": await PieceShow.play(self, e)
 		"plan": await _show_plan(e)
 		"look":
@@ -1608,7 +1599,9 @@ func _hover_words(sp: Vector2) -> void:
 	if key == _hov_key: return
 	_hov_key = key
 	var t := "[b]%s[/b]  %d of %d" % [o.name, roundi(o.hp), o.maxhp]
-	if sel and o.side != "A" and aim_k == "" and not sel.away and atk_set.has(b.hex_of(o).i):
+	var chase := PursuitView.tip(self, sel, o)
+	if chase != "": t += chase
+	elif sel and o.side != "A" and aim_k == "" and not sel.away and atk_set.has(b.hex_of(o).i):
 		var from := b.attack_spot(sel, o, moved)
 		if from:
 			var f := b.forecast_with(sel, o, from, {})
@@ -1959,7 +1952,7 @@ func _end_voyage(again := true) -> void:
 	if again: _refresh()
 
 func _plan_attack(u: Unit, t: Unit) -> void:
-	if u.away: return
+	if u.away or PursuitView.strike(self, u, t): return
 	var cur := b.hex_of(u)
 	# a special order is struck from the place already chosen
 	var best: Cell = plan.dest if opts.size() and plan.get("t") == t and plan.has("dest") else b.attack_spot(u, t, moved)
@@ -2018,10 +2011,8 @@ func _after() -> void:
 		await play(b.take_events())
 	if Pursuit.asking(b) and not b.over:
 		_autosave()       # closing the game here loses neither the victory nor the choice
-		var open := Pursuit.choices(b).filter(func(x: Dictionary) -> bool: return x.ok)
-		var shut := Pursuit.choices(b).filter(func(x: Dictionary) -> bool: return not x.ok)
-		var i := await hud.choose("Their army is broken", "One turn to use it.%s" % (" The camp is out. " + shut[0].why if shut.size() else ""), open.map(func(x: Dictionary) -> Array: return [x.n, x.d]))
-		Pursuit.choose(b, open[i].k)
+		_sync()
+		Pursuit.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
@@ -2045,6 +2036,7 @@ func _after() -> void:
 				await _select(x)
 				hud.say_hint("They can fall back up to 2 hexes, or hold")
 				return
+		if PursuitView.told(self): return
 		_offer_ground()
 		var left := false
 		for x in b.side_units("A"):
@@ -2245,7 +2237,7 @@ func _read_enemy() -> void:
 		_show_intent()
 
 func _show_intent() -> void:
-	hud.set_warning(royal.warning())
+	hud.set_warning(royal.warning() if not Pursuit.on(b) else "")
 	_intent_badges()
 	_intent_arcs()
 
@@ -2284,8 +2276,9 @@ func _refresh_panels() -> void:
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)
 	hud.set_actions(_actions())
+	PursuitView.dress(self)
 	_sync()
-	_teach()
+	if not Pursuit.on(b): _teach()
 
 var _badges: Array[Node] = []
 func _intent_badges() -> void:
@@ -2357,6 +2350,7 @@ func _actions() -> Array:
 		if undo_ok: out.append(["Undo march", _undo, true, "Back to where they started (U)", "undo"])
 	else:
 		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order. It costs nothing (X)", "hold"])
+	if Pursuit.on(b): return out          # nobody braces against men who are running
 	var pays := b.cp >= b.cost(u) or u.paid >= 0
 	out.append_array(royal.actions(u))
 	if not u.away:

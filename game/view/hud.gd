@@ -477,6 +477,7 @@ func set_top(b: Battle, objective: String) -> void:
 			else "He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
+	if Pursuit.on(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""
@@ -612,7 +613,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))
 		tags.append("Costs no command")
 		tags.append("No charges left in him" if left == 0 else "1 charge left in him" if left == 1 else "%d charges left in him" % left)
-	elif u.side == "A" and not u.hero and u.alive(): tags.append("Costs %d command" % b.cost(u))
+	elif u.side == "A" and not u.hero and u.alive() and b.cost(u) > 0: tags.append("Costs %d command" % b.cost(u))
 	if tags.size():
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -482,14 +482,11 @@ func _on_finished(won: bool) -> void:
 		men.get_parent().queue_free()
 	var paras := []
 	if str(sm.log) != "": paras.append(str(sm.log) + ".")
+	if AfterBreak.how(b) != "": paras.append(AfterBreak.how(b))
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Won on turn %d (par %d)" % [sm.turns, sm.par], "[color=#eabd45]+500[/color]" if sm.swift else ""])
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Companies were broken", "[color=#eabd45]+500[/color]" if sm.whole else ""])
 	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].   Companies lost [b]%d[/b]." % [CampScreen._dr(int(sm.pay)), b.slain, b.lost])
-	var after: Dictionary = sm.pursuit
-	if int(after.gold): paras.append("[color=#eabd45]+%s[/color] drachmae from %s." % [War.dr(int(after.gold)), "his camp" if after.k != "go" else "ransoms and his camp" if int(after.gold) > Pursuit.RANSOM else "ransoms"])
-	if int(after.fewer): paras.append("%d companies ridden down. Carthage will be %s short next time." % [int(after.caught), "one company" if int(after.fewer) == 1 else "two companies"])
-	if after.sup.size(): paras.append("From the camp: %s." % " and ".join(after.sup))
-	if int(after.marks): paras.append("You let them go. Every army after this one starts with %d less morale." % mini(Pursuit.MARKS, int(after.marks) * Pursuit.MARK))
+	paras.append_array(AfterBreak.brought(sm.pursuit, b))
 	if sm.unlock.size():
 		var names := []
 		for k in sm.unlock: names.append(DB.unit(k).n)
@@ -592,6 +589,7 @@ func _on_field_finished(won: bool) -> void:
 	var c: Dictionary = FieldBattle.tidy(b.scenario.state.cfg)
 	Audio.sting("victory" if won else "defeat")
 	var paras := ["%s's army has had enough. The field is yours." % DB.boss(FieldBattle.boss_of(c.foe)).n if won else b.end_text]
+	if AfterBreak.how(b) != "": paras.append(AfterBreak.how(b))
 	paras.append("Enemy companies broken: [b]%d[/b] of %d   Your companies lost: [b]%d[/b] of %d" % [b.slain, int(b.scenario.state.foes_all), b.lost, c.army.size()])
 	paras.append("\n".join(Deeds.report(Deeds.field(b, won), "Field")))
 	var k := await _modal("Victory" if won else "Defeat", paras, ["Fight it again", "Another battle", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
