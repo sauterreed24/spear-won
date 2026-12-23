@@ -117,6 +117,9 @@ func _go() -> void:
 			# the roads are cards, not buttons
 			var road: Control = map[0]._cards[rng.randi() % map[0]._cards.size()]
 			last = "pick a road"; click(road.get_global_rect().get_center()); none0 = 0; continue
+		if m.ui and m.ui.get_children().any(func(x: Node) -> bool: return x is Hud and (x as Hud).dialogue_open()):
+			# the talk in camp, before there is anything to press
+			last = "talk in camp"; click(S.size * 0.5); none0 = 0; continue
 		if not (v and v.hud and v.hud.dialogue_open()): talk = ""
 		if hit.is_empty() and m.find_children("*", "Opening", true, false).size():
 			none0 = 0          # a film has nothing to press
