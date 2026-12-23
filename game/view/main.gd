@@ -94,7 +94,7 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 	await get_tree().create_timer(0.2).timeout
 	if not is_inside_tree(): return false
 	_clear()
-	if not await Art.wait(cur):
+	if not await Art.wait(cur, _hold_for.bind(film, cur)):
 		if _showing(film): _showing(film).stop()
 		return false
 	await _hold_for(film, cur)
@@ -110,10 +110,15 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 		last[0] = Time.get_ticks_msec()
 	get_viewport().disable_3d = true          # nobody sees a half-made field, so the card needn't draw it
 	await v.setup(bt, c, is_preview, pace)
-	get_viewport().disable_3d = false
 	if dress.is_valid(): dress.call()
 	await _hold_for(film, cur)
-	await v.warm_up(cur)
+	get_viewport().disable_3d = false
+	await v.warm_up(cur, func() -> void:
+		var f := _showing(film)
+		if f == null or f.still(): return
+		get_viewport().disable_3d = true          # nothing of it is drawn while the film is moving
+		await _hold_for(film, cur)
+		get_viewport().disable_3d = false)
 	if _showing(film): _asleep(true)
 	Quality.rest()
 	_curtain = null
@@ -256,11 +261,14 @@ func _raise_film() -> Opening:
 	add_child(over)
 	var film := Opening.new()
 	over.add_child(film)
+	_film = weakref(film)
 	film.tree_exited.connect(over.queue_free)
 	Audio.music("")
 	Audio.ambience(0.0, 0.0)
 	Audio.hush(0.3)
 	return film
+
+var _film: WeakRef = null       ## the last one raised
 
 ## seen again from the title
 func _watch_opening() -> void:
@@ -360,6 +368,7 @@ func _land(film: WeakRef, land: Landfall) -> bool:
 	await _hold_for(film, null)
 	if not is_instance_valid(v) or view != v: return true
 	_asleep(false)
+	land.bare()
 	land.eye.make_current()
 	for i in 4: await get_tree().process_frame
 	var f := _showing(film)
@@ -1282,6 +1291,7 @@ func _opening_end(out: String, secs: Array) -> void:
 	view.hud.visible = false
 	var film := _raise_film()
 	var land := Landfall.on(view)
+	land.bare()
 	await _frames(3)
 	land.aim(film)
 	film.beach = true
@@ -1818,7 +1828,9 @@ func _process(_d: float) -> void:
 		_watched = view
 		Quality.rest(get_viewport())       # between battles is the only time the picture is made finer
 	elif view and is_instance_valid(view) and not view.preview and not _paused and not _capturing and DisplayServer.window_is_focused():
-		Quality.watch(_d, get_viewport())
+		# a field still being made, or a film over it, says nothing about how fast this machine draws a fight
+		if is_instance_valid(_curtain) or _showing(_film): Quality.rest()
+		else: Quality.watch(_d, get_viewport())
 	if _fps and _fps.visible:
 		# the average hides a freeze, so the longest picture of the last five seconds stands beside it
 		_long.append(_d)

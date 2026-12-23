@@ -5,7 +5,8 @@
 
 Splits index.pck in two: boot.pck (everything the menu needs) and art.pck (what battlefields are made of, fetched while
 the player is at the menu), copies the music and the title picture beside them, and writes sizes and fingerprints into
-index.html. index.pck stays: the check that a build starts runs it whole; it is not part of the page (see --page).
+index.html. It also mends how the engine starts a sound (below). index.pck stays: the check that a build starts runs it
+whole; it is not part of the page.
 """
 import hashlib, os, re, shutil, struct, sys
 
@@ -55,6 +56,21 @@ def write(path, chosen):
 assert flags & 2, "offsets in this pack are not counted from its file base"
 boot_size, boot_hash = write(os.path.join(out, "boot.pck"), [f for f in files if f[0] not in art and f[0] not in page_plays])
 art_size, art_hash = write(os.path.join(out, "art.pck"), [f for f in files if f[0] in art])
+
+# The engine hands a sound that has a place on the field to the browser before it has worked out how loud it is. It then
+# runs silent until the next picture, which takes the edge off every blow, and on a slow machine swallows short ones whole.
+# Such a sound now waits for its first real volume. Each of these must be in the engine's file exactly once.
+glue = os.path.join(out, "index.js")
+js = open(glue).read()
+for was, now in {
+    "sampleNodeBus.setVolume(options.volume);": "sampleNodeBus.setVolume(options.volume);this._unheard=!options.volume.some(v=>v);",
+    "if(start){this.start()}": "if(start){this._due=true;if(!this._unheard){this.start()}}",
+    "setVolumes(buses,volumes){for(": "setVolumes(buses,volumes){if(this._unheard){this._unheard=false;if(this._due){Promise.resolve().then(()=>{if(!this.isCanceled){this.start()}})}}for(",
+}.items():
+    assert js.count(was) == 1, "the engine's sound code has changed: " + was
+    js = js.replace(was, now)
+open(glue, "w").write(js)
+
 os.makedirs(os.path.join(out, "sound"), exist_ok=True)
 snd = os.path.join(root, "game/assets/audio")
 for f in sorted(os.listdir(snd + "/music")):

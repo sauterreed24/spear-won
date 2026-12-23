@@ -131,9 +131,7 @@ func _clear_plates(k: float) -> void:
 func _hush(on: bool) -> void:
 	if on: _music = str(Audio.get("_want")); Audio.music("")
 	elif _music != "": Audio.music(_music); _music = ""
-	for bus in ["Ambience", "Music"]:
-		var i := AudioServer.get_bus_index(bus)
-		if i >= 0: AudioServer.set_bus_volume_db(i, -30.0 if on and bus == "Ambience" else 0.0)
+	Audio.duck(on)          # and the wind with it, wherever it is played from
 
 func _put_back() -> void:
 	if view == null: return

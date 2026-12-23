@@ -10,12 +10,15 @@ static func here() -> bool:
 	if not _here: _here = not OS.has_feature("web") or ResourceLoader.exists("res://assets/env/ground/ground_albedo.webp")
 	return _here
 
-static func wait(c: Curtain) -> bool:
+## `hold` waits for a moment when nothing on the screen moves: opening the pack is heavy work, and a film may be running
+static func wait(c: Curtain, hold := Callable()) -> bool:
 	while not here():
 		var st: Variant = JavaScriptBridge.eval("SW.art.ready ? 'ready' : SW.art.error ? '!' + SW.art.error : String(SW.art.got / SW.art.total)", true)
 		var s := str(st)
 		if s == "ready":
 			await c.get_tree().process_frame
+			if hold.is_valid(): await hold.call()
+			JavaScriptBridge.eval("SW.art.put()")
 			_here = ProjectSettings.load_resource_pack("/art.pck")
 			JavaScriptBridge.eval("SW.art = null")
 			if not _here: c.say("The game's pictures could not be opened. Reload the page to try again."); return false

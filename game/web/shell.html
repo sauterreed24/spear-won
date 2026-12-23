@@ -55,9 +55,11 @@ async function pack(url, at) {
 		buf.set(value, at.got); at.got += value.length;
 	}
 	if (at.got !== at.total) throw new Error(url + ' came through incomplete.');
-	if (store && !had) store.put(url, new Response(buf.slice().buffer)).catch(() => {});
+	if (store && !had) store.put(url, new Response(bits(buf))).catch(() => {});
 	return buf;
 }
+// a megabyte at a time: copying the whole pack at once would stop the picture while the opening is playing
+function bits(buf) { let i = 0; return new ReadableStream({ pull(c) { if (i < buf.length) c.enqueue(buf.slice(i, i += 1 << 20)); else c.close(); } }); }
 async function twice(url, at) {
 	try { return await pack(url, at); } catch (e) {
 		// a damaged copy in the store must never lock the player out
@@ -149,7 +151,8 @@ SW.up = () => { SW.shown = true; $('load').style.opacity = 0; setTimeout(() => {
 	engine.copyToFS('/boot.pck', b);
 	await engine.start({ args: ['--main-pack', '/boot.pck'].concat(CONFIG.args || []) });
 	setTimeout(() => SW.shown || SW.up(), 15000);       // the game lifts this page itself once it has drawn; never leave it down
-	try { engine.copyToFS('/art.pck', await art); SW.art.ready = true; } catch (e) { /* the game shows SW.art.error */ }
+	// putting it where the engine can read it holds everything up for a moment, so the game picks the moment (view/art.gd)
+	try { const a = await art; SW.art.put = () => engine.copyToFS('/art.pck', a); SW.art.ready = true; } catch (e) { /* the game shows SW.art.error */ }
 	tidy([boot_url, art_url]);
 })().catch(SW.fail);
 </script>
