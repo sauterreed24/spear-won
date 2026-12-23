@@ -136,7 +136,7 @@ func _build_panel() -> void:
 	body.add_theme_constant_override("separation", 10)
 	_scroll.add_child(body)
 	var news := UIKit.rich(17 + _big)
-	news.text = str(Roads.NEWS.get(id, ""))
+	news.text = Story.news(id, camp.data.flags)
 	body.add_child(news)
 	if roads.size() > 1:
 		for i in roads.size(): body.add_child(_card(i))

@@ -63,12 +63,14 @@ func intro_lines() -> Array:
 		out.append({"c": "scout", "t": "Everything they've got is out of the city. Hanno in the centre with the Sacred Band and the elephants. Bomilcar and the horse on their right."})
 	out.append_array([
 		{"c": "ptolemy", "t": "Two generals from two families that hate each other, sharing one army. The Council does that on purpose, so neither of them can make himself king."},
-		{"c": "hanno", "sub": "General of Carthage", "t": "So the king of Macedon has come to Africa. Good. My father fought the Greeks all his life and never got to meet a king."},
+		{"c": "hanno", "sub": "General of Carthage", "t": "So the king of Macedon has come to Africa. Good. My father fought the Greeks all his life and never got to meet a king. The Libyans call him the Dead King and they've asked for the other wing, so I've put myself across from him.",
+			"dead": {"c": "hanno", "sub": "General of Carthage", "t": "So the king of Macedon is dead and his army came anyway. Good. My father fought the Greeks all his life. He said they never knew when to go home."}},
 		{"c": "bomilcar", "sub": "General of Carthage", "t": "Fight well, Hanno. I'll be watching from the right."},
 		{"c": "ptolemy", "t": "Watching. Leave his horse alone, {H}, and he may do exactly that. Hit it and he'll have to fight."},
-		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does."},
+		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does.",
+			"dead": {"c": "perdiccas", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does. I know what I'd do."}},
 		{"c": "menon", "t": "Pikes for the elephants, with lanes open to let them through. The Silver Shields go for Hanno."}])
-	return out
+	return Story.heard(out, Story.now(self))
 
 ## the wing joins the fight once any of it is hurt
 func _watch() -> void:
@@ -110,11 +112,15 @@ func check() -> String:
 	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
-	return {"lines": [
+	return {"lines": Story.heard([
 		{"c": "hanno", "t": "Bomilcar. You snake."},
 		{"c": "ptolemy", "t": "Two Carthaginian generals gone in one morning. Hanno dead and Bomilcar running home."},
+		{"c": "alexander", "t": "How many of today's orders were mine, {H}?"},
+		{"c": "menon", "t": "About half, Basileus.", "dead": {}},
+		{"c": "alexander", "t": "That's what I made it. They were good ones. Don't tell Perdiccas."},
 		{"c": "scout", "t": "A rider came in after dark with an olive branch. From Bomilcar. He'll only talk to you."},
-		{"c": "bomilcar", "t": "Tell your king this. The Council will crucify me for today whatever I do. So I'll open the Tunis gate of Carthage for him, and he makes me lord of the city under him. That seems fair to me."}],
+		{"c": "bomilcar", "t": "Tell your king this. The Council will crucify me for today whatever I do. So I'll open the Tunis gate of Carthage for him, and he makes me lord of the city under him. That seems fair to me.",
+			"dead": {"c": "bomilcar", "t": "I don't know who gives your orders now, so I'm writing to the one who shouts them. The Council will crucify me for today whatever I do. I'll open the Tunis gate of Carthage, and you make me lord of the city under Macedon. That seems fair to me."}}], Story.now(self)),
 		"who": "menon", "prompt": "The letter is sealed with Bomilcar's ring. The rider waits for an answer.",
 		"options": [{"t": "Accept the offer", "s": "A gate opens for you in the final assault. Bomilcar will want paying."},
 			{"t": "Send the letter to the Council", "s": "+2,000 drachmae from his captured camp. Carthage loses its last general."}]}
@@ -123,10 +129,11 @@ func choose(i: int) -> Dictionary:
 	var lines: Array
 	if i == 0:
 		camp.data.flags.bomilcarDeal = 1
-		lines = [{"c": "alexander", "t": "Tell him yes. Then put two men on him who don't sleep."}]
+		lines = [{"c": "alexander", "t": "Tell him yes. Then put two men on him who don't sleep.",
+			"dead": {"c": "ptolemy", "t": "Tell him yes. Then put two men on him who don't sleep. I can recommend some."}}]
 	else:
 		camp.data.flags.bomilcarExposed = 1
 		lines = [{"c": "ptolemy", "t": "The Council read the letter aloud in the market square. They crucified him there the same afternoon."},
 			{"c": "menon", "t": "That's one less general on their walls."}]
-	return {"lines": lines, "talents": 400 if i else 200, "unlock": [],
+	return {"lines": Story.heard(lines, Story.now(self)), "talents": 400 if i else 200, "unlock": [],
 		"log": "Broke Hanno at White Tunis and " + ("betrayed Bomilcar to the Council" if i else "took Bomilcar's offer")}

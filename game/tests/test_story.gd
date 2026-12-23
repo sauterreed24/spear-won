@@ -1,0 +1,146 @@
+extends GutTest
+## The story with the king alive and with him dead: who speaks, what is never left empty, and what is kept
+## back until Lilybaeum. Every spoken line is put together as the player would see it and read for the house rules.
+
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+const FLAGS := [{}, {"bostarSpared": 1, "elyAlly": 1, "agaHired": 1, "mercy": 1, "numidAlly": 1, "burned": 1, "bomilcarDeal": 1, "carthSpared": 1, "road_landing": 1},
+	{"bostarExecuted": 1, "looted": 1, "agaBetrayed": 1, "sacked": 1, "numidAlly": 1, "fleetKept": 1, "bomilcarExposed": 1, "carthBurned": 1}]
+const DEAD := {"kingDead": true}
+
+var _bad := RegEx.create_from_string("[;:\u2014\u2013]")
+var _fourteen := RegEx.create_from_string("(?i)fourteen|14th")
+
+func _camp(ch: int, f: Dictionary, dead: bool) -> Campaign:
+	var c := Campaign.create()
+	c.data.ch = ch
+	c.data.flags = f.duplicate()
+	if dead:
+		c.data.flags.kingDead = true
+		King.of(c).alive = false
+	return c
+
+func _read(where: String, lines: Array, dead: bool) -> void:
+	assert_gt(lines.size(), 0, where + " has something to say")
+	for l: Dictionary in lines:
+		assert_true(UIKit.CHARS.has(l.c), "%s: %s has a name" % [where, l.c])
+		assert_true(l.c == "menon" or Portraits.LOOKS.has(l.c), "%s: %s has a face" % [where, l.c])
+		assert_gt(str(l.t).length(), 2, where)
+		assert_null(_bad.search(l.t), "%s: punctuation in \"%s\"" % [where, l.t])
+		if dead:
+			assert_ne(l.c, "alexander", "%s: \"%s\"" % [where, l.t])
+			assert_false("Basileus" in l.t, "%s: nobody to call that: \"%s\"" % [where, l.t])
+
+## every talk of the campaign in order, [[where, lines]]
+func _all(f: Dictionary, dead: bool) -> Array:
+	var out := []
+	for key: String in KEYS:
+		var ch: int = KEYS[key]
+		if ch == 0 and dead: continue
+		var c := _camp(ch, f, dead)
+		if key == "eryxA": out.append(["eryx road", Story.eryx_lines(c.data.flags)])
+		if key != "eryxB" and ch > 0: out.append([key + " evening", Story.interlude(Campaign.CHAPTERS[ch].id, c.data.flags)])
+		out.append_array(_battle(key, c))
+	return out
+
+func _battle(key: String, c: Campaign, dies := false) -> Array:
+	var out := []
+	var sc := Chapters.make(key)
+	var b := sc.build(c, 1.0, 5)
+	b.auto = true
+	out.append([key + " before", sc.intro_lines()])
+	b.take_events()
+	if dies: b.king.dead = true
+	for t in range(1, 11):
+		for side in ["A", "B"]: sc.on_turn(t, side)
+	for ph in [1, 2]: sc.on_boss_phase(sc.boss, ph)
+	for e: Dictionary in b.take_events(): if e.e == "say": out.append([key + " battle", e.lines])
+	if sc.commit_line(sc.boss).size(): out.append([key + " commit", sc.commit_line(sc.boss)])
+	var o := sc.outro()
+	out.append([key + " after", o.lines])
+	for i in maxi(1, o.options.size()):
+		var res := sc.choose(i)
+		if key != "eryxA" and key != "lily": out.append(["%s choice %d" % [key, i], res.lines])
+	return out
+
+func test_every_talk_with_the_king_alive() -> void:
+	for f in FLAGS:
+		var king := 0
+		for x in _all(f, false):
+			_read(x[0], x[1], false)
+			for l in x[1]: if l.c == "alexander": king += 1
+		assert_gt(king, 25, "he has plenty to say")
+
+func test_every_talk_with_the_king_dead() -> void:
+	for f in FLAGS:
+		for x in _all(f, true): _read(x[0], x[1], true)
+
+func test_he_dies_in_this_very_battle() -> void:
+	for key: String in KEYS:
+		var c := _camp(KEYS[key], FLAGS[1], false)
+		for x in _battle(key, c, true).slice(1): _read(x[0], x[1], true)
+		assert_false(c.data.flags.has("kingDead"), "the campaign hears of it when the battle is won")
+
+func test_the_fourteenth_man_is_kept_for_lilybaeum() -> void:
+	for dead in [false, true]:
+		for f in FLAGS:
+			var told := false
+			for x in _all(f, dead):
+				for l in x[1]:
+					if _fourteen.search(l.t):
+						assert_true(told or x[0] == "lily after", "%s gives it away: %s" % [x[0], l.t])
+						told = true
+			assert_true(told, "and it is told there")
+			for l in Story.act_one_end(f) + Story.act_two_end(f): assert_null(_fourteen.search(l))
+	for page in Story.prologue("Menon"): for p in page.p: assert_null(_fourteen.search(p))
+	for i in 8: assert_null(_fourteen.search(Story.coin_line(i, true)))
+	assert_null(_fourteen.search(JSON.stringify(LibraryScreen.data())), "nor does the Library say it")
+	for id in Story.NEWS_DEAD: assert_null(_fourteen.search(Story.news(id, DEAD)))
+	# and nobody has written it into a chapter or a screen where it doesn't belong
+	for dir in ["res://chapters", "res://view", "res://rules"]:
+		for f in DirAccess.get_files_at(dir):
+			if not f.ends_with(".gd") or f == "lily.gd": continue
+			for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+				if line.strip_edges().begins_with("#") or not "\"" in line: continue
+				assert_null(_fourteen.search(line.split("#")[0]), f + ": " + line.strip_edges())
+
+func test_heard_swaps_and_drops() -> void:
+	var l := [{"c": "alexander", "t": "a"}, {"c": "alexander", "t": "b", "dead": {"c": "ptolemy", "t": "c"}}, {"c": "menon", "t": "d", "dead": {}}, {"c": "menon", "t": "e"}]
+	assert_eq(Story.heard(l, {}).size(), 4)
+	var h := Story.heard(l, DEAD)
+	assert_eq(h.map(func(x: Dictionary) -> String: return x.t), ["c", "e"])
+	assert_eq(Story.heard(h, DEAD), h)
+
+func test_the_marshals_stop_pretending_once() -> void:
+	var f := DEAD.duplicate()
+	var a := Story.eryx_lines(f)
+	assert_true(a.any(func(l: Dictionary) -> bool: return l.c == "perdiccas"))
+	assert_true(f.has("kingMourned"))
+	assert_eq(Story.eryx_lines(f).size(), 3)
+	assert_false(Story.interlude("eryx", f).any(func(l: Dictionary) -> bool: return "I'm talking" in l.t))
+	assert_eq(Story.interlude("beach", DEAD.duplicate()), [], "nothing to say, so the talk waits")
+
+func test_the_words_at_his_death() -> void:
+	for x in [Story.eighth_before("Nikias"), Story.eighth_after("Nikias"), Story.eighth_field("Nikias"), Story.cut_down("Nikias"), Story.the_hour("Nikias", true), Story.the_hour("Nikias", false)]:
+		_read("his death", x, false)
+		for l in x: assert_false("{H}" in l.t)
+	assert_eq(Story.eighth_before("Nikias")[0].t, "How many is this, Nikias?")
+	assert_eq(Story.the_hour("x", true).filter(func(l: Dictionary) -> bool: return l.has("hour")).size(), 1)
+
+func test_the_coins() -> void:
+	var seen := {}
+	for i in 8:
+		seen[Story.coin_line(i, true)] = 1
+		assert_gt(Story.coin_line(i, false).length(), 10)
+	assert_eq(seen.size(), 8)
+	assert_true(Story.coin_line(6, true).begins_with("Six."))
+	assert_true(Story.coin_line(7, true).begins_with("The doctor"))
+
+func test_the_endings_change() -> void:
+	for f: Dictionary in FLAGS:
+		var g := f.duplicate(); g.kingDead = true
+		assert_ne(Story.act_one_end(f)[0], Story.act_one_end(g)[0])
+		var a := "\n".join(Story.act_two_end(f)); var d := "\n".join(Story.act_two_end(g))
+		assert_true("name his heir" in a)
+		assert_true("Arrhidaeus" in d)
+		assert_false("Arrhidaeus" in a)
+		assert_ne(Story.news("eryx", g), Story.news("eryx", f))

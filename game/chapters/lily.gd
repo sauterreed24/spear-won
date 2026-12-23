@@ -54,14 +54,18 @@ func relink() -> void:
 
 func intro_lines() -> Array:
 	var out := [
-		{"c": "alexander", "t": "Lilybaeum. Old Dionysius of Syracuse tried these walls fifty years ago and went home. They're thicker now. Diades says his engines don't care."},
-		{"c": "hamilcar", "sub": "Commander of Lilybaeum", "t": "King Alexander. Take gold and a treaty cut in bronze, and go home. I make that offer once."},
-		{"c": "alexander", "t": "Darius offered me half of Asia and his daughter. I didn't take those either."},
-		{"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it."}]
+		{"c": "alexander", "t": "Lilybaeum. Old Dionysius of Syracuse tried these walls fifty years ago and went home. They're thicker now. Diades says his engines don't care.",
+			"dead": {"c": "ptolemy", "t": "Lilybaeum. Old Dionysius of Syracuse tried these walls fifty years ago and went home. They're thicker now. Diades says his engines don't care."}},
+		{"c": "hamilcar", "sub": "Commander of Lilybaeum", "t": "King Alexander. Take gold and a treaty cut in bronze, and go home. I make that offer once.",
+			"dead": {"c": "hamilcar", "sub": "Commander of Lilybaeum", "t": "Macedonians. Your king is dead and I'm sorry for it. Take gold and a treaty cut in bronze, and go home. I make that offer once."}},
+		{"c": "alexander", "t": "Tell him Darius offered me half of Asia and his daughter. I didn't take those either."},
+		{"c": "menon", "t": "The king says he's had better offers!", "dead": {"c": "menon", "t": "Darius offered him half of Asia and a daughter and he said no! Nobody's told us to start saying yes!"}},
+		{"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. My men call you the Dead King, and some of them have asked me for a different stretch of wall. They're staying where they are. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it.",
+			"dead": {"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it."}}]
 	if _flag("bostarSpared"): out.append({"c": "ptolemy", "t": "Your prisoner talked. The tower by the sea gate is cracked at the footings. One good stone and it comes down."})
 	if _flag("agaHired"): out.append({"c": "agathocles", "t": "Keep them busy at the main gate, {H}. I know another way in."})
 	out.append({"c": "menon", "t": "Engines forward. When the gate goes, the Silver Shields go in first."})
-	return out
+	return Story.heard(out, Story.now(self))
 
 func on_turn(t: int, side: String) -> void:
 	if t == 3 and side == "A" and _flag("agaHired") and not state.get("aga"):
@@ -91,10 +95,18 @@ func check() -> String:
 	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
-	return {"lines": [
+	return {"lines": Story.heard([
 		{"c": "hamilcar", "t": "Do what you like with me. The Council will do worse."},
-		{"c": "alexander", "t": "Western Sicily is spear-won. {H}, kneel. Now stand up. You're a Companion of the King."},
-		{"c": "ptolemy", "t": "The men are already asking what's in the city for them."}],
+		{"c": "alexander", "t": "Western Sicily is spear-won. {H}, kneel.",
+			"dead": {"c": "ptolemy", "t": "Western Sicily is spear-won. {H}, kneel. He told me what to say here if he couldn't."}},
+		{"c": "alexander", "t": "I had thirteen men killed at Opis for starting it. It was fourteen. I can count, {H}.",
+			"dead": {"c": "ptolemy", "t": "He had thirteen men killed at Opis for starting it. It was fourteen. He said to tell you he could count."}},
+		{"c": "menon", "t": "My file never gave me up, Basileus.", "dead": {"c": "menon", "t": "He knew. All that time."}},
+		{"c": "alexander", "t": "No. I stood there and waited for it, and they looked at their feet. So did you. The men at Opis said it to my face, and my friends waited until I was dead. That's why I picked you.",
+			"dead": {"c": "ptolemy", "t": "Your file never gave you up and he never asked them twice. He said the men at Opis told him to his face, and his friends waited until he was dead. I was in the room, so I can't argue. That's why he picked you."}},
+		{"c": "alexander", "t": "Now stand up. You're a Companion of the King.",
+			"dead": {"c": "ptolemy", "t": "Now stand up. You're a Companion of the King. There isn't one at the moment, so nobody can take it off you."}},
+		{"c": "ptolemy", "t": "The men are already asking what's in the city for them."}], Story.now(self)),
 		"prompt": "The army is waiting for your word on Lilybaeum.",
 		"options": [{"t": "Spare the city", "s": "The Punic towns of Sicily open their gates to you."},
 			{"t": "Sack Lilybaeum", "s": "+6,000 drachmae. Every Punic city will fight you to the end."}]}
