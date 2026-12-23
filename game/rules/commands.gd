@@ -149,3 +149,4 @@ static func _swap(b: Battle, u: Unit, o: Unit) -> void:
 	b.emit("move", {"id": u.id, "path": [[ha.q, ha.r], [hb.q, hb.r]], "facing": u.facing})
 	b.emit("move", {"id": o.id, "path": [[hb.q, hb.r], [ha.q, ha.r]], "facing": o.facing, "with_prev": true})
 	if b.scenario: b.scenario.on_move(u, hb); b.scenario.on_move(o, ha)
+	KingSpear.on_move(b, u); KingSpear.on_move(b, o)

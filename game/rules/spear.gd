@@ -153,10 +153,17 @@ static func throw_again(b: Battle, u: Unit, h: Cell) -> bool:
 
 # ------------------------------------------------------------------ winning it and losing it
 
-## a march ended here
+## a company standing at it stays there when it has no orders
+static func holds(b: Battle, u: Unit) -> bool: return thrown(b) and b.hex_of(u).i == int(b.spear.i)
+
+## a march ended here, or a step forward. The first to reach it has to be one of the companies: it was thrown for
+## them. Anybody of ours can take it back from the enemy
 static func on_move(b: Battle, u: Unit) -> void:
-	if not thrown(b) or u.side != "A" or b.spear.own == "A" or not fetches(u) or b.hex_of(u).i != int(b.spear.i): return
+	if not thrown(b) or u.side != "A" or b.spear.own == "A" or not u.alive() or u.routed or b.hex_of(u).i != int(b.spear.i): return
 	var back: bool = b.spear.own == "B"
+	if not back and not fetches(u):
+		b.text(u, "It was thrown for the companies", "warn")
+		return
 	b.spear.own = "A"
 	for o in b.side_units("A"): o.mor = maxf(o.mor, minf(o.mor_max + LIFT, o.mor + LIFT))
 	var got := 0

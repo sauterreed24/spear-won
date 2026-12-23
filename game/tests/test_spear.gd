@@ -172,3 +172,41 @@ func test_both_sides_go_for_it() -> void:
 				if e.e == "spear" and e.what == "lost": z += 1
 	assert_gt(a, 5, "ours reach it")
 	assert_gt(z, 0, "and theirs sometimes take it")
+
+func test_stepping_forward_onto_a_lost_spear_wins_it_back_and_anybody_may() -> void:
+	var c := Campaign.create()
+	var b := Chapters.make("beach").build(c, 1.0, 7)
+	b.start()
+	b.spear.own = "B"
+	b.spear.won = true
+	var k := King.unit(b)
+	var at := KingSpear.cell(b)
+	var o := b.unit_at(at)
+	if o: b.remove_unit(o)
+	b.place_unit(k, at)
+	KingSpear.on_move(b, k)
+	assert_eq(b.spear.own, "A")
+
+func test_the_first_to_reach_it_is_a_company_and_a_company_at_it_stays() -> void:
+	var c := Campaign.create()
+	var b := Chapters.make("beach").build(c, 1.0, 7)
+	b.start()
+	var at := KingSpear.cell(b)
+	b.place_unit(King.unit(b), at)
+	KingSpear.on_move(b, King.unit(b))
+	assert_eq(b.spear.own, "")
+	b.place_unit(King.unit(b), b.free_near(at))
+	var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return KingSpear.fetches(x) and not x.ally)[0]
+	b.place_unit(u, at)
+	KingSpear.on_move(b, u)
+	assert_eq(b.spear.own, "A")
+	b.end_player_turn()
+	if u.alive() and not u.routed: assert_eq(b.hex_of(u), at, "nobody told them to leave it")
+
+func test_hold_the_rest_keeps_everybody_where_he_stands() -> void:
+	var c := Campaign.create()
+	var b := Chapters.make("eryxA").build(c, 1.0, 7)
+	b.start()
+	assert_gt(b.on_their_own().size(), 2)
+	b.hold_rest()
+	assert_eq(b.on_their_own().size(), 0)

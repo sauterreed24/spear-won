@@ -92,11 +92,12 @@ func show_page(p: String) -> void:
 	page = p
 	for c in _list.get_children(): _list.remove_child(c); c.queue_free()
 	for c in _foot.get_children(): _foot.remove_child(c); c.queue_free()
-	var going := saved != null and int(saved.data.ch) > 0 and _place(saved) != ""
+	var going := saved != null and _place(saved) != ""
 	var done := saved != null and int(saved.data.ch) > 0 and not going
 	match p:
 		"main":
-			_words.text = "323 BC. Alexander lived. He turned west, and his army has landed on Sicily. You are Menon, a file leader of the hypaspists."
+			_words.text = "323 BC. Alexander has been eleven days in bed with a fever. You are Menon, a file leader of the hypaspists."
+			if saved != null and int(saved.data.ch) > 0: _words.text = "322 BC. Alexander turned west. You ride beside him and shout what he says, because he can't."
 			if done: _words.text = "Carthage has fallen and %s's story is told for now. Start a new campaign to make different choices." % saved.data.name
 			if has.get("battle"): _add("Continue the battle", "The fight you left, on the turn you left it", "battle")
 			elif going: _add("Continue the campaign", _place(saved), "campaign")

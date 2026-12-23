@@ -305,7 +305,15 @@ func _build_orders() -> void:
 	end_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end_btn.add_theme_stylebox_override("normal", UIKit.box(Color("#6a3a18"), UIKit.GOLD, 2, 8, 10))
 	end_btn.add_theme_stylebox_override("hover", UIKit.box(Color("#84491f"), UIKit.GOLD, 2, 8, 10))
-	row.add_child(end_btn)
+	var ends := VBoxContainer.new()
+	ends.add_theme_constant_override("separation", 5)
+	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(ends)
+	hold_btn = UIKit.button("Hold the rest", func(): hold_pressed.emit(), 14)
+	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to Menon.")
+	hold_btn.visible = false
+	ends.add_child(hold_btn)
+	ends.add_child(end_btn)
 	_left_l = UIKit.label("", 13, Color(UIKit.CREAM, 0.8))
 	_left_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_left_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -319,6 +327,9 @@ func _build_orders() -> void:
 	add_child(roll)
 	move_child(roll, 0)
 var _left_l: Label
+var hold_btn: Button
+signal hold_pressed
+var _loose := 0                  ## companies that will move by themselves when the turn ends
 var _ord_box: VBoxContainer
 var _ord_row: HBoxContainer
 var roll: VFlowContainer         ## one tile for each of our companies, down the left side
@@ -358,6 +369,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 		t.pressed.connect(func(): company_pressed.emit(id))
 		roll.add_child(t)
 	_ready_n = n
+	_loose = b.on_their_own().size() if b.phase == "player" and b.turn_started else 0
 	_say_left()
 
 var _ready_n := 0
@@ -383,8 +395,9 @@ static func _sign(i: int) -> Texture2D:
 ## End turn says how many companies could still act, and lights up once none can
 func _say_left() -> void:
 	var on := end_btn.text == "End turn" and not end_btn.disabled
-	_left_l.text = "" if not on else "%d can still act" % _ready_n if _ready_n > 0 else "All orders given"
-	var bright := on and _ready_n == 0
+	_left_l.text = "" if not on else "%d will move by %s" % [_loose, "itself" if _loose == 1 else "themselves"] if _loose > 0 else "All orders given"
+	if hold_btn: hold_btn.visible = on and _loose > 0
+	var bright := on and (_ready_n == 0 or _loose == 0)
 	end_btn.add_theme_stylebox_override("normal", _end_box(Color("#a8651c") if bright else Color("#5a3216"), on))
 	end_btn.add_theme_stylebox_override("hover", _end_box(Color("#c07826") if bright else Color("#84491f"), on))
 
@@ -544,6 +557,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	var nm := UIKit.title(u.name, 20, side_col)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = 220
+	nm.size.x = 220
 	vb.add_child(nm)
 	var sub := "%s · level %d" % [DB.cls_name(u.cls), u.lvl]
 	if u.title != "": sub = u.title + " · " + sub
@@ -602,6 +616,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size.x = 300
+		t.size.x = 300
 		card_box.add_child(t)
 	var tr := u.traits()
 	if tr.size():
@@ -618,11 +633,12 @@ func show_unit(u: Unit, b: Battle) -> void:
 		var dsc := UIKit.label(u.d.desc, 14, Color(UIKit.CREAM, 0.7))
 		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dsc.custom_minimum_size.x = 300
+		dsc.size.x = 300
 		card_box.add_child(dsc)
 
 ## the orders stand in one row. When they don't all fit side by side the long names go onto two lines and the buttons
 ## get narrower, so the row never grows into the field. A phone has the width of the screen and may take two rows
-const ORDER_W := 76.0
+const ORDER_W := 66.0
 func _fit_actions(room: float) -> void:
 	var l: Array[Button] = []
 	for c in actions.get_children(): if not c.is_queued_for_deletion(): l.append(c as Button)
@@ -638,7 +654,9 @@ func _fit_actions(room: float) -> void:
 	for b in l:
 		var natural := float(b.get_meta("wide"))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > w else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", 13 if w < 80.0 else 15)
 		b.custom_minimum_size.x = minf(natural, w)
+		b.size = Vector2(minf(natural, w), 0)      # words wrap to the width a button has, so it has it before it's measured
 	actions.custom_minimum_size.x = want
 
 static func _row_of(l: Array[Button], w: float) -> float:

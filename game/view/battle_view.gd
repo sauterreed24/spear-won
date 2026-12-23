@@ -112,6 +112,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(layer)
 	layer.add_child(hud)
 	hud.end_turn_pressed.connect(_end_turn)
+	hud.hold_pressed.connect(func(): if not busy and b.phase == "player" and not b.over and not drawing and not royal.throwing: _simple(b.hold_rest))
 	hud.command_pressed.connect(command)
 	hud.company_pressed.connect(_from_roll)
 	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _refresh())
@@ -170,7 +171,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_burst(at, 4, Color.WHITE, 0.6, 0.4, 1.0, -2.0, 0.5)
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
-	_pop(at, "0123456789 -+!", Color.WHITE)
+	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
 	if not preview: royal.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
@@ -402,14 +403,28 @@ var _title_yaw := 0.0
 var _sway := 0.35            ## how far the view swings behind a menu
 func title_view() -> void:
 	var h := b.hero_of("A")
+	var stands := _in_the_open(h)
+	var walled := stands != h             # then the wall is what's behind them, and we look at their faces
+	h = stands
 	var at: Vector3 = nodes[h.id].position if h and nodes.has(h.id) else _centre("A")
 	rig.frame_lines(at, _centre("B"), 22.0)
 	rig._goal_target = at
-	_title_yaw = rig._goal_yaw - 0.4 + (deg_to_rad(b.scenario.view_turn()) if b.scenario else 0.0)
+	_title_yaw = rig._goal_yaw - 0.4 + (deg_to_rad(b.scenario.view_turn()) if b.scenario else 0.0) + (PI if walled else 0.0)
 	_bare()
 	rig._goal_yaw = _title_yaw
 	_title_low = true
 	rig.snap()
+
+## the nearest company of ours to this one with no wall by it: men drawn up among walls are no picture to talk over
+func _in_the_open(h: Unit) -> Unit:
+	if h == null: return null
+	var best := h
+	var bd := 99
+	for u in b.side_units("A"):
+		if u.king or b.map.within(b.hex_of(u), 2).any(func(c: Cell) -> bool: return c.t in ["wall", "gate", "town", "temple"]): continue
+		var d := HexMap.dist(b.hex_of(u), b.hex_of(h))
+		if d < bd: bd = d; best = u
+	return best
 
 ## the men alone, without plates or painted edges
 func _bare() -> void:
@@ -661,6 +676,7 @@ func play(evs: Array) -> void:
 			# the charge and everything it does to them is one scene, up to where he pulls up
 			var k := i
 			while k < evs.size() and evs[k].e != "king_done": k += 1
+			_no_marks()
 			await _show_step(KingCharge.play.bind(self, evs[i], evs.slice(i + 1, k + 1)))
 			i = k + 1
 			continue
@@ -752,7 +768,7 @@ var _saved_view := {}
 func _close_in(pa: Vector3, pd: Vector3) -> void:
 	if _saved_view.is_empty():
 		_saved_view = {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
-	for l in _badges: l.visible = false
+	_no_marks()
 	hud.clear_for_fight(true)
 	var v := pd - pa
 	var side := atan2(v.x, v.z) + PI * 0.5
@@ -760,6 +776,12 @@ func _close_in(pa: Vector3, pd: Vector3) -> void:
 	rig._goal_yaw = rig._goal_yaw + wrapf(side + 0.35 - rig._goal_yaw, -PI, PI)
 	rig.look_at_point((pa + pd) * 0.5 + Vector3(0, 0.4, 0), 12.5)
 	await wait(0.55)
+
+## the danger marks are for deciding with. No scene has them in it; the next refresh puts them back
+func _no_marks() -> void:
+	for l in _badges: if is_instance_valid(l): l.visible = false
+	if _arcs: _arcs.visible = false
+	field.clear_marks("threat")
 
 func _pull_back() -> void:
 	hud.clear_for_fight(false)
@@ -1084,8 +1106,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"spear":
 			await royal.show_event(e)
 		"king_out":
+			_no_marks()
 			await royal.show_out(e)
 		"king_dead":
+			_no_marks()
 			await royal.show_death(e)
 		"turn":
 			_clear_sel()
@@ -1096,7 +1120,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if e.side == "A":
 				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
 				var hero := b.hero_of("A")
-				if hero and nodes.has(hero.id): _follow(nodes[hero.id].position)
+				if b.turn == 1 and KingSpear.thrown(b) and b.mode != "war":
+					# the first thing to decide is who goes for it, so it is on the screen with the men who could
+					rig.look_at_point(_centre("A").lerp(field.cell_pos(KingSpear.cell(b)), 0.55), 46.0)
+				elif hero and nodes.has(hero.id): _follow(nodes[hero.id].position)
 			else:
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
 			await wait(1.0)
@@ -1383,7 +1410,7 @@ func _shake(n: UnitNode) -> void:
 		tw.tween_property(n.body, "position:x", 0.15 * (1 if i % 2 else -1), 0.04 / spd)
 	tw.tween_property(n.body, "position:x", 0.0, 0.04 / spd)
 
-func _pop(p: Vector3, text: String, col: Color, scl := 1.0) -> void:
+func _pop(p: Vector3, text: String, col: Color, scl := 1.0) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.font = UIKit.heavy_font
@@ -1399,10 +1426,11 @@ func _pop(p: Vector3, text: String, col: Color, scl := 1.0) -> void:
 	l.position = p
 	l.scale = Vector3.ONE * clampf(rig.dist / 48.0, 0.4, 1.0)
 	add_child(l)
-	var tw := create_tween()
+	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", p.y + 2.0, 1.3 / spd).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.5 / spd).set_delay(0.8 / spd)
 	tw.tween_callback(l.queue_free)
+	return l
 
 ## lines spoken on the field, as they stand once the king can't be the one saying them
 func say(lines: Array) -> void:
@@ -1953,6 +1981,7 @@ func _charge_on() -> void:
 		await _after()
 		return
 	await _select(u)
+	mode = "act"
 	moved = true
 	_refresh()
 	hud.say_hint("Pick someone to strike")
@@ -2218,7 +2247,7 @@ func _actions() -> Array:
 			if int(b.sup.get(k, 0)) <= 0: continue
 			var S: Dictionary = DB.data().supplies[k]
 			var ok: bool = (k != "kit" or u.hp < u.maxhp) and (k != "pitch" or not u.pitch)
-			out.append(["%s (%d)" % [S.n, int(b.sup[k])], func():
+			out.append(["%s (%d)" % ["Surgeon" if k == "kit" else S.n, int(b.sup[k])], func():
 				if k == "pitch":
 					busy = true
 					b.use_sup(u, k)

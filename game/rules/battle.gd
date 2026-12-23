@@ -512,6 +512,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	mult *= depth_atk(a, d, a_hex, d_hex, ranged, counter, flank, mods)
 	if scenario: mult *= scenario.dmg_mult(a, d, ranged, mods)
 	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
+	if a.king and not counter: mult *= King.EASY; mods.append(["The Companions keep him back", King.EASY])
 	if ranged and d.king: mult *= King.SCREEN; mods.append(["The Companions cover him", King.SCREEN])
 	if KingSpear.stands_by(self, a, a_hex): mult *= KingSpear.HARD; mods.append(["The king's spear" if mode == "story" else "The spear is ours", KingSpear.HARD])
 	var td := terr_def(d_hex, d)
@@ -1059,7 +1060,7 @@ func end_player_turn() -> void:
 			if over: break
 			if not u.alive(): continue
 			await _breath()
-			ai_unit(u, u.order)
+			ai_unit(u, "hold" if KingSpear.holds(self, u) else u.order)
 	mom = mini(6, mom + cp); cp = 0
 	if over or check_end(): return
 	await _breath()
@@ -1702,6 +1703,16 @@ func order_brace(u: Unit) -> bool:
 	text(u, "Braced", "warn")
 	finish_unit(u)
 	return true
+
+## who will move by themselves when the turn ends
+func on_their_own() -> Array[Unit]:
+	return side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed)
+
+## nobody else moves: the rest of them stand where they are this turn. It costs nothing
+func hold_rest() -> void:
+	if phase != "player" or over: return
+	for u in on_their_own(): u.acted = true; u.second = false
+	after_action()
 
 func order_wait(u: Unit) -> void:
 	if can_order(u): finish_unit(u)

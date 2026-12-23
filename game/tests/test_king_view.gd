@@ -354,3 +354,34 @@ func test_the_orders_stay_in_one_row() -> void:
 
 ## a test that ends inside one of the view's own signals couldn't put the view away
 func after_each() -> void: await wait_process_frames(2)
+
+func test_charging_on_through_the_gap_leaves_him_able_to_strike() -> void:
+	var v: BattleView = await _beach()
+	var line := _row(v, 2)
+	assert_eq(line.size() > 0, true)
+	var b := v.b
+	var k := King.unit(b)
+	var first := b.unit_at(line[1])
+	var second := b.unit_at(line[2])
+	b.place_unit(k, line[0])
+	b.mom = 4
+	b.phase = "player"
+	first.hp = 1
+	assert_true(b.order_attack(k, first, null))
+	await v.play(b.take_events())
+	assert_true(Ground.beyond(b).has(second), "there is somebody beyond the gap")
+	var mom := b.mom
+	await v._charge_on()
+	assert_eq(b.mom, mom - Ground.ON_MOM)
+	assert_eq(v.sel, k)
+	var had := second.hp
+	var spot := v.rig.cam.unproject_position(v.field.cell_pos(b.hex_of(second)))
+	assert_true(second in b.targets_from(k, b.hex_of(k)))
+	await v._on_tap(spot)
+	if v._pick_unit(spot) == second or v._pick_cell(spot) == b.hex_of(second):
+		assert_eq(v.plan.get("t"), second, "the click plans the blow")
+		assert_eq(v.sel, k, "and he isn't sent away")
+		await v._on_tap(spot)
+		await _idle(v)
+		assert_lt(second.hp, had)
+	else: fail_test("the click missed the company")

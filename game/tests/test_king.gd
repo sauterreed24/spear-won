@@ -151,3 +151,17 @@ func test_he_does_nothing_unless_told() -> void:
 	var at := b.hex_of(King.unit(b))
 	b.end_player_turn()
 	assert_eq(b.hex_of(King.unit(b)), at)
+
+func test_his_charge_is_worth_more_than_his_everyday_blow() -> void:
+	var b := _beach(Campaign.create())
+	var k := King.unit(b)
+	var foe: Unit = b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "")[0]
+	for n in b.map.neighbors(b.hex_of(foe)):
+		if n.edge or b.unit_at(n): continue
+		var rear: int = b.calc(k, foe, n, false).dmg
+		assert_gt(King._blow(b, k, foe), rear, "from %d,%d" % [n.q, n.r])
+
+func test_he_can_charge_after_a_march() -> void:
+	var b := _beach(Campaign.create())
+	King.unit(b).moved_now = true
+	assert_ne(King.why_not(b), "He charges from where he starts the turn")

@@ -180,7 +180,8 @@ func _from_title(what: String, arg: Variant, saved: Campaign) -> void:
 		"campaign":
 			camp = saved
 			diff = float(saved.data.get("diff", 1.0))
-			_open_camp()
+			if int(saved.data.ch) == 0: _start(camp)
+			else: _open_camp()
 		"new": _new_campaign(float(arg))
 		"war_go": _continue_war()
 		"war_new": _war_setup()
@@ -1813,8 +1814,11 @@ func _pause_menu() -> void:
 	add.call("Save and leave to the title", "quit")
 	while true:
 		picked[0] = ""
+		var up := false              # the press that opened this, or closed a page over it, has to end first
 		while picked[0] == "":
 			await get_tree().process_frame
+			if not Input.is_key_pressed(KEY_ESCAPE): up = true
+			elif up: picked[0] = "resume"
 		Audio.sfx("click")
 		match picked[0]:
 			"gfx":

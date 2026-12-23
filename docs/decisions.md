@@ -296,7 +296,9 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **You are the king in the opening.** The writers' room had three pitches. This one won because it is one sentence to a friend: you lie there while your generals rob you, and then you open your eyes.
 - **The spear is a bet on your own reach.** A short throw is safe and pays little. A long one pays more momentum, and the enemy may get to it first. The red dots are the hexes he can reach.
 - **Generals and the king don't fetch the spear.** It costs one of your companies its march.
-- **The king costs no command and can still be hurt.** Leaving him at the back is safe and wastes him.
+- **The king's everyday blow is light and his charge is heavy.** An outsider found he could kill a company a turn for nothing and never needed the charge. Now the charge is the strongest blow in the game, and it's the only strong one he has. He may charge after a march, so what limits him is the seven, not the luck of a straight line.
+- **A company at the spear stays there without being told, and any of ours can win it back.** Only the first one to reach it has to be a company.
+- **End turn says how many will move by themselves, and Hold the rest stops them.** People read "can still act" as "will stand still", and lost archers by it.
 - **Being struck down costs two of his seven charges, and kills him with fewer than two left.** With seven battles and one charge in each he could never have run out. Now a careless ride can cost three.
 - **A lost battle gives the charge back.** You fight it again, so it hasn't happened yet.
 - **His death never ends the campaign.** Morale has a lower ceiling, the talk changes and so does the ending.

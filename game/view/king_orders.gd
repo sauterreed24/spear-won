@@ -444,7 +444,7 @@ func actions(u: Unit) -> Array:
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if used else 0))
 		var why := King.why_not(b)
 		out.append(["Charge · %s left" % (str(left) if left else "none"), start.bind("charge"), why == "",
-			why + "." if why != "" else "Straight through every company in a line, up to %d hexes. Once a battle, and he has %s left in him for the whole campaign." % [King.REACH, str(left) if left else "none"], "cavalry"])
+			why + "." if why != "" else "Straight through every company in a line, up to %d hexes, before or after he marches. Once a battle, and he has %s left in him for the whole campaign." % [King.REACH, str(left) if left else "none"], "cavalry"])
 	var no := KingSpear.why_not_again(b, u)
 	if no != "no":
 		out.append(["Throw it on", start.bind("spear"), no == "", no + "." if no != "" else

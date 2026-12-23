@@ -8,7 +8,8 @@ extends RefCounted
 
 const CHARGES := 7
 const REACH := 6                ## how far a charge carries
-const BLOW := 1.7               ## each company he goes through takes this many times an ordinary blow
+const EASY := 0.6               ## an ordinary blow of his: they won't let him to the front of a fight he hasn't charged into
+const BLOW := 2.1               ## each company he goes through takes this many times an ordinary blow
 const BLOW_BOSS := 0.7          ## a general's own guard stands up to it better
 const LAST := 1.5               ## the eighth
 const SHOCK := 30               ## morale it costs each of them
@@ -105,7 +106,6 @@ static func why_not(b: Battle) -> String:
 	if u == null or b.king.is_empty(): return "He isn't on the field"
 	if b.king.used: return "He has charged once today"
 	if not b.can_order(u): return "He has had his turn"
-	if u.moved_now: return "He charges from where he starts the turn"
 	if lines(b).is_empty(): return "Nobody stands in a straight line from him with room beyond"
 	return ""
 

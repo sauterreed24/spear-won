@@ -118,7 +118,7 @@ func is_open() -> bool: return side.visible or hall != null
 func close() -> void:
 	page = ""
 	side.visible = false
-	if hall: hall.queue_free(); hall = null
+	if hall: hall.queue_free(); hall = null; view.hud.ord.visible = true
 
 func _toggle(p: String) -> void:
 	if page == p and is_open(): close(); return
@@ -160,7 +160,7 @@ func refresh() -> void:
 	_gen_btn.text = "General" + (" (%d)" % view.b.sp if view.b.sp > 0 else "")
 	if view.b.sp > 0: _gen_btn.add_theme_color_override("font_color", UIKit.GOLD)
 	else: _gen_btn.remove_theme_color_override("font_color")
-	if hall: hall.queue_free(); hall = null
+	if hall: hall.queue_free(); hall = null; view.hud.ord.visible = true
 	side.visible = page != ""
 	if page == "": return
 	for c in _body.get_children(): c.queue_free()
@@ -384,6 +384,8 @@ func _general() -> void:
 	hall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hall.gui_input.connect(func(ev: InputEvent): if ev is InputEventMouseButton and ev.pressed: close())
 	add_child(hall)
+	view.hud.show_tip(null)
+	view.hud.ord.visible = false       # the corner with End turn in it lies over the page
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.98), UIKit.GOLD, 2, 14, 18))
 	var cc := CenterContainer.new()

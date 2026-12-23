@@ -84,15 +84,18 @@ func _process(_d: float) -> void:
 		if not get_global_rect().has_point(get_global_mouse_position()): _rest()
 
 func _rest() -> void:
-	_head.text = "Ptolemy's table"
+	_head.text = _count_words()
 	_head.add_theme_color_override("font_color", UIKit.MUTED)
 	_line.visible = false
+
+func _count_words() -> String:
+	return "The king is dead" if not alive else "%s charge%s left in the king" % [NUMBERS[left], "" if left == 1 else "s"]
 
 ## the number, and what Ptolemy has to say about it
 func _say(secs := 0.0) -> void:
 	if busy: return
 	if secs > 0: _until = Time.get_ticks_msec() + int(secs * 1000)
-	_head.text = "The king is dead" if not alive else "%s charge%s left in the king" % [NUMBERS[left], "" if left == 1 else "s"]
+	_head.text = _count_words()
 	_head.add_theme_color_override("font_color", UIKit.GOLD)
 	_line.text = line(left, alive, str(camp.data.name))
 	_line.visible = true

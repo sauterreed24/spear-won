@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/home/user/spear-won/tools/godot/probe_sum.py", line 4, in <module>
+    kind, path = sys.argv[1], sys.argv[2]
+                              ~~~~~~~~^^^
+IndexError: list index out of range
