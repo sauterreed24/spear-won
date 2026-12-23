@@ -31,14 +31,49 @@
    "cat": "time",
    "t": "The Fork in the Road",
    "sub": "Babylon, June 323 BC",
-   "b": "In late May or early June of 323 BC, Alexander III of Macedon spent a long night drinking at the house of his friend Medius and fell ill. The royal diaries, as later writers quote them, describe a fever that climbed for days. The king kept bathing, sacrificing and giving his officers orders about the coming voyage. Then he could no longer speak. The army filed past his bed one man at a time. He died on the 10th or 11th of June, a month short of his thirty-third birthday.\n\nAncient writers argued about the cause. Some blamed poison, sent by Antipater through his son Iollas, who was the king’s cupbearer. Modern guesses include malaria, typhoid and pancreatitis. Others think his body was simply worn out by old wounds, heavy drinking and grief for Hephaestion, his closest friend, who had died the autumn before.",
+   "b": "In late May or early June of 323 BC, Alexander III of Macedon spent a long night drinking at the house of his friend Medius and fell ill. The royal diaries, as later writers quote them, describe a fever that climbed for days. The king kept bathing, sacrificing and giving his officers orders about the coming voyage. Then he could no longer speak. The army filed past his bed, and Arrian says he raised his head with an effort and greeted each man with his eyes. He died on the 10th or 11th of June, a month short of his thirty-third birthday.\n\nAncient writers argued about the cause. Some blamed poison, sent by Antipater through his son Iollas, who was the king’s cupbearer. Modern guesses include malaria, typhoid and pancreatitis. Others think his body was simply worn out by old wounds, heavy drinking and grief for Hephaestion, his closest friend, who had died the autumn before.",
    "h": "He named no clear heir. The army proclaimed two kings, his half-brother Philip Arrhidaeus and his son by Roxane, who wasn’t born yet. The generals ruled in their names. Within two years the generals were at war with each other, and the empire never came back together.",
-   "a": "On the eleventh night the fever breaks. Alexander asks for bread, then for his maps. By the spring of 322 the fleet from his Last Plans is built and at sea.",
+   "a": "On the eleventh night he goes still and Ptolemy can’t find a breath in him. For about an hour the marshals divide up the world over the body, and Perdiccas puts on the ring. Then the king opens his eyes. He has heard all of it. By the spring of 322 the fleet from his Last Plans is built and at sea.",
    "pl": "",
    "rel": [
+    "eleventh",
+    "tothestrongest",
     "lastplans",
     "diadochi",
     "alexander"
+   ],
+   "por": ""
+  },
+  {
+   "id": "eleventh",
+   "cat": "time",
+   "t": "The Eleventh Night",
+   "sub": "Could they have been wrong?",
+   "b": "The royal diaries, as Plutarch and Arrian quote them, have the king feverish for ten or eleven days. Some of his officers slept in a temple and asked the god there whether he should be brought in to be healed. The god said he was better where he was. He died soon after, towards evening.\n\nWhat came next is stranger. The generals quarrelled for days and nobody saw to the body. Plutarch says it lay in a hot, close place and showed no sign of decay. Curtius says that when the Egyptian and Chaldean embalmers were finally sent in, on about the seventh day, they were afraid to touch him, because he looked as if he were still breathing.\n\nAncient writers took that as proof he was more than a man. In 2018 a New Zealand doctor, Katherine Hall, suggested a plainer reason. She thinks he may have had an illness that paralyses the body and leaves the mind clear, with breathing so shallow that nobody in Babylon could have found it. It can’t be proved. Other doctors have other theories.",
+   "h": "If he was still alive, he never woke up, and the embalmers did their work.",
+   "a": "He wakes after about an hour. The fever has taken his voice for good. He can talk across a table and no farther, so he can’t call an order on a battlefield. Only a handful of people know. Menon rides beside him and shouts what he says.",
+   "pl": "",
+   "rel": [
+    "fork",
+    "tothestrongest",
+    "alexander"
+   ],
+   "por": "alexander"
+  },
+  {
+   "id": "tothestrongest",
+   "cat": "time",
+   "t": "“To the Strongest”",
+   "sub": "What he said about the kingdom",
+   "b": "Everyone knows Alexander’s last words, and he may never have said them. His friends asked who should have the kingdom. In Arrian’s Greek he answered [i]toi kratistoi[/i], “to the strongest”. Diodorus has nearly the same words, and the Greek can also mean the best man. In the Latin of Curtius he left it to the best, and in Justin’s to the most worthy. Several of these writers add that he could see a great funeral contest coming, with his friends as the contestants.\n\nGreek heroes were buried with games, with chariot races and wrestling and prizes from the dead man’s goods. The games for Patroclus fill most of a book of the Iliad, and Alexander knew the Iliad very well.\n\nArrian passes the story on without vouching for it. He says that neither Aristobulus nor Ptolemy, the two writers he trusted most, had recorded anything beyond the king’s last illness. Both of them had been with Alexander on his campaigns, and Ptolemy was one of the men the king would have been talking to.",
+   "h": "The contest came. His generals fought each other for some forty years, and none of them won all of it.",
+   "a": "He punishes nobody. He’ll have his funeral games while he’s alive to watch, with the west for the ground. Each marshal gets a command. They may do anything to each other except draw a blade. At the Pillars of Heracles he’ll name his heir. The Funeral Games of this story are invented, and so is Ptolemy’s reason for leaving the words out of his book.",
+   "pl": "",
+   "rel": [
+    "eleventh",
+    "diadochi",
+    "perdiccas",
+    "pillars"
    ],
    "por": ""
   },
@@ -49,12 +84,13 @@
    "sub": "Diodorus of Sicily, Library 18.4",
    "b": "After Alexander died, Perdiccas, now regent, found written notes among the king’s papers, the [i]hypomnemata[/i]. Diodorus wrote about them three centuries later, working from older sources. This is his list.\n\n[indent]◆ A thousand warships bigger than triremes, to be built in Phoenicia, Syria, Cilicia and Cyprus, for a war on the Carthaginians and the other peoples along the coasts of Libya, Iberia and Sicily.[/indent]\n[indent]◆ A military road along the coast of Africa all the way to the Pillars of Heracles, with harbours and shipyards along it.[/indent]\n[indent]◆ Six great temples at 1,500 talents each, and a tomb for his father Philip as big as the greatest pyramid in Egypt.[/indent]\n[indent]◆ New cities, and people moved between Asia and Europe, so the two continents would be tied together by marriage and kinship.[/indent]\n\nSome historians doubt the list is genuine, or think Perdiccas made it sound wilder so the army would vote it down. Most accept that Alexander really was planning a western campaign. Shipbuilding had already started at Babylon, and a fleet was being gathered when he died.",
    "h": "Perdiccas read the plans to the army. The Macedonians voted them down as too expensive and too ambitious, and the plans were dropped.",
-   "a": "Alexander is alive to read the plans to the army himself. Nobody votes against him.",
+   "a": "The marshals never get to put the plans to a vote. The king keeps the ships and the war with Carthage, and gives each of the men who stood round his bed a command in it.",
    "pl": "",
    "rel": [
     "fork",
     "carthage",
-    "alexander"
+    "alexander",
+    "tothestrongest"
    ],
    "por": ""
   },
@@ -63,13 +99,15 @@
    "cat": "time",
    "t": "The Sons of Opis",
    "sub": "Opis on the Tigris, summer 324 BC",
-   "b": "In 324 BC, at Opis on the Tigris, Alexander announced that he would send home the Macedonian veterans who were too old or too badly wounded to serve. The army took it as an insult. They had watched him dress like a Persian, train thirty thousand young Persians to fight the Macedonian way, and give Persian nobles places among the Companions. Now, they shouted, he could go and fight his wars with his father Ammon.\n\nAlexander jumped down from the platform and had thirteen of the ringleaders arrested. Then he gave them a furious speech. His father Philip, he said, had found them as shepherds dressed in skins and made them masters of the world. After that he shut himself in his tent for three days and started handing Macedonian commands to Persians.\n\nThe soldiers broke first. They came to his tent, threw down their weapons and begged to be let in. One old cavalry officer complained that the king let Persians kiss him as kinsmen and never a Macedonian. Alexander told him he counted them all as his kinsmen, and kissed every man who came forward.\n\nHe ended the quarrel with a banquet for nine thousand guests, Macedonians and Persians together, where he prayed for [i]homonoia[/i], concord between the two peoples, and for partnership in rule. This game takes its name from that army, the men who mutinied at Opis and were forgiven. In this story they follow him west.",
+   "b": "In 324 BC, at Opis on the Tigris, Alexander announced that he would send home the Macedonian veterans who were too old or too badly wounded to serve. The army took it as an insult. They had watched him dress like a Persian, train thirty thousand young Persians to fight the Macedonian way, and give Persian nobles places among the Companions. Now, they shouted, he could go and fight his wars with his father Ammon.\n\nAlexander jumped down from the platform with his officers and pointed out the loudest men to the guards. Arrian says thirteen were arrested and led away to be killed. Curtius and Justin have the same number, and say the king seized them with his own hands. No writer gives a single name. Then he made the rest a furious speech. His father Philip, he said, had found them as shepherds dressed in skins and made them masters of the world. After that he shut himself in his tent for three days and started handing Macedonian commands to Persians.\n\nThe soldiers broke first. They came to his tent, threw down their weapons and begged to be let in. One old cavalry officer complained that the king let Persians kiss him as kinsmen and never a Macedonian. Alexander told him he counted them all as his kinsmen, and kissed every man who came forward.\n\nHe ended the quarrel with a banquet for nine thousand guests, Macedonians and Persians together, where he prayed for [i]homonoia[/i], concord between the two peoples, and for partnership in rule. This game takes its name from that army, the men who mutinied at Opis and were forgiven.",
    "h": "",
-   "a": "",
+   "a": "The men who were forgiven at Opis follow him west, and Menon’s file of hypaspists is with them. Nobody in camp talks about the thirteen.",
    "pl": "",
    "rel": [
     "alexander",
-    "macedon"
+    "macedon",
+    "companions",
+    "menon"
    ],
    "por": ""
   },
@@ -94,12 +132,13 @@
    "cat": "time",
    "t": "What Happens in This Story",
    "sub": "The alternate timeline",
-   "b": "[indent]◆ [b]Summer 323[/b] The fever breaks. Alexander recovers at Babylon.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king notices a hypaspist file leader named Menon.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
+   "b": "[indent]◆ [b]Summer 323[/b] Alexander is taken for dead at Babylon and wakes up an hour later. He can no longer raise his voice.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece. The other marshals are each given a command in the west.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king has a hypaspist file leader named Menon shout his orders for him. Carthage starts calling him the Dead King.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
    "h": "",
    "a": "",
    "pl": "",
    "rel": [
     "fork",
+    "eleventh",
     "livy"
    ],
    "por": ""
@@ -124,13 +163,15 @@
    "cat": "time",
    "t": "The Successors",
    "sub": "The generals who split the empire",
-   "b": "In real history, Alexander’s generals spent the forty years after his death tearing his empire apart. In this story they are still his officers and have no kingdoms to fight over.\n\n[b]Perdiccas[/b], the senior officer at Babylon, became regent and was murdered by his own officers in Egypt in 321. [b]Antipater[/b], the old regent of Macedon, held Greece until he died in 319. [b]Craterus[/b], the army’s favourite, was killed in battle in Asia Minor in 321. [b]Antigonus the One-Eyed[/b] came closest to putting the empire back together and died at Ipsus in 301. [b]Seleucus[/b], who had commanded the royal hypaspists in India, built a kingdom from Syria to Afghanistan. [b]Lysimachus[/b] took Thrace. [b]Cassander[/b], Antipater’s son, took Macedon and had Alexander’s mother, widow and son killed. [b]Ptolemy[/b] took Egypt, and his family ruled it until Cleopatra.",
+   "b": "In real history, Alexander’s generals spent the forty years after his death tearing his empire apart. In this story he is alive to watch them do it, and they have to do it without swords.\n\n[b]Perdiccas[/b], the senior officer at Babylon, became regent and was murdered by his own officers in Egypt in 321. [b]Antipater[/b], the old regent of Macedon, held Greece until he died in 319. [b]Craterus[/b], the army’s favourite, was killed in battle in Asia Minor in 321. [b]Antigonus the One-Eyed[/b] came closest to putting the empire back together and died at Ipsus in 301. [b]Seleucus[/b], who had commanded the royal hypaspists in India, built a kingdom from Syria to Afghanistan. [b]Lysimachus[/b] took Thrace. [b]Cassander[/b], Antipater’s son, took Macedon and had Alexander’s mother, widow and son killed. [b]Ptolemy[/b] took Egypt, and his family ruled it until Cleopatra.",
    "h": "",
    "a": "",
    "pl": "",
    "rel": [
     "ptolemy",
-    "fork"
+    "perdiccas",
+    "fork",
+    "tothestrongest"
    ],
    "por": ""
   },
@@ -311,11 +352,13 @@
    "sub": "Alexander III of Macedon, born 356 BC",
    "b": "Son of Philip II and Olympias of Epirus, taught by Aristotle, king at twenty. Plutarch says he slept with a copy of the Iliad and a dagger under his pillow. He modelled himself on Achilles, from whom his mother’s family claimed descent. His father’s line claimed Heracles.\n\nHe led from the front and was wounded again and again. At the Granicus a Persian axe split his helmet. In India he jumped down alone into a town of the Malli and took an arrow through the lung. His soldiers worshipped him for it. He was generous with money and honours and quick to forgive, and he had a terrible temper. In 328, in a drunken quarrel, he killed his friend Cleitus, who had saved his life at the Granicus. Afterwards he lay in his tent for three days and wouldn’t eat.\n\nArrian keeps using the Greek word [i]pothos[/i], longing, for what drove him. Usually he means the urge to see what was on the other side of the next river.",
    "h": "",
-   "a": "He comes out of the fever of 323 thinner and quieter, and more impatient than ever. In this story he is thirty-four. He has never lost a battle.",
+   "a": "He was dead for about an hour, Ptolemy says. He comes out of it thinner, with no voice to speak of, and more impatient than ever. In this story he is thirty-four. He has never lost a battle. Carthage and Rome call him the Dead King, and some of their soldiers won’t stand in front of him. He still rides with the Companions, and the doctor who looks after him thinks he has seven charges left in him.",
    "pl": "",
    "rel": [
     "fork",
+    "eleventh",
     "opis",
+    "companions",
     "macedon"
    ],
    "por": "alexander"
@@ -327,12 +370,30 @@
    "sub": "Bodyguard of the King, born about 367 BC",
    "b": "A Macedonian noble who grew up with Alexander. He was exiled with four other friends after a court quarrel with Philip in 337, and Alexander called them all back when he became king. In 330 Ptolemy became one of the seven Bodyguards, the king’s inner circle of commanders, and he served on every front from Bactria to India.\n\nHe was shrewd and patient, and he let other men take the wild risks. After Alexander died he took Egypt. He also took the king’s body while it was on its way to Macedon and buried it in Egypt instead. The dynasty he founded lasted three hundred years. He wrote a history of Alexander’s campaigns too. It is lost, but Arrian used it as his main source, so much of what we know about Alexander’s battles comes from Ptolemy.",
    "h": "",
-   "a": "With no empire to divide, Ptolemy is the king’s right hand in the west. He is dry and careful, and he keeps an eye on newcomers, you included. In War mode, if you play another power, he commands the Macedonian army in Sicily.",
+   "a": "Ptolemy looked for a breath in the king and didn’t find one, and he has been careful about the king’s health ever since. He is dry and patient, he has a command of his own in the west, and he keeps an eye on newcomers, you included. In War mode, if you play another power, he commands the Macedonian army in Sicily.",
    "pl": "",
    "rel": [
-    "diadochi"
+    "diadochi",
+    "perdiccas",
+    "tothestrongest"
    ],
    "por": "ptolemy"
+  },
+  {
+   "id": "perdiccas",
+   "cat": "leaders",
+   "t": "Perdiccas and the Ring",
+   "sub": "Bodyguard of the King, died 321 BC",
+   "b": "A noble from Orestis in the Macedonian highlands. As a young man he was one of those who chased and killed the murderer of King Philip. He commanded a brigade of the phalanx in Asia, became one of the seven Bodyguards, and took over Hephaestion’s command of the Companion cavalry when Hephaestion died. That made him the most senior officer in Babylon.\n\nDiodorus, Curtius and Justin all say that the dying king took off his signet ring and gave it to Perdiccas. Whoever held it could seal orders in the king’s name. Curtius describes him a few days later in front of the army. He laid the ring down on the king’s empty chair, beside the diadem and the robe, and said they would have to decide who should lead them. Arrian doesn’t mention the ring. He was following Ptolemy, who had fought a war against Perdiccas and had no reason to be fair to him.",
+   "h": "He ruled the empire as regent for about two years. When Ptolemy carried off the king’s body, Perdiccas marched on Egypt and tried to cross the Nile. He lost about two thousand men in the river, many of them to crocodiles. His own officers killed him in his tent.",
+   "a": "Nobody gave him the ring. He took it off a man he thought was dead, and it was too big for him. The king has it back and has never punished him for it.",
+   "pl": "",
+   "rel": [
+    "tothestrongest",
+    "ptolemy",
+    "diadochi"
+   ],
+   "por": "perdiccas"
   },
   {
    "id": "menon",
@@ -341,10 +402,11 @@
    "sub": "File leader of the hypaspists",
    "b": "Menon is invented. The name was common in the Greek world. There was a Menon of Pharsalus, for one, who appears in Xenophon’s account of the march of the Ten Thousand and gave his name to one of Plato’s dialogues.\n\nA file leader, a [i]dekadarches[/i] or [i]lochagos[/i], stood at the front of a file of men in the phalanx and commanded it. The ranks you climb in the game, from file leader up to strategos and Companion of the King, follow the real chain of command in Alexander’s army. No real officer went up it that fast.",
    "h": "",
-   "a": "",
+   "a": "He held the bank at the Hydaspes with forty men, in the rain, and could be heard on the other side of the river. That is why he does the king’s shouting.",
    "pl": "",
    "rel": [
-    "hypaspists"
+    "hypaspists",
+    "opis"
    ],
    "por": "menon"
   },
@@ -654,12 +716,30 @@
    "cat": "war",
    "t": "The Companion Cavalry",
    "sub": "Hetairoi",
-   "b": "The Macedonian nobility on horseback. They carried a long cornel-wood lance, the [i]xyston[/i], and wore a cuirass and helmet, with no shield. They fought in squadrons of about two hundred, with the royal squadron leading, and charged in a wedge. Philip took the wedge from the Thracians and Scythians. It let them punch through a gap and turn fast.\n\nAt Gaugamela Alexander led them straight at a gap that opened in the Persian line and drove Darius from the field. There were no stirrups yet. The riders held on with their knees and thighs.",
+   "b": "The Macedonian nobility on horseback. [i]Hetairoi[/i] means companions, and at first it meant exactly that, the men who ate, hunted and fought beside the king. They carried a long cornel-wood lance, the [i]xyston[/i], and wore a cuirass and helmet, with no shield. They fought in squadrons of about two hundred and charged in a wedge. Philip took the wedge from the Thracians and Scythians. It let them punch through a gap and turn fast.\n\nThe royal squadron was bigger, about three hundred, and the king rode at the front of it. He really did. At the Granicus it nearly killed him, and Cleitus, who commanded the squadron, cut off the arm that was about to finish the job. At Gaugamela Alexander led them straight at a gap that opened in the Persian line and drove Darius from the field. There were no stirrups yet. The riders held on with their knees and thighs.\n\nThe name was an honour as well as a unit. Part of the trouble at Opis was that Persians had been let into the Companions.",
    "h": "",
-   "a": "",
-   "pl": "",
+   "a": "The king still charges at the head of the first squadron. He can’t shout to them any more, but they only ever had to follow him.",
+   "pl": "[b]In the game.[/b] Once a battle the king can charge through every company in a straight line of hexes. Ptolemy keeps count of the charges, and there are seven for the whole campaign. One more than that will kill him.",
    "rel": [
-    "cavalry"
+    "cavalry",
+    "alexander",
+    "spearwon"
+   ],
+   "por": ""
+  },
+  {
+   "id": "spearwon",
+   "cat": "war",
+   "t": "Spear-Won Land",
+   "sub": "Doriktetos chora",
+   "b": "In the spring of 334 BC Alexander crossed the Hellespont to begin his war with Persia. Diodorus says that as his ship came in to the beach near Troy he threw his spear from the deck. It stuck in the ground. He jumped ashore after it, the first of the Macedonians, and declared that he accepted Asia from the gods as a prize won by the spear. Justin tells it too, more briefly. Arrian says he was the first to step ashore in armour and that he set up altars, but he doesn’t mention a spear.\n\nThe Greek word is [i]doriktetos[/i], spear-won. The idea was old and simple. Land taken in war belonged to the man who took it. After Alexander’s death his generals used the same argument about their own kingdoms, and Diodorus says that Ptolemy held Egypt as if he had won it with the spear.",
+   "h": "",
+   "a": "He does it again on the beach below Lilybaeum, and before every battle after that, except that now the spear goes in ahead of his own line and his men have to go and get it.",
+   "pl": "[b]In the game.[/b] Before the first turn you choose where the king’s spear lands, two to six hexes ahead of your line. The first of your companies to reach it lifts the whole army. The farther it was thrown, the more momentum you get. If an enemy company ends its turn on it, they get the momentum and your men lose heart.",
+   "rel": [
+    "alexander",
+    "macedon",
+    "companions"
    ],
    "por": ""
   },

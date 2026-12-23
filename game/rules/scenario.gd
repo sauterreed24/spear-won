@@ -123,7 +123,7 @@ func Lv(n: int) -> int:
 	return maxi(1, n - mini(2, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (1 if battle.diff > 1.1 and ch >= 1 else -1 if battle.diff < 0.9 else 0))
 
 func say(lines: Array) -> void:
-	battle.emit("say", {"lines": lines})
+	battle.emit("say", {"lines": Story.heard(lines, Story.now(self))})
 
 func reinforce(list: Array) -> Array[Unit]:
 	var made: Array[Unit] = []

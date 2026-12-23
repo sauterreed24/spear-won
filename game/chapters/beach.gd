@@ -37,15 +37,19 @@ func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
-	return [
+	# it follows the last words of the opening: "File leader. Go and fetch my spear."
+	return Story.heard([
+		{"c": "menon", "t": "Your spear, Basileus. It went in a long way."},
+		{"c": "alexander", "sub": "King of Macedon, Lord of Asia", "t": "Come closer. Closer than that. The fever took my voice and it isn't coming back. I can talk across a table, and that's as far as it goes."},
+		{"c": "ptolemy", "sub": "Bodyguard of the King", "t": "The marshals know, and his doctor, and now you. If the men find out he can't call to them across a field, we'll be swimming home."},
+		{"c": "alexander", "t": "So you stay beside me and shout what I say. They'll think I've got myself a herald. I'll be fighting with them, and that's the part they look at."},
+		{"c": "menon", "t": "Why me, Basileus?"},
+		{"c": "alexander", "t": "You held the bank at the Hydaspes with forty men, in the rain, and I could hear you on the other side of the river. There's another reason, and it'll keep."},
 		{"c": "scout", "t": "Beacons lit on every tower along the coast. They know we're here."},
-		{"c": "ptolemy", "sub": "Bodyguard of the King", "t": "{H}. You held the bank at the Hydaspes with forty men, in the rain. Good. See the fort on the rise? It covers the harbour road. The king wants it before the sun is over Eryx."},
-		{"c": "ptolemy", "t": "Bostar holds it with the Sacred Band. Citizen spearmen with white shields. They don't run."},
+		{"c": "ptolemy", "t": "See the fort on the rise, {H}? It covers the harbour road. Bostar holds it with the Sacred Band. Citizen spearmen with white shields. They don't run. You have five companies and there won't be any more today."},
 		{"c": "menon", "t": "White shows up well at dawn. Easier to aim at."},
-		{"c": "ptolemy", "t": "Save it for supper. You have five companies and there won't be any more today."},
-		{"c": "alexander", "sub": "King of Macedon, Lord of Asia", "t": "At Tyre I caught Carthage's envoys hiding in the temple of Melqart. I sent them home and told them I'd follow. It took me ten years and a fever that should have killed me, but here I am."},
-		{"c": "alexander", "t": "Take that fort, file leader, and you eat at my table tonight."},
-		{"c": "menon", "t": "Keep me a seat, Basileus. I'll be hungry."}]
+		{"c": "alexander", "t": "At Tyre I caught Carthage's envoys hiding in the temple of Melqart. I sent them home and told them I'd follow. It's taken me ten years, and I was dead for part of it."},
+		{"c": "alexander", "t": "Take that fort and you eat at my table tonight. Now, the spear. It goes in ahead of the line and the men go and get it. Where do you want it?"}], Story.now(self))
 
 func on_turn(t: int, side: String) -> void:
 	if t == 3 and side == "B" and not state.get("numi"):
@@ -66,9 +70,10 @@ func check() -> String:
 	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
-	return {"lines": [
-		{"c": "bostar", "t": "Take it, Macedonian. The walls at Lilybaeum are a lot thicker than mine."},
-		{"c": "alexander", "t": "He fought well, and so did you. {H}, he's your prisoner. You decide what to do with him."}],
+	return {"lines": Story.heard([
+		{"c": "bostar", "t": "Take it, Macedonian. They told us your king died in Babylon. Half my Libyans wouldn't stand in front of him this morning. The Dead King, they call him. The walls at Lilybaeum are a lot thicker than mine."},
+		{"c": "alexander", "t": "He fought well, and so did you. {H}, he's your prisoner. You decide what to do with him.",
+			"dead": {"c": "ptolemy", "t": "He fought well. The king would have been the first to say so. He's your prisoner, {H}. You decide what to do with him."}}], Story.now(self)),
 		"who": "menon", "prompt": "Bostar kneels in the sand with his hands tied. He looks straight at you.",
 		"options": [{"t": "Spare Bostar", "s": "He knows the walls of Lilybaeum. He might tell you where they're weak."},
 			{"t": "Execute him before the army", "s": "The men will cheer. Carthage fights harder for the rest of the war."}]}

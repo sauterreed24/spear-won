@@ -41,12 +41,15 @@ func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
-	return [
+	return Story.heard([
 		{"c": "agathocles", "sub": "Exile of Syracuse", "t": "Agathocles, son of Carcinus the potter. Syracuse threw me out and Carthage killed my friends, so here I am with three hundred Campanian swords. I'll fight today for nothing. We'll talk money after."},
 		{"c": "ptolemy", "t": "A potter's son who wants a crown. Watch him, {H}. Watch his hands."},
 		{"c": "agathocles", "t": "I heard that, Ptolemy. I'm standing right here."},
-		{"c": "gisgo", "sub": "Master of Chariots", "t": "The Halycus has been our border since Timoleon's peace. You'll have to get past my chariots first, Macedonian."},
-		{"c": "menon", "t": "Pikes at the fords. If the chariots want us, they can come through the water."}]
+		{"c": "gisgo", "sub": "Master of Chariots", "t": "The Halycus has been our border since Timoleon's peace. You'll have to get past my chariots first, Macedonian. They tell me your king died in Babylon and got up again. I haven't told the horses.",
+			"dead": {"c": "gisgo", "sub": "Master of Chariots", "t": "The Halycus has been our border since Timoleon's peace. You'll have to get past my chariots first, Macedonian. They tell me your king is dead. They told me that last year as well."}},
+		{"c": "alexander", "t": "Tell him Darius had chariots."},
+		{"c": "menon", "t": "He says Darius had chariots!", "dead": {"c": "menon", "t": "Darius had chariots too!"}},
+		{"c": "menon", "t": "Pikes at the fords. If the chariots want us, they can come through the water."}], Story.now(self))
 
 func on_turn(t: int, side: String) -> void:
 	if t == 2 and side == "A" and camp and camp.flag("elyAlly") and not state.get("ely"):

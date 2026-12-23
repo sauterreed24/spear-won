@@ -106,6 +106,12 @@ static func medal(face: String, px: int, wreaths := 0) -> Control:
 const ASK := ["Somebody won this for me today and it wasn't only you, {H}. Who gets the wreath?", "I have one wreath and a lot of tired men. You were closer than I was, {H}. Who earned it?",
 	"I like to put it on the man's head myself. Tell me which one, {H}.", "Three captains are looking at their feet, {H}. Which of them is being modest?"]
 
+## and once the king is dead
+const ASK_DEAD := ["He'd have wanted to do this himself, {H}. Who gets the wreath?", "One wreath and a lot of tired men. Perdiccas says it should be one of his, so I'm asking you, {H}."]
+
+## set before wreath() when the king is dead, today or earlier: Ptolemy asks instead
+var king_dead := false
+
 ## three companies who did something today. Returns which one gets the wreath
 func wreath(noms: Array, ch: int, hero: String) -> int:
 	var narrow := _narrow()
@@ -113,8 +119,8 @@ func wreath(noms: Array, ch: int, hero: String) -> int:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	box.add_child(hb)
-	hb.add_child(medal("alexander", 72))
-	var said := text(ASK[ch % ASK.size()].replace("{H}", hero), 19)
+	hb.add_child(medal("ptolemy" if king_dead else "alexander", 72))
+	var said := text((ASK_DEAD[ch % ASK_DEAD.size()] if king_dead else ASK[ch % ASK.size()]).replace("{H}", hero), 19)
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(said)
 	var g := GridContainer.new()
@@ -210,6 +216,7 @@ func record(r: Dictionary) -> void:
 func farewell(camp: Campaign) -> void:
 	var box := _page("The men who came with you", 860.0)
 	var fates := Company.fates(camp.data.roster)
+	if not King.lives(camp): fates = fates.map(func(t: String) -> String: return t.replace("with the king", "with the army").replace("the king's grooms", "the grooms"))
 	for i in camp.data.roster.size():
 		var r: Dictionary = camp.data.roster[i]
 		var hb := HBoxContainer.new()
