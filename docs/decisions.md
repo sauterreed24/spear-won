@@ -295,12 +295,12 @@ Design and technical calls made without stopping to ask, with one line of why. N
 
 - **You are the king in the opening.** The writers' room had three pitches. This one won because it is one sentence to a friend: you lie there while your generals rob you, and then you open your eyes.
 - **The spear is a bet on your own reach.** A short throw is safe and pays little. A long one pays more momentum, and the enemy may get to it first. The red dots are the hexes he can reach.
-- **The first throw has to be somewhere he might get it.** Generals and the king don't fetch it, so it costs you a company's march.
+- **Generals and the king don't fetch the spear.** It costs one of your companies its march.
 - **The king costs no command and can still be hurt.** Leaving him at the back is safe and wastes him.
 - **Being struck down costs two of his seven charges, and kills him with fewer than two left.** With seven battles and one charge in each he could never have run out. Now a careless ride can cost three.
 - **A lost battle gives the charge back.** You fight it again, so it hasn't happened yet.
 - **His death never ends the campaign.** Morale has a lower ceiling, the talk changes and so does the ending.
-- **On the lower difficulties' first five chapters the enemy is a little tougher than in R18,** because the spear and the king both help you.
+- **The enemy's companies are 6 to 16 percent fuller in the first five chapters than in R18,** because the spear and the king both help you and the bot had stopped losing.
 - **The king's hour is shown after the result of the battle and before the camp or the act's ending.** You should know you won before you learn what it cost.
 - **It is owed until it has been seen.** The debt is in the save, so closing the game on the result panel doesn't lose it, and a battle that was lost never owes it.
 - **Its lines are captions with a name over them.** The talk box would cover his face.
