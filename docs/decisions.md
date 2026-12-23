@@ -365,3 +365,21 @@ The boat, the drill, the wagons and the lanes:
 - **Open ranks take a quarter more from anyone on foot or horseback.** Without that it was always right to open them.
 - **A driver judges open ranks as closed, and the danger display says his blow comes to nothing.** He's the one who is fooled, not the player.
 - **A chariot that has gone through the lanes can't be turned round by Gisgo's order either.** It would have undone the one good thing about it.
+
+The set pieces at Lilybaeum, Cape Hermaeum, the White Tunis and Carthage:
+
+- **The climbers can open the gate on turn 5, the second turn they're inside.** Waiting two full turns after they came up made it turn 6, and by then the engines had usually broken it down.
+- **Daylight gives the climbers away on turn 8.** An unseen company that sat in the town all battle would have been a spy with no price.
+- **Nobody can strike the climbers, or be slowed by them, until they are seen.** Hidden men who block a street aren't hidden.
+- **Only a company of foot that is ours can climb.** Riders can't, and we don't send an ally up a rope.
+- **The ships' stones fall as our turn begins, and the mark can be moved until ours ends.** His men get one turn to walk off it, which is the whole point of marking it.
+- **The stones find hidden men and break no walls.** Shooting at a wood you've been watching should pay.
+- **An elephant that has nowhere to run stays put and hurts whoever stands in front of it.** It has to go somewhere, and penning one in shouldn't be free.
+- **Being trampled doesn't set another elephant off.** One blow, one bolt, so the forecast can be true.
+- **Elephants bolt in every story and single battle and not only at the White Tunis.** A beast that behaves differently from one field to the next can't be learned. War waits for R21.
+- **An elephant whose heart breaks at the same blow routs and doesn't bolt.** It is already running.
+- **Drivers Hold is worth his momentum when a beast is near half strength, not only when it's near breaking.** It is the answer to this, so he should use it for this.
+- **The king can jump after marching to the wall, and it ends his turn.** Asking him to spend a turn waiting beside it would give it away.
+- **Somebody has to be beside him when either of the two turns ends, and once is enough.** His men came through the wall to him and stayed.
+- **While the king lives nobody else may jump.** When he is only out of today's battle, nobody can either.
+- **His captains and generals don't go for the king with the rest.** They have their own reasons to move, and a general drawn off his hill for free would be too good.

@@ -110,7 +110,7 @@ func absorb(b: Battle) -> void:
 		elif u.rec is Dictionary and not u.hero:
 			var r: Dictionary = u.rec
 			Company.note(r, b.chapter, Company.battle_line(u))
-			if u.alive():
+			if u.alive() or u.hid:      # (men still on the ropes at Lilybaeum when it was won)
 				r.lvl = u.lvl; r.xp = u.xp; r.hp = u.maxhp; r.atk = u.atk; r.def = u.def; r.kills = u.kills
 				r.short = roundi((u.maxhp - u.hp) * (1.0 - (0.75 if b.has_skill("t7") else Company.BACK)))
 			else:

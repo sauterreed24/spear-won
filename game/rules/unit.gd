@@ -82,6 +82,8 @@ var shove_now := false
 var hid := false         ## waiting where nobody can see it (Plan): out of the fight until it comes out
 var firm := false        ## can't be routed until its side's next turn
 var loose := false       ## can't be struck from the side or behind until then
+var unseen := false      ## one of ours his men haven't noticed (Climbers): it stands there and they do nothing about it
+var bolt := 0            ## has this elephant run mad yet (Bolting)
 var close := false       ## ranks closed: takes less until then
 var away := false        ## has struck and may still fall back
 

@@ -64,6 +64,17 @@ func setup() -> void:
 ## he holds the Byrsa until he is wounded or has lost all three quarters
 func boss_holds() -> bool: return true
 func pursued() -> bool: return false
+## the king over the wall, as at the town of the Mallians. A quarter he is beside can do nothing while he's in there
+func draws(u: Unit) -> Unit: return Leap.draws(battle, u) if state.has("leap") else null
+func holds(k: String) -> bool:
+	if not state.has("leap"): return super(k)
+	for q in state.get("quarters", []): if q.k == k: return q.own == "B" and not Leap.stops(battle, q)
+	return false
+func bot_piece(_b: Bot, when: String) -> void:
+	if when != "orders": return
+	Leap.reach_him(battle)
+	Leap.bot_orders(battle)
+
 func comes_down() -> bool: return quarters_held().is_empty()
 func plans() -> Array: return ["reserve", "retreat", "refuse"]
 func plan_waits(_kind: String) -> bool: return true
@@ -74,6 +85,9 @@ func commit_line(_b: Unit) -> Array:
 	return [{"c": "hasdrubal", "t": "He has the rest of the city. There's nothing left up here to guard. Open the doors, I'm going down to him."}]
 
 func dmg_mult(_a: Unit, d: Unit, _ranged: bool, mods: Array) -> float:
+	if d == Leap.who(battle):
+		mods.append(["The wall at his back" if d.king else "The wall at their backs", Leap.HALF])
+		return Leap.HALF
 	if d.side != "B" or not (d.boss != "" or d.t == "sacred") or not holds("temple"): return 1.0
 	mods.append(["Vow to Tanit", VOW])
 	return VOW
@@ -94,6 +108,7 @@ func cell_note(c: Cell) -> String:
 	for q in state.get("quarters", []):
 		if int(q.i) != c.i: continue
 		if q.own == "A": return "[color=#eabd45]Ours.[/color]"
+		if Leap.stops(battle, q): return "[color=#ff9d86]Theirs.[/color] Nothing comes out of it while %s is this close." % ("the king" if Leap.who(battle).king else Leap.who(battle).name)
 		return "[color=#ff9d86]Theirs.[/color] " + str({"stables": "He can send elephants out of it until you take it.", "arsenal": "He can arm the citizens from it until you take it.",
 			"temple": "While it stands, Hasdrubal and the Sacred Band take a fifth less damage."}[q.k])
 	return ""
@@ -110,6 +125,7 @@ func called_up(k: String) -> void:
 		reinforce([[12, 6, "militia", "B", {"fac": "car", "lvl": Lv(9), "name": "Citizens of Carthage"}]])
 
 func relink() -> void:
+	Leap.tidy(state)
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
@@ -134,6 +150,7 @@ func intro_lines() -> Array:
 	return Story.heard(out, Story.now(self))
 
 func on_turn(t: int, side: String) -> void:
+	Leap.turn(battle, t, side)
 	if t == 2 and side == "A" and _flag("numidAlly") and not state.get("num"):
 		state.num = 1
 		say([{"c": "naravas", "t": "My riders are out among their farms. Nobody gets through to the city today."}])

@@ -145,6 +145,7 @@ static func note(r: Dictionary, ch: int, line: String) -> void:
 
 ## one line in a company's record for a battle it fought
 static func battle_line(u: Unit) -> String:
+	if u.hid: return "Went up the wall in the dark. It was over before they got to the top."
 	if not u.alive(): return "Broken. The men who got away came back to camp in ones and twos."
 	var f: Array = feats_of(u)[0]
 	var left := u.hp / maxf(1.0, u.maxhp)

@@ -138,6 +138,13 @@ func of_carthage() -> bool: return true
 ## an army has broken, before anyone runs
 func on_break(_side: String) -> void: pass
 
+# set pieces: one to a battle, each in a file of its own
+
+## somebody of ours this company of his can't leave alone
+func draws(_u: Unit) -> Unit: return null
+## the bot's part in this battle's set piece. when: "before" the first turn, "orders" as its turn opens, "after" it has moved
+func bot_piece(_b: Bot, _when: String) -> void: pass
+
 # quarters: places in a city that feed its defence until a company of ours marches in. state.quarters holds
 # [{k, i: cell index, own: "B" or "A"}]; the names and what each does are the chapter's business
 

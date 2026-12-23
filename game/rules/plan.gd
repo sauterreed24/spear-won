@@ -172,7 +172,7 @@ static func _men(b: Battle) -> Array[Unit]:
 	return b.side_units("B").filter(func(u: Unit) -> bool:
 		return Army.counts(u) and not u.routed and u.goal_q <= -9999 and not (b.scenario and b.scenario.plan_never(u)))
 
-static func _ours(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func(u: Unit) -> bool: return not u.routed and u.cls != "siege")
+static func _ours(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func(u: Unit) -> bool: return not u.routed and u.cls != "siege" and not u.unseen)
 ## the line of ours that has ends
 static func _line(b: Battle) -> Array[Unit]: return _ours(b).filter(func(u: Unit) -> bool: return Army.counts(u))
 
@@ -839,8 +839,8 @@ static func sign_of(b: Battle) -> Dictionary:
 # ------------------------------------------------------------------ carrying it out
 
 ## what the plan wants of this company, or {} when it thinks for itself
-static func order(b: Battle, u: Unit) -> Dictionary: 
-	if u.side != "B" or not on(b): return {}
+static func order(b: Battle, u: Unit) -> Dictionary:
+	if u.side != "B" or not on(b) or (b.scenario and b.scenario.draws(u)): return {}
 	var own: Dictionary = b.scenario.told(u) if b.scenario else {}
 	return own if own.size() else b.plan.orders.get(u.id, {})
 
@@ -861,7 +861,7 @@ static func march(b: Battle, u: Unit, o: Dictionary, rg: Dictionary) -> void:
 	var bs := 1e9
 	for k: int in rg:
 		var h: Cell = rg[k].h
-		var s: float = float(walk.get(h.i, 200.0)) * 4.0 + HexMap.dist(h, goal) + int(rg[k].c) * 0.01
+		var s: float = float(walk.get(h.i, 200.0)) * 4.0 + HexMap.dist(h, goal) + int(rg[k].c) * 0.01 + b.peril(u, h) * 0.5
 		if s < bs: bs = s; best = h
 	if best != here: b.move_unit(u, best, rg)
 

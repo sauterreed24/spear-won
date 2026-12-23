@@ -778,6 +778,7 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"back": t += "[color=#eabd45]They'll be driven back a hex.[/color] You can step into their ground\n"
 		"held": t += "[color=#e0a080]The company behind will hold them up[/color]\n"
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
+	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
 	r.text = t.strip_edges()
 	fc_box.add_child(r)
 	var mods: Array = f.a.mods

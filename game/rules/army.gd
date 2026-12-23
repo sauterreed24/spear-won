@@ -183,7 +183,7 @@ static func on_move(b: Battle, u: Unit) -> void:
 static func alarm(b: Battle, side: String) -> bool:
 	var c := camp(b, side)
 	if c == null: return false
-	for u in b.units: if u.side == other(side) and takes(u) and HexMap.dist(b.hex_of(u), c) <= ALARM: return true
+	for u in b.units: if u.side == other(side) and takes(u) and not u.unseen and HexMap.dist(b.hex_of(u), c) <= ALARM: return true
 	return false
 
 ## does a company with no orders stay where it is because it is all that stands between them and the tents

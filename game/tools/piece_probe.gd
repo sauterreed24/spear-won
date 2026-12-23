@@ -26,6 +26,7 @@ func _init() -> void:
 			var bot := Bot.new(b)
 			bot.pieces = with
 			b.auto = true
+			bot.before()
 			b.start()
 			while not b.over and b.turn <= 30:
 				bot.turn()

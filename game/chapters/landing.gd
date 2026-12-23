@@ -35,12 +35,17 @@ func setup() -> void:
 		E(row[0], row[1], row[2], {"lvl": Lv(7)})
 	if battle.diff > 1.1: E("numidian", 10, 4, {"lvl": Lv(7)})
 	state.boss = boss.id
+	state.ships = ShipVolley.fresh()
 
 func camp_at() -> Array: return [9, 0]
 func plans() -> Array: return ["retreat", "envelop", "hammer"]
 func commit_line(_b: Unit) -> Array: return [{"c": "naravas", "t": "They won't come off the sand to us. So we go down to them."}]
 
+## the catapults on the ships
+func bot_piece(_b: Bot, when: String) -> void: if when == "after": ShipVolley.bot_marks(battle)
+
 func relink() -> void:
+	ShipVolley.settle(battle)
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
@@ -63,6 +68,7 @@ func coming() -> Array:
 	return out
 
 func on_turn(t: int, side: String) -> void:
+	if side == "A": ShipVolley.fall(battle)
 	if t == 2 and side == "A" and _flag("elyAlly") and not state.get("ely"):
 		state.ely = 1
 		say([{"c": "akestes", "t": "The Lady's javelins, Macedonian. We came on the last ship."}])

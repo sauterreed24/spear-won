@@ -1187,6 +1187,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			elif e.what == "end" and e.k == "ride": hud.banner("%d caught" % int(e.caught), "", "gold")
 			else: return
 			await wait(1.0)
+		"climb", "volley", "bolt", "leap": await PieceShow.play(self, e)
 		"plan": await _show_plan(e)
 		"look":
 			# which way he is looking, not how far. His company's facing is left alone: that decides blows from the side
@@ -1973,6 +1974,8 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	field.mark(best, "dest", "path")
 	field.mark(b.hex_of(t), "target", "path")
 	var f := b.forecast_with(u, t, best, opts)
+	f.bolt = Bolting.forecast(b, u, t, best, f)
+	for x: Dictionary in f.bolt: for i: int in x.path: field.mark(b.map.cells[i], "danger", "path")
 	var alts := []
 	for ab in u.abs():
 		if not b.can_strike_from(u, t, ab, best): continue
@@ -1982,6 +1985,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if u.pitch: label = "Loose fire" if f.ranged else "Strike with fire"
 	for k in opts: label = AB_NAME.get(k, label)
 	if f.ranged and label == "Strike": label = "Shoot"
+	f.bolt = f.bolt.map(func(x: Dictionary) -> String: return Bolting.words(b, x))
 	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
 	_teach_forecast(f)
 

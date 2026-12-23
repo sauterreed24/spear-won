@@ -45,6 +45,7 @@ func _init() -> void:
 			var bot := Bot.new(b)
 			bot.hinges = hinges
 			b.auto = true
+			bot.before()
 			b.start()
 			var plan1: String = b.plan.kind
 			var fate := "open"
