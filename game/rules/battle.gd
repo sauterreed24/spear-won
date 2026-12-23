@@ -577,7 +577,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
 	var hf := 0.55 + 0.45 * a.hp / a.maxhp
 	var dmg := a.atk * 2.2 * hf * mult * 30.0 / (30.0 + def * 1.4)
-	if a.side == "B": dmg *= (0.35 + 0.45 * diff if Plan.on(self) else 0.2 + 0.6 * diff) * ((0.92 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
+	if a.side == "B": dmg *= (0.35 + 0.45 * diff if Plan.on(self) else 0.2 + 0.6 * diff) * ((1.05 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
 	if Plan.on(self): dmg *= PACE
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)

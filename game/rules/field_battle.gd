@@ -24,7 +24,7 @@ const FOE_MAX := 15
 const SECOND := 0.34         ## the share of his army the enemy keeps in hand
 
 ## ends of a field that are hard to win from: the enemy there has a smaller purse
-const EASE := {"halycus1": 0.84, "tunis0": 0.95, "tunis1": 0.95}
+const EASE := {"beach1": 0.93, "halycus1": 0.9, "tunis0": 0.95, "tunis1": 0.95}
 
 const MEET := {
 	"hamilcar": "I have governed this coast for eleven years. You've been here an afternoon.",
@@ -105,8 +105,10 @@ static func buy(fac: String, purse: int, seed_v: int, most := MAX) -> Array:
 	army.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return army
 
-## the enemy's purse: more than yours, since he spends it blind and you know what he bought. On Companion his men hit harder instead
-static func foe_purse(c: Dictionary) -> int: return roundi(int(c.purse) * (1.22 if float(c.diff) > 1.1 else 1.3) * float(EASE.get("%s%d" % [c.field, int(c.end)], 1.0)) / 10.0) * 10
+## the enemy's purse for each drachma of yours, on Recruit, Veteran and Companion: more, since he spends it blind and you
+## know what he bought. The bot wins about nine in ten, two in three and two in five of them (tools/field_probe.gd)
+const MORE := [1.1, 1.18, 1.21]
+static func foe_purse(c: Dictionary) -> int: return roundi(int(c.purse) * MORE[2 if float(c.diff) > 1.1 else 0 if float(c.diff) < 0.9 else 1] * float(EASE.get("%s%d" % [c.field, int(c.end)], 1.0)) / 10.0) * 10
 
 ## will he stand on his ground and let you come? On a height, by a fort or behind a river he mostly does
 static func waits(c: Dictionary) -> bool:

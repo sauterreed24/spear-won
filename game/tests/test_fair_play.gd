@@ -421,7 +421,10 @@ func test_no_blow_in_his_next_turn_is_worse_than_that() -> void:
 			var h := b.hero_of("A")
 			var x := b.danger_at(h, b.hex_of(h))
 			b.compute_intent()
-			assert_lte(int(b.intent.hero_dmg), int(x.dmg), "seed %d turn %d" % [s, b.turn])
+			# (his arrows are thought out a company at a time, and two of them can count on the same hex. Only one can have it)
+			var by := {}
+			for r: Dictionary in b.intent.list: if r.t == h.id: by[[r.q, r.r]] = maxi(int(r.hi), by.get([r.q, r.r], 0))
+			assert_lte(by.values().reduce(func(m: int, v: int) -> int: return m + v, 0), int(x.dmg), "seed %d turn %d" % [s, b.turn])
 			b.end_player_turn()
 			if b.over: break
 

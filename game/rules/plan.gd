@@ -857,13 +857,17 @@ static func advice(b: Battle) -> Dictionary:
 		var u := _key(b, p)
 		if u == null: return {}
 		# a blow from the side means nothing to him until they have begun to move (flanked)
-		var from := maxi(b.turn, int(p.n) + 2) if p.stage in ["form", "wait"] else b.turn
-		var when := "" if from <= b.turn else " from turn %d on" % from
+		var from := int(p.n) + 2 if p.stage == "form" else 0
+		var when := "once his men come out " if p.stage == "wait" else "from turn %d on " % from if from > b.turn else ""
 		out.ids = [u.id]
 		var here := b.hex_of(u)
 		for c in b.map.neighbors(here):
 			if _walk(c) and HexMap.dir_diff(HexMap.dir_to(here, c), u.facing) >= 2 and (b.unit_at(c) == null or b.unit_at(c).side == "A"): out.cells.append(c.i)
-		out.text = "%strike the marked %s from the side or behind%s." % ["Stay off the ringed ground and s" if p.kind == "retreat" else "S", u.name, when]
+		var what := "strike the marked %s from the side or behind." % u.name
+		if p.kind == "retreat": out.text = "Stay off the ringed ground, and %s%s" % [when, what]
+		else:
+			if when != "": what = when.strip_edges() + ", " + what
+			out.text = what[0].to_upper() + what.substr(1)
 		return out
 	var i := hinge(b)
 	if i < 0: return {}
