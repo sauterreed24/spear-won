@@ -87,7 +87,7 @@ func _suggest() -> Cell:
 
 func refresh() -> void:
 	var b := v.b
-	v.hud.set_drawing(true, "%s a blue hex to throw the spear there. A red dot means they could get to it next turn." % ("Tap" if v.touch else "Click"),
+	v.hud.set_drawing(true, "%s inside the blue line to throw the spear there. A red dot means they could get to it next turn." % ("Tap" if v.touch else "Click"),
 		"Throw the spear", "Throw it at the marked hex and start turn 1")
 	v.field.clear_marks("range")
 	v.field.clear_marks("threat")
@@ -102,8 +102,8 @@ func refresh() -> void:
 
 func _mark_zone() -> void:
 	for i: int in zone:
-		v.field.mark(v.b.map.cells[i], "move", "range")
-		if int(risk.get(i, 0)) > 0: v.field.mark(v.b.map.cells[i], "zone", "range")
+		v.field.mark(v.b.map.cells[i], "throw", "range")
+		if int(risk.get(i, 0)) > 0: v.field.mark(v.b.map.cells[i], "risk", "range")
 
 ## look at a hex: the ring on it, the arc to it and what it's worth
 func aim(c: Cell, by_pointer := false) -> void:
@@ -242,7 +242,7 @@ func show_event(e: Dictionary) -> void:
 	match str(e.what):
 		"thrown": await _fly(e, spot)
 		"won":
-			await v._follow(spot)
+			await v._follow(spot, 8.0)
 			_have()
 			node.set_own("A")
 			_shown = [int(e.i), "A"]
@@ -255,7 +255,7 @@ func show_event(e: Dictionary) -> void:
 				"Every company gains %d morale%s" % [KingSpear.LIFT, ". You gain %d momentum" % int(e.mom) if int(e.mom) > 0 else ""], "gold")
 			await v.wait(1.5)
 		"lost":
-			await v._follow(spot)
+			await v._follow(spot, 8.0)
 			_have()
 			node.set_own("B")
 			_shown = [int(e.i), "B"]
@@ -363,7 +363,7 @@ func _hits(L: Dictionary) -> String:
 	var out: Array[String] = []
 	for f: Dictionary in King.forecast(v.b, L):
 		var o := v.b.unit_by_id(int(f.id))
-		var t := "%s  [color=#8fcf6a][b]-%d[/b][/color] of %d" % [o.name, int(f.dmg), roundi(o.hp)]
+		var t := "%s  [color=#8fcf6a][b]-%d[/b][/color] of %d" % [o.name, mini(int(f.dmg), roundi(o.hp)), roundi(o.hp)]
 		if f.kill_p > 0.01: t += "  [color=#eabd45]%d%% to destroy[/color]" % roundi(f.kill_p * 100)
 		out.append(t)
 	return "\n".join(out)
@@ -391,7 +391,7 @@ func _unplan() -> void:
 	v.field.clear_marks("path")
 
 func _panel(L: Dictionary) -> void:
-	var t := _hits(L) + "\nEach of them loses %d morale as well, and nobody strikes back.\n" % King.SHOCK
+	var t := _hits(L) + "\n%s %d morale as well, and nobody strikes back.\n" % ["They lose" if L.hits.size() == 1 else "Each of them loses", King.SHOCK]
 	var to: Cell = L.to
 	var near := 0
 	for o in v.b.side_units("B"): if not o in L.hits and not o.routed and HexMap.dist(o, to) <= 2: near += 1
@@ -416,12 +416,10 @@ func ride(to: Cell) -> void:
 	v.hud.show_unit(null, b)
 	v.hud.set_actions([])
 	if last and v.nodes.has(k.id):
-		v.rig.ease_k = 2.6
-		v.rig.look_at_point(v.nodes[k.id].position, 13.0)
-		await v.say(Story.eighth_before(b.hero_name))
-		v.rig.ease_k = 8.0
+		await KingCharge.before(v, Story.eighth_before(b.hero_name))
 	King.charge(b, to)
 	await v.play(b.take_events())
+	KingCharge.let_go()
 	v.busy = false
 	await v._after()
 
@@ -473,20 +471,8 @@ func show_death(e: Dictionary) -> void:
 
 ## struck down and carried off: they ride back past our own line with him
 func show_out(e: Dictionary) -> void:
-	var n: UnitNode = v.nodes.get(int(e.id))
+	await KingCharge.carried(v, e)
 	v.hud.banner("The king is down", "The Companions got him away. It took %d of his charges, and he has %s left" % [int(e.cost), str(int(e.left)) if int(e.left) > 0 else "none"], "red")
-	if n:
-		v.nodes.erase(int(e.id))
-		var away := (v._centre("A") - v._centre("B")).normalized() if v.b.side_units("B").size() else Vector3.LEFT
-		n.anim_move(true, 14.0)
-		n.body.rotation.y = atan2(away.x, away.z) + PI
-		var tw := n.create_tween()
-		tw.tween_property(n, "position", n.position + away * 45.0, 2.4 / v.spd).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tw.parallel().tween_property(n.ring, "transparency", 1.0, 1.0 / v.spd)
-		tw.parallel().tween_property(n.bar_bg, "transparency", 1.0, 0.6 / v.spd)
-		tw.tween_callback(n.queue_free)
-		Audio.sfx("gallop", n.position)
-		await tw.finished
 	await v.say(Story.carried(v.b.hero_name))
 
 ## the red line at the top when the king, or Menon, or both could be dead by the next turn
@@ -512,6 +498,6 @@ func warm(on: Node3D, spot: Vector3) -> void:
 	s.stand(spot)
 	for side in ["A", "B", ""]: s.set_own(side)
 	_draw_arc(spot, spot + Vector3(2, 0, 0))
-	v.field.mark(v.b.map.cells[1], "held", "warm")
+	for k in ["held", "throw", "risk"]: v.field.mark(v.b.map.cells[1], k, "warm")
 
 func warmed() -> void: _draw_arc(Vector3.INF, Vector3.INF)

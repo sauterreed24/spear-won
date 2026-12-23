@@ -74,11 +74,18 @@ def tired(L, P, O, R):
     P([(32, 4), (45, 28), (49, 40), (44, 54), (32, 60), (20, 54), (15, 40), (19, 28)]); P([(24, 38), (29, 50), (38, 53), (30, 55), (21, 48)], 0)
 def waver(L, P, O, R):
     L([(16, 60), (16, 6)], 5); P([(18, 8), (34, 12), (54, 6), (47, 20), (55, 34), (36, 38), (18, 33)]); P([(33, 4), (40, 4), (33, 22), (42, 22), (28, 44), (32, 26), (25, 26)], 0)
+def star(L, P, O, R):
+    # sixteen rays, every other one shorter, with a ring cut through them: as unit_plate.gdshader draws it
+    pts = []
+    for i in range(32):
+        a = math.pi * i / 16; r = 29 * ((1.0 if i % 4 == 0 else .78) if i % 2 == 0 else .34)
+        pts.append((32 + r * math.sin(a), 32 - r * math.cos(a)))
+    P(pts); O(32, 32, 10.2, 0); O(32, 32, 7.6)
 def acted(L, P, O, R): L([(10, 34), (26, 50), (54, 14)], 9)
 
 W, H = 512, 512
 sheet = Image.new("L", (W, H), 0)
-for i, f in enumerate([spear, pike, sword, bow, sling, javelin, horse, elephant, chariot, engine, crown, skull]): sheet.paste(cell(f), (i % 8 * C, i // 8 * C))
+for i, f in enumerate([spear, pike, sword, bow, sling, javelin, horse, elephant, chariot, engine, crown, skull, star]): sheet.paste(cell(f), (i % 8 * C, i // 8 * C))
 for i, f in enumerate([wall, ready, pinned, duped, taunted, braced, tired, waver, acted]): sheet.paste(cell(f), (i % 8 * C, 128 + i // 8 * C))
 font = ImageFont.truetype(os.path.join(A, "fonts/AlegreyaSans-ExtraBold.ttf"), 44 * 2)
 for i, w in enumerate(["Wall", "Ready", "Pinned", "Duped", "Taunted", "Braced", "Tired", "Wavers", "Done"]):

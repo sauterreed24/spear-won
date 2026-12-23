@@ -92,3 +92,32 @@ func test_a_riderless_horse_needs_a_screen() -> void:
 	await KingCharge.fallen(v, {"e": "king_dead", "how": "cut down", "by": ""})
 	assert_true(v.rig.is_processing())
 	assert_eq(s.b.over, false)
+
+func test_struck_down_but_saved_he_has_men_left_to_carry_him() -> void:
+	var s := _view()
+	var b: Battle = s.b
+	b.king.left = 5
+	b.apply_damage(s.k, 999.0, s.foes[0])
+	assert_true(b.king.get("out", false))
+	var n: UnitNode = v.nodes[s.k.id]
+	v._spare(n)
+	n.set_hp(0)
+	assert_true(n.men[0].alive, "he is one of those still in the saddle")
+	assert_gt(n.men.filter(func(m: Dictionary) -> bool: return m.alive).size(), 2)
+
+func test_a_man_over_a_saddle_hangs_down_both_sides_of_it() -> void:
+	Crowd.ready_data()
+	var hang := Crowd.mesh("king_carried").surface_get_arrays(0)
+	var pos: PackedVector3Array = hang[Mesh.ARRAY_VERTEX]
+	var w: PackedFloat32Array = hang[Mesh.ARRAY_CUSTOM1]
+	assert_gt(pos.size(), 100)
+	for i in range(0, pos.size(), 50): assert_almost_eq(w[i * 4], 1.0, 0.001, "all of him on one bone")
+
+func test_no_blow_is_said_to_be_more_than_there_was() -> void:
+	var s := _view()
+	var d: UnitNode = v.nodes[s.foes[0].id]
+	d.hp = 31.0
+	var said := []
+	v.child_entered_tree.connect(func(x: Node) -> void: if x is Label3D: said.append((x as Label3D).text))
+	KingCharge._struck(v, {"id": s.foes[0].id, "dmg": 222, "hp": 0.0}, true, 31)
+	assert_does_not_have(said, "-222")

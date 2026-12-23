@@ -740,8 +740,9 @@ func _on_screen(p: Vector3) -> bool:
 	var r := get_viewport().get_visible_rect().grow(-60)
 	return r.has_point(s)
 
-func _follow(p: Vector3) -> void:
-	if not _on_screen(p):
+## `tall`: how much of what stands there has to be in the picture with it
+func _follow(p: Vector3, tall := 0.0) -> void:
+	if not _on_screen(p) or tall > 0.0 and not _on_screen(p + Vector3(0, tall, 0)):
 		rig.look_at_point(p)
 		await wait(0.35)
 
@@ -916,6 +917,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if int(e.flank) == 1: _pop(d.position + Vector3(0, 4.4, 0), "Flank", Color("#ffb070"), 0.8)
 			if int(e.flank) == 2: _pop(d.position + Vector3(0, 4.4, 0), "From the rear", Color("#ff8060"), 0.8)
 			var was_hp := d.hp
+			_spare(d)
 			d.set_hp(float(e.hp))
 			if not e.ranged and a.fighting:
 				if _turn_late and float(e.hp) > 0: Melee.answer(a, d, 0.45)
@@ -939,6 +941,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
 			_pop(n.position + Vector3(0, 3.2, 0), "-%d" % int(e.dmg), Color("#ff9060"))
+			_spare(n)
 			n.set_hp(float(e.hp))
 			_shake(n)
 			await wait(0.25)
@@ -979,7 +982,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				tw.tween_property(n.ring, "transparency", 1.0, 0.8 / spd)
 				tw.parallel().tween_property(n.bar_bg, "transparency", 1.0, 0.5 / spd)
 				tw.parallel().tween_property(n.bar_fill, "transparency", 1.0, 0.5 / spd)
-				tw.tween_callback(n.queue_free)
+				tw.tween_callback(n.go_when_landed)
 				await wait(0.6)
 				return
 			n.set_hp(0)
@@ -1137,6 +1140,10 @@ func _arrow_rain(at: Vector3) -> void:
 	Audio.sfx("body", at)
 	_impact(at, 1.4, false)
 	await wait(0.5)
+
+## the king is struck down, but not killed: enough of the Companions keep the saddle to get him away
+func _spare(n: UnitNode) -> void:
+	if n.info.get("king", false) and b.king.get("out", false): n.spared = 5
 
 func _bob(n: UnitNode, t: float) -> void:
 	var tw := create_tween()
