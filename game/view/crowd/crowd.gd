@@ -58,7 +58,29 @@ const DEVICES := {
 const MADE_FROM := {"cav_king": "cav_mac", "foot_king": "cav_mac", "king_carried": "cav_mac", "horse_king": "horse"}
 static func _source(kit: String) -> String:
 	var base := kit.get_slice("@", 0)
+	if base.ends_with(EMPTY): return kit.replace(EMPTY, "")
 	return kit.replace(base, MADE_FROM[base]) if MADE_FROM.has(base) else kit
+
+## the same man once he has thrown down his shield and whatever he held in his other hand (see BreakShow)
+const EMPTY := "_empty"
+const HELD := ["w_spear", "w_pike", "w_jav", "w_lance"]
+## his kit with nothing in his hands, or "" for those who have nothing to throw away
+static func emptied(kit: String) -> String:
+	if not ready_data() or "|" in kit or "@" in kit or kit.ends_with(EMPTY) or kit_set.has(kit) or not meta.kits.has(kit): return ""
+	return kit + EMPTY if meta.get("shields", {}).has(kit) or kit in ["cav_mac", "lcav"] else ""
+
+static func _let_fall(idx: PackedInt32Array, cu: Array[PackedFloat32Array]) -> PackedInt32Array:
+	var arm := float((meta.bones as Array).find("lowerarm_l"))
+	var held := {}
+	for n: String in HELD: held[float((meta.bones as Array).find(n))] = true
+	var out := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		var v := idx[t] * 4
+		var on := cu[0][v]
+		# what hangs whole on his left arm and isn't skin is the shield
+		if cu[1][v] > 0.4 and held.has(on) or on == arm and cu[1][v] > 0.95 and cu[2][v + 3] < 0.5: continue
+		out.append(idx[t]); out.append(idx[t + 1]); out.append(idx[t + 2])
+	return out
 
 class Batch:
 	var kit: String
@@ -212,7 +234,8 @@ static func mesh(kit: String) -> ArrayMesh:
 		var own := raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
 		if base > 0: for i in own.size(): own[i] += base
 		idx.append_array(own)
-	if src != kit: _regild(kit, cu)
+	if EMPTY in kit: idx = _let_fall(idx, cu)
+	elif src != kit: _regild(kit, cu)
 	if kit.begins_with("foot_king"): idx = _without("w_lance", idx, cu[0], cu[1])
 	if kit.begins_with("king_carried"): idx = _without("w_lance", idx, cu[0], cu[1]); slump(pos, nrm, cu[0], cu[1])
 	if "@" in kit: _fewer_bones(cu[0], cu[1], 1 if kit.ends_with("@dot") else 2)
@@ -372,7 +395,7 @@ func _batch(kit: String, group: int) -> Batch:
 		b.param("tex_dark", textures.dark)
 		b.param("tex_normal", textures.normal)
 		b.param("tex_rough", textures.rough)
-	var parts: Array = PARTS.get(kit, [0.0, 0.5, 1.0])
+	var parts: Array = PARTS.get(kit.replace(EMPTY, ""), [0.0, 0.5, 1.0])
 	b.param("badge", parts[0])
 	b.param("beards", parts[1])
 	b.param("hair", parts[2])

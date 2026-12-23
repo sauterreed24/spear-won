@@ -355,6 +355,13 @@ func _count() -> void:
 		v.add_child(r)
 		if good.size(): r.add_child(UIKit.label("Beats their " + " and ".join(good.slice(0, 2)), 15, UIKit.GREEN))
 		if bad.size(): r.add_child(UIKit.label("Fears their " + " and ".join(bad.slice(0, 2)), 15, HURT))
+	# and what the last pursuit has done to this battle
+	for x: Array in AfterBreak.camp_notes(view.b.scenario):
+		var l := UIKit.label(x[0], 15, UIKit.GREEN if x[1] else Color("#e5a184"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 380
+		v.add_child(l)
 
 ## one captain has something to ask before the next battle
 func _ask() -> void:
