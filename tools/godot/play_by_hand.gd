@@ -61,6 +61,7 @@ func _go() -> void:
 	var busy0 := 0
 	var none0 := 0
 	var turns := 0; var steps := 0; var modals := 0; var seen_t := -1
+	var begun := false; var rode := false; var throws := 0; var rides := 0
 	while (Time.get_ticks_msec() - t0) / 1000.0 < secs:
 		steps += 1
 		await fr(2)
@@ -97,6 +98,58 @@ func _go() -> void:
 		if v and v.hud and v.hud.dialogue_open() and rng.randf() < 0.8:
 			last = "dialogue"; click(S.size * 0.5); continue
 		var fight: bool = v != null and v.hud != null and not v.preview
+		if fight and v.b.turn_started != begun:
+			begun = v.b.turn_started
+			if begun and KingSpear.on(v.b):
+				throws += 1
+				if not KingSpear.thrown(v.b): bad("turn 1 began and the spear was never thrown")
+		if fight and bool(v.b.king.get("used", false)) != rode:
+			rode = not rode
+			if rode: rides += 1
+		if fight and not v.busy and not v.hud.modal and (v.royal.throwing or v.aim_k in KingOrders.AIMS) and rng.randf() < 0.6:
+			# the throw, throwing it on and the charge: mostly a hex that answers, as a player would
+			var on: Array = v.royal.lines.keys() if v.aim_k == "charge" else v.royal.zone.keys()
+			if on.size():
+				var c: Cell = v.b.map.cells[int(on[rng.randi() % on.size()])]
+				v.rig.look_at_point(v.field.cell_pos(c), 40.0); v.rig.snap()
+				await fr(1)
+				if not is_instance_valid(v): continue
+				var q := v.rig.cam.unproject_position(v.field.cell_pos(c)); last = "aim at a hex, %s" % (v.aim_k if v.aim_k else "throw")
+				if OS.get_environment("LOUD"): print("  ", last)
+				if S.has_point(q): click(q)
+				if v.royal.plan.is_empty(): continue
+				await fr(2)
+				if not is_instance_valid(v): continue
+				var P := []
+				buttons(v.hud.forecast, P)
+				if P.size() == 0: bad("a charge was aimed and there is nothing to press"); continue
+				var go: Control = P[0 if rng.randf() < 0.7 else P.size() - 1]
+				last = "press " + label(go)
+				if OS.get_environment("LOUD"): print("  ", last)
+				click(go.get_global_rect().get_center())
+				continue
+		if fight and not v.busy and not v.hud.modal and v.aim_k == "" and v.b.turn_started and King.unit(v.b) and v.b.can_order(King.unit(v.b)) and not v.b.king.get("used", false) and rng.randf() < 0.05:
+			# random clicks hardly ever bring him within reach of anybody, so he is stood where he has a line and selected
+			var k := King.unit(v.b)
+			var home: Cell = v.b.hex_of(k)
+			for foe: Unit in v.b.side_units("B"):
+				for c: Cell in v.b.map.neighbors(v.b.hex_of(foe)):
+					if not King.lines(v.b).is_empty() or c.edge or c.water() or c.cost() >= 4 or v.b.unit_at(c): continue
+					v.b.place_unit(k, c)
+			if King.lines(v.b).is_empty(): v.b.place_unit(k, home)
+			v._sync()
+			await v._select(k)
+			if not is_instance_valid(v): continue
+		if fight and not v.busy and not v.hud.modal and v.aim_k == "" and v.sel and rng.randf() < 0.5:
+			# an order of the king's that can be given is given
+			for x in hit:
+				if label(x).begins_with("Charge ·") or label(x) == "Throw it on":
+					last = "press " + label(x)
+					if OS.get_environment("LOUD"): print("  ", last)
+					click((x as Control).get_global_rect().get_center())
+					await fr(2)
+					break
+			if not is_instance_valid(v) or v.aim_k != "": continue
 		if fight and not v.busy and not v.hud.modal and rng.randf() < 0.55:
 			# a company, an enemy near it or a hex, clicked where it stands on the screen
 			var p := Vector2.INF
@@ -104,7 +157,9 @@ func _go() -> void:
 			var w := rng.randf()
 			if w < 0.7 and pool.size():
 				var u: Unit = pool[rng.randi() % pool.size()]
-				if rng.randf() < 0.5 and v.sel == null:
+				var k := King.unit(v.b)
+				if k and v.b.can_order(k) and rng.randf() < 0.3: u = k
+				elif rng.randf() < 0.5 and v.sel == null:
 					var mine: Array = v.b.side_units("A").filter(func(x): return v.b.can_order(x))
 					if mine.size(): u = mine[rng.randi() % mine.size()]
 				v.rig.look_at_point(v.nodes[u.id].position, 40.0); v.rig.snap() if v.rig.has_method("snap") else null
@@ -124,11 +179,11 @@ func _go() -> void:
 		var b: Control = hit[rng.randi() % hit.size()]
 		var lab := label(b)
 		if fight and rng.randf() < 0.25:
-			for x in hit: if label(x).begins_with("End turn"): b = x; lab = "End turn"
+			for x in hit: if label(x).begins_with("End turn") or label(x) in ["Begin battle", "Throw the spear"]: b = x; lab = label(x)
 		if not fight:
 			var want: String = {"war": "War for Sicily", "story": "New campaign", "field": "A single battle"}[mode]
 			for x in hit: if label(x) == want and rng.randf() < 0.7: b = x; lab = want
-			for x in hit: if label(x) in ['Veteran','Recruit','Start the war','To the beach','March','Begin battle','A new war','To battle'] and rng.randf() < 0.4: b = x; lab = label(x)
+			for x in hit: if label(x) in ['Veteran','Recruit','Start the war','To the beach','March','Begin battle','Throw the spear','A new war','To battle'] and rng.randf() < 0.4: b = x; lab = label(x)
 		if lab.contains("Save and leave") and rng.randf() < 0.7: continue
 		if lab.contains("over") and lab.contains("Start this") and rng.randf() < 0.8: continue
 		if ('Library' in lab or lab in ['Chronicle','Field manual','Credits']) and rng.randf() < 0.8: continue
@@ -139,5 +194,5 @@ func _go() -> void:
 		last = "press " + lab
 		if OS.get_environment("LOUD"): print("  ", last)
 		click(b.get_global_rect().get_center())
-	print("DONE ", mode, " seed ", rng.seed, " steps ", steps, " turns ", turns, " choice pictures ", modals)
+	print("DONE ", mode, " seed ", rng.seed, " steps ", steps, " turns ", turns, " choice pictures ", modals, " throws ", throws, " charges ", rides)
 	get_tree().quit()

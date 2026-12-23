@@ -9,10 +9,10 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
+const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
-	"draw": "Drawing up", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
+	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
@@ -26,6 +26,12 @@ static func text(k: String, b: Battle, touch := false) -> String:
 	match k:
 		"draw":
 			return "Before the first turn you choose who stands where. %s a company, then a blue hex to move it there or another company to change places. Look at their line first. Pikes want open ground in front of them and slingers want a hill behind. Danger shows what they can reach on turn 1. Press Begin battle when the line suits you." % click
+		"spear":
+			return "%s spear goes in ahead of the line before turn 1. The first of your companies to end its march on that hex gives every company %d morale, and brings you more momentum the farther it was thrown. If one of theirs ends its turn on it, your men lose %d and their general takes the momentum. A red dot marks a hex they could get to next turn. Rest the pointer on a hex to see what it's worth." % ["The king's" if not b or b.mode == "story" else "Your", KingSpear.LIFT, KingSpear.DROP]
+		"king":
+			return "Alexander rides with the Companions and costs no command. He stays where he is until you tell him otherwise. Once a battle, before he has moved, he can charge up to %d hexes straight through every company in a line, and nobody strikes back. The doctor thinks he has %d charges left in him for the whole campaign. One more after those would kill him." % [King.REACH, King.CHARGES]
+		"throwon":
+			return "This company is standing at the spear. Once a battle it can pull it out and Throw it on, up to %d hexes nearer the enemy. Whoever reaches it next is paid all over again. Until you do, your companies fight %d%% harder within %d hexes of where it stands, so it's worth asking whether you need it farther on." % [KingSpear.FAR, roundi((KingSpear.HARD - 1.0) * 100), KingSpear.ROUND]
 		"select":
 			return "The blue hexes are where this company can march. %s one and they go%s. You can take a march back with Undo march if it showed you nothing new. Enemies on red hexes are in reach. %s one to see the forecast, then press Strike." % [click, " (tap it once to see the path and again to march)" if touch else "", click]
 		"command":
@@ -163,7 +169,7 @@ func ask(k: String) -> void:
 ## show the next prompt waiting, if it is the player's turn and the field is still
 func pump() -> void:
 	if cur != "" or q.is_empty() or off(): return
-	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing) or view.hud.dialogue_open(): return
+	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing and not view.royal.throwing) or view.hud.dialogue_open(): return
 	var k: String = q.pop_front()
 	mark_seen(k)
 	cur = k

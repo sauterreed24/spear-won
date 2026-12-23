@@ -88,3 +88,24 @@ static func act_two_end(f: Dictionary) -> Array:
 	if f.get("bostarSpared"): out.append("Bostar of the Sea-Gate opened a gate for you and asked for nothing back.")
 	out.append("Spring, 320 BC. The army marches west along the African coast toward the Pillars of Heracles. Over in Italy, the Romans have heard about Carthage.")
 	return out
+
+# ------------------------------------------------------------------ stand-ins for the king's lines (R19), replaced at merge
+
+static func heard(lines: Array, flags: Dictionary) -> Array:
+	if not flags.get("kingDead"): return lines
+	var out := []
+	for l: Dictionary in lines:
+		if l.has("dead"): out.append(l.dead)
+		elif str(l.get("c", "")) != "alexander": out.append(l)
+	return out
+
+static func eighth_before(_hero: String) -> Array: return [
+	{"c": "alexander", "t": "How many is this, {H}?"}, {"c": "menon", "t": "Eight, Basileus. Ptolemy says you only had seven."},
+	{"c": "alexander", "t": "Ptolemy had me dead in Babylon. Stay close on my left, and shout when I tell you."}]
+static func eighth_after(_hero: String) -> Array: return [
+	{"c": "alexander", "t": "Did we go all the way through?"}, {"c": "menon", "t": "All the way, Basileus. They're running."}]
+static func eighth_field(_hero: String) -> Array: return [
+	{"c": "scout", "t": "What does he say, {H}?"}, {"c": "menon", "t": "He says finish it. Keep your line and go forward."}]
+static func cut_down(_hero: String) -> Array: return [
+	{"c": "scout", "t": "That's the king's horse. There's nobody on it."},
+	{"c": "menon", "t": "The king is down! Close up and look to your front. I'll tell you when you can stop."}]
