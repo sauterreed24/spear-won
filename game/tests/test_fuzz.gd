@@ -9,7 +9,7 @@ func test_random_orders_break_nothing() -> void:
 		var steps := 0
 		# every command and every special order, whoever could ever learn them
 		b.skills = DB.data().skills.keys()
-		for u in b.side_units("A"): if not u.hero: u.rec.tr = [["wall", "shove"], ["ready", "pin"], ["away", "ride"], ["terror", "firepots"]][rng.randi_range(0, 3)]
+		for u in b.side_units("A"): if not u.hero and u.rec is Dictionary: u.rec.tr = [["wall", "shove"], ["ready", "pin"], ["away", "ride"], ["terror", "firepots"]][rng.randi_range(0, 3)]
 		while not b.over and steps < 400:
 			steps += 1
 			var mine: Array[Unit] = []
@@ -28,6 +28,12 @@ func test_random_orders_break_nothing() -> void:
 						var o := Commands.targets(b, k, b.unit_at(at))
 						if o.size(): two = o[rng.randi_range(0, o.size() - 1)]
 					if not Commands.use(b, k, at, two): errs.append("game %d: %s was offered and refused" % [g, k])
+			elif rng.randf() < 0.1 and King.why_not(b) == "":
+				var ls := King.lines(b).values()
+				if not King.charge(b, ls[rng.randi_range(0, ls.size() - 1)].to): errs.append("game %d: a charge was offered and refused" % g)
+			elif rng.randf() < 0.5 and KingSpear.ours(b) and b.unit_at(KingSpear.cell(b)) and KingSpear.why_not_again(b, b.unit_at(KingSpear.cell(b))) == "":
+				var cs := KingSpear.again_cells(b)
+				if not KingSpear.throw_again(b, b.unit_at(KingSpear.cell(b)), cs[rng.randi_range(0, cs.size() - 1)]): errs.append("game %d: a second throw was offered and refused" % g)
 			else:
 				var u: Unit = mine[rng.randi_range(0, mine.size() - 1)]
 				var roll := rng.randf()

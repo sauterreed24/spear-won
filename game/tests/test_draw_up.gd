@@ -78,8 +78,10 @@ func test_the_screen_waits_for_the_line_then_begins() -> void:
 	await v._draw_back()
 	assert_eq(b.hex_of(y), hy, "Put them back restores the line")
 	await v._end_turn()
-	for i in 20: await get_tree().process_frame
-	assert_false(v.drawing)
+	await wait_until(func() -> bool: return v.royal.throwing, 5)
+	assert_false(v.drawing, "the line is drawn up and the spear is next")
+	await v._end_turn()
+	await wait_until(func() -> bool: return b.phase == "player" and not v.busy, 5)
 	assert_eq(b.phase, "player")
 	assert_eq(b.turn, 1)
 	assert_eq(v.hud.end_btn.text, "End turn")

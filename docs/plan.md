@@ -13,6 +13,19 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R19. The king is on the field (started Dec 22)
+
+The premise gets teeth and the king gets off his portrait. Full brief: Reed's R19 to R22 prompt. Order: R19, R20 (generals who command, armies that break), R21 (War with campaigns, landings and terms), R22 (the Funeral Games). Finish one before the next.
+
+- **The opening**, about 90 seconds and skippable: `docs/r19-opening.md`, picked by the writers' room. You lie in the bed. They think you're dead. You open your eyes.
+- **The King's Spear** (`rules/spear.gd`): thrown 2 to 6 hexes ahead before turn 1, first company there lifts the army, an enemy who ends his turn on it takes it, one more throw once it's won. Every story and single battle.
+- **Alexander fights** (`rules/king.gd`): he rides with the Companions, costs no command, and charges once a battle straight through a line of hexes. Seven for the campaign. The eighth kills him and the story goes on without him.
+- **New decisions:** how far to throw, whether to send it on again, and whether this battle is worth one of the king's seven.
+- **In the browser**, measured beside R18 on the same machine: the menu comes up just as fast (6 s), with 15.5 MB fetched first instead of 14.7. The beach is built behind the film in the stretches where the picture stands still.
+- **Battle sounds were silent in the browser** up to and including R18. Every blow and horn was started and none of it reached the speakers, with no error to show for it. They're heard now, each from its first moment even on a slow machine, and `tools/godot/webcheck.js` listens and fails if they go quiet again.
+
+Steps: [x] probes and R18 baseline (`docs/probes/`), [x] rules, tests, bots, saves, [x] opening, [x] the spear and the charge in 3D, [x] battle screen, [x] story, Library, voice, [x] sound, [x] the coins in camp, [x] struck down with enough left he is carried off and it costs two, [x] the king's death scene, [x] outsider's playtest and its top five, [x] captures, clip, merge. Left for R20: battles are short (median 4 to 9 turns), and the White Tunis on Companion is still far too hard (4 wins in 29).
+
 ## R18. Never stuck
 
 Reed's War stopped at turn 3 behind an empty panel as tall as the screen, with no way on.

@@ -101,7 +101,7 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 		"paean": for o in in_circle(b): o.buff_atk = 1.25
 		"rally":
 			for o in in_circle(b):
-				o.mor = minf(o.mor_max, o.mor + 40)
+				o.lift(40)
 				if o.routed: o.routed = false; o.acted = true; b.emit("rally", {"id": o.id})
 		"again": _fresh(b, u)
 		"feign": for o in in_circle(b): if not o.hero and not o.routed: _fresh(b, o)
@@ -132,7 +132,7 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 			var c := b.free_near(b.hex_of(h))
 			var o := b.mk_unit("argyraspid", "A", c.q, c.r, {"name": "The King's Reserve", "lvl": clampi(h.lvl, 3, 9), "facing": h.facing})
 			o.acted = true
-			b.emit("banner", {"text": "The King's Reserve", "sub": "Silver Shields, sent by Alexander", "kind": "gold"})
+			b.emit("banner", {"text": "The King's Reserve", "sub": "Silver Shields, sent by %s" % ("Ptolemy" if Story.now(b.scenario).get("kingDead") else "Alexander"), "kind": "gold"})
 	b.after_action()
 	return true
 
@@ -149,3 +149,4 @@ static func _swap(b: Battle, u: Unit, o: Unit) -> void:
 	b.emit("move", {"id": u.id, "path": [[ha.q, ha.r], [hb.q, hb.r]], "facing": u.facing})
 	b.emit("move", {"id": o.id, "path": [[hb.q, hb.r], [ha.q, ha.r]], "facing": o.facing, "with_prev": true})
 	if b.scenario: b.scenario.on_move(u, hb); b.scenario.on_move(o, ha)
+	KingSpear.on_move(b, u); KingSpear.on_move(b, o)

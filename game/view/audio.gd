@@ -6,7 +6,7 @@ extends Node
 const DIR := "res://assets/audio/"
 const VARIANTS := {
 	"clash": ["clash1", "clash2", "clash3"], "shield": ["shield1", "shield2"], "body": ["body1", "body2"],
-	"crit": ["glint"], "critHit": ["critHit"],
+	"crit": ["glint"], "critHit": ["critHit"], "op_feet": ["op_feet1", "op_feet2", "op_feet3"],
 }
 ## orders and the Carthaginian phase are one pair: each keeps its place while the other plays
 const PAIR := ["orders", "carthage", "war"]
@@ -19,6 +19,13 @@ var _cache := {}
 var _last := {}
 var _pool: Array[AudioStreamPlayer3D] = []
 var _amb: Array[AudioStreamPlayer] = []
+var _flat: Array[AudioStreamPlayer] = []       ## for what is heard from nowhere in particular: the opening, the king
+var _name := {}                                ## player -> the effect it is playing
+var _going := {}                               ## player -> the fade that is ending it
+var _ducked := false
+var _duck_tw: Tween
+const LEVEL := {"Music": -5.0, "Ambience": -13.0}
+const DUCK := -20.0
 
 ## In a browser the music and the weather are played by the page itself (SW.sound in web/shell.html). The engine would
 ## unpack a whole track at once the first time it is heard, and the game stands still for as long as that takes
@@ -29,13 +36,15 @@ func _js(call_: String, args: Array) -> void:
 func _ready() -> void:
 	_page = OS.has_feature("web") and str(JavaScriptBridge.eval("String(!!(window.SW && SW.sound))", true)) == "true"
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for b in ["Music", "Effects", "Ambience"]:
-		if AudioServer.get_bus_index(b) < 0:
-			AudioServer.add_bus()
-			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), -5.0)
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), -13.0)
+	# the count is set in one go: in a browser add_bus() puts each new one ahead of Master there, and every effect is silent
+	const BUSES := ["Music", "Effects", "Ambience"]
+	var first := AudioServer.bus_count
+	if AudioServer.get_bus_index(BUSES[0]) < 0:
+		AudioServer.bus_count = first + BUSES.size()
+		for i in BUSES.size():
+			AudioServer.set_bus_name(first + i, BUSES[i])
+			AudioServer.set_bus_send(first + i, "Master")
+	for b: String in LEVEL: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(b), LEVEL[b])
 	var cf := ConfigFile.new()
 	if cf.load(Quality.PATH) == OK:
 		music_on = cf.get_value("audio", "music", true)
@@ -50,6 +59,11 @@ func _ready() -> void:
 		p.panning_strength = 0.7
 		add_child(p)
 		_pool.append(p)
+	for i in 10:
+		var p := AudioStreamPlayer.new()
+		p.bus = "Effects"
+		add_child(p)
+		_flat.append(p)
 	for n in ([] if _page else ["amb_wind", "amb_surf"]):
 		var p := AudioStreamPlayer.new()
 		p.bus = "Ambience"
@@ -63,7 +77,7 @@ func _load(n: String) -> AudioStream:
 	if _cache.has(n): return _cache[n]
 	var path := DIR + n + ".ogg"
 	var s: AudioStream = load(path) if ResourceLoader.exists(path) else null
-	_cache[n] = s
+	if s: _cache[n] = s       # one that has not come down yet may come later
 	return s
 
 func set_music(on: bool) -> void:
@@ -87,10 +101,19 @@ func _apply_mutes() -> void:
 
 ## have every sound of a fight ready before it starts, so the first clash of shields isn't the moment they are fetched
 func ready_sounds() -> void:
-	for f in ResourceLoader.list_directory(DIR + "sfx"):
-		var s := _load("sfx/" + f.get_basename())
-		if s and OS.has_feature("web") and not AudioServer.is_stream_registered_as_sample(s): AudioServer.register_stream_as_sample(s)
+	for f in ResourceLoader.list_directory(DIR + "sfx"): if not f.begins_with("op_"): _ready_one(f.get_basename())
 	if _page: _js("ready", [PAIR + ["boss", "victory", "defeat"]])
+
+func _ready_one(n: String) -> void:
+	var s := _load("sfx/" + n)
+	if s and OS.has_feature("web") and not AudioServer.is_stream_registered_as_sample(s): AudioServer.register_stream_as_sample(s)
+
+## the same for the opening, one in each picture so that nothing stands still. It can be started and left to run
+func ready_opening() -> void:
+	for f in ResourceLoader.list_directory(DIR + "sfx"):
+		if f.begins_with("op_") or f.get_basename() in ["heartbeat", "king_breath", "spear_throw", "spear_hum", "spear_land"]:
+			_ready_one(f.get_basename())
+			await get_tree().process_frame
 
 # ------------------------------------------------------------------ music
 
@@ -153,9 +176,21 @@ func sfx(n: String, at := Vector3.INF, vol_db := 0.0) -> void:
 	var list: Array = VARIANTS.get(n, [n])
 	var s := _load("sfx/" + str(list[randi() % list.size()]))
 	if not s: return
+	if n == "spear_land": stop("spear_hum", 0.06)
+	# the long ones are timed to the picture, so they keep their own speed
+	var timed := n.begins_with("op_") or n.begins_with("king_") or n == "heartbeat"
+	if at == Vector3.INF and (timed or n.begins_with("spear_") or get_viewport().get_camera_3d() == null):
+		var f := _free_flat()
+		_begin(f, n)
+		f.stream = s
+		f.pitch_scale = 1.0 if timed else randf_range(0.96, 1.04)
+		f.volume_db = vol_db
+		f.play()
+		return
 	var p := _free_player()
+	_begin(p, n)
 	p.stream = s
-	p.pitch_scale = randf_range(0.93, 1.07)
+	p.pitch_scale = 1.0 if timed else randf_range(0.93, 1.07)
 	p.volume_db = vol_db
 	if at == Vector3.INF:
 		var cam := get_viewport().get_camera_3d()
@@ -163,6 +198,45 @@ func sfx(n: String, at := Vector3.INF, vol_db := 0.0) -> void:
 	else:
 		p.global_position = at + Vector3(0, 1.2, 0)
 	p.play()
+
+func _begin(p: Node, n: String) -> void:
+	if _going.has(p): (_going[p] as Tween).kill(); _going.erase(p)
+	_name[p] = n
+
+func _free_flat() -> AudioStreamPlayer:
+	for p in _flat: if not p.playing: return p
+	return _flat[0]
+
+## fade out every effect that is playing now, and let the music back up: the opening was skipped, or the show is over
+func hush(secs := 0.35) -> void:
+	for p: Node in _pool + _flat: _let_go(p, secs)
+	duck(false)
+
+## fade out one effect by its name, if it is playing
+func stop(n: String, secs := 0.25) -> void:
+	for p: Node in _pool + _flat: if _name.get(p, "") == n: _let_go(p, secs)
+
+func playing(n: String) -> bool:
+	for p: Node in _pool + _flat: if _name.get(p, "") == n and p.playing and not _going.has(p): return true
+	return false
+
+func _let_go(p: Node, secs: float) -> void:
+	if not p.playing or _going.has(p): return
+	var tw := create_tween()
+	_going[p] = tw
+	tw.tween_property(p, "volume_db", -50.0, secs)
+	tw.tween_callback(func(): p.stop(); _going.erase(p))
+
+## the music and the wind drop away while he holds his breath, and come back when he lets it go
+func duck(on: bool) -> void:
+	if on == _ducked: return
+	_ducked = on
+	if _page: _js("duck", [on]); return
+	if _duck_tw: _duck_tw.kill()
+	_duck_tw = create_tween().set_parallel()
+	for b: String in LEVEL:
+		var i := AudioServer.get_bus_index(b)
+		_duck_tw.tween_method(func(v: float): AudioServer.set_bus_volume_db(i, v), AudioServer.get_bus_volume_db(i), LEVEL[b] + (DUCK if on else 0.0), 0.25 if on else 0.9)
 
 func _free_player() -> AudioStreamPlayer3D:
 	for p in _pool:

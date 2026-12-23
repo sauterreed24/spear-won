@@ -250,7 +250,9 @@ void fragment() {
 		SPECULAR = 0.4;
 	}
 	ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
-	EMISSION = ALBEDO * fill * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
+	// the king's plumes let the light through: white feathers in their own shade took the colour of the sky
+	if (vext.z > 20.98 && vext.z < 21.02 && vext.y > 0.93) { ALBEDO *= vec3(1.0, 0.88, 0.66); EMISSION = vec3(1.0, 0.7, 0.34) * fill * 0.7; }
+	EMISSION += ALBEDO * fill * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 }
 #else
 void fragment() {
@@ -468,6 +470,8 @@ void fragment() {
 		SPECULAR = 0.4;
 	}
 	// seen from the height orders are given from, men in their own shade still have to show their colours
-	EMISSION = ALBEDO * fill * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
+	// the king's plumes let the light through: white feathers in their own shade took the colour of the sky
+	if (vext.z > 20.98 && vext.z < 21.02 && vext.y > 0.93) { ALBEDO *= vec3(1.0, 0.88, 0.66); EMISSION = vec3(1.0, 0.7, 0.34) * fill * 0.7; }
+	EMISSION += ALBEDO * fill * smoothstep(12.0, 34.0, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 }
 #endif

@@ -23,6 +23,9 @@ const int M_DEST = 64;
 const int M_SEL = 128;
 const int M_HOVER = 256;
 const int M_INTENT = 512;
+const int M_HELD = 1024;     // round a spear of ours: only the outer edge of all of them together is drawn
+const int M_THROW = 2048;    // where the spear can be thrown: one patch with a soft edge, only faintly divided
+const int M_RISK = 4096;     // an enemy could be at that hex next turn
 
 const ivec2 HEX_DIR[6] = ivec2[6](ivec2(1, 0), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(0, -1), ivec2(1, -1));
 const vec2 HEX_N[6] = vec2[6](vec2(1.0, 0.0), vec2(0.5, 0.8660254), vec2(-0.5, 0.8660254), vec2(-1.0, 0.0), vec2(-0.5, -0.8660254), vec2(0.5, -0.8660254));
@@ -112,6 +115,29 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 				float along = clamp(dot(local, HEX_N[k]), 0.0, hw * 0.5);
 				d_path = min(d_path, length(local - HEX_N[k] * along));
 			}
+		}
+	}
+	if ((m & M_HELD) != 0) {
+		float d_held = 9.0;
+		for (int k = 0; k < 6; k++) {
+			if ((cell_bits(ax + HEX_DIR[k]) & M_HELD) == 0) d_held = min(d_held, hw * 0.5 - dot(local, HEX_N[k]));
+		}
+		lay(res, vec3(0.93, 0.74, 0.3), 0.16 * exp(-d_held * 3.0) + 0.6 * hex_line(d_held, 0.035, px));
+	}
+	if ((m & M_THROW) != 0) {
+		float d_out = 9.0;
+		for (int k = 0; k < 6; k++) {
+			if ((cell_bits(ax + HEX_DIR[k]) & M_THROW) == 0) d_out = min(d_out, hw * 0.5 - dot(local, HEX_N[k]));
+		}
+		// darkened a little first, so the pale lines and the beads read on bright sand as well as on grass
+		lay(res, vec3(0.03, 0.07, 0.14), 0.13);
+		lay(res, vec3(0.3, 0.62, 1.0), 0.10 + 0.22 * exp(-d_out * 1.5));
+		lay(res, vec3(0.8, 0.92, 1.0), 0.24 * hex_line(e, 0.018, px));
+		lay(res, vec3(0.62, 0.84, 1.0), 0.8 * hex_line(d_out, 0.05, px));
+		if ((m & M_RISK) != 0 && (m & (M_PATH | M_DEST)) == 0) {
+			float bead = length(local);
+			lay(res, vec3(0.12, 0.02, 0.02), 0.75 * (1.0 - smoothstep(0.36 - px, 0.36 + px, bead)));
+			lay(res, vec3(1.0, 0.27, 0.17), 1.0 - smoothstep(0.24 - px, 0.24 + px, bead));
 		}
 	}
 	if (in_bad) {

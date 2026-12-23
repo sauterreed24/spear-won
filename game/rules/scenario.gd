@@ -49,7 +49,9 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	var meta: Dictionary = Campaign.CHAPTERS[battle.chapter] if c else {}
 	battle.weather = meta.get("wx", "clear")
 	setup()
+	King.join(battle, c)
 	Roads.apply(self)
+	battle.spear = KingSpear.fresh()
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
@@ -121,7 +123,7 @@ func Lv(n: int) -> int:
 	return maxi(1, n - mini(2, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (1 if battle.diff > 1.1 and ch >= 1 else -1 if battle.diff < 0.9 else 0))
 
 func say(lines: Array) -> void:
-	battle.emit("say", {"lines": lines})
+	battle.emit("say", {"lines": Story.heard(lines, Story.now(self))})
 
 func reinforce(list: Array) -> Array[Unit]:
 	var made: Array[Unit] = []

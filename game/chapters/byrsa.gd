@@ -113,11 +113,13 @@ func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
+	var lost := "Two of our generals are dead and the third is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since."
 	var out := [
-		{"c": "alexander", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. Diades says the wall on the isthmus is the thickest he's ever seen. He can't wait to start on it."},
+		{"c": "alexander", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. Diades says the wall on the isthmus is the thickest he's ever seen. He can't wait to start on it.",
+			"dead": {"c": "perdiccas", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. He talked about it every night at supper. Diades says the wall on the isthmus is the thickest he's ever seen, and he can't wait to start on it."}},
 		{"c": "hasdrubal", "sub": "Suffete of Carthage", "t": "I am Hasdrubal, suffete of Qart-hadasht. Our people sailed here from Tyre with Elissa, back when yours were herding goats in the hills of Macedon."},
-		{"c": "hasdrubal", "t": ("Two of our generals are dead and the third is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since.")
-			+ " So the Council has given the city to me. You took Tyre, king of Macedon. You won't take Carthage."}]
+		{"c": "hasdrubal", "t": lost + " So the Council has given the city to me. Our children call you the Dead King and hide under the bed. You took Tyre, king of Macedon. You won't take Carthage.",
+			"dead": {"c": "hasdrubal", "t": lost + " So the Council has given the city to me. Your king took Tyre, and he isn't here. You won't take Carthage without him."}}]
 	if _flag("bostarSpared"):
 		out.append({"c": "bostar", "t": "Macedonian. You let me live on the beach at Lilybaeum. The fishermen use a small gate by the lake. Tonight it won't be barred. I'm doing this for my city. If it ends tonight, fewer of my people die."})
 	if _flag("bomilcarDeal"):
@@ -126,9 +128,10 @@ func intro_lines() -> Array:
 		out.append({"c": "ptolemy", "t": "No ships behind us, {H}. Just that wall."})
 	out.append_array([
 		{"c": "ptolemy", "t": "I've had a potter from the lower town draw me a map. The elephants are stabled in the wall itself, just inside, between the two gates. The arsenal is down by the harbour. The Sacred Band swears its vow at the temple of Tanit, north of the main street."},
-		{"c": "alexander", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}. You choose."},
+		{"c": "alexander", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}. You choose. You've been doing it anyway.",
+			"dead": {"c": "perdiccas", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}, so you choose. I never expected to say that to a file leader."}},
 		{"c": "menon", "t": "Engines on the gates, Silver Shields behind them. I'll choose when I'm inside."}])
-	return out
+	return Story.heard(out, Story.now(self))
 
 func on_turn(t: int, side: String) -> void:
 	if t == 2 and side == "A" and _flag("numidAlly") and not state.get("num"):
@@ -176,24 +179,29 @@ func outro() -> Dictionary:
 	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},
 		{"t": "Destroy Carthage", "s": "Burn it and sell its people, as Rome would in 146 BC. +8,000 drachmae."}]
 	if _flag("agaHired"): opts.append({"t": "Give it to Agathocles", "s": "A Greek tyrant rules Carthage and pays you tribute."})
-	return {"lines": [
+	return {"lines": Story.heard([
 		{"c": "hasdrubal", "t": "It's over, then. Do what you did at Tyre, Macedonian. We won't beg."},
-		{"c": "alexander", "t": "You've been with me since the first beach, {H}. What would you do with this city?"}],
+		{"c": "alexander", "t": "You've been with me since the first beach, {H}. What would you do with this city?",
+			"dead": {"c": "ptolemy", "t": "The marshals have been arguing for an hour and they've agreed on lunch. The men are looking at you, {H}. What would you do with this city?"}}], Story.now(self)),
 		"who": "menon", "prompt": "Fires on the Byrsa light up the harbour. Everyone is looking at you.", "options": opts}
 
 func choose(i: int) -> Dictionary:
 	var lines: Array
 	if i == 0:
 		camp.data.flags.carthSpared = 1
-		lines = [{"c": "alexander", "t": "Then it's my first city in the west. Ptolemy, write down that {H} suggested it."}, {"c": "ptolemy", "t": "I write everything down."}]
+		lines = [{"c": "alexander", "t": "Then it's my first city in the west. Ptolemy, write down that {H} suggested it.",
+			"dead": {"c": "ptolemy", "t": "It stands, then. I'll write down that it was {H}'s idea."}},
+			{"c": "ptolemy", "t": "I write everything down.", "dead": {"c": "perdiccas", "t": "Write down that I was against it."}}]
 	elif i == 1:
 		camp.data.flags.carthBurned = 1
-		lines = [{"c": "alexander", "t": "Tyre again. So be it."}, {"c": "ptolemy", "t": "The king will want a list of everything in it by morning, {H}."}]
+		lines = [{"c": "alexander", "t": "Tyre again. So be it.", "dead": {"c": "perdiccas", "t": "Tyre again. He'd have done the same."}},
+			{"c": "ptolemy", "t": "The king will want a list of everything in it by morning, {H}.", "dead": {"c": "ptolemy", "t": "He did, and he didn't sleep well after it. Perdiccas will want a list of everything in there by morning, {H}."}}]
 	else:
 		camp.data.flags.carthAga = 1
-		lines = [{"c": "agathocles", "t": "King of Carthage. My father made pots. Don't look at me like that, Ptolemy. I'll be the most loyal tyrant the king ever had."},
+		lines = [{"c": "agathocles", "t": "King of Carthage. My father made pots. Don't look at me like that, Ptolemy. I'll be the most loyal tyrant the king ever had.",
+				"dead": {"c": "agathocles", "t": "King of Carthage. My father made pots. Don't look at me like that, Ptolemy. I'll be the most loyal tyrant you ever had, whichever of you it turns out to be."}},
 			{"c": "ptolemy", "t": "That's what worries me."}]
-	return {"lines": lines, "talents": 800 if i == 1 else 300, "unlock": [],
+	return {"lines": Story.heard(lines, Story.now(self)), "talents": 800 if i == 1 else 300, "unlock": [],
 		"log": ["Spared Carthage", "Destroyed Carthage", "Gave Carthage to Agathocles"][i], "final": true}
 
 ## the fleet that was kept at Cape Hermaeum, once it has rowed in

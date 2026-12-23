@@ -15,6 +15,8 @@ const CHARS := {
 	"menon": {"n": "", "crest": "#9a74ff"},
 	"alexander": {"n": "Alexander", "crest": "#eabd45"},
 	"ptolemy": {"n": "Ptolemy", "crest": "#9a74ff"},
+	"perdiccas": {"n": "Perdiccas", "crest": "#c0506e"},
+	"captain": {"n": "Captain", "crest": "#9a74ff"},
 	"bostar": {"n": "Bostar", "crest": "#e0475a"},
 	"scout": {"n": "Scout", "crest": "#9a74ff"},
 	"agathocles": {"n": "Agathocles", "crest": "#45c0e0"},

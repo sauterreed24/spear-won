@@ -15,6 +15,7 @@ var a: int               ## attack animation
 var N: int               ## figures shown
 var boss: String = ""
 var hero := false
+var king := false         ## Alexander himself, with the Companions round him
 var ally := false
 var rec = null           ## campaign record (Dictionary) for the player's companies, else null
 var lvl := 1
@@ -81,6 +82,9 @@ var shove_now := false
 var away := false        ## has struck and may still fall back
 
 func alive() -> bool: return hp > 0 and not gone
+
+## spirits rise by n as far as they go, and never fall for being above it (the king's spear can lift them over)
+func lift(n: float) -> void: mor = maxf(mor, minf(mor_max, mor + n))
 
 func traits() -> Array:
 	if rec is Dictionary and rec.has("tr"): return rec.tr

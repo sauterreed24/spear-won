@@ -7,7 +7,7 @@ extends RefCounted
 enum { STANDARD, OFFICER, TRUMPET }
 
 ## the sign on each army's cloth (see device() in soldier.gdshader)
-const DEVICE := {"mac": [1.0], "car": [6.0], "syr": [3.0], "ely": [4.0], "cam": [7.0], "rom": [9.0], "reb": [2.0], "neu": [2.0]}
+const DEVICE := {"mac": [1.0], "car": [6.0], "syr": [3.0], "ely": [4.0], "cam": [7.0], "rom": [9.0], "reb": [2.0], "neu": [2.0], "royal": [1.0]}
 const WOOD := Color(0.42, 0.29, 0.17)
 const GOLD := Color(0.88, 0.66, 0.26)
 const BRONZE := Color(0.66, 0.45, 0.2)
@@ -23,7 +23,7 @@ var _i := PackedInt32Array()
 
 static func seed_of(role: int, r: float) -> float: return role * 0.1 + 0.01 + r * 0.08
 
-## name: "std|<army>|<weapon bone>"
+## name: "std|<army>|<weapon bone>"; "king|" for what Alexander himself wears
 static func build(name: String) -> ArrayMesh:
 	var r := Regalia.new()
 	if name.begins_with("stuck|"):
@@ -31,6 +31,10 @@ static func build(name: String) -> ArrayMesh:
 		return r._mesh()
 	var fac := name.get_slice("|", 1)
 	var bone := name.get_slice("|", 2)
+	if name.begins_with("king|"):
+		r._king()
+		if fac == "carried": Crowd.slump(r._p, r._n, r._b, r._w)
+		return r._mesh()
 	r._standard(fac, bone)
 	r._officer(fac)
 	r._trumpet(fac, bone)
@@ -65,6 +69,14 @@ func _turned(a: Vector3, b: Vector3, rings: Array, sides: int, bones: Array, col
 			var k2 := (k + 1) % sides
 			_quad(base + g * sides + k, base + g * sides + k2, base + (g + 1) * sides + k2, base + (g + 1) * sides + k)
 
+## a flat round face; its normals are the face's own, or the shader can't tell which side of it is seen
+func _disc(c: Vector3, axis: Vector3, r: float, sides: int, bones: Array, col: Color, metal: float, rough: float, part: float) -> void:
+	var u := axis.cross(Vector3.FORWARD).normalized()
+	var v := axis.cross(u)
+	var base := _p.size()
+	for k in sides: _vert(c + (u * cos(TAU * k / sides) + v * sin(TAU * k / sides)) * r, axis, Vector2.ZERO, bones, col, 0.0, metal, rough, part)
+	for k in range(1, sides - 1, 2): _quad(base, base + k, base + k + 1, base + mini(k + 2, sides - 1))
+
 ## cloth hung from a bar: nx by ny squares, left to right and top to bottom, free at the foot
 func _cloth(tl: Vector3, right: Vector3, down: Vector3, nx: int, ny: int, bones: Array, part: float, tails := false) -> void:
 	var base := _p.size()
@@ -83,6 +95,7 @@ func _standard(fac: String, bone: String) -> void:
 	# how far the grip is above the ground when the butt rests on it (tools/art/humans.py, WEAPONS)
 	var g: float = {"w_spear": 0.9, "w_pike": 1.9, "w_lance": 1.3}.get(bone, 0.9)
 	var top := (3.75 if bone != "w_lance" else 3.2) - g
+	if fac == "royal": top += 0.55
 	_turned(Vector3(0, -g, 0), Vector3(0, top, 0), [Vector2(0, 0.026), Vector2(1, 0.022)], 6, on, WOOD, 0.0, 0.7, part)
 	var at := func(y: float) -> Vector3: return Vector3(0, top + y, 0)
 	match fac:
@@ -101,6 +114,14 @@ func _standard(fac: String, bone: String) -> void:
 				var c: Vector3 = at.call(0.24)
 				_turned(c + Vector3(cos(a0), sin(a0), 0) * 0.23, c + Vector3(cos(a1), sin(a1), 0) * 0.23, [Vector2(0, 0.028 * sin(PI * (k + 0.2) / 8.2)), Vector2(1, 0.028 * sin(PI * (k + 1.0) / 8.2))], 5, on, GOLD, 0.85, 0.3, part)
 			_bar_cloth(at.call(-0.12), 0.74, 1.0, on)
+		"royal":
+			# the king's own: an eagle's spread wings over a deep purple cloth
+			_turned(at.call(-0.04), at.call(0.2), [Vector2(0, 0.03), Vector2(0.4, 0.06), Vector2(0.6, 0.03), Vector2(1, 0.05)], 7, on, GOLD, 0.9, 0.28, part)
+			_turned(at.call(0.16) + Vector3(0, 0, 0.09), at.call(0.34) + Vector3(0, 0, -0.12), [Vector2(0, 0.02), Vector2(0.35, 0.075), Vector2(0.7, 0.05), Vector2(0.86, 0.045), Vector2(1, 0.0)], 7, on, GOLD, 0.9, 0.28, part)
+			for s: float in [-1.0, 1.0]:
+				_turned(at.call(0.24), at.call(0.42) + Vector3(0.2 * s, 0, 0.03), [Vector2(0, 0.05), Vector2(1, 0.06)], 5, on, GOLD, 0.9, 0.28, part)
+				_turned(at.call(0.42) + Vector3(0.2 * s, 0, 0.03), at.call(0.62) + Vector3(0.34 * s, 0, 0.07), [Vector2(0, 0.06), Vector2(1, 0.0)], 5, on, GOLD, 0.9, 0.28, part)
+			_bar_cloth(at.call(-0.12), 0.98, 1.2, on)
 		_:
 			# a spearhead over a hanging cloth
 			_turned(at.call(-0.04), at.call(0.42), [Vector2(0, 0.028), Vector2(0.12, 0.05), Vector2(0.2, 0.026), Vector2(0.42, 0.07), Vector2(1, 0.0)], 6, on, GOLD, 0.85, 0.3, part)
@@ -140,6 +161,59 @@ func _officer(fac: String) -> void:
 			_vert(Vector3(x, top - 1.08 * t, z), Vector3(u * 1.2, 0.1, 1.0), Vector2(u, t), [["spine_03", 1.0 - 0.75 * t], ["pelvis", 0.75 * t]], Color(sh, sh, sh), 1.0, 0.0, 0.92, 21.5, 0.55 * t)
 	for j in 6:
 		for i in 8: _quad(base + j * 9 + i, base + j * 9 + i + 1, base + (j + 1) * 9 + i + 1, base + (j + 1) * 9 + i)
+
+## Two tall white plumes, one each side of the helmet, as he wore them at the Granicus, a white crest between
+## them, and a cloak long enough to cover the horse's back
+func _king() -> void:
+	var on := [["Head", 1.0]]
+	var white := Color(0.97, 0.95, 0.9)
+	for s: float in [-1.0, 1.0]:
+		var root := Vector3(0.105 * s, 1.75, 0.01)
+		for turn: float in [0.0, PI * 0.5]:
+			var base := _p.size()
+			var n := 9
+			for k in n + 1:
+				var t := float(k) / n
+				# up, out, and curling over backwards at the tip
+				var p := root + Vector3(s * (0.05 * t + 0.13 * t * t), 0.54 * sin(t * 1.75), 0.06 * t + 0.2 * t * t * t)
+				var w := 0.068 * sin(PI * clampf(0.14 + 0.82 * t, 0.0, 1.0)) * (0.93 + 0.14 * (k % 2))
+				var across := Vector3(cos(turn), 0, sin(turn))
+				var up := Vector3(-sin(turn), 0.25, cos(turn))
+				_vert(p - across * w, up, Vector2.ZERO, on, white * (0.82 + 0.18 * t), 0.0, 0.0, 0.95, 21.0)
+				_vert(p + across * w, up, Vector2.ZERO, on, white * (0.82 + 0.18 * t), 0.0, 0.0, 0.95, 21.0)
+			for k in n: _quad(base + k * 2, base + k * 2 + 1, base + k * 2 + 3, base + k * 2 + 2)
+	# horsehair from the crown down the back of the neck
+	var b0 := _p.size()
+	for k in 11:
+		var a := lerpf(0.55, 3.35, k / 10.0)
+		var dir := Vector3(0, sin(a), -cos(a))
+		var long := 0.09 + 0.05 * sin(PI * k / 10.0) + 0.05 * maxf(0.0, k / 10.0 - 0.6) + 0.012 * (k % 2)
+		for s: float in [-1.0, 1.0]:
+			_vert(Vector3(0.022 * s, 1.72, 0.0) + dir * 0.135, Vector3(s, 0, 0), Vector2.ZERO, on, white * 0.7, 0.0, 0.0, 0.95, 21.0)
+			_vert(Vector3(0.03 * s, 1.72, 0.0) + dir * (0.135 + long), Vector3(s, 0, 0) + dir, Vector2.ZERO, on, white, 0.0, 0.0, 0.95, 21.0)
+	for k in 10:
+		var q := b0 + k * 4
+		_quad(q, q + 4, q + 5, q + 1); _quad(q + 2, q + 3, q + 7, q + 6); _quad(q + 1, q + 5, q + 7, q + 3)
+	# and the ring, on the hand that holds the reins
+	var finger := [["ring_01_l", 1.0]]
+	_turned(Vector3(-0.837, 1.454, 0.0745), Vector3(-0.824, 1.454, 0.0745), [Vector2(0, 0.0175), Vector2(0.5, 0.021), Vector2(1, 0.0175)], 12, finger, GOLD, 0.95, 0.2, 21.0)
+	_turned(Vector3(-0.8305, 1.468, 0.0745), Vector3(-0.8305, 1.479, 0.0745), [Vector2(0, 0.0145), Vector2(1, 0.0125)], 12, finger, GOLD, 0.95, 0.2, 21.0)
+	_disc(Vector3(-0.8305, 1.479, 0.0745), Vector3.UP, 0.0127, 12, finger, GOLD, 0.95, 0.2, 21.0)
+	_disc(Vector3(-0.8305, 1.4797, 0.0745), Vector3.UP, 0.009, 12, finger, Color(0.45, 0.05, 0.03), 0.0, 0.25, 21.0)
+	# the cloak: gathered at the shoulders, wide and heavy at the hem, a gold border along it
+	b0 = _p.size()
+	for j in 9:
+		var t := j / 8.0
+		for i in 11:
+			var u := i / 10.0 - 0.5
+			var x := u * (0.5 + 0.62 * t)
+			var z := 0.15 + 0.52 * t + 0.045 * sin(u * 23.0) * t - 0.36 * u * u * (1.0 - 0.5 * t)
+			var sh := 0.85 * (0.84 + 0.16 * sin(u * 23.0) * t)
+			var hem := j >= 8 or i == 0 or i == 10
+			_vert(Vector3(x, 1.5 - 0.98 * t, z), Vector3(u * 1.2, 0.35, 1.0), Vector2(u, t), [["spine_03", 1.0 - 0.5 * t], ["pelvis", 0.5 * t]],
+				Color(0.8, 0.6, 0.24) if hem else Color(sh, sh, sh), 0.0 if hem else 1.0, 0.0, 0.92, 21.5, 0.75 * t)
+	for j in 8:
+		for i in 10: _quad(b0 + j * 11 + i, b0 + j * 11 + i + 1, b0 + (j + 1) * 11 + i + 1, b0 + (j + 1) * 11 + i)
 
 ## the salpinx: a long straight tube of bronze with a bell at the end, carried upright
 func _trumpet(_fac: String, bone: String) -> void:

@@ -15,6 +15,8 @@ const LOOKS := {
 	"menon": {"helm": "phryg", "beard": 0, "age": 0, "crest": "#9a74ff"},
 	"alexander": {"helm": "diadem", "beard": 0, "age": 0, "hair": 1, "crest": "#eabd45"},
 	"ptolemy": {"helm": "boeot", "beard": 1, "age": 1, "crest": "#9a74ff"},
+	"perdiccas": {"helm": "kausia", "beard": 2, "age": 1, "crest": "#8f3f7c"},
+	"captain": {"helm": "phryg", "beard": 1, "age": 1, "crest": "#eabd45"},
 	"agathocles": {"helm": "cor", "beard": 1, "age": 0, "crest": "#45c0e0"},
 	"akestes": {"helm": "band", "beard": 2, "age": 2, "crest": "#a6c450"},
 	"bostar": {"helm": "punic", "beard": 2, "age": 1, "crest": "#e0475a"},
@@ -270,6 +272,13 @@ static func _helm(L: Dictionary) -> String:
 				var x := 78 + i * 8
 				var y := 64 - sin(i / 6.0 * PI) * 6
 				s += '<ellipse cx="%d" cy="%.1f" rx="5" ry="2.2" transform="rotate(%d %d %.1f)" fill="%s"/>' % [x, y, -40 + i * 12, x, y, cr]
+		"kausia":
+			# the flat felt hat of the Macedonian nobles, in the purple the king gave out, with a band and its loose ends
+			s += '<path d="M 78 60 C 78 48 92 41 106 40 C 122 39 132 46 133 56 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [cr, T]
+			s += '<path d="M 80 70 C 70 80 66 92 68 108 M 80 70 C 76 82 76 94 80 104" fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round"/>' % W
+			s += '<path d="M 62 70 C 58 60 74 52 102 49 C 128 46 146 47 147 56 C 147 65 132 69 108 71 C 86 74 66 79 62 70 Z" fill="%s" stroke="%s" stroke-width="1.8"/>' % [cr, T]
+			s += '<path d="M 65 71 C 84 70 126 65 145 58" fill="none" stroke="%s" stroke-width="1.3"/>' % K
+			s += '<path d="M 79 55 C 94 50 118 47 132 50" fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round"/>' % W
 		"cap":
 			# a felt pilos, the travelling cap
 			s += '<path d="M 72 78 C 70 54 86 38 106 36 C 124 36 134 50 132 70 C 116 66 96 68 72 78 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [DIL, T]

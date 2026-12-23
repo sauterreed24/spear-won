@@ -10,4 +10,6 @@ What the patch changes, all of it in the Compatibility renderer:
 - The buffer that water looks through is checked when it is made, not in every picture. The check made the browser wait for all the drawing so far.
 - The game draws straight to the page. Stock Godot draws to a second full-size buffer and copies it over.
 
+One more change is made to the exported `index.js` by `tools/godot/webpack.py`: a sound with a place on the field waits until the engine knows how loud it is, where stock Godot starts it silent and turns it up a picture later.
+
 Godot is under the MIT licence, which the game's credits page names.

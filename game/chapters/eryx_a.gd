@@ -51,7 +51,7 @@ func relink() -> void:
 
 func intro_lines() -> Array:
 	return [
-		{"c": "ailymas", "sub": "Master of the Numidian Horse", "t": "Elymians! Swear to Carthage before the sun goes down, or I burn every olive tree on this mountain and drive your herds to Utica."},
+		{"c": "ailymas", "sub": "Master of the Numidian Horse", "t": "Elymians! The Dead King won't help you. Swear to Carthage before the sun goes down, or I burn every olive tree on this mountain and drive your herds to Utica."},
 		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain. Keep them off the slopes."},
 		{"c": "menon", "t": "Javelins up on the high ground. Hypaspists across the temple steps. Let them ride uphill. Horses hate it."}]
 
@@ -89,9 +89,10 @@ func check() -> String:
 	return ""
 
 func outro() -> Dictionary:
-	return {"lines": [
+	return {"lines": Story.heard([
 		{"c": "akestes", "t": "Eryx swears to Macedon. You can have our javelins, and our grain while the harvest lasts."},
-		{"c": "alexander", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. I'll make a general of you yet."}],
+		{"c": "alexander", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. I'll make a general of you yet.",
+			"dead": {"c": "ptolemy", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. He'd have been pleased about it for a week."}}], Story.now(self)),
 		"prompt": "", "options": []}
 
 func choose(_i: int) -> Dictionary:
