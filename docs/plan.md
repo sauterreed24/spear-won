@@ -13,7 +13,20 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R19. The king is on the field (started Dec 22)
+## R20. A general across the field (started Dec 23)
+
+He can't help looking at the one thing his plan depends on. You watch him, work out what he's up to, and wreck it. Full design: `docs/r20-the-look.md`.
+
+- **Armies break.** One quiet bar at the top, two halves. Killing the general is a heavy blow and no longer a win.
+- **The pursuit.** One turn after a break: ride them down, take the camp, or let them go.
+- **The enemy general** has momentum on show, commands that cost it, and five plans, each with a look that gives it away and a hinge that breaks it.
+- **One unforgettable thing in every story battle:** the feint by boat, the silent drill, wagons, lanes, climbers, catapults from the ships, wounded elephants, the king over the wall.
+- **New decisions:** which part of his plan to break first, and what to do with a beaten army.
+- **Also here:** battles of 8 to 12 turns, and a White Tunis that Companion can win at least once in six.
+
+Steps: [ ] army morale, the break and the pursuit in the rules, [ ] the general's plans, momentum and commands in the rules, [ ] the eight set pieces in the rules, [ ] tuning by the probes, [ ] the bar, the look, the break and the pursuit on screen, [ ] models, film and sound for the set pieces, [ ] talk and Library, [ ] random clicks, outsider, captures, merge.
+
+## R19. The king is on the field (done Dec 23)
 
 The premise gets teeth and the king gets off his portrait. Full brief: Reed's R19 to R22 prompt. Order: R19, R20 (generals who command, armies that break), R21 (War with campaigns, landings and terms), R22 (the Funeral Games). Finish one before the next.
 
