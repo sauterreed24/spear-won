@@ -1,6 +1,6 @@
 class_name Leap
 extends RefCounted
-## Carthage: over the wall. At the town of the Mallians in 326 the ladders broke behind Alexander, and he jumped down
+## Carthage: over the wall. At the town of the Mallians, in the winter of 326 to 325, the ladders broke behind Alexander, and he jumped down
 ## inside with three men. They got to him with an arrow in his lung.
 ##
 ## Once, standing beside the wall, the king may jump down on the other side. For two turns he takes half of any blow,

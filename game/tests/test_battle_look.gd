@@ -19,6 +19,9 @@ func _view(ch := "beach") -> BattleView:
 	v._refresh()
 	return v
 
+## a view is let go of a picture after its last coroutine, not in the middle of it
+func after_each() -> void: await wait_process_frames(2)
+
 func test_a_crowd_of_plates_is_spread_until_none_covers_another() -> void:
 	var v: BattleView = await _view()
 	var down: Array[Rect2] = []
@@ -144,9 +147,36 @@ func test_the_figure_for_a_hex_is_for_menon_and_the_king_alone() -> void:
 	var v: BattleView = await _view()
 	var u: Unit = v.b.side_units("A").filter(func(x: Unit) -> bool: return not x.hero and not x.king)[0]
 	assert_eq(v.could_fall(u, v.b.hex_of(u)), "")
-	if not v.b.has_method("danger_at"): return
 	var h := v.b.hero_of("A")
 	assert_ne(v.could_fall(h, v.b.hex_of(h)), "")
+	v.b.intent.hits[h.id] = 9999
+	assert_string_contains(v.could_fall(h, v.b.hex_of(h)), "He could fall here", "never less than the warning at the top says")
+	v.b.intent.hits.erase(h.id)
+
+func test_the_blow_weighed_up_carries_what_the_rules_say_of_the_army() -> void:
+	var v: BattleView = await _view()
+	var b := v.b
+	var a: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return x.cls in Battle.INF)[0]
+	var d: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return Army.counts(x))[0]
+	d.hp = 1
+	var f := b.forecast(a, d)
+	v._stakes(f, a, d, b.hex_of(a))
+	var s := b.stakes(a, d, b.hex_of(a), f)
+	assert_eq(f.heart, float(s.army.n))
+	assert_eq(f.breaks, s.army.breaks)
+	assert_true(f.has("may") and f.has("leaves_spear"))
+	assert_gt(Hud.beyond(f).size(), 0, "and the panel says so")
+
+func test_the_charge_order_and_the_hexes_come_from_the_rules() -> void:
+	var v: BattleView = await _view()
+	var k := King.unit(v.b)
+	await v._select(k)
+	var got: Dictionary = King.runs(v.b)
+	assert_eq(v._runs.keys(), got.keys())
+	var why := King.short_why(v.b)
+	var row: Array = v.royal.actions(k)[0]
+	assert_eq(row[2], why == "")
+	if why != "": assert_string_contains(str(row[3]), why)
 
 func test_the_view_comes_back_after_a_catch() -> void:
 	var v: BattleView = await _view()

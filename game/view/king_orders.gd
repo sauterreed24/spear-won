@@ -17,6 +17,7 @@ var lines: Dictionary = {}     ## the charges he could make: landing cell index 
 var plan: Dictionary = {}      ## the one being weighed up
 var node: SpearNode = null
 var _shown := [-1, ""]
+var _parted := false           ## what is said before his last ride has been said
 
 func _init(view: BattleView) -> void: v = view
 
@@ -415,13 +416,18 @@ func ride(to: Cell) -> void:
 	if v.prompts: v.prompts.close()
 	v.hud.show_unit(null, b)
 	v.hud.set_actions([])
-	if last and v.nodes.has(k.id):
+	if last and v.nodes.has(k.id) and not _parted:
+		_parted = true
 		await KingCharge.before(v, Story.eighth_before(b.hero_name))
 	King.charge(b, to)
 	await v.play(b.take_events())
 	KingCharge.let_go()
 	v.busy = false
 	await v._after()
+	# he met men in hiding before he had struck anybody: that was a march, and the charge is still his to give
+	if not b.over and v.sel == null and not v.busy and k.alive() and not b.king.used and b.phase == "player" and b.can_order(k):
+		await v._select(k)
+		if v.sel == k: v.hud.say_hint("There were men in hiding ahead of him and he pulled up. He hasn't used his charge")
 
 func _throw_on(h: Cell) -> void:
 	if v.busy: return
@@ -443,9 +449,8 @@ func actions(u: Unit) -> Array:
 		var used := bool(b.king.get("used", false))
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if used else 0))
 		var why := King.why_not(b)
-		# in fewer words where the rules have them, and saying so when a march would give him a line
-		var s: Script = King
-		if why != "" and s.has_method("short_why"): why = str(s.call("short_why", b))
+		# when all he lacks is a line, say whether a march would give him one
+		if why != "" and not used and b.can_order(u): why = King.short_why(b)
 		out.append(["Charge · %s left" % (str(left) if left else "none"), start.bind("charge"), why == "",
 			why + "." if why != "" else "Straight through every company in a line, up to %d hexes, before or after he marches. Once a battle, and he has %s left in him for the whole campaign." % [King.REACH, str(left) if left else "none"], "cavalry"])
 	var no := KingSpear.why_not_again(b, u)

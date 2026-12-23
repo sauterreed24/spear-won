@@ -12,7 +12,7 @@ const OURS := Color("#8e68d6")
 const WHY := {
 	"flank": ["flank", "Blows from the side and behind"], "camp": ["burn", "The camp"], "general": ["crown", "The general's death"], "king": ["crown", "The king's death"],
 	"quarter": ["city", "Quarters of the city lost"], "plan": ["eye", "His plan"], "gate": ["wall", "The gate"], "city": ["city", "The city wants terms"], "flags": ["flag", "Linen on the roofs"],
-	"spear": ["spear", "The spear"], "blood": ["blood", "Strength lost"]}
+	"spear": ["spear", "The spear"], "blood": ["blood", "Companies lost"]}
 
 var b: Battle
 var mom := 0
@@ -172,13 +172,13 @@ func words() -> String:
 		for x: Array in parts: out += "%s: %d\n" % x
 	return out.strip_edges()
 
-## [[words, how much], ...] for one side: strength, the spear, what was seen to happen, and the rest
+## [[words, how much], ...] for one side: companies, the spear, what was seen to happen, and the rest
 static func reasons(b: Battle, side: String, seen: Dictionary) -> Array:
 	var out := []
 	var ledger := float(b.army[side].ledger)
 	var spear := float(Army.SPEAR) if b.spear.get("own", "") == Army.other(side) and KingSpear.thrown(b) else 0.0
 	var blood := 100.0 - ledger - spear - Army._raw(b, side)
-	if blood >= 0.5: out.append(["Strength lost", ceili(blood)])
+	if blood >= 0.5: out.append(["Companies lost", ceili(blood)])
 	if spear > 0.0: out.append(["They hold the spear" if side == "A" else "We hold the spear", int(spear)])
 	var told := 0.0
 	for k: String in seen:

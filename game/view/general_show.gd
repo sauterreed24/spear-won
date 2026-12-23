@@ -129,8 +129,7 @@ func cloth() -> Color:
 
 ## how to break the plan we have named, as the rules put it: {text, cells, ids, turn}, or {}
 func advice() -> Dictionary:
-	var s: Script = Plan
-	return s.call("advice", v.b) if Plan.on(v.b) and s.has_method("advice") else {}
+	return Plan.advice(v.b) if Plan.on(v.b) else {}
 
 ## the sentence for it, and when he means to spring it
 static func advice_words(a: Dictionary, turn: int) -> String:

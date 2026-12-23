@@ -96,6 +96,8 @@ func test_a_charge_that_finds_them_first_is_a_march() -> void:
 	assert_eq(x.e.hp, hp)
 	assert_false(x.hid.hid)
 	assert_false(b.king.used, "nobody was struck, so it isn't one of his seven")
+	assert_true(b.can_order(x.k), "and his turn isn't over")
+	assert_gte(x.k.paid, 0, "but he has had his march")
 	assert_eq(T.invariants(b), [])
 
 func test_the_king_can_charge_into_a_camp() -> void:

@@ -252,6 +252,7 @@ static func _pull_up(b: Battle, u: Unit, line: Dictionary) -> bool:
 	for c: Cell in line.path: path.append([c.q, c.r])
 	b.place_unit(u, to)
 	u.moved_now = true
+	u.paid = maxi(0, u.paid)       # he has marched, and doesn't get another march for it
 	u.facing = int(line.dir)
 	b.emit("move", {"id": u.id, "path": path, "facing": u.facing})
 	b.log_chron("The king set off, saw men lying in wait ahead of him and pulled up. He can still charge.", "gold")

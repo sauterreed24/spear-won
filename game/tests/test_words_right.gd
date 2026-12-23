@@ -72,6 +72,7 @@ func test_the_forecast_says_what_the_blow_does_beyond_the_two_of_them() -> void:
 	assert_string_contains(Hud.beyond({"heart": 4.4})[0], "[b]4[/b] off their army")
 	assert_string_contains(Hud.beyond({"heart": 0.3})[0], "less than 1")
 	assert_string_contains(Hud.beyond({"heart": 9, "breaks": true})[0], "This breaks them.")
+	assert_string_contains(Hud.beyond({"heart": 9, "may": 0.3})[0], "may break their army (30%)")
 	assert_string_contains(Hud.beyond({"leaves_spear": true})[0], "This leaves the spear. They could take it.")
 
 func test_no_name_on_an_order_is_cut_in_two() -> void:

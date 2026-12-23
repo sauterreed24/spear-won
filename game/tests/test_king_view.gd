@@ -239,6 +239,31 @@ func test_the_charge_from_the_card() -> void:
 	assert_true(str(a[3]).begins_with("He has charged once today"))
 	for u in b.units: assert_eq(v.nodes.has(u.id), u.alive(), u.name)
 
+func test_men_in_hiding_ahead_of_him_cost_him_a_march_and_no_charge() -> void:
+	var v: BattleView = await _beach()
+	var b := v.b
+	var line := _row(v, 2)
+	var k := King.unit(b)
+	var hid := b.unit_at(line[2])
+	b.occ.erase(line[2].i)
+	hid.q = line[0].q; hid.r = line[0].r; hid.hid = true
+	b.lair[line[0].i] = hid
+	b.plan.hid = [hid.id]
+	v._sync()
+	await v._select(k)
+	await v.royal.start("charge")
+	await v.royal.aim_tap(line[1])
+	assert_true(v.hud.forecast.visible)
+	await v.royal.aim_tap(line[1])
+	await _idle(v)
+	assert_false(hid.hid, "they're found")
+	assert_false(b.king.used)
+	assert_false(k.acted)
+	assert_eq(v.sel, k, "and he is still in hand")
+	assert_eq(v.mode, "act", "with his march behind him")
+	assert_eq(_order(v, "Charge")[0], "Charge · 7 left")
+	assert_true(v.nodes.has(hid.id), "and they stand on the field")
+
 func test_the_eighth_is_asked_about_first() -> void:
 	var v: BattleView = await _beach(0)
 	var b := v.b

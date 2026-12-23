@@ -1674,12 +1674,18 @@ func _hex_words(c: Cell) -> void:
 ## for Menon and the king, on a hex they might march to: what everybody who can get at them there could do together,
 ## and whether it would bring them down. The rules work it out (Battle.danger_at)
 func could_fall(u: Unit, c: Cell) -> String:
-	if u == null or not (u.hero or u.king) or not b.has_method("danger_at"): return ""
-	var d: Dictionary = b.call("danger_at", u, c)
+	if u == null or not (u.hero or u.king): return ""
+	var d := b.danger_at(u, c)
 	if d.is_empty(): return ""
 	var n: int = d.get("ids", []).size()
-	if n == 0: return "[color=#8fcf6a]No enemy can reach him here next turn[/color]"
-	var who := "One company" if n == 1 else "%d companies" % n
+	# where he stands now the arrows and the line at the top have a figure too. Theirs can be higher, since they may count
+	# two companies on one hex. One number is shown for one hex, and it's the worse one
+	if c == b.hex_of(u):
+		d.dmg = maxi(int(d.dmg), int(b.intent.hits.get(u.id, 0)))
+		d.fall = d.dmg >= u.hp
+		n = maxi(n, b.intent.list.filter(func(x: Dictionary) -> bool: return int(x.t) == u.id).size())
+	if n == 0 and int(d.dmg) == 0: return "[color=#8fcf6a]No enemy can reach him here next turn[/color]"
+	var who := "The enemy" if n == 0 else "One company" if n == 1 else "%d companies" % n
 	if d.get("fall", false): return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
 	return "[color=#e08a70]%s could do up to %d to him here next turn. He has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
 
@@ -1688,8 +1694,7 @@ var _runs := {}
 
 func _find_runs() -> void:
 	_runs = {}
-	var s: Script = King
-	if sel and sel.king and s.has_method("runs"): _runs = s.call("runs", b)
+	if sel and sel.king: _runs = King.runs(b)
 
 # ------------------------------------------------------------------ the general's commands and facing
 
@@ -2075,11 +2080,11 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 ## what a blow does beyond the two companies, under the names the forecast panel reads (Hud.beyond): how much comes off
 ## their army, whether that breaks it, and whether it takes our men off the spear with somebody of his near enough to have it
 func _stakes(f: Dictionary, u: Unit, t: Unit, from: Cell) -> void:
-	if not b.has_method("stakes"): return
-	var s: Dictionary = b.call("stakes", u, t, from, f)
+	var s := b.stakes(u, t, from, f)
 	f.heart = float(s.army.n)
 	f.breaks = bool(s.army.breaks)
-	f.leaves_spear = bool(s.leaves_spear) and int(s.get("spear_risk", 1)) > 0
+	f.may = float(s.army.p) if s.army.may else 0.0
+	f.leaves_spear = bool(s.leaves_spear) and int(s.spear_risk) > 0
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
 	if busy: return

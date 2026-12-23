@@ -129,7 +129,7 @@ func log_chron(txt: String, cls: String = "") -> void:
 	emit("chron", {"txt": txt, "cls": cls})
 
 func chron_name(u: Unit) -> String:
-	return ("" if u.side == "A" else "the " if u.side == "N" else "the enemy ") + u.name
+	return ("" if u.side == "A" or Tale.one_man(u) else "the " if u.side == "N" else "the enemy ") + u.name
 
 ## a captain says something, at most one of them each side's turn and each thing once a battle
 func shout(u: Unit, kind: String) -> bool:
@@ -2047,7 +2047,7 @@ func use_sup(u: Unit, k: String) -> bool:
 			var v := mini(int(u.maxhp - u.hp), jround(u.maxhp * 0.4))
 			u.hp += v
 			emit("heal", {"id": u.id, "v": v, "hp": u.hp})
-			log_chron("%s were patched up. +%d strength." % [u.name, v], "good")
+			log_chron("%s %s patched up. +%d strength." % [u.name, "was" if Tale.one_man(u) else "were", v], "good")
 		"wine":
 			u.lift(40); u.fat = 0
 			if u.routed: u.routed = false; emit("rally", {"id": u.id})

@@ -423,3 +423,43 @@ The words:
 - **Each general is introduced with one habit to watch for, and says something afterwards about how his plan went.** It makes reading him a thing between two people.
 - **The marshals argue about the last beaten army in camp.** Perdiccas wants them ridden down, and Ptolemy wants them let go. The choice after the rout should be heard about.
 - **The promise to bring down the general now says that he stays behind his line.** It is much harder to keep than it was, and the terms should say so.
+
+After R20 was played through by reviewers, the rules:
+
+- **A charge that reaches men in hiding stops on the last free hex before them and finds them.** If he had struck nobody yet it is a march and costs no charge, because the player couldn't have known and he has only seven. He has had his march, though, and can only strike or charge from there.
+- **A company that is shoved or bolts onto a camp or the spear takes it only if it is still there after a turn of its own.** Ground should change hands when somebody means it to.
+- **Routed men leave their camp before we choose the pursuit.** Men running away shouldn't be able to hold it.
+- **A company that lost its turn by bolting can't be given it back by a command.** Losing the turn is the price of bolting.
+- **Striking the gate gives the climbers away.** Everyone on the wall hears it.
+- **The promise to bring down the general is also kept by the last company to strike him before he is taken.** If he gets away, only the blow at him that broke his army counts, because then nobody brought him down.
+- **Naming a plan rightly takes half the steadiness out of his men at once (0.7 to 0.85).** Calling it pays before you act on it.
+- **The forecast counts what breaking his plan would add only once the plan is named.** Otherwise the figure would give the plan away.
+- **The danger figure for Menon and the king leaves out lucky blows and second blows, and lets only one company stand on a hex.** It is what he should expect at worst and not a scare.
+- **On the hex he already stands on, the danger figure is never lower than the warning at the top of the screen.** The two are worked out differently, and two numbers for one hex would only make people doubt both.
+- **A company picks a striking hex that keeps it on the spear when it has one.** Giving the spear up should be the player's choice.
+- **In single battles the enemy's purse is 1.1, 1.18 and 1.21 times yours on Recruit, Veteran and Companion.** It was 1.3, 1.3 and 1.22, and the bot had fallen to 12 wins in 40 on Veteran. It now wins 93%, 69% and 38% over 120 battles each.
+- **The far end of the Beach got a smaller enemy purse in single battles (0.93), and the far end of the Halycus less help than before (0.9, was 0.84).** The bot found the first too hard and the second too easy.
+- **The enemy's companies in the story are fuller (1.22, 1.18, 1.14, 1.06, 1.13, 1.13 and 1.1 by chapter).** The fairer rules had put the bot at 90% of its Veteran battles. It now wins 86%.
+- **On Companion the Beach hits harder (1.05, was 0.92).** The bot was winning 28 of 30 there. At 1.0 it won 23 of 30 and at 1.08 it won 13, so 1.05 sits between.
+
+What you see and press:
+
+- **Letting go of a company that has marched never ends its turn.** It waits where it stands and can still strike, because a turn lost to Escape or a click elsewhere feels like a bug.
+- **A dropped march can be taken back later only if nothing else on the field has changed since.** Nobody should be able to march, let another company profit from it, and then undo it.
+- **Escape and right click do the same thing in the same order: aim, blow, march, company.** One rule is easier to learn than two.
+- **A company with no orders left goes dim and wears no Done tag.** The tags piled up where the lines meet.
+- **The dead thin to half after one turn, a few after two and none after three.** There is still a price to see, but the living can be told apart.
+- **Our rims lean to blue violet and theirs to orange red.** Purple and crimson met in the middle at the height the game is played.
+- **The view moves to a company picked from the roll or with Tab only when it can't be seen well already.** It was jumping about for nothing.
+- **Turn 1 opens with two seconds on the enemy general, and after that his standard stands at the edge of the screen whenever he is out of view.** A plan you read from him is no use if you can't find him.
+- **His standard shows faintly through walls and towers and nowhere else.** It is walls that hide him.
+- **While the wax tablet is open the camera stays high over his whole line.** His line is what gives the plan away.
+- **A lesson and a spoken line take turns, and a line whose turn has passed is dropped.** Nobody can read two things at once.
+- **Cards and the tablet ignore presses for half a second after the last one.** A click meant to hurry a scene can't make a choice.
+- **When a company has more orders than one row can hold, the buttons get short, with the sign beside the name.** Two tall rows covered the field on a small laptop.
+- **The army bar shows how much a blow would take while it is being weighed up.** The player can see whether it is worth more than the one company he is hitting.
+- **The bar's reasons say companies lost and not strength lost.** Wounds never moved it.
+- **When Menon or the king goes down, the defeat sheet says who got to him, how many, and which plan was running.** Losing to something you can't name teaches nothing.
+- **A missed bonus on the result sheet says it was missed and by how much.** An empty diamond beside "Companies were broken" told nobody what they had missed.
+- **Taking back every skill point asks first and stands at the top of the panel, away from Learn it.** One wrong click threw away a player's points.
+- **The Library gives the real wings at the White Tunis and says that ours are different.** The battle is alternate history and the entry about 310 isn't.

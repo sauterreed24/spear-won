@@ -791,12 +791,13 @@ func hide_forecast() -> void:
 	forecast.visible = false
 	army.threaten(0.0)
 
-## what a blow would do to their army, and to the spear under the men who strike it. The rules put `heart` (how much comes
-## off their army), `breaks` and `leaves_spear` in the forecast
+## what a blow would do to their army, and to the spear under the men who strike it. BattleView._stakes puts `heart` (how much comes
+## off their army), `breaks`, `may` (how likely it is to break them when it isn't certain) and `leaves_spear` in the forecast
 static func beyond(f: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	var n := float(f.get("heart", 0.0))
 	if f.get("breaks", false): out.append("[color=#eabd45][b]This breaks them.[/b][/color]")
+	elif float(f.get("may", 0.0)) > 0.0: out.append("[color=#eabd45]This may break their army (%d%%)[/color]" % clampi(roundi(float(f.may) * 100), 1, 99))
 	elif n >= 0.5: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
 	elif n > 0.0: out.append("Takes less than 1 off their army")
 	if f.get("leaves_spear", false): out.append("[color=#ff9d86]This leaves the spear. They could take it.[/color]")
