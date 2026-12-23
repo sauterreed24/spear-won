@@ -409,3 +409,7 @@ The break and the pursuit on screen:
 - **A company leaves 14 shields on the ground at most, whatever its size.** One for every man paved the field and hid the hexes.
 - **In the pursuit one press rides a company down, with no forecast.** The result is certain, so there is nothing to weigh.
 - **The wind stays up until the pursuit is over, with no music.** The fighting is done and it should sound like it.
+- **The ships are aimed from a button over End turn, not from a company's card.** The volley belongs to no company, and it has to be thought of every turn.
+- **The king is drawn on foot while he is alone inside Carthage, and gets his horse back when one of ours reaches him.** Nobody jumps a horse off a wall.
+- **The first volley from the ships is a whole film and the other five are the stones only.** Six long ones would be skipped.
+- **City walls had their battlements on the town side. They face the enemy now.** The ropes at Lilybaeum showed it.

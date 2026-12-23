@@ -15,7 +15,10 @@ const HIT := 40
 const ROUND := 20              ## on the six hexes round it
 
 static func fresh() -> Dictionary: return {"left": VOLLEYS, "mark": -1}
-static func of(b: Battle) -> Dictionary: return b.scenario.state.get("ships", {}) if b.scenario else {}
+## War mode keeps its fleets under the same name, in a list
+static func of(b: Battle) -> Dictionary:
+	var s: Variant = b.scenario.state.get("ships") if b.scenario else null
+	return s if s is Dictionary else {}
 static func on(b: Battle) -> bool: return not of(b).is_empty()
 static func left(b: Battle) -> int: return int(of(b).get("left", 0))
 static func marked(b: Battle) -> Cell:

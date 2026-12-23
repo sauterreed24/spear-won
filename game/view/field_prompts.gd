@@ -9,12 +9,13 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "look", "armies", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes"]
+const STORY := ["draw", "spear", "king", "throwon", "look", "armies", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 const TITLES := {
 	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "look": "What he's looking at", "armies": "The two armies", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
+	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
@@ -79,6 +80,14 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "They let the wagon go when your turn is over, and it runs down the red road until it hits somebody. Step aside, but look who's standing behind you. Or give foot in its way the order Lock shields. It goes over them, does next to nothing, and rolls on. Another comes every second turn until the gate is down."
 		"lanes":
 			return "Foot can Open lanes in their ranks. A chariot that charges them runs straight through, hurts nobody, and is stuck behind you for its next turn. Its driver can't see it coming. Everyone else hits open ranks harder, so do it where the chariots are coming. The order on a company's card tells you if one means to charge it."
+		"climbers":
+			return "One company of foot can go up the wall on ropes tonight. %s a company and press Up the wall. A tenth are lost and the rest are in the town on turn %d, where nobody has seen them. Then show the flags, and his whole army loses %d morale, or stay hidden and open a gate from inside a turn later." % [click, Climbers.COMES, Climbers.FLAGS]
+		"volley":
+			return "The catapults on the ships will shoot for you %d times. Press Aim the ships, over End turn, and pick a hex. The stones come down as your next turn begins on whoever is there, ours or his. He can see where, so pick men who can't get away." % ShipVolley.VOLLEYS
+		"bolting":
+			return "Hurt an elephant below half its strength and it bolts %d hexes straight away from whoever hurt it, over anyone in the way, ours or his. So mind which side you strike from. Rest the pointer on one you can reach and an arrow shows where it would go." % Bolting.RUN
+		"overwall":
+			return "Once, from a hex beside the wall, the king can jump down inside. For %d turns he takes half of any blow and every enemy within %d hexes goes for him. If none of ours is beside him by the end of the second turn he is carried off hurt. Choose him and press Over the wall." % [Leap.TURNS, Leap.PULL]
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":

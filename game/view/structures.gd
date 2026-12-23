@@ -21,6 +21,7 @@ static var _mats: Dictionary = {}
 
 ## what the field keeps after building: gate nodes, fire points, the shared materials
 class Built:
+	var placed: Dictionary = {}     ## piece -> where each one stands, for whoever has to climb it
 	var gates: Dictionary = {}      ## cell index -> {node, left, right, debris, frac, base}
 	var fires: Array = []           ## [Vector3 pos, float radius, int priority]
 	var flames: Array = []          ## [Vector3 pos, float size]
@@ -164,6 +165,7 @@ static func build(f: Field) -> Built:
 	_town(f, batch, lms)
 	_quarter_fires(f, batch, out)
 	_commit(f, batch)
+	out.placed = batch.xf
 	return out
 
 static func _commit(f: Field, batch: Batch, parent: Node3D = null) -> void:
@@ -427,7 +429,7 @@ static func _build_run(f: Field, ch: Array, cells: Dictionary, batch: Batch, out
 		var n := Vector2(-d.y, d.x)
 		side += _settled_score(f, p + n * 4.4) - _settled_score(f, p - n * 4.4)
 		k += 2.0
-	var flip := side < 0.0   # local +z must point away from the town
+	var flip := side > 0.0   # local +z must point away from the town: unturned it points at p + n
 	# gates
 	var blocked: Array = []   # [s0, s1]
 	var tower_s: Array[float] = []

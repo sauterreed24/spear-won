@@ -88,7 +88,7 @@ static func helps(o: Unit) -> bool: return o.side == "A" and o.alive() and not o
 static func words(b: Battle, u: Unit, c: Cell) -> String:
 	var f := forecast(b, u, c)
 	var t := "Once. For %d turns %s half of any blow and every enemy within %d hexes goes for %s (%d now)." % [TURNS, "he takes" if u.king else "they take", PULL, "him" if u.king else "them", f.foes.size()]
-	if f.quarters.size(): t += " Nothing comes out of these while it lasts. " + ", ".join(f.quarters) + "."
+	if f.quarters.size(): t += " While it lasts nothing comes out of %s." % " or ".join(f.quarters)
 	return t + " If none of ours is beside %s when you end this turn or the next, %s." % ["him" if u.king else "them", f.price]
 
 # ------------------------------------------------------------------ going
