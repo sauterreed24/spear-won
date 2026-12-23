@@ -1,9 +1,11 @@
 class_name PieceShow
 extends RefCounted
 ## Something plain on the battle screen for the set pieces of Lilybaeum, Cape Hermaeum, the White Tunis and Carthage
-## (Climbers, ShipVolley, Bolting, Leap) until they have scenes of their own.
+## (Climbers, ShipVolley, Bolting, Leap) when there is nobody watching a film of it (PieceBFilms): the bot at play, a
+## turn being hurried, and the few moments that need no more than this.
 
 static func play(v: BattleView, e: Dictionary) -> void:
+	if v.feats and await v.feats.film(e): return
 	var u := v.b.unit_by_id(int(e.id)) if e.has("id") else null
 	var at := v.field.cell_pos(v.b.map.cells[int(e.i)]) if int(e.get("i", -1)) >= 0 else Vector3.ZERO
 	match "%s %s" % [e.e, e.get("what", "")]:

@@ -15,6 +15,7 @@ const float SEE_RADIUS = 7.0;   // and anything this near the camera-to-focus li
 float see_through_amount_r(vec3 wp, vec3 cam, float radius, float strength) {
 	float dc = length(wp - cam);
 	float near = 1.0 - smoothstep(SEE_NEAR - 2.5, SEE_NEAR, dc);
+	if (focus_pt.y < -20000.0 && radius < SEE_RADIUS) near = 0.0;      // a film down among the walls (PieceFilm): stone stays stone
 	vec3 seg = focus_pt - cam;
 	float l2 = dot(seg, seg);
 	float cyl = 0.0;

@@ -402,3 +402,7 @@ Tuning by the probes (tables in `docs/probes/r20-*.txt`):
 - **A scenario that has lost its campaign takes the chapter from the battle when it sets levels.** Reinforcements in a battle opened that way came a level lower.
 - **The White Tunis Iberians now come by the road on every difficulty.** They used to be Companion's extra, standing in line.
 - **Each lost try lowers his levels by one up to three times, not two.** The fourth try should be winnable.
+- **The ships are aimed from a button over End turn, not from a company's card.** The volley belongs to no company, and it has to be thought of every turn.
+- **The king is drawn on foot while he is alone inside Carthage, and gets his horse back when one of ours reaches him.** Nobody jumps a horse off a wall.
+- **The first volley from the ships is a whole film and the other five are the stones only.** Six long ones would be skipped.
+- **City walls had their battlements on the town side. They face the enemy now.** The ropes at Lilybaeum showed it.

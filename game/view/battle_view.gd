@@ -44,6 +44,7 @@ var show_threats := false
 var _end_event: Dictionary = {}
 var _orbit := 0.0
 var royal: KingOrders                ## the King's Spear and the king's charge
+var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
@@ -55,6 +56,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	b = battle
 	b.breathe = _breathe
 	royal = KingOrders.new(self)
+	feats = PieceB.new(self)
+	add_child(feats)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -107,7 +110,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
-	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
+	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), feats.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -172,7 +175,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
-	if not preview: royal.warm(stage, at)
+	if not preview: royal.warm(stage, at); feats.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -191,7 +194,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 		most = maxi(most, left)
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
 	stage.queue_free()
-	if not preview: royal.warmed()
+	if not preview: royal.warmed(); feats.warmed()
 	field.clear_marks("warm")
 	if hud and not preview and not drawing: hud.show_unit(null, b)
 	if fire.fire <= 0: field.set_fire(fire, 0)
@@ -343,7 +346,7 @@ func _draw_up() -> void:
 	Audio.sfx("horn")
 
 func _draw_refresh() -> void:
-	hud.set_drawing(true, "%s a company, then a blue hex or another company to change places." % ("Tap" if touch else "Click"))
+	hud.set_drawing(true, "%s a company, then a blue hex or another company to change places.%s" % ["Tap" if touch else "Click", feats.draw_words()])
 	field.clear_marks()
 	if show_threats:
 		for i in b.danger_hexes():
@@ -357,10 +360,11 @@ func _draw_refresh() -> void:
 	var moved_any := false
 	for id in _first_line:
 		if b.hex_of(b.unit_by_id(id)).i != _first_line[id]: moved_any = true
-	hud.set_actions([["Put them back", _draw_back, true, "The line as it was first drawn up", "undo"]] if moved_any else [])
+	hud.set_actions(feats.draw_actions(sel) + ([["Put them back", _draw_back, true, "The line as it was first drawn up", "undo"]] if moved_any else []))
 	_sync()
 	if prompts:
 		prompts.ask("draw")
+		if Climbers.on(b): prompts.ask("climbers")
 		prompts.pump()
 
 func _draw_tap(o: Unit, h: Cell) -> void:
@@ -647,7 +651,7 @@ func _sync() -> void:
 		n.ring.transparency = 0.6 if done else 0.0
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
-	if not preview: royal.sync()
+	if not preview: royal.sync(); feats.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -678,6 +682,7 @@ func play(evs: Array) -> void:
 			var k := i
 			while k < evs.size() and evs[k].e != "king_done": k += 1
 			_no_marks()
+			feats.mount()
 			await _show_step(KingCharge.play.bind(self, evs[i], evs.slice(i + 1, k + 1)))
 			i = k + 1
 			continue
@@ -962,7 +967,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.35)
 		"hurt":
 			var n: UnitNode = nodes.get(int(e.id))
-			if not n: return
+			if not n or feats.felt(e): return
 			_pop(n.position + Vector3(0, 3.2, 0), "-%d" % int(e.dmg), Color("#ff9060"))
 			_spare(n)
 			n.set_hp(float(e.hp))
@@ -1108,9 +1113,11 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await royal.show_event(e)
 		"king_out":
 			_no_marks()
+			feats.mount()
 			await royal.show_out(e)
 		"king_dead":
 			_no_marks()
+			feats.mount()
 			await royal.show_death(e)
 		"turn":
 			_clear_sel()
@@ -1139,6 +1146,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			field.set_fire(b.map.cells[int(e.i)], int(e.fire))
 		"gate":
 			var c: Cell = b.map.cells[int(e.i)]
+			if feats.opens(e): return
 			Audio.sfx("collapse" if e.broken else "thud", field.cell_pos(c))
 			Structures.set_gate_state(field, c)
 			_pop(field.cell_pos(c) + Vector3(0, 3, 0), "Gate broken" if e.broken else "Gate %d" % int(e.hp), UIKit.GOLD)
@@ -1567,11 +1575,14 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return field.cell_at_world(g.x, g.z)
 
 func _on_hover(sp: Vector2) -> void:
-	if not busy and (royal.throwing or aim_k in KingOrders.AIMS) and not hud.dialogue_open():
+	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS) and not hud.dialogue_open():
 		var o := _pick_unit(sp)
 		var at := b.hex_of(o) if o else _pick_cell(sp)
 		if royal.throwing: royal.hover(at)
-		elif at != hover_cell: hover_cell = at; royal.aim_hover(at)
+		elif at != hover_cell:
+			hover_cell = at
+			if aim_k in PieceB.AIMS: feats.aim_hover(at)
+			else: royal.aim_hover(at)
 		return
 	_hover_words(sp)
 	if busy or hud.dialogue_open(): return
@@ -1599,8 +1610,9 @@ func _hover_words(sp: Vector2) -> void:
 	var over: Control = get_viewport().gui_get_hovered_control()
 	var o: Unit = _pick_unit(sp) if over == null else null
 	if o == null:
+		feats.hover_off()
 		var c := _pick_cell(sp) if over == null and aim_k == "" else null
-		var about := royal.words(c)
+		var about := royal.words(c) + feats.words(c)
 		if about != "": hud.hover_tip(about); _hov_key = ""
 		else: _hex_words(c if sel and mode == "move" and not moved else null)
 		return
@@ -1608,6 +1620,7 @@ func _hover_words(sp: Vector2) -> void:
 	if key == _hov_key: return
 	_hov_key = key
 	var t := "[b]%s[/b]  %d of %d" % [o.name, roundi(o.hp), o.maxhp]
+	var more := ""
 	if sel and o.side != "A" and aim_k == "" and not sel.away and atk_set.has(b.hex_of(o).i):
 		var from := b.attack_spot(sel, o, moved)
 		if from:
@@ -1615,6 +1628,7 @@ func _hover_words(sp: Vector2) -> void:
 			t += "\nDeal [color=#8fcf6a][b]%d-%d[/b][/color]" % [f.lo, f.hi]
 			if f.c: t += "   take [color=#e08a70][b]%d[/b][/color]" % f.c.dmg
 			if f.kill_p > 0.01: t += "   [color=#eabd45]%d%% to destroy[/color]" % roundi(f.kill_p * 100)
+			more = feats.over(o, from, f)
 	elif o.side == "A" and int(b.intent.hits.get(o.id, 0)) > 0: t += "\n[color=#e08a70]Up to %d damage coming next turn[/color]" % int(b.intent.hits[o.id])
 	elif o.side != "A":
 		var goes := ""
@@ -1623,7 +1637,7 @@ func _hover_words(sp: Vector2) -> void:
 		if o.ready > 0: goes = "\n[color=#e08a70]Standing ready to shoot whoever comes in range[/color]"
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
-	hud.hover_tip(t)
+	hud.hover_tip(t + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -1669,6 +1683,7 @@ func _aim_marks() -> void:
 func aim_stop() -> void:
 	if aim_k == "": return
 	if aim_k in KingOrders.AIMS: royal.drop()
+	if aim_k in PieceB.AIMS: feats.drop()
 	aim_k = ""
 	aim_first = null
 	_aim_at = []
@@ -1745,6 +1760,7 @@ func _on_tap(sp: Vector2) -> void:
 	if drawing: _draw_tap(o, h); return
 	hud.hover_tip("")
 	if aim_k in KingOrders.AIMS: await royal.aim_tap(h); return
+	if aim_k in PieceB.AIMS: await feats.aim_tap(h); return
 	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
 	if b.phase != "player":
@@ -1857,7 +1873,8 @@ func _select(u: Unit) -> void:
 
 func _clear_sel() -> void:
 	if aim_k in KingOrders.AIMS: royal.drop()
-	if aim_k == "face" or aim_k in KingOrders.AIMS: aim_k = ""
+	if aim_k in PieceB.AIMS: feats.drop()
+	if aim_k == "face" or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS: aim_k = ""
 	if hud: hud.say_hint("")
 	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
 	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
@@ -1975,7 +1992,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	field.mark(b.hex_of(t), "target", "path")
 	var f := b.forecast_with(u, t, best, opts)
 	f.bolt = Bolting.forecast(b, u, t, best, f)
-	for x: Dictionary in f.bolt: for i: int in x.path: field.mark(b.map.cells[i], "danger", "path")
+	feats.keep(f.bolt)
 	var alts := []
 	for ab in u.abs():
 		if not b.can_strike_from(u, t, ab, best): continue
@@ -2200,7 +2217,9 @@ func _marks() -> void:
 		# the shore an enemy fleet is making for
 		for s: Dictionary in Sea.ships(b.scenario as War, "B"): field.mark(b.map.cells[int(s.to)], "target", "threat")
 	royal.marks()
+	feats.marks()
 	if aim_k in KingOrders.AIMS: royal.aim_marks(); return
+	if aim_k in PieceB.AIMS: feats.aim_marks(); return
 	if aim_k != "" and aim_k != "face":
 		var h := b.hero_of("A")
 		for c in _aim_at: field.mark(c, "target" if DB.skill(aim_k).tgt == "foe" else "move", "range")
@@ -2245,7 +2264,7 @@ func _read_enemy() -> void:
 		_show_intent()
 
 func _show_intent() -> void:
-	hud.set_warning(royal.warning())
+	hud.set_warning(feats.warning(royal.warning()))
 	_intent_badges()
 	_intent_arcs()
 
@@ -2284,6 +2303,7 @@ func _refresh_panels() -> void:
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)
 	hud.set_actions(_actions())
+	feats.panels()
 	_sync()
 	_teach()
 
@@ -2359,6 +2379,7 @@ func _actions() -> Array:
 		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order. It costs nothing (X)", "hold"])
 	var pays := b.cp >= b.cost(u) or u.paid >= 0
 	out.append_array(royal.actions(u))
+	out.append_array(feats.actions(u))
 	if not u.away:
 		for ab in u.abs():
 			var why := b.ab_why(u, ab)
@@ -2682,6 +2703,7 @@ func _teach() -> void:
 		if b.turn >= 5: prompts.ask("envoys")
 		if w.state.towns.any(func(t): return t.side == "A" and War._i(t.unrest) > 0): prompts.ask("unrest")
 	else:
+		feats.teach()
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")
