@@ -139,6 +139,7 @@ func _process(_d: float) -> void:
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
+		if is_instance_valid(_hov_over): hov.position = Vector2(clampf(_hov_over.global_position.x - global_position.x, 6.0, vs.x - hov.size.x - 6), actp.position.y - hov.size.y - 8)
 	if dlg.visible:
 		dlg.size.y = 0
 		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
@@ -453,8 +454,11 @@ func say_hint(t: String) -> void:
 	hint_l.text = t
 	hint.size = Vector2.ZERO
 
-## a few words beside the pointer; "" hides them
-func hover_tip(t: String) -> void:
+var _hov_over: Control        ## the order the words are about: they stand over it, not over the others
+
+## a few words beside the pointer, or over the button they belong to; "" hides them
+func hover_tip(t: String, over: Control = null) -> void:
+	_hov_over = over
 	hov.visible = t != ""
 	if t == "" or hov_l.text == t: return
 	hov_l.text = t
@@ -665,7 +669,8 @@ static func _row_of(l: Array[Button], w: float) -> float:
 	for b in l: sum += minf(float(b.get_meta("wide")), w) + 6.0
 	return sum
 
-## orders: [[label, callable, enabled, tooltip, icon], ...]. The number on a button is its key
+## orders: [[label, callable, enabled, tooltip, icon, look], ...]. The number on a button is its key. `look`, when there is
+## one, is called with true when the pointer comes onto the button (a dead one too) and false when it goes
 func set_actions(list: Array) -> void:
 	for ch in actions.get_children(): ch.queue_free()
 	for i in list.size():
@@ -680,6 +685,10 @@ func set_actions(list: Array) -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.custom_minimum_size = Vector2(92, 72)
 		b.tooltip_text = UIKit.tip((a[0] + ". " + a[3]) if a.size() > 3 and a[3] != "" else a[0])
+		if a.size() > 5:
+			b.tooltip_text = ""
+			b.mouse_entered.connect(a[5].bind(true, b))
+			b.mouse_exited.connect(a[5].bind(false, b))
 		if i < 9:
 			var n := UIKit.label(str(i + 1), 13, UIKit.MUTED)
 			n.position = Vector2(8, 3)

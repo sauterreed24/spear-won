@@ -44,6 +44,7 @@ var show_threats := false
 var _end_event: Dictionary = {}
 var _orbit := 0.0
 var royal: KingOrders                ## the King's Spear and the king's charge
+var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
@@ -55,6 +56,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	b = battle
 	b.breathe = _breathe
 	royal = KingOrders.new(self)
+	pieces = PieceA.new(self)
+	add_child(pieces)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -107,7 +110,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
-	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
+	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -172,7 +175,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
-	if not preview: royal.warm(stage, at)
+	if not preview: royal.warm(stage, at); pieces.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -647,7 +650,7 @@ func _sync() -> void:
 		n.ring.transparency = 0.6 if done else 0.0
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
-	if not preview: royal.sync()
+	if not preview: royal.sync(); pieces.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -681,9 +684,14 @@ func play(evs: Array) -> void:
 			await _show_step(KingCharge.play.bind(self, evs[i], evs.slice(i + 1, k + 1)))
 			i = k + 1
 			continue
+		var own := pieces.span(evs, i)
+		if own > 0:
+			await _show_step(pieces.show.bind(evs.slice(i, i + own)))
+			i += own
+			continue
 		# companies that march one after another (standing orders, an advancing line) march together
 		var j := i
-		while j < evs.size() and (evs[j].e == "move" or (evs[j].e == "face" and j > i)): j += 1
+		while j < evs.size() and (evs[j].e == "move" or (evs[j].e == "face" and j > i)) and pieces.span(evs, j) == 0: j += 1
 		var moves := evs.slice(i, j).filter(func(x): return x.e == "move")
 		if moves.size() > 1:
 			await _show_step(_play_together.bind(evs.slice(i, j)))
@@ -1207,7 +1215,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var u := b.unit_by_id(int(e.id))
 			if n and u and not preview: hud.shout(e.c, u.name, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
 		"foe_mom": hud.set_top(b, b.scenario.objective() if b.scenario else "")
-		"boat", "drill", "wagon", "lanes": await _show_piece(e)
+		"boat", "drill", "wagon", "lanes": await pieces.show([e])
 		"foe_command":
 			var n: UnitNode = nodes.get(int(e.id))
 			hud.banner(e.n, e.name, "red")
@@ -1226,34 +1234,6 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await wait(0.6)
 		"end":
 			_end_event = e
-
-## something plain for each set piece, until they have models and a film of their own
-func _show_piece(e: Dictionary) -> void:
-	var up := Vector3(0, 4.2, 0)
-	var n: UnitNode = nodes.get(int(e.get("id", 0)))
-	match "%s %s" % [e.e, e.get("what", "")]:
-		"boat row", "boat land":
-			var at := field.cell_pos(b.map.cells[int(e.i)])
-			await _follow(at)
-			_pop(at + up, "The boat lands" if e.what == "land" else "The boat rows along the shore", UIKit.GOLD, 1.0)
-			if n: _pop(n.position + up, "They go to meet it", UIKit.CREAM, 0.9)
-		"boat doubt": if n: _pop(n.position + up, "They've seen through it", UIKit.CREAM, 0.9)
-		"drill ":
-			if n: _ripple(n.position, HexMap.HW * SilentDrill.REACH); n.anim_cheer(); _settle_later(n, 1.2)
-			Audio.sfx("horn")
-		"wagon stands":
-			_pop(field.cell_pos(b.map.cells[int(e.i)]) + up, "A wagon", UIKit.RED, 1.2)
-			for i in e.lane: _pop(field.cell_pos(b.map.cells[int(i)]) + Vector3(0, 1.5, 0), "\u2022", UIKit.RED, 1.2)
-		"wagon rolls":
-			await _follow(field.cell_pos(b.map.cells[int(e.i)]))
-			for i in e.lane:
-				_impact(field.cell_pos(b.map.cells[int(i)]), 0.8)
-				await wait(0.12)
-				if int(i) == int(e.i): break
-		"wagon gone": pass
-		"lanes open": if n: _pop(n.position + up, "Lanes open", UIKit.GOLD, 1.0)
-		"lanes through": if n: _pop(n.position + up, "Straight through", UIKit.GOLD, 1.1)
-	await wait(0.5)
 
 ## what became of his plan. What it was is only said once it's over
 func _show_plan(e: Dictionary) -> void:
@@ -1601,6 +1581,8 @@ func _hover_words(sp: Vector2) -> void:
 	if o == null:
 		var c := _pick_cell(sp) if over == null and aim_k == "" else null
 		var about := royal.words(c)
+		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
+		if about == "": about = pieces.words(c)
 		if about != "": hud.hover_tip(about); _hov_key = ""
 		else: _hex_words(c if sel and mode == "move" and not moved else null)
 		return
@@ -1623,7 +1605,7 @@ func _hover_words(sp: Vector2) -> void:
 		if o.ready > 0: goes = "\n[color=#e08a70]Standing ready to shoot whoever comes in range[/color]"
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
-	hud.hover_tip(t)
+	hud.hover_tip(t + pieces.about(o))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -1747,6 +1729,7 @@ func _on_tap(sp: Vector2) -> void:
 	if aim_k in KingOrders.AIMS: await royal.aim_tap(h); return
 	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
+	if o == null and not moved and not (u and h and (rg.has(h.i) or atk_set.has(h.i))) and pieces.tap(sp): return
 	if b.phase != "player":
 		if o: info_unit = o; _refresh()
 		return
@@ -2200,6 +2183,7 @@ func _marks() -> void:
 		# the shore an enemy fleet is making for
 		for s: Dictionary in Sea.ships(b.scenario as War, "B"): field.mark(b.map.cells[int(s.to)], "target", "threat")
 	royal.marks()
+	pieces.marks()
 	if aim_k in KingOrders.AIMS: royal.aim_marks(); return
 	if aim_k != "" and aim_k != "face":
 		var h := b.hero_of("A")
@@ -2351,7 +2335,7 @@ func _intent_arcs() -> void:
 func _actions() -> Array:
 	var out := []
 	var u := sel
-	if not u or b.phase != "player" or b.over: return out
+	if not u or b.phase != "player" or b.over: return pieces.orders()
 	if moved:
 		out.append(["Done", func(): _simple(func(): b.order_wait(u)), true, "End this company's orders here (X)", "done"])
 		if undo_ok: out.append(["Undo march", _undo, true, "Back to where they started (U)", "undo"])
@@ -2359,11 +2343,13 @@ func _actions() -> Array:
 		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order. It costs nothing (X)", "hold"])
 	var pays := b.cp >= b.cost(u) or u.paid >= 0
 	out.append_array(royal.actions(u))
+	out.append_array(pieces.actions(u))
 	if not u.away:
 		for ab in u.abs():
 			var why := b.ab_why(u, ab)
 			match ab:
 				"brace": out.append(["Brace", func(): _simple(func(): b.order_brace(u)), pays and why == "", "Set spears against a charge. +30% defence from the front, and they strike horsemen first. " + why, "brace"])
+				"wall" when pieces.under(u): pass       # Lock shields is the same thing, and says what the wagon will do
 				"wall": out.append(["Shield wall", func(): _simple(func(): b.order_wall(u)), pays and why == "", "+35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back. Until your next turn. " + why, "wall"])
 				"ready": out.append(["Stand ready", func(): _simple(func(): b.order_ready(u)), pays, "Hold their shots for the first two enemy companies to come into range.", "ready"])
 				_: if why != "": out.append([AB_NAME[ab], func(): pass, false, why + ".", ab])
@@ -2689,4 +2675,5 @@ func _teach() -> void:
 		if b.weather != "clear": prompts.ask("weather")
 		if Commands.known(b).any(func(k: String) -> bool: return Commands.why_not(b, k) == ""): prompts.ask("momentum")
 		if b.turn >= 3: prompts.ask("chronicle")
+		pieces.teach(prompts.ask)
 	prompts.pump()
