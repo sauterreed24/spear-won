@@ -16,7 +16,7 @@ var cards: Array[Button] = []
 var _row: HBoxContainer
 var _head: VBoxContainer
 var _bare: Array = []
-var _t := 0.0
+var _guard: PressGuard
 
 ## [{k, n, gain, cost, foot, ok}]: the words on the three cards
 static func words(b: Battle) -> Array:
@@ -61,9 +61,14 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var h := view.hud
 	if h._clear_tw: h._clear_tw.kill()       # they were on their way back from the last blow
+	# out of sight, and out of the pointer's way: a panel nobody can see mustn't swallow a click
 	for x: Control in [h.card, h.actp, h.ord, h.roll, h.tip, h.forecast, h.chron, h.warn]:
 		_bare.append([x, 1.0])
 		x.modulate.a = 0.0
+		_hush(x)
+	# the chronicle would open behind the cards, where nobody could read it
+	_log_was = h.log_btn.disabled
+	h.log_btn.disabled = true
 	h.hover_tip("")
 	h.turn_l.text = "The battle is won"
 	h.obj_l.text = ""
@@ -83,7 +88,18 @@ func _ready() -> void:
 	add_child(_row)
 	for i in list.size(): _row.add_child(_card(i))
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+	create_tween().tween_property(self, "modulate:a", 1.0, PressGuard.UP)
+	_guard = PressGuard.new()
+	add_child(_guard)
+	_guard.begin()
+
+var _log_was := false
+var _quiet: Array = []           ## [panel or button, how it took the pointer before]
+
+func _hush(c: Control) -> void:
+	_quiet.append([c, c.mouse_filter])
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for x in c.get_children(): if x is Control: _hush(x)
 
 func _card(i: int) -> Button:
 	var x: Dictionary = list[i]
@@ -125,7 +141,7 @@ func _card(i: int) -> Button:
 			v.add_child(gap)
 	b.mouse_entered.connect(func() -> void: if x.ok: PursuitView.point_out(view, str(x.k)))
 	b.mouse_exited.connect(func() -> void: PursuitView.point_out(view, ""))
-	b.pressed.connect(func() -> void: pick(i))
+	b.pressed.connect(func() -> void: if _guard.meant(): pick(i))
 	cards.append(b)
 	return b
 
@@ -138,10 +154,12 @@ func close() -> void:
 	PursuitView.point_out(view, "")
 	for x: Array in _bare: if is_instance_valid(x[0]): (x[0] as Control).modulate.a = x[1]
 	_bare.clear()
+	for x: Array in _quiet: if is_instance_valid(x[0]): (x[0] as Control).mouse_filter = x[1]
+	_quiet.clear()
+	view.hud.log_btn.disabled = _log_was
 	queue_free()
 
-func _process(d: float) -> void:
-	_t += d
+func _process(_d: float) -> void:
 	_place()
 
 ## side by side; on a phone held upright they stand one over another
@@ -170,8 +188,9 @@ func _place() -> void:
 	_head.position = Vector2(0, _row.position.y - _head.get_combined_minimum_size().y - 10.0)
 
 func _unhandled_key_input(ev: InputEvent) -> void:
-	if not (ev is InputEventKey and ev.is_pressed() and not ev.is_echo()) or _t < 0.2: return
+	if not (ev is InputEventKey and ev.is_pressed() and not ev.is_echo()): return
 	var i: int = {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_KP_1: 0, KEY_KP_2: 1, KEY_KP_3: 2}.get((ev as InputEventKey).keycode, -1)
 	if i < 0: return
+	_guard.pressed()
 	get_viewport().set_input_as_handled()
-	pick(i)
+	if _guard.meant(): pick(i)

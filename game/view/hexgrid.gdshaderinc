@@ -26,6 +26,7 @@ const int M_INTENT = 512;
 const int M_HELD = 1024;     // round a spear of ours: only the outer edge of all of them together is drawn
 const int M_THROW = 2048;    // where the spear can be thrown: one patch with a soft edge, only faintly divided
 const int M_RISK = 4096;     // an enemy could be at that hex next turn
+const int M_RUN = 8192;      // a blow can be struck from here that can't be from the rest: the king's charge, his plan's weak side
 
 const ivec2 HEX_DIR[6] = ivec2[6](ivec2(1, 0), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(0, -1), ivec2(1, -1));
 const vec2 HEX_N[6] = vec2[6](vec2(1.0, 0.0), vec2(0.5, 0.8660254), vec2(-0.5, 0.8660254), vec2(-1.0, 0.0), vec2(-0.5, -0.8660254), vec2(0.5, -0.8660254));
@@ -155,6 +156,11 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 			lay(res, vec3(0.12, 0.02, 0.02), 0.7 * (1.0 - smoothstep(0.27 - px, 0.27 + px, bead)));
 			lay(res, vec3(1.0, 0.3, 0.2), 1.0 - smoothstep(0.17 - px, 0.17 + px, bead));
 		}
+	}
+	if ((m & M_RUN) != 0) {
+		// a gold frame well inside the hex, so it reads on the blue of a march and on bare ground alike
+		lay(res, vec3(0.16, 0.09, 0.02), 0.4 * hex_line(abs(e - 0.5), 0.15, px));
+		lay(res, vec3(1.0, 0.76, 0.26), 0.95 * hex_line(abs(e - 0.5), 0.07, px));
 	}
 	float rr = length(local);
 	if (in_path) {

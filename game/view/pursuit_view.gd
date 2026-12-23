@@ -138,6 +138,8 @@ static func caught(v: BattleView, e: Dictionary) -> void:
 		await v.wait(0.4)
 		return
 	# in close enough to see it, wherever on the field it is
+	# and back again once it is done with (the next event that isn't part of it does that, or _after)
+	if v._saved_view.is_empty(): v._saved_view = {"t": v.rig._goal_target, "d": v.rig._goal_dist, "y": v.rig._goal_yaw}
 	v.rig.look_at_point((a.position + d.position) * 0.5, minf(v.rig._goal_dist, 22.0))
 	await v.wait(0.4)
 	var way := d.position - a.position

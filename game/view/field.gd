@@ -1475,7 +1475,7 @@ func _process(delta: float) -> void:
 ## every kind of mark is one bit of its hex's texel; hexgrid.gdshaderinc knows how each is drawn
 const MARK_BITS := {
 	"move": 1, "zone": 2, "reach": 4, "danger": 8, "target": 16, "path": 32, "dest": 64, "sel": 128,
-	"hover": 256, "intent": 512, "held": 1024, "throw": 2048, "risk": 4096,
+	"hover": 256, "intent": 512, "held": 1024, "throw": 2048, "risk": 4096, "run": 8192,
 }
 
 func clear_marks(layer := "") -> void:

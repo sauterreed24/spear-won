@@ -443,6 +443,9 @@ func actions(u: Unit) -> Array:
 		var used := bool(b.king.get("used", false))
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if used else 0))
 		var why := King.why_not(b)
+		# in fewer words where the rules have them, and saying so when a march would give him a line
+		var s: Script = King
+		if why != "" and s.has_method("short_why"): why = str(s.call("short_why", b))
 		out.append(["Charge · %s left" % (str(left) if left else "none"), start.bind("charge"), why == "",
 			why + "." if why != "" else "Straight through every company in a line, up to %d hexes, before or after he marches. Once a battle, and he has %s left in him for the whole campaign." % [King.REACH, str(left) if left else "none"], "cavalry"])
 	var no := KingSpear.why_not_again(b, u)

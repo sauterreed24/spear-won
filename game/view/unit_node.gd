@@ -143,8 +143,9 @@ func _build_ring() -> void:
 	ring.mesh = ArrayMesh.new()
 	_ring_mat = ShaderMaterial.new()
 	_ring_mat.shader = load("res://view/unit_ring.gdshader")
-	var c := side_col.lerp(Color.WHITE, 0.12)
-	if info.boss: c = Color(0.95, 0.24, 0.18)
+	# ours on the blue side of purple and theirs on the orange side of red, so the two don't meet in the middle
+	var c := side_col.lerp(Color(0.62, 0.5, 1.0) if info.side == "A" else Color(1.0, 0.36, 0.2) if info.side == "B" else Color.WHITE, 0.6 if info.side in ["A", "B"] else 0.12)
+	if info.boss: c = Color(1.0, 0.2, 0.12)
 	if info.hero: c = GOLD
 	if royal: c = IVORY
 	_ring_mat.set_shader_parameter("army", c)
@@ -433,7 +434,7 @@ func _process(_d: float) -> void:
 	if f != _faded:
 		_faded = f
 		_ring_mat.set_shader_parameter("fade", 1.0 - ring.transparency)
-		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.82, ring.transparency))
+		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.2, ring.transparency))
 	var xf := _stand_xf()
 	var here := global_position
 	_step = here.distance_to(_was) / maxf(_d, 0.001) if _was != Vector3.INF else 0.0
@@ -1233,7 +1234,6 @@ func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:
 ## how steady they are, 0 to 1: the slim bar under their strength. Not shown until somebody says
 ## where the plate is on the screen, as a box round its foot, and how far (in points) it has been moved up to
 ## stand clear of the others; the battle view works that out every frame
-var plate_up := 0.0
 func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var at := bar_bg.global_position
 	var deep := -(cam.global_transform.affine_inverse() * at).z
@@ -1244,10 +1244,16 @@ func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var p := cam.unproject_position(at)
 	return Rect2(p.x - 55.0 * k, p.y - 25.0 * k, 108.0 * k, 26.0 * k)
 
-func lift_plate(up: float) -> void:
-	if absf(up - plate_up) < 0.05: return
-	plate_up = up
-	_plate.set_shader_parameter("shift", up)
+var plate_to := Vector2.ZERO       ## where it is making for, clear of the others, in points of a 900-line screen
+var _plate_at := Vector2.ZERO
+
+## `k` of the way there
+func glide_plate(k: float) -> void:
+	var at := _plate_at.lerp(plate_to, k)
+	if at.distance_to(plate_to) < 0.3: at = plate_to
+	if at == _plate_at: return
+	_plate_at = at
+	_plate.set_shader_parameter("shift", at)
 
 func set_morale(k: float) -> void:
 	_plate.set_shader_parameter("morale", clampf(k, 0.0, 1.0))
@@ -1260,7 +1266,7 @@ func set_status(tags: Array[String]) -> void:
 	if tags == _tags: return
 	_tags = tags.duplicate()
 	var ids: Array[int] = []
-	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired", "acted"]:
+	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired"]:       # "acted" has no sign of its own: the whole plate goes dim
 		if t in tags and ids.size() < 4: ids.append(TAGS.find(t))
 	_plate.set_shader_parameter("chip_n", ids.size())
 	ids.resize(4)

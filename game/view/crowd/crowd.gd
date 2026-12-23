@@ -345,6 +345,7 @@ func now() -> float:
 ## game time, so the soldiers slow down and stop with the rest of the game
 func _process(_d: float) -> void:
 	_t0 += _d
+	_sink(_d)
 	RenderingServer.global_shader_parameter_set("crowd_time", now())
 	for b: Batch in blist:
 		if b.dirty:
@@ -484,8 +485,37 @@ func glow(group: int, c: Color) -> void:
 
 ## the fallen, oldest first
 var corpses: Array[int] = []
+var _fell := {}                       ## handle -> how many of our turns have begun since
+var _sinking: Array[Dictionary] = []  ## {h, xf, wait, t}: on their way into the ground
+const SINK := 1.6                     ## seconds one of them takes to go
+
+## one of our turns begins: the dead of the turn before are thinned to half, those of the one before that to a few, and
+## then the ground is clear. Where the lines meet for five turns there would be no telling the living from the rest
+func thin_dead() -> void:
+	var stay: Array[int] = []
+	for i in corpses.size():
+		var h := corpses[i]
+		_fell[h] = int(_fell.get(h, 0)) + 1
+		var pick := (h * 7919 + (h >> 16) * 31) % 12
+		if _fell[h] >= 3 or _fell[h] == 2 and pick > 1 or _fell[h] == 1 and pick > 5:
+			_fell.erase(h)
+			_sinking.append({"h": h, "xf": transform_of(h), "wait": randf() * 1.4, "t": 0.0})
+		else: stay.append(h)
+	corpses = stay
+
+func _sink(d: float) -> void:
+	if _sinking.is_empty(): return
+	for x in _sinking:
+		if x.wait > 0.0: x.wait -= d; continue
+		x.t += d / SINK
+		if x.t >= 1.0: remove(int(x.h)); continue
+		var xf: Transform3D = x.xf
+		xf.origin.y -= 0.75 * x.t * x.t
+		place(int(x.h), xf)
+	_sinking = _sinking.filter(func(x: Dictionary) -> bool: return x.t < 1.0)
 
 func remove(h: int) -> void:
+	_fell.erase(h)
 	var b: Batch = blist[h >> 16]
 	var i := h & 0xffff
 	# park it at the company so the batch's bounds stay tight

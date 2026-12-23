@@ -150,6 +150,9 @@ static func size_at(d: float) -> Vector3:
 func top(from: Vector3) -> Vector3:
 	return _body.global_transform * Vector3(0, LONG * size_at(from.distance_to(global_position)).x, 0)
 
+var choosing := false        ## the player has a company or an aim in hand
+var _rolled := 0.0
+
 func _process(d: float) -> void:
 	if _quiver:
 		_q += d
@@ -159,6 +162,9 @@ func _process(d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if not cam: return
 	var s := size_at(cam.global_position.distance_to(global_position))
+	# while a hex is being chosen the pennant is rolled in, or it would lie over the very ground in question
+	_rolled = move_toward(_rolled, 1.0 if choosing and not _flying else 0.0, d * 5.0)
+	s.z = lerpf(s.z, minf(s.z, 1.0), _rolled)
 	_m.set_shader_parameter("tall", s.x); _m.set_shader_parameter("thick", s.y); _m.set_shader_parameter("flag", s.z)
 	# theirs hangs down the shaft close by, but it has to be found from above too, so the wind gets under it there
 	if own == "B" and not (_turn and _turn.is_running()): _hang_to(lerpf(_rest(), 0.4, smoothstep(18.0, 40.0, cam.global_position.distance_to(global_position))))

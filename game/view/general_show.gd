@@ -26,6 +26,11 @@ var _free_at := 0                ## when the line now being said has been up lon
 var _herald: PanelContainer
 var _herald_l: Label
 var _herald_tw: Tween
+var _hud_tw: Tween               ## the panels going or coming back. One at a time, so the last word on it wins
+var marker: FoeMarker            ## his standard at the edge of the screen while he is out of sight
+var _above := {}                 ## the view to go back to when the tablet is put away, and the one it was given: {t, d, y, at}
+var _note: PanelContainer        ## how a plan we have named can be broken
+var _note_l: RichTextLabel
 
 func _init(view: BattleView) -> void:
 	v = view
@@ -51,6 +56,22 @@ func _ready() -> void:
 	hb.add_child(_herald_l)
 	_herald.modulate.a = 0.0
 	v.hud.add_child(_herald)
+	marker = FoeMarker.new(self)
+	v.hud.add_child(marker)
+	v.hud.move_child(marker, 0)
+	tablet.closed.connect(_come_down)
+	_note = PanelContainer.new()
+	_note.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.GOLD, 0.6), 1, 8, 9))
+	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_l = UIKit.rich(15)
+	_note_l.custom_minimum_size.x = NOTE
+	_note_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.add_child(_note_l)
+	_note.visible = false
+	v.hud.add_child(_note)
+	v.hud.move_child(_note, 0)
+
+const NOTE := 290.0
 
 func _process(d: float) -> void:
 	_place()
@@ -91,11 +112,50 @@ func sync() -> void:
 	_look_at(c.i if c else -1)
 	signs.give(Plan.sign_of(b) if b.turn_started else {})
 	signs.ring(Plan.rings(b))
+	_advise()
+
+## the panels fade out for the look and come back after it. A second look before they're back takes over from the first
+func _fade_hud(to: float, secs: float, after := 0.0) -> void:
+	if _hud_tw: _hud_tw.kill()
+	_hud_tw = create_tween()
+	_hud_tw.tween_property(v.hud, "modulate:a", to, secs).set_delay(after)
+
+## the dye of his standard
+func cloth() -> Color:
+	var g := general()
+	return UnitNode.CLOTH.get(g.fac, Color("#a3201f")).lightened(0.12) if g else Color("#a3201f")
+
+# ------------------------------------------------------------------ how to break it
+
+## how to break the plan we have named, as the rules put it: {text, cells, ids, turn}, or {}
+func advice() -> Dictionary:
+	var s: Script = Plan
+	return s.call("advice", v.b) if Plan.on(v.b) and s.has_method("advice") else {}
+
+## the sentence for it, and when he means to spring it
+static func advice_words(a: Dictionary, turn: int) -> String:
+	if a.is_empty() or str(a.get("text", "")) == "": return ""
+	var due := int(a.get("turn", -1))
+	var when := "" if due < 0 else "\n[color=#e08a70]He could spring it this turn.[/color]" if due <= turn else "\n[color=#e08a70]He could spring it on turn %d.[/color]" % due
+	return "[color=#eabd45][b]%s[/b][/color]\n%s%s" % [Plan.NAMES.get(str(a.get("k", "")), "His plan"), a.text, when]
+
+func _advise() -> void:
+	var a := advice()
+	var t := advice_words(a, v.b.turn)
+	if t != _note_l.text: _note_l.text = t
+	v.field.clear_marks("advice")
+	# ground is ringed already (Plan.rings). A company to be struck from the side has the hexes beside it marked
+	if a.get("ids", []).size() and v.b.phase == "player" and not v.b.over: for i in a.get("cells", []): v.field.mark(v.b.map.cells[int(i)], "run", "advice")
+
+## does going to this hex help to break it?
+func breaks_from(c: Cell) -> bool: return c != null and advice().get("cells", []).any(func(i) -> bool: return int(i) == c.i)
 
 func _look_at(i: int) -> void:
 	_at = i
 	_raise_flag()
 	if _flag: _flag.at = v.field.cell_pos(v.b.map.cells[i]) if i >= 0 else Vector3.INF
+	var g := general()
+	if _flag and g: _flag.see_through(v.b.map.within(v.b.hex_of(g), 2).any(func(c: Cell) -> bool: return c.t in ["wall", "gate", "fort", "town", "temple"]))
 
 ## his standard stands where its bearer stood; the man keeps his place beside it
 func _raise_flag() -> void:
@@ -103,7 +163,7 @@ func _raise_flag() -> void:
 	var n: UnitNode = v.nodes.get(g.id) if g else null
 	if n == null: return
 	if is_instance_valid(_flag) and _flag_of == g.id and _flag.get_parent() == n: return
-	_flag = StandardNode.make(g.fac, UnitNode.CLOTH.get(g.fac, Color("#a3201f")).lightened(0.12))
+	_flag = StandardNode.make(g.fac, cloth())
 	_flag_of = g.id
 	n.add_child(_flag)
 	_flag.position = Vector3(0.4, 0, 0.3)
@@ -152,14 +212,17 @@ func tap(o: Unit) -> void:
 	v.hud.hide_forecast()
 	v.hud.hover_tip("")
 	if v.prompts and v.prompts.cur in ["look", "call"]: v.prompts.close()       # he's doing it
-	await look()
+	var can := Plan.can_call(v.b)
+	await look(can)
 	v.busy = false
 	if v.sel == null: v.info_unit = o
 	v._refresh()
 	offer()
+	if not tablet.visible: _come_down()
 
-## behind his shoulder, looking where he looks, and back. A click cuts it short
-func look() -> void:
+## behind his shoulder, looking where he looks, and back. A click cuts it short. `rise`: come away from it high over the
+## field instead, with his whole line in the picture, since his line is what gives the plan away
+func look(rise := false) -> void:
 	var g := general()
 	var n: UnitNode = v.nodes.get(g.id) if g else null
 	if n == null or _at < 0: return
@@ -169,18 +232,69 @@ func look() -> void:
 	v.rig.enabled = false
 	v.rig.shoulder = shoulder_at(n, v.field.cell_pos(v.b.map.cells[_at]))
 	Structures.set_param("gone", 1.0)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(v.hud, "modulate:a", 0.0, 0.3)
+	_fade_hud(0.0, 0.3)
 	await _swing(1.0, 0.75)
 	# a light falls on it, so there's no doubt which spot he means
 	Fx.of(v)._ripple(Fx.ground(v.field.cell_pos(v.b.map.cells[_at])), Color(1.0, 0.82, 0.4, 0.9), HexMap.HW * 0.7, 1.7, true)
 	await _pause(LOOK_FOR)
-	tw = create_tween()
-	tw.tween_property(v.hud, "modulate:a", 1.0, 0.35).set_delay(0.2)
-	await _swing(0.0, 0.6)
+	if rise: _go_up()
+	_fade_hud(1.0, 0.35, 0.6 if rise else 0.2)
+	await _swing(0.0, RISE if rise else 0.6)
 	v.rig.enabled = true
 	_hide_signs(false, hidden)
 	Structures.set_param("gone", 0.0)
+	looking = false
+
+const RISE := 1.0
+
+## high over the field, his line and the thing he looks at clear of the tablet and the orders. The view swings there
+## from his shoulder, so the camera itself is set down there at once
+func _go_up() -> void:
+	if v.hud.auto: return
+	var r := v.rig
+	if _above.is_empty(): _above = {"t": r._goal_target, "d": r._goal_dist, "y": r._goal_yaw}
+	var pts: Array[Vector3] = []
+	for u in v.b.side_units("B"):
+		if u.unseen or u.routed or not v.nodes.has(u.id): continue
+		pts.append((v.nodes[u.id] as UnitNode).position)
+	if _at >= 0: pts.append(v.field.cell_pos(v.b.map.cells[_at]))
+	var vs := v.get_viewport().get_visible_rect().size
+	var s := _tablet_at()
+	var room := Rect2(84, v.hud.under() + 46, s.position.x - 84 - 40, vs.y - v.hud.under() - 46 - 70)
+	if room.size.x < 260.0: room = Rect2(20, v.hud.under(), vs.x - 40, vs.y - v.hud.under() - 40)      # an upright phone: the tablet covers half of it anyway
+	r.fit(pts, room, 34.0, 108.0)
+	r.snap_under()
+	_above.at = r._goal_target
+
+## the tablet is put away: back to where he was looking from, unless he has moved the view himself since
+func _come_down() -> void:
+	signs.outline([])
+	if _above.is_empty(): return
+	var a := _above
+	_above = {}
+	if v.hud.auto or v.b.over or not v.rig._goal_target.is_equal_approx(a.get("at", Vector3.INF)): return
+	v.rig._goal_target = a.t; v.rig._goal_dist = a.d; v.rig._goal_yaw = a.y
+
+## the marker at the edge of the screen was clicked
+func go_to_him() -> void:
+	var g := general()
+	if g == null or v.busy or not v.nodes.has(g.id): return
+	v.rig.look_at_point((v.nodes[g.id] as UnitNode).position, clampf(v.rig._goal_dist, 26.0, 46.0))
+	Audio.sfx("click")
+
+## the first turn opens on him, his standard up and pointing, before the view goes back to our own line
+func first_sight() -> void:
+	var g := general()
+	var n: UnitNode = v.nodes.get(g.id) if g and not g.unseen else null
+	if n == null or v.hud.auto or DisplayServer.get_name() == "headless": return
+	looking = true
+	_skip = false
+	v.rig.enabled = false
+	v.rig.ease_k = 3.2
+	v._no_marks()
+	v.rig.look_at_point(n.position + Vector3(0, 1.5, 0), 30.0)
+	await _pause(2.1 / clampf(v.spd, 1.0, 3.0))
+	v.rig.enabled = true
 	looking = false
 
 func _swing(to: float, secs: float) -> void:
@@ -267,6 +381,7 @@ func offer() -> void:
 	tablet.touch = v.touch
 	if v.prompts and not v.prompts.off(): FieldPrompts.mark_seen("call")         # the tablet says all of that itself
 	tablet.open(b.plan.used.filter(func(k: String) -> bool: return k != b.plan.kind))
+	signs.outline(b.side_units("B").filter(func(u: Unit) -> bool: return not u.unseen and not u.routed).map(func(u: Unit) -> int: return b.hex_of(u).i))
 	Audio.sfx("order", Vector3.INF, -6.0)
 
 func guess(k: String) -> void:
@@ -278,13 +393,33 @@ func guess(k: String) -> void:
 	v.busy = false
 	v._refresh()
 
+## where the tablet lies: at the right, under the buttons, and beside the orders when it would reach down over them
+func _tablet_at() -> Rect2:
+	var vs := v.get_viewport().get_visible_rect().size
+	var s := tablet.get_combined_minimum_size()
+	if not tablet.visible: s = Vector2(maxf(s.x, 387.0), maxf(s.y, 545.0))
+	var at := Vector2(vs.x - s.x - 10.0, v.hud.under())
+	var o := v.hud.ord
+	if o and o.is_visible_in_tree() and Rect2(at, s).grow(6.0).intersects(o.get_global_rect()):
+		var left := o.get_global_rect().position.x - s.x - 10.0
+		if left >= 8.0: at.x = left
+	return Rect2(at, s)
+
 func _place() -> void:
+	marker.place()
 	var vs := v.get_viewport().get_visible_rect().size
 	if tablet.visible:
 		if v.busy or v.hud.forecast.visible or v.b.over or not Plan.can_call(v.b): tablet.close()
-		var s := tablet.get_combined_minimum_size()
-		tablet.size = s
-		tablet.position = Vector2(vs.x - s.x - 10.0, v.hud.under())
+		var at := _tablet_at()
+		tablet.size = at.size
+		tablet.position = at.position
+	# under the turn and the objective, where the lesson panel would lie: the lesson comes first
+	var free: bool = not v.hud.narrow and v.b.phase == "player" and not v.busy and not v.b.over and not (v.prompts and v.prompts.visible) and not v.hud.dialogue_open()
+	_note.visible = _note_l.text != "" and free and Plan.seen(v.b)
+	if _note.visible:
+		_note.modulate.a = v.hud.card.modulate.a
+		_note.size = Vector2.ZERO
+		_note.position = Vector2(v.hud.roll.get_global_rect().end.x + 10.0 if v.hud.roll and v.hud.roll.visible else 10.0, v.hud.under())
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
 		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under())
@@ -367,12 +502,18 @@ func play(e: Dictionary) -> void:
 		"hide": for id in e.ids: v._lift(int(id))
 		"reveal": await _show_reveal(e)
 
-func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t})
+func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t, "turn": v.b.turn})
 
-## one line at a time over the head of whoever says it, and nobody waits for it
+## is somebody's line up, or about to be? A lesson waits for it
+func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05
+
+## one line at a time over the head of whoever says it, and nobody waits for it. It isn't said over a lesson: it waits
+## until that is put away, and is let go if the turn it was about has passed meanwhile
 func _speak() -> void:
 	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking or _filming(): return
+	if v.prompts and v.prompts.visible: return
 	var w: Dictionary = _words.pop_front()
+	if int(w.turn) < v.b.turn - 1: return
 	var n: UnitNode = v.nodes.get(int(w.id))
 	var u := v.b.unit_by_id(int(w.id))
 	if n == null or u == null: return
