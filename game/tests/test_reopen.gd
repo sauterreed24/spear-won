@@ -210,3 +210,37 @@ func test_the_curtain_lifts_even_when_the_game_is_paused() -> void:
 	assert_eq(c.process_mode, Node.PROCESS_MODE_ALWAYS)
 	await wait_seconds(0.7)
 	assert_false(is_instance_valid(c))
+
+func test_the_cards_come_up_on_a_clear_screen() -> void:
+	var v: BattleView = await _view("halycus")
+	var b := v.b
+	b.auto = false
+	v.hud.auto = false
+	v.spd = 20.0
+	BreakShow.whole = true
+	var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return b.can_order(x) and not x.hero)[0]
+	await v._select(u)
+	b.army.B.ledger = 200.0
+	v._simple(func() -> void: b.order_wait(u))
+	for i in 3000:
+		if v.hud.has_node("PursuitCards"): break
+		await get_tree().process_frame
+	BreakShow.whole = false
+	assert_true(v.hud.has_node("PursuitCards"))
+	await wait_process_frames(20)
+	assert_null(v.sel)
+	assert_eq(v.prompts.cur, "")
+	for x: Control in [v.hud.card, v.hud.actp, v.hud.ord, v.hud.roll]: assert_true(not x.visible or x.modulate.a < 0.05, "%s is out of the way" % x)
+	(v.hud.get_node("PursuitCards") as PursuitCards).pick(0)
+	await wait_process_frames(20)
+	for x: Control in [v.hud.actp, v.hud.roll]: assert_almost_eq(x.modulate.a, 1.0, 0.05)
+	# and when it's over there is nothing left to press
+	await v._end_turn()
+	assert_true(b.over)
+	await wait_process_frames(3)
+	assert_false(v.hud.ord.visible)
+	assert_eq(v.hud.turn_l.text, "The battle is won")
+
+func test_a_deed_with_a_question_mark_has_no_full_stop() -> void:
+	assert_eq(Deeds._stop("What are you looking at?"), "")
+	assert_eq(Deeds._stop("Blooded"), ".")

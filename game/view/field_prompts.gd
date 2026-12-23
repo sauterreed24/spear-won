@@ -237,7 +237,7 @@ func off() -> bool:
 
 ## ask for a prompt: it shows now if nothing else is showing, otherwise it waits its turn
 func ask(k: String) -> void:
-	if off() or k == cur or k in q or not TITLES.has(k) or seen().has(k) or stage() < int(FIRST.get(k, 0)): return
+	if off() or Pursuit.on(view.b) or k == cur or k in q or not TITLES.has(k) or seen().has(k) or stage() < int(FIRST.get(k, 0)): return
 	q.append(k)
 	pump()
 

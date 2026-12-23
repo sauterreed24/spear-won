@@ -41,7 +41,7 @@ static func dress(v: BattleView) -> void:
 	h.set_meta("chase", true)
 	h.meters.visible = false
 	h.cmds.visible = false
-	h.threat_btn.visible = false
+	if h.threat_btn.visible: h.threat_btn.visible = false; h._place_tools.call_deferred()       # no empty frame where it was
 	h.set_warning("")
 	if h.hold_btn: h.hold_btn.visible = false
 	if not Pursuit.running(v.b): return

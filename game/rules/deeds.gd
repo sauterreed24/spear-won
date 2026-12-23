@@ -149,6 +149,9 @@ static func field(b: Battle, won: bool) -> Array:
 	if c.field == "eryxA" and int(c.end) == 1: ids.append("b_up")
 	return gain(ids)
 
+## a name that ends in a question mark needs no full stop after it
+static func _stop(n: String) -> String: return "" if n.right(1) in ["?", "!", "."] else "."
+
 ## the lines for an end screen: the deeds just done, then the next goal
 static func report(now: Array, g: String) -> Array:
 	var out := []
@@ -158,8 +161,8 @@ static func report(now: Array, g: String) -> Array:
 	out.append("[color=#f6ead0][b]%s[/b][/color]   %d of %d" % [head, count(), LIST.size()])
 	for id in now:
 		var x := by_id(id)
-		out.append("[color=#eabd45]◆[/color] [b]%s[/b]. %s" % [x.n, x.d])
-	if not nx.is_empty(): out.append("[color=#bfae92]◇ Next: [b]%s[/b]. %s[/color]" % [nx.n, nx.d])
+		out.append("[color=#eabd45]◆[/color] [b]%s[/b]%s %s" % [x.n, _stop(x.n), x.d])
+	if not nx.is_empty(): out.append("[color=#bfae92]◇ Next: [b]%s[/b]%s %s[/color]" % [nx.n, _stop(nx.n), nx.d])
 	return out
 
 ## the fastest win with each power, for the Deeds screen

@@ -397,6 +397,15 @@ func clear_for_fight(on: bool) -> void:
 	_clear_tw = create_tween().set_parallel()
 	for c: Control in [card, actp, roll]: _clear_tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
 
+## the talk after a battle is had over a field with no orders left on it
+func all_over(won: bool) -> void:
+	for c: Control in [ord, actp, card]: c.visible = false
+	roll_shown = false
+	say_hint("")
+	set_warning("")
+	turn_l.text = "The battle is won" if won else "The battle is lost"
+	obj_l.text = ""
+
 ## the same signs the plates over the companies carry
 static var _signs: Dictionary = {}
 static func _sign(i: int) -> Texture2D:

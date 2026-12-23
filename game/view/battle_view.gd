@@ -704,6 +704,10 @@ func play(evs: Array) -> void:
 			# and so is an army breaking, with everyone who runs and what becomes of their general
 			var k := BreakShow.reach(evs, i + 1)
 			if general: general.clear()
+			_clear_sel()                         # the company that broke them would keep its lit hexes and orders under the scene
+			info_unit = null
+			if prompts: prompts.close()
+			field.clear_marks()
 			_no_marks()
 			await _show_step(BreakShow.play.bind(self, evs[i], evs.slice(i + 1, k)))
 			i = k
@@ -737,6 +741,7 @@ func play(evs: Array) -> void:
 		var won: bool = _end_event.win
 		_end_event = {}
 		await wait(0.6)
+		hud.all_over(won)
 		finished.emit(won)
 
 ## one step of the show. If it breaks off half way it is passed over (_watch_step), and the turn goes on

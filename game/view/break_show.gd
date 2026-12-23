@@ -56,7 +56,9 @@ static func play(v: BattleView, e: Dictionary, after: Array) -> void:
 	var show := BreakShow.new()
 	v.add_child(show)
 	await show._run(v, e, after)
-	if is_instance_valid(show): show.queue_free()
+	if is_instance_valid(show):
+		show._put_back()          # now, and not at the end of the frame: the cards are about to clear the panels away
+		show.queue_free()
 
 # ------------------------------------------------------------------ shields
 
