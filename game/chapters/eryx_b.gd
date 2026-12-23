@@ -67,6 +67,7 @@ func intro_lines() -> Array:
 	return [
 		{"c": "entellos", "sub": "Lord of Eryx", "t": "This mountain was old when Troy burned. Go back to your ships, Macedonian."},
 		{"c": "ptolemy", "t": "Diades sent one stone-thrower and a lot of advice. Keep the engine alive and point it at the gate. There are goat paths up through the woods. Send the javelins that way."},
+		{"c": "ptolemy", "t": "Entellos has never fought anywhere else. He knows every rock up there and he'll be counting on one of them. If you see him looking at it, that's the one."},
 		{"c": "menon", "t": "Right. We knock until somebody answers."}]
 
 func on_gate(_g: Cell) -> void:
@@ -74,7 +75,7 @@ func on_gate(_g: Cell) -> void:
 	Wagons.gone(battle)
 
 func outro() -> Dictionary:
-	return {"lines": [
+	return {"lines": Tale.found(self, "entellos") + Tale.after(self, "entellos") + [
 		{"c": "entellos", "t": "Enough. The mountain is yours. Let my men go home to their farms."},
 		{"c": "ptolemy", "t": "There's the treasury, {H}. I had a look inside. You'll want to see it before you decide."}],
 		"prompt": "The bronze doors of the Lady's treasury are open.",

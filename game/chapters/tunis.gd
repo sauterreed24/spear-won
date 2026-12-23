@@ -75,8 +75,8 @@ func intro_lines() -> Array:
 			"dead": {"c": "hanno", "sub": "General of Carthage", "t": "So the king of Macedon is dead and his army came anyway. Good. My father fought the Greeks all his life. He said they never knew when to go home."}},
 		{"c": "bomilcar", "sub": "General of Carthage", "t": "Fight well, Hanno. I'll be watching from the right."},
 		{"c": "ptolemy", "t": "Watching. Leave his horse alone, {H}, and he may do exactly that. Hit it and he'll have to fight."},
-		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does.",
-			"dead": {"c": "perdiccas", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does. I know what I'd do."}},
+		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Hanno won't have told anyone what he means to do with it, so get it from his face. Break his army, {H}, and we'll see what the clever one does.",
+			"dead": {"c": "perdiccas", "t": "Their centre is heavy and slow to turn. Hanno won't have told anyone what he means to do with it, so get it from his face. Break his army, {H}, and we'll see what the clever one does. I know what I'd do."}},
 		{"c": "menon", "t": "Pikes for the elephants, with lanes open to let them through. The Silver Shields go for Hanno."}])
 	return Story.heard(out, Story.now(self))
 
@@ -132,7 +132,7 @@ func called_up(k: String) -> void:
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([
-		{"c": "hanno", "t": "Bomilcar. You snake."},
+		{"c": "hanno", "t": "Bomilcar. You snake."}] + Tale.after(self, "hanno") + [
 		{"c": "ptolemy", "t": "Two Carthaginian generals gone in one morning. Hanno dead and Bomilcar running home."},
 		{"c": "alexander", "t": "How many of today's orders were mine, {H}?"},
 		{"c": "menon", "t": "About half, Basileus.", "dead": {}},

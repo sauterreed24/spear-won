@@ -1,7 +1,7 @@
 class_name Deeds
 ## Deeds (port of src/68-deeds.js): goals that carry over from one game to the next. They are saved in
 ## their own file, apart from any campaign or war, as {"got": {id: unix time}, "best": {power: fewest turns
-## to win a war}}. A deed is checked at the end of a story battle or a war, and gain() is the one place a
+## to win a war}, "plans": {kind: 1} the enemy plans called right in a won battle}. A deed is checked at the end of a story battle or a war, and gain() is the one place a
 ## deed is earned (a Steam achievement can hook in there later).
 
 static var path := "user://deeds.json"
@@ -19,6 +19,10 @@ const LIST := [
 	{"id": "b_rom", "g": "Field", "n": "Too early for this", "d": "Beat Macedon as Rome in a single battle."},
 	{"id": "b_poor", "g": "Field", "n": "Change from the purse", "d": "Win a single battle with 2,000 drachmae unspent."},
 	{"id": "b_up", "g": "Field", "n": "Uphill", "d": "Beat an enemy who holds the height at Eryx."},
+	{"id": "p_beat", "g": "Plans", "n": "What are you looking at?", "d": "Say what a general is up to, break his plan and win the battle."},
+	{"id": "p_two", "g": "Plans", "n": "Twice in one day", "d": "Win a battle in which you read two plans right and none wrong."},
+	{"id": "p_none", "g": "Plans", "n": "He never got round to it", "d": "Win a battle in which his plans were broken and not one of them went off."},
+	{"id": "p_five", "g": "Plans", "n": "All five", "d": "Read each of the five plans right, in battles you win."},
 	{"id": "w_win", "g": "War", "n": "Spear-won", "d": "Win a war."},
 	{"id": "w_mac", "g": "War", "n": "For Macedon", "d": "Win a war as Macedon."},
 	{"id": "w_car", "g": "War", "n": "For Carthage", "d": "Win a war as Carthage."},
@@ -42,12 +46,13 @@ static func by_id(id: String) -> Dictionary:
 	return {}
 
 static func data() -> Dictionary:
-	var out := {"got": {}, "best": {}}
+	var out := {"got": {}, "best": {}, "plans": {}}
 	if not FileAccess.file_exists(path): return out
 	var o = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if o is Dictionary:
 		if o.get("got") is Dictionary: out.got = o.got
 		if o.get("best") is Dictionary: out.best = o.best
+		if o.get("plans") is Dictionary: out.plans = o.plans
 	return out
 
 static func save(d: Dictionary) -> void:
@@ -118,6 +123,20 @@ static func war(b: Battle, won: bool) -> Array:
 		d.best[pfac] = mini(int(d.best.get(pfac, 999)), b.turn)
 		save(d)
 		if POWERS.all(func(k): return k == pfac or d.got.has("w_" + k)): ids.append("w_four")
+	return gain(ids)
+
+## the end of a won story or single battle: how well we read him
+static func plans(b: Battle) -> Array:
+	var t := Tale.of(b)
+	var ids := []
+	if int(t.beat) >= 1: ids.append("p_beat")
+	if int(t.read) >= 2 and int(t.wrong) == 0: ids.append("p_two")
+	if int(t.broken) >= 1 and int(t.sprung) == 0: ids.append("p_none")
+	var d := data()
+	var had: int = d.plans.size()
+	for k: String in t.kinds: d.plans[k] = 1
+	if d.plans.size() > had: save(d)
+	if Plan.KINDS.all(func(k: String) -> bool: return d.plans.has(k)): ids.append("p_five")
 	return gain(ids)
 
 ## the end of a single battle

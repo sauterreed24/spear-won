@@ -473,7 +473,7 @@ func set_top(b: Battle, objective: String) -> void:
 		_foe_n.text = "%s's momentum" % foe_general(b)
 		_foe_d.custom_minimum_size = Vector2(_foe_mom * 13, 20)
 		_foe_d.queue_redraw()
-		foe_l.tooltip_text = UIKit.tip("He gets two at the end of each turn, and more when you leave a company open to a blow from the side. He pays for his commands with it.\n\n" + "\n".join(Foe.card(b).map(func(x: Dictionary) -> String: return "%s (%d): %s" % [x.n, x.cost, x.d])) if Foe.on(b)
+		foe_l.tooltip_text = UIKit.tip("He gets two at the end of each turn, or one while the spear is yours. Your first blow of a turn from the side or behind takes one off him, and breaking his plan takes two. He pays for his commands with it.\n\n" + "\n".join(Foe.card(b).map(func(x: Dictionary) -> String: return "%s (%d): %s" % [x.n, x.cost, x.d])) if Foe.on(b)
 			else "He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""

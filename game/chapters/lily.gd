@@ -78,6 +78,7 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "The king says he's had better offers!", "dead": {"c": "menon", "t": "Darius offered him half of Asia and a daughter and he said no! Nobody's told us to start saying yes!"}},
 		{"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. My men call you the Dead King, and some of them have asked me for a different stretch of wall. They're staying where they are. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it.",
 			"dead": {"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it."}}]
+	out.append({"c": "ptolemy", "t": "He's held this place for years and nobody has heard him raise his voice. Whatever he lets us see at the gate, there'll be something else behind it. Watch his face, {H}, if you can find a lamp."})
 	if _flag("bostarSpared"): out.append({"c": "ptolemy", "t": "Your prisoner talked. The tower by the sea gate is cracked at the footings. One good stone and it comes down."})
 	if _flag("agaHired"): out.append({"c": "agathocles", "t": "Keep them busy at the main gate, {H}. I know another way in."})
 	out.append({"c": "menon", "t": "Engines forward. When the gate goes, the Silver Shields go in first."})
@@ -117,7 +118,7 @@ func on_gate(_g: Cell) -> void:
 	Army.hit(battle, "B", GATE, "gate")
 
 func outro() -> Dictionary:
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(Tale.found(self, "hamilcar") + Tale.after(self, "hamilcar") + [
 		{"c": "hamilcar", "t": "Do what you like with me. The Council will do worse."},
 		{"c": "alexander", "t": "Western Sicily is spear-won. {H}, kneel.",
 			"dead": {"c": "ptolemy", "t": "Western Sicily is spear-won. {H}, kneel. He told me what to say here if he couldn't."}},

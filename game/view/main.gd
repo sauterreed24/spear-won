@@ -324,7 +324,7 @@ func _open_camp() -> void:
 		camp.save()
 		if i == 1: _open_camp(); return   # the storm road has its own field
 	if not camp.data.flags.has("int_" + id):
-		var lines := _heard(Story.interlude(id, camp.data.flags))
+		var lines := _heard(Story.interlude(id, camp.data.flags, Tale.wake(camp)))
 		if lines.size():
 			await talk.say(lines)
 		camp.data.flags["int_" + id] = 1
@@ -366,7 +366,7 @@ func _start(c: Campaign, film: WeakRef = null) -> void:
 	view.finished.connect(_on_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
 	var intro := []
-	for l in sc.intro_lines(): intro.append(l)
+	for l in Tale.before(sc): intro.append(l)
 	intro.append_array(Roads.arrival(c, meta.id))
 	intro.append_array(Pursuit.arrival(sc))
 	intro = _heard(intro)
@@ -437,6 +437,7 @@ func _on_finished(won: bool) -> void:
 	var hud := view.hud
 	Audio.sting("victory" if won else "defeat")
 	if not won:
+		await hud.say(_heard(Tale.lost(b)))
 		# the campaign goes back to how it was before the battle, and the next try is a little easier
 		var id: String = camp.chapter_meta().id
 		var back := Campaign.load_from()
@@ -445,10 +446,11 @@ func _on_finished(won: bool) -> void:
 			if camp.data.has("opened"): back.data.opened = camp.data.opened
 			camp = back
 		camp.data.fails[id] = int(camp.data.fails.get(id, 0)) + 1
+		Tale.remember(camp, id, b)
 		camp.save()
 		var nf := int(camp.data.fails[id])
 		var paras := [b.end_text + " You can fight this chapter again."]
-		if nf <= 2: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ("one level" if nf == 1 else "two levels"))
+		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
 		paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
 		var k := await _modal("Defeat", paras, ["Retreat to camp", "Fight again"], UIKit.RED)
 		if k == 1: _start(camp)
@@ -496,7 +498,7 @@ func _on_finished(won: bool) -> void:
 		paras.append("You can now recruit %s." % " and ".join(names))
 	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
-	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp), "Story")))
+	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
 	await _the_hour()
 	if sm.act_end:
@@ -593,7 +595,7 @@ func _on_field_finished(won: bool) -> void:
 	Audio.sting("victory" if won else "defeat")
 	var paras := ["%s's army has had enough. The field is yours." % DB.boss(FieldBattle.boss_of(c.foe)).n if won else b.end_text]
 	paras.append("Enemy companies broken: [b]%d[/b] of %d   Your companies lost: [b]%d[/b] of %d" % [b.slain, int(b.scenario.state.foes_all), b.lost, c.army.size()])
-	paras.append("\n".join(Deeds.report(Deeds.field(b, won), "Field")))
+	paras.append("\n".join(Deeds.report(Deeds.field(b, won) + (Deeds.plans(b) if won else []), "Field")))
 	var k := await _modal("Victory" if won else "Defeat", paras, ["Fight it again", "Another battle", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
 	if k == 0: _start_field(c)
 	elif k == 1:

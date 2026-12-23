@@ -2406,7 +2406,7 @@ func _actions() -> Array:
 		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard", "duel"])
 		else:
 			var r := Duel.refused_by(b, u)
-			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Break his line, wound him, or wait until he comes on.", "duel"])
+			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Wound him, or wear his army down until he has to come.", "duel"])
 	return out
 
 ## Menon calls out the enemy general: the armies hold, and the two fight it out in close-up

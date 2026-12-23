@@ -146,6 +146,7 @@ static func settle(camp: Campaign, b: Battle) -> Dictionary:
 			w.let_go += 1
 			out.marks = w.let_go
 	camp.data.talents = int(camp.data.talents) + out.gold
+	Tale.keep(camp, out.k, out.caught, bool(b.pursuit.get("got", false)))
 	return out
 
 ## the next battle opens with whatever the last ones left it. Called once, when its field has been set up

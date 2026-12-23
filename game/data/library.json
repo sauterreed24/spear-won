@@ -21,6 +21,10 @@
    "n": "Armies and Arms"
   },
   {
+   "k": "plans",
+   "n": "Plans and Battles"
+  },
+  {
    "k": "life",
    "n": "Gods, Money and Custom"
   }
@@ -187,7 +191,8 @@
    "rel": [
     "alexander",
     "phalanx",
-    "companions"
+    "companions",
+    "pelium"
    ],
    "por": ""
   },
@@ -359,7 +364,9 @@
     "eleventh",
     "opis",
     "companions",
-    "macedon"
+    "macedon",
+    "hydaspes",
+    "mallians"
    ],
    "por": "alexander"
   },
@@ -478,12 +485,13 @@
    "sub": "Generals of Carthage",
    "b": "When Agathocles landed in Africa in 310, Carthage gave its army to two commanders from rival families, Hanno and Bomilcar. They met him near Tunis, at the place later called White Tunis. Hanno charged with the Sacred Band and was killed. Bomilcar saw him fall and retreated. Some said he did it on purpose. Two years later, in 308, Bomilcar tried to make himself tyrant of Carthage with a few thousand soldiers. He was crucified in the city’s main square.",
    "h": "",
-   "a": "Act II replays White Tunis with Alexander in Agathocles’ place. Hanno still leads from the front. Bomilcar has the right wing again, and he is in no hurry.",
+   "a": "Act II replays White Tunis with Alexander in Agathocles’ place. Hanno rides an elephant and has put himself across from the king, but he has learned to do it from behind his Sacred Band. Bomilcar has the right wing again, and he is in no hurry.",
    "pl": "",
    "rel": [
     "carthage",
     "sacredband",
-    "whitetunis"
+    "whitetunis",
+    "planread"
    ],
    "por": ""
   },
@@ -508,11 +516,12 @@
    "sub": "Invented characters with real names",
    "b": "[b]Bostar[/b] and [b]Gisgo[/b] are invented commanders with common Punic names. Bostar is the Greek and Roman form of Bodashtart, “in the hand of Astarte”. Several Carthaginian generals were called Gisgo, or Gisco.\n\n[b]Ailymas[/b] borrows the name of a real Libyan king who fought for and against Agathocles. [b]Naravas[/b] is named after a Numidian noble who changed sides to help Hamilcar Barca in the Mercenary War around 240 BC. [b]Hasdrubal[/b], the suffete who defends Carthage, is invented. His name means “Baal is my help”, and it was one of the commonest in the city. [b]Akestes[/b] and [b]Entellos[/b] come from the Aeneid. The [b]scout[/b] rides with the [i]prodromoi[/i], the Macedonian light horse who went ahead of the army.",
    "h": "",
-   "a": "",
+   "a": "Each of them has a way of fighting that Menon learns to look for. Bostar is careful and hides what he’s afraid of losing. Ailymas and Naravas like to be chased. Entellos trusts his mountain. Gisgo thinks of speed first. Hasdrubal has a plan for every street. All of that is alternate history.",
    "pl": "",
    "rel": [
     "numidians",
-    "elymians"
+    "elymians",
+    "planread"
    ],
    "por": "bostar"
   },
@@ -528,7 +537,8 @@
    "rel": [
     "motya",
     "hamilcar",
-    "siege"
+    "siege",
+    "sogdianrock"
    ],
    "por": ""
   },
@@ -543,7 +553,9 @@
    "pl": "",
    "rel": [
     "elymians",
-    "gods"
+    "gods",
+    "pelium",
+    "haemus"
    ],
    "por": ""
   },
@@ -587,7 +599,8 @@
    "pl": "",
    "rel": [
     "punicsicily",
-    "chariots"
+    "chariots",
+    "gaugamela"
    ],
    "por": ""
   },
@@ -616,7 +629,8 @@
    "pl": "[b]Over the wall.[/b] Once in the battle for the city the king can jump down inside, as he did among the Malli in 326. For two turns he takes half of any blow, every enemy within four hexes goes for him, and a quarter that near can do nothing. If none of your companies ends a turn beside him he is struck down, and that costs two of his charges, or his life if he has fewer. When he is dead a company of foot can go, and it is lost if nobody gets to it.",
    "rel": [
     "carthage",
-    "gods"
+    "gods",
+    "mallians"
    ],
    "por": ""
   },
@@ -647,7 +661,8 @@
    "pl": "",
    "rel": [
     "agathocles",
-    "whitetunis"
+    "whitetunis",
+    "jaxartes"
    ],
    "por": ""
   },
@@ -663,7 +678,9 @@
    "rel": [
     "hanno",
     "agathocles",
-    "carthagecity"
+    "carthagecity",
+    "hydaspes",
+    "pursuit"
    ],
    "por": ""
   },
@@ -723,7 +740,8 @@
    "rel": [
     "cavalry",
     "alexander",
-    "spearwon"
+    "spearwon",
+    "gaugamela"
    ],
    "por": ""
   },
@@ -792,13 +810,15 @@
    "cat": "war",
    "t": "Chariots and Elephants",
    "sub": "Carthage’s heavy shock troops",
-   "b": "Carthage still used four-horse war chariots in the fourth century. Plutarch and Diodorus put them at the front of its army at the Crimissus in 339, and they faced Agathocles in Africa in 310. On flat, open ground they were deadly. Against a steady line of pikes they were helpless, and that is how Alexander beat Darius’ scythed chariots at Gaugamela.\n\nWar elephants came later. Carthage first used them in Sicily in 262 BC, against the Romans at Acragas, almost certainly after seeing them in the armies of Pyrrhus and the Hellenistic kings. In this game Carthage fields them sixty years early. Alexander, who captured Porus’ elephants in India, has a few of his own.",
+   "b": "Carthage still used four-horse war chariots in the fourth century. Plutarch and Diodorus put them at the front of its army at the Crimissus in 339, and they faced Agathocles in Africa in 310. On flat, open ground they were deadly. Against men who kept their heads they did much less. Alexander’s phalanx opened its ranks at Gaugamela and let Darius’ scythed chariots run through.\n\nWar elephants came later. Carthage first used them in Sicily in 262 BC, against the Romans at Acragas, almost certainly after seeing them in the armies of Pyrrhus and the Hellenistic kings. In this game Carthage fields them sixty years early. Alexander, who captured Porus’ elephants in India, has a few of his own.",
    "h": "",
    "a": "",
    "pl": "",
    "rel": [
     "carthage",
-    "halycus"
+    "halycus",
+    "gaugamela",
+    "hydaspes"
    ],
    "por": ""
   },
@@ -843,7 +863,9 @@
    "rel": [
     "diades",
     "motya",
-    "supply"
+    "supply",
+    "sogdianrock",
+    "jaxartes"
    ],
    "por": ""
   },
@@ -889,7 +911,8 @@
     "phalanx",
     "companions",
     "weather",
-    "longfight"
+    "longfight",
+    "planread"
    ],
    "por": ""
   },
@@ -901,11 +924,12 @@
    "b": "Infantry battles could go on for hours, and nobody can fight hand to hand that long. The front ranks pushed and stabbed, then fell back a pace to breathe. The lines drifted apart and closed again. Whoever had fresh men to feed into the gap usually won.\n\nThe Roman legion was built around this. Its three lines stood with gaps between the maniples. When the hastati in front were spent they fell back through those gaps and the principes took their place. If the principes failed, the veterans of the third line got up from behind their shields. Livy says that when things were desperate, Romans said the matter had come down to the triarii.\n\nA phalanx sixteen deep did the same job with depth. The men behind leaned on the men in front and stepped forward over the fallen.",
    "h": "",
    "a": "",
-   "pl": "[b]In the game.[/b] Every fight adds fatigue. At 50 a company is tired and fights 10% worse. At 80 it is exhausted. Companies out of contact recover quickly. A fresh company standing next to one that is engaged can relieve it. They swap places, and the tired men fall back and get a little morale and breath back.",
+   "pl": "[b]In the game.[/b] Every fight adds fatigue. At 50 a company is tired and fights 10% worse. At 80 it is exhausted. A fresh company standing next to one that is engaged can relieve it. They swap places, and the tired men fall back and get a little morale and breath back.\n\nIn story and single battles a company with no enemy within two hexes also gets some of its stragglers back each turn, up to seven tenths of its full strength. His companies do it too. Pull a mauled one out while there’s something left of it, and go after his before it has had time to rest.",
    "rel": [
     "legion",
     "phalanx",
-    "hoplites"
+    "hoplites",
+    "armybreaks"
    ],
    "por": ""
   },
@@ -936,6 +960,257 @@
    "rel": [
     "money",
     "punicsicily"
+   ],
+   "por": ""
+  },
+  {
+   "id": "planread",
+   "cat": "plans",
+   "t": "Reading a General",
+   "sub": "What he looks at, and why",
+   "b": "An ancient general gave most of his orders before the fighting began. Once the lines had met, the dust and the noise saw to it that he could change very little. So a battle plan had one or two things in it that had to go right, and everyone on his own side knew which they were.\n\nThe good commanders spent their time finding out what the other man’s were. Xenophon has Epaminondas give his whole left wing one job at Leuctra, which was to beat the company around the Spartan king. If that went, he said, the rest would be easy. He was right. Alexander did the same to Darius twice.",
+   "h": "",
+   "a": "The five plans the enemy generals use here are real ones, and each has its own page on this shelf. The men who use them are partly invented, and so is the habit they all share, of not being able to look away from the thing that matters.",
+   "pl": "[b]In the game.[/b] Every general you meet settles on one of five plans and carries it out over three turns or more. Click him to see what he’s looking at. It is always the thing his plan depends on. Once for each plan you can say which it is. If you’re right and then break it, his army loses 24 morale, and if you break it without having said so it loses 6. A plan that goes off costs your army 16, or 6 if you had read it.",
+   "rel": [
+    "planends",
+    "planflight",
+    "planheavy",
+    "planreserve",
+    "planwoods",
+    "armybreaks"
+   ],
+   "por": ""
+  },
+  {
+   "id": "planends",
+   "cat": "plans",
+   "t": "Round Both Ends",
+   "sub": "Marathon, 490 BC, and Cannae, 216 BC",
+   "b": "At Marathon the Athenians had fewer men than the Persians and had to stretch their line to match. Herodotus says they thinned the middle to do it and kept their weight on the wings. The Persians broke through the centre and chased it inland. The Athenians and Plataeans won on both wings, let the men they had beaten run, and turned in together on the ones who had come through.\n\nHannibal did it on purpose at Cannae. Polybius describes a line of Celts and Iberians bulging toward the Romans, who pushed it flat and then pushed it back. They followed it in until there were Libyan spearmen on both sides of them. Then the Carthaginian horse came round and closed the back. Polybius says about seventy thousand Romans were killed.",
+   "h": "",
+   "a": "Cannae is a hundred years off when Ailymas, Gisgo, Naravas and Hanno try this.",
+   "pl": "[b]In the game.[/b] His fastest companies go wide and the middle stands still. He watches the gap between his middle and the nearer wing, because anyone who gets in there has cut him in two. After the second turn the gap stops moving. End a turn in it or next to it, and still be there when his turn is over. Breaking every company in one of the wings does as well.",
+   "rel": [
+    "planread",
+    "gaugamela",
+    "cavalry",
+    "numidians"
+   ],
+   "por": ""
+  },
+  {
+   "id": "planflight",
+   "cat": "plans",
+   "t": "The False Retreat",
+   "sub": "Thermopylae, 480 BC, and Chaeronea, 338 BC",
+   "b": "Running away is easy to fake and hard to stop once it’s real, so only well-drilled men could be trusted with it. Herodotus says the Spartans did it over and over at Thermopylae. They turned their backs and seemed to run, the Persians came after them shouting, and at the last moment the Spartans turned round again and cut them down.\n\nPolyaenus tells the same story of Philip at Chaeronea. He gave ground a step at a time with his shields closed, and an Athenian general called Stratocles yelled that they should chase him all the way to Macedon. Philip said the Athenians didn’t know how to win, and when his men had reached higher ground he stopped. Polyaenus collected tricks and wrote five hundred years later, so not everyone believes him.",
+   "h": "",
+   "a": "Numidian horsemen fought like this for a living. That’s why Ailymas and Naravas are fond of it. Hamilcar uses it to bring you under his walls.",
+   "pl": "[b]In the game.[/b] A few light companies come out, throw, and go back in good order. He watches the one that’s meant to be chased. The killing ground is two hexes deep, in front of the men who are waiting for you. Hit the company he’s watching from the side or from behind, or keep everyone out of that ground for two turns and leave him standing there.",
+   "rel": [
+    "planread",
+    "numidians",
+    "skirm"
+   ],
+   "por": ""
+  },
+  {
+   "id": "planheavy",
+   "cat": "plans",
+   "t": "One Heavy End",
+   "sub": "Leuctra, 371 BC",
+   "b": "Greek armies put their best men on the right and marched straight at each other. At Leuctra Epaminondas of Thebes put his best on the left, across from the Spartan king. Xenophon, who liked the Spartans and hated writing it down, says the Thebans were at least fifty shields deep there and the Spartans no more than twelve.\n\nThat left his other end thin. Diodorus says he put his weakest men on it and told them to avoid a fight and give ground slowly. It only had to last until the left had won. King Cleombrotus was killed, and the Spartans lost a battle in the open field to an army smaller than their own.\n\nPhilip of Macedon spent part of his boyhood as a hostage in Thebes. His phalanx was hardly ever level when it attacked.",
+   "h": "",
+   "a": "Alexander learned it from his father, so Bostar, Gisgo, Hanno and Hasdrubal are trying it on someone who has seen it done better.",
+   "pl": "[b]In the game.[/b] One end of his line is two deep and comes on. The other hangs back in steps, and he keeps looking at the last man in it. Rout that company or hit it from the side or behind before the heavy end gets to you. Your own far end can give ground while you do it.",
+   "rel": [
+    "planread",
+    "phalanx",
+    "hoplites",
+    "macedon"
+   ],
+   "por": ""
+  },
+  {
+   "id": "planreserve",
+   "cat": "plans",
+   "t": "The Hidden Reserve",
+   "sub": "Olpae, 426 BC, and the Trebia, 218 BC",
+   "b": "In the winter of 426 the Athenian Demosthenes was outnumbered at Olpae in western Greece, and he could see that the enemy line would reach round his right. Thucydides says he hid about four hundred men, hoplites and light troops together, in a sunken road grown over with bushes. When the enemy left came round him they got up and hit it from behind. The best troops the Spartans had there broke first, and the rest saw it and ran.\n\nHannibal found a streambed with steep, overgrown banks beside the Trebia and put his brother Mago in it the night before the battle with a thousand foot and a thousand horse. They came out behind the Roman centre when it was already busy.",
+   "h": "",
+   "a": "Bostar, Entellos, Hamilcar, Hanno and Hasdrubal all keep somebody back when the ground lets them.",
+   "pl": "[b]In the game.[/b] Two companies are missing and there’s a gap in his line that looks like a mistake. He watches the place where they’re lying. On the first two turns you may see dust over it. End a turn within two hexes of it and they’re found.",
+   "rel": [
+    "planread",
+    "planwoods",
+    "ground"
+   ],
+   "por": ""
+  },
+  {
+   "id": "planwoods",
+   "cat": "plans",
+   "t": "Out of the Woods",
+   "sub": "Aquae Sextiae, 102 BC, and Sphacteria, 425 BC",
+   "b": "At Aquae Sextiae in 102 the Roman consul Marius faced the Teutones, who had destroyed several armies before his. Plutarch says there were wooded ravines above and behind the place where they would be standing. Marius sent Claudius Marcellus there in the night with three thousand men, and told him to show himself once the fighting had started. When the Teutones had been pushed back down the hill Marcellus came out of the trees behind them.\n\nA wood hides men only as long as it’s there. In 425 there were Spartans on the island of Sphacteria, and nobody knew how many. Thucydides says an Athenian soldier cooking his dinner set fire to a few trees by accident, the wind got up, and nearly all of it burned. Then Demosthenes could see how many Spartans there were, and where it was safe to land.",
+   "h": "",
+   "a": "Marius is two centuries away. The trick with the trees is older than anyone who wrote about it.",
+   "pl": "[b]In the game.[/b] His line stops short and keeps clear of a wood, and he can’t leave it alone. On the first two turns there may be birds over it. End a turn in the trees or beside them, or set them alight on a dry day. If you walk past within three hexes with the wood still full, they come out.",
+   "rel": [
+    "planread",
+    "planreserve",
+    "weather",
+    "ground"
+   ],
+   "por": ""
+  },
+  {
+   "id": "armybreaks",
+   "cat": "plans",
+   "t": "How an Army Breaks",
+   "sub": "Mantinea, 418 and 362 BC, and Cunaxa, 401 BC",
+   "b": "Very few ancient armies were killed where they stood. They stopped believing in it and ran, and it could happen before a blow was struck. At Mantinea in 418 the Spartans walked toward the Argives in step, to the music of pipes. Thucydides says most of the men in front of them didn’t wait to find out. They gave way at once, and some were trampled by friends in a hurry to be gone. The losers had about eleven hundred dead and the Spartans about three hundred.\n\nKilling the general didn’t always settle it. Cyrus was killed at Cunaxa in 401, and Xenophon and the other Greeks on his right wing, who had won their part of the field, only heard about it the next morning. When Epaminondas fell at Mantinea in 362 the line in front of his men was already running. Xenophon says his soldiers stopped where they were and hardly killed another man.",
+   "h": "",
+   "a": "Alexander led from the front rank and was wounded again and again. Most of the generals in this story have noticed what that costs, and they stay behind their men.",
+   "pl": "[b]In the game.[/b] The bar at the top is the heart left in each army. It goes down when companies are lost or run, when they’re hit from the side, when the camp is taken and when a plan goes wrong. The army that gets to nothing breaks, and that ends the battle. Bringing down the general shakes his men badly. It doesn’t win the day by itself. He keeps behind his line until he’s hurt, or his army is nearly finished, or he has a reason of his own to come out.",
+   "rel": [
+    "planread",
+    "pursuit",
+    "longfight",
+    "phalanx"
+   ],
+   "por": ""
+  },
+  {
+   "id": "pursuit",
+   "cat": "plans",
+   "t": "After They Run",
+   "sub": "Pursuit, camps and mercy",
+   "b": "Most of the killing in an ancient battle was done after it had been decided, to men who had dropped their shields. The Spartans were known for not doing much of it. Thucydides says they fought long and stubbornly until the enemy ran and then kept the chase short. Plutarch says they thought it beneath a Greek to butcher men who had given up, and that it paid as well. People who knew they’d be let go were quicker to run.\n\nAlexander chased. After Gaugamela he rode through the night for Arbela, hoping to catch Darius, and got there to find his chariot and his money and no king.\n\nThe other temptation was the camp. In the winter of 316 the general Eumenes was holding his own against Antigonus when Antigonus’ horsemen went round through the dust and took his baggage. The Silver Shields had their families in it, and everything they had won in Asia. They handed Eumenes over to get it back.",
+   "h": "",
+   "a": "The marshals each have a view on it, and they’ll tell you.",
+   "pl": "[b]In the game.[/b] When his army breaks you have one more turn and one choice. Ride them down, and every two companies you catch leave Carthage one short the next time you meet, two at most. The companies that did the riding start the next battle tired of it. Take the camp for money and supplies. Or let them go for a ransom, and every army after that starts with a little less heart, because it has heard that running from you is safe.",
+   "rel": [
+    "armybreaks",
+    "customs",
+    "hypaspists",
+    "whitetunis"
+   ],
+   "por": ""
+  },
+  {
+   "id": "hydaspes",
+   "cat": "plans",
+   "t": "The Hydaspes, 326 BC",
+   "sub": "The river, the rain and the elephants",
+   "b": "In the early summer of 326 Alexander came to the Hydaspes, the modern Jhelum, and found King Porus on the other bank with an army and, by Arrian’s count, two hundred elephants. Horses won’t climb out of a river toward elephants. So he took his cavalry up and down the bank every night with as much shouting as they could manage. Every night Porus got his elephants up and followed along on the other side. After a while he stopped coming.\n\nThen Alexander crossed for real, in a thunderstorm, at a wooded bend a hundred and fifty stades from his camp, about seventeen miles. Craterus stayed behind with the rest and kept the fires going.\n\nPorus fought well. But his elephants were hemmed in between the two armies with their drivers shot off their backs, and Arrian says they trampled friend and enemy alike. When Porus was brought in, badly wounded, Alexander asked how he wanted to be treated. He said like a king, and he got his kingdom back.",
+   "h": "",
+   "a": "Menon’s file held the near bank that night, which is invented. The marshals use the trick with the shouting again on the beach at Lilybaeum, with one boat.",
+   "pl": "[b]The boat.[/b] On the beach one company is still at sea. Row it along the shore and the nearest of Bostar’s guards marches down to meet it. He falls for it twice.\n\n[b]The elephants.[/b] In every story battle an elephant with less than half its strength left bolts three hexes away from whoever hurt it, over anyone in the way.",
+   "rel": [
+    "alexander",
+    "menon",
+    "whitetunis",
+    "planread"
+   ],
+   "por": ""
+  },
+  {
+   "id": "pelium",
+   "cat": "plans",
+   "t": "Pelium, 335 BC",
+   "sub": "The silent drill",
+   "b": "In 335 Alexander was about twenty-one and had been king for a year. He went into the hills to take the town of Pelium from the Illyrian Cleitus, and the next day Glaucias of the Taulantians arrived behind him and took the heights. He was shut in a narrow valley with an enemy in front and another behind, and he was running out of food.\n\nArrian says he drew up the phalanx a hundred and twenty deep with two hundred horsemen on each side, and ordered them to keep silent. Then he drilled them. The pikes went up, came down to the charge, swung right, swung left. The Illyrians on the hills stood and watched. When he had them staring he sent the whole thing forward on the left, and they left the nearest heights without a fight. Then he had the men shout and bang their spears on their shields, and the Taulantians went back to the town in a hurry.\n\nHe came back three nights later, found the camp badly guarded, and took it in the dark.",
+   "h": "",
+   "a": "At Eryx you have foot soldiers, a slope, and Numidian ponies who have never heard anything like it.",
+   "pl": "[b]The silent drill.[/b] When you’re holding the sanctuary, a company of foot that has stood through a whole turn without marching or striking can shout, once in the battle. Horsemen within three hexes lose heart and go back two.",
+   "rel": [
+    "eryx",
+    "phalanx",
+    "numidians"
+   ],
+   "por": ""
+  },
+  {
+   "id": "haemus",
+   "cat": "plans",
+   "t": "The Haemus Pass, 335 BC",
+   "sub": "The Thracians and their wagons",
+   "b": "That same spring, before Pelium, Alexander took his army north over the Haemus, the modern Balkan range. The Thracians held the top of the pass and had put their wagons in front of them. He guessed they weren’t there as a wall. They were going to be pushed down the slope into the phalanx.\n\nSo he told his men what to do about it. Where there was room they were to open their ranks and let the wagons through. Where there wasn’t, they were to lie down close together with their shields locked over them, and the wagons would bounce across the top. Arrian says that’s what happened, and that not one man was killed by them. After that the Macedonians went up the hill shouting.",
+   "h": "",
+   "a": "The Elymians of Eryx are not known to have tried it. They have a steep road and plenty of carts.",
+   "pl": "[b]The wagons.[/b] When you storm the mountain a wagon goes down the road on turns 2, 4 and 6 until the gate falls, and you’re shown where the turn before. Foot with their shields locked hardly feel it. Everyone else should be somewhere else.",
+   "rel": [
+    "eryx",
+    "phalanx",
+    "elymians"
+   ],
+   "por": ""
+  },
+  {
+   "id": "gaugamela",
+   "cat": "plans",
+   "t": "Gaugamela, 331 BC",
+   "sub": "Chariots, lanes and a gap",
+   "b": "Darius had the plain near Gaugamela levelled so that his scythed chariots could get up speed. They came at the phalanx early in the battle. Arrian says the javelinmen in front shot down a lot of the horses and pulled drivers off by the reins, and where the rest got through, the ranks opened and let them run on. The grooms and the royal guards caught them at the back. Diodorus has the men banging their shields to frighten the horses, and he also says some of the scythes found arms and necks. Arrian leaves that out.\n\nThe battle was decided somewhere else. The Persian horse kept riding wider to get round Alexander’s right, and in the end there was a hole between them and their centre. He turned the Companions into a wedge and went through it, straight at Darius. Darius left.",
+   "h": "",
+   "a": "Gisgo’s chariots have no scythes and he has heard the story. He comes anyway.",
+   "pl": "[b]Lanes.[/b] At the Halycus a company of foot can spend its turn opening lanes. A chariot that charges it goes straight through, hurts nobody and is stuck behind you for a turn. Anyone who comes at open ranks on foot or on horseback hits them harder, so don’t open them for a company that has no chariot in front of it.",
+   "rel": [
+    "chariots",
+    "halycus",
+    "planends",
+    "companions"
+   ],
+   "por": ""
+  },
+  {
+   "id": "sogdianrock",
+   "cat": "plans",
+   "t": "The Sogdian Rock, 327 BC",
+   "sub": "Three hundred men and some tent pegs",
+   "b": "Early in 327 a crowd of Sogdians had shut themselves up on a rock with sheer sides, deep snow and food for a long siege. Alexander offered terms. Arrian says they laughed and told him to find soldiers with wings.\n\nThree hundred men who had climbed on earlier sieges went up the steepest face at night. They drove iron tent pegs into the ice and the cracks and tied flax ropes to them. About thirty fell, and some of the bodies were never found in the snow. At dawn the rest were on top, waving bits of linen. Alexander sent a herald to tell the men on the rock to look up. They had no idea how few climbers there were, and they gave in.\n\nMany historians put it in 328. Curtius tells a very similar story about another rock.",
+   "h": "",
+   "a": "There are still men in the army who made that climb, and the wall at Lilybaeum is a good deal lower.",
+   "pl": "[b]The climbers.[/b] Before the first turn at Lilybaeum you can send one company of foot up the wall. They can show their flags and frighten the garrison, or stay hidden and open the gate.",
+   "rel": [
+    "lilybaeum",
+    "siege",
+    "alexander"
+   ],
+   "por": ""
+  },
+  {
+   "id": "jaxartes",
+   "cat": "plans",
+   "t": "The Jaxartes, 329 BC",
+   "sub": "Catapults across a river",
+   "b": "The Jaxartes, now the Syr Darya, was the far edge of the Persian Empire. In 329 Scythian riders gathered on the other bank and shouted across that Alexander wouldn’t dare. He had boats and rafts made from the hide covers of the tents, brought up his catapults and began shooting over the water. Arrian says one bolt went through a rider’s shield and breastplate and knocked him off his horse. The others didn’t like how far it had come and pulled back from the bank. Then the army crossed, archers and slingers first to keep them back.\n\nOn the far side the Scythians did what they always did and rode in circles round the first horsemen to reach them, shooting. Alexander mixed his light foot in with the cavalry until there was no room left to circle, and then charged.",
+   "h": "",
+   "a": "The ships at Cape Hermaeum have their catapults on deck, and the hills above the beach are in range.",
+   "pl": "[b]The ships.[/b] They have six volleys, one a turn. You choose the hex, everyone can see it, and the stones land when your next turn begins. It is good for killing anyone who can’t move and for keeping the rest off a road.",
+   "rel": [
+    "siege",
+    "capebon",
+    "ships"
+   ],
+   "por": ""
+  },
+  {
+   "id": "mallians",
+   "cat": "plans",
+   "t": "The Town of the Mallians, 326 BC",
+   "sub": "The jump off the wall",
+   "b": "On the way down the Indus, in the winter of 326 to 325, Alexander attacked a town of the Mallians, somewhere near modern Multan. He thought his men were slow with the ladders, so he took one and went up it himself. Peucestas came after him with the shield from the temple at Troy, then Leonnatus, and a soldier named Abreas up another. Then everybody tried to follow at once and the ladders broke.\n\nHe was alone on top of the wall in shining armour with people shooting at him from every tower. He jumped down, and he jumped inwards. Arrian says he fought with his back to the wall until an arrow went through his corselet into his chest. Abreas was killed by an arrow in the face. Peucestas stood over the king with the shield until the army broke in, and then the army killed everyone in the town.\n\nSome writers had Ptolemy there too, shielding him. Curtius and Arrian both point out that Ptolemy’s own book said he was somewhere else that day.",
+   "h": "",
+   "a": "He never got over that wound, and it’s one of the reasons Ptolemy counts the charges.",
+   "pl": "[b]Over the wall.[/b] Once in the battle for Carthage the king can do it again. For two turns every enemy near him goes for him and leaves everything else. Somebody has to get to him.",
+   "rel": [
+    "carthagecity",
+    "alexander",
+    "ptolemy",
+    "siege"
    ],
    "por": ""
   },
@@ -979,7 +1254,8 @@
    "a": "",
    "pl": "",
    "rel": [
-    "eryx"
+    "eryx",
+    "pursuit"
    ],
    "por": ""
   }

@@ -402,3 +402,13 @@ Tuning by the probes (tables in `docs/probes/r20-*.txt`):
 - **A scenario that has lost its campaign takes the chapter from the battle when it sets levels.** Reinforcements in a battle opened that way came a level lower.
 - **The White Tunis Iberians now come by the road on every difficulty.** They used to be Companion's extra, standing in line.
 - **Each lost try lowers his levels by one up to three times, not two.** The fourth try should be winnable.
+
+The words:
+
+- **A prompt on the field is one sentence, and the first battle only explains what you need to win it.** The long versions moved to the field manual. Flanks, facing, momentum and the rest come up in Chapter II, ground and special orders in III, fatigue and supplies in IV.
+- **The look, the call and the bar each explain themselves the first time they matter.** The look on turn 1, the call from turn 2, the bar the first time it moves.
+- **When a battle is lost within three turns of a plan nobody read, two of our men say which plan it was before the defeat screen.** Losing to something you can't name teaches nothing.
+- **A second try at a battle opens with two lines about the last one and not the whole talk again.** Nobody wants to hear it twice.
+- **Each general is introduced with one habit to watch for, and says something afterwards about how his plan went.** It makes reading him a thing between two people.
+- **The marshals argue about the last beaten army in camp.** Perdiccas wants them ridden down, and Ptolemy wants them let go. The choice after the rout should be heard about.
+- **The promise to bring down the general now says that he stays behind his line.** It is much harder to keep than it was, and the terms should say so.
