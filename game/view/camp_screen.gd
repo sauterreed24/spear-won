@@ -617,12 +617,27 @@ var _pick := ""
 ## the numbers over the tree change with it
 func _later() -> void: (func(): refresh()).call_deferred()
 
+var _drills: Control = null         ## the drill page, while it is open
+func _close_drills() -> void:
+	if not is_instance_valid(_drills): return
+	_drills.queue_free()
+	_drills = null
+	refresh()
+	_settle()
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE) or not is_instance_valid(_drills): return
+	get_viewport().set_input_as_handled()
+	Audio.sfx("click")
+	_close_drills()
+
 ## a company's own tree, on a page of its own
 func show_drills(r: Dictionary) -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.6)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
+	_drills = shade
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(cc)
@@ -640,7 +655,7 @@ func show_drills(r: Dictionary) -> void:
 		var t := UIKit.title("%s, level %d" % [r.get("name", DB.unit(r.t).n), int(r.lvl)], 27)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(t)
-		hb.add_child(UIKit.button("Close", func(): shade.queue_free(); refresh(); _settle(), 17))
+		hb.add_child(UIKit.button("Close", _close_drills, 17))
 		vb.add_child(MenScreen.text("One doctrine from each pair. Changing your mind later costs %s drachmae of drill." % _dr(Campaign.RETRAIN), 16, UIKit.MUTED))
 		var bd := DrillBoard.new(r)
 		bd.on_pick = func(tier: int, k: String, swap: bool):
