@@ -191,6 +191,11 @@ static func eighth_field(hero) -> Array: return _named([
 	{"c": "menon", "t": "He says finish it. Keep your line and go forward."}], hero)
 
 ## everyone saw it
+## he was struck down and his Companions got him away: it costs him two of the charges he had left
+static func carried(hero) -> Array: return _named([
+	{"c": "scout", "t": "The king's off his horse! They've got him across a saddle!"},
+	{"c": "menon", "t": "He's breathing. Keep your eyes on the enemy, all of you. I'll tell you if that changes."}], hero)
+
 static func cut_down(hero) -> Array: return _named([
 	{"c": "scout", "t": "That's the king's horse. There's nobody on it."},
 	{"c": "menon", "t": "The king is down! Close up and look to your front. I'll tell you when you can stop."}], hero)

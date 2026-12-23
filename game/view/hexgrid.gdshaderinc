@@ -23,6 +23,7 @@ const int M_DEST = 64;
 const int M_SEL = 128;
 const int M_HOVER = 256;
 const int M_INTENT = 512;
+const int M_HELD = 1024;     // round a spear of ours: only the outer edge of all of them together is drawn
 
 const ivec2 HEX_DIR[6] = ivec2[6](ivec2(1, 0), ivec2(0, 1), ivec2(-1, 1), ivec2(-1, 0), ivec2(0, -1), ivec2(1, -1));
 const vec2 HEX_N[6] = vec2[6](vec2(1.0, 0.0), vec2(0.5, 0.8660254), vec2(-0.5, 0.8660254), vec2(-1.0, 0.0), vec2(-0.5, -0.8660254), vec2(0.5, -0.8660254));
@@ -113,6 +114,13 @@ vec4 hex_overlay(vec2 p, float grid_fade, float px, float time) {
 				d_path = min(d_path, length(local - HEX_N[k] * along));
 			}
 		}
+	}
+	if ((m & M_HELD) != 0) {
+		float d_held = 9.0;
+		for (int k = 0; k < 6; k++) {
+			if ((cell_bits(ax + HEX_DIR[k]) & M_HELD) == 0) d_held = min(d_held, hw * 0.5 - dot(local, HEX_N[k]));
+		}
+		lay(res, vec3(0.93, 0.74, 0.3), 0.16 * exp(-d_held * 3.0) + 0.6 * hex_line(d_held, 0.035, px));
 	}
 	if (in_bad) {
 		vec3 c = vec3(1.0, 0.16, 0.08);

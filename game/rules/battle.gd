@@ -664,6 +664,7 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
 			if o and o.side == d.side and not o.routed: o.mor -= 12
 
 func die(d: Unit, src: Unit) -> void:
+	if d.king and King.saved(self, src): return
 	if d.hero and d.side == "A": log_chron("%s fell." % d.name, "bad")
 	elif d.boss: log_chron("%s fell." % d.name, "gold")
 	remove_unit(d)

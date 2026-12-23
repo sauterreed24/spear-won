@@ -259,6 +259,7 @@ func _raise_film() -> Opening:
 	film.tree_exited.connect(over.queue_free)
 	Audio.music("")
 	Audio.ambience(0.0, 0.0)
+	Audio.hush(0.3)
 	return film
 
 ## seen again from the title
@@ -273,9 +274,7 @@ func _watch_opening() -> void:
 
 ## what the men say, once the king is dead
 func _heard(lines: Array) -> Array:
-	var s: GDScript = load("res://rules/story.gd")
-	for m in s.get_script_method_list(): if m.name == "heard": return s.call("heard", lines, camp.data.flags)
-	return lines
+	return Story.heard(lines, Story.now(view.b.scenario) if view and view.b and view.b.mode == "story" and view.b.scenario.camp else camp.data.flags)
 
 ## the camp before the next chapter: the road to Eryx, the evening's talk, then the camp screen
 func _open_camp() -> void:
@@ -441,6 +440,7 @@ func _on_finished(won: bool) -> void:
 	if noms.size():
 		men = MenScreen.new()
 		_root_ui().add_child(men)
+		men.king_dead = Story.now(b.scenario).has("kingDead")
 		best = await men.wreath(noms, int(camp.data.ch), camp.data.name)
 	var fought := int(camp.data.ch)
 	var sm := camp.win_battle(b, res)
@@ -952,6 +952,7 @@ func _camp_shots(out: String) -> void:
 	camp.data.roster[2].lvl = 3; camp.data.roster[2].kills = 2
 	camp.data.hero.lvl = 3; camp.data.hero.sp = 2; camp.data.hero.skills = ["c1"]
 	camp.data.flags.map_eryx = 1
+	camp.data.king = {"charges": 6, "alive": true, "spent": ["beach"], "fell": ""}
 	_open_camp()
 	await _frames(4)
 	await _shot(out + "/camp-army.png")

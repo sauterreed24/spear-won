@@ -99,8 +99,33 @@ func test_the_eighth_kills_him_and_the_battle_goes_on() -> void:
 		bot.turn(); after.end_player_turn()
 	assert_eq(T.invariants(after), [])
 
+func test_struck_down_he_is_carried_off_and_it_costs_him_two() -> void:
+	var c := Campaign.create()
+	var b := _beach(c)
+	b.apply_damage(King.unit(b), 999, b.side_units("B")[0])
+	assert_null(King.unit(b))
+	assert_false(b.king.dead)
+	assert_true(b.king.out)
+	assert_eq(T.invariants(b), [])
+	assert_eq(King.tidy(JSON.parse_string(JSON.stringify(b.king))), b.king)
+	b.king.used = true
+	King.settle(c, b)
+	assert_eq(int(King.of(c).charges), 4)
+	assert_eq(King.of(c).spent.size(), 3)
+	assert_true(King.of(c).alive)
+
+func test_with_one_left_it_kills_him() -> void:
+	var c := Campaign.create()
+	King.of(c).charges = 2
+	var b := _beach(c)
+	b.king.used = true
+	b.apply_damage(King.unit(b), 999, b.side_units("B")[0])
+	assert_true(b.king.dead)
+
 func test_cut_down_the_army_grieves() -> void:
-	var b := _beach()
+	var c := Campaign.create()
+	King.of(c).charges = 1
+	var b := _beach(c)
 	for u in b.side_units("A"): u.mor = 90.0
 	b.apply_damage(King.unit(b), 999, b.side_units("B")[0])
 	assert_true(b.king.dead)

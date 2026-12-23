@@ -331,7 +331,7 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 	await _pause(0.75 / pace)
 	if view == null: return
 	n.couch(true, 0.5)
-	Audio.sfx("king_charge", from)
+	Audio.sfx("king_charge")
 	await _pause((HOLD - 0.75) / pace)
 	if view == null: return
 
@@ -413,7 +413,7 @@ func _through(x: Dictionary, p: Vector3, ahead: Vector3, mps: float, nth: int) -
 	if d == null or not is_instance_valid(d): return
 	var e: Dictionary = x.hit
 	d.ride_down(p + ahead * 1.6, ahead, mps, float(e.get("hp", d.hp)))
-	Audio.sfx("king_impact", d.position)
+	Audio.sfx("king_impact", Vector3.INF, -5.0 * nth)
 	if nth > 0: Audio.sfx("critHit", d.position, -4.0)
 	Audio.sfx("shield", d.position, -3.0)
 	v._impact(d.position - ahead * 1.4, 1.5)

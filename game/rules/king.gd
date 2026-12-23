@@ -14,6 +14,7 @@ const LAST := 1.5               ## the eighth
 const SHOCK := 30               ## morale it costs each of them
 const SIGHT := 12               ## and everyone of theirs within two hexes of the line
 const SCREEN := 0.65            ## the Companions keep missiles off him
+const HURT := 2                 ## what being struck down takes out of him. With fewer left than that, it kills him
 const GRIEF := 25               ## what his death costs every company of ours that day
 const CEILING := 15             ## and how much lower their spirits stand ever after
 const STIFF := [1.16, 1.14, 1.12, 1.06, 1.08]   ## how much fuller the enemy's companies are in the first chapters
@@ -33,7 +34,7 @@ static func lives(camp: Campaign) -> bool: return camp == null or bool(of(camp).
 
 static func tidy(k: Dictionary) -> Dictionary:
 	if k.is_empty(): return {}
-	return {"left": int(k.get("left", 0)), "used": bool(k.get("used", false)), "dead": bool(k.get("dead", false)), "how": str(k.get("how", ""))}
+	return {"left": int(k.get("left", 0)), "used": bool(k.get("used", false)), "dead": bool(k.get("dead", false)), "out": bool(k.get("out", false)), "how": str(k.get("how", ""))}
 
 static func unit(b: Battle) -> Unit:
 	for u in b.units: if u.king and u.alive(): return u
@@ -44,10 +45,10 @@ static func join(b: Battle, camp: Campaign) -> void:
 	if camp == null: return
 	var k := of(camp)
 	if not k.alive:
-		b.king = {"left": 0, "used": false, "dead": false, "how": ""}
+		b.king = {"left": 0, "used": false, "dead": false, "out": false, "how": ""}
 		for u in b.units: if u.side == "A": mourn(u)
 		return
-	b.king = {"left": k.charges, "used": false, "dead": false, "how": ""}
+	b.king = {"left": k.charges, "used": false, "dead": false, "out": false, "how": ""}
 	var h := b.hero_of("A")
 	if h == null: return
 	var at := _place(b, h)
@@ -80,6 +81,11 @@ static func settle(camp: Campaign, b: Battle) -> void:
 	if b.king.used:
 		k.charges = maxi(0, k.charges - 1)
 		k.spent.append(str(camp.chapter_meta().id))
+	if b.king.get("out", false):
+		for i in HURT:
+			if k.charges <= 0: break
+			k.charges -= 1
+			k.spent.append(str(camp.chapter_meta().id))
 	if b.king.dead:
 		k.alive = false
 		k.fell = str(camp.chapter_meta().id)
@@ -173,6 +179,25 @@ static func charge(b: Battle, to: Cell) -> bool:
 	else: b.finish_unit(u)
 	if last: b.after_action()
 	return true
+
+## how many he has left once today's is counted
+static func now_left(b: Battle) -> int: return maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))
+
+## Struck down with enough left in him, he is got away over a saddle and is out of today's battle. Called from
+## Battle.die; true when he lives
+static func saved(b: Battle, by: Unit) -> bool:
+	if b.king.is_empty() or b.king.get("how", "") == "eighth" or now_left(b) < HURT: return false
+	var u := unit_of(b)
+	b.king.out = true
+	b.remove_unit(u)
+	for o in b.side_units("A"): o.mor = maxf(1.0 if o.mor > 0 else o.mor, o.mor - 10)
+	b.emit("king_out", {"id": u.id, "by": by.name if by else "", "cost": HURT, "left": now_left(b) - HURT})
+	b.log_chron("The king was struck down and his Companions carried him off the field. It took two charges out of him.", "bad")
+	return true
+
+static func unit_of(b: Battle) -> Unit:
+	for u in b.units: if u.king: return u
+	return null
 
 ## he is dead: called from Battle.die
 static func fell(b: Battle, by: Unit) -> void:

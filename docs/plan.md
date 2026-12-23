@@ -22,7 +22,7 @@ The premise gets teeth and the king gets off his portrait. Full brief: Reed's R1
 - **Alexander fights** (`rules/king.gd`): he rides with the Companions, costs no command, and charges once a battle straight through a line of hexes. Seven for the campaign. The eighth kills him and the story goes on without him.
 - **New decisions:** how far to throw, whether to send it on again, and whether this battle is worth one of the king's seven.
 
-Steps: [x] probes and R18 baseline (`docs/probes/`), [x] rules, tests, bots, saves, [ ] opening, [ ] the spear and the charge in 3D, [ ] battle screen, [ ] story, Library, voice, [ ] sound, [ ] the coins in camp, [ ] the king's death scene, [ ] outsider's playtest and its top five, [ ] captures, clip, merge.
+Steps: [x] probes and R18 baseline (`docs/probes/`), [x] rules, tests, bots, saves, [x] opening, [x] the spear and the charge in 3D, [x] battle screen, [x] story, Library, voice, [x] sound, [x] the coins in camp, [x] struck down with enough left he is carried off and it costs two, [ ] the king's death scene, [ ] outsider's playtest and its top five, [ ] captures, clip, merge.
 
 ## R18. Never stuck
 

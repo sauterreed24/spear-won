@@ -28,7 +28,7 @@ static func thrown(b: Battle) -> bool: return on(b) and int(b.spear.i) >= 0
 static func cell(b: Battle) -> Cell: return b.map.cells[int(b.spear.i)] if thrown(b) else null
 static func ours(b: Battle) -> bool: return thrown(b) and b.spear.own == "A"
 static func momentum(d: int) -> int: return d / PER
-static func whose(b: Battle) -> String: return "The king" if b.mode == "story" else b.hero_name
+static func whose(b: Battle) -> String: return "The king" if b.mode == "story" and King.unit(b) else b.hero_name
 
 ## the companies that can take it: the king threw it for them, and the generals have other work
 static func fetches(u: Unit) -> bool:

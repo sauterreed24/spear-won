@@ -26,15 +26,15 @@ const WORDS := [      ## from, to, what
 	[89.3, 92.0, "File leader. Go and fetch my spear."]]
 
 ## when each sound starts, and how loud
-const SOUNDS := [[0.3, "op_breath", 0.0], [0.6, "heartbeat", -4.0], [2.0, "heartbeat", -4.0], [3.4, "op_breath", 0.0], [3.5, "heartbeat", -4.0], [5.0, "heartbeat", -5.0], [2.2, "op_lamp", -8.0],
-	[7.0, "op_feet", -2.0], [7.4, "op_breath", -5.0], [11.8, "op_breath", -7.0], [9.0, "heartbeat", -8.0], [11.4, "heartbeat", -8.0], [14.0, "heartbeat", -8.0], [16.6, "heartbeat", -8.0],
-	[24.8, "op_breath_last", -2.0], [26.3, "op_breath_last", -7.0], [27.6, "op_breath_last", -13.0], [24.6, "heartbeat", -4.0], [26.4, "heartbeat", -5.0], [28.6, "heartbeat", -6.0], [27.0, "op_lamp", -8.0],
+const SOUNDS := [[0.2, "op_breath", 0.0], [0.6, "heartbeat", -4.0], [2.0, "heartbeat", -4.0], [4.6, "op_breath", -2.0], [3.5, "heartbeat", -4.0], [5.0, "heartbeat", -5.0], [2.2, "op_lamp", -8.0],
+	[9.2, "op_breath", -5.0], [13.5, "op_breath", -7.0], [9.0, "heartbeat", -8.0], [11.4, "heartbeat", -8.0], [14.0, "heartbeat", -8.0], [16.6, "heartbeat", -8.0],
+	[24.6, "op_breath_last", -2.0, 1.9], [26.2, "op_breath_last", -7.0, 2.1], [27.6, "op_breath_last", -13.0, 2.4], [24.6, "heartbeat", -4.0], [26.4, "heartbeat", -5.0], [28.6, "heartbeat", -6.0], [27.0, "op_lamp", -8.0],
 	[33.4, "op_coin_teeth", 0.0], [34.4, "op_coin_palm", -14.0], [37.0, "op_murmur", -11.0], [38.0, "op_cup_drop", -20.0], [38.9, "op_wine", -4.0], [43.4, "op_ring_scrape", 0.0], [46.0, "op_ring_scrape", -8.0],
-	[51.0, "heartbeat", 0.0], [51.1, "op_murmur", -1.0], [57.8, "op_ring_roll", 0.0], [64.8, "heartbeat", -2.0], [66.2, "heartbeat", 0.0], [66.3, "king_breath", -4.0],
+	[51.0, "heartbeat", 0.0], [51.1, "op_argue", 0.0], [57.8, "op_ring_roll", 0.0], [64.8, "heartbeat", -2.0], [66.2, "heartbeat", 0.0], [66.3, "king_breath", -4.0],
 	[68.6, "op_coin_teeth", -6.0], [69.3, "op_coin_palm", 2.0], [70.2, "op_cup_drop", -5.0], [73.6, "op_oars", -3.0], [74.2, "op_gulls", -6.0], [76.6, "op_oars", -4.0],
 	[80.45, "king_breath", 0.0], [81.4, "spear_throw", 0.0], [81.7, "spear_hum", 0.0], [84.0, "spear_land", 3.0]]
 ## and when one that runs on is cut short
-const HUSH := {"op_murmur": [47.9, 48.3], "op_lamp": [18.0, 31.0], "op_feet": [17.9, 18.3], "op_oars": [79.0, 80.4], "op_gulls": [79.0, 80.4], "spear_hum": [83.95, 84.0]}
+const HUSH := {"op_murmur": [47.9, 48.3], "op_lamp": [18.0, 31.0], "op_argue": [55.4, 56.0], "op_feet1": [17.9, 18.3], "op_feet2": [17.9, 18.3], "op_feet3": [17.9, 18.3], "op_oars": [79.0, 80.4], "op_gulls": [79.0, 80.4], "spear_hum": [83.95, 84.0]}
 const MUSIC := [[69.6, "theme"], [79.6, ""]]
 ## stretches where nothing on the screen moves, or nearly nothing: the beach is built in these
 const STILL := [[29.3, 30.6], [48.6, 50.7], [61.5, 63.1], [84.9, 86.9]]
@@ -194,6 +194,7 @@ func play() -> void:
 		for c in v.steps(): _todo.append(c)
 		_todo.append(func() -> void: v.ready_ = true)
 	for q: Array in SOUNDS: _todo.append(_fetch.bind(str(q[1])))
+	for i in 3: _todo.append(_fetch.bind("op_feet%d" % (i + 1)))
 	var a := Time.get_ticks_msec()
 	while _todo.size():
 		(_todo.pop_front() as Callable).call()
@@ -286,13 +287,20 @@ func _fetch(n: String) -> void:
 	_sounds[n] = s
 	if OS.has_feature("web") and not AudioServer.is_stream_registered_as_sample(s): AudioServer.register_stream_as_sample(s)
 
-func _voice(n: String, db: float) -> void:
+## one man's feet at a time, each as he comes past the bed
+func _feet(from: float, to: float) -> void:
+	for i in VaseBed.File.PASS.size():
+		var at: float = 7.0 + VaseBed.File.PASS[i] - 1.0
+		if at > from and at <= to: _voice("op_feet%d" % (i * 2 % 3 + 1), -5.0 if i < 13 else -1.0)
+
+func _voice(n: String, db: float, rate := 1.0) -> void:
 	var s: AudioStream = _sounds.get(n)
 	if not s or not Audio.sfx_on: return
 	var p := AudioStreamPlayer.new()
 	p.bus = "Effects"
 	p.stream = s
 	p.volume_db = db
+	p.pitch_scale = rate
 	add_child(p)
 	p.play()
 	p.finished.connect(p.queue_free)
@@ -300,15 +308,13 @@ func _voice(n: String, db: float) -> void:
 
 func _sound(from: float, to: float) -> void:
 	for s: Array in SOUNDS:
-		if float(s[0]) > from and float(s[0]) <= to: _voice(s[1], s[2])
+		if float(s[0]) > from and float(s[0]) <= to: _voice(s[1], s[2], s[3] if s.size() > 3 else 1.0)
+	_feet(from, to)
 	for m: Array in MUSIC:
 		if float(m[0]) > from and float(m[0]) <= to: Audio.music(m[1])
 	# the men stop talking one at a time as they see him
-	if to > 53.2 and to < 56.2 and _voices.has("op_murmur") and is_instance_valid(_voices.op_murmur): _voices.op_murmur.volume_db = -1.0 - (to - 53.2) * 9.0
+	if to > 53.2 and to < 56.2 and _voices.has("op_argue") and is_instance_valid(_voices.op_argue): _voices.op_argue.volume_db = 0.0 - (to - 53.2) * 9.0
 	for n: String in HUSH:
-		if n == "op_murmur" and to > 50.0:
-			if to > 56.3: _cut(n)
-			continue
 		if to > float(HUSH[n][0]) and to < float(HUSH[n][1]) + 0.5: _cut(n)
 
 func _cut(n: String) -> void:

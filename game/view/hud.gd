@@ -131,10 +131,7 @@ func _process(_d: float) -> void:
 	actp.size = Vector2.ZERO
 	var x0 := card.position.x + card.size.x + pad if card.visible and not narrow else pad
 	var x1 := ord.position.x - pad if not narrow else vs.x - pad
-	actions.custom_minimum_size.x = 0
-	var want := -6.0
-	for c: Control in actions.get_children(): if not c.is_queued_for_deletion(): want += c.get_combined_minimum_size().x + 6
-	actions.custom_minimum_size.x = clampf(want, 0, x1 - x0 - 20)
+	_fit_actions(x1 - x0 - 24.0)
 	var asz := actp.get_combined_minimum_size()
 	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
@@ -166,6 +163,22 @@ func _build_top() -> void:
 	obj_l = UIKit.label("", 17, UIKit.CREAM)
 	obj_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(obj_l)
+	# what the enemy's general has in hand, there only while he has any
+	foe_l = HBoxContainer.new()
+	foe_l.add_theme_constant_override("separation", 7)
+	foe_l.mouse_filter = Control.MOUSE_FILTER_PASS
+	foe_l.visible = false
+	hb.add_child(foe_l)
+	_foe_n = UIKit.label("", 14, UIKit.MUTED)
+	_foe_n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	foe_l.add_child(_foe_n)
+	_foe_d = Control.new()
+	_foe_d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foe_d.draw.connect(func() -> void:
+		for i in _foe_mom:
+			var c := Vector2(6 + i * 13, _foe_d.size.y / 2)
+			_foe_d.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(5, 0), c + Vector2(0, 6), c + Vector2(-5, 0)]), Color("#c25a48")))
+	foe_l.add_child(_foe_d)
 	# the small switches, out of the way in the other corner
 	tools = PanelContainer.new()
 	tools.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45), 1, 10, 5))
@@ -208,6 +221,16 @@ func _build_top() -> void:
 	hov.visible = false
 	hov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hov)
+
+var foe_l: HBoxContainer         ## the enemy general's momentum
+var _foe_n: Label
+var _foe_d: Control
+var _foe_mom := 0
+
+## the name of the general against us
+static func foe_general(b: Battle) -> String:
+	for u in b.units: if u.side == "B" and u.boss != "" and u.alive(): return u.name
+	return "Their general"
 
 var tools: PanelContainer
 var hint: PanelContainer
@@ -305,14 +328,14 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 	var n := 0
 	for u in b.side_units("A"):
 		var can: bool = ready.call(u)
-		if can: n += 1
+		if can and not u.king: n += 1          # he does nothing unless he's told, so nobody has to be told to tell him
 		var t := Button.new()
 		t.custom_minimum_size = Vector2(48, 48)
 		t.focus_mode = Control.FOCUS_NONE
 		t.icon = _sign(int(which.call(u)))
 		t.expand_icon = true
 		t.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var ground := Color("#4a2f7a") if not u.hero else Color("#7a5514")
+		var ground := Color("#4a2f7a") if not u.hero and not u.king else Color("#7a5514")
 		var rim := Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35)
 		if not can and u != sel: ground = Color(UIKit.GLAZE, 0.85)
 		var st := UIKit.box(ground, rim, 3 if u == sel else 2 if can else 1, 8, 7)
@@ -428,6 +451,14 @@ func set_top(b: Battle, objective: String) -> void:
 	pips.queue_redraw()
 	laurels.queue_redraw()
 	obj_l.text = objective
+	foe_l.visible = b.foe_mom > 0
+	if b.foe_mom != _foe_mom:
+		_foe_mom = b.foe_mom
+		_foe_n.text = "%s's momentum" % foe_general(b)
+		_foe_d.custom_minimum_size = Vector2(_foe_mom * 13, 20)
+		_foe_d.queue_redraw()
+		foe_l.tooltip_text = UIKit.tip("He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
+		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
@@ -440,9 +471,9 @@ func set_hurry(m: String) -> void:
 	_say_left()
 
 ## before the first turn End turn begins the battle instead, and the order counters mean nothing yet
-func set_drawing(on: bool, text := "") -> void:
-	end_btn.text = "Begin battle" if on else "End turn"
-	end_btn.tooltip_text = "Keep this line and start turn 1" if on else ""
+func set_drawing(on: bool, text := "", go := "Begin battle", why := "Keep this line and start turn 1") -> void:
+	end_btn.text = go if on else "End turn"
+	end_btn.tooltip_text = why if on else ""
 	meters.visible = not on
 	if on: cmds.visible = false
 	if on:
@@ -503,7 +534,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	card_box.add_child(head)
-	var side_col := Color(DB.fac(u.fac).css) if u.side != "A" else UIKit.GOLD if u.hero else Color("#b9a0ff")
+	var side_col := Color(DB.fac(u.fac).css) if u.side != "A" else UIKit.GOLD if u.hero or u.king else Color("#b9a0ff")
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 0)
 	head.add_child(vb)
@@ -514,6 +545,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	var sub := "%s · level %d" % [DB.cls_name(u.cls), u.lvl]
 	if u.title != "": sub = u.title + " · " + sub
 	if u.hero and u.side == "A": sub = "%s · level %d" % [u.title if u.title != "" else b.hero_rank(u.lvl).n, u.lvl]
+	if u.king: sub = "King of Macedon, with the Companions"
 	vb.add_child(UIKit.label(sub, 15, UIKit.MUTED))
 	if u.nature() != "" and u.side == "A" and u.rec is Dictionary:
 		# the captain, and what he brings
@@ -558,7 +590,11 @@ func show_unit(u: Unit, b: Battle) -> void:
 	if u.away: tags.append("Has struck, can still fall back")
 	if u.acted and u.side == "A": tags.append("Orders given")
 	if b.concealed(u): tags.append("Hidden in the woods")
-	if u.side == "A" and not u.hero and u.alive(): tags.append("Costs %d command" % b.cost(u))
+	if u.king:
+		var left := maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))
+		tags.append("Costs no command")
+		tags.append("No charges left in him" if left == 0 else "1 charge left in him" if left == 1 else "%d charges left in him" % left)
+	elif u.side == "A" and not u.hero and u.alive(): tags.append("Costs %d command" % b.cost(u))
 	if tags.size():
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -581,6 +617,32 @@ func show_unit(u: Unit, b: Battle) -> void:
 		dsc.custom_minimum_size.x = 300
 		card_box.add_child(dsc)
 
+## the orders stand in one row. When they don't all fit side by side the long names go onto two lines and the buttons
+## get narrower, so the row never grows into the field. A phone has the width of the screen and may take two rows
+const ORDER_W := 76.0
+func _fit_actions(room: float) -> void:
+	var l: Array[Button] = []
+	for c in actions.get_children(): if not c.is_queued_for_deletion(): l.append(c as Button)
+	if l.is_empty(): return
+	var most := 0.0
+	for b in l: most = maxf(most, float(b.get_meta("wide")))
+	var w := most
+	while w > ORDER_W and _row_of(l, w) > room: w -= 4.0
+	var all := _row_of(l, w)
+	var want := clampf(all, 0.0, room)
+	if is_equal_approx(actions.custom_minimum_size.x, want) and is_equal_approx(float(actions.get_meta("w", 0.0)), w): return
+	actions.set_meta("w", w)
+	for b in l:
+		var natural := float(b.get_meta("wide"))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > w else TextServer.AUTOWRAP_OFF
+		b.custom_minimum_size.x = minf(natural, w)
+	actions.custom_minimum_size.x = want
+
+static func _row_of(l: Array[Button], w: float) -> float:
+	var sum := -6.0
+	for b in l: sum += minf(float(b.get_meta("wide")), w) + 6.0
+	return sum
+
 ## orders: [[label, callable, enabled, tooltip, icon], ...]. The number on a button is its key
 func set_actions(list: Array) -> void:
 	for ch in actions.get_children(): ch.queue_free()
@@ -601,6 +663,8 @@ func set_actions(list: Array) -> void:
 			n.position = Vector2(8, 3)
 			b.add_child(n)
 		actions.add_child(b)
+		b.set_meta("wide", ceilf(b.get_combined_minimum_size().x))
+	actions.set_meta("w", 0.0)
 	actp.visible = list.size() > 0
 
 ## the number keys give the orders on screen
@@ -740,6 +804,13 @@ func _build_tip() -> void:
 	add_child(tip)
 
 var note_fn: Callable       ## the chapter's own words about a hex, if it has any
+
+## any few words in the hex's place; "" puts them away
+func show_words(t: String) -> void:
+	tip.visible = t != ""
+	if t == "" or tip_l.text == t: return
+	tip_l.text = t
+	tip.size = Vector2.ZERO
 
 func show_tip(c: Cell) -> void:
 	if not c: tip.visible = false; return
@@ -881,6 +952,9 @@ func _next_line() -> void:
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if dlg.visible and ev.is_pressed() and (ev.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
 		_next_line()
+		get_viewport().set_input_as_handled()
+	elif dlg.visible and ev.is_pressed() and ev.keycode == KEY_ESCAPE:
+		# the menu would open underneath, where nothing on it can be clicked, and stop the talk above it too
 		get_viewport().set_input_as_handled()
 
 # ------------------------------------------------------------------ captains shouting
