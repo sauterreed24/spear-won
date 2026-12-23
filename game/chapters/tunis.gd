@@ -4,7 +4,7 @@ extends Scenario
 ## Bomilcar's horse on their right, and Bomilcar watching to see who wins. Ported from src/74-act2.js BATTLES.tunis.
 
 const ROWS := [
-	"ww,,..hh.,.,,.mmSSSS",
+	"ww,,..hhC,.,,.mmSSSS",
 	"w,,..hhh.,..,mmmSSSS",
 	",..,.,..,.,..,mmmSSS",
 	".,ff..,..r.,..,,mmSS",
@@ -21,7 +21,7 @@ var boss: Unit
 var wing: Array[Unit] = []
 
 func id() -> String: return "tunis"
-func objective() -> String: return "Break their centre and defeat Hanno"
+func objective() -> String: return "Break Hanno's army"
 func enemy_name() -> String: return "The army of Carthage"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -46,6 +46,13 @@ func setup() -> void:
 	state.boss = boss.id
 	state.wing = wing.map(func(u: Unit) -> int: return u.id)
 
+func camp_at() -> Array: return [8, 0]
+func fate() -> String: return "fell"
+## whoever is still only watching when Hanno's army goes doesn't wait to see the rest
+func on_break(side: String) -> void:
+	if side != "B" or state.get("gone"): return
+	state.gone = 1
+	if not state.get("provoked"): battle.withdraw(wing, "Bomilcar's wing left the field.")
 func commit_turn() -> int: return 4
 
 func relink() -> void:
@@ -107,9 +114,6 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 
 func reserves(_b: Unit) -> void:
 	reinforce([[9, 0, "libyan", "B", {"lvl": Lv(10)}], [10, 0, "sacred", "B", {"lvl": Lv(10)}]])
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

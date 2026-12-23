@@ -466,7 +466,7 @@ func set_top(b: Battle, objective: String) -> void:
 	_mom = b.mom
 	pips.queue_redraw()
 	laurels.queue_redraw()
-	obj_l.text = objective
+	obj_l.text = objective + ("   " + Army.words(b) if Army.on(b) else "")
 	foe_l.visible = b.foe_mom > 0
 	if b.foe_mom != _foe_mom:
 		_foe_mom = b.foe_mom

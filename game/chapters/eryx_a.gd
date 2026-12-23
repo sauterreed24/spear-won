@@ -15,7 +15,7 @@ const ROWS := [
 	"..,.r..fff..,......f",
 	".,..r.......,..ff...",
 	",...r..,...ww...,..f",
-	"...r....,.......f..."]
+	"...r....,C......f..."]
 
 const HOLD := 8
 var boss: Unit
@@ -23,7 +23,7 @@ var boss: Unit
 func id() -> String: return "eryxA"
 func objective() -> String:
 	var left := maxi(0, HOLD + 1 - battle.turn)
-	return "Hold the sanctuary for %d more turn%s, or defeat Ailymas" % [left, "" if left == 1 else "s"]
+	return "Hold the sanctuary for %d more turn%s, or break Ailymas' army" % [left, "" if left == 1 else "s"]
 func enemy_name() -> String: return "Ailymas' riders"
 func lose_text() -> String: return "The Numidians hold the sanctuary."
 
@@ -40,6 +40,8 @@ func setup() -> void:
 	E("libyan", 7, 9, {"lvl": Lv(2)}); E("libyan", 11, 9, {"lvl": Lv(2)}); E("slinger", 9, 10, {"lvl": Lv(2)})
 	state.boss = boss.id
 
+func camp_at() -> Array: return [9, 11]
+func fate() -> String: return "away"
 func commit_turn() -> int: return 6
 ## the sanctuary stands right behind the line: look along it from the side instead
 func view_turn() -> float: return 78.0
@@ -69,6 +71,12 @@ const WAVE_SAY := {
 	5: [{"c": "akestes", "t": "They're going round you for the door! Watch the flanks!"}],
 	7: [{"c": "scout", "t": "That's the last of them. He's throwing everything at the mountain."}]}
 
+## the waves are Ailymas' army as much as the men in front
+func coming() -> Array:
+	var out := super()
+	for t: int in WAVES: if not state.get("wave%d" % t): for w: Array in WAVES[t]: out.append([w[2], Lv(2)])
+	return out
+
 func on_turn(t: int, side: String) -> void:
 	if side != "B" or not WAVES.has(t) or state.get("wave%d" % t): return
 	state["wave%d" % t] = 1
@@ -82,7 +90,6 @@ func reserves(_b: Unit) -> void:
 	reinforce([[0, 11, "numidian", "B", {"lvl": Lv(2)}], [19, 11, "numidian", "B", {"lvl": Lv(2)}]])
 
 func check() -> String:
-	if not boss.alive(): return "win"
 	if battle.turn > HOLD and battle.turn_side == "A": return "win"
 	var t := battle.unit_at(at(8, 1))
 	if t and t.side == "B": return "lose"

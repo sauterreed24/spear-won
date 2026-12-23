@@ -107,7 +107,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
-	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c)].filter(func(t: String) -> bool: return t != ""))
+	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -584,6 +584,7 @@ func resume() -> void:
 	_refresh()
 	# a choice that was waiting when the battle was saved is asked again
 	if b.phase == "player" and b.mode == "war" and not (b.scenario as War).pending_event().is_empty(): await _after()
+	if Pursuit.asking(b): await _after()
 
 # ------------------------------------------------------------------ companies on the field
 
@@ -1153,6 +1154,39 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: _pop(n.position + Vector3(0, 5, 0), "Phase %d" % int(e.ph), UIKit.RED, 1.2)
 			await wait(0.4)
+		"army":
+			hud.set_top(b, b.scenario.objective() if b.scenario else "")
+		"ledger":
+			if e.why in ["flank", "general", "king"] or not e.has("side"): return
+			hud.say_hint("%s army %+d" % ["Our" if e.side == "A" else "Their", -int(e.n)])
+			await wait(0.4)
+			hud.say_hint("")
+		"camp":
+			var at := field.cell_pos(b.map.cells[int(e.i)])
+			Audio.sfx("level", at)
+			hud.banner("We've taken their camp" if e.side == "B" else "They've taken our camp", "%s drachmae" % War.dr(int(e.gold)) if int(e.gold) else "", "gold" if e.side == "B" else "red")
+			await wait(1.1)
+		"break":
+			_no_marks()
+			hud.banner("Their army breaks" if e.side == "B" else "Our army breaks", "They're throwing down their shields", "gold" if e.side == "B" else "red")
+			for ring: Array in e.rings:
+				for id in ring: if nodes.has(int(id)): nodes[int(id)].set_routed(true)
+				await wait(0.4)
+		"general":
+			var n: UnitNode = nodes.get(int(e.id))
+			if n:
+				if e.fate == "fell": n.fall_all(); await wait(0.6)
+				_lift(int(e.id))
+			hud.banner("%s %s" % [e.name, {"taken": "is taken", "away": "gets away", "fell": "is dead"}[e.fate]], "", "gold")
+			await wait(1.0)
+		"caught":
+			var a: UnitNode = nodes.get(int(e.a))
+			if a: a.anim_attack(bool(e.ranged)); await wait(0.4)
+		"pursuit":
+			if e.what == "start" and e.k != "go": hud.banner({"ride": "Ride them down", "camp": "Take the camp"}[e.k], "One turn. Orders cost nothing", "gold")
+			elif e.what == "end" and e.k == "ride": hud.banner("%d caught" % int(e.caught), "", "gold")
+			else: return
+			await wait(1.0)
 		"end":
 			_end_event = e
 
@@ -1902,6 +1936,13 @@ func _after() -> void:
 		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.", ops)
 		b.give_tr(u, p.options[i])
 		await play(b.take_events())
+	if Pursuit.asking(b) and not b.over:
+		_autosave()       # closing the game here loses neither the victory nor the choice
+		var open := Pursuit.choices(b).filter(func(x: Dictionary) -> bool: return x.ok)
+		var shut := Pursuit.choices(b).filter(func(x: Dictionary) -> bool: return not x.ok)
+		var i := await hud.choose("Their army is broken", "One turn to use it.%s" % (" The camp is out. " + shut[0].why if shut.size() else ""), open.map(func(x: Dictionary) -> Array: return [x.n, x.d]))
+		Pursuit.choose(b, open[i].k)
+		await play(b.take_events())
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
 		if not pe.is_empty():
@@ -2342,7 +2383,7 @@ func _duel(h: Unit, g: Unit) -> void:
 	await _after()
 
 func _autosave() -> void:
-	if preview or b.over or b.phase != "player": return
+	if preview or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
 		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))

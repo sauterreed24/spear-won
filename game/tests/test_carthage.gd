@@ -66,4 +66,4 @@ func test_quarters_survive_a_save() -> void:
 	var b2 := Battle.from_dict(d)
 	assert_false(b2.scenario.holds("arsenal"))
 	assert_true(b2.scenario.holds("temple"))
-	assert_eq(b2.scenario.objective(), "Defeat Hasdrubal. He still has the stables and the temple")
+	assert_eq(b2.scenario.objective(), "Break Hasdrubal's army. He still has the stables and the temple")

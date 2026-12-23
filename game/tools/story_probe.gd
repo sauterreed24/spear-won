@@ -50,12 +50,13 @@ func _init() -> void:
 					var now := 1 if d > 0.04 else -1 if d < -0.04 else 0
 					if now and lead and now != lead: swaps += 1
 					if now: lead = now
-				var boss_dead := b.units.any(func(u: Unit) -> bool: return u.boss != "" and not u.alive() and u.side == "B")
+				var boss_dead := b.units.any(func(u: Unit) -> bool: return u.boss != "" and u.hp <= 0 and u.side == "B") and str(b.scenario.state.get("general", "dead")) == "dead"
 				var foes := b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not u.routed).size()
 				var o := {"key": key, "diff": diff, "seed": s, "try": attempt + 1, "win": b.won, "stall": not b.over, "turns": b.turn, "lost": b.lost, "own": own0, "slain": b.slain, "left": foes,
 					"boss_dead": boss_dead, "swaps": swaps, "text": b.end_text, "how": str(b.scenario.state.get("how", "")) if b.scenario else ""}
 				if "king" in b: o.king = b.get("king")
 				if "spear" in b: o.spear = b.get("spear")
+				if "army" in b and b.army.size(): o.bar = Army.bar(b); o.camp = b.army.camps.has("B") and b.army.camps.B.lost; o.pursuit = b.pursuit.get("k", "")
 				print("STORY ", JSON.stringify(o))
 				if b.won or attempt == tries - 1:
 					var opts: Array = b.scenario.outro().options

@@ -4,7 +4,7 @@ extends Scenario
 ## Ported from src/60-modes.js BATTLES.halycus.
 
 const ROWS := [
-	".....,.....,......,.",
+	".....,...C.,......,.",
 	"..r.......,....r....",
 	"...r..,.......r...,.",
 	",...r.......,.r.....",
@@ -20,7 +20,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "halycus"
-func objective() -> String: return "Defeat Gisgo, Master of Chariots"
+func objective() -> String: return "Break Gisgo's army"
 func enemy_name() -> String: return "Gisgo's chariots"
 
 func setup() -> void:
@@ -34,6 +34,7 @@ func setup() -> void:
 		E(row[0], row[1], row[2], {"lvl": Lv(3)})
 	state.boss = boss.id
 
+func camp_at() -> Array: return [9, 0]
 func commit_turn() -> int: return 3
 func commit_line(_b: Unit) -> Array: return [{"c": "gisgo", "t": "Wheels forward! Through the river, and I'll be in front of you!"}]
 
@@ -50,6 +51,11 @@ func intro_lines() -> Array:
 		{"c": "alexander", "t": "Tell him Darius had chariots."},
 		{"c": "menon", "t": "He says Darius had chariots!", "dead": {"c": "menon", "t": "Darius had chariots too!"}},
 		{"c": "menon", "t": "Pikes at the fords. If the chariots want us, they can come through the water."}], Story.now(self))
+
+func coming() -> Array:
+	var out := super()
+	if not state.get("rf"): out.append_array([["libyan", Lv(3)], ["libyan", Lv(3)]])
+	return out
 
 func on_turn(t: int, side: String) -> void:
 	if t == 2 and side == "A" and camp and camp.flag("elyAlly") and not state.get("ely"):
@@ -72,12 +78,9 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 func reserves(_b: Unit) -> void:
 	reinforce([[10, 0, "punicCav", "B", {"lvl": Lv(3)}]])
 
-func check() -> String:
-	return "win" if not boss.alive() else ""
-
 func outro() -> Dictionary:
 	return {"lines": [
-		{"c": "agathocles", "t": "Gisgo's dead and his chariots are firewood. So, my price. Wages for three hundred swords and a fair share of Lilybaeum. My head you get for free."},
+		{"c": "agathocles", "t": ("Gisgo's tied to his own wheel and the rest is firewood. So, my price. " if state.get("general") == "taken" else "Gisgo's dead and his chariots are firewood. So, my price. ") + "Wages for three hundred swords and a fair share of Lilybaeum. My head you get for free."},
 		{"c": "syr", "sub": "Envoy of the Six Hundred of Syracuse", "t": "Don't trust him. He's turned on everyone who ever paid him. Hand him over to the Six Hundred and Syracuse will send you hoplites and ships for Lilybaeum."}],
 		"prompt": "Agathocles waits. He's smiling.",
 		"options": [{"t": "Hire Agathocles", "s": "Costs 1,500 drachmae. He knows Lilybaeum's harbour."},

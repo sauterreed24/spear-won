@@ -4,7 +4,7 @@ extends Scenario
 ## the hills at the beachhead. Ported from src/74-act2.js BATTLES.landing.
 
 const ROWS := [
-	"hhhMMhhff..hhhffMMhh",
+	"hhhMMhhffC.hhhffMMhh",
 	"hhf.hhh.f..,.hh.fhhM",
 	"hf..,..r..ff..,..fhh",
 	"f..ww.r..fff....,..h",
@@ -20,7 +20,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "landing"
-func objective() -> String: return "Hold the beach and defeat Naravas"
+func objective() -> String: return "Break Naravas' army"
 func enemy_name() -> String: return "Naravas' riders"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -36,6 +36,7 @@ func setup() -> void:
 	if battle.diff > 1.1: E("numidian", 10, 4, {"lvl": Lv(7)})
 	state.boss = boss.id
 
+func camp_at() -> Array: return [9, 0]
 func commit_turn() -> int: return 3
 func commit_line(_b: Unit) -> Array: return [{"c": "naravas", "t": "They won't come off the sand to us. So we go down to them."}]
 
@@ -55,6 +56,11 @@ func intro_lines() -> Array:
 		out.append({"c": "agathocles", "t": "Look at all this, {H}. Farms and olive presses, and not one decent wall. Carthage has spent a hundred years fighting in Sicily and never thought anyone would come here."})
 	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Let them come down to us."})
 	return Story.heard(out, Story.now(self))
+
+func coming() -> Array:
+	var out := super()
+	if not state.get("lev"): out.append_array([["libyan", Lv(5)], ["libyan", Lv(5)]])
+	return out
 
 func on_turn(t: int, side: String) -> void:
 	if t == 2 and side == "A" and _flag("elyAlly") and not state.get("ely"):
@@ -79,9 +85,6 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 
 func reserves(_b: Unit) -> void:
 	reinforce([[1, 0, "numidian", "B", {"lvl": Lv(8)}], [18, 0, "numidian", "B", {"lvl": Lv(8)}]])
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

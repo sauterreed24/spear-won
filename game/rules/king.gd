@@ -105,6 +105,7 @@ static func why_not(b: Battle) -> String:
 	var u := unit(b)
 	if u == null or b.king.is_empty(): return "He isn't on the field"
 	if b.king.used: return "He has charged once today"
+	if Pursuit.on(b): return "The battle is won"
 	if not b.can_order(u): return "He has had his turn"
 	if lines(b).is_empty(): return "Nobody stands in a straight line from him with room beyond"
 	return ""
@@ -215,6 +216,7 @@ static func fell(b: Battle, by: Unit) -> void:
 		o.mor_max = maxf(40, o.mor_max - CEILING)
 	b.emit("king_dead", {"how": b.king.how, "by": by.name if by else ""})
 	b.log_chron("Alexander is dead.", "bad")
+	Army.lord_fell(b, unit_of(b))
 
 # ------------------------------------------------------------------ the bot
 

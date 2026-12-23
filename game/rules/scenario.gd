@@ -19,6 +19,8 @@ func on_gate(_g: Cell) -> void: pass
 func on_boss_phase(_b: Unit, _ph: int) -> void: pass
 func reserves(_b: Unit) -> void: pass
 func after_action() -> void: pass
+## won or lost for this chapter's own reasons ("win", "lose"), or "" to leave it to the armies (Army.verdict). The
+## general's death is never one of them
 func check() -> String: return ""
 ## after a win: {lines, prompt, options: [{t, s}]}
 func outro() -> Dictionary: return {"lines": [], "prompt": "", "options": []}
@@ -52,6 +54,8 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	King.join(battle, c)
 	Roads.apply(self)
 	battle.spear = KingSpear.fresh()
+	Army.join(battle, our_camp(), their_camp())
+	Pursuit.arrive(self)
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
@@ -69,6 +73,29 @@ func commit_share() -> float: return 1.0 / 3.0
 
 ## does the general stand his ground on his own hex until he comes on, instead of falling back out of reach?
 func boss_holds() -> bool: return false
+
+# camps and the end of an army: see Army and Pursuit
+
+## [column, row] of the enemy's camp, or [] when he has none
+func camp_at() -> Array: return []
+func their_camp() -> Cell:
+	var c := camp_at()
+	return at(c[0], c[1]) if c.size() else null
+## our own tents, where the map has them
+func our_camp() -> Cell:
+	var his := their_camp()
+	for c in battle.map.cells: if c.t == "camp" and c != his: return c
+	return null
+## enemy companies that are certain to come and aren't here yet: [[kind, level], ...]
+func coming() -> Array: return state.get("late", []).map(func(l: Array) -> Array: return [l[0], int(l[1])])
+## what becomes of the enemy general if his army breaks and he's alive: "taken", "away" (he escapes) or "fell"
+func fate() -> String: return "taken"
+## is there a turn to use the victory?
+func pursued() -> bool: return true
+## was this army raised by Carthage? The men who get away from one of those fight in the next
+func of_carthage() -> bool: return true
+## an army has broken, before anyone runs
+func on_break(_side: String) -> void: pass
 
 # quarters: places in a city that feed its defence until a company of ours marches in. state.quarters holds
 # [{k, i: cell index, own: "B" or "A"}]; the names and what each does are the chapter's business
@@ -97,6 +124,7 @@ func take_quarter(u: Unit, h: Cell) -> String:
 	for q in state.get("quarters", []):
 		if int(q.i) != h.i or q.own != "B": continue
 		q.own = "A"
+		Army.hit(battle, "B", Army.QUARTER, "quarter", u.id)
 		battle.emit("quarter", {"i": h.i})
 		battle.log_chron("%s took the %s." % [battle.chron_name(u), str(q.n).to_lower() if not " of " in q.n else str(q.n)], "gold")
 		return q.k

@@ -308,3 +308,23 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Its lines are captions with a name over them.** The talk box would cover his face.
 - **The king comes ashore empty handed.** He has just thrown his spear, and he is the same man you command a minute later.
 - **The king's plumes let some light through.** In their own shade white feathers took the blue of the sky.
+
+## R20: the armies break
+
+Where the rules differ from `docs/r20-the-look.md`, and why.
+
+- **Losing a whole army costs 100 morale and not 120.** At 120 most battles were over by the third turn, before anyone had a chance to use the ground.
+- **Companies that are certain to come count from the start.** Otherwise the first five men at Eryx were the whole army, and it broke in two turns with the waves still on the road. They also keep his last company fighting until they arrive.
+- **An army of one or two companies fights until the last one is gone.** The one company rule would have beaten it before the first blow.
+- **The general's 20 morale to those near him takes the place of the 10 any death costs them.** It isn't added to it, so the number on the card is the number they lose.
+- **Engines, the watching wing at Tunis and men who march off unhurt aren't part of an army's strength.** None of them can be routed by fighting them. A bribed company counts as lost, because you paid to have it gone.
+- **Our own tents are a camp too, wherever the map already had them.** It gives the enemy the same thing to aim at that we have, and a reason to leave somebody behind.
+- **Eryx has a camp on both slopes and no tents of ours.** We climbed up with nothing, and the sanctuary already does that job.
+- **What we take from his camp during the battle is paid when the battle is won.** A lost battle is fought again, and it could have been robbed twice.
+- **A choice that can't be carried out is closed and says why.** Sending men to a camp nobody can reach would waste the only turn there is.
+- **Taking the camp ends the turn at once.** Nothing else in it pays.
+- **Companies missing from the next battle are always plain ones, and he keeps five at least.** Elephants, chariots and the Sacred Band are what a chapter is about.
+- **The debt is only used up by winning the battle it was for.** If you lose and fight it again, the men you caught are still dead.
+- **On Companion the Beach has one more company of Libyans.** Bostar no longer has to be dug out of his fort, and the bot went from winning 25 of 40 to 32. With them guarding the fort it wins 18.
+- **A battle saved before this opens with at least 25 morale on each side.** Nobody should load a fight and be told it's over.
+- **War keeps its old rules, the general's 35 morale included.** It gets its own milestone.

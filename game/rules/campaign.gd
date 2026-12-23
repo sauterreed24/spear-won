@@ -66,6 +66,7 @@ func upgrade() -> void:
 			if r.has(k): r[k] = int(r[k])
 	for k in data.sup: data.sup[k] = int(data.sup[k])
 	King.of(self)
+	Pursuit.wake(self)
 	muster()
 
 func to_json() -> String: return JSON.stringify(data)
@@ -251,6 +252,7 @@ func sup_cost(k: String) -> int:
 func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictionary:
 	absorb(b)
 	King.settle(self, b)
+	var after := Pursuit.settle(self, b)
 	var meta := chapter_meta()
 	var pay := roundi(float(res.get("talents", 0)) * (1.2 if "t1" in data.hero.skills else 1.0))
 	data.talents = int(data.talents) + pay
@@ -269,7 +271,7 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 			data.sup[k] = int(data.sup.get(k, 0)) + 1
 			spoils.append(DB.data().supplies[k].n)
 	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "spoils": spoils,
-		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b)}
+		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b), "pursuit": after}
 	data.ch = int(data.ch) + 1
 	# a winter in Sicily between the acts: everyone who can come back has
 	if out.act_end: for r in data.roster: r.short = 0

@@ -6,7 +6,7 @@ extends Scenario
 var boss: Unit
 
 func id() -> String: return "lily"
-func objective() -> String: return "Breach the walls and defeat Hamilcar"
+func objective() -> String: return "Breach the walls and break Hamilcar's army"
 func enemy_name() -> String: return "The garrison of Lilybaeum"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -46,6 +46,7 @@ func setup() -> void:
 		E(row[0], row[1], row[2], {"lvl": Lv(4), "guard": row[3]})
 	state.boss = boss.id
 
+func camp_at() -> Array: return [3, 3]
 func commit_turn() -> int: return 7
 func commit_line(_b: Unit) -> Array: return [{"c": "hamilcar", "t": "The Sacred Band can hold the streets without me. I'm going to the gate."}]
 
@@ -66,6 +67,11 @@ func intro_lines() -> Array:
 	if _flag("agaHired"): out.append({"c": "agathocles", "t": "Keep them busy at the main gate, {H}. I know another way in."})
 	out.append({"c": "menon", "t": "Engines forward. When the gate goes, the Silver Shields go in first."})
 	return Story.heard(out, Story.now(self))
+
+func coming() -> Array:
+	var out := super()
+	if not state.get("fleet") and not _flag("agaBetrayed"): out.append_array([["libyan", Lv(4)], ["iberian", Lv(4)]])
+	return out
 
 func on_turn(t: int, side: String) -> void:
 	if t == 3 and side == "A" and _flag("agaHired") and not state.get("aga"):
@@ -90,9 +96,6 @@ func reserves(_b: Unit) -> void:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

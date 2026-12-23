@@ -368,6 +368,7 @@ func _start(c: Campaign, film: WeakRef = null) -> void:
 	var intro := []
 	for l in sc.intro_lines(): intro.append(l)
 	intro.append_array(Roads.arrival(c, meta.id))
+	intro.append_array(Pursuit.arrival(sc))
 	intro = _heard(intro)
 	if land.size():
 		if await _land(film, land[0]): return
@@ -481,6 +482,11 @@ func _on_finished(won: bool) -> void:
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Won on turn %d (par %d)" % [sm.turns, sm.par], "[color=#eabd45]+500[/color]" if sm.swift else ""])
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Companies were broken", "[color=#eabd45]+500[/color]" if sm.whole else ""])
 	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].   Companies lost [b]%d[/b]." % [CampScreen._dr(int(sm.pay)), b.slain, b.lost])
+	var after: Dictionary = sm.pursuit
+	if int(after.gold): paras.append("[color=#eabd45]+%s[/color] drachmae from %s." % [War.dr(int(after.gold)), "his camp" if after.k != "go" else "ransoms and his camp" if int(after.gold) > Pursuit.RANSOM else "ransoms"])
+	if int(after.fewer): paras.append("%d companies ridden down. Carthage will be %s short next time." % [int(after.caught), "one company" if int(after.fewer) == 1 else "two companies"])
+	if after.sup.size(): paras.append("From the camp: %s." % " and ".join(after.sup))
+	if int(after.marks): paras.append("You let them go. Every army after this one starts with %d less morale." % mini(Pursuit.MARKS, int(after.marks) * Pursuit.MARK))
 	if sm.unlock.size():
 		var names := []
 		for k in sm.unlock: names.append(DB.unit(k).n)

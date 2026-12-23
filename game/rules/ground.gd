@@ -64,7 +64,7 @@ static func settle(b: Battle, a: Unit, d: Unit, what: String) -> void:
 		b.place_unit(d, to)
 		b.emit("ground", {"id": d.id, "q": to.q, "r": to.r, "back": true})
 		if b.scenario: b.scenario.on_move(d, to)
-		KingSpear.on_move(b, d)
+		b.arrived(d)
 	elif d.alive(): return
 	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was): b.follow = {"id": a.id, "i": was.i, "gap": not d.alive()}
 
@@ -87,7 +87,7 @@ static func step_up(b: Battle) -> bool:
 	b.emit("ground", {"id": u.id, "q": to.q, "r": to.r, "back": false})
 	b.log_chron("%s stepped into the ground they'd won" % b.chron_name(u), "" if u.side == "A" else "foe")
 	if b.scenario: b.scenario.on_move(u, to)
-	KingSpear.on_move(b, u)
+	b.arrived(u)
 	return true
 
 ## a company that has destroyed the one in front of it may charge on through the gap and strike once more: whom it

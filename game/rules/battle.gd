@@ -53,6 +53,8 @@ var no_charge_told := false
 var spear := {}              ## the King's Spear (KingSpear): empty when this battle has none
 var king := {}               ## Alexander's part in this battle (King): empty when he isn't in it
 var foe_mom := 0             ## the enemy general's momentum
+var army := {}               ## what each army has left in it (Army): empty where nobody keeps count, as in War
+var pursuit := {}            ## the turn after the enemy breaks (Pursuit): empty until then
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
 var _threat_key := ""
@@ -388,7 +390,7 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 	for c in p: path.append([c.q, c.r])
 	emit("move", {"id": u.id, "path": path, "facing": u.facing})
 	if scenario: scenario.on_move(u, h)
-	KingSpear.on_move(self, u)
+	arrived(u)
 	# a charge needs room: no charge bonus on broken ground
 	if u.charged and not DB.is_open(hex_of(u).t):
 		u.charged = false
@@ -396,6 +398,11 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 			no_charge_told = true
 			text(u, "No room to charge here", "warn")
 	if p.size() > 1: _ready_fire(u)
+
+## a march or a step ended here: the spear and the camps notice who came
+func arrived(u: Unit) -> void:
+	KingSpear.on_move(self, u)
+	Army.on_move(self, u)
 
 ## companies standing ready shoot whoever comes into their range
 func _ready_fire(u: Unit) -> void:
@@ -609,6 +616,9 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 	if a_hex == null: a_hex = hex_of(a)
 	var ranged := HexMap.dist(a_hex, hex_of(d)) > 1
 	var f := calc(a, d, a_hex, ranged)
+	if Pursuit.catches(self, a, d):
+		f.dmg = maxi(f.dmg, ceili(d.hp / 0.9))
+		return {"a": f, "c": null, "ranged": ranged, "vantage": false, "d_hp": 0.0, "kill_p": 1.0, "die_p": 0.0, "lo": ceili(d.hp), "hi": ceili(d.hp), "ground": ""}
 	var d_hp := maxf(0, d.hp - f.dmg)
 	var c = null
 	if d_hp > 0 and can_counter(d, a, a_hex):
@@ -663,6 +673,7 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
 			if o and o.side == d.side and not o.routed: o.mor -= 12
+	Army.note(self)
 
 func die(d: Unit, src: Unit) -> void:
 	if d.king and King.saved(self, src): return
@@ -681,11 +692,14 @@ func die(d: Unit, src: Unit) -> void:
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
 			if o and o.side == "A" and not o.routed and shout(o, "friend"): break
+	var lord := d.boss != "" and Army.on(self)
 	for o in units:
-		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= 10
+		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= Army.LORD_NEAR if lord else 10
 	if d.boss:
 		for o in units:
-			if o.alive() and o.side == d.side: o.mor -= 35
+			if not o.alive() or o.side != d.side: continue
+			if not lord: o.mor -= 35
+			elif HexMap.dist(o, d) > 2: o.mor -= Army.LORD_FAR
 		emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
 	if src and src.alive() and src.rec is Dictionary and not src.hero and d.boss and not src.rec.has("epi"):
 		src.rec.epi = "Bane of " + DB.boss(d.boss).n
@@ -713,6 +727,8 @@ func die(d: Unit, src: Unit) -> void:
 	if d.side == "A" and not d.hero and not d.king: lost += 1
 	if d.side == "A" and d.rec is Dictionary and not d.hero: lost_own += 1
 	if d.side == "B": slain += 1
+	if lord: Army.lord_fell(self, d)
+	Army.note(self)
 	if scenario: scenario.on_death(d)
 
 func gain_xp(u: Unit, n: float) -> void:
@@ -749,6 +765,9 @@ func level_up(u: Unit) -> void:
 ## one company attacks another, with the counter-blow. opts: rush, wedge, trample, volley, fire
 func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 	if not a.alive() or not d.alive(): return
+	if Pursuit.catches(self, a, d):
+		Pursuit.catch_up(self, a, d)
+		return
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
 	if scenario: scenario.on_attack(a, d)
 	var amb := concealed(a) and not a.ambush
@@ -842,7 +861,9 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 		text(x, "+1 momentum", "crit")
 	if not is_counter:
 		Company.feat(y, "stood")
-		if r.flank: Company.feat(x, "flank")
+		if r.flank:
+			Company.feat(x, "flank")
+			Army.flanked(self, y)
 	apply_damage(y, dmg, x, r.flank)
 	if r.flank == 2 and y.alive(): shout(y, "rear")
 	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive(), "fire": bool(opts.get("fire", false)) and x == a and not is_counter})
@@ -1047,6 +1068,11 @@ func _breath() -> void:
 ## the player is done: companies with standing orders act, then the enemy moves, then the next turn begins
 func end_player_turn() -> void:
 	follow = {}
+	if Pursuit.on(self) and not over:
+		# the turn after the break is the last one. Nobody chose: they are let go
+		if Pursuit.asking(self): Pursuit.choose(self, "go")
+		else: Pursuit.finish(self)
+		return
 	if phase != "player" or over: return
 	await compute_intent_slowly(func() -> bool: return false)
 	var pend: Array[Unit] = []
@@ -1060,7 +1086,8 @@ func end_player_turn() -> void:
 			if over: break
 			if not u.alive(): continue
 			await _breath()
-			ai_unit(u, "hold" if KingSpear.holds(self, u) else u.order)
+			ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order)
+			if Army.on(self) and check_end(): return
 	mom = mini(6, mom + cp); cp = 0
 	if over or check_end(): return
 	await _breath()
@@ -1107,7 +1134,8 @@ func run_ai(side: String) -> void:
 	if side == "B": KingSpear.foe_spends(self, list)
 
 func check_end() -> bool:
-	if over: return true
+	if over or Pursuit.on(self): return true
+	Army.note(self)
 	var hero := hero_of("A")
 	# in War a general carried off comes back; the war's own rules say when it is lost
 	if not hero and mode != "war":
@@ -1115,6 +1143,12 @@ func check_end() -> bool:
 		return true
 	var r: String = scenario.check() if scenario else ""
 	if r == "win": _finish(true, ""); return true
+	if Army.on(self):
+		if r == "lose": _finish(false, scenario.lose_text()); return true
+		r = Army.verdict(self)
+		if r == "": return false
+		Army.break_up(self, "B" if r == "win" else "A")
+		return true
 	# no fighting company left beside Menon: the army is broken, and he can't take the field alone
 	if mode != "war" and turn_side != "" and not _army_stands():
 		_finish(false, "The army is broken. %s can't hold the field alone." % hero_name)
@@ -1333,6 +1367,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 	var best = null
 	var bs := -1e9
 	var side_n := side_units(u.side).size()
+	var camps := Army.pulls(self, u)
 	for k in rg:
 		var h: Cell = rg[k].h
 		if beh == "follow" and hero and HexMap.dist(h, hero) > cmd_radius() + 1 and h != my_hex: continue
@@ -1342,7 +1377,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 				if HexMap.dist(h, f) <= 1: danger += 40
 			if not siege:
 				danger += threat_at(u, h) * (13.0 if u.side == "A" else 0.0 if (u.boss or turn > 14 or side_n <= 4) else AI_TUNE.threatB)
-		var tdef: float = terr_def(h, u) * 25 + (ground_of(u, h).d - 1) * 40 + KingSpear.pull(self, u, h)
+		var tdef: float = terr_def(h, u) * 25 + (ground_of(u, h).d - 1) * 40 + KingSpear.pull(self, u, h) + camps.get(h.i, 0.0)
 		for t in targets_from(u, h, foes):
 			var fc := forecast(u, t, h)
 			var friends := 0
@@ -1353,7 +1388,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 			var s: float = fc.a.dmg * ((1.15 if u.side == "A" else 0.7) if t.boss else 1.0) + fc.kill_p * 70 + ((6 if fc.ranged else 14) if t.hero else 0) \
 				+ (12 if u.side == "B" and int(spear.get("i", -1)) == hex_of(t).i else 0) + (8 if t.cls == "siege" or t.cls == "missile" else 0) - (fc.c.dmg * 0.8 if fc.c else 0.0) + tdef - danger + fc.a.flank * 8 \
 				+ (1 - t.hp / t.maxhp) * 12 + friends * 3
-			s += ai_extra(u, h, t, fc)
+			s += ai_extra(u, h, t, fc) + Army.worth(self, u, t, fc)
 			if u.hero and u.side == "A" and u.hp < u.maxhp * 0.35: s -= 60
 			if s > bs: bs = s; best = {"h": h, "t": t}
 		if siege or u.cls == "missile" or u.d.has("struct"):
@@ -1418,6 +1453,9 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 				if dd < md: md = dd; goal = f
 			if u.goal_q > -9999: goal = map.hex_at(u.goal_q, u.goal_r)
 			elif KingSpear.party(self, u): goal = KingSpear.cell(self)
+			else:
+				var tents := Army.errand(self, u, P.rg)
+				if tents: goal = tents
 		if siege and beh != "follow":
 			var gd := 1e9
 			for g in map.cells:
@@ -1574,7 +1612,7 @@ func danger_hexes() -> Dictionary:
 # ------------------------------------------------------------------ the player's orders
 
 func cost(u: Unit) -> int:
-	return 0 if u.hero or u.king else 1 if in_radius(u) else 2
+	return 0 if u.hero or u.king or Pursuit.on(self) else 1 if in_radius(u) else 2
 
 func can_order(u: Unit) -> bool:
 	return u != null and u.side == "A" and u.alive() and not u.acted and not u.routed and phase == "player" and not over
@@ -1594,7 +1632,7 @@ func world_sig(except: Unit) -> String:
 	for u in units:
 		if u != except and u.alive(): s += "%d:%d,%d:%d%s;" % [u.id, u.q, u.r, jround(u.hp), u.side]
 	if scenario: s += "|" + JSON.stringify(scenario.state)
-	s += "|" + JSON.stringify(spear)
+	s += "|" + JSON.stringify(spear) + JSON.stringify(army)
 	return s + "|%d" % chron.size()
 
 ## march a company. Returns true when the march can still be taken back
@@ -1733,6 +1771,7 @@ func finish_unit(u: Unit) -> void:
 func after_action() -> void:
 	run_boss_queue()
 	if scenario: scenario.after_action()
+	if Pursuit.on(self): Pursuit.after(self); return
 	check_end()
 
 # supplies -------------------------------------------------------------
@@ -1824,7 +1863,7 @@ func use_skill(k: String) -> bool: return Commands.use(self, k)
 
 ## a quick fingerprint of all that could change what the enemy means to do: not for saving, only to tell "same" from "not"
 func world_hash() -> int:
-	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", "")])
+	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", ""), army.hash(), pursuit.hash()])
 	for u in units:
 		if not u.alive(): h = h * 31 + 7; continue
 		var bits := 0
@@ -1845,7 +1884,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
 		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
 		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
-		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom,
+		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom, "army": army, "pursuit": pursuit,
 		"scenario": scenario.id() if scenario else "", "scenario_state": scenario.state if scenario else {}}
 
 ## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
@@ -1873,6 +1912,8 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 	b.spear = KingSpear.tidy(o.get("spear", {}))
 	b.king = King.tidy(o.get("king", {}))
 	b.foe_mom = int(o.get("foe_mom", 0))
+	b.army = Army.tidy(o.get("army", {}))
+	b.pursuit = Pursuit.tidy(o.get("pursuit", {}))
 	var used: Dictionary = o.get("cmd_used", {})
 	for k in used: b.cmd_used[k] = int(used[k])
 	b.rng.seed = int(o.rng_seed); b.rng.state = int(o.rng_state)
@@ -1881,4 +1922,5 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 		b.scenario.battle = b
 		b.scenario.state = o.scenario_state
 		b.scenario.relink()
+	if not o.has("army"): Army.adopt(b)
 	return b

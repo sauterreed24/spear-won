@@ -149,6 +149,27 @@ func _quarters() -> void:
 				break
 
 func turn() -> void:
+	if not Pursuit.on(b): _orders()
+	if Pursuit.on(b) and not b.over: _pursue()
+
+## the enemy has broken: choose what the last turn goes on, and spend it
+func _pursue() -> void:
+	if Pursuit.asking(b): Pursuit.choose(b, Pursuit.best(b))
+	if b.over: return
+	if b.pursuit.k == "camp":
+		var near := Pursuit.near_camp(b)
+		if near.size(): b.order_move(near[0], Army.camp(b, "B")); b.finish_unit(near[0])
+	else:
+		# in pairs, since an odd one pays nothing and tires the men who caught him
+		var had := int(Pursuit.wake(b.scenario.camp).fewer)
+		var most := maxi(0, Pursuit.FEWER - had) * Pursuit.PAIR
+		var list := Pursuit.matches(b)
+		for row in list.slice(0, mini(most, list.size() - list.size() % Pursuit.PAIR)):
+			if b.over: return
+			if row[1].alive() and b.can_order(row[0]): b.order_attack(row[0], row[1], row[2])
+	if not b.over: b.end_player_turn()
+
+func _orders() -> void:
 	_quarters()
 	var hero := b.hero_of("A")
 	for u in b.side_units("A"):
@@ -161,7 +182,7 @@ func turn() -> void:
 	list.sort_custom(func(x, y): return key.call(x) < key.call(y))
 	for i in list.size() + 1:
 		if i == list.size() - 1: _spare(hero)
-		if b.over: return
+		if b.over or Pursuit.on(b): return
 		var u: Unit = list[mini(i, list.size() - 1)] if list.size() else null
 		if u == null or not u.alive() or u.acted: continue
 		if u.hero or u.king: hero_turn(u); continue
@@ -173,6 +194,7 @@ func turn() -> void:
 			var vh: Cell = rg[k].h
 			if b.targets_from(u, vh).filter(func(o: Unit) -> bool: return o.ai != "watch").size() or ((u.cls == "siege" or u.d.has("struct")) and b.struct_targets(u, vh).size()): can = true; break
 		if KingSpear.party(b, u) and rg.has(int(b.spear.i)): can = true
+		if not can and Army.errand(b, u, rg) != null: can = true
 		if not can and u.cls == "siege" and b.cp >= b.cost(u):
 			b.pay(u); b.ai_unit(u, "advance"); b.after_action(); continue
 		# nothing to fight in reach but a gate: batter it, as a player stuck under the walls would
@@ -183,7 +205,7 @@ func turn() -> void:
 ## what the general's momentum goes on: one more order when somebody is still waiting, the paean before a fight,
 ## and a second go for a company that can use it
 func _commands(hero: Unit) -> void:
-	if not hero: return
+	if not hero or b.phase != "player": return
 	var near := b.side_units("B").filter(func(o: Unit) -> bool: return HexMap.dist(o, hero) <= 4)
 	if near.size():
 		for k in ["c2", "c7", "t8"]: if b.mom >= 2 and Commands.why_not(b, k) == "" and (k != "c7" or near.size() >= 4): Commands.use(b, k)
@@ -201,7 +223,7 @@ func _commands(hero: Unit) -> void:
 
 ## after the first round of orders
 func _spare(hero: Unit) -> void:
-	if not hero or not hero.alive() or b.over: return
+	if not hero or not hero.alive() or b.over or Pursuit.on(b): return
 	if Commands.why_not(b, "c6") == "":
 		for c in Commands.targets(b, "c6"):
 			var u := b.unit_at(c)

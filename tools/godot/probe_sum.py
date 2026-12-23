@@ -30,5 +30,7 @@ else:
         print(f"{k:9}{len(v):6}{len(w):5}{sum(r['win'] for r in first):4}/{len(first):<2}{f'{t[0]}-{med(t):.0f}-{t[-1]}':>12}{sum(r['swaps'] for r in v)/len(v):6.1f}{sum(r['lost'] for r in w)/max(1,len(w)):7.1f}{cheap:13}{sum(r['boss_dead'] for r in w):10}{dec:13}")
     w = [r for r in rows if r["win"]]
     print(f"\n{len(rows)} battles, {len(w)} won, decided by the general's death {sum(r['boss_dead'] and r['left']>2 and r['how'] in ('','boss') for r in w)}, stalled {sum(r['stall'] for r in rows)}")
+    if any("pursuit" in r for r in rows):
+        print("after the break:", dict(collections.Counter(r["pursuit"] or "none" for r in w)), " their camp taken", sum(r.get("camp", False) for r in w), " what we had left, median", med([r["bar"][0] for r in w]))
     if any("king_left" in r for r in rows):
         print("the king's charges left after each battle:", {k: med([r["king_left"] for r in v if r.get("king_left") is not None]) for k, v in by.items()})

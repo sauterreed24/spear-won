@@ -20,7 +20,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "eryxB"
-func objective() -> String: return "Break the gate and defeat Entellos"
+func objective() -> String: return "Break the gate, then Entellos' army"
 func enemy_name() -> String: return "The Elymians defend their mountain"
 
 func setup() -> void:
@@ -38,6 +38,8 @@ func setup() -> void:
 	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(2)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(2)})
 	state.boss = boss.id
 
+func camp_at() -> Array: return [8, 1]
+func of_carthage() -> bool: return false
 func commit_turn() -> int: return 5
 
 func relink() -> void:
@@ -58,9 +60,6 @@ func reserves(_b: Unit) -> void:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
 	return {"lines": [

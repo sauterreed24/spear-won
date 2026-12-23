@@ -30,5 +30,6 @@ func test_enemy_phase_always_finishes() -> void:
 		for t in 12:
 			if b.over: break
 			b.end_player_turn()   # the player does nothing at all
-			assert_true(b.over or b.phase == "player", "back to the player")
+			# changed on purpose in R20: his army can break on his own turn, and then the player is asked about the pursuit
+			assert_true(b.over or b.phase == "player" or Pursuit.asking(b), "back to the player")
 			assert_eq(T.invariants(b), [])

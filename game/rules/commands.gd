@@ -20,6 +20,7 @@ static func why_not(b: Battle, k: String) -> String:
 	var S := DB.skill(k)
 	if not k in known(b): return "Not learned"
 	if b.phase != "player" or b.over: return "Not your turn"
+	if Pursuit.on(b): return "The battle is won"
 	var h := b.hero_of("A")
 	if not h: return "%s isn't on the field" % b.hero_name
 	if k == "t8" and b.cmd_used.has(k): return "The reserve has already come up"
@@ -117,7 +118,9 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 			b.text(u, "False orders", "warn")
 		"bribe":
 			b.slain += 1
+			u.routed = false
 			b.withdraw([u], "%s took Menon's silver and went home." % u.name if b.hero_name == "Menon" else "%s took the silver and went home." % u.name)
+			u.hp = 0          # bought is as good as beaten, for his army
 		"burn": b.ignite_hex(at)
 		"sky":
 			var hits := sky_hits(b, at)
@@ -149,4 +152,4 @@ static func _swap(b: Battle, u: Unit, o: Unit) -> void:
 	b.emit("move", {"id": u.id, "path": [[ha.q, ha.r], [hb.q, hb.r]], "facing": u.facing})
 	b.emit("move", {"id": o.id, "path": [[hb.q, hb.r], [ha.q, ha.r]], "facing": o.facing, "with_prev": true})
 	if b.scenario: b.scenario.on_move(u, hb); b.scenario.on_move(o, ha)
-	KingSpear.on_move(b, u); KingSpear.on_move(b, o)
+	b.arrived(u); b.arrived(o)

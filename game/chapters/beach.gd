@@ -19,7 +19,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "beach"
-func objective() -> String: return "Defeat Bostar and take the fort"
+func objective() -> String: return "Break Bostar's army"
 func enemy_name() -> String: return "Bostar's garrison moves"
 
 func setup() -> void:
@@ -28,9 +28,11 @@ func setup() -> void:
 	spawn_roster(spots([[13, 9], [12, 8], [14, 8], [11, 9], [10, 8], [15, 9]]), 5)
 	E("libyan", 8, 4, {"lvl": Lv(1)}); E("libyan", 11, 3, {"lvl": Lv(1), "guard": 5}); E("slinger", 7, 3, {"lvl": Lv(1)}); E("slinger", 4, 3, {"lvl": Lv(1), "guard": 6})
 	E("libyan", 6, 2, {"lvl": Lv(1), "guard": 3})
+	if battle.diff > 1.1: E("libyan", 6, 3, {"lvl": Lv(1), "guard": 3})
 	boss = E("sacred", 5, 2, {"boss": "bostar", "guard": 3})
 	state.boss = boss.id
 
+func camp_at() -> Array: return [5, 2]
 func commit_turn() -> int: return 4
 
 func relink() -> void:
@@ -51,6 +53,11 @@ func intro_lines() -> Array:
 		{"c": "alexander", "t": "At Tyre I caught Carthage's envoys hiding in the temple of Melqart. I sent them home and told them I'd follow. It's taken me ten years, and I was dead for part of it."},
 		{"c": "alexander", "t": "Take that fort and you eat at my table tonight. Now, the spear. It goes in ahead of the line and the men go and get it. Where do you want it?"}], Story.now(self))
 
+func coming() -> Array:
+	var out := super()
+	if not state.get("numi"): for i in (2 if battle.diff > 1.1 else 1): out.append(["numidian", Lv(1)])
+	return out
+
 func on_turn(t: int, side: String) -> void:
 	if t == 3 and side == "B" and not state.get("numi"):
 		state.numi = 1
@@ -65,9 +72,6 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 
 func reserves(_b: Unit) -> void:
 	reinforce([[1, 9, "libyan", "B", {"lvl": Lv(1)}], [2, 10, "libyan", "B", {"lvl": Lv(1)}]])
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([

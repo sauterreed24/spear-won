@@ -18,10 +18,10 @@ var boss: Unit
 func id() -> String: return "byrsa"
 func objective() -> String:
 	var left := quarters_held().map(func(q: Dictionary) -> String: return SHORT[q.k])
-	if left.size() == 3: return "Defeat Hasdrubal on the Byrsa, or take his three quarters first"
-	if left.size() == 2: return "Defeat Hasdrubal. He still has the %s and the %s" % left
-	if left.size() == 1: return "Defeat Hasdrubal. He still has the %s" % left[0]
-	return "Defeat Hasdrubal"
+	if left.size() == 3: return "Break Hasdrubal's army. Each of his three quarters you take shakes it"
+	if left.size() == 2: return "Break Hasdrubal's army. He still has the %s and the %s" % left
+	if left.size() == 1: return "Break Hasdrubal's army. He still has the %s" % left[0]
+	return "Break Hasdrubal's army"
 func enemy_name() -> String: return "The citizens of Carthage"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -66,6 +66,7 @@ func setup() -> void:
 
 ## he holds the Byrsa until he is wounded or has lost all three quarters
 func boss_holds() -> bool: return true
+func pursued() -> bool: return false
 func commit_turn() -> int: return 99 if quarters_held().size() else 1
 func commit_share() -> float: return 9.0
 func commit_line(_b: Unit) -> Array:
@@ -171,9 +172,6 @@ func reserves(_b: Unit) -> void:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
 
 func outro() -> Dictionary:
 	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},
