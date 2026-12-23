@@ -9,7 +9,7 @@ extends RefCounted
 ## Hold (Foe) keeps the rest in hand.
 ##
 ## Unit.bolt: 0 never, 1 it has run and will lose its next turn, 2 it has run and that turn is behind it (or, for one of
-## ours, is this one). Battle.bolters: [[unit id, cell index of whoever hurt it]], for as long as a blow takes.
+## ours, is this one: Unit.wild says which turn that was). It takes no camp and no spear on the way. Battle.bolters: [[unit id, cell index of whoever hurt it]], for as long as a blow takes.
 ## War has none of this until R21.
 
 const RUN := 3
@@ -73,7 +73,7 @@ static func _run(b: Battle, u: Unit, from: Cell) -> void:
 		b.emit("hurt", {"id": o.id, "dmg": n, "hp": o.hp, "why": "bolt", "by": u.id})
 	if r.path.size():
 		if b.scenario: b.scenario.on_move(u, b.hex_of(u))
-		b.arrived(u)
+		b.arrived(u, false)
 	b.check_boss_phases()
 
 # ------------------------------------------------------------------ what a blow would start
@@ -83,10 +83,10 @@ static func _run(b: Battle, u: Unit, from: Cell) -> void:
 static func forecast(b: Battle, a: Unit, d: Unit, from: Cell, f: Dictionary) -> Array:
 	var out := []
 	if can(b, d):
-		var p: float = _chance(d, f.a) - f.kill_p if not _routs(d, f.a) else 0.0
+		var p: float = _chance(d, f.a) - f.kill_p if not _routs(b, d, a, f.a) else 0.0
 		if p > 0.005: out.append(_tell(route(b, d, from, a, from), d, p))
 	if f.c and can(b, a):
-		var p: float = (1.0 - f.kill_p) * _chance(a, f.c) - f.die_p if not _routs(a, f.c) else 0.0
+		var p: float = (1.0 - f.kill_p) * _chance(a, f.c) - f.die_p if not _routs(b, a, d, f.c) else 0.0
 		if p > 0.005: out.append(_tell(route(b, a, b.hex_of(d), a, from, from), a, p))
 	return out
 
@@ -98,8 +98,10 @@ static func _tell(r: Dictionary, u: Unit, p: float) -> Dictionary:
 static func _chance(u: Unit, c: Dictionary) -> float: return Battle.kill_chance(c.dmg, c.crit, maxf(1.0, floorf(u.hp - u.maxhp * UNDER) + 1.0))
 
 ## a beast with no heart left runs with the rest and doesn't bolt
-static func _routs(u: Unit, c: Dictionary) -> bool:
-	return u.mor - (c.dmg * 0.45 + [0, 8, 16][int(c.flank)]) * (0.65 if u.has_tr("steady") else 1.0) <= 0.0
+static func _routs(b: Battle, u: Unit, by: Unit, c: Dictionary) -> bool: return u.mor - b.dread(u, c.dmg, by, c.flank) <= 0.0
+
+## has it gone mad, or is this the turn that costs it? Nobody can give it another
+static func out_of_hand(b: Battle, u: Unit) -> bool: return u.bolt == 1 or (u.bolt == 2 and u.wild == b.turn)
 
 ## the plain words for it
 static func words(b: Battle, x: Dictionary) -> String:

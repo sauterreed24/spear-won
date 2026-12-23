@@ -64,7 +64,7 @@ static func settle(b: Battle, a: Unit, d: Unit, what: String) -> void:
 		b.place_unit(d, to)
 		b.emit("ground", {"id": d.id, "q": to.q, "r": to.r, "back": true})
 		if b.scenario: b.scenario.on_move(d, to)
-		b.arrived(d)
+		b.arrived(d, false)
 	elif d.alive(): return
 	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was): b.follow = {"id": a.id, "i": was.i, "gap": not d.alive()}
 

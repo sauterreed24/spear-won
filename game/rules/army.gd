@@ -72,17 +72,21 @@ static func other(side: String) -> String: return "B" if side == "A" else "A"
 static func counts(u: Unit) -> bool:
 	return u.boss == "" and not u.hero and not u.king and u.cls != "siege" and u.ai != "watch" and not (u.gone and u.hp > 0)
 
-static func _raw(b: Battle, side: String) -> float:
+## all the strength it has had on this field. Companies certain to come are part of his army, so losing the first of
+## them can't break it before they're here
+static func _whole(b: Battle, side: String) -> float:
 	var all := 0.0
+	for u in b.units: if u.side == side and counts(u): all += u.maxhp
+	if side == "B" and b.scenario: for x: Array in b.scenario.coming(): all += strength(x[0], x[1])
+	return all
+
+static func _raw(b: Battle, side: String) -> float:
 	var lost := 0.0
 	for u in b.units:
 		if u.side != side or not counts(u): continue
-		all += u.maxhp
 		if not u.alive() and not u.hid: lost += u.maxhp
 		elif u.routed: lost += u.maxhp * ROUTED
-	# companies certain to come are part of his army, so losing the first of them can't break it before they're here
-	if side == "B" and b.scenario:
-		for x: Array in b.scenario.coming(): all += strength(x[0], x[1])
+	var all := _whole(b, side)
 	var m := 100.0 - float(b.army[side].ledger)
 	if all > 0.0: m -= LOSS * lost / all
 	if b.spear.get("own", "") == other(side) and KingSpear.thrown(b): m -= SPEAR
@@ -151,6 +155,38 @@ static func flanked(b: Battle, d: Unit) -> void:
 	s.fn = int(s.fn) + 1
 	hit(b, d.side, FLANK, "flank", d.id)
 
+## what this blow is likely to take off the other army's bar, by its forecast: {n: points to be expected, most: points if
+## it destroys them, p: how likely it is to break that army, breaks: it all but certainly does, may: it might}.
+## What breaking his plan would add is counted only when we have named the plan
+static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
+	var out := {"n": 0, "most": 0, "p": 0.0, "breaks": false, "may": false}
+	if not on(b) or not b.army.has(d.side) or Pursuit.on(b): return out
+	var s: Dictionary = b.army[d.side]
+	var was := _raw(b, d.side)
+	var side := FLANK if f.a.flank and (int(s.ft) != b.turn or int(s.fn) * FLANK < FLANK_MAX) else 0
+	var part := LOSS * d.maxhp / maxf(1.0, _whole(b, d.side)) if counts(d) else 0.0
+	var runs: bool = not d.routed and not d.firm and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank) <= 0.0
+	# [what it costs, are they out of the fight] if the blow destroys them, and if it doesn't
+	var dead := side + part * (1.0 - ROUTED if d.routed else 1.0) + Plan.would_cost(b, d, true, f.a.flank > 0)
+	if d.boss != "": dead += clampf(was - dead - LORD_FLOOR, 0.0, LORD)
+	var hurt := side + (part * ROUTED if runs else 0.0) + Plan.would_cost(b, d, runs, f.a.flank > 0)
+	var least := 0 if s.thin or fielded(b, d.side) < THIN else 1
+	var last: bool = counts(d) and not d.routed and fighting(b, d.side) - 1 <= least and not (d.side == "B" and b.scenario and b.scenario.coming().size())
+	var p := 0.0
+	if was - dead <= 0.0 or last: p += f.kill_p
+	if was - hurt <= 0.0 or (last and runs): p += 1.0 - f.kill_p
+	var top := clampf(was, 0.0, 100.0)
+	out.n = roundi(minf(top, dead) * f.kill_p + minf(top, hurt) * (1.0 - f.kill_p))
+	out.most = roundi(minf(top, dead))
+	out.p = p; out.breaks = p >= 0.98; out.may = p > 0.02
+	return out
+
+## the plain words for it, or "" when there's nothing to say
+static func toll_words(t: Dictionary) -> String:
+	if t.breaks: return "This breaks their army."
+	if t.may: return "This may break their army (%d%%)." % roundi(t.p * 100)
+	return "About %d off their army." % t.n if t.n > 0 else ""
+
 ## what the general's death would cost his army now
 static func lord_price(b: Battle, side: String) -> float: return clampf(_raw(b, side) - LORD_FLOOR, 0.0, LORD)
 
@@ -181,6 +217,17 @@ static func on_move(b: Battle, u: Unit) -> void:
 	b.emit("camp", {"i": c.i, "side": whose, "by": u.id, "gold": got})
 	b.log_chron("%s took %s camp%s." % [b.chron_name(u), "his" if whose == "B" else "our", " and %s drachmae with it" % War.dr(got) if got else ""], "gold" if whose == "B" else "bad")
 	hit(b, whose, CAMP, "camp", u.id)
+
+## a side's turn is over. A company that was driven into the other's camp, and has had a turn to go somewhere else and
+## hasn't, has taken it. (KingSpear.foe_holds does the same for his men at the spear)
+static func stood(b: Battle, side: String) -> void:
+	if not on(b) or Pursuit.on(b): return
+	var c := camp(b, other(side))
+	for h: Cell in [c, KingSpear.cell(b) if side == "A" else null]:
+		var u := b.unit_at(h)
+		if u == null or u.side != side or u.unseen or u.duped or Bolting.out_of_hand(b, u) or Plan.caught(b, u): continue
+		if h == c: on_move(b, u)
+		elif KingSpear.fetches(u): KingSpear.on_move(b, u)
 
 ## is somebody close enough to a side's camp to have it next, with none of its own standing in it
 static func alarm(b: Battle, side: String) -> bool:
@@ -296,6 +343,9 @@ static func _general(b: Battle, g: Unit) -> void:
 	var fate := "dead" if g == null else str(b.scenario.fate()) if b.scenario else "taken"
 	if b.scenario: b.scenario.state.general = fate
 	if g == null: return
+	# he is theirs who were the last to strike him. If he got away, only theirs whose blow at him broke his army
+	var by := b.unit_by_id(g.struck_by)
+	if by and by.rec is Dictionary and not by.hero and (fate != "away" or (by.id in b.blow and g.id in b.blow)): by.took = g.name
 	if fate == "fell": g.hp = 0
 	b.remove_unit(g)
 	b.emit("general", {"id": g.id, "name": g.name, "fate": fate})

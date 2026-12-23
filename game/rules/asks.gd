@@ -5,7 +5,7 @@ class_name Asks
 
 const GIFT := {"first": {"atk": 2}, "general": {"atk": 3}, "home": {"def": 2}, "revenge": {"atk": 2}, "bet": {"atk": 2}, "rest": {"hp": 8}}
 ## what each promise means in the fight, for the company's card
-const GOAL := {"first": "Promised: they strike the first blow.", "general": "Promised: they bring down the general.", "home": "Promised: they finish with half their men standing.",
+const GOAL := {"first": "Promised: they strike the first blow.", "general": "Promised: they kill the general, or are the last to strike him.", "home": "Promised: they finish with half their men standing.",
 	"revenge": "Promised: they break two companies.", "bet": "Has a bet on with %s. Whoever breaks more companies wins.", "rest": ""}
 ## morale lost for the whole of this battle by a company that was told no, and by one you broke a promise to
 const NO := 10
@@ -70,7 +70,7 @@ static func words(camp: Campaign, a: Dictionary) -> String:
 ## what yes and no come to, in numbers
 static func terms(a: Dictionary) -> String:
 	var g := Company.gift_text(GIFT[a.k])
-	var how: String = {"first": "Their attack has to be your first of the battle", "general": "They have to be the ones who bring him down, and he keeps behind his line until he's hurt or his army is nearly done", "home": "They have to finish with half their strength",
+	var how: String = {"first": "Their attack has to be your first of the battle", "general": "They have to kill him, or be the last to strike him before his army breaks. He keeps behind his line until he's hurt or his army is nearly done", "home": "They have to finish with half their strength",
 		"revenge": "They have to break two companies", "bet": "Both companies have to march. The winner gets", "rest": "They stay in camp this battle"}[a.k]
 	return ("%s %s." % [how, g] if a.k == "bet" else "%s. %s." % [how, g]) + " Break the promise and they start the next battle with %d less morale. Say no and it's %d less in this one." % [SOUR, NO]
 
@@ -112,7 +112,7 @@ static func settle(camp: Campaign, b: Battle) -> Array:
 	var kept := false
 	match a.k:
 		"first": kept = u != null and u.feats.has("first")
-		"general": kept = u != null and u.st_boss != ""
+		"general": kept = u != null and (u.st_boss != "" or u.took != "")
 		"home": kept = u != null and u.alive() and u.hp >= u.maxhp * 0.5
 		"revenge": kept = u != null and int(u.feats.get("kills", 0)) >= 2
 		"rest": kept = u == null
