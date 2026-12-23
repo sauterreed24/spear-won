@@ -70,7 +70,7 @@ static func words(camp: Campaign, a: Dictionary) -> String:
 ## what yes and no come to, in numbers
 static func terms(a: Dictionary) -> String:
 	var g := Company.gift_text(GIFT[a.k])
-	var how: String = {"first": "Their attack has to be your first of the battle", "general": "They have to be the ones who bring him down", "home": "They have to finish with half their strength",
+	var how: String = {"first": "Their attack has to be your first of the battle", "general": "They have to be the ones who bring him down, and he keeps behind his line until he's hurt or his army is nearly done", "home": "They have to finish with half their strength",
 		"revenge": "They have to break two companies", "bet": "Both companies have to march. The winner gets", "rest": "They stay in camp this battle"}[a.k]
 	return ("%s %s." % [how, g] if a.k == "bet" else "%s. %s." % [how, g]) + " Break the promise and they start the next battle with %d less morale. Say no and it's %d less in this one." % [SOUR, NO]
 

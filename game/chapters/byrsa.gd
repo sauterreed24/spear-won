@@ -129,7 +129,7 @@ func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
-	var lost := "Two of our generals are dead and the third is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since."
+	var lost := "Hanno is dead and Bomilcar is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since."
 	var out := [
 		{"c": "alexander", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. Diades says the wall on the isthmus is the thickest he's ever seen. He can't wait to start on it.",
 			"dead": {"c": "perdiccas", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. He talked about it every night at supper. Diades says the wall on the isthmus is the thickest he's ever seen, and he can't wait to start on it."}},
@@ -144,6 +144,7 @@ func intro_lines() -> Array:
 		out.append({"c": "ptolemy", "t": "No ships behind us, {H}. Just that wall."})
 	out.append_array([
 		{"c": "ptolemy", "t": "I've had a potter from the lower town draw me a map. The elephants are stabled in the wall itself, just inside, between the two gates. The arsenal is down by the harbour. The Sacred Band swears its vow at the temple of Tanit, north of the main street."},
+		{"c": "ptolemy", "t": "The potter says Hasdrubal walks the whole of it every night with a lamp, and he always stops at the same corners. He's an orderly man. Watch which corner he goes back to."},
 		{"c": "alexander", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}. You choose. You've been doing it anyway.",
 			"dead": {"c": "perdiccas", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}, so you choose. I never expected to say that to a file leader."}},
 		{"c": "menon", "t": "Engines on the gates, Silver Shields behind them. I'll choose when I'm inside."}])
@@ -188,7 +189,7 @@ func outro() -> Dictionary:
 	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},
 		{"t": "Destroy Carthage", "s": "Burn it and sell its people, as Rome would in 146 BC. +8,000 drachmae."}]
 	if _flag("agaHired"): opts.append({"t": "Give it to Agathocles", "s": "A Greek tyrant rules Carthage and pays you tribute."})
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(Tale.found(self, "hasdrubal") + Tale.after(self, "hasdrubal") + [
 		{"c": "hasdrubal", "t": "It's over, then. Do what you did at Tyre, Macedonian. We won't beg."},
 		{"c": "alexander", "t": "You've been with me since the first beach, {H}. What would you do with this city?",
 			"dead": {"c": "ptolemy", "t": "The marshals have been arguing for an hour and they've agreed on lunch. The men are looking at you, {H}. What would you do with this city?"}}], Story.now(self)),

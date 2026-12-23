@@ -53,7 +53,7 @@ func relink() -> void:
 func intro_lines() -> Array:
 	var out := [
 		{"c": "scout", "t": "All two hundred ships are on the sand. Nobody met us but goatherds. Now there's horsemen on the hills, a lot of them."},
-		{"c": "ptolemy", "t": "Numidians. Their prince is Naravas, and Carthage hires his spears by the season. Beat him and he might work for us instead."},
+		{"c": "ptolemy", "t": "Numidians. Their prince is Naravas, and Carthage hires his spears by the season. They say he plays with people first, to see if they're worth fighting. Beat him and he might work for us instead."},
 		{"c": "naravas", "sub": "Prince of the Numidians", "t": "Macedonians! My grandfather's grandfather saw a Persian army march into the desert to find the oracle of Ammon. Nobody ever saw it again. Go home, and take your Dead King with you.",
 			"dead": {"c": "naravas", "sub": "Prince of the Numidians", "t": "Macedonians! My grandfather's grandfather saw a Persian army march into the desert to find the oracle of Ammon. Nobody ever saw it again. Your king is dead. Go home."}},
 		{"c": "alexander", "t": "Tell him I went to Ammon too, and came back. The god called me his son.",
@@ -61,7 +61,7 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "He's been to Ammon! He came back!", "dead": {}}]
 	if _flag("agaHired"):
 		out.append({"c": "agathocles", "t": "Look at all this, {H}. Farms and olive presses, and not one decent wall. Carthage has spent a hundred years fighting in Sicily and never thought anyone would come here."})
-	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Let them come down to us."})
+	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Nobody chases anybody. I want to see what he's looking at first."})
 	return Story.heard(out, Story.now(self))
 
 func coming() -> Array:
@@ -93,7 +93,7 @@ func on_turn(t: int, side: String) -> void:
 		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(4)}], [18, 0, "libyan", "B", {"lvl": Lv(4)}]])
 
 func outro() -> Dictionary:
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(Tale.found(self, "naravas") + Tale.after(self, "naravas") + [
 		{"c": "naravas", "t": "Enough! Enough. What do you want in Africa, Macedonian?"},
 		{"c": "alexander", "t": "Carthage. Not you. Ride with me and your people keep their horses and their hills, and whatever you can carry off the Punic farms.",
 			"dead": {"c": "menon", "t": "Carthage. Not you. Ride with us and your people keep their horses and their hills, and whatever you can carry off the Punic farms."}},

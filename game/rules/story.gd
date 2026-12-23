@@ -43,10 +43,13 @@ static func _named(lines: Array, hero) -> Array:
 
 # ------------------------------------------------------------------ the evening before each battle
 
-## lines spoken in camp the evening before chapter `id`
-static func interlude(id: String, f: Dictionary) -> Array:
+## lines spoken in camp the evening before chapter `id`. `wake` is what the marshals say about the last army we beat
+## (Tale.wake). It comes first, except at the king's table, where he has to seat everyone before they can start
+static func interlude(id: String, f: Dictionary, wake: Array = []) -> Array:
 	var talk := _evening(id, f)
-	return _morning_after(f) + heard(talk, f) if talk.size() else []
+	if talk.is_empty(): return []
+	talk = heard(talk, f)
+	return _morning_after(f) + (talk + wake if id == "eryx" else wake + talk)
 
 static func _evening(id: String, f: Dictionary) -> Array:
 	match id:
@@ -115,8 +118,8 @@ static func _evening(id: String, f: Dictionary) -> Array:
 			return out
 		"tunis":
 			return [
-				{"c": "alexander", "t": "Hanno is brave, they say, and Bomilcar is clever. They hate each other more than they hate me.",
-					"dead": {"c": "perdiccas", "t": "Hanno is brave, they say, and Bomilcar is clever. They share an army and they can't stand each other."}},
+				{"c": "alexander", "t": "Hanno is proud, they say, and Bomilcar is clever. They hate each other more than they hate me.",
+					"dead": {"c": "perdiccas", "t": "Hanno is proud, they say, and Bomilcar is clever. They share an army and they can't stand each other."}},
 				{"c": "ptolemy", "t": "I can't imagine what that's like. Can you, Perdiccas?", "dead": {"c": "ptolemy", "t": "I can't imagine what that's like."}},
 				{"c": "menon", "t": "So we hit Hanno hard and give Bomilcar time to think."},
 				{"c": "alexander", "t": "You're starting to sound like me, {H}. You gave an order at the landing that I never gave you, and it worked. Ptolemy, should I worry?",

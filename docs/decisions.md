@@ -413,3 +413,13 @@ The break and the pursuit on screen:
 - **The king is drawn on foot while he is alone inside Carthage, and gets his horse back when one of ours reaches him.** Nobody jumps a horse off a wall.
 - **The first volley from the ships is a whole film and the other five are the stones only.** Six long ones would be skipped.
 - **City walls had their battlements on the town side. They face the enemy now.** The ropes at Lilybaeum showed it.
+
+The words:
+
+- **A prompt on the field is one sentence, and the first battle only explains what you need to win it.** The long versions moved to the field manual. Flanks, facing, momentum and the rest come up in Chapter II, ground and special orders in III, fatigue and supplies in IV.
+- **The look, the call and the bar each explain themselves the first time they matter.** The look on turn 1, the call from turn 2, the bar the first time it moves.
+- **When a battle is lost within three turns of a plan nobody read, two of our men say which plan it was before the defeat screen.** Losing to something you can't name teaches nothing.
+- **A second try at a battle opens with two lines about the last one and not the whole talk again.** Nobody wants to hear it twice.
+- **Each general is introduced with one habit to watch for, and says something afterwards about how his plan went.** It makes reading him a thing between two people.
+- **The marshals argue about the last beaten army in camp.** Perdiccas wants them ridden down, and Ptolemy wants them let go. The choice after the rout should be heard about.
+- **The promise to bring down the general now says that he stays behind his line.** It is much harder to keep than it was, and the terms should say so.

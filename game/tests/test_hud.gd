@@ -52,6 +52,14 @@ func test_the_library_opens_every_entry_and_every_link_leads_somewhere() -> void
 	assert_lt(lib._buttons.size(), d.entries.size(), "search narrows the list")
 	assert_gt(lib._buttons.size(), 0, "search finds the elephants")
 
+## the Library says what the game does
+func test_the_library_has_the_plans_and_their_numbers_right() -> void:
+	var p: String = LibraryScreen.entry("planread").pl
+	for n in [Plan.PRICE_READ, Plan.PRICE, Plan.SHOCK, Plan.SHOCK_READ]: assert_true(str(n) in p, str(n))
+	var shelf: Array = LibraryScreen.data().entries.filter(func(e: Dictionary) -> bool: return e.cat == "plans")
+	for k: String in Plan.NAMES:
+		assert_true(shelf.any(func(e: Dictionary) -> bool: return e.t.to_lower() == Plan.NAMES[k].to_lower()), k)
+
 func test_the_duel_is_on_the_screen_from_its_first_moment() -> void:
 	var layer := CanvasLayer.new()
 	add_child_autofree(layer)

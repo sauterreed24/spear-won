@@ -1,7 +1,7 @@
 class_name DeedsScreen
 extends Control
-## The Deeds page from the title: every deed, done or not, in two columns (the story and the War for
-## Sicily), and the fastest war won with each power.
+## The Deeds page from the title: every deed, done or not, in columns (the story, single battles with
+## reading the enemy general under them, and the War for Sicily), and the fastest war won with each power.
 
 signal closed
 
@@ -43,11 +43,13 @@ func _ready() -> void:
 	cols.add_theme_constant_override("separation", 22)
 	sc.add_child(cols)
 	var got: Dictionary = Deeds.data().got
-	for g in [["Story", "The story"], ["Field", "Single battles"], ["War", "The War for Sicily"]]:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 4)
-		cols.add_child(col)
+	var col: VBoxContainer
+	for g in [["Story", "The story"], ["Field", "Single battles"], ["Plans", "Reading the general"], ["War", "The War for Sicily"]]:
+		if g[0] != "Plans":
+			col = VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.add_theme_constant_override("separation", 4)
+			cols.add_child(col)
 		col.add_child(UIKit.title(g[1], 21))
 		for d in Deeds.LIST:
 			if d.g == g[0]: col.add_child(_row(d, got.has(d.id)))

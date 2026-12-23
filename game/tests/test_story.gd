@@ -80,6 +80,73 @@ func test_he_dies_in_this_very_battle() -> void:
 		for x in _battle(key, c, true).slice(1): _read(x[0], x[1], true)
 		assert_false(c.data.flags.has("kingDead"), "the campaign hears of it when the battle is won")
 
+## all the ways a battle can have gone, and the general on his feet or not when it was over
+func test_what_is_said_about_how_it_went() -> void:
+	const WHO := {"beach": "bostar", "eryxA": "ailymas", "eryxB": "entellos", "halycus": "gisgo", "lily": "hamilcar", "landing": "naravas", "tunis": "hanno", "byrsa": "hasdrubal"}
+	for dead in [false, true]:
+		for key: String in KEYS:
+			var c := _camp(KEYS[key], FLAGS[1], dead and KEYS[key] > 0)
+			var sc := Chapters.make(key)
+			sc.build(c, 1.0, 5)
+			sc.battle.king.dead = dead
+			var plain: int = sc.outro().lines.size()
+			var said := {}
+			for t in [{"broken": 1}, {"sprung": 2, "broken": 1}]:
+				for g in ["taken", "away", "fell", "dead"]:
+					sc.state.tale = Tale.fresh()
+					sc.state.tale.merge(t, true)
+					sc.state.general = g
+					var l: Array = sc.outro().lines
+					_read(key + " told", l, dead)
+					assert_gt(l.size(), plain, key)
+					if g == "dead" and Tale.FOUND.has(WHO[key]): assert_eq(l[0], Tale.FOUND[WHO[key]], key)
+				said[Tale.after(sc, WHO[key])[0].t] = 1
+			assert_eq(said.size(), 2, key)
+
+func test_losing_to_a_plan_and_trying_again() -> void:
+	for k: String in Plan.KINDS + [""]:
+		_read("again " + k, Tale.AGAIN[k], true)
+		if k != "": _read("lost " + k, Tale.LOST[k], true)
+	var c := Campaign.create()
+	var sc := Chapters.make("beach")
+	var b := sc.build(c, 1.0, 5)
+	var whole := sc.intro_lines()
+	assert_eq(Tale.before(sc), whole, "the whole talk the first time")
+	assert_eq(Tale.lost(b), [], "no plan went off, so nobody blames one")
+	b.plan.kind = "hammer"
+	Tale.note(b, "sprung")
+	assert_eq(Tale.lost(b), Tale.LOST.hammer)
+	Tale.remember(c, "beach", b)
+	c.data.fails.beach = 1
+	c = Campaign.from_json(c.to_json())
+	var again := Chapters.make("beach")
+	again.build(c, 1.0, 6)
+	assert_eq(Tale.before(again), Tale.AGAIN.hammer)
+	c.data.erase("beaten")
+	assert_eq(Tale.before(again), Tale.AGAIN[""])
+
+func test_the_marshals_on_the_last_beaten_army() -> void:
+	for k: String in Tale.WAKE:
+		for l in Tale.WAKE[k]: _read("wake " + k, l, true)
+	var c := _camp(2, FLAGS[1], false)
+	assert_eq(Tale.wake(c), [])
+	Tale.keep(c, "go", 0, false)
+	assert_eq(Tale.wake(c), [], "not until the next evening")
+	c.data.ch = 3
+	c = Campaign.from_json(c.to_json())
+	assert_eq(Tale.wake(c), Tale.WAKE.go[0])
+	var talk := Story.interlude("lily", c.data.flags, Tale.wake(c))
+	assert_eq(talk[0], Tale.WAKE.go[0][0])
+	Tale.keep(c, "go", 0, false)
+	c.data.ch = 4
+	assert_eq(Tale.wake(c), Tale.WAKE.go[1], "the second time they say something else")
+	Tale.keep(c, "ride", 0, false)
+	c.data.ch = 5
+	assert_eq(Tale.wake(c), Tale.WAKE.none[0])
+	Tale.keep(c, "", 0, false)
+	c.data.ch = 6
+	assert_eq(Tale.wake(c), [], "nobody ran")
+
 func test_the_fourteenth_man_is_kept_for_lilybaeum() -> void:
 	for dead in [false, true]:
 		for f in FLAGS:

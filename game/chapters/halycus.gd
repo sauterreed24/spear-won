@@ -54,7 +54,7 @@ func intro_lines() -> Array:
 	return Story.heard([
 		{"c": "agathocles", "sub": "Exile of Syracuse", "t": "Agathocles, son of Carcinus the potter. Syracuse threw me out and Carthage killed my friends, so here I am with three hundred Campanian swords. I'll fight today for nothing. We'll talk money after."},
 		{"c": "ptolemy", "t": "A potter's son who wants a crown. Watch him, {H}. Watch his hands."},
-		{"c": "agathocles", "t": "I heard that, Ptolemy. I'm standing right here."},
+		{"c": "agathocles", "t": "I heard that, Ptolemy. I'm standing right here. Watch Gisgo instead. I've seen him fight. He makes up his mind early and then he can't leave it alone. He'll be driving over every minute to see that nobody's touched it."},
 		{"c": "gisgo", "sub": "Master of Chariots", "t": "The Halycus has been our border since Timoleon's peace. You'll have to get past my chariots first, Macedonian. They tell me your king died in Babylon and got up again. I haven't told the horses.",
 			"dead": {"c": "gisgo", "sub": "Master of Chariots", "t": "The Halycus has been our border since Timoleon's peace. You'll have to get past my chariots first, Macedonian. They tell me your king is dead. They told me that last year as well."}},
 		{"c": "alexander", "t": "Tell him Darius had chariots."},
@@ -84,7 +84,7 @@ func called_up(k: String) -> void:
 	reinforce([[3, 0, "libyan", "B", {"lvl": Lv(3)}], [16, 0, "libyan", "B", {"lvl": Lv(3)}]])
 
 func outro() -> Dictionary:
-	return {"lines": [
+	return {"lines": Tale.after(self, "gisgo") + [
 		{"c": "agathocles", "t": ("Gisgo's tied to his own wheel and the rest is firewood. So, my price. " if state.get("general") == "taken" else "Gisgo's dead and his chariots are firewood. So, my price. ") + "Wages for three hundred swords and a fair share of Lilybaeum. My head you get for free."},
 		{"c": "syr", "sub": "Envoy of the Six Hundred of Syracuse", "t": "Don't trust him. He's turned on everyone who ever paid him. Hand him over to the Six Hundred and Syracuse will send you hoplites and ships for Lilybaeum."}],
 		"prompt": "Agathocles waits. He's smiling.",

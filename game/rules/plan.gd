@@ -660,6 +660,7 @@ static func turn(b: Battle) -> void:
 		b.plan.stage = was
 		_break(b, b.turn, "away" if b.plan.kind == "retreat" else "stood")
 	elif b.plan.stage == "sprung":
+		Tale.note(b, "sprung")
 		b.emit("plan", {"what": "sprung", "k": b.plan.kind, "i": hinge(b), "ids": _with(b, b.plan, FIGHTS[b.plan.kind]).map(func(u: Unit) -> int: return u.id)})
 		b.log_chron("%s sprang his plan. %s" % [general(b).name, TELLS[b.plan.kind]], "bad")
 		_all_out(b, "sprung")
@@ -782,6 +783,7 @@ static func watch(b: Battle) -> void:
 static func _break(b: Battle, until: int, why: String) -> void:
 	var i := hinge(b)
 	var k: String = b.plan.kind
+	Tale.note(b, "broken")
 	b.plan.stage = "broken"
 	b.plan.why = why
 	b.plan.until = until
@@ -818,6 +820,7 @@ static func say(b: Battle, k: String) -> bool:
 	if not can_call(b) or not k in KINDS: return false
 	var right: bool = k == b.plan.kind
 	b.plan.called = "right" if right else "wrong"
+	Tale.note(b, "read" if right else "wrong")
 	if right: b.mom = mini(6, b.mom + 1)
 	else: b.foe_mom = mini(Foe.MAX, b.foe_mom + 1)
 	b.emit("call", {"right": right, "k": k, "i": hinge(b) if right else -1, "rings": rings(b)})

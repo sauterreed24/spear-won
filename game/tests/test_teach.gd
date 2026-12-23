@@ -17,7 +17,7 @@ func after_all() -> void:
 	FieldPrompts.path = "user://field-prompts.json"
 	Deeds.path = "user://deeds.json"
 
-func _view(seed_v := 77, auto := false) -> BattleView:
+func _view(seed_v := 77, auto := false, stage := 0) -> BattleView:
 	var camp := Campaign.create()
 	var b := Chapters.make("beach").build(camp, 1.0, seed_v)
 	b.take_events()
@@ -25,6 +25,7 @@ func _view(seed_v := 77, auto := false) -> BattleView:
 	add_child_autofree(v)
 	v.setup(b, camp)
 	v.hud.auto = auto
+	v.prompts._stage = stage
 	v.spd = 400.0
 	b.start()
 	await v.play(b.take_events())
@@ -55,7 +56,8 @@ func test_every_prompt_has_words_for_both_modes() -> void:
 		assert_true("Menon" in FieldPrompts.text("command", story) or story.hero_name in FieldPrompts.text("command", story))
 
 func test_a_prompt_shows_once_and_is_remembered() -> void:
-	var v: BattleView = await _view()
+	FieldPrompts.mark_seen("look")
+	var v: BattleView = await _view(77, false, 2)
 	var u := _hypaspists(v.b)
 	await v._select(u)
 	assert_eq(v.prompts.cur, "select", "selecting a company explains marching")
@@ -76,7 +78,8 @@ func test_a_prompt_shows_once_and_is_remembered() -> void:
 	assert_false(w.prompts.shown.has("select"), "nor in the next battle")
 
 func test_end_turn_closes_the_prompt_and_queues_standing_orders() -> void:
-	var v: BattleView = await _view()
+	FieldPrompts.mark_seen("look")
+	var v: BattleView = await _view(77, false, 2)
 	await v._select(_hypaspists(v.b))
 	assert_true(v.prompts.visible)
 	v._clear_sel()
@@ -122,6 +125,55 @@ func test_the_field_manual_lists_every_prompt() -> void:
 		if n is RichTextLabel: texts.append((n as RichTextLabel).get_parsed_text())
 	for k in FieldPrompts.STORY + FieldPrompts.WAR:
 		assert_true(texts.any(func(t): return t.begins_with(FieldPrompts.TITLES[k] + ".")), "%s is in the manual" % k)
+
+func test_the_first_battle_explains_less() -> void:
+	FieldPrompts.mark_seen("look")
+	var v: BattleView = await _view()
+	assert_eq(v.prompts.stage(), 0)
+	v.prompts.ask("look")
+	for k in FieldPrompts.STORY: v.prompts.ask(k)
+	var up: Array = v.prompts.q + [v.prompts.cur]
+	var own := ["quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]      # each is only asked for in its own battle
+	assert_lt(up.filter(func(k: String) -> bool: return not k in own).size(), 12, "%s" % [up])
+	for k in ["ground", "ability", "chronicle", "flank"]: assert_false(k in up, k)
+	assert_true("quarters" in up, "a prompt with no chapter of its own is never held back")
+
+func test_the_general_the_call_and_the_bar_explain_themselves() -> void:
+	var v: BattleView = await _view()
+	var b := v.b
+	assert_not_null(Plan.look(b))
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "look", "he's looking at something from the first turn")
+	assert_true("Bostar" in v.prompts._body.text)
+	v.prompts.close()
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "", "and nothing else is said on turn 1 until something happens")
+	b.turn = 2
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "call")
+	v.prompts.close()
+	Army.hit(b, "B", 10, "test")
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "bar")
+	v.prompts.close()
+	var u := _hypaspists(b)
+	u.hp = u.maxhp * 0.4
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "", "getting their breath waits for the second battle")
+	v.prompts._stage = 1
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "breath")
+
+func test_a_prompt_on_the_field_is_one_sentence() -> void:
+	var b := Chapters.make("beach").build(Campaign.create(), 1.0, 3)
+	for k in FieldPrompts.STORY:
+		for bb in [b, null]:
+			var t := FieldPrompts.brief(k, bb)
+			if k == "chronicle": assert_eq(t, "", "it is only in the manual"); continue
+			assert_gt(t.length(), 30, k)
+			assert_true(t.ends_with("."), k)
+			assert_eq(t.count(". "), 0, "%s: %s" % [k, t])
+			assert_lt(t.length(), 175, "%s: %s" % [k, t])
 
 # ------------------------------------------------------------------ Hurry
 
@@ -173,7 +225,7 @@ func test_hurry_changes_only_the_show() -> void:
 	assert_true(quick[2], "Hurry holds for the rest of the battle")
 	assert_false(quick[3], "but the speed is back to normal on the player's turn")
 	assert_almost_eq(float(quick[4]), 400.0, 0.01)
-	assert_eq(quick[5], "End turn")
+	assert_true(quick[5] in ["End turn", "Call them in", "Turn back"], "and the button is itself again, or the pursuit's: %s" % quick[5])
 
 func test_hurry_triples_the_speed_and_can_be_turned_off() -> void:
 	var v: BattleView = await _view(77, true)
@@ -237,6 +289,40 @@ func test_deeds_from_a_won_war() -> void:
 	var got := Deeds.war(s, true)
 	assert_true("w_syr" in got and "w_four" in got and "w_cap" in got)
 	assert_false("w_fast" in got)
+
+func test_deeds_for_reading_the_general() -> void:
+	var b := Chapters.make("beach").build(Campaign.create(), 1.0, 3)
+	b.start()
+	assert_eq(Deeds.plans(b), [], "nothing read, nothing earned")
+	var k: String = b.plan.kind
+	assert_true(Plan.say(b, k))
+	assert_eq(Tale.of(b).read, 1)
+	assert_eq(Tale.of(b).kinds, [k])
+	Plan._break(b, b.turn, "stood")
+	assert_eq(Tale.of(b).beat, 1)
+	assert_eq(Deeds.plans(b), ["p_beat", "p_none"])
+	assert_eq(Deeds.plans(b), [], "never earned twice")
+	Plan._choose(b, b.turn)
+	assert_ne(b.plan.kind, "")
+	Plan.say(b, b.plan.kind)
+	Tale.note(b, "sprung")
+	assert_eq(Deeds.plans(b), ["p_two"])
+	# saved with the battle, and in the deeds file across battles
+	var back := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	assert_eq(Tale.n(back, "read"), 2)
+	for x in Plan.KINDS: Tale.of(b).kinds.append(x)
+	assert_eq(Deeds.plans(b), ["p_five"])
+
+func test_a_wrong_guess_and_a_plan_that_went_off() -> void:
+	var b := Chapters.make("beach").build(Campaign.create(), 1.0, 3)
+	b.start()
+	assert_eq(Tale.undone(b), "")
+	Plan.say(b, Plan.KINDS.filter(func(x: String) -> bool: return x != b.plan.kind)[0])
+	assert_eq(Tale.n(b, "wrong"), 1)
+	Tale.note(b, "sprung")
+	assert_eq(Tale.undone(b), b.plan.kind, "a plan we got wrong counts as one we didn't read")
+	b.turn += Tale.FRESH + 1
+	assert_eq(Tale.undone(b), "", "too long ago to blame")
 
 func test_a_lost_war_can_still_earn_founding() -> void:
 	var b := War.create("mac", "car", "m", 1.0, 13)

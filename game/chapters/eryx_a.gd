@@ -59,7 +59,8 @@ func relink() -> void:
 func intro_lines() -> Array:
 	return [
 		{"c": "ailymas", "sub": "Master of the Numidian Horse", "t": "Elymians! The Dead King won't help you. Swear to Carthage before the sun goes down, or I burn every olive tree on this mountain and drive your herds to Utica."},
-		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain. Keep them off the slopes."},
+		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain."},
+		{"c": "akestes", "t": "He's a show-off, Ailymas. He sends a few men up close to throw and laugh at you, and you're supposed to watch them. Watch what he's watching."},
 		{"c": "menon", "t": "Javelins up on the high ground. Hypaspists across the temple steps. Let them ride uphill. Horses hate it."}]
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
@@ -98,7 +99,7 @@ func check() -> String:
 	return ""
 
 func outro() -> Dictionary:
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(([{"c": "scout", "t": "Ailymas got away. He was the first one down the mountain."}] if state.get("general") == "away" else []) + Tale.after(self, "ailymas") + [
 		{"c": "akestes", "t": "Eryx swears to Macedon. You can have our javelins, and our grain while the harvest lasts."},
 		{"c": "alexander", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. I'll make a general of you yet.",
 			"dead": {"c": "ptolemy", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. He'd have been pleased about it for a week."}}], Story.now(self)),
