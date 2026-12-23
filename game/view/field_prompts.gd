@@ -293,8 +293,8 @@ const KEYS := [
 	["U", "Undo a march"],
 	["T", "Show or hide threats"],
 	["Space", "Hurry the enemy's turn"],
-	["Right click", "Take back a march, or let go of a company"],
-	["Esc", "Let go of a company, or pause"],
+	["Right click", "Put aside a blow, then take back a march, then let go of a company"],
+	["Esc", "The same, or pause when nobody is chosen"],
 ]
 
 ## every prompt on one page, for the pause menu, sized for a screen of `vs`. Back calls `on_close`

@@ -796,6 +796,19 @@ func _on_screen(p: Vector3) -> bool:
 	var r := get_viewport().get_visible_rect().grow(-60)
 	return r.has_point(s)
 
+## is it well inside the picture, and not under one of the panels?
+func _in_view(p: Vector3) -> bool:
+	if not _on_screen(p): return false
+	var s := rig.cam.unproject_position(p)
+	if s.y < 110.0: return false
+	for c: Control in [hud.ord, hud.card, hud.roll, hud.forecast]:
+		if c and c.is_visible_in_tree() and c.get_global_rect().grow(36.0).has_point(s): return false
+	return rig.dist < 62.0
+
+## a company is chosen from a list or a key: the view goes to it only when it can't be seen well from here
+func _bring_in(p: Vector3) -> void:
+	if not _in_view(p): rig.look_at_point(p, minf(rig._goal_dist, 46.0))
+
 ## `tall`: how much of what stands there has to be in the picture with it
 func _follow(p: Vector3, tall := 0.0) -> void:
 	if not _on_screen(p) or tall > 0.0 and not _on_screen(p + Vector3(0, tall, 0)):
@@ -1777,11 +1790,7 @@ func _hit_gate(u: Unit, g: Cell) -> void:
 
 func _select(u: Unit) -> void:
 	if sel and moved and sel != u and not sel.acted:
-		# leaving a company that has marched ends its orders, as in the web build
-		var prev := sel
-		_clear_sel()
-		b.finish_unit(prev)
-		await _after()
+		await _let_wait()
 		if b.over or not b.can_order(u): return
 	_clear_sel()
 	sel = u
@@ -1790,6 +1799,7 @@ func _select(u: Unit) -> void:
 	origin = b.hex_of(u)
 	moved = false
 	undo_ok = false
+	_take_up(u)
 	rg = b.move_range(u)
 	atk_set = {}
 	var spots: Array[Cell] = []
@@ -1835,18 +1845,45 @@ func _from_roll(id: int) -> void:
 	var u := b.unit_by_id(id)
 	if not u or busy or hud.dialogue_open() or hud.modal or not nodes.has(id): return
 	if aim_k != "": aim_stop()
-	rig.look_at_point(nodes[id].position)
+	_bring_in(nodes[id].position)
 	if b.can_order(u): await _select(u)
 	elif sel == null:
 		info_unit = u
 		_refresh()
 
+## companies that marched and were let go of before they struck: id -> {turn, home: the hex they came from, on: whether
+## the rules count them as having marched, sig: the field as it was while the march could be taken back, or ""}
+var _waits := {}
+
+## let go of a company that has marched. Its turn isn't over: it stands where it is and can be picked up again to strike.
+## Only an order ends a company's turn (Done, a blow, Brace and the rest), or the end of ours
+func _let_wait() -> void:
+	var u := sel
+	_waits[u.id] = {"turn": b.turn, "home": origin, "on": u.moved_now, "sig": b.world_sig(u) if undo_ok else ""}
+	_clear_sel()
+	busy = true
+	b.after_action()        # what the march itself brought about: a shore reached, men met in the trees
+	await _after()
+
+## pick such a company up again where it was left: the blow is still to come, and the march can be taken back
+## if nothing on the field has changed since
+func _take_up(u: Unit) -> void:
+	var w: Dictionary = _waits.get(u.id, {})
+	_waits.erase(u.id)
+	if u.paid < 0 or u.away or u.acted: return
+	if not w.is_empty() and w.turn == b.turn and w.on == u.moved_now:
+		moved = true
+		mode = "act"
+		origin = w.home
+		undo_ok = w.sig != "" and w.sig == b.world_sig(u) and (b.unit_at(origin) == null or b.unit_at(origin) == u)
+	elif u.moved_now:       # a battle saved in the middle of its orders
+		moved = true
+		mode = "act"
+
 func _deselect() -> void:
 	if sel and moved and not sel.acted:
-		var prev := sel
-		_clear_sel()
-		b.finish_unit(prev)
-		await _after()
+		await _let_wait()
+		if not b.over and sel == null and b.follow.is_empty(): hud.say_hint("They've marched and can still strike. Pick them again when you want them")
 		return
 	_clear_sel()
 	info_unit = null
@@ -1949,7 +1986,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	for k in opts: label = AB_NAME.get(k, label)
 	if f.ranged and label == "Strike": label = "Shoot"
 	f.bolt = f.bolt.map(func(x: Dictionary) -> String: return Bolting.words(b, x))
-	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
+	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, _drop_plan)
 	_teach_forecast(f)
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
@@ -2079,13 +2116,27 @@ func _simple(fn: Callable) -> void:
 	busy = false
 	await _after()
 
-## right click takes back the last thing chosen: the aim, then the march, then the company
-func _back_out() -> void:
-	if preview or busy or not hud or hud.dialogue_open() or hud.modal or b.over: return
-	if general.back_out(): return
+## right click and Escape take back the last thing chosen: the aim, then the blow being weighed, then the march, then the
+## company. Neither one ever ends a company's turn. Returns true when there was something to take back
+func _back_out() -> bool:
+	if preview or busy or not hud or hud.dialogue_open() or hud.modal or b.over: return false
+	if general.back_out(): return true
 	if aim_k != "": aim_stop()
+	elif sel and mode == "sail": _end_voyage()
+	elif sel and plan.size(): _drop_plan()
 	elif sel and moved and undo_ok: _undo()
 	elif sel: _deselect()
+	else: return false
+	return true
+
+## the blow being weighed, or the hex a first tap picked out, is put aside. The company keeps its orders
+func _drop_plan() -> void:
+	plan = {}
+	opts = {}
+	mode = "act" if moved else "move"
+	hud.hide_forecast()
+	field.clear_marks("path")
+	_marks()
 
 func _undo() -> void:
 	if busy or not sel or not undo_ok or not origin: return
@@ -2095,6 +2146,7 @@ func _undo() -> void:
 	await play(b.take_events())
 	busy = false
 	await _select(u)
+	if sel == u: hud.say_hint("The march is taken back")
 
 func _end_turn() -> void:
 	aim_stop()
@@ -2244,7 +2296,7 @@ func _refresh_panels() -> void:
 	if royal.throwing: return
 	if war_ui: war_ui.refresh()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
-	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and b.cp >= b.cost(u),
+	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and (u.paid >= 0 or b.cp >= b.cost(u)),
 		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
 	_show_intent()
 	var shown: Unit = sel if sel else info_unit
@@ -2554,13 +2606,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif not preview and ev is InputEventKey and ev.is_pressed() and not ev.is_echo() and hud:
 		var kc := (ev as InputEventKey).keycode
-		if kc == KEY_ESCAPE and general.back_out(): get_viewport().set_input_as_handled()
-		elif kc == KEY_ESCAPE and aim_k != "" and not busy:
-			aim_stop()
-			get_viewport().set_input_as_handled()
-		elif kc == KEY_ESCAPE and sel and not busy:
-			_deselect()
-			get_viewport().set_input_as_handled()
+		if kc == KEY_ESCAPE:
+			if _back_out(): get_viewport().set_input_as_handled()
 		elif kc >= KEY_1 and kc <= KEY_9 and not busy and not hud.modal and not hud.dialogue_open():
 			if hud.press_action(kc - KEY_1): get_viewport().set_input_as_handled()
 		elif kc in [KEY_ENTER, KEY_KP_ENTER] and royal.throwing and not hud.modal and not hud.dialogue_open():
@@ -2596,7 +2643,7 @@ func key(k: int, shift: bool) -> bool:
 			var i := ready.find(sel)
 			var u: Unit = ready[posmod(i + (-1 if shift else 1), ready.size())] if i >= 0 else ready[0]
 			await _select(u)
-			if sel == u and nodes.has(u.id): rig.look_at_point(nodes[u.id].position, minf(rig._goal_dist, 46.0))
+			if sel == u and nodes.has(u.id): _bring_in(nodes[u.id].position)
 		KEY_C:
 			var u: Unit = sel if sel else b.hero_of("A")
 			if u and nodes.has(u.id): rig.look_at_point(nodes[u.id].position, minf(rig._goal_dist, 30.0))
