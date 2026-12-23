@@ -39,6 +39,7 @@ const PARTS := {
 	"swordsman": [0.0, 0.5, 1.0], "skirmisher": [0.0, 0.6, 1.0], "archer": [0.0, 0.7, 1.0], "slinger": [0.0, 0.7, 1.0],
 	"silver": [1.0, 0.8, 1.0], "agema": [1.0, 0.0, 1.0], "libyan": [0.0, 0.8, 1.0], "sacred": [0.0, 0.7, 1.0], "iberian": [0.0, 0.5, 1.0],
 	"celt": [0.0, 0.75, 1.0], "hastatus": [0.0, 0.0, 1.0], "princeps": [0.0, 0.4, 1.0], "triarius": [0.0, 0.9, 1.0], "militia": [0.0, 0.6, 1.0],
+	"cav_king": [0.0, 0.0, 1.0],
 }
 
 ## the devices men of a kit paint on their shields, four to draw from (see device() in soldier.gdshader), and
@@ -51,6 +52,12 @@ const DEVICES := {
 	"princeps": [9.0, 9.0, 9.0, 9.0, 0.0], "triarius": [9.0, 9.0, 9.0, 9.0, -3.0], "militia": [0.0, 7.0, 0.0, 2.0, 0.8],
 	"skirmisher": [0.0, 2.0, 4.0, 0.0, 0.4], "cav": [2.0, 0.0, 4.0, 2.0, 0.2], "numidian": [0.0, 0.0, 2.0, 0.0, 0.9],
 }
+
+## kits made out of another's mesh: the king wears a Companion's kit with the bronze gilded and rides a pale horse
+const MADE_FROM := {"cav_king": "cav_mac", "horse_king": "horse"}
+static func _source(kit: String) -> String:
+	var base := kit.get_slice("@", 0)
+	return kit.replace(base, MADE_FROM[base]) if MADE_FROM.has(base) else kit
 
 class Batch:
 	var kit: String
@@ -130,6 +137,7 @@ static func load_set(set_name: String) -> bool:
 	m.erase("seats")
 	sets[set_name] = {"meta": m, "anim_tex": ImageTexture.create_from_image(img), "clips": cl, "dir": dir, "seats": seats}
 	for k: String in m.kits: kit_set[k] = set_name
+	for k: String in MADE_FROM: if m.kits.has(MADE_FROM[k]): kit_set[k] = set_name
 	_load_shaders()
 	return true
 
@@ -150,10 +158,11 @@ static func _clips_of(kit: String) -> Dictionary:
 static func release() -> void:
 	meta = {}; anim_tex = null; meshes = {}; shader = null; shader_far = null; shader_cast = null; textures = {}; clips = {}; kit_names = []
 	sets = {}; kit_set = {}; saddle = {}; saddle_speed = {}
+	SpearNode.release()
 
 static func has_kit(kit: String) -> bool:
 	if "@" in kit: return false
-	if ready_data() and meta.kits.has(kit): return true
+	if ready_data() and meta.kits.has(_source(kit)): return true
 	for set_name: String in SETS: load_set(set_name)
 	return kit_set.has(kit)
 
@@ -171,10 +180,11 @@ static func mesh(kit: String) -> ArrayMesh:
 	var dir := DIR
 	if kit_set.has(kit):
 		m = sets[kit_set[kit]].meta; dir = sets[kit_set[kit]].dir
-	if not m.kits.has(kit) and "@" in kit:
+	var src := _source(kit)
+	if not m.kits.has(src) and "@" in kit:
 		# elephants and machines have two weights, not three
 		return mesh(kit.replace("@dot", "@far") if kit.ends_with("@dot") else kit.trim_suffix("@far"))
-	var k: Dictionary = m.kits[kit]
+	var k: Dictionary = m.kits[src]
 	var raw := FileAccess.get_file_as_bytes(dir + k.file)
 	if raw.size() > 2 and raw[0] == 0x1f and raw[1] == 0x8b: raw = raw.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	var am := ArrayMesh.new()
@@ -201,6 +211,7 @@ static func mesh(kit: String) -> ArrayMesh:
 		var own := raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
 		if base > 0: for i in own.size(): own[i] += base
 		idx.append_array(own)
+	if src != kit: _regild(kit, cu)
 	if "@" in kit: _fewer_bones(cu[0], cu[1], 1 if kit.ends_with("@dot") else 2)
 	arrays[Mesh.ARRAY_VERTEX] = pos
 	arrays[Mesh.ARRAY_NORMAL] = nrm
@@ -212,6 +223,17 @@ static func mesh(kit: String) -> ArrayMesh:
 	am.custom_aabb = AABB(Vector3(-6, -0.5, -6), Vector3(12, 6.0 if kit.begins_with("elephant") else 3.5, 12))
 	meshes[kit] = am
 	return am
+
+## the king's own: every plate of bronze on him gilded, and a horse near white all over
+static func _regild(kit: String, cu: Array[PackedFloat32Array]) -> void:
+	for v in range(0, cu[2].size(), 4):
+		if kit.begins_with("horse"):
+			if cu[2][v + 2] > 3.5 and cu[2][v + 2] < 4.5: cu[3][v] *= 1.32; cu[3][v + 1] *= 0.55
+		elif cu[2][v] > 0.3 and cu[3][v] > cu[3][v + 2] * 1.35:
+			# steel is left as it is, so the lance keeps its point
+			var lit := clampf(cu[3][v] * 1.5, 0.55, 1.0)
+			cu[3][v] = 0.98 * lit; cu[3][v + 1] = 0.76 * lit; cu[3][v + 2] = 0.34 * lit
+			cu[2][v] = 0.9; cu[2][v + 1] = 0.26
 
 ## the lighter meshes hang each point on its heaviest one or two bones: nobody sees the difference from there,
 ## and every bone let go saves the graphics card six reads a point
@@ -275,7 +297,7 @@ func _weigh() -> void:
 	var near := far * 0.4
 	for b: Batch in blist:
 		var d := eye.distance_to(b.hide_at)
-		var beast := kit_set.has(b.kit) and b.kit != "horse" and b.kit != "horse_bare"
+		var beast := kit_set.has(b.kit) and not b.kit.begins_with("horse")
 		var n := near * (2.0 if beast else 1.0)
 		# a little slack either side so a company on the border doesn't flicker between the two
 		var want := 0 if d < n + (1.5 if b.lod == 0 else -1.5) else 1 if d < far + (2.0 if b.lod <= 1 else -2.0) else 2
@@ -318,7 +340,7 @@ func _batch(kit: String, group: int) -> Batch:
 		var dv: Array = DEVICES[kit]
 		b.param("dev_a", Vector4(dv[0], dv[1], dv[2], dv[3]))
 		b.param("dev_own", dv[4])
-	if kit.begins_with("std|"):
+	if kit.begins_with("std|") or kit.begins_with("king|"):
 		var fd: Array = Regalia.DEVICE.get(kit.get_slice("|", 1), [2.0, 0.0])
 		b.param("dev_a", Vector4(fd[0], fd[0], fd[0], fd[0]))
 	b.mmi = MultiMeshInstance3D.new()

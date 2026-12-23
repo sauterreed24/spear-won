@@ -76,6 +76,13 @@ void fragment() {
 	vec2 ip = (px - vec2(-52.0, 0.0)) / 22.0;
 	float ic = ink(vec2(mod(icon, 8.0), floor(icon / 8.0)) * 64.0, vec2(64.0), ip);
 	over(d, glaze, 0.6 * ink(vec2(mod(icon, 8.0), floor(icon / 8.0)) * 64.0, vec2(64.0), ip + vec2(-0.03, 0.045)));
+	if (icon > 11.5) {
+		// the star on the lid of the royal chest at Aegae, for the king
+		vec2 q = (px - vec2(-41.0, 11.0)) / 10.5;
+		float r = length(q), t = abs(fract(atan(q.y, q.x) * 16.0 / 6.28318) - 0.5) * 2.0;
+		float far = mod(floor(atan(q.y, q.x) * 16.0 / 6.28318), 2.0) < 0.5 ? 1.0 : 0.78;
+		ic = max(smoothstep(0.08, -0.04, r - mix(0.34, far, 1.0 - t)), 0.0) * smoothstep(0.02, 0.07, abs(r - 0.3));
+	}
 	over(d, cream, ic);
 	if (chip_n > 0 && px.y > 25.0) {
 		float w = words > 0.5 ? 58.0 : 22.0;
