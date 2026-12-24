@@ -178,7 +178,7 @@ static func on_move(b: Battle, u: Unit) -> void:
 static func foe_holds(b: Battle) -> void:
 	if not thrown(b) or b.spear.own == "B": return
 	var u := b.unit_at(cell(b))
-	if u == null or u.side != "B" or u.routed or not u.alive(): return
+	if u == null or u.side != "B" or u.routed or not u.alive() or Bolting.out_of_hand(b, u): return
 	b.spear.own = "B"
 	for o in b.side_units("A"): o.mor = maxf(1.0 if o.mor > 0 else o.mor, o.mor - DROP)
 	var got := 0
@@ -188,6 +188,21 @@ static func foe_holds(b: Battle) -> void:
 		b.spear.won = true
 	b.emit("spear", {"what": "lost", "i": int(b.spear.i), "by": u.id, "mom": got, "d": int(b.spear.d)})
 	b.log_chron("%s took the spear. Our men saw it go." % b.chron_name(u), "bad")
+
+## would going to that hex take the men who stand at our spear away from it
+static func leaves(b: Battle, u: Unit, to: Cell) -> bool:
+	return u != null and to != null and u.side == "A" and ours(b) and b.hex_of(u) == cell(b) and to != cell(b)
+
+## how many of his companies could march onto it next turn if nobody stood there
+static func takers(b: Battle) -> int:
+	if not thrown(b): return 0
+	var c := cell(b)
+	var o := b.unit_at(c)
+	b.occ.erase(c.i)
+	var n := b.side_units("B").filter(func(u: Unit) -> bool:
+		return fetches(u) and u.boss == "" and u.ai != "watch" and u.bolt != 1 and not u.duped and not Plan.caught(b, u) and b.move_range(u).has(c.i)).size()
+	if o: b.occ[c.i] = o
+	return n
 
 ## is this company fighting round a spear that is ours?
 static func stands_by(b: Battle, u: Unit, h: Cell = null) -> bool:
@@ -207,7 +222,7 @@ static func pull(b: Battle, u: Unit, h: Cell) -> float:
 
 ## the two companies nearest to it make for it when they have nobody to strike
 static func party(b: Battle, u: Unit) -> bool:
-	if not thrown(b) or b.spear.own == u.side or not fetches(u) or u.boss != "" or u.cls == "missile" or u.guard or u.ai != "": return false
+	if not thrown(b) or b.spear.own == u.side or not fetches(u) or u.boss != "" or u.cls == "missile" or u.guard or u.ai != "" or (b.scenario and b.scenario.draws(u)): return false
 	var c := cell(b)
 	var mine := HexMap.dist(u, c)
 	if mine > 12: return false
@@ -216,28 +231,35 @@ static func party(b: Battle, u: Unit) -> bool:
 		if o != u and fetches(o) and o.boss == "" and o.cls != "missile" and not o.guard and HexMap.dist(o, c) < mine: nearer += 1
 	return nearer < 2
 
-## a company of the party that can get there and has no better fight walks onto it and strikes from there if it can.
-## Returns true when it has gone
-static func go(b: Battle, u: Unit, P: Dictionary) -> bool:
+## a company of the party that can get there and has no better fight makes for it
+static func goes(b: Battle, u: Unit, P: Dictionary) -> bool:
 	if not party(b, u): return false
 	var c := cell(b)
-	if not P.rg.has(c.i) or b.hex_of(u) == c: return false
+	if not P.rg.has(c.i) or b.hex_of(u) == c or b.falling.has(c.i): return false
 	if P.best and P.best.h == c: return false       # it is going anyway, and has someone to strike from there
-	if P.best and P.best.has("t"):
-		var f := b.forecast(u, P.best.t, P.best.h)
-		if f.kill_p > 0.6: return false
-	b.move_unit(u, c, P.rg)
-	if not u.alive() or b.over: return true
-	var best: Unit = null
+	return not (P.best and P.best.has("t") and b.forecast(u, P.best.t, P.best.h).kill_p > 0.6)
+
+## and whom it would strike from there: {h, t}, or null
+static func blow(b: Battle, u: Unit, P: Dictionary):
+	var c := cell(b)
+	var best = null
 	var bs := 0.0
 	for t in b.targets_from(u, c, P.foes):
 		var f := b.forecast(u, t, c)
 		var s: float = f.a.dmg + f.kill_p * 60 - (f.c.dmg * 0.8 if f.c else 0.0)
-		if s > bs: bs = s; best = t
-	if best: b.attack(u, best)
+		if s > bs: bs = s; best = {"h": c, "t": t}
+	return best
+
+## it walks onto it and strikes from there if it can. Returns true when it has gone
+static func go(b: Battle, u: Unit, P: Dictionary) -> bool:
+	if not goes(b, u, P): return false
+	b.move_unit(u, cell(b), P.rg)
+	if not u.alive() or b.over: return true
+	var t = blow(b, u, P)
+	if t: b.attack(u, t.t)
 	return true
 
-## the enemy general spends what the spear gave him: a company near him goes in a second time
+## War only, until R21: the enemy general spends what the spear gave him and a company goes in a second time
 static func foe_spends(b: Battle, done: Array) -> void:
 	if b.foe_mom < AGAIN or b.over: return
 	var g: Unit = null

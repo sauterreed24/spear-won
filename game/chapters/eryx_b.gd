@@ -20,7 +20,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "eryxB"
-func objective() -> String: return "Break the gate and defeat Entellos"
+func objective() -> String: return "Break the gate, then Entellos' army"
 func enemy_name() -> String: return "The Elymians defend their mountain"
 
 func setup() -> void:
@@ -34,36 +34,48 @@ func setup() -> void:
 	F("lithobolos", 10, 11, {"lvl": 2, "name": "Diades' Engine"})
 	boss = E("elymian", 8, 1, {"boss": "entellos", "fac": "reb", "guard": 2})
 	for row in [["elymian", 6, 3], ["elymian", 12, 3], ["elymian", 9, 2], ["militia", 8, 3], ["militia", 10, 3], ["militia", 7, 2]]:
-		E(row[0], row[1], row[2], {"fac": "reb", "lvl": Lv(2), "guard": 2 if row[0] == "militia" else 4})
-	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(2)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(2)})
+		E(row[0], row[1], row[2], {"fac": "reb", "lvl": Lv(1), "guard": 2 if row[0] == "militia" else 4})
+	E("elymian", 16, 6, {"fac": "reb", "lvl": Lv(1)}); E("militia", 3, 6, {"fac": "reb", "lvl": Lv(1)})
 	state.boss = boss.id
+	state.piece = Wagons.fresh()
 
-func commit_turn() -> int: return 5
+func on_turn(_t: int, side: String) -> void:
+	if side == "A": Wagons.bring(battle)
+	else: Wagons.roll(battle)
+
+func perils(u: Unit) -> Dictionary: return Wagons.perils(battle, u)
+func opens_with() -> Dictionary:
+	var out := {}
+	for x: Dictionary in Wagons.forecast(battle): out[x.id] = x.dmg
+	return out
+func shut() -> int: return int(Wagons.of(battle).i)
+func cell_note(c: Cell) -> String: return "The wagon comes down here when your turn is over." if c in Wagons.lane(battle) else ""
+func bot(_me: Bot, last: bool) -> void: Wagons.bot(battle, last)
+
+func camp_at() -> Array: return [8, 1]
+func of_carthage() -> bool: return false
+func plans() -> Array: return ["retreat", "hammer", "reserve"]
+func plan_waits(kind: String) -> bool: return kind == "reserve"
+## the outer two run for the gate, and the javelins on the wall have the range of the ground in front of it
+func plan_ground(kind: String) -> Dictionary: return {"at": [[9, 6]], "run": [[8, 5], [10, 5]], "lair": [[8, 3], [9, 3]], "over": true} if kind == "retreat" else {}
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	state.piece = Wagons.tidy(state.get("piece", {}))
 
 func intro_lines() -> Array:
 	return [
 		{"c": "entellos", "sub": "Lord of Eryx", "t": "This mountain was old when Troy burned. Go back to your ships, Macedonian."},
 		{"c": "ptolemy", "t": "Diades sent one stone-thrower and a lot of advice. Keep the engine alive and point it at the gate. There are goat paths up through the woods. Send the javelins that way."},
+		{"c": "ptolemy", "t": "Entellos has never fought anywhere else. He knows every rock up there and he'll be counting on one of them. If you see him looking at it, that's the one."},
 		{"c": "menon", "t": "Right. We knock until somebody answers."}]
-
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "entellos", "t": "Roll the stones down on them!"}])
-	if ph == 2: say([{"c": "entellos", "t": "Lady of Eryx, give me one more hour."}])
-
-func reserves(_b: Unit) -> void:
-	reinforce([[7, 1, "militia", "B", {"fac": "reb", "lvl": Lv(2)}], [10, 1, "militia", "B", {"fac": "reb", "lvl": Lv(2)}]])
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
+	Wagons.gone(battle)
 
 func outro() -> Dictionary:
-	return {"lines": [
+	return {"lines": Tale.found(self, "entellos") + Tale.after(self, "entellos") + [
 		{"c": "entellos", "t": "Enough. The mountain is yours. Let my men go home to their farms."},
 		{"c": "ptolemy", "t": "There's the treasury, {H}. I had a look inside. You'll want to see it before you decide."}],
 		"prompt": "The bronze doors of the Lady's treasury are open.",

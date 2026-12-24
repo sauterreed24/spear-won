@@ -115,7 +115,7 @@ func build(m: HexMap, time_of_day := "dawn", weather := "clear", pace := Callabl
 	footprints = Structures.footprints(self)
 	_level_zones()
 	for step: Callable in [_bake_heights, _bake_ground, _build_cell_textures, _build_terrain, _build_water, EnvProps.build.bind(self), _upload_ground,
-			func() -> void: built = Structures.build(self), _build_light]:
+			func() -> void: built = Structures.build(self), _start_sight, _build_light]:
 		step.call()
 		if pace.is_valid(): await pace.call()
 	marks = Node3D.new()
@@ -901,6 +901,35 @@ func _paint_fires() -> void:
 	for i in f.size(): by[i] = int(clampf(f[i] * 0.5, 0.0, 1.0) * 255.0)
 	_baked_mat.set_shader_parameter("fire_map", ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_L8, by)))
 
+## Far out the land is drawn in steps of tens of metres. An island that only a handful of those steps land on came out
+## as a loose slab with ruler-straight sides standing on the sea, so there the sea has it
+const ISLE := 16                ## corners an island far off needs, to have a shape
+const ISLE_FAR := 40.0          ## and how far from the field that begins
+func _drown(verts: PackedVector3Array, nx: int, nz: int) -> void:
+	var near := Rect2(min_x, min_z, max_x - min_x, max_z - min_z).grow(ISLE_FAR)
+	var seen := PackedByteArray(); seen.resize(verts.size())
+	for start in verts.size():
+		if seen[start] or verts[start].y < WATER_Y: continue
+		var isle := PackedInt32Array([start])
+		seen[start] = 1
+		var far := true
+		var at := 0
+		while at < isle.size():
+			var k := isle[at]
+			at += 1
+			if near.has_point(Vector2(verts[k].x, verts[k].z)): far = false
+			for dj in [-1, 0, 1]:
+				for di in [-1, 0, 1]:
+					var i: int = k % nx + di
+					var j: int = k / nx + dj
+					if i < 0 or j < 0 or i >= nx or j >= nz: continue
+					var n := j * nx + i
+					if seen[n] or verts[n].y < WATER_Y: continue
+					seen[n] = 1
+					isle.append(n)
+		if not far or isle.size() >= ISLE: continue
+		for k in isle: verts[k].y = DEEP - 1.0
+
 func _grid_mesh(xs: PackedFloat32Array, zs: PackedFloat32Array, normals: bool) -> MeshInstance3D:
 	var nx := xs.size()
 	var nz := zs.size()
@@ -908,6 +937,7 @@ func _grid_mesh(xs: PackedFloat32Array, zs: PackedFloat32Array, normals: bool) -
 	for j in nz:
 		for i in nx:
 			verts[j * nx + i] = Vector3(xs[i], height_at(xs[i], zs[j]), zs[j])
+	_drown(verts, nx, nz)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -1010,6 +1040,13 @@ var _grade_lo := Color.BLACK
 var _grade_hi := Color.WHITE
 var _grade_sat := 1.0
 var _grade_con := 1.0
+
+## The light a man's shaded side keeps (soldier.gdshaderinc), as bright on the screen at noon as by the moon
+const SHADED := 0.7
+
+## How much of their own colour the soldiers give back at each hour, over what the exposure asks for. At the Halycus the
+## sun stands low behind the enemy, so every man on the field shows us his dark side
+const MEN_LIT := {"dusk": 4.4, "dawn": 1.8}
 
 func _apply_grade(e: Environment) -> void:
 	e.adjustment_saturation = _grade_sat
@@ -1220,6 +1257,9 @@ func _build_light() -> void:
 	_apply_grade(e)
 	# marks shine by their own light: as bright on the screen at noon as by the moon
 	Crowd.fill = clampf(0.17 / e.tonemap_exposure, 0.05, 0.3)
+	Crowd.shade = clampf(SHADED / e.tonemap_exposure, 0.2, 2.0)
+	Crowd.sunward = sun.basis.z.normalized()
+	Crowd.lit = float(MEN_LIT.get("last" if mood == "storm" and tod == "dusk" else mood, 1.0))
 	for m: ShaderMaterial in _over_mats(): m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()
 	env.name = "Env"
@@ -1286,7 +1326,10 @@ func _over_mats() -> Array:
 
 func _build_flames(list: Array) -> void:
 	if list.is_empty(): return
-	_fx.add_child(flame_mesh(list, 0.35 if tod == "night" else 0.2))
+	var fl := flame_mesh(list, 0.35 if tod == "night" else 0.2)
+	_fx.add_child(fl)
+	_flame_mat = fl.material_override
+	_give_sight(_flame_mat)
 
 ## fires as one draw: list = [[Vector3 foot, float size]...], each with a soft glow round it
 static func flame_mesh(list: Array, glow: float) -> MultiMeshInstance3D:
@@ -1440,6 +1483,7 @@ func set_focus(dist: float) -> void:
 	at.dof_blur_amount = 0.035 * (1.0 - smoothstep(14.0, 24.0, dist))
 
 func _process(delta: float) -> void:
+	_see_men(delta)
 	if not is_instance_valid(_fx): return
 	var t := Time.get_ticks_msec() / 1000.0
 	for l in _lights:
@@ -1470,12 +1514,108 @@ func _process(delta: float) -> void:
 			e.ambient_light_energy = _env_base.amb * (1.0 + 2.2 * k)
 			sun.light_energy = _env_base.sun * (1.0 + 0.8 * k)
 
+# ------------------------------------------------------------------ seeing the men past walls and trees
+
+## Walls, houses and trees open up where they stand between the eye and a company, or a hex with an order on it. The
+## shaders work out what lies behind each point (see_through.gdshaderinc); all they are given is a small map of the
+## field that says where the men are. It is written again only when somebody has moved or the orders have changed.
+const SIGHT_M := 1.0             ## metres to a texel
+const SIGHT_PAD := 4.0           ## how far past the field it reaches
+const SIGHT_R := Vector2(2.6, 3.8)   ## clear this far round a company, and shut again by there
+const SIGHT_EVERY := 0.15        ## seconds between looks at who has moved, and what a change takes to show
+const SIGHT_ORDERS := 1 | 4 | 16 | 32 | 64 | 2048 | 8192       ## of MARK_BITS: a place to go, to strike or to throw at
+
+var _sight_base := PackedByteArray()   ## the map with nobody on it: only the heights
+var _sight_n := Vector2i.ZERO
+var _sight_h := 40.0
+var _sight_tex: ImageTexture
+var _sight_spots := PackedVector2Array()     ## what is drawn on it now
+var _sight_orders := PackedVector2Array()
+var _sight_wait := 0.0
+var _sight_k := 1.0
+var _sight_film := false
+var _flame_mat: ShaderMaterial
+
+func _start_sight() -> void:
+	_sight_n = Vector2i(ceili((max_x - min_x + SIGHT_PAD * 2.0) / SIGHT_M), ceili((max_z - min_z + SIGHT_PAD * 2.0) / SIGHT_M))
+	_sight_h = maxf(_hmax + 1.0, 8.0)
+	UnitNode.field_rect = Rect2(min_x, min_z, max_x - min_x, max_z - min_z)
+	_sight_base.resize(_sight_n.x * _sight_n.y * 3)
+	for j in _sight_n.y: for i in _sight_n.x:
+		var h := height_at(min_x - SIGHT_PAD + (i + 0.5) * SIGHT_M, min_z - SIGHT_PAD + (j + 0.5) * SIGHT_M)
+		_sight_base[(j * _sight_n.x + i) * 3 + 1] = int(clampf(maxf(h, WATER_Y) / _sight_h, 0.0, 1.0) * 255.0 + 0.5)
+	_sight_tex = ImageTexture.create_from_image(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGB8, _sight_base))
+	for m in _sight_mats(): _give_sight(m)
+	Structures.set_param("film", 0.0)
+
+func _sight_mats() -> Array:
+	var out: Array = [Structures.material(true), Structures.material(false)]
+	out.append_array(EnvProps.leafy)
+	if _flame_mat: out.append(_flame_mat)
+	return out
+
+func _give_sight(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("sight_tex", _sight_tex)
+	m.set_shader_parameter("sight_rect", Vector4(min_x - SIGHT_PAD, min_z - SIGHT_PAD, 1.0 / (_sight_n.x * SIGHT_M), 1.0 / (_sight_n.y * SIGHT_M)))
+	m.set_shader_parameter("sight_h", _sight_h)
+	m.set_shader_parameter("sight_k", _sight_k)
+
+## a few times a second: has anybody moved?
+func _see_men(d: float) -> void:
+	if _sight_tex == null: return
+	if _sight_k < 1.0:
+		_sight_k = minf(1.0, _sight_k + d / SIGHT_EVERY)
+		for m in _sight_mats(): m.set_shader_parameter("sight_k", _sight_k)
+	_sight_wait -= d
+	if _sight_wait > 0.0: return
+	_sight_wait = SIGHT_EVERY
+	var now := PackedVector2Array()
+	# a film looks after its own view, and wants its walls whole
+	var film := get_parent().get_children().any(func(x: Node) -> bool: return x is KingCharge and not x.is_queued_for_deletion())
+	if film != _sight_film:
+		_sight_film = film
+		Structures.set_param("film", 1.0 if film else 0.0)
+	for n in UnitNode._field:
+		if film: break
+		# those still hidden from us stay hidden: no house opens to give them away
+		if n.get_parent() != get_parent() or n.hp <= 0.0 or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
+		now.append(Vector2(n.position.x, n.position.z).snapped(Vector2(0.5, 0.5)))
+	if not film: now.append_array(_sight_orders)
+	if now != _sight_spots: _open_over(now)
+
+## draw them on the map. What was on it before is kept beside it, so the change is a short fade and not a jump
+func _open_over(spots: PackedVector2Array) -> void:
+	var px := _sight_base.duplicate()
+	_stamp(px, _sight_spots, 2)
+	_stamp(px, spots, 0)
+	_sight_spots = spots
+	_sight_tex.update(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGB8, px))
+	_sight_k = 0.0
+	for m in _sight_mats(): m.set_shader_parameter("sight_k", 0.0)
+
+func _stamp(px: PackedByteArray, spots: PackedVector2Array, part: int) -> void:
+	var r := SIGHT_R.y / SIGHT_M
+	for s in spots:
+		var x := (s.x - min_x + SIGHT_PAD) / SIGHT_M - 0.5
+		var z := (s.y - min_z + SIGHT_PAD) / SIGHT_M - 0.5
+		for j in range(maxi(0, ceili(z - r)), mini(_sight_n.y - 1, floori(z + r)) + 1):
+			for i in range(maxi(0, ceili(x - r)), mini(_sight_n.x - 1, floori(x + r)) + 1):
+				var k := 1.0 - smoothstep(SIGHT_R.x, SIGHT_R.y, Vector2(i - x, j - z).length() * SIGHT_M)
+				var o := (j * _sight_n.x + i) * 3 + part
+				px[o] = maxi(px[o], int(k * 255.0))
+
+## how clear the view of this place is being kept, 0 to 1
+func opened_at(p: Vector3) -> float:
+	var out := 0.0
+	for s in _sight_spots: out = maxf(out, 1.0 - smoothstep(SIGHT_R.x, SIGHT_R.y, s.distance_to(Vector2(p.x, p.z))))
+	return out
+
 # ------------------------------------------------------------------ overlays
 
 ## every kind of mark is one bit of its hex's texel; hexgrid.gdshaderinc knows how each is drawn
 const MARK_BITS := {
 	"move": 1, "zone": 2, "reach": 4, "danger": 8, "target": 16, "path": 32, "dest": 64, "sel": 128,
-	"hover": 256, "intent": 512, "held": 1024, "throw": 2048, "risk": 4096,
+	"hover": 256, "intent": 512, "held": 1024, "throw": 2048, "risk": 4096, "run": 8192,
 }
 
 func clear_marks(layer := "") -> void:
@@ -1512,6 +1652,9 @@ func _flush_marks() -> void:
 		var c: Cell = map.cells[i]
 		_cell_img.set_pixel(c.col, c.row, Color.from_rgba8(bits[i] & 255, bits[i] >> 8, 0, 255))
 	_cell_tex.update(_cell_img)
+	_sight_orders = PackedVector2Array()
+	for i in bits: if int(bits[i]) & SIGHT_ORDERS: _sight_orders.append(_ctr[i])
+	_sight_wait = 0.0
 
 ## a hex draped on the ground, shrunk a little so neighbours read apart
 func fan(c: Cell) -> Mesh:
@@ -1531,6 +1674,20 @@ func fan(c: Cell) -> Mesh:
 	fans[c.i] = mesh
 	return mesh
 
+## a round soft spot, so a flame has no corners
+static var _spot: GradientTexture2D
+static func _soft() -> GradientTexture2D:
+	if _spot: return _spot
+	_spot = GradientTexture2D.new()
+	_spot.width = 64; _spot.height = 64
+	_spot.fill = GradientTexture2D.FILL_RADIAL
+	_spot.fill_from = Vector2(0.5, 0.5); _spot.fill_to = Vector2(0.5, 0.0)
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	_spot.gradient = g
+	return _spot
+
 func set_fire(c: Cell, n: int) -> void:
 	if n <= 0:
 		if fires.has(c.i): fires[c.i].queue_free(); fires.erase(c.i)
@@ -1546,13 +1703,14 @@ func set_fire(c: Cell, n: int) -> void:
 	p.gravity = Vector3(0, 2.5, 0)
 	p.initial_velocity_min = 0.5; p.initial_velocity_max = 1.5
 	p.scale_amount_min = 0.5; p.scale_amount_max = 1.0
-	var q := QuadMesh.new(); q.size = Vector2(0.8, 0.8)
+	var q := QuadMesh.new(); q.size = Vector2(1.3, 1.3)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_texture = _soft()
 	q.material = m
 	p.mesh = q
 	var g := Gradient.new()

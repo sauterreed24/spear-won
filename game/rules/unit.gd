@@ -79,9 +79,19 @@ var second := false      ## has earned another go
 var struck := false      ## has struck since its orders began
 var pin_now := false
 var shove_now := false
+var hid := false         ## waiting where nobody can see it (Plan): out of the fight until it comes out
+var firm := false        ## can't be routed until its side's next turn
+var loose := false       ## can't be struck from the side or behind until then
+var unseen := false      ## one of ours his men haven't noticed (Climbers): it stands there and they do nothing about it
+var bolt := 0            ## has this elephant run mad yet (Bolting)
+var wild := 0            ## the turn it lost to that
+var sides := 0            ## the sides it has been struck from hand to hand this turn, a bit for each of the six
+var struck_by := 0       ## a general: the last of the other side to hurt him, by id (0 nobody, or nobody in particular)
+var took := ""           ## the general who was taken after it was the last to strike him
+var close := false       ## ranks closed: takes less until then
 var away := false        ## has struck and may still fall back
 
-func alive() -> bool: return hp > 0 and not gone
+func alive() -> bool: return hp > 0 and not gone and not hid
 
 ## spirits rise by n as far as they go, and never fall for being above it (the king's spear can lift them over)
 func lift(n: float) -> void: mor = maxf(mor, minf(mor_max, mor + n))

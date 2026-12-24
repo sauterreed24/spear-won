@@ -9,7 +9,7 @@ extends RefCounted
 const CHARGES := 7
 const REACH := 6                ## how far a charge carries
 const EASY := 0.6               ## an ordinary blow of his: they won't let him to the front of a fight he hasn't charged into
-const BLOW := 2.1               ## each company he goes through takes this many times an ordinary blow
+const BLOW := 3.0               ## each company he goes through takes this many times an ordinary blow
 const BLOW_BOSS := 0.7          ## a general's own guard stands up to it better
 const LAST := 1.5               ## the eighth
 const SHOCK := 30               ## morale it costs each of them
@@ -18,7 +18,7 @@ const SCREEN := 0.65            ## the Companions keep missiles off him
 const HURT := 2                 ## what being struck down takes out of him. With fewer left than that, it kills him
 const GRIEF := 25               ## what his death costs every company of ours that day
 const CEILING := 15             ## and how much lower their spirits stand ever after
-const STIFF := [1.16, 1.14, 1.12, 1.06, 1.08]   ## how much fuller the enemy's companies are in the first chapters
+const STIFF := [1.22, 1.17, 1.08, 1.22, 1.24, 1.04, 1.04]   ## how much fuller the enemy's companies are in each chapter
 const LVL := [4, 5, 6, 7, 8, 9, 10]
 
 static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": "", "hour": false}
@@ -105,20 +105,63 @@ static func why_not(b: Battle) -> String:
 	var u := unit(b)
 	if u == null or b.king.is_empty(): return "He isn't on the field"
 	if b.king.used: return "He has charged once today"
+	if Pursuit.on(b): return "The battle is won"
 	if not b.can_order(u): return "He has had his turn"
 	if lines(b).is_empty(): return "Nobody stands in a straight line from him with room beyond"
 	return ""
+
+## a few words for a button that can't be pressed, or ""
+static func short_why(b: Battle) -> String:
+	var u := unit(b)
+	if u == null or b.king.is_empty(): return "He isn't here"
+	if b.king.used: return "He has charged today"
+	if Pursuit.on(b): return "The battle is won"
+	if not b.can_order(u): return "He has had his turn"
+	if lines(b).size(): return ""
+	return "No line from here. March him first" if runs(b).size() else no_run(b)
+
+## the hexes he could march to this turn and charge from: cell index -> {h: Cell, hits: the most companies one charge from
+## there would go through}. The one he stands on is among them when he can charge from it
+## Worked out once for the field as it is. Read it, never change it
+static func runs(b: Battle) -> Dictionary:
+	var now := b.seen_now()
+	if b.runs_for != now: b.runs = _all_runs(b); b.runs_for = now
+	return b.runs
+
+static func _all_runs(b: Battle) -> Dictionary:
+	var out := {}
+	var u := unit(b)
+	if u == null or b.king.is_empty() or b.king.used or Pursuit.on(b) or not b.can_order(u): return out
+	var here := b.hex_of(u)
+	var rg := {here.i: {"h": here}} if u.moved_now or u.away else b.move_range(u)
+	for i: int in rg:
+		var most := 0
+		var all := lines(b, rg[i].h)
+		for k: int in all: most = maxi(most, all[k].hits.size())
+		if most: out[i] = {"h": rg[i].h, "hits": most}
+	return out
+
+## why there are none, in a few words, or "" when there are some
+static func no_run(b: Battle) -> String:
+	var u := unit(b)
+	if u == null or b.king.is_empty(): return "He isn't here"
+	if b.king.used: return "He has charged today"
+	if Pursuit.on(b): return "The battle is won"
+	if not b.can_order(u): return "He has had his turn"
+	if runs(b).size(): return ""
+	return "No line from here, and he has marched" if u.moved_now else "No line he can reach this turn"
 
 ## would this one kill him?
 static func fatal(b: Battle) -> bool: return int(b.king.get("left", 0)) <= 0
 
 ## every charge he could make from here: landing cell index -> {to, dir, path: [Cell], hits: [Unit]}.
-## He goes through friend and enemy alike and is stopped by trees, walls, rivers and heights
-static func lines(b: Battle) -> Dictionary:
+## He goes through friend and enemy alike and is stopped by trees, walls, rivers and heights. `at` is a hex he hasn't
+## marched to yet. Men hidden in his way aren't known about: charge() finds them
+static func lines(b: Battle, at: Cell = null) -> Dictionary:
 	var out := {}
 	var u := unit(b)
 	if u == null: return out
-	var from := b.hex_of(u)
+	var from := at if at else b.hex_of(u)
 	for dir in 6:
 		var path: Array[Cell] = []
 		var hits: Array[Unit] = []
@@ -128,13 +171,13 @@ static func lines(b: Battle) -> Dictionary:
 			if c == null or c.edge or c.cost() >= 4 or c.water() or c.t in ["forest", "gate", "wall", "marsh"] or c.fire > 0: break
 			path.append(c)
 			var o := b.unit_at(c)
+			if o == u: o = null
 			if o and o.side == "B": hits.append(o)
 			if o == null and hits.size(): out[c.i] = {"to": c, "dir": dir, "path": path.duplicate(), "hits": hits.duplicate()}
 	return out
 
 static func _next(b: Battle, c: Cell, dir: int) -> Cell:
-	for n in b.map.neighbors(c): if HexMap.dir_to(c, n) == dir: return n
-	return null
+	return b.map.hex_at(c.q + HexMap.DIRS[dir].x, c.r + HexMap.DIRS[dir].y)
 
 ## what it would do: [{id, dmg, kill_p}], and nothing answers back
 static func forecast(b: Battle, line: Dictionary) -> Array:
@@ -156,6 +199,9 @@ static func charge(b: Battle, to: Cell) -> bool:
 	if line.is_empty(): return false
 	var u := unit(b)
 	var last := fatal(b)
+	var met := _hidden(b, line)
+	if met and line.hits.is_empty(): return _pull_up(b, u, line)
+	to = line.to
 	b.king.used = true
 	var from := b.hex_of(u)
 	var path := [[from.q, from.r]]
@@ -181,10 +227,44 @@ static func charge(b: Battle, to: Cell) -> bool:
 			if HexMap.dist(o, c) <= 2: o.mor = maxf(1, o.mor - SIGHT); break
 	b.emit("king_done", {"id": u.id, "last": last})
 	b.add_fat(u, 45)
+	if b.scenario: b.scenario.on_move(u, to)
+	if met: Plan.found(b)
+	b.arrived(u)
 	b.check_boss_phases()
 	if last: b.king.how = "eighth"; b.die(u, null)
 	else: b.finish_unit(u)
 	if last: b.after_action()
+	return true
+
+## there are men hidden in his way: the charge ends on the last free hex before them, and goes through nobody past it.
+## Returns true when there were
+static func _hidden(b: Battle, line: Dictionary) -> bool:
+	var stop := -1
+	for i in line.path.size(): if b.lair.has(line.path[i].i): stop = i; break
+	if stop < 0: return false
+	line.path = line.path.slice(0, stop)
+	while line.path.size() and b.unit_at(line.path[-1]) != null: line.path.pop_back()
+	line.hits = line.hits.filter(func(o: Unit) -> bool: return b.hex_of(o) in line.path)
+	line.to = line.path[-1] if line.path.size() else null
+	return true
+
+## he ran into them before he had struck anybody. That was a march and not a charge: it doesn't cost him
+## one, and his turn isn't over
+static func _pull_up(b: Battle, u: Unit, line: Dictionary) -> bool:
+	var here := b.hex_of(u)
+	var to: Cell = line.to if line.to else here
+	var path := [[here.q, here.r]]
+	for c: Cell in line.path: path.append([c.q, c.r])
+	b.place_unit(u, to)
+	u.moved_now = true
+	u.paid = maxi(0, u.paid)       # he has marched, and doesn't get another march for it
+	u.facing = int(line.dir)
+	b.emit("move", {"id": u.id, "path": path, "facing": u.facing})
+	b.log_chron("The king set off, saw men lying in wait ahead of him and pulled up. He can still charge.", "gold")
+	if b.scenario: b.scenario.on_move(u, to)
+	Plan.found(b)
+	b.arrived(u)
+	b.after_action()
 	return true
 
 ## how many he has left once today's is counted
@@ -215,6 +295,7 @@ static func fell(b: Battle, by: Unit) -> void:
 		o.mor_max = maxf(40, o.mor_max - CEILING)
 	b.emit("king_dead", {"how": b.king.how, "by": by.name if by else ""})
 	b.log_chron("Alexander is dead.", "bad")
+	Army.lord_fell(b, unit_of(b))
 
 # ------------------------------------------------------------------ the bot
 
@@ -223,7 +304,7 @@ static func best_line(b: Battle) -> Dictionary:
 	if why_not(b) != "" or fatal(b): return {}
 	var u := unit(b)
 	var best := {}
-	var bs := 95.0
+	var bs := 85.0
 	var all := lines(b)
 	for i: int in all:
 		var L: Dictionary = all[i]

@@ -8,20 +8,19 @@ extends Scenario
 ## straight road from the main gate passes none of them. Storm the hill early against all three, or take the
 ## quarters first: with the last one gone Hasdrubal has nothing to hold the hill for, and comes down.
 const SHORT := {"stables": "stables", "arsenal": "arsenal", "temple": "temple"}
-const ELE_TURNS := [4, 7, 10]
-const CITIZENS_FROM := 4
-const CITIZENS_MAX := 5
 const VOW := 0.8
+const LONG := 14               ## from this turn, once a gate is down, the city wants it over, as at Lilybaeum
+const CITY := 4                ## and what that costs its army each turn
 
 var boss: Unit
 
 func id() -> String: return "byrsa"
 func objective() -> String:
 	var left := quarters_held().map(func(q: Dictionary) -> String: return SHORT[q.k])
-	if left.size() == 3: return "Defeat Hasdrubal on the Byrsa, or take his three quarters first"
-	if left.size() == 2: return "Defeat Hasdrubal. He still has the %s and the %s" % left
-	if left.size() == 1: return "Defeat Hasdrubal. He still has the %s" % left[0]
-	return "Defeat Hasdrubal"
+	if left.size() == 3: return "Break Hasdrubal's army. Each of his three quarters you take shakes it"
+	if left.size() == 2: return "Break Hasdrubal's army. He still has the %s and the %s" % left
+	if left.size() == 1: return "Break Hasdrubal's army. He still has the %s" % left[0]
+	return "Break Hasdrubal's army"
 func enemy_name() -> String: return "The citizens of Carthage"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -66,13 +65,31 @@ func setup() -> void:
 
 ## he holds the Byrsa until he is wounded or has lost all three quarters
 func boss_holds() -> bool: return true
-func commit_turn() -> int: return 99 if quarters_held().size() else 1
-func commit_share() -> float: return 9.0
+func pursued() -> bool: return false
+## the king over the wall, as at the town of the Mallians. A quarter he is beside can do nothing while he's in there
+func draws(u: Unit) -> Unit: return Leap.draws(battle, u) if state.has("leap") else null
+func holds(k: String) -> bool:
+	if not state.has("leap"): return super(k)
+	for q in state.get("quarters", []): if q.k == k: return q.own == "B" and not Leap.stops(battle, q)
+	return false
+func bot_piece(_b: Bot, when: String) -> void:
+	if when != "orders": return
+	Leap.reach_him(battle)
+	Leap.bot_orders(battle)
+
+func comes_down() -> bool: return quarters_held().is_empty()
+func plans() -> Array: return ["reserve", "retreat", "refuse"]
+func plan_waits(_kind: String) -> bool: return true
+## up the main street, with the Sacred Band in the side doors
+func plan_ground(kind: String) -> Dictionary: return {"at": [[10, 3]], "run": [[12, 3], [11, 3]], "lair": [[12, 2], [12, 4]]} if kind == "retreat" else {}
 func commit_line(_b: Unit) -> Array:
 	if quarters_held().size(): return [{"c": "hasdrubal", "t": "I won't bleed to death behind a door. Open it."}]
 	return [{"c": "hasdrubal", "t": "He has the rest of the city. There's nothing left up here to guard. Open the doors, I'm going down to him."}]
 
 func dmg_mult(_a: Unit, d: Unit, _ranged: bool, mods: Array) -> float:
+	if d == Leap.who(battle):
+		mods.append(["The wall at his back" if d.king else "The wall at their backs", Leap.HALF])
+		return Leap.HALF
 	if d.side != "B" or not (d.boss != "" or d.t == "sacred") or not holds("temple"): return 1.0
 	mods.append(["Vow to Tanit", VOW])
 	return VOW
@@ -93,27 +110,28 @@ func cell_note(c: Cell) -> String:
 	for q in state.get("quarters", []):
 		if int(q.i) != c.i: continue
 		if q.own == "A": return "[color=#eabd45]Ours.[/color]"
-		return "[color=#ff9d86]Theirs.[/color] " + str({"stables": "Sends out elephants until you take it.", "arsenal": "Arms a company of citizens every other turn until you take it.",
+		if Leap.stops(battle, q): return "[color=#ff9d86]Theirs.[/color] Nothing comes out of it while %s is this close." % ("the king" if Leap.who(battle).king else Leap.who(battle).name)
+		return "[color=#ff9d86]Theirs.[/color] " + str({"stables": "He can send elephants out of it until you take it.", "arsenal": "He can arm the citizens from it until you take it.",
 			"temple": "While it stands, Hasdrubal and the Sacred Band take a fifth less damage."}[q.k])
 	return ""
 
-## what the quarters still in their hands do at the start of their turn
-func _city(t: int) -> void:
-	if holds("stables") and t in ELE_TURNS:
+## what the quarters still in their hands can send him when he calls for it
+func called_up(k: String) -> void:
+	if k == "doors" and holds("stables"):
 		if not state.get("ele"):
 			state.ele = 1
 			say([{"c": "scout", "t": "Elephants coming out of the wall! They keep them inside it, in stalls."}])
 		reinforce([[9, 5, "elephant", "B", {"lvl": Lv(9)}]])
-	if holds("arsenal") and t >= CITIZENS_FROM and t % 2 == 0 and int(state.get("armed", 0)) < CITIZENS_MAX:
-		if not state.get("armed"): say([{"c": "hasdrubal", "t": "Open the arsenal. Give a spear to anyone who can stand."}])
+	if k == "arm" and holds("arsenal"):
 		state.armed = int(state.get("armed", 0)) + 1
 		reinforce([[12, 6, "militia", "B", {"fac": "car", "lvl": Lv(9), "name": "Citizens of Carthage"}]])
 
 func relink() -> void:
+	Leap.tidy(state)
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
-	var lost := "Two of our generals are dead and the third is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since."
+	var lost := "Hanno is dead and Bomilcar is on a cross in our own market." if _flag("bomilcarExposed") else "Hanno is dead, and nobody has seen much of Bomilcar since."
 	var out := [
 		{"c": "alexander", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. Diades says the wall on the isthmus is the thickest he's ever seen. He can't wait to start on it.",
 			"dead": {"c": "perdiccas", "t": "Carthage. Five hundred years old, and no enemy has ever got inside. He talked about it every night at supper. Diades says the wall on the isthmus is the thickest he's ever seen, and he can't wait to start on it."}},
@@ -128,12 +146,14 @@ func intro_lines() -> Array:
 		out.append({"c": "ptolemy", "t": "No ships behind us, {H}. Just that wall."})
 	out.append_array([
 		{"c": "ptolemy", "t": "I've had a potter from the lower town draw me a map. The elephants are stabled in the wall itself, just inside, between the two gates. The arsenal is down by the harbour. The Sacred Band swears its vow at the temple of Tanit, north of the main street."},
+		{"c": "ptolemy", "t": "The potter says Hasdrubal walks the whole of it every night with a lamp, and he always stops at the same corners. He's an orderly man. Watch which corner he goes back to."},
 		{"c": "alexander", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}. You choose. You've been doing it anyway.",
 			"dead": {"c": "perdiccas", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}, so you choose. I never expected to say that to a file leader."}},
 		{"c": "menon", "t": "Engines on the gates, Silver Shields behind them. I'll choose when I'm inside."}])
 	return Story.heard(out, Story.now(self))
 
 func on_turn(t: int, side: String) -> void:
+	Leap.turn(battle, t, side)
 	if t == 2 and side == "A" and _flag("numidAlly") and not state.get("num"):
 		state.num = 1
 		say([{"c": "naravas", "t": "My riders are out among their farms. Nobody gets through to the city today."}])
@@ -148,7 +168,12 @@ func on_turn(t: int, side: String) -> void:
 		state.aga = 1
 		say([{"c": "agathocles", "t": "Harbour stairs again, {H}. I brought the Campanians. They're good at stairs."}])
 		reinforce([[15, 8, "agathocles", "A", {"ally": true, "fac": "syr", "lvl": 8, "name": "Agathocles"}], [14, 8, "campanian", "A", {"ally": true, "fac": "cam", "lvl": 7}]])
-	if side == "B": _city(t)
+	if side == "B" and t >= LONG and state.has("breach"):
+		# two armies that could both rest went on in there past turn 30
+		if not state.get("terms"):
+			state.terms = 1
+			say([{"c": "scout", "t": "There's a crowd at the foot of the hill. They're shouting at Hasdrubal to ask for terms."}])
+		Army.hit(battle, "B", CITY, "city")
 	if side == "B" and quarters_held().is_empty() and not state.get("sally"):
 		# nothing left to guard: everyone still standing comes down the hill with him
 		state.sally = 1
@@ -159,11 +184,7 @@ func on_turn(t: int, side: String) -> void:
 		say([{"c": "hasdrubal", "t": "Remember Lilybaeum! Every citizen to the streets!"}])
 		reinforce([[15, 2, "libyan", "B", {"lvl": Lv(10)}], [15, 6, "libyan", "B", {"lvl": Lv(10)}]])
 
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "hasdrubal", "t": "Citizens to the walls! Every man who can lift a spear!"}])
-	if ph == 2: say([{"c": "hasdrubal", "t": "Sacred Band, to me! Elissa and Melqart!"}])
-
-## the last of the Sacred Band, once: when he is badly hurt, or at his side when he comes down
+## the last of the Sacred Band, once, at his side when he comes down
 func reserves(_b: Unit) -> void:
 	if state.get("band"): return
 	state.band = 1
@@ -171,15 +192,13 @@ func reserves(_b: Unit) -> void:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
+	state.breach = 1
 
 func outro() -> Dictionary:
 	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},
 		{"t": "Destroy Carthage", "s": "Burn it and sell its people, as Rome would in 146 BC. +8,000 drachmae."}]
 	if _flag("agaHired"): opts.append({"t": "Give it to Agathocles", "s": "A Greek tyrant rules Carthage and pays you tribute."})
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(Tale.found(self, "hasdrubal") + Tale.after(self, "hasdrubal") + [
 		{"c": "hasdrubal", "t": "It's over, then. Do what you did at Tyre, Macedonian. We won't beg."},
 		{"c": "alexander", "t": "You've been with me since the first beach, {H}. What would you do with this city?",
 			"dead": {"c": "ptolemy", "t": "The marshals have been arguing for an hour and they've agreed on lunch. The men are looking at you, {H}. What would you do with this city?"}}], Story.now(self)),

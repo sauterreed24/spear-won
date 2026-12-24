@@ -308,3 +308,217 @@ Design and technical calls made without stopping to ask, with one line of why. N
 - **Its lines are captions with a name over them.** The talk box would cover his face.
 - **The king comes ashore empty handed.** He has just thrown his spear, and he is the same man you command a minute later.
 - **The king's plumes let some light through.** In their own shade white feathers took the blue of the sky.
+
+## R20: the armies break
+
+Where the rules differ from `docs/r20-the-look.md`, and why.
+
+- **Losing a whole army costs 100 morale and not 120.** At 120 most battles were over by the third turn, before anyone had a chance to use the ground.
+- **Companies that are certain to come count from the start.** Otherwise the first five men at Eryx were the whole army, and it broke in two turns with the waves still on the road. They also keep his last company fighting until they arrive.
+- **An army of one or two companies fights until the last one is gone.** The one company rule would have beaten it before the first blow.
+- **The general's 20 morale to those near him takes the place of the 10 any death costs them.** It isn't added to it, so the number on the card is the number they lose.
+- **Engines, the watching wing at Tunis and men who march off unhurt aren't part of an army's strength.** None of them can be routed by fighting them. A bribed company counts as lost, because you paid to have it gone.
+- **Our own tents are a camp too, wherever the map already had them.** It gives the enemy the same thing to aim at that we have, and a reason to leave somebody behind.
+- **Eryx has a camp on both slopes and no tents of ours.** We climbed up with nothing, and the sanctuary already does that job.
+- **What we take from his camp during the battle is paid when the battle is won.** A lost battle is fought again, and it could have been robbed twice.
+- **A choice that can't be carried out is closed and says why.** Sending men to a camp nobody can reach would waste the only turn there is.
+- **Taking the camp ends the turn at once.** Nothing else in it pays.
+- **Companies missing from the next battle are always plain ones, and he keeps five at least.** Elephants, chariots and the Sacred Band are what a chapter is about.
+- **The debt is only used up by winning the battle it was for.** If you lose and fight it again, the men you caught are still dead.
+- **On Companion the Beach has one more company of Libyans.** Bostar no longer has to be dug out of his fort, and the bot went from winning 25 of 40 to 32. With them guarding the fort it wins 18.
+- **A battle saved before this opens with at least 25 morale on each side.** Nobody should load a fight and be told it's over.
+- **War keeps its old rules, the general's 35 morale included.** It gets its own milestone.
+
+The general's plans and commands:
+
+- **Companies of ours within two hexes free his men to fight, whatever the plan says.** An army that let itself be hacked down while it got into position looked stupid. The two who run as bait never stop for us, and the thin end only does when we're beside it.
+- **His companies take a fifth less while a plan of his is under way.** Battles were over before a plan could come to anything, so holding together had to be worth something. Every blow in these battles also does a fifth less, for the same reason.
+- **Men a broken plan hung on do nothing but strike back on his next turn.** Losing 8 morale wasn't something you'd risk a company for.
+- **Strikers hit 75% harder on the turn it is sprung, and springing or breaking a plan moves 12 morale.** The design said 25% and 8, and told us to raise it if breaking hinges didn't pay. It still pays the bot about 8 points on Companion, not 15.
+- **A plan that dies because its men were killed catches nobody out.** Nobody read it.
+- **Hinges in woods are the two hexes his men are in, not the whole wood.** You'd have broken half of them by accident.
+- **The hidden reserve comes out on its fourth turn, or on the third if there's a hole in our line or we're close.** Waiting for a gap that never opens is no plan.
+- **The envelopment goes when both wings have somebody to strike.** Otherwise one wing charged alone.
+- **At Eryx and Lilybaeum "behind the wall" means there's a wall between them and the killing ground.** You can walk round Eryx's wall over the hill.
+- **Commands that make companies move farther or hit harder are settled as his turn begins.** The danger display works them out the same way, so it can't be wrong about them.
+- **Riders sent in a second time only strike from hexes they could have reached at the start of the turn.** Same reason.
+- **A general comes on when he's wounded, when his army is under 35, or when the chapter has a reason.** The turn clock is gone. He's worth watching while he stands there.
+- **The Libyans at Halycus, the citizens and the elephants at Carthage have to be paid for.** The companies that used to come up when a general was wounded are gone, except the ones a command brings.
+- **Bomilcar's wing defends itself when it's hurt, and comes on when Hanno pays to send for it.** One stray javelin used to bring the whole wing down on you.
+- **What he opened with last time is remembered even if you lose.** The rest of a lost battle is forgotten.
+- **Marines at Lilybaeum land on the sand.** They used to be put down in the water, and longer battles showed it.
+- **The red beads for a chosen company go by his plan too.** They used to show everywhere he could possibly go.
+- **A battle saved before this gets a plan at the end of his next turn.** Only companies already out of our sight can go into hiding once a battle has begun.
+
+The boat, the drill, the wagons and the lanes:
+
+- **"It goes home" means the guard company, and the boat can still land.** After two feints the men it drew off walk back to their posts. Taking the sixth company away from a player who used it too well would have punished him for it.
+- **Only a guard with none of ours within two hexes goes to look at the boat.** The same rule his plans go by.
+- **The sixth company fights from the turn after it lands, and it's lent for the day.** If it had joined the army for good, every later battle would have had to be made harder for it.
+- **A wagon stands there during our turn and rolls as his begins.** So you always get one turn to see it and move, and it's the first thing that happens to you if you don't.
+- **Anyone caught standing stops the wagon.** That is what makes stepping aside a question: whoever is behind them gets it.
+- **Any foot in the wagon's way can lock shields for it, without the doctrine.** Otherwise most players would never have a company that could.
+- **His own men get out of the wagon's way, and it stops for woods.** Running over his own bait would have looked like a mistake.
+- **The shout takes the company's turn, and riders who hear it go half as far on their next one.** Two hexes back is nothing to a horse that covers seven.
+- **Foot means men with shields and pikes for all three.** Javelin men and archers have no ranks to open or to shout from.
+- **After the first shout, riders keep clear of foot who are standing too quietly.** They heard what happened to the others.
+- **Open ranks take a quarter more from anyone on foot or horseback.** Without that it was always right to open them.
+- **A driver judges open ranks as closed, and the danger display says his blow comes to nothing.** He's the one who is fooled, not the player.
+- **A chariot that has gone through the lanes can't be turned round by Gisgo's order either.** It would have undone the one good thing about it.
+
+The set pieces at Lilybaeum, Cape Hermaeum, the White Tunis and Carthage:
+
+- **The climbers can open the gate on turn 5, the second turn they're inside.** Waiting two full turns after they came up made it turn 6, and by then the engines had usually broken it down.
+- **Daylight gives the climbers away on turn 8.** An unseen company that sat in the town all battle would have been a spy with no price.
+- **Nobody can strike the climbers, or be slowed by them, until they are seen.** Hidden men who block a street aren't hidden.
+- **Only a company of foot that is ours can climb.** Riders can't, and we don't send an ally up a rope.
+- **The ships' stones fall as our turn begins, and the mark can be moved until ours ends.** His men get one turn to walk off it, which is the whole point of marking it.
+- **The stones find hidden men and break no walls.** Shooting at a wood you've been watching should pay.
+- **An elephant that has nowhere to run stays put and hurts whoever stands in front of it.** It has to go somewhere, and penning one in shouldn't be free.
+- **Being trampled doesn't set another elephant off.** One blow, one bolt, so the forecast can be true.
+- **Elephants bolt in every story and single battle and not only at the White Tunis.** A beast that behaves differently from one field to the next can't be learned. War waits for R21.
+- **An elephant whose heart breaks at the same blow routs and doesn't bolt.** It is already running.
+- **Drivers Hold is worth his momentum when a beast is near half strength, not only when it's near breaking.** It is the answer to this, so he should use it for this.
+- **The king can jump after marching to the wall, and it ends his turn.** Asking him to spend a turn waiting beside it would give it away.
+- **Somebody has to be beside him when either of the two turns ends, and once is enough.** His men came through the wall to him and stayed.
+- **While the king lives nobody else may jump.** When he is only out of today's battle, nobody can either.
+- **His captains and generals don't go for the king with the rest.** They have their own reasons to move, and a general drawn off his hill for free would be too good.
+
+Tuning by the probes (tables in `docs/probes/r20-*.txt`):
+
+- **Every blow in a story or single battle does 0.45 of what it does in War, not 0.8.** Battles were over in four turns, before a plan could be seen and answered.
+- **Blows from the side, shocks and neighbours running shake a line 0.4 as much, and the army loses 1 heart for a blow from the side and not 2.** Slower blows alone changed little, because battles were ending on morale and not on losses.
+- **Losing the whole army costs 66 heart and not 100.** An army now breaks when it is beaten and shaken, not when it is a bit over half dead. The last-company rule still ends a battle nobody has broken in.
+- **A company nobody is within two hexes of gets some strength back each turn, up to seven tenths.** It is the new decision in long battles: pull a mauled company out, or go after his before it recovers. His worn companies pull out too.
+- **An order to the whole of his army to fall back was tried and dropped.** On maps twelve rows deep it only gave us a free turn, and battles got shorter.
+- **Calling his plan makes breaking it worth 24 heart and not 6, and makes it cost us 6 and not 16 if he springs it.** Breaking a plan you haven't read is mostly luck, so that is where the prize shouldn't be.
+- **A blow from the side doesn't break a plan while he is still drawing up.** Fast riders were breaking plans on turn 1 that nobody had seen.
+- **His companies take 0.7 of a blow while a plan of his is under way, not 0.8.** It makes the plan the thing to go for first.
+- **The king's charge hits for three ordinary blows, not 2.1, and the bot takes a slightly worse one.** Blows were cut and his charge had stopped being worth a day of his life.
+- **From Chapter II his companies are a level up on Veteran too, as they were on Companion, and on Companion they hit 0.91 as hard as ours and not 0.95.** Veteran was too easy (92 of 96) and the two were too far apart.
+- **Two of Naravas' riders and two or three companies of Iberians at Tunis come later instead of standing in line at the start.** Reserves make a battle longer and turn it round, and the White Tunis was too hard because everyone hit us at once. On Companion their elephants are two levels lower for the same reason.
+- **At Lilybaeum the garrison loses 4 heart when the first gate goes, and 3 a turn from turn 8 once one is down.** It was 10 and then 4 a turn from turn 11. Most of its heart should be lost to fighting.
+- **When both armies break at once we don't win it with one company left.** One bot win in 183 came that way, and the design says none should.
+- **A scenario that has lost its campaign takes the chapter from the battle when it sets levels.** Reinforcements in a battle opened that way came a level lower.
+- **The White Tunis Iberians now come by the road on every difficulty.** They used to be Companion's extra, standing in line.
+- **Each lost try lowers his levels by one up to three times, not two.** The fourth try should be winnable.
+
+The break and the pursuit on screen:
+
+- **The camera stays where it pulled up to when an army breaks.** The next thing you decide is who to catch, and you need to see all of them for that.
+- **A company leaves 14 shields on the ground at most, whatever its size.** One for every man paved the field and hid the hexes.
+- **In the pursuit one press rides a company down, with no forecast.** The result is certain, so there is nothing to weigh.
+- **The wind stays up until the pursuit is over, with no music.** The fighting is done and it should sound like it.
+- **The ships are aimed from a button over End turn, not from a company's card.** The volley belongs to no company, and it has to be thought of every turn.
+- **The king is drawn on foot while he is alone inside Carthage, and gets his horse back when one of ours reaches him.** Nobody jumps a horse off a wall.
+- **The first volley from the ships is a whole film and the other five are the stones only.** Six long ones would be skipped.
+- **City walls had their battlements on the town side. They face the enemy now.** The ropes at Lilybaeum showed it.
+
+The words:
+
+- **A prompt on the field is one sentence, and the first battle only explains what you need to win it.** The long versions moved to the field manual. Flanks, facing, momentum and the rest come up in Chapter II, ground and special orders in III, fatigue and supplies in IV.
+- **The look, the call and the bar each explain themselves the first time they matter.** The look on turn 1, the call from turn 2, the bar the first time it moves.
+- **When a battle is lost within three turns of a plan nobody read, two of our men say which plan it was before the defeat screen.** Losing to something you can't name teaches nothing.
+- **A second try at a battle opens with two lines about the last one and not the whole talk again.** Nobody wants to hear it twice.
+- **Each general is introduced with one habit to watch for, and says something afterwards about how his plan went.** It makes reading him a thing between two people.
+- **The marshals argue about the last beaten army in camp.** Perdiccas wants them ridden down, and Ptolemy wants them let go. The choice after the rout should be heard about.
+- **The promise to bring down the general now says that he stays behind his line.** It is much harder to keep than it was, and the terms should say so.
+
+After R20 was played through by reviewers, the rules:
+
+- **A charge that reaches men in hiding stops on the last free hex before them and finds them.** If he had struck nobody yet it is a march and costs no charge, because the player couldn't have known and he has only seven. He has had his march, though, and can only strike or charge from there.
+- **A company that is shoved or bolts onto a camp or the spear takes it only if it is still there after a turn of its own.** Ground should change hands when somebody means it to.
+- **Routed men leave their camp before we choose the pursuit.** Men running away shouldn't be able to hold it.
+- **A company that lost its turn by bolting can't be given it back by a command.** Losing the turn is the price of bolting.
+- **Striking the gate gives the climbers away.** Everyone on the wall hears it.
+- **The promise to bring down the general is also kept by the last company to strike him before he is taken.** If he gets away, only the blow at him that broke his army counts, because then nobody brought him down.
+- **Naming a plan rightly takes half the steadiness out of his men at once (0.7 to 0.85).** Calling it pays before you act on it.
+- **The forecast counts what breaking his plan would add only once the plan is named.** Otherwise the figure would give the plan away.
+- **The danger figure for Menon and the king leaves out lucky blows and second blows, and lets only one company stand on a hex.** It is what he should expect at worst and not a scare.
+- **On the hex he already stands on, the danger figure is never lower than the warning at the top of the screen.** The two are worked out differently, and two numbers for one hex would only make people doubt both.
+- **A company picks a striking hex that keeps it on the spear when it has one.** Giving the spear up should be the player's choice.
+- **In single battles the enemy's purse is 1.1, 1.18 and 1.21 times yours on Recruit, Veteran and Companion.** It was 1.3, 1.3 and 1.22, and the bot had fallen to 12 wins in 40 on Veteran. It now wins 93%, 69% and 38% over 120 battles each.
+- **The far end of the Beach got a smaller enemy purse in single battles (0.93), and the far end of the Halycus less help than before (0.9, was 0.84).** The bot found the first too hard and the second too easy.
+- **The enemy's companies in the story are fuller (1.22, 1.18, 1.14, 1.06, 1.13, 1.13 and 1.1 by chapter).** The fairer rules had put the bot at 90% of its Veteran battles. It now wins 86%.
+- **On Companion the Beach hits harder (1.05, was 0.92).** The bot was winning 28 of 30 there. At 1.0 it won 23 of 30 and at 1.08 it won 13, so 1.05 sits between.
+
+What you see and press:
+
+- **Letting go of a company that has marched never ends its turn.** It waits where it stands and can still strike, because a turn lost to Escape or a click elsewhere feels like a bug.
+- **A dropped march can be taken back later only if nothing else on the field has changed since.** Nobody should be able to march, let another company profit from it, and then undo it.
+- **Escape and right click do the same thing in the same order: aim, blow, march, company.** One rule is easier to learn than two.
+- **A company with no orders left goes dim and wears no Done tag.** The tags piled up where the lines meet.
+- **The dead thin to half after one turn, a few after two and none after three.** There is still a price to see, but the living can be told apart.
+- **Our rims lean to blue violet and theirs to orange red.** Purple and crimson met in the middle at the height the game is played.
+- **The view moves to a company picked from the roll or with Tab only when it can't be seen well already.** It was jumping about for nothing.
+- **Turn 1 opens with two seconds on the enemy general, and after that his standard stands at the edge of the screen whenever he is out of view.** A plan you read from him is no use if you can't find him.
+- **His standard shows faintly through walls and towers and nowhere else.** It is walls that hide him.
+- **While the wax tablet is open the camera stays high over his whole line.** His line is what gives the plan away.
+- **A lesson and a spoken line take turns, and a line whose turn has passed is dropped.** Nobody can read two things at once.
+- **Cards and the tablet ignore presses for half a second after the last one.** A click meant to hurry a scene can't make a choice.
+- **When a company has more orders than one row can hold, the buttons get short, with the sign beside the name.** Two tall rows covered the field on a small laptop.
+- **The army bar shows how much a blow would take while it is being weighed up.** The player can see whether it is worth more than the one company he is hitting.
+- **The bar's reasons say companies lost and not strength lost.** Wounds never moved it.
+- **When Menon or the king goes down, the defeat sheet says who got to him, how many, and which plan was running.** Losing to something you can't name teaches nothing.
+- **A missed bonus on the result sheet says it was missed and by how much.** An empty diamond beside "Companies were broken" told nobody what they had missed.
+- **Taking back every skill point asks first and stands at the top of the panel, away from Learn it.** One wrong click threw away a player's points.
+- **The Library gives the real wings at the White Tunis and says that ours are different.** The battle is alternate history and the entry about 310 isn't.
+
+## R20: seeing the men
+
+- **Walls, houses and trees open up in front of any company we can see, and in front of a hex an order can go to.** The garrisons at Lilybaeum, Eryx and Byrsa were name plates on blank stone. A wall keeps its lowest metre, so it still reads as a wall.
+- **Nothing opens over a company that is still hidden from us, and no wall opens during a film.** An opening would give an ambush away, and the films set up their own view.
+- **At the Halycus the men give back about four times as much of their own colour at a distance as the light alone would allow, and at dawn not quite twice.** The sun stays low behind the enemy, which Reed likes, but every man was showing us his dark side.
+- **Beaten men who have stopped turn for the nearest way off the field, some doubled up, some down with an arm over the face, one in four looking back.** They stood about like men waiting for a ferry. The rules still count their facing as before.
+
+## R20: lessons, first views and warnings
+
+- **Advice comes before lessons.** When there's a way to break the plan he has read, that line shows and any lesson is put away and kept for another turn, because the advice is about this turn and the lesson isn't.
+- **One new lesson a turn at most, and none for what he already does.** A lesson leaves when he does the thing, does not come up if he did it first, and the basic ones stop being news after turn 2 to 5. On the first turn only marching is taught.
+- **A battle opens on both armies.** The camera tries eleven directions and takes the nearest view with our line below, his front and standard above, and no roof or wood over our men. Drawing up and throwing the spear use the same rule. The Beach is seen along the shore on turn 1, since that is the only near view with both the boat and Bostar in it.
+- **A mouse has to be moved before a pursuit card can be clicked.** Someone clicking through the break shouldn't choose by accident. A finger needn't, and the number keys work at once after the half second.
+- **"Takes about N off their army" shows from 3 up.** Almost every blow takes one or two, so the line said nothing.
+- **One danger figure for Menon and the king.** The top line, the sign over his head and the pointer all use the most that could reach him, or the arrows' figure if that is higher. In 15 bot battles the top line came up 7 times out of 247 looks, against 6 before.
+- **Being struck from two sides is taught on the field from the first battle.** It comes up when one of theirs has been hit and another of ours can still reach a different side. It is the main thing to do with an army now, and the forecast's line for it is small.
+- **A captured general has his name over him** ("Bostar, prisoner"), because he stands among our own men until the battle closes.
+
+## R20: two sides at once, and a pursuit that can be won
+
+- **Men struck hand to hand from a second side in the same turn take 40% more and lose heart, and twice that from a third side.** It is the same for both armies. Putting two companies on one of theirs should beat trading blows all along the line, and the middle of a battle had gone flat because nobody had a reason to.
+- **Locked shields and open ranks are proof against it, and shots don't count.** Someone who sees it coming should have an answer.
+- **The general pace of blows went from 0.45 to 0.40 with it.** A lone blow is worth a little less and a second side a good deal more.
+- **Breaking a called plan costs his army 16 and not 24.** It was the biggest single drop on the bar, it came in the first four turns, and it left the middle flat.
+- **A company that has run counts for 0.7 of its strength on the bar and not half, and losing the whole army costs 70 and not 66.** Breaking a company in the middle of a battle should show.
+- **A broken army runs apart, the men in good order fast and the worn ones half as far.** The companies worth most are the hardest to catch, so there is somebody to choose between.
+- **A worn company caught is worth half of one in good order, and part of a company is paid as men missing from one of theirs.** Any catch pays something, and the card never asks for more than can be had that turn.
+- **Ride them down is closed when nobody can be reached or their next army is already two companies short.** It would cost morale and pay nothing.
+- **Tunis has one more Libyan company, and the enemy at the Landing and Tunis is a level higher.** The two-sides rule ended those battles too soon.
+
+## R20: after a fresh player's three battles
+
+The rules:
+
+- **A plan named rightly isn't sprung until somebody of ours could have got to where it is broken, up to three turns later.** Naming it used to be followed by the blow before anyone could march there, and advice nobody can follow is worse than none.
+- **When nobody can get there in time, the advice says so and gives the next best thing.** Then no hexes are lit to march to, because the lit hexes would tell him the opposite of the words.
+- **An army with 3 or less at the end of either side's turn breaks by itself.** The bar stood at 2 for two turns at the Halycus with nothing left to decide. The bar says so when you point at it.
+- **Once a gate at Lilybaeum is down Hamilcar comes to it with everyone in the town, and his men get no more rest or healing.** The end of Act I had been its quietest battle.
+- **Hand to hand blows inside Lilybaeum tell for more, ours by 1.4 and his by 1.8.** A breach one hex wide had turned into a queue.
+- **Lilybaeum always has a sea gate, and sparing Bostar tells you where it's cracked.** With one way in the middle turns were dull. The town also has one more Libyan company, and its companies are 1.22 fuller and not 1.14.
+- **Opening the gate from inside costs his army 12 more than breaking it down and shakes everyone near, and so do the flags.** Sending the climbers had made the bot win less often than keeping them back.
+- **Carthage wants terms from turn 14 once a gate is down, 4 heart a turn.** One battle there went past turn 30.
+- **On Companion the first try at Lilybaeum is won about 9 times in 16 over 96 tries, and 3 in 16 in the saved table.** The larger number is the one the rules were left on.
+
+What you see:
+
+- **A guess at his plan is saved the moment it's made, right or wrong.** Closing the game used to take back either kind.
+- **A company is struck and then falls, in that order.** The rules send the fall first, and the man who struck was never told to go home. The view puts them right, because the breaks, the charges and the clashes rely on the order the rules use.
+- **A man more than 8 m from his place when his company stops is put there.** After a break that was cut short he would have run 37 m on his own.
+- **When something has to be decided the view goes to it.** That means the men who can be caught, the camp and who can reach it, the ringed ground with our nearest company, and both armies when the spear is thrown. A click on the advice goes back to its ground.
+- **Men turned away from the sun keep some light of their own at any distance.** It goes only on their dark side, so those in full sun don't go flat.
+- **The sounds of battle come with the art and not with the menu.** The menu is a quarter smaller to download. The march and the horn stay with it because the road map uses them.
+- **The page hands its title picture to the game.** It was being fetched twice.
+- **The browser build is judged by its longest picture and never by the average.** One picture of a quarter of a second is what the hand feels, and an average hides it.
+- **After an order the hexes light up first, then the card, then the rest, each in a picture of its own.** All of it at once was the longest picture of a march.
+- **Reading the enemy, weighing up Menon, the advice and the save stand in line, one to a picture.** The old advice stays up for the few pictures the new one needs.
+- **The first look at a field is searched for over several pictures, and the camera doesn't move until it's found.** At Eryx, while the spear is thrown, it settles a little closer than it did. The other fifteen views tried are the same.
+- **A machine that drops to Low in the middle of a fight keeps its shadows until the next one.** Changing them asked the card for every shader again, half a second at a time.

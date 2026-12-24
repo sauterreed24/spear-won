@@ -14,6 +14,9 @@ const LODS := ["", "@far", "@dot"]
 
 static var meta: Dictionary = {}
 static var fill := 0.3                 ## see soldier.gdshader; the field sets it for the hour
+static var shade := 0.0               ## the light of their own on the side of them turned from the sun, near or far
+static var sunward := Vector3.UP      ## and which way the sun is
+static var lit := 1.0                  ## and how many times that the men take, when they'd be too dark to tell apart
 static var anim_tex: ImageTexture
 static var meshes: Dictionary = {}      ## kit -> ArrayMesh
 static var shader: Shader
@@ -58,7 +61,29 @@ const DEVICES := {
 const MADE_FROM := {"cav_king": "cav_mac", "foot_king": "cav_mac", "king_carried": "cav_mac", "horse_king": "horse"}
 static func _source(kit: String) -> String:
 	var base := kit.get_slice("@", 0)
+	if base.ends_with(EMPTY): return kit.replace(EMPTY, "")
 	return kit.replace(base, MADE_FROM[base]) if MADE_FROM.has(base) else kit
+
+## the same man once he has thrown down his shield and whatever he held in his other hand (see BreakShow)
+const EMPTY := "_empty"
+const HELD := ["w_spear", "w_pike", "w_jav", "w_lance"]
+## his kit with nothing in his hands, or "" for those who have nothing to throw away
+static func emptied(kit: String) -> String:
+	if not ready_data() or "|" in kit or "@" in kit or kit.ends_with(EMPTY) or kit_set.has(kit) or not meta.kits.has(kit): return ""
+	return kit + EMPTY if meta.get("shields", {}).has(kit) or kit in ["cav_mac", "lcav"] else ""
+
+static func _let_fall(idx: PackedInt32Array, cu: Array[PackedFloat32Array]) -> PackedInt32Array:
+	var arm := float((meta.bones as Array).find("lowerarm_l"))
+	var held := {}
+	for n: String in HELD: held[float((meta.bones as Array).find(n))] = true
+	var out := PackedInt32Array()
+	for t in range(0, idx.size(), 3):
+		var v := idx[t] * 4
+		var on := cu[0][v]
+		# what hangs whole on his left arm and isn't skin is the shield
+		if cu[1][v] > 0.4 and held.has(on) or on == arm and cu[1][v] > 0.95 and cu[2][v + 3] < 0.5: continue
+		out.append(idx[t]); out.append(idx[t + 1]); out.append(idx[t + 2])
+	return out
 
 class Batch:
 	var kit: String
@@ -212,7 +237,8 @@ static func mesh(kit: String) -> ArrayMesh:
 		var own := raw.slice(int(ib[0]), int(ib[0]) + int(ib[1])).to_int32_array()
 		if base > 0: for i in own.size(): own[i] += base
 		idx.append_array(own)
-	if src != kit: _regild(kit, cu)
+	if EMPTY in kit: idx = _let_fall(idx, cu)
+	elif src != kit: _regild(kit, cu)
 	if kit.begins_with("foot_king"): idx = _without("w_lance", idx, cu[0], cu[1])
 	if kit.begins_with("king_carried"): idx = _without("w_lance", idx, cu[0], cu[1]); slump(pos, nrm, cu[0], cu[1])
 	if "@" in kit: _fewer_bones(cu[0], cu[1], 1 if kit.ends_with("@dot") else 2)
@@ -322,6 +348,7 @@ func now() -> float:
 ## game time, so the soldiers slow down and stop with the rest of the game
 func _process(_d: float) -> void:
 	_t0 += _d
+	_sink(_d)
 	RenderingServer.global_shader_parameter_set("crowd_time", now())
 	for b: Batch in blist:
 		if b.dirty:
@@ -365,14 +392,16 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mat.shader = shader
 	b.mat_far = ShaderMaterial.new()
 	b.mat_far.shader = shader_far
-	b.param("fill", fill)
+	b.param("fill", fill * lit)
+	b.param("shade_fill", shade)
+	b.param("sunward", sunward)
 	b.param("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
 	if not kit_set.has(kit) or kit_set[kit] == "crew":
 		b.param("tex_light", textures.light)
 		b.param("tex_dark", textures.dark)
 		b.param("tex_normal", textures.normal)
 		b.param("tex_rough", textures.rough)
-	var parts: Array = PARTS.get(kit, [0.0, 0.5, 1.0])
+	var parts: Array = PARTS.get(kit.replace(EMPTY, ""), [0.0, 0.5, 1.0])
 	b.param("badge", parts[0])
 	b.param("beards", parts[1])
 	b.param("hair", parts[2])
@@ -461,8 +490,37 @@ func glow(group: int, c: Color) -> void:
 
 ## the fallen, oldest first
 var corpses: Array[int] = []
+var _fell := {}                       ## handle -> how many of our turns have begun since
+var _sinking: Array[Dictionary] = []  ## {h, xf, wait, t}: on their way into the ground
+const SINK := 1.6                     ## seconds one of them takes to go
+
+## one of our turns begins: the dead of the turn before are thinned to half, those of the one before that to a few, and
+## then the ground is clear. Where the lines meet for five turns there would be no telling the living from the rest
+func thin_dead() -> void:
+	var stay: Array[int] = []
+	for i in corpses.size():
+		var h := corpses[i]
+		_fell[h] = int(_fell.get(h, 0)) + 1
+		var pick := (h * 7919 + (h >> 16) * 31) % 12
+		if _fell[h] >= 3 or _fell[h] == 2 and pick > 1 or _fell[h] == 1 and pick > 5:
+			_fell.erase(h)
+			_sinking.append({"h": h, "xf": transform_of(h), "wait": randf() * 1.4, "t": 0.0})
+		else: stay.append(h)
+	corpses = stay
+
+func _sink(d: float) -> void:
+	if _sinking.is_empty(): return
+	for x in _sinking:
+		if x.wait > 0.0: x.wait -= d; continue
+		x.t += d / SINK
+		if x.t >= 1.0: remove(int(x.h)); continue
+		var xf: Transform3D = x.xf
+		xf.origin.y -= 0.75 * x.t * x.t
+		place(int(x.h), xf)
+	_sinking = _sinking.filter(func(x: Dictionary) -> bool: return x.t < 1.0)
 
 func remove(h: int) -> void:
+	_fell.erase(h)
 	var b: Batch = blist[h >> 16]
 	var i := h & 0xffff
 	# park it at the company so the batch's bounds stay tight

@@ -19,6 +19,7 @@ const CLOD := 7
 const GOLD := Color(1.0, 0.76, 0.3)
 
 static var _here: Fx
+static var _ring: Shader      ## kept, or it would be made ready again for every ring there is
 ## the colour of the ground's dust, sunlit; a field may set its own
 static var earth := Color(0.86, 0.73, 0.54)
 
@@ -50,6 +51,7 @@ static func of(parent: Node3D) -> Fx:
 ## called with the rest of the shared resources before the engine shuts down
 static func release() -> void:
 	_here = null
+	_ring = null
 
 static func ground(p: Vector3) -> Vector3:
 	if UnitNode.field_height.is_valid(): p.y = float(UnitNode.field_height.call(p.x, p.z))
@@ -331,6 +333,22 @@ static func burst(parent: Node3D, pos: Vector3, kind: String, r := 0.0) -> void:
 				var a := TAU * k / 12.0
 				f.toss(p + Vector3(cos(a), 0.12, sin(a)) * 0.9, Vector3(cos(a) * 3.0, 0.4, sin(a) * 3.0), Color(0.24, 0.2, 0.18, 0.5), 1.0, 1.2, randi() % 4, 0.0, 1.8)
 
+static func _ripple_shader() -> Shader:
+	if _ring == null: _ring = load("res://view/fx_ripple.gdshader")
+	return _ring
+
+## a small one hung in front of the eye, so its shader is ready before the first is wanted: those on the ground may be out of
+## the picture while everything is being made ready
+static func warm_ring(stage: Node3D, at: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = _ripple_shader()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(mi)
+	mi.global_position = at
+
 ## a ring that runs over the lie of the ground
 func _ripple(p: Vector3, col: Color, r: float, sec: float, inward := false) -> void:
 	var st := SurfaceTool.new()
@@ -349,7 +367,7 @@ func _ripple(p: Vector3, col: Color, r: float, sec: float, inward := false) -> v
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://view/fx_ripple.gdshader")
+	mat.shader = _ripple_shader()
 	mat.set_shader_parameter("tone", col)
 	mat.set_shader_parameter("inward", 1.0 if inward else 0.0)
 	mat.render_priority = 1

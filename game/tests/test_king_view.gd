@@ -168,17 +168,20 @@ func test_reaching_it_lights_the_ground_and_offers_the_second_throw() -> void:
 func test_losing_it_shows_their_momentum() -> void:
 	var v: BattleView = await _beach()
 	var b := v.b
-	assert_false(v.hud.foe_l.visible)
+	b.foe_mom = 0
+	v._refresh()
+	assert_eq(v.hud.army.mom, 0)
+	assert_false(v.hud.foe_l.visible, "his momentum is on the army bar in the story")
 	var o: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]
 	b.place_unit(o, KingSpear.cell(b))
 	KingSpear.foe_holds(b)
 	await v.play(b.take_events())
 	v._refresh()
-	assert_true(v.hud.foe_l.visible)
-	assert_true(v.hud._foe_n.text.begins_with("Bostar"))
+	assert_gt(v.hud.army.mom, 0)
+	assert_true(ArmyBar.his_hand(b).begins_with("Bostar"))
 	b.foe_mom = 0
 	v._refresh()
-	assert_false(v.hud.foe_l.visible, "and only while he has any")
+	assert_eq(v.hud.army.mom, 0, "and only while he has any")
 
 func test_a_saved_battle_comes_back_with_the_spear_and_the_king() -> void:
 	var v: BattleView = await _beach(5)
@@ -235,6 +238,31 @@ func test_the_charge_from_the_card() -> void:
 	assert_false(a[2])
 	assert_true(str(a[3]).begins_with("He has charged once today"))
 	for u in b.units: assert_eq(v.nodes.has(u.id), u.alive(), u.name)
+
+func test_men_in_hiding_ahead_of_him_cost_him_a_march_and_no_charge() -> void:
+	var v: BattleView = await _beach()
+	var b := v.b
+	var line := _row(v, 2)
+	var k := King.unit(b)
+	var hid := b.unit_at(line[2])
+	b.occ.erase(line[2].i)
+	hid.q = line[0].q; hid.r = line[0].r; hid.hid = true
+	b.lair[line[0].i] = hid
+	b.plan.hid = [hid.id]
+	v._sync()
+	await v._select(k)
+	await v.royal.start("charge")
+	await v.royal.aim_tap(line[1])
+	assert_true(v.hud.forecast.visible)
+	await v.royal.aim_tap(line[1])
+	await _idle(v)
+	assert_false(hid.hid, "they're found")
+	assert_false(b.king.used)
+	assert_false(k.acted)
+	assert_eq(v.sel, k, "and he is still in hand")
+	assert_eq(v.mode, "act", "with his march behind him")
+	assert_eq(_order(v, "Charge")[0], "Charge · 7 left")
+	assert_true(v.nodes.has(hid.id), "and they stand on the field")
 
 func test_the_eighth_is_asked_about_first() -> void:
 	var v: BattleView = await _beach(0)
@@ -299,7 +327,8 @@ func test_the_warning_names_the_king() -> void:
 	assert_eq(v.royal.warning(), "")
 	v.b.intent.hits[k.id] = ceili(k.hp) + 5
 	assert_true(v.royal.warning().begins_with("The king could be struck down"))
-	v.b.intent.lethal = true
+	var h := v.b.hero_of("A")
+	v.b.intent.hits[h.id] = ceili(h.hp)
 	assert_eq(v.royal.warning(), "%s and the king could both fall this turn" % v.b.hero_name)
 
 # ------------------------------------------------------------------ a scene inside a step, and the row of orders

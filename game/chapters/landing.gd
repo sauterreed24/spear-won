@@ -4,7 +4,7 @@ extends Scenario
 ## the hills at the beachhead. Ported from src/74-act2.js BATTLES.landing.
 
 const ROWS := [
-	"hhhMMhhff..hhhffMMhh",
+	"hhhMMhhffC.hhhffMMhh",
 	"hhf.hhh.f..,.hh.fhhM",
 	"hf..,..r..ff..,..fhh",
 	"f..ww.r..fff....,..h",
@@ -20,7 +20,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "landing"
-func objective() -> String: return "Hold the beach and defeat Naravas"
+func objective() -> String: return "Break Naravas' army"
 func enemy_name() -> String: return "Naravas' riders"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -33,19 +33,27 @@ func setup() -> void:
 	for row in [["numidian", 3, 2], ["numidian", 16, 2], ["numidian", 5, 4], ["numidian", 14, 4], ["libyan", 8, 2], ["libyan", 12, 2],
 			["slinger", 9, 1], ["slinger", 12, 1], ["libyan", 6, 1], ["celt", 14, 1]]:
 		E(row[0], row[1], row[2], {"lvl": Lv(7)})
-	if battle.diff > 1.1: E("numidian", 10, 4, {"lvl": Lv(7)})
 	state.boss = boss.id
+	state.ships = ShipVolley.fresh()
+	state.hills = 0
 
-func commit_turn() -> int: return 3
+func camp_at() -> Array: return [9, 0]
+func plans() -> Array: return ["retreat", "envelop", "hammer"]
 func commit_line(_b: Unit) -> Array: return [{"c": "naravas", "t": "They won't come off the sand to us. So we go down to them."}]
 
+## the catapults on the ships
+func bot_piece(_b: Bot, when: String) -> void: if when == "after": ShipVolley.bot_marks(battle)
+
 func relink() -> void:
+	ShipVolley.settle(battle)
+	# (saved when all his riders were on the field from the start)
+	if not state.has("hills"): state.hills = 1
 	boss = battle.unit_by_id(int(state.boss))
 
 func intro_lines() -> Array:
 	var out := [
 		{"c": "scout", "t": "All two hundred ships are on the sand. Nobody met us but goatherds. Now there's horsemen on the hills, a lot of them."},
-		{"c": "ptolemy", "t": "Numidians. Their prince is Naravas, and Carthage hires his spears by the season. Beat him and he might work for us instead."},
+		{"c": "ptolemy", "t": "Numidians. Their prince is Naravas, and Carthage hires his spears by the season. They say he plays with people first, to see if they're worth fighting. Beat him and he might work for us instead."},
 		{"c": "naravas", "sub": "Prince of the Numidians", "t": "Macedonians! My grandfather's grandfather saw a Persian army march into the desert to find the oracle of Ammon. Nobody ever saw it again. Go home, and take your Dead King with you.",
 			"dead": {"c": "naravas", "sub": "Prince of the Numidians", "t": "Macedonians! My grandfather's grandfather saw a Persian army march into the desert to find the oracle of Ammon. Nobody ever saw it again. Your king is dead. Go home."}},
 		{"c": "alexander", "t": "Tell him I went to Ammon too, and came back. The god called me his son.",
@@ -53,14 +61,25 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "He's been to Ammon! He came back!", "dead": {}}]
 	if _flag("agaHired"):
 		out.append({"c": "agathocles", "t": "Look at all this, {H}. Farms and olive presses, and not one decent wall. Carthage has spent a hundred years fighting in Sicily and never thought anyone would come here."})
-	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Let them come down to us."})
+	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Nobody chases anybody. I want to see what he's looking at first."})
 	return Story.heard(out, Story.now(self))
 
+func coming() -> Array:
+	var out := super()
+	if not state.get("lev"): out.append_array([["libyan", Lv(4)], ["libyan", Lv(4)]])
+	if not state.get("hills"): out.append_array([["numidian", Lv(6)], ["numidian", Lv(6)]])
+	return out
+
 func on_turn(t: int, side: String) -> void:
+	if side == "A": ShipVolley.fall(battle)
 	if t == 2 and side == "A" and _flag("elyAlly") and not state.get("ely"):
 		state.ely = 1
 		say([{"c": "akestes", "t": "The Lady's javelins, Macedonian. We came on the last ship."}])
 		reinforce([[3, 9, "elymian", "A", {"ally": true, "fac": "ely", "lvl": 5}], [16, 9, "elymian", "A", {"ally": true, "fac": "ely", "lvl": 5}]])
+	if t == 5 and side == "B" and not state.get("hills"):
+		state.hills = 1
+		say([{"c": "scout", "t": "Riders on both ends of the ridge. Naravas kept some back."}])
+		reinforce([[0, 3, "numidian", "B", {"lvl": Lv(6)}], [19, 3, "numidian", "B", {"lvl": Lv(6)}]])
 	if t == 3 and side == "B" and not state.get("lev"):
 		state.lev = 1
 		# the first order Menon gives that the king didn't. The king only remarks on it if he's near enough to be heard
@@ -71,20 +90,10 @@ func on_turn(t: int, side: String) -> void:
 		if k and h and HexMap.dist(k, h) <= 3: lines.append_array([
 			{"c": "alexander", "t": "I didn't say that, {H}."}, {"c": "menon", "t": "There wasn't time, Basileus.", "dead": {}}, {"c": "alexander", "t": "No. There wasn't."}])
 		say(lines)
-		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(5)}], [17, 0, "libyan", "B", {"lvl": Lv(5)}]])
-
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "naravas", "t": "Go round them! Find the soft side!"}])
-	if ph == 2: say([{"c": "naravas", "t": "To me, brothers! All together this time!"}])
-
-func reserves(_b: Unit) -> void:
-	reinforce([[1, 0, "numidian", "B", {"lvl": Lv(8)}], [18, 0, "numidian", "B", {"lvl": Lv(8)}]])
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
+		reinforce([[2, 0, "libyan", "B", {"lvl": Lv(4)}], [18, 0, "libyan", "B", {"lvl": Lv(4)}]])
 
 func outro() -> Dictionary:
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(Tale.found(self, "naravas") + Tale.after(self, "naravas") + [
 		{"c": "naravas", "t": "Enough! Enough. What do you want in Africa, Macedonian?"},
 		{"c": "alexander", "t": "Carthage. Not you. Ride with me and your people keep their horses and their hills, and whatever you can carry off the Punic farms.",
 			"dead": {"c": "menon", "t": "Carthage. Not you. Ride with us and your people keep their horses and their hills, and whatever you can carry off the Punic farms."}},

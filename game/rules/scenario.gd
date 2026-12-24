@@ -19,6 +19,8 @@ func on_gate(_g: Cell) -> void: pass
 func on_boss_phase(_b: Unit, _ph: int) -> void: pass
 func reserves(_b: Unit) -> void: pass
 func after_action() -> void: pass
+## won or lost for this chapter's own reasons ("win", "lose"), or "" to leave it to the armies (Army.verdict). The
+## general's death is never one of them
 func check() -> String: return ""
 ## after a win: {lines, prompt, options: [{t, s}]}
 func outro() -> Dictionary: return {"lines": [], "prompt": "", "options": []}
@@ -29,6 +31,8 @@ func relink() -> void: pass
 ## hooks for modes that change the ground rules (War): extra defence on a hex, what a hex heals,
 ## a damage multiplier, a word before a blow, and what an enemy general says to a challenger
 func def_bonus(_h: Cell, _u: Unit) -> float: return 0.0
+## can this company get its breath here (Breath)
+func rests(_u: Unit) -> bool: return true
 func cell_heal(_u: Unit, h: Cell) -> int: return h.heal()
 func dmg_mult(_a: Unit, _d: Unit, _ranged: bool, _mods: Array) -> float: return 1.0
 func on_attack(_a: Unit, _d: Unit) -> void: pass
@@ -52,9 +56,12 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	King.join(battle, c)
 	Roads.apply(self)
 	battle.spear = KingSpear.fresh()
+	Army.join(battle, our_camp(), their_camp())
+	Pursuit.arrive(self)
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
+	Plan.join(battle)
 	return battle
 
 ## degrees to turn the opening view away from straight behind our line (a temple in the way, say)
@@ -62,13 +69,83 @@ func view_turn() -> float: return 0.0
 ## the ships that brought the army: {kind: "war" or "cargo", at: [column, row], yaw: degrees (0 = bow east,
 ## -90 = bow south), rig: mast up}; columns and rows may lie past the edge of the map
 func ships() -> Array: return []
-## the turn the enemy general leaves his place behind the line and fights, if nothing has drawn him out sooner
-func commit_turn() -> int: return 4
-## the share of his first companies he must lose before the general comes on himself
-func commit_share() -> float: return 1.0 / 3.0
+## has the enemy general a reason of this chapter's own to leave his place behind the line?
+func comes_down() -> bool: return false
 
 ## does the general stand his ground on his own hex until he comes on, instead of falling back out of reach?
 func boss_holds() -> bool: return false
+
+# the enemy general's plans and commands: see Plan and Foe
+
+## the plans he might settle on here, the likeliest first. [] for any that the ground allows
+func plans() -> Array: return []
+## places this chapter has in mind for one of them, as [column, row]: at: killing grounds, run: where the bait goes
+## back to, lair: where the men who strike wait, form: where the wings gather, deep: where the heavy end goes. over: the
+## men who strike do it across a wall
+func plan_ground(_kind: String) -> Dictionary: return {}
+## does this one wait until there's a way in through his walls?
+func plan_waits(_kind: String) -> bool: return false
+## a company that has no part in any plan
+func plan_never(_u: Unit) -> bool: return false
+## one of the general's commands brings men up: "libyans", "arm", "doors" or "send"
+func called_up(_k: String) -> void: pass
+
+# the one thing each story battle is remembered for (Feint, SilentDrill, Wagons, Lanes...). What it has to remember is in
+# state.piece
+
+## where this company of his is sent whatever his plan says, in the shape of Plan's orders, or {}
+func told(_u: Unit) -> Dictionary: return {}
+## can this company of his do nothing this turn
+func stuck(_u: Unit) -> bool: return false
+## a blow is about to land. True when it went some other way and there's nothing left of it to settle
+func meets(_a: Unit, _d: Unit) -> bool: return false
+## will a blow he means to strike come to nothing? He doesn't know it. The danger display does
+func harmless(_a: Unit, _d: Unit, _from: Cell) -> bool: return false
+## strength this company of ours would lose for standing on a hex when his turn begins: {cell index: n}. With nobody named,
+## the hexes alone
+func perils(_u: Unit) -> Dictionary: return {}
+## strength each of ours will lose as his turn begins, as they stand: {unit id: n}
+func opens_with() -> Dictionary: return {}
+## what hexes are worth to a company that thinks for itself, on either side: {cell index: score}
+func pulls(u: Unit) -> Dictionary:
+	if u.side != "A": return {}
+	var out := perils(u)
+	for i: int in out: out[i] = -out[i]
+	return out
+## a hex no company of ours can march onto just now, or -1
+func shut() -> int: return -1
+## the bot's part in it, before its other orders and again after them
+func bot(_me: Bot, _last: bool) -> void: pass
+
+# camps and the end of an army: see Army and Pursuit
+
+## [column, row] of the enemy's camp, or [] when he has none
+func camp_at() -> Array: return []
+func their_camp() -> Cell:
+	var c := camp_at()
+	return at(c[0], c[1]) if c.size() else null
+## our own tents, where the map has them
+func our_camp() -> Cell:
+	var his := their_camp()
+	for c in battle.map.cells: if c.t == "camp" and c != his: return c
+	return null
+## enemy companies that are certain to come and aren't here yet: [[kind, level], ...]
+func coming() -> Array: return state.get("late", []).map(func(l: Array) -> Array: return [l[0], int(l[1])])
+## what becomes of the enemy general if his army breaks and he's alive: "taken", "away" (he escapes) or "fell"
+func fate() -> String: return "taken"
+## is there a turn to use the victory?
+func pursued() -> bool: return true
+## was this army raised by Carthage? The men who get away from one of those fight in the next
+func of_carthage() -> bool: return true
+## an army has broken, before anyone runs
+func on_break(_side: String) -> void: pass
+
+# set pieces: one to a battle, each in a file of its own
+
+## somebody of ours this company of his can't leave alone
+func draws(_u: Unit) -> Unit: return null
+## the bot's part in this battle's set piece. when: "before" the first turn, "orders" as its turn opens, "after" it has moved
+func bot_piece(_b: Bot, _when: String) -> void: pass
 
 # quarters: places in a city that feed its defence until a company of ours marches in. state.quarters holds
 # [{k, i: cell index, own: "B" or "A"}]; the names and what each does are the chapter's business
@@ -97,6 +174,7 @@ func take_quarter(u: Unit, h: Cell) -> String:
 	for q in state.get("quarters", []):
 		if int(q.i) != h.i or q.own != "B": continue
 		q.own = "A"
+		Army.hit(battle, "B", Army.QUARTER, "quarter", u.id)
 		battle.emit("quarter", {"i": h.i})
 		battle.log_chron("%s took the %s." % [battle.chron_name(u), str(q.n).to_lower() if not " of " in q.n else str(q.n)], "gold")
 		return q.k
@@ -118,9 +196,9 @@ func F(t: String, c: int, r: int, o: Dictionary = {}) -> Unit:
 
 ## enemy level for this chapter: lower after defeats, higher on Companion
 func Lv(n: int) -> int:
-	var ch := int(camp.data.ch) if camp else 0
+	var ch := int(camp.data.ch) if camp else battle.chapter
 	var f := camp.fails_here() if camp else 0
-	return maxi(1, n - mini(2, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (1 if battle.diff > 1.1 and ch >= 1 else -1 if battle.diff < 0.9 else 0))
+	return maxi(1, n - mini(3, f) + (1 if camp and camp.flag("bostarExecuted") and ch >= 3 else 0) + (-1 if battle.diff < 0.9 else 1 if ch >= 1 else 0))
 
 func say(lines: Array) -> void:
 	battle.emit("say", {"lines": Story.heard(lines, Story.now(self))})

@@ -26,7 +26,7 @@ func test_companies_change_places_and_nobody_is_lost() -> void:
 	assert_eq(b.hex_of(y), hx)
 	assert_eq(b.unit_at(hy), x)
 	assert_eq(b.unit_at(hx), y)
-	assert_eq(b.occ.size(), b.units.size(), "every company still holds one hex")
+	assert_eq(b.occ.size(), b.units.filter(func(u: Unit) -> bool: return u.alive()).size(), "every company still holds one hex")
 
 func test_the_zone_keeps_clear_of_the_enemy_in_every_chapter() -> void:
 	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}

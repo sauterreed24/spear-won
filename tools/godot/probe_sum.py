@@ -18,17 +18,42 @@ if kind == "war":
     print(f"\n{len(rows)} wars, {len(wins)} won, by killing the last company {sum(r['why']=='army' for r in wins)}, still going {sum(not r['over'] for r in rows)}, stalled {sum(r['stall'] for r in rows)}, "
           f"median {med([r['ms'] for r in rows])/1000:.0f} s a war")
 else:
+    pct = lambda a, b: f"{100 * a / max(1, b):.0f}%"
     for r in rows: by.setdefault(r["key"], []).append(r)
-    print(f"{'battle':9}{'tries':>6}{'won':>5}{'first':>7}{'turns':>12}{'swaps':>6}{'lost':>7}{'beaten first':>13}{'boss dead':>10}{'boss decided':>13}")
+    by = collections.OrderedDict(sorted(by.items(), key=lambda kv: "beach eryxA eryxB halycus lily landing tunis byrsa".find(kv[0])))
+    print(f"{'battle':9}{'tries':>6}{'won':>5}{'first':>7}{'in four':>9}{'turns won':>12}{'all':>5}{'blows':>7}{'bar swaps':>10}{'some':>6}{'left':>6}{'boss dead':>10}{'his blow':>9}{'king':>6}{'plans':>6}{'sprung':>7}{'broken':>7}")
     for k, v in by.items():
         w = [r for r in v if r["win"]]
         t = sorted(r["turns"] for r in w) or [0]
         first = [r for r in v if r["try"] == 1]
-        # an army with a third or less of its companies left that won anyway
-        cheap = sum(r["lost"] >= r["own"] * 0.66 for r in w)
-        dec = sum(r["boss_dead"] and r["left"] > 2 and r["how"] in ("", "boss") for r in w)
-        print(f"{k:9}{len(v):6}{len(w):5}{sum(r['win'] for r in first):4}/{len(first):<2}{f'{t[0]}-{med(t):.0f}-{t[-1]}':>12}{sum(r['swaps'] for r in v)/len(v):6.1f}{sum(r['lost'] for r in w)/max(1,len(w)):7.1f}{cheap:13}{sum(r['boss_dead'] for r in w):10}{dec:13}")
+        inside = collections.defaultdict(list)
+        for r in v: inside[r["seed"] - r["try"]].append(r["win"] and r["try"] <= 4)
+        n = len(v)
+        print(f"{k:9}{n:6}{len(w):5}{sum(r['win'] for r in first):4}/{len(first):<2}{sum(any(x) for x in inside.values()):6}/{len(inside):<2}{f'{t[0]}-{med(t):.0f}-{t[-1]}':>12}{med([r['turns'] for r in v]):5.0f}{med([r['first'] for r in v]):7.0f}"
+              f"{sum(r['bar_swaps'] for r in v)/n:10.1f}{pct(sum(r['bar_swaps'] > 0 for r in v), n):>6}{sum(r['standing'] for r in w)/max(1,len(w)):6.1f}{sum(r['boss_dead'] for r in w):10}{sum(r['boss_blow'] for r in w):9}{pct(sum(r['king_used'] for r in v), sum(r['king_here'] for r in v)):>6}"
+              f"{sum(len(r['plans']['made']) for r in v)/n:6.1f}{sum(r['plans']['sprung'] for r in v)/n:7.1f}{sum(r['plans']['broken'] for r in v)/n:7.1f}")
     w = [r for r in rows if r["win"]]
-    print(f"\n{len(rows)} battles, {len(w)} won, decided by the general's death {sum(r['boss_dead'] and r['left']>2 and r['how'] in ('','boss') for r in w)}, stalled {sum(r['stall'] for r in rows)}")
-    if any("king_left" in r for r in rows):
-        print("the king's charges left after each battle:", {k: med([r["king_left"] for r in v if r.get("king_left") is not None]) for k, v in by.items()})
+    n = len(rows)
+    print(f"\n{n} battles, {len(w)} won ({pct(len(w), n)}), median {med([r['turns'] for r in w]):.0f} turns in a win and {med([r['turns'] for r in rows]):.0f} in all, stalled {sum(r['stall'] for r in rows)}")
+    print(f"the general's death was the breaking blow in {sum(r['boss_blow'] for r in w)} of {len(w)} wins, and he was dead in {sum(r['boss_dead'] for r in w)}")
+    print(f"the bar changed sides in {sum(r['bar_swaps'] > 0 for r in rows)} of {n} battles")
+    print(f"won with one company or none left standing: {sum(r['standing'] <= 1 and r['fielded'] >= 3 for r in w)}, turns gone on with after that: {sum(r['alone'] for r in rows)}")
+    here = [r for r in rows if r["king_here"]]
+    print(f"the king charged in {sum(r['king_used'] for r in here)} of the {len(here)} battles he could have, and was struck down in {sum(r['king_out'] for r in rows)}")
+    print("how a win came:", dict(collections.Counter("general" if r["boss_blow"] else r["end"] for r in w)), " a loss:", dict(collections.Counter(r["end"] for r in rows if not r["win"])))
+    print("after the break:", dict(collections.Counter(r["pursuit"] or "none" for r in w)), " their camp taken", sum(r["camp"] for r in w), " what we had left, median", med([r["bar"][0] for r in w]))
+    for side, whose, sel in (("B", "his army in our wins", w), ("A", "ours in our losses", [r for r in rows if not r["win"]])):
+        c = collections.Counter()
+        for r in sel:
+            for why, x in r["ledger"][side].items(): c[why] += x
+        print(f"heart lost besides the dead, {whose}:", ", ".join(f"{why} {x / len(sel):.0f}" for why, x in c.most_common()) or "none")
+    # the middle of each battle: turns 5 to 9, without the turn it ended on
+    print("\nwhat his bar loses a turn in turns 5 to 9 (not counting the last turn of a battle), and how many of those turns are quiet (under 4)")
+    for k in list(by) + ["all"]:
+        off = [r["line"][i - 1][1] - r["line"][i][1] for r in rows if k in (r["key"], "all") for i in range(4, min(9, len(r["line"]) - 1))]
+        if off: print(f"{k:9}{sum(off) / len(off):6.1f} a turn{pct(sum(x < 4 for x in off), len(off)):>6} quiet, of {len(off)}")
+    if any("hinges" in r for r in rows):
+        print()
+        for k in list(by) + ["all"]:
+            a = [[r["win"] for r in rows if k in (r["key"], "all") and r["hinges"] == h] for h in (True, False)]
+            if all(a): print(f"{k:9} going for the hinge {sum(a[0]):4}/{len(a[0]):<4} not {sum(a[1]):4}/{len(a[1]):<4} {100 * sum(a[0]) / len(a[0]) - 100 * sum(a[1]) / len(a[1]):+.0f} points")

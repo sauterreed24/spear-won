@@ -44,6 +44,9 @@ var show_threats := false
 var _end_event: Dictionary = {}
 var _orbit := 0.0
 var royal: KingOrders                ## the King's Spear and the king's charge
+var general: GeneralShow = null      ## the enemy general: his look, his plans and commands, the two armies' bar
+var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
+var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
@@ -55,6 +58,10 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	b = battle
 	b.breathe = _breathe
 	royal = KingOrders.new(self)
+	pieces = PieceA.new(self)
+	add_child(pieces)
+	feats = PieceB.new(self)
+	add_child(feats)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -64,6 +71,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	var tod: String = meta.get("tod", "dawn")
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
 	var done := [0.0]
+	CampView.mark_out(b)
 	if pace.is_valid():
 		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
 	else: field.build(b.map, tod, b.weather)
@@ -71,6 +79,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
 		for q in b.scenario.state.get("quarters", []): _quarter_dress(q)
+	camps = CampView.make(self)
 	var hulls: Array = b.scenario.ships() if b.scenario else []
 	fleet = Fleet.new()
 	add_child(fleet)
@@ -107,15 +116,15 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
-	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c)].filter(func(t: String) -> bool: return t != ""))
+	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), feats.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
 	hud.end_turn_pressed.connect(_end_turn)
-	hud.hold_pressed.connect(func(): if not busy and b.phase == "player" and not b.over and not drawing and not royal.throwing: _simple(b.hold_rest))
+	hud.hold_pressed.connect(func(): if not busy and b.phase == "player" and not b.over and not drawing and not royal.throwing: _did(["standing"]); _simple(b.hold_rest))
 	hud.command_pressed.connect(command)
 	hud.company_pressed.connect(_from_roll)
-	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _refresh())
+	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _did(["intent"] if on else []); _refresh())
 	hud.speed_btn.pressed.connect(func():
 		var k := 3.0 if _hurried else 1.0
 		var base := spd / k
@@ -124,10 +133,15 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		hud.speed_btn.text = "Speed %dx" % int(base))
 	prompts = FieldPrompts.new(self)
 	hud.add_child(prompts)
+	general = GeneralShow.new(self)
+	add_child(general)
+	hud.notes = [prompts, general._note] as Array[Control]
 	if b.mode == "war":
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
+
+var camps: CampView               ## the banners over the two camps, or null where there are none
 
 ## Make and draw, once and behind the curtain, everything a fight can ask for: the soldiers' three weights, the dust, the
 ## arrows, the numbers, the burning hexes. A card meets each of them here instead of in the middle of a charge.
@@ -143,6 +157,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 			await _breathe()
 		i += 1
 		tell.call(0.75 + 0.1 * i / kits.size())
+	await BreakShow.warm(self)
 	Audio.ready_sounds()
 	await _breathe()
 	if DisplayServer.get_name() == "headless": return
@@ -166,32 +181,47 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if "|" not in k else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			stage.add_child(mi)
 	Fx.burst(self, at, "command")
+	Fx.warm_ring(stage, at)
 	Fx.hit(self, at)
 	_burst(at, 4, Color.WHITE, 0.1, 0.4, 1.0, -2.0, 0.5)
 	_burst(at, 4, Color.WHITE, 0.6, 0.4, 1.0, -2.0, 0.5)
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
-	if not preview: royal.warm(stage, at)
+	if not preview: for x: Variant in [royal, general, pieces, feats]: x.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
 	var fire := b.map.cells[0]
 	if fire.fire <= 0: field.set_fire(fire, 1)
 	for k in ["move", "target", "sel", "zone", "danger", "dest", "path"]: field.mark(b.map.cells[1], k, "warm")
+	# a thing is drawn by one shader where a fire lights it and by another where none does. Where there are fires, everything
+	# is lit in one picture and nothing in the next, or the first look away from the camp fires stops the game for half a second
+	var lamps := find_children("*", "OmniLight3D", true, false).filter(func(l: OmniLight3D) -> bool: return l.visible)
+	if lamps:
+		var all := OmniLight3D.new()
+		all.omni_range = 400.0
+		all.light_energy = 0.01
+		stage.add_child(all)
+		all.global_position = at
+		lamps.append(all)
+	var lit := true
 	# drawn at least a few times, then for as long as the card is still at work on something (the engine built for the
 	# page does that in the background and says how much is left; others are done as soon as a picture is)
 	var t0 := Time.get_ticks_msec()
 	var most := 1
 	var calm := 0
-	while calm < 4 and Time.get_ticks_msec() - t0 < 30000:
+	while calm < (8 if lamps else 4) and Time.get_ticks_msec() - t0 < 30000:
 		await get_tree().process_frame
 		var left := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) if OS.has_feature("web") else 0
 		calm = calm + 1 if left == 0 and field.is_painted else 0
+		lit = not lit
+		for l: Variant in lamps: if is_instance_valid(l): l.visible = lit
 		most = maxi(most, left)
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
+	for l: Variant in lamps: if is_instance_valid(l): l.visible = true
 	stage.queue_free()
-	if not preview: royal.warmed()
+	if not preview: royal.warmed(); general.warmed(); feats.warmed()
 	field.clear_marks("warm")
 	if hud and not preview and not drawing: hud.show_unit(null, b)
 	if fire.fire <= 0: field.set_fire(fire, 0)
@@ -202,7 +232,8 @@ func _let_in(pause: Callable) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var kinds := {}
 	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
-		if g.layers == 0: continue
+		# not what the ground's painter has in its own picture (_paint_ground): hidden there, the ground comes out blank
+		if g.layers == 0 or g.get_viewport() != get_viewport(): continue
 		var key := _kind(g)
 		if not kinds.has(key): kinds[key] = []
 		kinds[key].append([g, g.layers])
@@ -242,6 +273,7 @@ func _process(delta: float) -> void:
 			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
 	if b and not preview: _spread_plates(delta)
 	if royal.throwing: royal.watch()
+	if is_instance_valid(royal.node): royal.node.choosing = not busy and (sel != null or aim_k != "")
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
 		var base := PI / 2 if get_viewport().get_visible_rect().size.aspect() < 0.9 else 0.0
@@ -251,8 +283,21 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
 	elif ev is InputEventMouseMotion and ev.relative.length() > 0 and not (ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)): pass
 
-## no plate or town name covers another: the nearest keeps its place and the ones behind move up clear of it
+## where a plate may go to get clear of the others, nearest its own place first: up a row at a time, and to either side.
+## In rows of 27 points and halves of its width, so a crowd of them settles into something like brickwork
+const SPOTS := [Vector2.ZERO, Vector2(0, 27), Vector2(-56, 0), Vector2(56, 0), Vector2(-56, 27), Vector2(56, 27), Vector2(0, 54), Vector2(0, -27),
+	Vector2(-56, 54), Vector2(56, 54), Vector2(0, 81), Vector2(-56, -27), Vector2(56, -27), Vector2(-56, 81), Vector2(56, 81), Vector2(-112, 0), Vector2(112, 0), Vector2(-112, 27), Vector2(112, 27), Vector2(0, 108), Vector2(-112, 54), Vector2(112, 54), Vector2(-168, 0), Vector2(168, 0)]
+var plates: Array[Rect2] = []    ## where the name bars are on the screen, for whatever else is put there (FoeMarker)
+var _plates_in := 0          ## pictures until they are sorted out again; they glide there in between
+
+## no plate or town name covers another: the nearest keeps its place and the ones behind move clear of it
 func _spread_plates(delta: float) -> void:
+	_plates_in -= 1
+	if _plates_in > 0:
+		var g := 1.0 - exp(-delta * 14.0)
+		for id: int in nodes: if is_instance_valid(nodes[id]) and nodes[id].bar_bg: (nodes[id] as UnitNode).glide_plate(g)
+		return
+	_plates_in = 4
 	var high := get_viewport().get_visible_rect().size.y
 	var one := high / 900.0
 	var k := 1.0 - exp(-delta * 14.0)
@@ -264,14 +309,20 @@ func _spread_plates(delta: float) -> void:
 		if r.size.x > 0.0: all.append([r, n])
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0].position.y > y[0].position.y)
 	var set_down: Array[Rect2] = []
+	plates.clear()
 	for x: Array in all:
-		var r := _clear_of(x[0], set_down, 90.0 * one)
-		set_down.append(r)
 		var n: UnitNode = x[1]
-		n.lift_plate(lerpf(n.plate_up, (x[0].position.y - r.position.y) / one, k))
-	for i in _town_marks:
-		var l: Label3D = _town_marks[i].back() as Label3D if _town_marks[i].size() else null
-		if not is_instance_valid(l) or not l.font or rig.cam.is_position_behind(l.global_position): continue
+		var spot := _spot_for(x[0], set_down, one, n.plate_to)
+		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
+		plates.append(set_down[-1])
+		n.plate_to = spot
+		n.glide_plate(k)
+	var names: Array = _town_marks.values().map(func(x: Array) -> Variant: return x.back() if x.size() else null)
+	names.append_array(_badges)
+	if is_instance_valid(_prisoner): names.append(_prisoner)
+	for x: Variant in names:
+		var l: Label3D = x as Label3D if is_instance_valid(x) else null
+		if l == null or not l.visible or not l.font or rig.cam.is_position_behind(l.global_position): continue
 		var deep := -(rig.cam.global_transform.affine_inverse() * l.global_position).z
 		# a point of the lettering on this screen
 		var px := l.pixel_size * l.scale.x * high / (2.0 * deep * tan(deg_to_rad(rig.cam.fov) * 0.5))
@@ -281,7 +332,27 @@ func _spread_plates(delta: float) -> void:
 		var was := Rect2(p.x - wide * 0.5, p.y - tall * 0.5, wide, tall)
 		var r := _clear_of(was, set_down, 160.0 * one)
 		set_down.append(r)
-		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k)
+		# a sign put up this moment goes straight to its place
+		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k if l.has_meta("placed") else 1.0)
+		l.set_meta("placed", true)
+
+## the first of SPOTS with nothing in it, or the one least covered. It stays where it was as long as that is free and
+## its own place isn't, or two of them would keep changing about
+func _spot_for(r: Rect2, others: Array[Rect2], one: float, was: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var least := INF
+	for i in SPOTS.size() + 1:
+		var at: Vector2 = SPOTS[0] if i == 0 else was if i == 1 else SPOTS[i - 1]
+		var q := Rect2(r.position + Vector2(at.x, -at.y) * one, r.size)
+		if i == 0 and was != Vector2.ZERO: q = q.grow(3.0 * one)
+		var over := 0.0
+		for o in others:
+			var x := q.intersection(o)
+			over += x.size.x * x.size.y
+			if over >= least: break
+		if over <= 0.0: return at
+		if over < least: least = over; best = at
+	return best
 
 func _clear_of(r: Rect2, others: Array[Rect2], most: float) -> Rect2:
 	var out := r
@@ -305,10 +376,10 @@ func begin(intro: Array) -> void:
 		view_enemy()
 		await say(intro)
 		rig.ease_k = 1.9
-		view_lines()
+		await _first_look()
 		await wait(1.5)
 		rig.ease_k = 8.0
-	else: view_lines(true)
+	else: _first_look(true)
 	if not hud.auto and b.mode != "war" and not b.turn_started:
 		await _draw_up()
 		await royal.throw_step()
@@ -317,6 +388,11 @@ func begin(intro: Array) -> void:
 	busy = false
 	_refresh()
 	_autosave()
+
+## drawing up and throwing the spear are looked at the way the first turn is: ours below, his army above, all of it in
+func _first_look(now := false) -> void:
+	if hud.auto or b.mode == "war" or b.turn_started: view_lines(now)
+	else: await _open_view(now)
 
 ## before turn 1 the player draws up the line: choose a company, then where it stands
 signal _drawn
@@ -333,7 +409,7 @@ func _draw_up() -> void:
 	await _drawn
 	drawing = false
 	busy = true
-	if prompts: prompts.close()
+	if prompts: prompts.turn_over()
 	_clear_sel()
 	info_unit = null
 	field.clear_marks()
@@ -343,7 +419,7 @@ func _draw_up() -> void:
 	Audio.sfx("horn")
 
 func _draw_refresh() -> void:
-	hud.set_drawing(true, "%s a company, then a blue hex or another company to change places." % ("Tap" if touch else "Click"))
+	hud.set_drawing(true, "%s a company, then a blue hex or another company to change places.%s" % ["Tap" if touch else "Click", feats.draw_words()])
 	field.clear_marks()
 	if show_threats:
 		for i in b.danger_hexes():
@@ -357,10 +433,12 @@ func _draw_refresh() -> void:
 	var moved_any := false
 	for id in _first_line:
 		if b.hex_of(b.unit_by_id(id)).i != _first_line[id]: moved_any = true
-	hud.set_actions([["Put them back", _draw_back, true, "The line as it was first drawn up", "undo"]] if moved_any else [])
+	hud.set_actions(feats.draw_actions(sel) + ([["Put them back", _draw_back, true, "The line as it was first drawn up", "undo"]] if moved_any else []))
 	_sync()
 	if prompts:
 		prompts.ask("draw")
+		if Climbers.company(b): prompts.did("climbers")
+		elif Climbers.on(b): prompts.ask("climbers")
 		prompts.pump()
 
 func _draw_tap(o: Unit, h: Cell) -> void:
@@ -369,6 +447,7 @@ func _draw_tap(o: Unit, h: Cell) -> void:
 		var u := sel
 		_clear_sel()
 		b.draw_up(u, h)
+		if prompts: prompts.did("draw")
 		Audio.sfx("order")
 		busy = true
 		await play(b.take_events())
@@ -580,10 +659,11 @@ func resume() -> void:
 	busy = false
 	view_lines(true)
 	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)
-	hud.banner("Turn %d" % b.turn, "The battle goes on")
+	if not PursuitView.resume(self): hud.banner("Turn %d" % b.turn, "The battle goes on")
 	_refresh()
 	# a choice that was waiting when the battle was saved is asked again
 	if b.phase == "player" and b.mode == "war" and not (b.scenario as War).pending_event().is_empty(): await _after()
+	if Pursuit.asking(b): await _after()
 
 # ------------------------------------------------------------------ companies on the field
 
@@ -641,12 +721,15 @@ func _sync() -> void:
 		if n.routed != u.routed: n.set_routed(u.routed)
 		n.set_facing(u.facing, true)
 		n.body.position = Vector3.ZERO
+		# whatever kept them from it (a show cut short, somebody gone from under their spears), they go back to their hex now
+		if n.out and not n._home and not n.marching and n.get_meta("due", -1) != n.get_meta("settle", 0): _settle_later(n, 0.9)
 		# dim the companies that have had their orders
 		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
 		n.ring.transparency = 0.6 if done else 0.0
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
-	if not preview: royal.sync()
+	if not preview: royal.sync(); pieces.sync(); feats.sync()
+	if general: general.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -660,6 +743,15 @@ func _status(u: Unit, done: bool) -> Array[String]:
 func wait(t: float) -> void:
 	await get_tree().create_timer(t / spd).timeout
 
+var _prisoner: Label3D = null    ## over their general and his guard, once they've been brought in
+
+## he stands among our own companies from now on, so it has to say whose men those are
+func name_prisoner(n: UnitNode, who: String) -> void:
+	if is_instance_valid(_prisoner): _prisoner.queue_free()
+	_prisoner = _place_name("%s, prisoner" % who, Color("#ff9d86"), 44)
+	_prisoner.reparent(n, false)
+	_prisoner.position = Vector3(0, 4.6, 0)
+
 var _playing := 0                ## shows running now; the field is put to rights once none is
 var _step := 0                   ## the step of the show that began last
 var _step_done := 0              ## and the last one that is over
@@ -668,7 +760,26 @@ var _step_t := 0.0
 signal _stepped
 const STEP_MOST := 20.0          ## no step lasts this long unless something in it broke
 
+## The rules say that a company is gone before they say what blow did it. Shown that way round there was nobody left to
+## strike: the last blow was never seen, and whoever struck it stayed out on the line with his ring behind him on empty
+## ground. So the blow comes first and the end of them after it. (The king's end is a scene of its own, and keeps its place)
+func _blow_first(evs: Array) -> Array:
+	var out: Array = []
+	for e: Dictionary in evs:
+		out.append(e)
+		if e.e != "strike" or not e.get("killed", false): continue
+		var u := b.unit_by_id(int(e.d))
+		if u == null or u.king: continue
+		for k in range(out.size() - 2, -1, -1):
+			if out[k].e in ["break", "king_charge", "clash"]: break
+			if out[k].e == "die" and int(out[k].id) == int(e.d):
+				out.append(out[k])
+				out.remove_at(k)
+				break
+	return out
+
 func play(evs: Array) -> void:
+	evs = _blow_first(evs)
 	_playing += 1
 	var i := 0
 	while i < evs.size():
@@ -676,13 +787,36 @@ func play(evs: Array) -> void:
 			# the charge and everything it does to them is one scene, up to where he pulls up
 			var k := i
 			while k < evs.size() and evs[k].e != "king_done": k += 1
+			if general: await general.before(evs[i])
 			_no_marks()
+			feats.mount()
 			await _show_step(KingCharge.play.bind(self, evs[i], evs.slice(i + 1, k + 1)))
 			i = k + 1
 			continue
+		if evs[i].e == "break":
+			# and so is an army breaking, with everyone who runs and what becomes of their general
+			var k := BreakShow.reach(evs, i + 1)
+			if general: general.clear()
+			_clear_sel()                         # the company that broke them would keep its lit hexes and orders under the scene
+			info_unit = null
+			if prompts: prompts.close()
+			field.clear_marks()
+			_no_marks()
+			var caught: UnitNode = null
+			for x: Dictionary in evs.slice(i + 1, k): if x.e == "general" and x.fate == "taken": caught = nodes.get(int(x.id))
+			await _show_step(BreakShow.play.bind(self, evs[i], evs.slice(i + 1, k)))
+			if is_instance_valid(caught) and not caught.is_queued_for_deletion(): name_prisoner(caught, str(b.unit_by_id(caught.id).name))
+			i = k
+			continue
+		var own := pieces.span(evs, i)
+		if own > 0:
+			if general: await general.before(evs[i])
+			await _show_step(pieces.show.bind(evs.slice(i, i + own)))
+			i += own
+			continue
 		# companies that march one after another (standing orders, an advancing line) march together
 		var j := i
-		while j < evs.size() and (evs[j].e == "move" or (evs[j].e == "face" and j > i)): j += 1
+		while j < evs.size() and (evs[j].e == "move" or (evs[j].e == "face" and j > i)) and pieces.span(evs, j) == 0: j += 1
 		var moves := evs.slice(i, j).filter(func(x): return x.e == "move")
 		if moves.size() > 1:
 			await _show_step(_play_together.bind(evs.slice(i, j)))
@@ -697,11 +831,13 @@ func play(evs: Array) -> void:
 	_playing -= 1
 	if _playing > 0: return          # a scene of its own is showing these; what's around them goes on
 	_pull_back()
+	if general: general.done()
 	_sync()
 	if _end_event.size():
 		var won: bool = _end_event.win
 		_end_event = {}
 		await wait(0.6)
+		hud.all_over(won, b.mode == "war")
 		finished.emit(won)
 
 ## one step of the show. If it breaks off half way it is passed over (_watch_step), and the turn goes on
@@ -756,6 +892,187 @@ func _on_screen(p: Vector3) -> bool:
 	var r := get_viewport().get_visible_rect().grow(-60)
 	return r.has_point(s)
 
+## how a battle is first looked at: our line in the lower part of the screen, and over their heads the ground ahead with
+## his army on it, him and his standard with it. The boat lies near an edge, and the spear is in it once it's thrown.
+## Straight behind our line is the place for it, but often from a little to one side they all come nearer (the Beach would
+## be half sea). `now`: be there at once
+const VIEW_NEAR := 40.0          ## no nearer than this
+const OPEN_FAR := 82.0           ## any higher and nobody can be told apart
+## Trying every side it could be seen from takes longer than a picture lasts, so unless it's wanted `now` it is done over
+## several, with the camera where it was until the answer is there. If the player takes hold of the view meanwhile it's his
+func _open_view(now := false) -> void:
+	var held := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
+	view_lines(now)
+	var from := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
+	if not now: _aim_rig(held)
+	var ours: Array[Vector3] = []
+	for u in b.side_units("A"): if nodes.has(u.id): ours.append(nodes[u.id].position)
+	if KingSpear.thrown(b): ours.append(field.cell_pos(KingSpear.cell(b)))
+	elif royal.throwing and royal.pick: ours.append(field.cell_pos(royal.pick))        # where the button would throw it
+	var theirs: Array[Vector3] = []
+	for u in b.side_units("B"): if nodes.has(u.id) and not u.unseen and u.ai != "watch": theirs.append(nodes[u.id].position)
+	if ours.is_empty() or theirs.is_empty(): _aim_rig(from); return
+	var mid := _centre("A")
+	theirs.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.distance_squared_to(mid) < y.distance_squared_to(mid))
+	var him: Array[Vector3] = []
+	var g := general.general()
+	if g and not g.unseen and nodes.has(g.id): him = [nodes[g.id].position, nodes[g.id].position + Vector3(0, 5.0, 0)]
+	var boat := pieces.first_view()
+	var front := theirs.slice(0, FRONT)
+	# all of it if that can be had cheaply, and else without some of what can be looked for later. The last is what it's worth
+	var best := {}
+	for want: Array in [[theirs, him, boat, 0.0], [front, him, boat, 12.0], [front, him, [], 12.0 + 20.0 * signi(boat.size())], [front, [], [], 50.0]]:
+		var pts := ours.duplicate()
+		for i in 3: pts.append_array(want[i])
+		var got: Dictionary = await _best_view(pts, ours, front, him, from, (best.cost if best.size() else INF) - want[3], now)
+		if not is_inside_tree(): return
+		if got.size() and (best.is_empty() or got.cost + want[3] < best.cost): best = got; best.cost += want[3]
+	if not now and [rig._goal_target, rig._goal_dist, rig._goal_yaw] != held: return
+	_aim_rig([best.t, best.d, best.y] if best.size() else from)
+	if best.is_empty(): return
+	rig.clear_over(_centre("A"))
+	if now: rig.snap()
+
+func _aim_rig(at: Array) -> void: rig._goal_target = at[0]; rig._goal_dist = at[1]; rig._goal_yaw = at[2]
+
+const FRONT := 4                 ## how many of his companies make up his front
+
+## where a panel of words lies over the field just now, or will as soon as the field is the player's: what would break a plan
+## he has named, or the lesson due at this moment. At the top on the left, beside the roll
+func _words_at() -> Rect2:
+	if hud.narrow or hud.auto: return Rect2()
+	var x := 10.0
+	if b.turn_started: x += maxf(48.0, hud.roll.get_global_rect().size.x if hud.roll and hud.roll.visible else 0.0) + 10.0
+	var at := Vector2(x, hud.under())
+	if general and general.advising() and not drawing and not royal.throwing: return Rect2(at, Vector2(GeneralShow.NOTE + 20.0, 84.0).max(general._note.get_combined_minimum_size()))
+	if prompts == null: return Rect2()
+	if prompts.visible: return Rect2(at, prompts.size)
+	var due := "draw" if drawing or not b.turn_started and not royal.throwing else "spear" if royal.throwing else "select" if b.turn <= 1 else ""
+	return Rect2(at, Vector2(400.0, 122.0)) if due != "" and prompts.due(due) else Rect2()
+
+## every part of the screen a company can't be seen under
+func _panels() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var w := _words_at()
+	if w.has_area(): out.append(w.grow(6.0))
+	if royal.throwing:
+		var vs := get_viewport().get_visible_rect().size
+		out.append(Rect2(vs.x - 270.0, vs.y - 196.0, 270.0, 196.0))       # the button, and what the hex is worth over it
+	return out
+
+## a man and the standard over him, against those panels
+func _covered(at: Array[Vector2], panels: Array[Rect2]) -> int:
+	var n := 0
+	for p in at: if panels.any(func(r: Rect2) -> bool: return r.grow_individual(34.0, 12.0, 34.0, 30.0).has_point(p)): n += 1
+	return n
+
+## the parts of the screen a view can be fitted into: all of it, or what is left beside or under the words
+func _rooms(foot := 100.0) -> Array[Rect2]:
+	var vs := get_viewport().get_visible_rect().size
+	var top := hud.under() + 34.0
+	if hud.narrow: return [Rect2(20, top, vs.x - 40, vs.y - top - 230.0)]
+	var all := Rect2(vs.x * 0.09, top, vs.x * 0.86, vs.y - top - foot)
+	var out: Array[Rect2] = [all]
+	var w := _words_at()
+	if w.has_area():
+		var y := w.end.y + 34.0
+		var x := w.end.x + 40.0
+		out.append(Rect2(all.position.x, y, all.size.x, all.end.y - y))
+		out.append(Rect2(x, all.position.y, all.end.x - x, all.size.y))
+	return out
+
+## the best view that has all of `pts` in it with ours below theirs: near, not turned far, nothing in the way and nobody
+## under a panel. {t, d, y, cost}, or {}. `from`: the view behind our line {target, dist, yaw} it turns away from, `least`:
+## what the best so far costs, so sides that can't beat it aren't tried. The camera's goal is as it was afterwards, and
+## whenever this lets a picture be drawn (never with `now`)
+func _best_view(pts: Array[Vector3], ours: Array[Vector3], theirs: Array, him: Array[Vector3], from: Array, least: float, now: bool) -> Dictionary:
+	var vs := get_viewport().get_visible_rect().size
+	var rooms := _rooms(190.0 if royal.throwing else 100.0)
+	var panels := _panels()
+	var best := {}
+	for step: int in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]:
+		var yaw: float = from[2] + step * deg_to_rad(12.0)
+		var hidden := absf(step) * 2.0
+		for p in ours: hidden += _hides(p, yaw)
+		for room in rooms:
+			if VIEW_NEAR * 0.7 + hidden >= least: break
+			if not now:
+				await _breathe()
+				if not is_inside_tree(): return {}
+			var was := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
+			rig._goal_yaw = yaw
+			var fits := rig.fit(pts, room, VIEW_NEAR, OPEN_FAR, (least - hidden) / 0.7)
+			var got := {"t": rig._goal_target, "d": rig._goal_dist, "y": yaw}
+			var at: Array[Vector2] = []
+			if fits: at = rig.seen_from_goal(ours + (theirs if him.is_empty() else theirs + him))
+			_aim_rig(was)
+			if not fits: continue
+			var low := 0.0
+			for i in ours.size(): low += at[i].y / ours.size()
+			var high := 0.0
+			for i in range(ours.size(), at.size()): high += at[i].y / (at.size() - ours.size())
+			if low < high: break
+			var hid := _covered(at, panels)
+			var cost: float = got.d * 0.7 + hidden + hid * 9.0
+			cost += maxf(0.0, 0.18 - (low - high) / vs.y) * 120.0
+			if cost < least: least = cost; best = got; best.cost = cost
+			if hid == 0: break           # the whole screen will do, so there's no need to crowd them into a part of it
+	return best
+
+## bring all of these into the picture from the side it is seen from now, clear of the panels, no further off than it takes
+func show_all(pts: Array[Vector3], near := 34.0, foot := 150.0) -> void:
+	if pts.is_empty() or hud == null: return
+	var whole_men := pts.duplicate()
+	for p in pts: whole_men.append(p + Vector3(0, 3.4, 0))      # their heads and the bar over them, too
+	var panels := _panels()
+	var yaw := rig._goal_yaw
+	var best := []
+	var least := INF
+	for room in _rooms(foot):
+		rig._goal_yaw = yaw
+		var whole := rig.fit(whole_men, room, near, OPEN_FAR + 20.0)
+		var cost := rig._goal_dist + _covered(rig.seen_from_goal(pts), panels) * 14.0 + (0.0 if whole else 60.0)
+		if cost < least: least = cost; best = [rig._goal_target, rig._goal_dist]
+	rig._goal_target = best[0]; rig._goal_dist = best[1]
+
+## one of our turns begins: look to Menon, and see that neither he nor the front of either army is under the words at the top
+func _turn_view(hero: Vector3) -> void:
+	# where the view is going counts, and not where it is: it may still be on its way back from the last blow
+	var vs := get_viewport().get_visible_rect().size
+	if not Rect2(60, hud.under(), vs.x - 120, vs.y * 0.8 - hud.under()).has_point(rig.seen_from_goal([hero] as Array[Vector3])[0]): rig.look_at_point(hero)
+	if hud.narrow or hud.auto: return
+	var words := _words_at()
+	if not words.has_area(): return
+	var near: Array[Vector3] = [hero]
+	var foes := b.side_units("B").filter(func(u: Unit) -> bool: return nodes.has(u.id) and not u.unseen and not u.routed)
+	foes.sort_custom(func(x: Unit, y: Unit) -> bool: return nodes[x.id].position.distance_squared_to(hero) < nodes[y.id].position.distance_squared_to(hero))
+	for u: Unit in foes.slice(0, FRONT): if nodes[u.id].position.distance_to(hero) < HexMap.HW * 9.0: near.append(nodes[u.id].position)
+	for u in b.side_units("A"): if nodes.has(u.id) and nodes[u.id].position.distance_to(hero) < HexMap.HW * 4.0: near.append(nodes[u.id].position)
+	if _covered(rig.seen_from_goal(near), [words.grow(6.0)]) > 0: show_all(near, clampf(rig._goal_dist, 34.0, 60.0))
+
+## what it would cost to look at a company from there: trees in the next hex hide half of it, and a wall or a roof all of it
+func _hides(p: Vector3, yaw: float) -> float:
+	var back := Vector3(sin(yaw), 0, cos(yaw)) * HexMap.HW
+	var here := field.cell_at_world(p.x, p.z)
+	var next := field.cell_at_world(p.x + back.x, p.z + back.z)
+	if next and next.t in ["temple", "town", "wall", "gate", "fort"]: return 7.0
+	for c in b.map.within(here, 3) if here else []:
+		if c.big != "" and (field.cell_pos(c) - p).normalized().dot(back.normalized()) > 0.6: return 7.0
+	return 2.5 if next and next.t == "forest" else 0.0
+
+## is it well inside the picture, and not under one of the panels?
+func _in_view(p: Vector3) -> bool:
+	if not _on_screen(p): return false
+	var s := rig.cam.unproject_position(p)
+	if s.y < 110.0: return false
+	for c: Control in [hud.ord, hud.card, hud.roll, hud.forecast]:
+		if c and c.is_visible_in_tree() and c.get_global_rect().grow(36.0).has_point(s): return false
+	return rig.dist < 62.0
+
+## a company is chosen from a list or a key: the view goes to it only when it can't be seen well from here
+func _bring_in(p: Vector3) -> void:
+	if not _in_view(p): rig.look_at_point(p, minf(rig._goal_dist, 46.0))
+
 ## `tall`: how much of what stands there has to be in the picture with it
 func _follow(p: Vector3, tall := 0.0) -> void:
 	if not _on_screen(p) or tall > 0.0 and not _on_screen(p + Vector3(0, tall, 0)):
@@ -792,9 +1109,12 @@ func _pull_back() -> void:
 	_saved_view = {}
 
 func _play_one(e: Dictionary, follow := true) -> void:
-	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground"]):
+	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look"]):
 		_pull_back()
 		await wait(0.3)
+	if general:
+		await general.before(e)
+		if e.e in GeneralShow.EVENTS: await general.play(e); return
 	match e.e:
 		"sail":
 			var had := nodes.has(int(e.id))
@@ -906,7 +1226,9 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"strike":
 			var a: UnitNode = nodes.get(int(e.a))
 			var d: UnitNode = nodes.get(int(e.d))
-			if not a or not d: return
+			if not a or not d:
+				if a: _settle_later(a, 0.4)
+				return
 			if e.ranged and a.kit == "engine":
 				a.anim_attack(true)
 				await _stone(a, d)
@@ -961,7 +1283,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.35)
 		"hurt":
 			var n: UnitNode = nodes.get(int(e.id))
-			if not n: return
+			if not n or feats.felt(e): return
 			_pop(n.position + Vector3(0, 3.2, 0), "-%d" % int(e.dmg), Color("#ff9060"))
 			_spare(n)
 			n.set_hp(float(e.hp))
@@ -970,8 +1292,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"heal":
 			var n: UnitNode = nodes.get(int(e.id))
 			if not n: return
-			_pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), UIKit.GREEN)
 			n.set_hp(float(e.hp))
+			# men who got their breath back come and stand in line again: a small number, and nobody waits for it
+			if e.has("why"): _pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), Color(UIKit.GREEN, 0.85), 0.62); return
+			_pop(n.position + Vector3(0, 3.2, 0), "+%d" % int(e.v), UIKit.GREEN)
 			await wait(0.15)
 		"rout":
 			var n: UnitNode = nodes.get(int(e.id))
@@ -1064,7 +1388,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n and not preview:
-				hud.shout(e.face, e.n, e.text, n, func() -> Vector3: return n.global_position + Vector3(0, 4.4, 0))
+				if general: general.say(int(e.id), e.face, e.n, e.text)
 				await wait(0.5)
 		"captain":
 			hud.banner("%s is dead" % e.n, "Captain of %s" % e.of, "red")
@@ -1107,9 +1431,11 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await royal.show_event(e)
 		"king_out":
 			_no_marks()
+			feats.mount()
 			await royal.show_out(e)
 		"king_dead":
 			_no_marks()
+			feats.mount()
 			await royal.show_death(e)
 		"turn":
 			_clear_sel()
@@ -1118,12 +1444,16 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				Audio.sfx("turn")
 				Audio.music("orders" if e.side == "A" else "carthage")
 			if e.side == "A":
+				if crowd: crowd.thin_dead()
 				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
 				var hero := b.hero_of("A")
-				if b.turn == 1 and KingSpear.thrown(b) and b.mode != "war":
-					# the first thing to decide is who goes for it, so it is on the screen with the men who could
-					rig.look_at_point(_centre("A").lerp(field.cell_pos(KingSpear.cell(b)), 0.55), 46.0)
-				elif hero and nodes.has(hero.id): _follow(nodes[hero.id].position)
+				if b.turn == 1 and b.mode != "war" and not hud.auto:
+					await general.first_sight()
+					rig.ease_k = 2.6
+					await _open_view()
+					await wait(0.9)
+					rig.ease_k = 8.0
+				elif hero and nodes.has(hero.id): _turn_view(nodes[hero.id].position)
 			else:
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
 			await wait(1.0)
@@ -1138,6 +1468,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			field.set_fire(b.map.cells[int(e.i)], int(e.fire))
 		"gate":
 			var c: Cell = b.map.cells[int(e.i)]
+			if feats.opens(e): return
 			Audio.sfx("collapse" if e.broken else "thud", field.cell_pos(c))
 			Structures.set_gate_state(field, c)
 			_pop(field.cell_pos(c) + Vector3(0, 3, 0), "Gate broken" if e.broken else "Gate %d" % int(e.hp), UIKit.GOLD)
@@ -1153,6 +1484,15 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			var n: UnitNode = nodes.get(int(e.id))
 			if n: _pop(n.position + Vector3(0, 5, 0), "Phase %d" % int(e.ph), UIKit.RED, 1.2)
 			await wait(0.4)
+		"camp":
+			if camps: await camps.taken(e)
+		"general": await BreakShow.general(self, e)
+		"caught": await PursuitView.caught(self, e)
+		"pursuit": await PursuitView.event(self, e)
+		"climb", "volley", "bolt", "leap":
+			if e.e == "bolt": _did(["bolting"])
+			await PieceShow.play(self, e)
+		"boat", "drill", "wagon", "lanes": await pieces.show([e])
 		"end":
 			_end_event = e
 
@@ -1181,11 +1521,12 @@ func _settle_later(n: UnitNode, t: float) -> void:
 	# a later blow puts it off, so nobody walks away in the middle of a fight
 	var k := int(n.get_meta("settle", 0)) + 1
 	n.set_meta("settle", k)
+	n.set_meta("due", k)       # somebody will see to it (_sync), unless a scene has taken them over since
 	# by id, not by node: the screen can close before the men are back in their places
 	var id := n.get_instance_id()
 	get_tree().create_timer(t / spd).timeout.connect(func():
 		var m := instance_from_id(id) as UnitNode
-		if m and int(m.get_meta("settle")) == k: m.anim_settle())
+		if m and int(m.get_meta("settle")) == k: m.set_meta("due", -1); m.anim_settle())
 
 func _lunge(a: UnitNode, d: UnitNode) -> void:
 	var dirv := (d.position - a.position)
@@ -1390,6 +1731,10 @@ func _slowmo(scale: float, t: float) -> void:
 	await get_tree().create_timer(t, true, false, true).timeout
 	Engine.time_scale = 1.0
 
+## leaving the battle in the middle of a slow blow would leave the whole game slow
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
 ## carry a company over the ground to a point, keeping its feet on it, while the next one sets off
 func _ride_over(n: UnitNode, to: Vector3, t: float) -> void:
 	var from := n.position
@@ -1456,11 +1801,14 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return field.cell_at_world(g.x, g.z)
 
 func _on_hover(sp: Vector2) -> void:
-	if not busy and (royal.throwing or aim_k in KingOrders.AIMS) and not hud.dialogue_open():
+	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS) and not hud.dialogue_open():
 		var o := _pick_unit(sp)
 		var at := b.hex_of(o) if o else _pick_cell(sp)
 		if royal.throwing: royal.hover(at)
-		elif at != hover_cell: hover_cell = at; royal.aim_hover(at)
+		elif at != hover_cell:
+			hover_cell = at
+			if aim_k in PieceB.AIMS: feats.aim_hover(at)
+			else: royal.aim_hover(at)
 		return
 	_hover_words(sp)
 	if busy or hud.dialogue_open(): return
@@ -1485,11 +1833,15 @@ func _on_hover(sp: Vector2) -> void:
 var _hov_key := ""
 func _hover_words(sp: Vector2) -> void:
 	if touch or busy or drawing or preview or hud.dialogue_open() or hud.modal or b.over: hud.hover_tip(""); _hov_key = ""; return
+	if _too_soon(): return
 	var over: Control = get_viewport().gui_get_hovered_control()
 	var o: Unit = _pick_unit(sp) if over == null else null
 	if o == null:
+		feats.hover_off()
 		var c := _pick_cell(sp) if over == null and aim_k == "" else null
-		var about := royal.words(c)
+		var about := royal.words(c) + feats.words(c)
+		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
+		if about == "": about = pieces.words(c)
 		if about != "": hud.hover_tip(about); _hov_key = ""
 		else: _hex_words(c if sel and mode == "move" and not moved else null)
 		return
@@ -1497,13 +1849,18 @@ func _hover_words(sp: Vector2) -> void:
 	if key == _hov_key: return
 	_hov_key = key
 	var t := "[b]%s[/b]  %d of %d" % [o.name, roundi(o.hp), o.maxhp]
-	if sel and o.side != "A" and aim_k == "" and not sel.away and atk_set.has(b.hex_of(o).i):
+	var more := ""
+	var chase := PursuitView.tip(self, sel, o)
+	if chase != "": t += chase
+	elif sel and o.side != "A" and aim_k == "" and not sel.away and atk_set.has(b.hex_of(o).i):
 		var from := b.attack_spot(sel, o, moved)
 		if from:
 			var f := b.forecast_with(sel, o, from, {})
 			t += "\nDeal [color=#8fcf6a][b]%d-%d[/b][/color]" % [f.lo, f.hi]
 			if f.c: t += "   take [color=#e08a70][b]%d[/b][/color]" % f.c.dmg
 			if f.kill_p > 0.01: t += "   [color=#eabd45]%d%% to destroy[/color]" % roundi(f.kill_p * 100)
+			more = feats.over(o, from, f)
+	elif o.side == "A" and could_fall(o, b.hex_of(o)) != "": t += "\n" + could_fall(o, b.hex_of(o))
 	elif o.side == "A" and int(b.intent.hits.get(o.id, 0)) > 0: t += "\n[color=#e08a70]Up to %d damage coming next turn[/color]" % int(b.intent.hits[o.id])
 	elif o.side != "A":
 		var goes := ""
@@ -1512,7 +1869,8 @@ func _hover_words(sp: Vector2) -> void:
 		if o.ready > 0: goes = "\n[color=#e08a70]Standing ready to shoot whoever comes in range[/color]"
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
-	hud.hover_tip(t)
+	if general: t += general.words(o)
+	hud.hover_tip(t + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -1524,8 +1882,46 @@ func _hex_words(c: Cell) -> void:
 	var cover := roundi(float(c.ter().def) * 100)
 	if cover: t += "\n[color=%s]Cover %+d%%[/color]" % ["#8fcf6a" if cover > 0 else "#e08a70", cover]
 	if b.targets_from(sel, c).size(): t += "\n[color=#eabd45]You can strike from here[/color]"
-	if _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
+	var could := could_fall(sel, c)
+	if could != "": t += "\n" + could
+	elif _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
+	if sel.king and _runs.has(c.i): t += "\n[color=#eabd45]He could charge from here%s[/color]" % ("" if int(_runs[c.i].hits) < 2 else ", through %d companies" % int(_runs[c.i].hits))
+	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
+
+## the most that could be done to Menon or the king where he stands: {dmg, fall, n: by how many}. The words over his hex,
+## the sign over his head and the line at the top all have it from here, so they never disagree. The arrows' own figure can
+## be the higher one, since they may count two companies on one hex, and then it's that
+## `now`: work it out if nobody has yet for the field as it is. Without it, what isn't known is left out (_weigh finds it)
+var _most := {}                  ## unit id -> [the field it was worked out for, Battle.danger_at]
+func most_on(u: Unit, now := true) -> Dictionary:
+	var hits: Dictionary = b.intent.get("hits", {})
+	var at := b.world_hash()
+	var known: bool = _most.has(u.id) and _most[u.id][0] == at
+	if now and not known: _most[u.id] = [at, b.danger_at(u, b.hex_of(u))]; known = true
+	var d: Dictionary = _most[u.id][1] if known else {}
+	var dmg := maxi(int(d.get("dmg", 0)), int(hits.get(u.id, 0)))
+	var n := maxi(d.get("ids", []).size(), b.intent.get("list", []).filter(func(x: Dictionary) -> bool: return int(x.t) == u.id).size())
+	return {"dmg": dmg, "fall": dmg >= u.hp, "n": n}
+
+## for Menon and the king, on a hex they might march to: what everybody who can get at them there could do together,
+## and whether it would bring them down. The rules work it out (Battle.danger_at)
+func could_fall(u: Unit, c: Cell) -> String:
+	if u == null or not (u.hero or u.king): return ""
+	var d := most_on(u) if c == b.hex_of(u) else b.danger_at(u, c)
+	if d.is_empty(): return ""
+	var n: int = d.get("n", d.get("ids", []).size())
+	if n == 0 and int(d.dmg) == 0: return "[color=#8fcf6a]No enemy can reach him here next turn[/color]"
+	var who := "The enemy" if n == 0 else "One company" if n == 1 else "%d companies" % n
+	if d.get("fall", false): return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+	return "[color=#e08a70]%s could do up to %d to him here next turn. He has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+
+## the hexes the king could charge from this turn, by cell: {h, hits}. Asked for once, when he is picked (King.runs)
+var _runs := {}
+
+func _find_runs() -> void:
+	_runs = {}
+	if sel and sel.king: _runs = King.runs(b)
 
 # ------------------------------------------------------------------ the general's commands and facing
 
@@ -1558,6 +1954,7 @@ func _aim_marks() -> void:
 func aim_stop() -> void:
 	if aim_k == "": return
 	if aim_k in KingOrders.AIMS: royal.drop()
+	if aim_k in PieceB.AIMS: feats.drop()
 	aim_k = ""
 	aim_first = null
 	_aim_at = []
@@ -1590,6 +1987,7 @@ func _aim_tap(o: Unit, h: Cell) -> void:
 		var u := sel
 		if u and h and h != b.hex_of(u):
 			b.order_face(u, HexMap.dir_to(b.hex_of(u), h))
+			_did(["facing"])
 			Audio.sfx("order")
 			aim_stop()
 			await play(b.take_events())
@@ -1613,6 +2011,7 @@ func _command(k: String, at: Cell = null, with: Cell = null) -> void:
 	busy = true
 	hud.hover_tip("")
 	Commands.use(b, k, at, with)
+	_did(["momentum"])
 	await play(b.take_events())
 	busy = false
 	await _after()
@@ -1634,8 +2033,10 @@ func _on_tap(sp: Vector2) -> void:
 	if drawing: _draw_tap(o, h); return
 	hud.hover_tip("")
 	if aim_k in KingOrders.AIMS: await royal.aim_tap(h); return
+	if aim_k in PieceB.AIMS: await feats.aim_tap(h); return
 	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
+	if o == null and not moved and not (u and h and (rg.has(h.i) or atk_set.has(h.i))) and pieces.tap(sp): return
 	if b.phase != "player":
 		if o: info_unit = o; _refresh()
 		return
@@ -1643,6 +2044,7 @@ func _on_tap(sp: Vector2) -> void:
 		if h and ways.has(h.i): _plan_voyage(u, h)
 		elif o == u or not h or h.t != "sea": _end_voyage()
 		return
+	if general and general.takes(o): await general.tap(o); return
 	if u and mode in ["move", "target"] and not moved:
 		if o == u: _deselect(); return
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
@@ -1704,11 +2106,7 @@ func _hit_gate(u: Unit, g: Cell) -> void:
 
 func _select(u: Unit) -> void:
 	if sel and moved and sel != u and not sel.acted:
-		# leaving a company that has marched ends its orders, as in the web build
-		var prev := sel
-		_clear_sel()
-		b.finish_unit(prev)
-		await _after()
+		await _let_wait()
 		if b.over or not b.can_order(u): return
 	_clear_sel()
 	sel = u
@@ -1717,6 +2115,7 @@ func _select(u: Unit) -> void:
 	origin = b.hex_of(u)
 	moved = false
 	undo_ok = false
+	_take_up(u)
 	rg = b.move_range(u)
 	atk_set = {}
 	var spots: Array[Cell] = []
@@ -1736,17 +2135,15 @@ func _select(u: Unit) -> void:
 			var dd := HexMap.dist(p, c)
 			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
 	if nodes.has(u.id): nodes[u.id].set_selected(true)
-	# the hexes light up at once and the panels follow in the next picture: both together are too much for one
 	_refresh_field()
-	if DisplayServer.get_name() != "headless":
-		await get_tree().process_frame
-		if sel != u or b.over: return
-	_refresh_panels()
+	await _panels_soon()
+	if sel != u or b.over: return
 	_teach_select(u)
 
 func _clear_sel() -> void:
 	if aim_k in KingOrders.AIMS: royal.drop()
-	if aim_k == "face" or aim_k in KingOrders.AIMS: aim_k = ""
+	if aim_k in PieceB.AIMS: feats.drop()
+	if aim_k == "face" or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS: aim_k = ""
 	if hud: hud.say_hint("")
 	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
 	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
@@ -1761,18 +2158,45 @@ func _from_roll(id: int) -> void:
 	var u := b.unit_by_id(id)
 	if not u or busy or hud.dialogue_open() or hud.modal or not nodes.has(id): return
 	if aim_k != "": aim_stop()
-	rig.look_at_point(nodes[id].position)
+	_bring_in(nodes[id].position)
 	if b.can_order(u): await _select(u)
 	elif sel == null:
 		info_unit = u
 		_refresh()
 
+## companies that marched and were let go of before they struck: id -> {turn, home: the hex they came from, on: whether
+## the rules count them as having marched, sig: the field as it was while the march could be taken back, or ""}
+var _waits := {}
+
+## let go of a company that has marched. Its turn isn't over: it stands where it is and can be picked up again to strike.
+## Only an order ends a company's turn (Done, a blow, Brace and the rest), or the end of ours
+func _let_wait() -> void:
+	var u := sel
+	_waits[u.id] = {"turn": b.turn, "home": origin, "on": u.moved_now, "sig": b.world_sig(u) if undo_ok else ""}
+	_clear_sel()
+	busy = true
+	b.after_action()        # what the march itself brought about: a shore reached, men met in the trees
+	await _after()
+
+## pick such a company up again where it was left: the blow is still to come, and the march can be taken back
+## if nothing on the field has changed since
+func _take_up(u: Unit) -> void:
+	var w: Dictionary = _waits.get(u.id, {})
+	_waits.erase(u.id)
+	if u.paid < 0 or u.away or u.acted: return
+	if not w.is_empty() and w.turn == b.turn and w.on == u.moved_now:
+		moved = true
+		mode = "act"
+		origin = w.home
+		undo_ok = w.sig != "" and w.sig == b.world_sig(u) and (b.unit_at(origin) == null or b.unit_at(origin) == u)
+	elif u.moved_now:       # a battle saved in the middle of its orders
+		moved = true
+		mode = "act"
+
 func _deselect() -> void:
 	if sel and moved and not sel.acted:
-		var prev := sel
-		_clear_sel()
-		b.finish_unit(prev)
-		await _after()
+		await _let_wait()
+		if not b.over and sel == null and b.follow.is_empty(): hud.say_hint("They've marched and can still strike. Pick them again when you want them")
 		return
 	_clear_sel()
 	info_unit = null
@@ -1784,6 +2208,7 @@ func _commit_move(u: Unit, h: Cell) -> void:
 	hud.hide_forecast()
 	field.clear_marks()
 	undo_ok = b.order_move(u, h)
+	_did(["select"] + (["command"] if u.paid > 0 else []))
 	await play(b.take_events())
 	busy = false
 	if not u.alive() or b.over or u.acted: _clear_sel(); await _after(); return
@@ -1800,6 +2225,7 @@ func _step_through(u: Unit, o: Unit) -> void:
 	hud.hide_forecast()
 	field.clear_marks()
 	if not b.relieve(u, o): busy = false; return
+	_did(["fatigue", "maniples"])
 	await play(b.take_events())
 	busy = false
 	if b.over: _clear_sel(); _refresh(); return
@@ -1848,7 +2274,7 @@ func _end_voyage(again := true) -> void:
 	if again: _refresh()
 
 func _plan_attack(u: Unit, t: Unit) -> void:
-	if u.away: return
+	if u.away or PursuitView.strike(self, u, t): return
 	var cur := b.hex_of(u)
 	# a special order is struck from the place already chosen
 	var best: Cell = plan.dest if opts.size() and plan.get("t") == t and plan.has("dest") else b.attack_spot(u, t, moved)
@@ -1863,6 +2289,9 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	field.mark(best, "dest", "path")
 	field.mark(b.hex_of(t), "target", "path")
 	var f := b.forecast_with(u, t, best, opts)
+	f.bolt = Bolting.forecast(b, u, t, best, f)
+	_stakes(f, u, t, best)
+	feats.keep(f.bolt)
 	var alts := []
 	for ab in u.abs():
 		if not b.can_strike_from(u, t, ab, best): continue
@@ -1872,8 +2301,18 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if u.pitch: label = "Loose fire" if f.ranged else "Strike with fire"
 	for k in opts: label = AB_NAME.get(k, label)
 	if f.ranged and label == "Strike": label = "Shoot"
-	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, func(): plan = {}; opts = {}; mode = "act" if moved else "move"; hud.hide_forecast(); _marks())
+	f.bolt = f.bolt.map(func(x: Dictionary) -> String: return Bolting.words(b, x))
+	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best)], alts, _drop_plan)
 	_teach_forecast(f)
+
+## what a blow does beyond the two companies, under the names the forecast panel reads (Hud.beyond): how much comes off
+## their army, whether that breaks it, and whether it takes our men off the spear with somebody of his near enough to have it
+func _stakes(f: Dictionary, u: Unit, t: Unit, from: Cell) -> void:
+	var s := b.stakes(u, t, from, f)
+	f.heart = float(s.army.n)
+	f.breaks = bool(s.army.breaks)
+	f.may = float(s.army.p) if s.army.may else 0.0
+	f.leaves_spear = bool(s.leaves_spear) and int(s.spear_risk) > 0
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
 	if busy: return
@@ -1881,6 +2320,7 @@ func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
 	hud.hide_forecast()
 	field.clear_marks()
 	var o := opts.duplicate()
+	_did(["select", "forecast"] + (["ability"] if o.size() else []) + (["command"] if u.paid < 0 else []) + (["press"] if HexMap.dist(dest, t) == 1 and b.pressed(t, dest) > 0 else []))
 	if b.order_attack(u, t, dest, o):
 		_clear_sel()
 	await play(b.take_events())
@@ -1901,6 +2341,11 @@ func _after() -> void:
 			ops.append([td.n, td.d, td.ic])
 		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.", ops)
 		b.give_tr(u, p.options[i])
+		await play(b.take_events())
+	if Pursuit.asking(b) and not b.over:
+		_autosave()       # closing the game here loses neither the victory nor the choice
+		_sync()
+		Pursuit.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
@@ -1924,6 +2369,7 @@ func _after() -> void:
 				await _select(x)
 				hud.say_hint("They can fall back up to 2 hexes, or hold")
 				return
+		if PursuitView.told(self): return
 		_offer_ground()
 		var left := false
 		for x in b.side_units("A"):
@@ -1996,12 +2442,27 @@ func _simple(fn: Callable) -> void:
 	busy = false
 	await _after()
 
-## right click takes back the last thing chosen: the aim, then the march, then the company
-func _back_out() -> void:
-	if preview or busy or not hud or hud.dialogue_open() or hud.modal or b.over: return
+## right click and Escape take back the last thing chosen: the aim, then the blow being weighed, then the march, then the
+## company. Neither one ever ends a company's turn. Returns true when there was something to take back
+func _back_out() -> bool:
+	if preview or busy or not hud or hud.dialogue_open() or hud.modal or b.over: return false
+	if general.back_out(): return true
 	if aim_k != "": aim_stop()
+	elif sel and mode == "sail": _end_voyage()
+	elif sel and plan.size(): _drop_plan()
 	elif sel and moved and undo_ok: _undo()
 	elif sel: _deselect()
+	else: return false
+	return true
+
+## the blow being weighed, or the hex a first tap picked out, is put aside. The company keeps its orders
+func _drop_plan() -> void:
+	plan = {}
+	opts = {}
+	mode = "act" if moved else "move"
+	hud.hide_forecast()
+	field.clear_marks("path")
+	_marks()
 
 func _undo() -> void:
 	if busy or not sel or not undo_ok or not origin: return
@@ -2011,6 +2472,7 @@ func _undo() -> void:
 	await play(b.take_events())
 	busy = false
 	await _select(u)
+	if sel == u: hud.say_hint("The march is taken back")
 
 func _end_turn() -> void:
 	aim_stop()
@@ -2028,6 +2490,7 @@ func _end_turn() -> void:
 		await _after()
 		if b.over: return
 	_clear_sel()
+	if info_unit: info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
 	busy = true
 	field.clear_marks()
 	hud.set_warning("")
@@ -2049,10 +2512,16 @@ func _end_turn() -> void:
 var _hot: Dictionary = {}
 var _hot_for := ""
 func _find_hot(u: Unit) -> void:
+	if _marks_due: _hot.clear(); _hot_for = ""; return
 	var key := "%d/%d/%d" % [u.id, b.turn, b.units.reduce(func(s: int, o: Unit) -> int: return (s * 31 + o.q * 97 + o.r * 7 + (1 if o.alive() else 0)) % 1000003, 7)]
 	if key == _hot_for: return
 	_hot_for = key
 	_hot.clear()
+	if Foe.on(b):
+		# a general with a plan has told his companies where to go: the beads go by the same orders
+		var all := b.danger_hexes()
+		for i: int in all: if rg.has(i): _hot[i] = true
+		return
 	var mine := b.hex_of(u)
 	for o in b.units:
 		if not o.alive() or o.side == u.side or o.routed or o.duped or o.ai == "watch": continue
@@ -2067,14 +2536,19 @@ func _find_hot(u: Unit) -> void:
 func _marks() -> void:
 	field.clear_marks("range")
 	field.clear_marks("threat")
-	if show_threats and b.phase == "player":
+	_marks_due = _too_soon() and (show_threats or sel != null)
+	if show_threats and b.phase == "player" and not _marks_due:
 		for i in b.danger_hexes():
 			if b.map.cells[i].cost() < 99: field.mark(b.map.cells[i], "danger", "threat")
 	if sea and b.phase == "player":
 		# the shore an enemy fleet is making for
 		for s: Dictionary in Sea.ships(b.scenario as War, "B"): field.mark(b.map.cells[int(s.to)], "target", "threat")
+	_runs = {}
 	royal.marks()
+	pieces.marks()
+	feats.marks()
 	if aim_k in KingOrders.AIMS: royal.aim_marks(); return
+	if aim_k in PieceB.AIMS: feats.aim_marks(); return
 	if aim_k != "" and aim_k != "face":
 		var h := b.hero_of("A")
 		for c in _aim_at: field.mark(c, "target" if DB.skill(aim_k).tgt == "foe" else "move", "range")
@@ -2089,6 +2563,8 @@ func _marks() -> void:
 		return
 	if mode == "move" or (mode == "target" and not moved):
 		_find_hot(sel)
+		_find_runs()
+		for i: int in _runs: if i != b.hex_of(sel).i and rg.has(i): field.mark(b.map.cells[i], "run", "range")
 		for k in rg:
 			var c: Cell = rg[k].h
 			if c == b.hex_of(sel): continue
@@ -2115,11 +2591,49 @@ func _read_enemy() -> void:
 	_reading += 1
 	var mine := _reading
 	if b.intent.is_empty() or DisplayServer.get_name() == "headless": b.compute_intent(); return
-	if await b.compute_intent_slowly(func() -> bool: return mine != _reading or b.over or b.phase != "player") and mine == _reading and is_inside_tree():
-		_show_intent()
+	_read_now = true
+	var whole := await b.compute_intent_slowly(func() -> bool: return mine != _reading or b.over or b.phase != "player")
+	await _breathe()
+	if mine != _reading: return          # the newer one goes on
+	_read_now = false
+	if not whole or not is_inside_tree(): return
+	if _marks_due and not busy: _marks()
+	_show_intent()
+
+var _read_now := false       ## is he being read at this moment
+var _marks_due := false      ## the red hexes wait for it
+## what the danger display needs is part of that reading. While it's under way nobody asks for it all at once
+func _too_soon() -> bool: return _read_now and not b.knows_danger()
+
+## the figure for Menon and for the king takes the rules as long as a picture or two does to draw. So each has a picture to
+## himself, and only when it can matter: somebody means to strike him, or enough of them are near to bring him down
+var _weighing := false
+func _weigh() -> void:
+	if _weighing or _too_soon() or b.phase != "player" or b.over or Pursuit.on(b): return      # the end of the reading asks again
+	_weighing = true
+	var told := false
+	for u: Unit in [b.hero_of("A"), King.unit(b)]:
+		if u == null or not u.alive() or _most.has(u.id) and _most[u.id][0] == b.world_hash() or not _in_danger(u): continue
+		if DisplayServer.get_name() != "headless":
+			await own_picture()
+			if not is_inside_tree() or busy or _too_soon() or b.phase != "player" or b.over or not u.alive(): break
+		most_on(u)
+		told = true
+	_weighing = false
+	if told and is_inside_tree(): _show_intent()
+
+func _in_danger(u: Unit) -> bool:
+	if int(b.intent.get("hits", {}).get(u.id, 0)) > 0: return true
+	var sum := 0.0
+	for e in b.side_units("B"):
+		if e.routed or HexMap.dist(e, u) > e.mv + maxi(e.rng.y, 1) + 2: continue
+		var from := b.hex_of(e)
+		sum += maxf(b.calc(e, u, from, false).dmg, b.calc(e, u, from, true).dmg if e.rng.y > 1 else 0.0) * 1.6
+	return sum >= u.hp
 
 func _show_intent() -> void:
-	hud.set_warning(royal.warning())
+	_weigh()
+	hud.set_warning(feats.warning(royal.warning()) if not Pursuit.on(b) else "")
 	_intent_badges()
 	_intent_arcs()
 
@@ -2129,15 +2643,47 @@ var _drew_at := 0
 
 func _breathe() -> void:
 	if DisplayServer.get_name() == "headless" or Time.get_ticks_usec() - _drew_at < THINK_US: return
-	await get_tree().process_frame
+	await own_picture()
 	_drew_at = Time.get_ticks_usec()
+
+var _line: Array[int] = []      ## who is waiting for a picture of his own, the first of them first
+var _tickets := 0
+var _taken := -1                ## the picture somebody has already had
+## Reading the enemy, weighing up Menon, the advice and the saving each take the best part of a picture, and two of them in
+## one are seen as a stumble. So they stand in line, one to a picture. The panels go before any of them: what the player has
+## just done shows before what the enemy makes of it
+func own_picture() -> void:
+	if DisplayServer.get_name() == "headless": return
+	_tickets += 1
+	var mine := _tickets
+	_line.append(mine)
+	await get_tree().process_frame
+	while is_inside_tree() and (_line[0] != mine or _taken == Engine.get_process_frames() or _panels_due >= Engine.get_process_frames()):
+		await get_tree().process_frame
+	_line.erase(mine)
+	_taken = Engine.get_process_frames()
 
 func _refresh() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
 	if royal.throwing: royal.refresh(); return
 	_refresh_field()
-	_refresh_panels()
+	_panels_soon()
+
+## the hexes light up at once, the card and the orders come in the next picture and the rest in the one after: all of it
+## together is too much for one. Straight away where nothing is drawn
+var _owed := 0
+var _panels_due := -9        ## the picture the last part of them came in, or is to come in at the soonest
+func _panels_soon() -> void:
+	if busy or DisplayServer.get_name() == "headless": _refresh_panels(); return
+	_owed += 1
+	var mine := _owed
+	for part: Callable in [_refresh_card, _refresh_top, _refresh_rest]:
+		_panels_due = Engine.get_process_frames() + 1
+		await get_tree().process_frame
+		# a newer one does it all again, and whatever made us busy ends with one of its own
+		if mine != _owed or not is_inside_tree() or busy or not hud or drawing or royal.throwing: return
+		part.call()
 
 func _refresh_field() -> void:
 	if preview or not hud or drawing or royal.throwing: return
@@ -2149,17 +2695,28 @@ func _refresh_panels() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
 	if royal.throwing: return
-	if war_ui: war_ui.refresh()
-	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
-	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and b.cp >= b.cost(u),
-		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
-	_show_intent()
+	_refresh_card()
+	_refresh_top()
+	_refresh_rest()
+
+func _refresh_card() -> void:
 	var shown: Unit = sel if sel else info_unit
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)
 	hud.set_actions(_actions())
+	feats.panels()
+
+func _refresh_top() -> void:
+	if war_ui: war_ui.refresh()
+	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
+	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and (u.paid >= 0 or b.cp >= b.cost(u)),
+		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
+	_show_intent()
+
+func _refresh_rest() -> void:
+	PursuitView.dress(self)
 	_sync()
-	_teach()
+	if not Pursuit.on(b): _teach()
 
 var _badges: Array[Node] = []
 func _intent_badges() -> void:
@@ -2170,15 +2727,19 @@ func _intent_badges() -> void:
 		var u := b.unit_by_id(int(id))
 		if not u or not nodes.has(u.id): continue
 		var l := Label3D.new()
-		l.text = "Threat %d" % int(b.intent.hits[id])
+		var most := int(most_on(u, false).dmg) if u.hero or u.king else int(b.intent.hits[id])
+		l.text = "Threat %d" % most
 		l.font = UIKit.heavy_font
-		l.font_size = 38
-		l.pixel_size = 0.012
-		l.modulate = Color("#ff7a5a") if u.hp > b.intent.hits[id] else UIKit.RED
-		l.outline_size = 10
+		l.font_size = 44
+		l.pixel_size = 0.016
+		l.modulate = Color("#ff7a5a") if u.hp > most else UIKit.RED
+		l.outline_size = 16
 		l.outline_modulate = Color(0.1, 0.03, 0.02)
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
+		# over the name bars, and moved clear of them besides (_spread_plates)
+		l.render_priority = 13
+		l.outline_render_priority = 12
 		l.position = nodes[u.id].position + Vector3(0, 4.3 if not u.mounted else 5.0, 0)
 		l.visible = show_threats or u.hero or u.king
 		add_child(l)
@@ -2225,21 +2786,25 @@ func _intent_arcs() -> void:
 func _actions() -> Array:
 	var out := []
 	var u := sel
-	if not u or b.phase != "player" or b.over: return out
+	if not u or b.phase != "player" or b.over: return pieces.orders()
 	if moved:
 		out.append(["Done", func(): _simple(func(): b.order_wait(u)), true, "End this company's orders here (X)", "done"])
 		if undo_ok: out.append(["Undo march", _undo, true, "Back to where they started (U)", "undo"])
 	else:
 		out.append(["Hold", func(): _simple(func(): b.order_wait(u)), true, "Stay put and give no order. It costs nothing (X)", "hold"])
+	if Pursuit.on(b): return out          # nobody braces against men who are running
 	var pays := b.cp >= b.cost(u) or u.paid >= 0
 	out.append_array(royal.actions(u))
+	out.append_array(pieces.actions(u))
+	out.append_array(feats.actions(u))
 	if not u.away:
 		for ab in u.abs():
 			var why := b.ab_why(u, ab)
 			match ab:
-				"brace": out.append(["Brace", func(): _simple(func(): b.order_brace(u)), pays and why == "", "Set spears against a charge. +30% defence from the front, and they strike horsemen first. " + why, "brace"])
-				"wall": out.append(["Shield wall", func(): _simple(func(): b.order_wall(u)), pays and why == "", "+35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back. Until your next turn. " + why, "wall"])
-				"ready": out.append(["Stand ready", func(): _simple(func(): b.order_ready(u)), pays, "Hold their shots for the first two enemy companies to come into range.", "ready"])
+				"brace": out.append(["Brace", func(): _did(["ability"]); _simple(func(): b.order_brace(u)), pays and why == "", "Set spears against a charge. +30% defence from the front, and they strike horsemen first. " + why, "brace"])
+				"wall" when pieces.under(u): pass       # Lock shields is the same thing, and says what the wagon will do
+				"wall": out.append(["Shield wall", func(): _did(["ability"]); _simple(func(): b.order_wall(u)), pays and why == "", "+35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back. Until your next turn. " + why, "wall"])
+				"ready": out.append(["Stand ready", func(): _did(["ability"]); _simple(func(): b.order_ready(u)), pays, "Hold their shots for the first two enemy companies to come into range.", "ready"])
 				_: if why != "": out.append([AB_NAME[ab], func(): pass, false, why + ".", ab])
 		if u.cls != "siege": out.append(["Face", _face_mode, true, "Turn on the spot. It costs nothing. Blows from the side do 25% more damage and from behind 50% more.", "face"])
 	if not moved and not u.away:
@@ -2248,6 +2813,7 @@ func _actions() -> Array:
 			var S: Dictionary = DB.data().supplies[k]
 			var ok: bool = (k != "kit" or u.hp < u.maxhp) and (k != "pitch" or not u.pitch)
 			out.append(["%s (%d)" % ["Surgeon" if k == "kit" else S.n, int(b.sup[k])], func():
+				_did(["supplies"])
 				if k == "pitch":
 					busy = true
 					b.use_sup(u, k)
@@ -2258,7 +2824,7 @@ func _actions() -> Array:
 				else: _simple(func(): b.use_sup(u, k)), ok and pays, S.d, k])
 		for o in b.relief_targets(u):
 			if b.maniples(u, o): out.append(["Step through %s" % o.name, func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike", "relieve"])
-			else: out.append(["Relieve %s" % o.name, func(): _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line", "relieve"])
+			else: out.append(["Relieve %s" % o.name, func(): _did(["fatigue"]); _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line", "relieve"])
 	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders", "hold"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)
@@ -2280,7 +2846,7 @@ func _actions() -> Array:
 		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard", "duel"])
 		else:
 			var r := Duel.refused_by(b, u)
-			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Break his line, wound him, or wait until he comes on.", "duel"])
+			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Wound him, or wear his army down until he has to come.", "duel"])
 	return out
 
 ## Menon calls out the enemy general: the armies hold, and the two fight it out in close-up
@@ -2342,7 +2908,14 @@ func _duel(h: Unit, g: Unit) -> void:
 	await _after()
 
 func _autosave() -> void:
-	if preview or b.over or b.phase != "player": return
+	if preview or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
+	# writing it all down takes a picture to itself
+	if DisplayServer.get_name() != "headless":
+		for i in 40:
+			await get_tree().process_frame
+			if not is_inside_tree() or not _read_now and _panels_due < Engine.get_process_frames(): break
+		if is_inside_tree(): await own_picture()
+		if not is_inside_tree() or is_queued_for_deletion() or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
 		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))
@@ -2455,12 +3028,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif not preview and ev is InputEventKey and ev.is_pressed() and not ev.is_echo() and hud:
 		var kc := (ev as InputEventKey).keycode
-		if kc == KEY_ESCAPE and aim_k != "" and not busy:
-			aim_stop()
-			get_viewport().set_input_as_handled()
-		elif kc == KEY_ESCAPE and sel and not busy:
-			_deselect()
-			get_viewport().set_input_as_handled()
+		if kc == KEY_ESCAPE:
+			if _back_out(): get_viewport().set_input_as_handled()
 		elif kc >= KEY_1 and kc <= KEY_9 and not busy and not hud.modal and not hud.dialogue_open():
 			if hud.press_action(kc - KEY_1): get_viewport().set_input_as_handled()
 		elif kc in [KEY_ENTER, KEY_KP_ENTER] and royal.throwing and not hud.modal and not hud.dialogue_open():
@@ -2496,7 +3065,7 @@ func key(k: int, shift: bool) -> bool:
 			var i := ready.find(sel)
 			var u: Unit = ready[posmod(i + (-1 if shift else 1), ready.size())] if i >= 0 else ready[0]
 			await _select(u)
-			if sel == u and nodes.has(u.id): rig.look_at_point(nodes[u.id].position, minf(rig._goal_dist, 46.0))
+			if sel == u and nodes.has(u.id): _bring_in(nodes[u.id].position)
 		KEY_C:
 			var u: Unit = sel if sel else b.hero_of("A")
 			if u and nodes.has(u.id): rig.look_at_point(nodes[u.id].position, minf(rig._goal_dist, 30.0))
@@ -2509,6 +3078,10 @@ func key(k: int, shift: bool) -> bool:
 		_: return false
 	return true
 
+## the player is doing these, so nobody need tell him how
+func _did(what: Array) -> void:
+	if prompts: for k: String in what: prompts.did(k)
+
 func _teach_select(u: Unit) -> void:
 	if not prompts or not u or u.side != "A": return
 	if b.relief_targets(u).any(func(o: Unit) -> bool: return b.maniples(u, o)): prompts.ask("maniples")
@@ -2518,6 +3091,7 @@ func _teach_select(u: Unit) -> void:
 		if Sea.ships(b.scenario as War, "B").size(): prompts.ask("sails")
 		if u.hero: prompts.ask("found")
 		if u.hero and b.sp > 0: prompts.ask("skills")
+		prompts.pump()
 		return
 	prompts.ask("select")
 	if u.king: prompts.ask("king")
@@ -2527,6 +3101,7 @@ func _teach_select(u: Unit) -> void:
 	if str(u.d.get("ab", "")) != "" and not u.hero: prompts.ask("ability")
 	if b.turn >= 2 and not u.hero: prompts.ask("facing")
 	if b.turn >= 2 and b.sup.values().any(func(n): return int(n) > 0): prompts.ask("supplies")
+	prompts.pump()
 
 func _teach_forecast(f: Dictionary) -> void:
 	if not prompts or b.mode == "war": return
@@ -2534,13 +3109,26 @@ func _teach_forecast(f: Dictionary) -> void:
 	for m in f.a.mods:
 		if m[0] in ["Flank attack", "Attack from the rear"]: prompts.ask("flank")
 	if str(f.get("ground", "")) != "": prompts.ask("push")
+	prompts.pump()
 
 func _teach_end_turn() -> void:
 	if not prompts: return
-	prompts.close()
+	prompts.turn_over()
 	if b.mode == "war": return
 	for u in b.side_units("A"):
 		if not u.acted and not u.hero and not u.king and not u.routed and u.paid < 0: prompts.ask("standing")
+
+## one of theirs has been struck hand to hand this turn and another of ours could still come at it from a different side
+func _second_side() -> bool:
+	var hit := b.side_units("B").filter(func(t: Unit) -> bool: return t.sides != 0 and not t.unseen and not t.routed and not t.wall and not t.loose)
+	if hit.is_empty(): return false
+	for u in b.side_units("A"):
+		if u.acted or u.routed or u.rng.x > 1: continue
+		var rg := b.move_range(u)
+		for t: Unit in hit:
+			for c in b.map.neighbors(b.hex_of(t)):
+				if (c == b.hex_of(u) or (rg.has(c.i) and b.unit_at(c) == null)) and b.pressed(t, c) > 0: return true
+	return false
 
 ## what the state of the field asks for: called after every refresh, shown only on the player's turn
 func _teach() -> void:
@@ -2556,11 +3144,15 @@ func _teach() -> void:
 		if b.turn >= 5: prompts.ask("envoys")
 		if w.state.towns.any(func(t): return t.side == "A" and War._i(t.unrest) > 0): prompts.ask("unrest")
 	else:
+		feats.teach()
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")
 		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")
 		if b.weather != "clear": prompts.ask("weather")
+		if not "press" in prompts.q and not prompts.off() and _second_side(): prompts.ask("press")
 		if Commands.known(b).any(func(k: String) -> bool: return Commands.why_not(b, k) == ""): prompts.ask("momentum")
 		if b.turn >= 3: prompts.ask("chronicle")
+		pieces.teach(prompts.ask)
+		if ShipVolley.on(b) and ShipVolley.marked(b): prompts.did("volley")
 	prompts.pump()

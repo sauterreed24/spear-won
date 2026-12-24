@@ -28,7 +28,8 @@ func _narrow() -> bool: return get_viewport_rect().size.x < 760
 
 ## a fresh page: a heading and a scrolling body. Returns the body
 func _page(heading: String, width: float) -> VBoxContainer:
-	for c in _panel.get_children(): c.queue_free()
+	for c in _panel.get_children(): _panel.remove_child(c); c.queue_free()
+	_cards = []
 	var vs := get_viewport_rect().size
 	_w = minf(width, vs.x - 24)
 	_panel.custom_minimum_size.x = _w
@@ -49,19 +50,26 @@ func _page(heading: String, width: float) -> VBoxContainer:
 	sc.add_child(_box)
 	return _box
 
-## as tall as what's in it, but never taller than the window. Text wraps only once it has its width, so
-## this looks again after two frames
+## as tall as what's in it, but never taller than the window. Text wraps only once it has its width, and nobody can say
+## how many pictures that takes, so this is worked out again in every one while the page is up
+func _process(_d: float) -> void:
+	if not is_instance_valid(_box) or _box.is_queued_for_deletion(): return
+	for c: Array in _cards: if is_instance_valid(c[0]): c[0].custom_minimum_size.y = c[1].get_combined_minimum_size().y
+	var vs := get_viewport_rect().size
+	var sc: Control = _box.get_parent()
+	# everything but the body: the heading, the button and the frame
+	var rest := _panel.get_combined_minimum_size().y - sc.custom_minimum_size.y
+	sc.custom_minimum_size.y = maxf(60.0, minf(_box.get_combined_minimum_size().y, vs.y - 24 - rest))
+	_panel.size = Vector2(_w, 0)
+	_panel.position = ((vs - _panel.get_combined_minimum_size()) * 0.5).max(Vector2(4, 4))
+
+var _cards: Array = []       ## [[button, what's in it], ...]: a button doesn't grow with what's put inside it
+
+## a new page is shown once its words have settled
 func _fit() -> void:
 	_panel.modulate.a = 0.0
 	for i in 4:
 		if not is_inside_tree(): return
-		var vs := get_viewport_rect().size
-		var sc: Control = _box.get_parent()
-		# everything but the body: the heading, the button and the frame
-		var rest := _panel.get_combined_minimum_size().y - sc.custom_minimum_size.y
-		sc.custom_minimum_size.y = minf(_box.get_combined_minimum_size().y, vs.y - 24 - rest)
-		_panel.size = Vector2(_w, 0)
-		_panel.position = (vs - _panel.get_combined_minimum_size()) * 0.5
 		await get_tree().process_frame
 	_panel.modulate.a = 1.0
 
@@ -159,10 +167,9 @@ func wreath(noms: Array, ch: int, hero: String) -> int:
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if not narrow: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			vb.add_child(l)
-		# a button doesn't grow with what's put inside it
 		var cw := (_w - 40.0 - 12.0 * (g.columns - 1)) / g.columns
 		b.custom_minimum_size = Vector2(cw, 0)
-		m.minimum_size_changed.connect(func(): b.custom_minimum_size.y = m.get_combined_minimum_size().y)
+		_cards.append([b, m])
 	_fit()
 	return await picked
 

@@ -112,7 +112,7 @@ func test_bomilcar_wing_withdraws() -> void:
 	assert_eq(b.boss_queue.size(), 2, "both phases queued")
 	b.run_boss_queue()
 	for u in sc.wing: assert_false(u.alive(), "%s left the field" % u.name)
-	assert_eq(b.side_units("B").size(), n_b - 4 + 2, "the wing is gone and Hanno's reserves came up")
+	assert_eq(b.side_units("B").size(), n_b - 4, "the wing is gone, and nobody comes up for nothing in its place")
 	assert_eq(b.slain, slain, "a withdrawal is not a kill")
 	var left := false
 	for e in b.take_events(): if e.e == "leave": left = e.ids.size() == 4

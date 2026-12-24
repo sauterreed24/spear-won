@@ -11,6 +11,8 @@ const FIELDS := {
 	"halycus": {"n": "The fords of the Halycus", "ch": 2, "ends": ["South bank", "North bank"], "d": "A river with two fords. Whoever crosses first gets wet and gets shot at."},
 	"landing": {"n": "Cape Hermaeum", "ch": 4, "ends": ["The shore", "The hills"], "d": "Woods and marsh pools between the sand and the hills."},
 	"tunis": {"n": "The plain of Tunis", "ch": 5, "ends": ["South-west", "North"], "d": "Open wheat country beside the lagoon. Good ground for horses and elephants."}}
+## the camp at each end: [the story's own side, the other]. On the mountain the first is the sanctuary itself
+const CAMPS := {"beach": [[13, 9], [5, 2]], "eryxA": [[8, 1], [9, 11]], "halycus": [[10, 11], [9, 0]], "landing": [[8, 9], [9, 0]], "tunis": [[2, 11], [8, 0]]}
 const PURSES := [[700, "Small"], [1000, "Middling"], [1350, "Large"]]
 const HOURS := [["dawn", "Dawn"], ["day", "Midday"], ["dusk", "Dusk"], ["night", "Night"]]
 const SKIES := [["clear", "Clear"], ["mist", "Mist"], ["rain", "Rain"], ["storm", "Storm"]]
@@ -22,7 +24,7 @@ const FOE_MAX := 15
 const SECOND := 0.34         ## the share of his army the enemy keeps in hand
 
 ## ends of a field that are hard to win from: the enemy there has a smaller purse
-const EASE := {"halycus1": 0.84, "tunis0": 0.95, "tunis1": 0.95}
+const EASE := {"beach1": 0.93, "halycus1": 0.9, "tunis0": 0.95, "tunis1": 0.95}
 
 const MEET := {
 	"hamilcar": "I have governed this coast for eleven years. You've been here an afternoon.",
@@ -39,14 +41,18 @@ var boss: Unit
 
 func id() -> String: return "field"
 func cfg() -> Dictionary: return state.cfg
-func objective() -> String: return "Bring down %s, or break %d of his companies" % [DB.boss(boss_of(cfg().foe)).n, need()]
+func objective() -> String: return "Break %s's army" % DB.boss(boss_of(cfg().foe)).n
 func enemy_name() -> String: return War.FAC[cfg().foe].n + " moves"
 func lose_text() -> String: return "The army is broken."
-func need() -> int: return ceili(int(state.get("foes0", 1)) * 0.8)
 func relink() -> void: boss = battle.unit_by_id(int(state.boss))
-func check() -> String: return "win" if not boss.alive() or battle.slain >= need() else ""
-func commit_turn() -> int: return 7 if waits(cfg()) else 5
-func commit_share() -> float: return 0.5
+func coming() -> Array: return state.get("second", []).map(func(l: Array) -> Array: return [l[0], int(l[1])])
+func pursued() -> bool: return false
+
+func our_camp() -> Cell: return _camp_of(int(cfg().end))
+func their_camp() -> Cell: return _camp_of(1 - int(cfg().end))
+func _camp_of(at_end: int) -> Cell:
+	var c: Array = CAMPS[cfg().field][at_end]
+	return at(c[0], c[1])
 
 static func boss_of(fac: String) -> String: return War.FAC[fac].get("boss", "ptolemy") if fac != "mac" else "ptolemy"
 
@@ -99,8 +105,10 @@ static func buy(fac: String, purse: int, seed_v: int, most := MAX) -> Array:
 	army.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return army
 
-## the enemy's purse: more than yours, since he spends it blind and you know what he bought. On Companion his men hit harder instead
-static func foe_purse(c: Dictionary) -> int: return roundi(int(c.purse) * (1.22 if float(c.diff) > 1.1 else 1.3) * float(EASE.get("%s%d" % [c.field, int(c.end)], 1.0)) / 10.0) * 10
+## the enemy's purse for each drachma of yours, on Recruit, Veteran and Companion: more, since he spends it blind and you
+## know what he bought. The bot wins about nine in ten, two in three and two in five of them (tools/field_probe.gd)
+const MORE := [1.1, 1.18, 1.21]
+static func foe_purse(c: Dictionary) -> int: return roundi(int(c.purse) * MORE[2 if float(c.diff) > 1.1 else 0 if float(c.diff) < 0.9 else 1] * float(EASE.get("%s%d" % [c.field, int(c.end)], 1.0)) / 10.0) * 10
 
 ## will he stand on his ground and let you come? On a height, by a fort or behind a river he mostly does
 static func waits(c: Dictionary) -> bool:
@@ -153,8 +161,10 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 	for u in sb.units:
 		var i := 0 if u.side == "A" else 1
 		if u.king: continue
-		if u.hero or u.boss != "": lords[i] = sb.hex_of(u)
-		else: ends[i].append(sb.hex_of(u))
+		# where they were first put: the story's general may have hidden a company or two since
+		var h := sb.map.hex_at(u.home.x, u.home.y)
+		if u.hero or u.boss != "": lords[i] = h
+		else: ends[i].append(h)
 	var mine: int = int(c.end)
 	for cell in b.map.cells:
 		if cell.own == "mac": cell.own = c.pfac if mine == 0 else c.foe
@@ -187,6 +197,8 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 	if waits(c): for u in b.units: if u.side == "B" and u.boss == "": u.guard = 4
 	s.state.foes0 = s.state.foes_all
 	b.spear = KingSpear.fresh()
+	Army.join(b, s.our_camp(), s.their_camp())
+	Plan.join(b)
 	b.take_events()
 	return b
 

@@ -1,25 +1,80 @@
 class_name FieldPrompts
 extends PanelContainer
 ## Field prompts (port of src/82-hints.js). Each rule is explained once, on the field, the first time it
-## matters. A prompt never blocks play: it sits in a small panel under the top bar until Got it is pressed
-## or the turn ends, and the next one waits its turn. What has been shown is kept in its own small file,
+## matters, and at most one of them in a turn. A prompt never blocks play: it sits in a small panel under the top bar
+## until Got it is pressed, the player does what it's about, or the turn ends. What will break the plan he has read
+## always comes before it. Whatever he does without being told he is never told (did), and the first things to know
+## aren't brought up late (LATEST). On the field it is one sentence (brief), and only what the
+## player can use in the battle he is in (FIRST). The long version is in the manual (text). What has been shown is kept in its own small file,
 ## apart from any save. Nothing shows while the bot plays, in captures or in tests. Every prompt can be
 ## read again from the battle's pause menu (Field manual).
 
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters"]
+const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
+## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
+const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
+	"ground": 2, "ability": 2, "woods": 2, "weather": 2, "standing": 2, "throwon": 2, "fatigue": 3, "supplies": 3, "chronicle": 99}
+## the last turn on which these are still news
+const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
+## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
+const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
-	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
+	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
+	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "press": "Two sides at once", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
-	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage",
+	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
+	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
 
-## the words of one prompt, for this battle. `b` may be null (the manual outside a battle)
+## what a prompt says on the field: one sentence. "" when there's no short way to say it
+static func brief(k: String, b: Battle, touch := false) -> String:
+	var H: String = b.hero_name if b else "Menon"
+	var click := "Tap" if touch else "Click"
+	var g := Plan.general(b) if b else null
+	var him: String = g.name if g else "their general"
+	match k:
+		"draw": return "%s a company and then a blue hex to change where it stands, and press Begin battle when the line suits you." % click
+		"spear": return "The first of your companies to end a march on the spear lifts the whole army, and the farther you throw it the more momentum it's worth."
+		"king": return "Once a battle Alexander can charge straight through a line of the enemy, and the doctor thinks he has %d of those left in him for the whole campaign." % King.CHARGES
+		"throwon": return "Once a battle the company standing at the spear can pull it out and throw it farther on, and whoever gets there next is paid again."
+		"select": return "%s a blue hex to march there, or an enemy on a red one to see what a blow would do." % click
+		"command": return "The gold pips are command, and an order costs 1 near %s and 2 farther away." % H
+		"forecast": return "On the left is what you'll do to them, and on the right is what you'll get back."
+		"look": return "%s %s to see what he's looking at, because whatever his plan is, it depends on that." % [click, him]
+		"call": return "Once for each plan you can say what he's up to, and if you're right, breaking it costs his army %d morale where it would have cost %d." % [Plan.PRICE_READ, Plan.PRICE]
+		"bar": return "The bar at the top is the heart left in the two armies, ours on the left, and the one that gets to nothing breaks and runs."
+		"breath": return "A company with no enemy within %d hexes gets some of its men back every turn, so pull one out before it's finished." % Breath.NEAR
+		"flank": return "A blow from the side does a quarter more and one from behind does half as much again, so keep your own line closed."
+		"press": return "One of theirs has been struck, and another of yours can hit it from a different side this turn for %d%% more, which also breaks its heart faster." % roundi(Battle.PRESS * 100)
+		"push": return "A hard enough blow drives them back a hex, and your men can step into the ground for nothing."
+		"standing": return "Companies you give no orders to keep near %s and fight whatever comes close." % H
+		"momentum": return "The blue diamonds are momentum, and they pay for %s's commands above End turn." % H
+		"facing": return "A company guards the side it last marched or struck toward, and Face turns it on the spot for nothing."
+		"ability": return "This company has an order of its own, under the numbers in the forecast or in the row at the bottom."
+		"woods": return "Bows, slings and javelins can't reach through a wood unless they're on higher ground."
+		"intent": return "Press Danger in the top corner to see every hex they can strike next turn."
+		"ground": return "The arrows on the hexes show good ground for this company in green and bad ground in red."
+		"fatigue": return "Tired men fight worse, and a fresh company beside them can take their place with Relieve."
+		"supplies": return "What you bought in camp is on a company's card until it marches, and it costs command to use."
+		"weather": return "Wet weather spoils shooting, slows the fords and puts out fires."
+		"quarters": return "Every quarter you march into takes something away from Hasdrubal for good, and the name on the hex says which it is."
+		"boat": return "Your sixth company is still in its boat, and once a turn it can row along the shore to draw a guard off his post, or land its men."
+		"drill": return "A company of foot that stands a whole turn without marching or striking can Shout on the next, and riders within %d hexes shy back." % SilentDrill.REACH
+		"wagon": return "They let the wagon go down the red road when your turn is over, so step aside, or give foot in its way the order Lock shields."
+		"lanes": return "Foot can Open lanes in their ranks, and a chariot that charges them runs straight through, hurts nobody and is stuck behind you for a turn."
+		"climbers": return "%s a company of foot and press Up the wall, and on turn %d they're inside the town with nobody the wiser." % [click, Climbers.COMES]
+		"volley": return "Press Aim the ships, over End turn, and pick a hex, and the stones land on whoever stands there when your next turn begins, ours or his."
+		"bolting": return "An elephant hurt below half its strength bolts straight away from whoever hurt it, over anyone in its path, so mind which side you strike from."
+		"overwall": return "Once, from a hex beside the wall, the king can jump down inside, and if none of ours gets beside him within %d turns he's carried off hurt." % Leap.TURNS
+	return ""
+
+## the words of one prompt in the manual, for this battle. `b` may be null (the manual outside a battle)
 static func text(k: String, b: Battle, touch := false) -> String:
 	var H: String = b.hero_name if b else "Menon"
 	var click := "Tap" if touch else "Click"
@@ -39,8 +94,18 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Every order costs command, the gold pips in the corner. A company within %d hexes of %s costs 1, and one farther out costs 2. %s's own orders are free, and each card says what its company costs. Command you don't spend becomes momentum, which pays for %s's commands." % [rad, H, H, H]
 		"forecast":
 			return "It shows the damage you deal and what they strike back with, and the chance that either company is destroyed. The blow lands somewhere in the range shown, so a 64% chance to destroy them still fails about a third of the time. Anything that helps or hurts the blow is listed under the numbers."
+		"look":
+			return "An enemy general settles on a plan and carries it out over three turns or more. %s him to see where he's looking. It is always the thing the plan depends on, a company or a piece of ground, and he can't help it. Spoil that and the plan is gone. His army loses morale, and he gives no command on his next turn." % click
+		"call":
+			return "%s him and you can also say which of the five plans it is, once for each plan. If you're right you gain 1 momentum, the thing it depends on is ringed on the ground, and breaking it costs his army %d morale where it would have cost %d. His surprise also does you less harm if it comes, %d morale and not %d. If you're wrong he gains 1 momentum. The Library has a page on each of the five." % [click, Plan.PRICE_READ, Plan.PRICE, Plan.SHOCK_READ, Plan.SHOCK]
+		"bar":
+			return "The bar at the top is the heart left in the two armies. It goes down when companies are lost or run, when they're struck from the side, when the camp or the spear is taken, and when a plan goes wrong. The army that gets to nothing breaks, and so does one with a single company still fighting. Killing the general costs his army %d, but it doesn't win the battle by itself. The red diamonds under it are what their general has saved up for his commands. %s." % [Army.LORD, "Tap either one to read more" if touch else "Rest the pointer on either one to read more"]
+		"breath":
+			return "A company with no enemy within %d hexes when its turn begins gets back %d%% of its full strength, until it has %d%%, and %d morale with it. The same goes for his. Pull a mauled company out of the line while there's something left of it, and go after his before they've had time to rest." % [Breath.NEAR, roundi(Breath.BACK * 100), roundi(Breath.MOST * 100), Breath.HEART]
 		"flank":
 			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
+		"press":
+			return "A company struck hand to hand from a second side in the same turn takes %d%% more damage and loses a lot of heart. From a third side it is worse. The forecast says so when it counts. Shots don't count toward it, and locked shields and open ranks don't suffer from it. The same goes for your own men." % roundi(Battle.PRESS * 100)
 		"push":
 			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. If the blow destroys the company, two momentum lets your men charge on through the gap and strike again. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":
@@ -58,7 +123,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"ground":
 			return "Every kind of company has ground it likes and ground it hates. A phalanx falls apart in woods, marsh and rivers. Horsemen want open plains. Skirmishers like woods and hills. When the ground helps or hurts a blow, the forecast says so."
 		"fatigue":
-			return "Fighting tires a company. Its card shows Fresh, Tired or Exhausted, and tired men strike and defend worse. A company out of contact gets its breath back. A fresh company beside a tired one in the line can Relieve it. They swap places and the tired men step back."
+			return "Fighting tires a company. Its card shows Fresh, Tired or Exhausted, and tired men strike and defend worse. A company out of contact gets less tired every turn. A fresh company beside a tired one in the line can Relieve it. They swap places and the tired men step back."
 		"supplies":
 			return "The kits, wine and pitch you bought in camp show on a company's card until it marches. Using one costs command and ends the company's orders. Pitch is the exception. They light it and can strike with fire straight away."
 		"weather":
@@ -66,7 +131,23 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"chronicle":
 			return "The scroll in the top corner lists everything that has happened in this battle."
 		"quarters":
-			return "The stables send out elephants, the arsenal arms the citizens, and while the vow at the temple of Tanit holds, Hasdrubal and the Sacred Band take a fifth less damage. March a company onto the hex under the name to stop it for good. Hasdrubal stays on the Byrsa until he is badly hurt or has lost all three, and then he comes down with everyone he has left."
+			return "While he holds the stables Hasdrubal can send for elephants, and while he holds the arsenal he can arm the citizens. While the vow at the temple of Tanit holds, Hasdrubal and the Sacred Band take a fifth less damage. March a company onto the hex under the name to stop it for good. Hasdrubal stays on the Byrsa until he is badly hurt, or his army is nearly done, or he has lost all three. Then he comes down with everyone he has left."
+		"boat":
+			return "Your sixth company is still in its boat behind the ships. %s the boat, or let go of the company you've chosen, and its orders come up. Once a turn it can row along the shore, and one of his guard companies leaves its post to meet it. He'll believe that twice. Or it can land where it lies and fight from the next turn on." % click
+		"drill":
+			return "Horses hate a sudden noise. A company of foot that stands a whole turn without marching or striking can Shout on the next, once a battle. Riders within %d hexes lose %d morale and shy back. The order is on the company's card, and it tells you who would hear it." % [SilentDrill.REACH, SilentDrill.FEAR]
+		"wagon":
+			return "They let the wagon go when your turn is over, and it runs down the red road until it hits somebody. Step aside, but look who's standing behind you. Or give foot in its way the order Lock shields. It goes over them, does next to nothing, and rolls on. Another comes every second turn until the gate is down."
+		"lanes":
+			return "Foot can Open lanes in their ranks. A chariot that charges them runs straight through, hurts nobody, and is stuck behind you for its next turn. Its driver can't see it coming. Everyone else hits open ranks harder, so do it where the chariots are coming. The order on a company's card tells you if one means to charge it."
+		"climbers":
+			return "One company of foot can go up the wall on ropes tonight. %s a company and press Up the wall. A tenth are lost and the rest are in the town on turn %d, where nobody has seen them. Then show the flags, and his whole army loses %d morale, or stay hidden and open a gate from inside a turn later." % [click, Climbers.COMES, Climbers.FLAGS]
+		"volley":
+			return "The catapults on the ships will shoot for you %d times. Press Aim the ships, over End turn, and pick a hex. The stones come down as your next turn begins on whoever is there, ours or his. He can see where, so pick men who can't get away." % ShipVolley.VOLLEYS
+		"bolting":
+			return "Hurt an elephant below half its strength and it bolts %d hexes straight away from whoever hurt it, over anyone in the way, ours or his. So mind which side you strike from. Rest the pointer on one you can reach and an arrow shows where it would go." % Bolting.RUN
+		"overwall":
+			return "Once, from a hex beside the wall, the king can jump down inside. For %d turns he takes half of any blow and every enemy within %d hexes goes for him. If none of ours is beside him by the end of the second turn he is carried off hurt. Choose him and press Over the wall." % [Leap.TURNS, Leap.PULL]
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":
@@ -105,6 +186,9 @@ static func seen() -> Dictionary:
 static func mark_seen(k: String) -> void:
 	var s := seen()
 	s[k] = 1
+	_keep(s)
+
+static func _keep(s: Dictionary) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify({"seen": s}))
 
@@ -118,6 +202,8 @@ var q: Array[String] = []
 var shown: Array[String] = []     ## this battle's prompts, in the order they came up
 var _head: Label
 var _body: RichTextLabel
+var _stage := -1                 ## how far on the player is: the chapter, or in a single battle whether he has fought before
+var _bar := []                   ## the morale of the two armies when we first looked
 
 func _init(v: BattleView) -> void:
 	view = v
@@ -140,16 +226,23 @@ func _ready() -> void:
 	vb.add_child(_body)
 	visible = false
 
+var _again := false       ## something was asked for, or held back while somebody was speaking
+var _told := ""           ## the moment the last new one came up at (_now): there's one for each at most
+var _paid := 0            ## orders paid for in this battle
+
 func _process(_d: float) -> void:
+	if visible and _advised(): _put_by()
+	if _again and not view.busy and not view.general.speaking() and not view.general.tablet.visible: _again = false; pump()
 	if not visible or not view.hud: return
 	var hud := view.hud
+	modulate.a = hud.card.modulate.a          # out of the way of a fight, a plan and the break, like the other panels
 	var vs := get_viewport_rect().size
 	var pad := 10.0
 	var w := minf(400.0, vs.x - pad * 2)
 	custom_minimum_size.x = w
 	_body.custom_minimum_size.x = w - 28
 	size = Vector2(w, 0)
-	var y := hud.top.position.y + hud.top.size.y + pad
+	var y := hud.under()
 	if view.war_ui: y += view.war_ui.bar.size.y + pad
 	if hud.narrow and hud.forecast.visible: y = hud.forecast.position.y + hud.forecast.size.y + pad
 	var x := pad
@@ -160,24 +253,97 @@ func _process(_d: float) -> void:
 func off() -> bool:
 	return not enabled or view.preview or not view.hud or view.hud.auto or view.b.auto
 
-## ask for a prompt: it shows now if nothing else is showing, otherwise it waits its turn
+## ask for a prompt. The best of those asked for shows at the next pump, or with the next frame
 func ask(k: String) -> void:
-	if off() or k == cur or k in q or not TITLES.has(k) or seen().has(k): return
+	if off() or Pursuit.on(view.b) or k == cur or k in q or not TITLES.has(k) or seen().has(k) or stage() < int(FIRST.get(k, 0)) or late(k): return
 	q.append(k)
-	pump()
+	_again = true
 
-## show the next prompt waiting, if it is the player's turn and the field is still
+## too late in the battle to begin on that
+func late(k: String) -> bool:
+	return view.b.mode != "war" and view.b.turn > int(LATEST.get(k, 9999))
+
+## he has done it, so there's nothing left to tell him about it: now, later or in the next battle
+func did(k: String) -> void:
+	if off(): return
+	if k == "command":
+		_paid += 1
+		if cur != k and _paid < ORDERS: return
+	q.erase(k)
+	if cur == k: close()
+	elif not seen().has(k): mark_seen(k)
+
+## the turn is over: what was up has had its time, and what waited is asked for again if it still matters then
+func turn_over() -> void:
+	close()
+	q.clear()
+
+## the moment the player is at: each has room for one new thing
+func _now() -> String:
+	return "draw" if view.drawing else "throw" if view.royal.throwing else "turn %d" % view.b.turn
+
+## what would break the plan he has read is up, or will be as soon as the field is his. It lies where a prompt would
+func _advised() -> bool:
+	return view.b.mode != "war" and view.general != null and not view.drawing and not view.royal.throwing and view.general.advising()
+
+## out of the way of the advice. It hasn't been read, so it may come another turn
+func _put_by() -> void:
+	var s := seen()
+	s.erase(cur)
+	_keep(s)
+	shown.erase(cur)
+	close()
+
+func stage() -> int:
+	if _stage < 0: _stage = view.b.chapter if view.b.mode == "story" else 0 if view.b.mode == "field" and not seen().has("select") else 9
+	return _stage
+
+## the enemy general, the bar and the worn companies ask for their own prompts, whenever the player has the field
+func _notice() -> void:
+	var b := view.b
+	if b.mode == "war" or b.phase != "player" or view.drawing or view.royal.throwing or not Army.on(b) or Pursuit.on(b): return
+	if Plan.look(b) and not Plan.seen(b): ask("look")
+	if b.turn >= 2 and Plan.can_call(b) and seen().has("look"): ask("call")
+	if _bar.is_empty(): _bar = Army.bar(b)
+	elif Army.bar(b) != _bar: ask("bar")
+	if b.side_units("A").any(func(u: Unit) -> bool: return Army.counts(u) and u.hp < u.maxhp * 0.5): ask("breath")
+
+## will this one come up as soon as it is asked for? The view keeps clear of where it will lie
+func due(k: String) -> bool: return not off() and not seen().has(k) and stage() >= int(FIRST.get(k, 0)) and not late(k) and _told != _now()
+
+## show the best of the prompts waiting, if it is the player's turn, the field is still and he hasn't had one this turn
 func pump() -> void:
-	if cur != "" or q.is_empty() or off(): return
+	if cur != "" or off(): return
+	_notice()
+	q = q.filter(func(k: String) -> bool: return not late(k))
+	if cur != "" or q.is_empty() or _told == _now() or _advised(): return
 	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing and not view.royal.throwing) or view.hud.dialogue_open(): return
-	var k: String = q.pop_front()
+	# one thing at a time: a line said on the field is let finish, and _process asks again
+	if view.general and (view.general.speaking() or view.general.looking or view.general.tablet.visible): _again = true; return
+	var k := _best()
+	if k == "": return
+	q.erase(k)
 	mark_seen(k)
 	cur = k
+	_told = _now()
 	shown.append(k)
 	_head.text = TITLES[k]
-	_body.text = text(k, view.b, view.touch)
+	var words := brief(k, view.b, view.touch) if view.b.mode != "war" else ""
+	_body.text = words if words != "" else text(k, view.b, view.touch)
 	visible = true
 	Audio.sfx("click", Vector3.INF, -8.0)
+
+func _best() -> String:
+	# the very first thing is how to march, and nothing takes its place on the first turn
+	var first := view.b.mode != "war" and view.b.turn <= 1 and not view.drawing and not view.royal.throwing and not seen().has("select")
+	var best := ""
+	var at := 999
+	for k in q:
+		if first and k != "select": continue
+		var r := RANK.find(k)
+		if r < 0: r = RANK.size()
+		if r < at: at = r; best = k
+	return best
 
 func close() -> void:
 	cur = ""
@@ -198,8 +364,8 @@ const KEYS := [
 	["U", "Undo a march"],
 	["T", "Show or hide threats"],
 	["Space", "Hurry the enemy's turn"],
-	["Right click", "Take back a march, or let go of a company"],
-	["Esc", "Let go of a company, or pause"],
+	["Right click", "Put aside a blow, then take back a march, then let go of a company"],
+	["Esc", "The same, or pause when nobody is chosen"],
 ]
 
 ## every prompt on one page, for the pause menu, sized for a screen of `vs`. Back calls `on_close`
@@ -242,6 +408,7 @@ static func manual(b: Battle, touch: bool, vs: Vector2, on_close: Callable) -> C
 	for sec in ([["War for Sicily", WAR], ["Battle", STORY]] if war_first else [["Battle", STORY], ["War for Sicily", WAR]]):
 		body.add_child(UIKit.title(sec[0], 22, UIKit.TERRA))
 		for k in sec[1]:
+			if war_first and k in ["look", "call", "bar", "breath"]: continue     # the war hasn't got these
 			var r := UIKit.rich(16)
 			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r.text = "[color=#f6ead0][b]%s.[/b][/color] %s" % [TITLES[k], text(k, b, touch)]

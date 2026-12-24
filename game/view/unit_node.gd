@@ -29,11 +29,16 @@ var body: Node3D          ## everything that lunges and turns
 ## old field on its way out never writes into the one that replaces it
 static var field_crowd: Crowd
 static var field_height: Callable
+static var field_rect := Rect2()          ## the ground it stands on (x, z), so that beaten men know which way is out
 var crowd: Crowd = field_crowd
 var height_fn: Callable = field_height        ## ground height at (x, z)
 var kit := ""
 var men: Array[Dictionary] = []             ## {h, off, yaw, alive, rank, role, kit, scl}; role -1 for the ranks
 var _last_xf := Transform3D()
+## how far the men have turned from the way the company faces, to look at something. The painted edge doesn't turn with
+## them: that is Unit.facing, and it decides blows from the side
+var gaze := 0.0
+func _stand_xf() -> Transform3D: return body.global_transform * Transform3D(Basis(Vector3.UP, gaze), Vector3.ZERO) if gaze != 0.0 else body.global_transform
 var _clip := "idle"
 
 ## the dyed cloth of each army: the art direction's palette, deeper than the ring colours
@@ -139,8 +144,9 @@ func _build_ring() -> void:
 	ring.mesh = ArrayMesh.new()
 	_ring_mat = ShaderMaterial.new()
 	_ring_mat.shader = load("res://view/unit_ring.gdshader")
-	var c := side_col.lerp(Color.WHITE, 0.12)
-	if info.boss: c = Color(0.95, 0.24, 0.18)
+	# ours on the blue side of purple and theirs on the orange side of red, so the two don't meet in the middle
+	var c := side_col.lerp(Color(0.62, 0.5, 1.0) if info.side == "A" else Color(1.0, 0.36, 0.2) if info.side == "B" else Color.WHITE, 0.6 if info.side in ["A", "B"] else 0.12)
+	if info.boss: c = Color(1.0, 0.2, 0.12)
 	if info.hero: c = GOLD
 	if royal: c = IVORY
 	_ring_mat.set_shader_parameter("army", c)
@@ -429,19 +435,20 @@ func _process(_d: float) -> void:
 	if f != _faded:
 		_faded = f
 		_ring_mat.set_shader_parameter("fade", 1.0 - ring.transparency)
-		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.82, ring.transparency))
-	var xf := body.global_transform
+		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.2, ring.transparency))
+	var xf := _stand_xf()
 	var here := global_position
 	_step = here.distance_to(_was) / maxf(_d, 0.001) if _was != Vector3.INF else 0.0
 	if _step > 40.0: _step = 0.0       # set down somewhere else, not marched there
 	_was = here
 	var turned := not xf.is_equal_approx(_last_xf)
 	if turned: _survey(here, _step > 0.0)
-	if turned: _lay_ring(xf)
+	if turned: _lay_ring(body.global_transform)
 	if _flung.size(): _fly(_d)
 	if men.is_empty(): _last_xf = xf; return
 	_ear -= _d
 	if _ear <= 0.0: _ear = 0.7; _listen()
+	if routed: _be_beaten(_d)
 	if _step > 0.5 and not beasts or _step > 0.3 and beasts: _raise_dust(xf, _d)
 	if _dress_in > 0.0:
 		_dress_in -= _d
@@ -501,14 +508,14 @@ var marching := false          ## on the road: each man keeps to his own place i
 static var grow := 1.0
 var _grown := 1.0
 
-func man_pos(m: Dictionary) -> Vector3: return m.at if out else body.global_transform * (m.off as Vector3)
+func man_pos(m: Dictionary) -> Vector3: return m.at if out else _stand_xf() * (m.off as Vector3)
 
 func _step_out() -> void:
 	if out: return
-	var xf := body.global_transform
+	var xf := _stand_xf()
 	for m in men:
 		m.at = xf * (m.off as Vector3)
-		m.ang = body.global_rotation.y + float(m.yaw)
+		m.ang = body.global_rotation.y + gaze + float(m.yaw)
 		m.run = false
 		m.late = 0.0
 	out = true
@@ -780,6 +787,8 @@ func fall_in() -> void:
 	fighting = false
 	_dress()
 
+const LEFT_BEHIND := 8.0        ## how far a man can straggle behind his company, in metres
+
 ## on the march at `speed` metres a second, or (0) arrived: the last men close up and stand
 func march(speed: float) -> void:
 	if men.is_empty(): return
@@ -795,6 +804,9 @@ func march(speed: float) -> void:
 	for m in men:
 		if not m.alive: continue
 		m.v = 3.2; m.late = 0.0; m.run = true
+		# a show cut short sets the company down where it was going, and its men can't be left to run the whole way
+		var post: Vector3 = _stand_xf() * (m.off as Vector3)
+		if (m.at as Vector3).distance_to(post) > LEFT_BEHIND: m.at = post
 
 ## the company's place moves to `to` while its men, wherever they are, make their own way there
 func shift(to: Vector3, sec: float, back: bool) -> void:
@@ -823,7 +835,7 @@ func _dress() -> void:
 	var order := live.filter(func(m: Dictionary) -> bool: return int(m.role) >= 0 and not riders)
 	live = live.filter(func(m: Dictionary) -> bool: return int(m.role) < 0 or riders)
 	var spots: Array = _spots.slice(0, live.size())
-	var xf := body.global_transform
+	var xf := _stand_xf()
 	# rank by rank: the nearest men step up, and nobody walks across the company to do it
 	var by := live.map(func(m: Dictionary) -> Array: return [(xf.affine_inverse() * (m.at as Vector3)).z, m])
 	if royal: for x: Array in by: if x[1].kit == "cav_king": x[0] = -99.0
@@ -1229,7 +1241,6 @@ func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:
 ## how steady they are, 0 to 1: the slim bar under their strength. Not shown until somebody says
 ## where the plate is on the screen, as a box round its foot, and how far (in points) it has been moved up to
 ## stand clear of the others; the battle view works that out every frame
-var plate_up := 0.0
 func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var at := bar_bg.global_position
 	var deep := -(cam.global_transform.affine_inverse() * at).z
@@ -1240,10 +1251,16 @@ func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var p := cam.unproject_position(at)
 	return Rect2(p.x - 55.0 * k, p.y - 25.0 * k, 108.0 * k, 26.0 * k)
 
-func lift_plate(up: float) -> void:
-	if absf(up - plate_up) < 0.05: return
-	plate_up = up
-	_plate.set_shader_parameter("shift", up)
+var plate_to := Vector2.ZERO       ## where it is making for, clear of the others, in points of a 900-line screen
+var _plate_at := Vector2.ZERO
+
+## `k` of the way there
+func glide_plate(k: float) -> void:
+	var at := _plate_at.lerp(plate_to, k)
+	if at.distance_to(plate_to) < 0.3: at = plate_to
+	if at == _plate_at: return
+	_plate_at = at
+	_plate.set_shader_parameter("shift", at)
 
 func set_morale(k: float) -> void:
 	_plate.set_shader_parameter("morale", clampf(k, 0.0, 1.0))
@@ -1256,7 +1273,7 @@ func set_status(tags: Array[String]) -> void:
 	if tags == _tags: return
 	_tags = tags.duplicate()
 	var ids: Array[int] = []
-	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired", "acted"]:
+	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired"]:       # "acted" has no sign of its own: the whole plate goes dim
 		if t in tags and ids.size() < 4: ids.append(TAGS.find(t))
 	_plate.set_shader_parameter("chip_n", ids.size())
 	ids.resize(4)
@@ -1353,16 +1370,66 @@ func set_facing(dir: int, snap := false) -> void:
 		var diff := wrapf(ang - cur, -PI, PI)
 		create_tween().tween_property(body, "rotation:y", cur + diff, 0.2)
 
+## How beaten men stand when they have run as far as they could: [share of them, clip, second of it they are held at].
+## None of these was made for it: they are the moments in a fall when a man is doubled up with his hands on his knees,
+## and when he is down with an arm up in front of his face
+const SPENT := [[0.42, "die", 0.19], [0.62, "die", 0.4], [0.72, "knock", 0.09]]
+var _heave := 0.0
+var _out_yaw := 0.0
+
+func _be_beaten(d: float) -> void:
+	var still := _step <= 0.5 and not out
+	gaze = lerp_angle(gaze, _out_yaw if still else 0.0, 1.0 - exp(-d * 4.0))
+	_heave -= d
+	if _heave > 0.0 or not still: return
+	_heave = 0.7
+	_out_yaw = wrapf(way_out() - body.rotation.y, -PI, PI)
+	if beasts: return
+	for m in men:
+		# half of them each time: the clip creeps on a little and is drawn back, which looks like hard breathing
+		if not m.alive or randf() < 0.5: continue
+		if riders:
+			if float(m.get("spent", 1.0)) < 0.5 and int(m.role) < 0: crowd.play(m.h, "ride_hit", 0.0, 0.25, 0.05)
+			continue
+		if int(m.role) == Regalia.STANDARD or info.cls == "hero" and int(m.rank) == 0: continue
+		for s: Array in SPENT:
+			if float(m.get("spent", 1.0)) > s[0]: continue
+			crowd.play(m.h, s[1], 0.0, Crowd.clip_len(s[1]) * s[2], 0.05)
+			break
+
+## the way off the field, as an angle for `body`: the nearest edge that doesn't lead them back through us
+func way_out() -> float:
+	var foes := Vector2.ZERO
+	var n := 0
+	for o in _field:
+		if o.info.is_empty() or o.info.side == info.side or o.routed or o.hp <= 0.0 or o.crowd != crowd: continue
+		foes += Vector2(o.position.x, o.position.z); n += 1
+	var here := Vector2(position.x, position.z)
+	var from := (here - foes / n).normalized() if n > 0 else Vector2.ZERO
+	var best := Vector2(0, -1)
+	var least := INF
+	for w: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]:
+		var far := absf((field_rect.end.x if w.x > 0.0 else field_rect.position.x) - here.x) if w.x != 0.0 else absf((field_rect.end.y if w.y > 0.0 else field_rect.position.y) - here.y)
+		var cost := far - from.dot(w) * 45.0
+		if cost < least: least = cost; best = w
+	return atan2(best.x, best.y) + PI
+
 func set_routed(on: bool) -> void:
 	routed = on
+	if not on: gaze = 0.0
 	if beasts:
 		for m in men:
-			m.yaw = randf_range(-0.9, 0.9) if on else randf_range(-0.06, 0.06)
+			m.yaw = randf_range(-0.6, 0.6) if on else randf_range(-0.06, 0.06)
 		return
 	if not men.is_empty():
+		_heave = 1.5
 		for m in men:
 			if m.alive: _do(m, _rest(m), randf() * 0.3)
-			m.yaw = randf_range(-1.2, 1.2) if on else randf_range(-0.12, 0.12)
+			m.yaw = randf_range(-0.12, 0.12)
+			if not on: continue
+			# most have their backs to us; one in four looks round to see who is coming
+			m.spent = randf()
+			m.yaw = randf_range(-0.5, 0.5) + (PI * (1.0 if randf() < 0.5 else -1.0) if randf() < 0.25 else 0.0)
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return
 	for f in figs: f.rotation.z = 0.25 if on else 0.0

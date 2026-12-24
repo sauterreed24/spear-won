@@ -3,17 +3,81 @@ extends SceneTree
 ## lost, and how often the lead changed hands. A chapter lost `tries` times is counted as failed and then passed over
 ## (as if won) so the later ones are measured too.
 ## godot --headless --path . -s tools/story_probe.gd -- <diff> <first seed> <count> [tries] [picks]
+## CAMPS: a folder to keep the army that came to each battle in, so one battle can be tuned with the armies it really gets
+## (tools/retry_probe.gd).
 ## One line of JSON for each battle, each starting with STORY. tools/godot/story_probe.sh runs many at once.
+
+const LONG := 30
 
 static func weight(b: Battle, side: String) -> float:
 	var n := 0.0
 	for u in b.units: if u.side == side and u.alive() and not u.routed: n += u.hp
 	return n
 
+## one battle from its first turn to its last, and everything worth counting about it
+static func play(b: Battle, bot: Bot) -> Dictionary:
+	var own0 := b.side_units("A").size() - 1
+	b.auto = true
+	bot.before()
+	b.start()
+	var lead := 0
+	var swaps := 0            # how often the larger share of what each began with changed hands
+	var bar := 0
+	var bar_swaps := 0        # and how often the longer half of the bar did
+	var sa := weight(b, "A")
+	var sb := weight(b, "B")
+	var plans := {"made": [], "sprung": 0, "broken": 0, "dropped": 0, "right": 0, "wrong": 0}
+	var first := 0            # the turn of the first blow
+	var line := []            # the bar at the end of each round
+	var ledger := {"A": {}, "B": {}}   # what each army lost heart over, besides its dead
+	var blows := []           # what each round's fighting came to: [blows, strength taken, companies struck, companies that ran or fell, strength got back] of his, then of ours
+	var break_i := -1
+	var alone := 0            # turns we went on with one company
+	while not b.over and b.turn <= LONG:
+		if b.plan.kind != "" and not b.plan.kind in plans.made: plans.made.append(b.plan.kind)
+		bot.turn()
+		if not b.over: b.end_player_turn()
+		var by := {"A": [0, 0, {}, 0, 0], "B": [0, 0, {}, 0, 0]}
+		for e in b.take_events():
+			if e.e == "break": break_i = blows.size()
+			if e.e == "strike" and not e.counter and break_i < 0:
+				var x: Array = by["A" if b.unit_by_id(e.d).side == "A" else "B"]
+				x[0] += 1; x[1] += e.dmg; x[2][e.d] = true
+			elif e.e == "heal": by["A" if b.unit_by_id(e.id).side == "A" else "B"][4] += e.v
+			elif e.e in ["rout", "die"] and break_i < 0: by["A" if b.unit_by_id(e.id).side == "A" else "B"][3] += 1
+			if first == 0 and e.e in ["clash", "king_charge"]: first = b.turn
+			if e.e == "plan" and e.what != "made": plans[e.what] += 1
+			elif e.e == "ledger": ledger[e.side][e.why] = ledger[e.side].get(e.why, 0.0) + e.n
+			elif e.e == "call": plans["right" if e.right else "wrong"] += 1
+		var sum := []
+		for x: String in ["B", "A"]: sum.append_array([by[x][0], by[x][1], by[x][2].size(), by[x][3], by[x][4]])
+		blows.append(sum)
+		var d := weight(b, "A") / maxf(sa, 1.0) - weight(b, "B") / maxf(sb, 1.0)
+		var now := 1 if d > 0.04 else -1 if d < -0.04 else 0
+		if now and lead and now != lead: swaps += 1
+		if now: lead = now
+		if not Army.on(b): continue
+		var ends := Army.bar(b)
+		line.append(ends)
+		now = 1 if ends[0] > ends[1] + 2 else -1 if ends[1] > ends[0] + 2 else 0
+		if now and bar and now != bar: bar_swaps += 1
+		if now: bar = now
+		if not b.over and Army.fielded(b, "A") >= Army.THIN and Army.fighting(b, "A") <= 1: alone += 1
+	var state: Dictionary = b.scenario.state if b.scenario else {}
+	var gen := int(b.army.get("B", {}).get("gen", 0))
+	return {"win": b.won, "stall": not b.over, "turns": b.turn, "first": first, "lost": b.lost, "own": own0, "slain": b.slain,
+		"fielded": Army.fielded(b, "A"), "standing": Army.fighting(b, "A"), "alone": alone,
+		"boss_dead": gen > 0, "boss_blow": b.won and str(state.get("how", "")) == "boss",
+		"end": ("spirit" if b.army.get("how", "") == "spirit" else "last" if b.army.get("how", "") == "last" else "other"),
+		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "chase": bot.chase, "plans": plans, "ledger": ledger,
+		"king_used": b.king.get("used", false), "king_here": not b.king.is_empty() and int(b.king.left) > 0, "king_out": b.king.get("out", false) or b.king.get("dead", false),
+		"bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var diff := float(a[0])
 	var tries := int(a[3]) if a.size() > 3 else 4
+	var keep := OS.get_environment("CAMPS")
 	for k in int(a[2]):
 		var s := (int(a[1]) + k) * 1000
 		var picks: String = a[4] if a.size() > 4 else ["00000000", "11111111", "01010101", "10101010"][k % 4]
@@ -29,33 +93,13 @@ func _init() -> void:
 				c.data.flags.eryxPath = "eryxB" if picks[pi] == "1" else "eryxA"
 				pi += 1
 			var key := Chapters.key_for(id, c.data.flags)
+			if keep != "": FileAccess.open("%s/%s-%s-%d.json" % [keep, key, a[0], int(a[1]) + k], FileAccess.WRITE).store_string(c.to_json())
 			for attempt in tries:
 				s += 1
 				var b := Chapters.make(key).build(c, diff, s)
 				var bot := Bot.new(b)
-				var own0 := b.side_units("A").size() - 1
-				b.auto = true
-				b.start()
-				var lead := 0
-				var swaps := 0
-				var sa := weight(b, "A")
-				var sb := weight(b, "B")
-				while not b.over and b.turn <= 30:
-					bot.turn()
-					b.events.clear()
-					if not b.over: b.end_player_turn()
-					b.events.clear()
-					# who has the larger share of what he began with left
-					var d := weight(b, "A") / maxf(sa, 1.0) - weight(b, "B") / maxf(sb, 1.0)
-					var now := 1 if d > 0.04 else -1 if d < -0.04 else 0
-					if now and lead and now != lead: swaps += 1
-					if now: lead = now
-				var boss_dead := b.units.any(func(u: Unit) -> bool: return u.boss != "" and not u.alive() and u.side == "B")
-				var foes := b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not u.routed).size()
-				var o := {"key": key, "diff": diff, "seed": s, "try": attempt + 1, "win": b.won, "stall": not b.over, "turns": b.turn, "lost": b.lost, "own": own0, "slain": b.slain, "left": foes,
-					"boss_dead": boss_dead, "swaps": swaps, "text": b.end_text, "how": str(b.scenario.state.get("how", "")) if b.scenario else ""}
-				if "king" in b: o.king = b.get("king")
-				if "spear" in b: o.spear = b.get("spear")
+				var o := play(b, bot)
+				o.merge({"key": key, "diff": diff, "seed": s, "try": attempt + 1})
 				print("STORY ", JSON.stringify(o))
 				if b.won or attempt == tries - 1:
 					var opts: Array = b.scenario.outro().options

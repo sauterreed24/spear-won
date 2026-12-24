@@ -15,7 +15,7 @@ const ROWS := [
 	"..,.r..fff..,......f",
 	".,..r.......,..ff...",
 	",...r..,...ww...,..f",
-	"...r....,.......f..."]
+	"...r....,C......f..."]
 
 const HOLD := 8
 var boss: Unit
@@ -23,7 +23,7 @@ var boss: Unit
 func id() -> String: return "eryxA"
 func objective() -> String:
 	var left := maxi(0, HOLD + 1 - battle.turn)
-	return "Hold the sanctuary for %d more turn%s, or defeat Ailymas" % [left, "" if left == 1 else "s"]
+	return "Hold the sanctuary for %d more turn%s, or break Ailymas' army" % [left, "" if left == 1 else "s"]
 func enemy_name() -> String: return "Ailymas' riders"
 func lose_text() -> String: return "The Numidians hold the sanctuary."
 
@@ -39,25 +39,32 @@ func setup() -> void:
 	for p in [[2, 9], [6, 11], [10, 10], [14, 11]]: E("numidian", p[0], p[1], {"lvl": Lv(2)})
 	E("libyan", 7, 9, {"lvl": Lv(2)}); E("libyan", 11, 9, {"lvl": Lv(2)}); E("slinger", 9, 10, {"lvl": Lv(2)})
 	state.boss = boss.id
+	state.piece = SilentDrill.fresh()
 
-func commit_turn() -> int: return 6
+func on_attack(a: Unit, _d: Unit) -> void: SilentDrill.struck(battle, a)
+func pulls(u: Unit) -> Dictionary: return SilentDrill.pulls(battle, u)
+func bot(me: Bot, last: bool) -> void: if not last: SilentDrill.bot(battle, me)
+
+func camp_at() -> Array: return [9, 11]
+func fate() -> String: return "away"
+func plans() -> Array: return ["envelop", "retreat", "hammer"]
 ## the sanctuary stands right behind the line: look along it from the side instead
 func view_turn() -> float: return 78.0
-func commit_share() -> float: return 0.75
 func commit_line(_b: Unit) -> Array: return [{"c": "ailymas", "t": "We have waited long enough for the priests to make up their minds. Up the mountain, all of you, with me!"}]
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	state.piece = SilentDrill.tidy(state.get("piece", {}))
 
 func intro_lines() -> Array:
 	return [
 		{"c": "ailymas", "sub": "Master of the Numidian Horse", "t": "Elymians! The Dead King won't help you. Swear to Carthage before the sun goes down, or I burn every olive tree on this mountain and drive your herds to Utica."},
-		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain. Keep them off the slopes."},
+		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain."},
+		{"c": "akestes", "t": "He's a show-off, Ailymas. He sends a few men up close to throw and laugh at you, and you're supposed to watch them. Watch what he's watching."},
 		{"c": "menon", "t": "Javelins up on the high ground. Hypaspists across the temple steps. Let them ride uphill. Horses hate it."}]
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk. Riders, wheel round!"}])
-	if ph == 2: say([{"c": "ailymas", "t": "To me! Every rider to me! We go through them!"}])
+	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk."}])
 
 ## Ailymas sends his riders up in waves, round the flanks for the sanctuary door, while he waits below
 const WAVES := {
@@ -69,7 +76,14 @@ const WAVE_SAY := {
 	5: [{"c": "akestes", "t": "They're going round you for the door! Watch the flanks!"}],
 	7: [{"c": "scout", "t": "That's the last of them. He's throwing everything at the mountain."}]}
 
+## the waves are Ailymas' army as much as the men in front
+func coming() -> Array:
+	var out := super()
+	for t: int in WAVES: if not state.get("wave%d" % t): for w: Array in WAVES[t]: out.append([w[2], Lv(2)])
+	return out
+
 func on_turn(t: int, side: String) -> void:
+	if side == "B": SilentDrill.note(battle)
 	if side != "B" or not WAVES.has(t) or state.get("wave%d" % t): return
 	state["wave%d" % t] = 1
 	say(WAVE_SAY[t])
@@ -78,18 +92,14 @@ func on_turn(t: int, side: String) -> void:
 	for u in reinforce(list):
 		u.goal_q = at(8, 1).q; u.goal_r = at(8, 1).r
 
-func reserves(_b: Unit) -> void:
-	reinforce([[0, 11, "numidian", "B", {"lvl": Lv(2)}], [19, 11, "numidian", "B", {"lvl": Lv(2)}]])
-
 func check() -> String:
-	if not boss.alive(): return "win"
 	if battle.turn > HOLD and battle.turn_side == "A": return "win"
 	var t := battle.unit_at(at(8, 1))
 	if t and t.side == "B": return "lose"
 	return ""
 
 func outro() -> Dictionary:
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(([{"c": "scout", "t": "Ailymas got away. He was the first one down the mountain."}] if state.get("general") == "away" else []) + Tale.after(self, "ailymas") + [
 		{"c": "akestes", "t": "Eryx swears to Macedon. You can have our javelins, and our grain while the harvest lasts."},
 		{"c": "alexander", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. I'll make a general of you yet.",
 			"dead": {"c": "ptolemy", "t": "Well done, {H}. We needed a friend on this mountain and now we have one. He'd have been pleased about it for a week."}}], Story.now(self)),

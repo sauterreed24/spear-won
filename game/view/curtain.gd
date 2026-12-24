@@ -28,6 +28,7 @@ var _shown := 0.0
 static func raise(host: Node, heading := "", at_once := false) -> Curtain:
 	var c := Curtain.new()
 	c.layer = 50
+	c.process_mode = Node.PROCESS_MODE_ALWAYS      # paused while it was going up, it hung there in front of the menu for good
 	host.add_child(c)
 	c._make(heading)
 	if at_once: c._all.modulate.a = 1.0
@@ -36,9 +37,23 @@ static func raise(host: Node, heading := "", at_once := false) -> Curtain:
 		c.create_tween().tween_property(c._all, "modulate:a", 1.0, 0.18)
 	return c
 
+## the title picture. In a browser the page has it up before the engine is there and hands it over (tools/godot/webpack.py)
+const TITLE := "res://assets/title/beach.webp"
+static var from_page := "/title.webp"
+static var _handed: Texture2D
+static func _title() -> Texture2D:
+	if ResourceLoader.exists(TITLE): return load(TITLE)
+	if _handed == null: _handed = _read(from_page)
+	return _handed
+
+static func _read(path: String) -> Texture2D:
+	var img := Image.new()
+	if not FileAccess.file_exists(path) or img.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+	return ImageTexture.create_from_image(img)
+
 static func picture() -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = load("res://assets/title/beach.webp")
+	t.texture = _title()
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	t.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -96,6 +111,7 @@ func _process(d: float) -> void:
 func lift() -> void:
 	to(1.0)
 	_all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for x: Control in _all.find_children("*", "Control", true, false): x.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_property(_all, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(queue_free)

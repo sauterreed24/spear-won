@@ -15,6 +15,7 @@ var learn: Callable         ## (id) -> bool
 var forget: Callable        ## hand every point back; not valid where that isn't allowed
 var hero_name := "Menon"
 var pick := ""
+var _sure := false         ## asked whether to hand every point back, and waiting for the answer
 var hot := ""
 var _board: Control
 var _info: VBoxContainer
@@ -117,6 +118,7 @@ func _board_input(ev: InputEvent) -> void:
 		if k == "": return
 		if (ev as InputEventMouseButton).double_click and k == pick: _learn(k); return
 		pick = k
+		_sure = false
 		Audio.sfx("click")
 		redraw()
 
@@ -142,6 +144,7 @@ func _details() -> void:
 	var kn: Array = known.call()
 	var pts: int = points.call()
 	_info.add_child(UIKit.title("%d point%s to spend" % [pts, "" if pts == 1 else "s"], 21, UIKit.GOLD if pts else UIKit.MUTED))
+	if forget.is_valid() and kn.size(): _give_back(kn.size())
 	_info.add_child(HSeparator.new())
 	var k := hot if hot != "" else pick
 	var S := DB.skill(k)
@@ -166,10 +169,23 @@ func _details() -> void:
 		b.custom_minimum_size.y = 46
 		if pts > 0: b.add_theme_stylebox_override("normal", UIKit.box(Color("#6a3a18"), UIKit.GOLD, 2, 8, 10))
 		_info.add_child(b)
-	if forget.is_valid() and kn.size():
-		var f := UIKit.button("Take back every point", func(): forget.call(); redraw(), 15)
-		f.tooltip_text = "Free, as often as you like, between battles"
+
+## handing the points back stands at the top, away from "Learn it" at the bottom, and asks first
+func _give_back(n: int) -> void:
+	if not _sure:
+		var f := UIKit.button("Take back every point", func(): _sure = true; redraw(), 14)
+		f.tooltip_text = "Free, as often as you like, between battles. It asks you first"
+		f.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_info.add_child(f)
+		return
+	_wrap("%s will forget %s. The points come back to you." % [hero_name, "the one skill he has" if n == 1 else "all %d of his skills" % n], UIKit.TERRA)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_info.add_child(row)
+	for x: Array in [["Keep them", func() -> void: _sure = false; redraw()], ["Take them back", func() -> void: _sure = false; forget.call(); redraw()]]:
+		var b := UIKit.button(x[0], x[1], 15)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
 
 func _wrap(t: String, col: Color) -> void:
 	var l := UIKit.label(t, 15, col)

@@ -48,6 +48,9 @@ func test_a_road_pays_once_and_is_kept_in_the_save() -> void:
 	assert_eq(Roads.picked(back, "lily"), 1)
 	assert_eq(Roads.arrival(back, "lily").size(), 1, "somebody mentions it")
 
+## every company he has here, with the two he may be hiding for a plan
+func _all_his(b: Battle) -> int: return b.units.filter(func(u: Unit) -> bool: return u.side == "B" and (u.alive() or u.hid)).size()
+
 func test_each_road_changes_the_field_as_written() -> void:
 	for ch in range(2, Campaign.CHAPTERS.size()):
 		var id: String = Campaign.CHAPTERS[ch].id
@@ -56,8 +59,8 @@ func test_each_road_changes_the_field_as_written() -> void:
 			var r: Dictionary = Roads.of(id)[i]
 			var b := _build(ch, i)
 			var why := "%s: %s" % [id, r.n]
-			var want: int = plain.side_units("B").size() + r.get("foes", []).size() - r.get("late", []).size()
-			assert_eq(b.side_units("B").size(), want, why + ", enemy companies")
+			var want: int = _all_his(plain) + r.get("foes", []).size() - r.get("late", []).size()
+			assert_eq(_all_his(b), want, why + ", enemy companies")
 			if r.has("gate"): assert_almost_eq(float(_gates(b)), _gates(plain) * float(r.gate), 2.0, why + ", gates")
 			else: assert_eq(_gates(b), _gates(plain), why + ", gates")
 			for u in b.side_units("A"):

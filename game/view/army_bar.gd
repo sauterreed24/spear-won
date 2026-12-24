@@ -1,0 +1,198 @@
+class_name ArmyBar
+extends PanelContainer
+## The two armies, at the top of the screen: one thin bar whose halves meet in the middle and drain from their far ends,
+## and under his half six small pips for the momentum his general has in hand. A blow to either army shows as a pale
+## stretch that shrinks away and a small sign of what did it. The numbers and the reasons are there when you point at it.
+
+const WIDE := 332.0
+const TALL := 24.0
+const PIP := 13.0
+const OURS := Color("#8e68d6")
+## what a cost to an army looks like: the icon, and the words for the card
+const WHY := {
+	"flank": ["flank", "Blows from the side and behind"], "camp": ["burn", "The camp"], "general": ["crown", "The general's death"], "king": ["crown", "The king's death"],
+	"quarter": ["city", "Quarters of the city lost"], "plan": ["eye", "His plan"], "gate": ["wall", "The gate"], "city": ["city", "The city wants terms"], "flags": ["flag", "Linen on the roofs"],
+	"spear": ["spear", "The spear"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"]}
+
+var b: Battle
+var mom := 0
+var _pic: Control
+var _val := [100.0, 100.0]       ## what the bar shows
+var _was := [100.0, 100.0]       ## where the pale stretch still reaches
+var _hold := [0.0, 0.0]
+var _mark := [{}, {}]            ## {ic, n, t}: the sign under each half
+var _why := [{}, {}]             ## reason -> how much, as it was seen to happen
+var _next := ["", ""]            ## the reason for the change about to be shown
+var _spent := 0.0                ## pips that have just gone, burning out
+var _gone := 0
+var _foe := Color("#c0392b")
+var _threat := 0.0               ## what the blow being weighed up would take off his army
+
+func _init() -> void:
+	name = "ArmyBar"
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45), 1, 10, 7))
+	_pic = Control.new()
+	_pic.custom_minimum_size = Vector2(WIDE, TALL)
+	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pic.draw.connect(_paint)
+	add_child(_pic)
+	visible = false
+
+## as the rules have it now, with nothing to show about it
+func sync(battle: Battle) -> void:
+	b = battle
+	visible = Army.on(b)
+	if not visible: return
+	var g := Plan.general(b)
+	if g: _foe = Color(DB.fac(g.fac).css)
+	var now := Army.bar(b)
+	for s in 2:
+		if absf(_val[s] - now[s]) > 0.01 and _hold[s] <= 0.0: _was[s] = float(now[s])
+		_val[s] = float(now[s])
+	set_mom(b.foe_mom if Foe.on(b) else 0)
+	_pic.queue_redraw()
+
+## the numbers have moved: {A, B, was}
+func moved(e: Dictionary) -> void:
+	for s in 2:
+		var to := float(e.A if s == 0 else e.B)
+		var by := to - float(_val[s])
+		if absf(by) < 0.5: _next[s] = ""; continue
+		if to < _val[s]: _was[s] = maxf(_was[s], _val[s]); _hold[s] = 0.7
+		else: _was[s] = to
+		_val[s] = to
+		var k: String = _next[s] if _next[s] != "" else "blood" if by < 0 else "spear"
+		_next[s] = ""
+		var old: Dictionary = _mark[s]
+		var sum := by + (float(old.n) if old.size() and old.k == k and float(old.t) > 0.3 else 0.0)
+		_mark[s] = {"k": k, "n": sum, "t": 2.4}
+	_pic.queue_redraw()
+
+## something has cost an army heart: the reason goes with the next change
+func because(side: String, why: String, n: float) -> void:
+	var s := 0 if side == "A" else 1
+	_next[s] = why if WHY.has(why) else "blood"
+	_why[s][why] = float(_why[s].get(why, 0.0)) + n
+
+## a blow is being weighed up: the stretch of his half it would take is hatched. 0 puts that away
+func threaten(n: float) -> void:
+	if is_equal_approx(n, _threat): return
+	_threat = maxf(n, 0.0)
+	_pic.queue_redraw()
+
+func set_mom(n: int) -> void:
+	if n < mom: _gone = mom - n; _spent = 0.9
+	mom = n
+	_pic.queue_redraw()
+
+func _process(d: float) -> void:
+	if not visible: return
+	var busy := false
+	for s in 2:
+		if _hold[s] > 0.0: _hold[s] -= d; busy = true
+		elif _was[s] > _val[s]: _was[s] = move_toward(_was[s], _val[s], d * 26.0); busy = true
+		if _mark[s].size():
+			_mark[s].t -= d
+			if _mark[s].t <= 0.0: _mark[s] = {}
+			busy = true
+	if _spent > 0.0: _spent -= d; busy = true
+	if busy: _pic.queue_redraw()
+
+func _paint() -> void:
+	var w := _pic.size.x
+	var mid := w * 0.5
+	var y := 1.0
+	var h := 8.0
+	_pic.draw_rect(Rect2(0, y, w, h), Color(0, 0, 0, 0.6))
+	for s in 2:
+		var full := mid - 3.0
+		var col := OURS if s == 0 else _foe.lerp(Color("#e0553a"), 0.35)
+		var now: float = full * _val[s] / 100.0
+		var was: float = full * _was[s] / 100.0
+		if s == 0:
+			_pic.draw_rect(Rect2(mid - 2 - was, y, was, h), Color("#f6e2b8", 0.85))
+			_pic.draw_rect(Rect2(mid - 2 - now, y, now, h), col)
+			_pic.draw_rect(Rect2(mid - 2 - now, y, now, 2.5), col.lightened(0.3))
+		else:
+			_pic.draw_rect(Rect2(mid + 2, y, was, h), Color("#f6e2b8", 0.85))
+			_pic.draw_rect(Rect2(mid + 2, y, now, h), col)
+			_pic.draw_rect(Rect2(mid + 2, y, now, 2.5), col.lightened(0.3))
+			var cut := minf(full * _threat / 100.0, now)
+			if cut > 0.0:
+				cut = minf(maxf(cut, 2.0), now)      # one point is a pixel and a half, and should still be seen
+				_pic.draw_rect(Rect2(mid + 2 + now - cut, y, cut, h), Color("#f6e2b8", 0.9))
+				_pic.draw_rect(Rect2(mid + 2 + now - cut, y - 1.0, cut, h + 2.0), Color("#1a120d", 0.8), false, 1.0)
+	# where they meet
+	_pic.draw_colored_polygon(PackedVector2Array([Vector2(mid, y - 2), Vector2(mid + 5, y + h * 0.5), Vector2(mid, y + h + 2), Vector2(mid - 5, y + h * 0.5)]), UIKit.GOLD)
+	var row := 18.0
+	if b and Foe.on(b):
+		for i in Foe.MAX:
+			var c := Vector2(w - 5 - (Foe.MAX - 1 - i) * PIP, row)
+			var pts := func(r: float) -> PackedVector2Array: return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.85, 0), c + Vector2(0, r), c + Vector2(-r * 0.85, 0)])
+			_pic.draw_colored_polygon(pts.call(5.0), Color("#e0654a") if i < mom else Color("#5a443a"))
+			if i >= mom and i < mom + _gone and _spent > 0.0: _pic.draw_colored_polygon(pts.call(5.0 + (0.9 - _spent) * 9.0), Color(1.0, 0.8, 0.5, _spent))
+	for s in 2:
+		var m: Dictionary = _mark[s]
+		if m.is_empty(): continue
+		var a := clampf(float(m.t) / 0.5, 0.0, 1.0)
+		var good := (float(m.n) > 0) == (s == 0)
+		var col := Color(UIKit.GREEN if good else Color("#ff9a72"), a)
+		var t := "%+d" % roundi(m.n)
+		var f := UIKit.heavy_font
+		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var x := mid - 12 - tw if s == 0 else mid + 28
+		_pic.draw_string(f, Vector2(x, row + 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+		_pic.draw_texture_rect(Icons.tex(WHY[m.k][0], 36), Rect2(x - 18, row - 7, 15, 15), false, Color(UIKit.CREAM, a))
+
+# ------------------------------------------------------------------ what it says when you point at it
+
+func _get_tooltip(at: Vector2) -> String: return UIKit.tip(_about(at))
+
+func _about(at: Vector2) -> String:
+	if b == null: return ""
+	var p := at - _pic.position
+	return (his_hand(b) if p.y > 10.0 and p.x > WIDE - Foe.MAX * PIP - 10.0 and Foe.on(b) else words())
+
+## a finger can't hover: a tap puts the same words on the screen
+signal tapped(text: String)
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		var t := _about(e.position)
+		if t != "": tapped.emit(t)
+
+func words() -> String:
+	var out := "Our army has %d left in it of 100, and theirs has %d. %s\n" % [ceili(_val[0]), ceili(_val[1]), Army.words_breaks(b)]
+	for s in 2:
+		var side := "A" if s == 0 else "B"
+		var parts := reasons(b, side, _why[s])
+		if parts.is_empty(): continue
+		out += "\n%s\n" % ("What it has cost us" if s == 0 else "What it has cost them")
+		for x: Array in parts: out += "%s: %d\n" % x
+	return out.strip_edges()
+
+## [[words, how much], ...] for one side: companies, the spear, what was seen to happen, and the rest
+static func reasons(b: Battle, side: String, seen: Dictionary) -> Array:
+	var out := []
+	var ledger := float(b.army[side].ledger)
+	var spear := float(Army.SPEAR) if b.spear.get("own", "") == Army.other(side) and KingSpear.thrown(b) else 0.0
+	var blood := 100.0 - ledger - spear - Army._raw(b, side)
+	if blood >= 0.5: out.append(["Companies lost", ceili(blood)])
+	if spear > 0.0: out.append(["They hold the spear" if side == "A" else "We hold the spear", int(spear)])
+	var told := 0.0
+	for k: String in seen:
+		if absf(float(seen[k])) < 0.5: continue
+		told += float(seen[k])
+		out.append(["The plans we broke" if k == "plan" and side == "B" else "The plans he sprang" if k == "plan" else WHY.get(k, WHY.blood)[1], roundi(seen[k])])
+	if ledger - told >= 0.5: out.append(["Earlier blows", ceili(ledger - told)])
+	return out
+
+## what he can buy with his momentum
+static func his_hand(b: Battle) -> String:
+	var g := Plan.general(b)
+	if g == null: return "Their general is dead. Nobody is giving them commands."
+	var out := "%s has %d momentum, and he pays for his commands with it, one a turn. He gets %d at the end of each turn and can hold %d. Our spear in the ground makes that one fewer, and so does the first blow from the side each turn.\n" % [g.name, b.foe_mom, Foe.INCOME, Foe.MAX]
+	for x: Dictionary in Foe.card(b): out += "\n%s, %d. %s" % [x.n, x.cost, x.d]
+	if b.turn <= int(b.foe.mute): out += "\n\nHis plan is broken. He gives no command next turn."
+	return out

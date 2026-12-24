@@ -88,6 +88,7 @@ func test_ours_near_it_hit_harder_and_do_not_run() -> void:
 func test_an_enemy_who_ends_his_turn_on_it_takes_it_and_we_can_win_it_back() -> void:
 	var b := _beach(); _throw(b, 6); b.start()
 	var d := int(b.spear.d)
+	b.foe_mom = 0
 	var foe: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]
 	b.place_unit(foe, KingSpear.cell(b))
 	for u in b.side_units("A"): u.mor = 60.0

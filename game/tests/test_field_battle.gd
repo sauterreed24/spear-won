@@ -30,16 +30,29 @@ func test_every_field_from_both_ends_plays_to_the_finish() -> void:
 		if r.win: won += 1
 	assert_between(won, 3, 10, "winnable")
 
+## R20 made these far too hard and nothing noticed. A few battles are enough to catch that: tools/field_probe.gd does the tuning
+func test_they_can_be_won() -> void:
+	for row: Array in [[0.8, 10, 8], [1.0, 12, 6]]:
+		var won := 0
+		for i in row[1]:
+			var c := _cfg(i, 40 + i)
+			c.diff = row[0]; c.wx = "clear"; c.purse = 700
+			c.army = FieldBattle.buy(c.pfac, 700, 41 + i)
+			seed(i)
+			if Bot.new(FieldBattle.create(c)).play(30).win: won += 1
+		gut.p("at %s the bot won %d of %d" % [row[0], won, row[1]])
+		assert_gte(won, row[2], "at %s" % row[0])
+
 func test_the_whole_enemy_army_comes() -> void:
 	var c := _cfg(2, 77)
 	var b := FieldBattle.create(c)
 	var all := FieldBattle.foe_army(c).size()
-	var here := b.side_units("B").size() - 1
+	var here := b.units.filter(func(u: Unit) -> bool: return u.side == "B").size() - 1
 	assert_lt(here, all, "a second line hangs back")
 	b.auto = true
 	b.start()
 	b.scenario.on_turn(3, "A")
-	assert_eq(b.side_units("B").size() - 1, all)
+	assert_eq(b.units.filter(func(u: Unit) -> bool: return u.side == "B").size() - 1, all, "the ones he has hidden among them")
 
 func test_a_single_battle_survives_a_save() -> void:
 	var c := _cfg(6, 31)

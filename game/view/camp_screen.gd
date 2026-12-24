@@ -318,7 +318,7 @@ func _count() -> void:
 	if not view: return
 	var n := {}
 	for u in view.b.units:
-		if u.side == "B" and u.alive() and u.cls != "hero": n[u.cls] = int(n.get(u.cls, 0)) + 1
+		if u.side == "B" and (u.alive() or u.hid) and u.cls != "hero": n[u.cls] = int(n.get(u.cls, 0)) + 1
 	if n.is_empty(): return
 	var mine := ""
 	if tab == "army" and not _rec(sel).is_empty(): mine = DB.unit(_rec(sel).t).cls
@@ -355,6 +355,13 @@ func _count() -> void:
 		v.add_child(r)
 		if good.size(): r.add_child(UIKit.label("Beats their " + " and ".join(good.slice(0, 2)), 15, UIKit.GREEN))
 		if bad.size(): r.add_child(UIKit.label("Fears their " + " and ".join(bad.slice(0, 2)), 15, HURT))
+	# and what the last pursuit has done to this battle
+	for x: Array in AfterBreak.camp_notes(view.b.scenario):
+		var l := UIKit.label(x[0], 15, UIKit.GREEN if x[1] else Color("#e5a184"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 380
+		v.add_child(l)
 
 ## one captain has something to ask before the next battle
 func _ask() -> void:
@@ -610,12 +617,27 @@ var _pick := ""
 ## the numbers over the tree change with it
 func _later() -> void: (func(): refresh()).call_deferred()
 
+var _drills: Control = null         ## the drill page, while it is open
+func _close_drills() -> void:
+	if not is_instance_valid(_drills): return
+	_drills.queue_free()
+	_drills = null
+	refresh()
+	_settle()
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE) or not is_instance_valid(_drills): return
+	get_viewport().set_input_as_handled()
+	Audio.sfx("click")
+	_close_drills()
+
 ## a company's own tree, on a page of its own
 func show_drills(r: Dictionary) -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.6)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
+	_drills = shade
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(cc)
@@ -633,7 +655,7 @@ func show_drills(r: Dictionary) -> void:
 		var t := UIKit.title("%s, level %d" % [r.get("name", DB.unit(r.t).n), int(r.lvl)], 27)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(t)
-		hb.add_child(UIKit.button("Close", func(): shade.queue_free(); refresh(); _settle(), 17))
+		hb.add_child(UIKit.button("Close", _close_drills, 17))
 		vb.add_child(MenScreen.text("One doctrine from each pair. Changing your mind later costs %s drachmae of drill." % _dr(Campaign.RETRAIN), 16, UIKit.MUTED))
 		var bd := DrillBoard.new(r)
 		bd.on_pick = func(tier: int, k: String, swap: bool):

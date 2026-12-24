@@ -160,12 +160,18 @@ func test_menon_dying_loses_the_battle() -> void:
 	assert_true(b.check_end())
 	assert_false(b.won)
 
-func test_killing_bostar_wins() -> void:
+## changed on purpose in R20: the general's death used to end the battle, and now it's a blow to his army
+func test_killing_bostar_does_not_win_and_breaking_his_army_does() -> void:
 	var b := T.beach()
 	var boss: Unit
 	for u in b.units: if u.boss == "bostar": boss = u
 	b.apply_damage(boss, boss.hp + 1, b.hero_of("A"))
 	b.after_action()
+	assert_false(b.over or Pursuit.on(b))
+	for u in b.side_units("B"): b.apply_damage(u, u.hp + 1, null)
+	b.scenario.on_turn(3, "B")
+	b.after_action()
+	b.end_player_turn()
 	assert_true(b.over and b.won)
 
 func test_zone_of_control_stops_a_march() -> void:

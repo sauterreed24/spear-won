@@ -12,6 +12,9 @@ const FOOT := ["heavy", "spear", "pike", "skirm", "missile", "hero"]
 const MOUNTED_CLS := ["cav", "lcav", "ele", "chariot"]
 const VET_NAMES := ["the Unbroken", "the Hammer", "the Old Shields", "the Grey Wolves", "the Bronze Wall", "the Hydaspes Men"]
 const SUP_MAX := 8
+## Every blow in a battle where the enemy has a plan does this much of what it does in War. Armies that were finished in
+## four turns gave him no time to carry one out, or us to see it and stop him
+const PACE := 0.4
 
 var map: HexMap
 var units: Array[Unit] = []
@@ -53,10 +56,21 @@ var no_charge_told := false
 var spear := {}              ## the King's Spear (KingSpear): empty when this battle has none
 var king := {}               ## Alexander's part in this battle (King): empty when he isn't in it
 var foe_mom := 0             ## the enemy general's momentum
+var plan := {}               ## what he is trying to do (Plan): empty where he has no plans, as in War
+var foe := {}                ## the commands he can give for that momentum (Foe): empty in the same places
+var plan_hit := false        ## a blow has just landed that the plan can't survive (Plan.flanked)
+var foe_reach := {}          ## his riders' ids -> the hexes they could strike from as this turn of his began
+var lair := {}               ## cell index -> a company of his hidden there. Nobody else knows
+var army := {}               ## what each army has left in it (Army): empty where nobody keeps count, as in War
+var falling := {}            ## cell index -> strength anyone there loses as our next turn begins (ShipVolley)
+var bolters: Array = []      ## elephants that will run when this blow is over (Bolting)
+var pursuit := {}            ## the turn after the enemy breaks (Pursuit): empty until then
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
 var _threat_key := ""
+var _threats := {}         ## side -> [the field it was worked out for, threats()]
 var _shouted := []
+var blow := []            ## [attacker, defender] of the last blow, until it's known whether it broke an army
 var first_blow := false   ## has anyone of ours struck yet
 var _threat_map: Dictionary = {}
 
@@ -116,7 +130,7 @@ func log_chron(txt: String, cls: String = "") -> void:
 	emit("chron", {"txt": txt, "cls": cls})
 
 func chron_name(u: Unit) -> String:
-	return ("" if u.side == "A" else "the " if u.side == "N" else "the enemy ") + u.name
+	return ("" if u.side == "A" or Tale.one_man(u) else "the " if u.side == "N" else "the enemy ") + u.name
 
 ## a captain says something, at most one of them each side's turn and each thing once a battle
 func shout(u: Unit, kind: String) -> bool:
@@ -222,12 +236,12 @@ func withdraw(list: Array, note: String = "") -> void:
 		log_chron(note, "warn")
 
 func free_near(h: Cell) -> Cell:
-	if not unit_at(h): return h
+	if not unit_at(h) and not lair.has(h.i): return h
 	for n in map.neighbors(h):
-		if not unit_at(n) and n.cost() < 99: return n
+		if not unit_at(n) and not lair.has(n.i) and n.cost() < 99: return n
 	for n in map.neighbors(h):
 		for m2 in map.neighbors(n):
-			if not unit_at(m2) and m2.cost() < 99: return m2
+			if not unit_at(m2) and not lair.has(m2.i) and m2.cost() < 99: return m2
 	return null
 
 # ------------------------------------------------------------------ weather and ground
@@ -304,8 +318,10 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 		var o: Unit = occ[i]
 		if o == null or o.side == u.side: continue
 		held[i] = true
-		if u.cls == "lcav" or o.routed: continue
+		if u.cls == "lcav" or o.routed or o.unseen or u.unseen: continue
 		for n in map.neighbors(map.cells[i]): stop[n.i] = true
+	var shut: int = int(foe.get("shut", -1)) if u.side == "A" else -1
+	if scenario and u.side == "A" and scenario.shut() >= 0: held[scenario.shut()] = true
 	var by_ter := {}       # what a step into each kind of ground costs this company
 	# hexes to look at next, by how far they are: the nearest first, and among those the first found
 	var rings: Array = []
@@ -321,7 +337,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 			if best[cur.i].c != cc: continue      # a shorter way was found since
 			if cur != start and stop.has(cur.i): continue
 			for n in map.neighbors(cur):
-				if n.edge or held.has(n.i): continue
+				if n.edge or held.has(n.i) or n.i == shut: continue
 				var sc: int
 				if n.fire > 0 or n.gate_side != "": sc = step_cost(u, n)
 				elif by_ter.has(n.t): sc = by_ter[n.t]
@@ -338,6 +354,9 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 	for k in best.keys():
 		var o2 = occ.get(k)
 		if o2 and o2 != u: best.erase(k)
+	# his own men know where the hidden ones are. Ours find out by walking into them
+	if u.side == "B":
+		for i: int in lair: best.erase(i)
 	return best
 
 func path_to(rg: Dictionary, h: Cell) -> Array[Cell]:
@@ -361,7 +380,7 @@ func targets_from(u: Unit, h: Cell, list = null) -> Array[Unit]:
 	var rg := range_of(u, h)
 	var out: Array[Unit] = []
 	for o in (list if list != null else units):
-		if not o.alive() or o.side == u.side: continue
+		if not o.alive() or o.side == u.side or (o.unseen and u.side == "B"): continue
 		if u.cls == "siege" and u.moved_now and u.side != "": continue
 		var dd := HexMap.dist(h, o)
 		if dd >= rg.x and dd <= rg.y and not map.los_blocked(h, hex_of(o), u.cls == "siege"): out.append(o)
@@ -380,6 +399,16 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 	if rg == null: rg = move_range(u)
 	var p := path_to(rg, h)
 	if p.is_empty(): return
+	# a company that walks into men it couldn't see stops short of them
+	var met := false
+	if u.side != "B" and lair.size():
+		for i in range(1, p.size()):
+			if not lair.has(p[i].i): continue
+			met = true
+			p = p.slice(0, i)
+			while p.size() > 1 and unit_at(p[-1]) != null: p.pop_back()
+			h = p[-1]
+			break
 	place_unit(u, h)
 	u.moved_now = p.size() > 1
 	if u.d.has("charge") and p.size() >= 4 and not u.pinned: u.charged = true
@@ -388,7 +417,8 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 	for c in p: path.append([c.q, c.r])
 	emit("move", {"id": u.id, "path": path, "facing": u.facing})
 	if scenario: scenario.on_move(u, h)
-	KingSpear.on_move(self, u)
+	if met: Plan.found(self)
+	arrived(u)
 	# a charge needs room: no charge bonus on broken ground
 	if u.charged and not DB.is_open(hex_of(u).t):
 		u.charged = false
@@ -396,6 +426,14 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 			no_charge_told = true
 			text(u, "No room to charge here", "warn")
 	if p.size() > 1: _ready_fire(u)
+
+## a march or a step ended here: the spear and the camps notice who came. Men who were driven here, and beasts nobody
+## could hold, take neither
+func arrived(u: Unit, chose := true) -> void:
+	if u.side != "B" and lair.has(hex_of(u).i): Plan.found(self)
+	if not chose: return
+	KingSpear.on_move(self, u)
+	Army.on_move(self, u)
 
 ## companies standing ready shoot whoever comes into their range
 func _ready_fire(u: Unit) -> void:
@@ -433,7 +471,7 @@ func add_fat(u: Unit, n: float) -> void:
 func in_contact(u: Unit) -> bool:
 	for n in map.neighbors(hex_of(u)):
 		var o := unit_at(n)
-		if o and o.alive() and o.side != u.side and not o.routed: return true
+		if o and o.alive() and o.side != u.side and not o.routed and not o.unseen: return true
 	return false
 
 ## the pair of doctrines a company picks from next: one pair for each trait level, from its class's own tree
@@ -484,13 +522,15 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	var fd := HexMap.dir_diff(HexMap.dir_to(d_hex, a_hex), d.facing)
 	var front := d.d.has("front")
 	if not ranged and not counter:
-		if d.wall: fd = 0
+		if d.wall or d.loose: fd = 0
 		if fd == 2:
 			var k := 1.45 if front else 1.25
 			mult *= k; mods.append(["Flank attack", k]); flank = 1
 		elif fd == 3:
 			var k := 1.8 if front else 1.5
 			mult *= k; mods.append(["Attack from the rear", k]); flank = 2
+	var press := pressed(d, a_hex) if not ranged and not counter else 0
+	if press: mult *= 1.0 + PRESS * press; mods.append([PRESSED[press], 1.0 + PRESS * press])
 	if a.d.has("charge") and a.charged and not counter and not (front and fd <= 1):
 		mult *= 1.3; mods.append(["Charge", 1.3])
 	if a_hex.high() and not d_hex.high(): mult *= 1.1; mods.append(["High ground", 1.1])
@@ -501,6 +541,9 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.wedge_now and not counter: mult *= 1.35; mods.append(["Wedge charge, no counter", 1.35])
 	if a.pin_now and not counter: mult *= 0.7; mods.append(["Pinning shots", 0.7])
 	if d.wall and ranged: mult *= 0.6; mods.append(["Shield wall", 0.6])
+	if Plan.strikes(self, a) and not counter: mult *= Plan.hit(self); mods.append(["As he planned it", Plan.hit(self)])
+	if Plan.steadies(self, d): mult *= Plan.steady(self); mods.append(["Their general has a plan", Plan.steady(self)])
+	if d.close: mult *= 0.85; mods.append(["Close ranks", 0.85])
 	if shielded(d): mult *= 0.8; mods.append(["%s is beside them" % hero_name, 0.8])
 	if a.trample_now and not counter: mult *= 1.15; mods.append(["Trample", 1.15])
 	if a.side == "A" and (a.cls == "cav" or a.cls == "lcav") and has_skill("c5"):
@@ -537,10 +580,31 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
 	var hf := 0.55 + 0.45 * a.hp / a.maxhp
 	var dmg := a.atk * 2.2 * hf * mult * 30.0 / (30.0 + def * 1.4)
-	if a.side == "B": dmg *= (0.2 + 0.6 * diff) * ((0.92 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
+	if a.side == "B": dmg *= (0.32 + 0.6 * diff if Plan.on(self) else 0.2 + 0.6 * diff) * ((0.97 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
+	if Plan.on(self): dmg *= PACE
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
-	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank}
+	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank, "press": press}
+
+## Men struck hand to hand from a second side in the same turn give way, and from a third more so: PRESS harder and
+## PRESS_HEART more out of them for each side they have already been struck from. Locked shields and open ranks have no
+## sides. It is the same for both armies, in every story and single battle, and it is what massing on one company is for
+const PRESS := 0.4
+const PRESS_HEART := 30.0
+const OPENS := 8.0             ## what it is worth to a company that thinks for itself to open the way for another
+const PRESSED := ["", "Struck from two sides", "Struck from three sides"]
+
+## how many other sides this company has been struck from this turn, two at most, for somebody about to strike it from here
+func pressed(d: Unit, from: Cell) -> int:
+	if d.sides == 0 or d.wall or d.loose or not Army.on(self): return 0
+	var rest := d.sides & ~(1 << HexMap.dir_to(hex_of(d), from))
+	var n := 0
+	while rest: n += rest & 1; rest >>= 1
+	return mini(2, n)
+
+const NERVE := 0.4
+## how hard it is on men to be struck from the side, to be ridden at, and to see their neighbours go
+func nerve() -> float: return NERVE if Plan.on(self) else 1.0
 
 ## companies beside the general, when he has learned to stand in the line with them
 func shielded(u: Unit) -> bool:
@@ -609,6 +673,9 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 	if a_hex == null: a_hex = hex_of(a)
 	var ranged := HexMap.dist(a_hex, hex_of(d)) > 1
 	var f := calc(a, d, a_hex, ranged)
+	if Pursuit.catches(self, a, d):
+		f.dmg = maxi(f.dmg, ceili(d.hp / 0.9))
+		return {"a": f, "c": null, "ranged": ranged, "vantage": false, "d_hp": 0.0, "kill_p": 1.0, "die_p": 0.0, "lo": ceili(d.hp), "hi": ceili(d.hp), "ground": ""}
 	var d_hp := maxf(0, d.hp - f.dmg)
 	var c = null
 	if d_hp > 0 and can_counter(d, a, a_hex):
@@ -624,6 +691,13 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 		"lo": jround(f.dmg * 0.92), "hi": jround(f.dmg * 1.08)}
 	out["ground"] = Ground.outcome(self, a, d, a_hex, out)
 	return out
+
+## what else would come of the blow in this forecast, for the screen (the companies' own thinking doesn't need it):
+## {army: what it would do to the other army (Army.toll), leaves_spear: does it take our men off the spear,
+## spear_risk: how many of his companies could then march onto it next turn}
+func stakes(a: Unit, d: Unit, from: Cell, f: Dictionary) -> Dictionary:
+	var off := KingSpear.leaves(self, a, from)
+	return {"army": Army.toll(self, a, d, f), "leaves_spear": off, "spear_risk": KingSpear.takers(self) if off else 0}
 
 const FLAGS := {"rush": "rush_now", "wedge": "wedge_now", "trample": "trample_now", "pin": "pin_now", "shove": "shove_now"}
 
@@ -645,24 +719,31 @@ func will_charge(u: Unit, to: Cell) -> bool:
 
 # ------------------------------------------------------------------ damage, morale, death, experience
 
-func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
-	d.hp = maxf(0, d.hp - dmg)
+## what a blow takes out of a company's morale, besides its strength
+func dread(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> float:
 	var shock := src != null and src.d.has("shock") and not src.shocked
-	d.mor -= (dmg * 0.45 + (8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * (0.65 if d.has_tr("steady") else 1.0)
+	return (dmg * 0.45 + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve() + press * PRESS_HEART) * (0.65 if d.has_tr("steady") else 1.0)
+
+func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> void:
+	d.hp = maxf(0, d.hp - dmg)
+	d.mor -= dread(d, dmg, src, flank, press)
+	if d.boss != "" and src and dmg > 0 and src.side != d.side: d.struck_by = src.id
 	if src and src.d.has("shock"): src.shocked = true
 	if d.hp <= 0:
 		die(d, src)
 		return
 	if src and d.hp < d.maxhp * 0.4 and not d.feats.has("thin_said"): shout(d, "thin")
 	elif d.mor < 30 and d.mor > 0 and not d.feats.has("waver_said"): shout(d, "waver")
-	if d.mor <= 0 and (shielded(d) or KingSpear.stands_by(self, d)): d.mor = 1
+	if d.mor <= 0 and (d.firm or shielded(d) or KingSpear.stands_by(self, d)): d.mor = 1
 	if d.mor <= 0 and not d.routed and not d.boss and not d.hero and not d.king:
 		d.routed = true; d.mor = 0
 		emit("rout", {"id": d.id})
 		log_chron("%s broke and ran" % d.name, "bad" if d.side == "A" else "good")
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
-			if o and o.side == d.side and not o.routed: o.mor -= 12
+			if o and o.side == d.side and not o.routed: o.mor -= 12 * nerve()
+	if d.cls == "ele": Bolting.hurt(self, d, src)
+	Army.note(self)
 
 func die(d: Unit, src: Unit) -> void:
 	if d.king and King.saved(self, src): return
@@ -681,11 +762,14 @@ func die(d: Unit, src: Unit) -> void:
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
 			if o and o.side == "A" and not o.routed and shout(o, "friend"): break
+	var lord := d.boss != "" and Army.on(self)
 	for o in units:
-		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= 10
+		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= Army.LORD_NEAR if lord else 10 * nerve()
 	if d.boss:
 		for o in units:
-			if o.alive() and o.side == d.side: o.mor -= 35
+			if not o.alive() or o.side != d.side: continue
+			if not lord: o.mor -= 35
+			elif HexMap.dist(o, d) > 2: o.mor -= Army.LORD_FAR
 		emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
 	if src and src.alive() and src.rec is Dictionary and not src.hero and d.boss and not src.rec.has("epi"):
 		src.rec.epi = "Bane of " + DB.boss(d.boss).n
@@ -713,6 +797,8 @@ func die(d: Unit, src: Unit) -> void:
 	if d.side == "A" and not d.hero and not d.king: lost += 1
 	if d.side == "A" and d.rec is Dictionary and not d.hero: lost_own += 1
 	if d.side == "B": slain += 1
+	if lord: Army.lord_fell(self, d)
+	Army.note(self)
 	if scenario: scenario.on_death(d)
 
 func gain_xp(u: Unit, n: float) -> void:
@@ -749,8 +835,13 @@ func level_up(u: Unit) -> void:
 ## one company attacks another, with the counter-blow. opts: rush, wedge, trample, volley, fire
 func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 	if not a.alive() or not d.alive(): return
+	blow = [a.id, d.id]
+	if Pursuit.catches(self, a, d):
+		Pursuit.catch_up(self, a, d)
+		return
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
 	if scenario: scenario.on_attack(a, d)
+	if scenario and scenario.meets(a, d): return
 	var amb := concealed(a) and not a.ambush
 	if amb:
 		a.ambush = true
@@ -774,6 +865,7 @@ func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 	log_chron(t + ".", ("bad" if d.side == "A" else "good") if not d.alive() else ("bad" if a.side == "A" else "good") if not a.alive() else ("" if a.side == "A" else "foe"))
 	if amb: a.ambush = false
 	a.revealed = true
+	Bolting.settle(self)
 
 func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 	var a_hex := hex_of(a)
@@ -842,14 +934,21 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 		text(x, "+1 momentum", "crit")
 	if not is_counter:
 		Company.feat(y, "stood")
-		if r.flank: Company.feat(x, "flank")
-	apply_damage(y, dmg, x, r.flank)
+		if r.flank:
+			Company.feat(x, "flank")
+			Army.flanked(self, y)
+			Foe.flanked(self, y)
+			Plan.flanked(self, y)
+	apply_damage(y, dmg, x, r.flank, r.press)
+	if not is_counter and not ranged: y.sides |= 1 << HexMap.dir_to(hex_of(y), hex_of(x))
 	if r.flank == 2 and y.alive(): shout(y, "rear")
 	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive(), "fire": bool(opts.get("fire", false)) and x == a and not is_counter})
 	gain_xp(x, dmg * 0.45 * clampf(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (10 if x.side == "A" and y.boss else 0))
 	if opts.get("fire") and x == a: ignite_hex(hex_of(y))
 
 func attack_gate(a: Unit, g: Cell) -> void:
+	# nobody hammers on a gate from inside without being heard
+	if a.unseen: Climbers.seen(self, "struck")
 	a.facing = HexMap.dir_to(hex_of(a), g)
 	var hp0 := g.gate_hp
 	if a.has_tr("sappers"): g.gate_hp -= jround(float(a.d.get("struct", 0.6)) * a.atk * 1.4 * 0.5)
@@ -872,6 +971,7 @@ func ignite_hex(h: Cell) -> void:
 		return
 	h.fire = 3
 	emit("fire", {"i": h.i, "fire": 3})
+	if lair.has(h.i): Plan.found(self)
 
 func fire_tick(side: String) -> void:
 	if side != "A": return
@@ -941,6 +1041,7 @@ func start() -> void:
 	over = false
 	KingSpear.settle(self)
 	turn_started = true
+	Plan.start(self)
 	start_turn("A")
 
 func start_turn(side: String) -> void:
@@ -950,13 +1051,15 @@ func start_turn(side: String) -> void:
 	# what we did to the other side lasts for their turn and no longer
 	for u in units:
 		if u.side != side: u.pinned = false; u.duped = false; u.taunt = 0
+		u.sides = 0
 	for u in side_units(side):
 		if u.has_tr("terror"):
 			for n in map.neighbors(hex_of(u)):
 				var o := unit_at(n)
 				if o and o.side != u.side and not o.hero and o.boss == "" and not o.routed: o.mor = maxf(minf(o.mor, 5), o.mor - 10); text(o, "Terror", "warn")
 		u.acted = false; u.paid = -1; u.moved_now = false; u.charged = false; u.braced = false; u.buff_atk = 0; u.mv_buff = 0
-		u.wall = false; u.ready = 0; u.away = false; u.second = false; u.struck = false
+		u.wall = false; u.firm = false; u.loose = false; u.close = false; u.ready = 0; u.away = false; u.second = false; u.struck = false
+		if u.bolt == 1 and side == "A": u.bolt = 2; u.wild = turn; u.acted = true; text(u, "Out of hand", "warn")
 		u.ambush = side == "A" and has_skill("s4") and hex_of(u).t == "forest"
 		u.start_in_rad = hero != null and HexMap.dist(u, hero) <= rad
 		for k in u.cd.keys():
@@ -993,9 +1096,17 @@ func start_turn(side: String) -> void:
 			scenario.on_turn(turn, "B")
 		if over: return
 		emit("turn", {"side": "B", "n": turn, "name": scenario.enemy_name() if scenario else "The enemy moves"})
+		run_boss_queue()
+		await _open_his_turn()
+		if over or check_end(): return
 		await run_ai("B")
 		if over or check_end(): return
 		KingSpear.foe_holds(self)
+		Army.stood(self, "B")
+		Foe.done(self)
+		Army.falter(self)
+		if check_end(): return
+		Plan.finish(self)
 		turn += 1
 		await _breath()
 		await start_turn("A")
@@ -1012,6 +1123,7 @@ func _depth_turn(u: Unit) -> void:
 		var v := mini(6, int(u.maxhp - u.hp))
 		u.hp += v
 		emit("heal", {"id": u.id, "v": v, "hp": u.hp})
+	Breath.take(self, u)
 	if u.has_tr("rally"): u.lift(6)
 	if u.nature() == "loved": u.lift(5)
 	if u.side == "A": u.revealed = false
@@ -1034,7 +1146,7 @@ func routed_flee(side: String) -> void:
 func _foes_of(side: String) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for o in units:
-		if o.alive() and o.side != side: out.append(o)
+		if o.alive() and o.side != side and not (o.unseen and side == "B"): out.append(o)
 	return out
 
 ## The screen sets this to a coroutine that waits for the next picture when the thinking has gone on long enough,
@@ -1047,12 +1159,17 @@ func _breath() -> void:
 ## the player is done: companies with standing orders act, then the enemy moves, then the next turn begins
 func end_player_turn() -> void:
 	follow = {}
+	if Pursuit.on(self) and not over:
+		# the turn after the break is the last one. Nobody chose: they are let go
+		if Pursuit.asking(self): Pursuit.choose(self, "go")
+		else: Pursuit.finish(self)
+		return
 	if phase != "player" or over: return
 	await compute_intent_slowly(func() -> bool: return false)
 	var pend: Array[Unit] = []
 	for u in side_units("A"):
 		if u.paid >= 0: u.acted = true
-		elif not u.acted and not u.hero and not u.king and not u.routed: pend.append(u)
+		elif not u.acted and not u.hero and not u.king and not u.routed and not u.unseen: pend.append(u)
 	if pend.size():
 		phase = "drill"
 		emit("banner", {"text": "Standing orders", "sub": "%d compan%s on standing orders" % [pend.size(), "ies" if pend.size() > 1 else "y"]})
@@ -1060,25 +1177,35 @@ func end_player_turn() -> void:
 			if over: break
 			if not u.alive(): continue
 			await _breath()
-			ai_unit(u, "hold" if KingSpear.holds(self, u) else u.order)
+			ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order)
+			if Army.on(self) and check_end(): return
 	mom = mini(6, mom + cp); cp = 0
+	if not over: Army.stood(self, "A"); Army.falter(self)
 	if over or check_end(): return
 	await _breath()
 	await start_turn("B")
 
-func run_ai(side: String) -> void:
-	routed_flee(side)
-	var list: Array[Unit] = []
-	for u in side_units(side):
-		if not u.routed: list.append(u)
-	# a garrison that outnumbers what's left of the attack two to one comes out to finish it
+## a garrison that outnumbers what's left of the attack two to one comes out to finish it
+func _sallies(side: String) -> bool:
+	if mode == "war" or turn <= 8: return false
 	var mine := 0.0
 	var theirs := 0.0
 	for u in units:
 		if not u.alive() or u.routed: continue
 		if u.side == side: mine += u.hp
 		else: theirs += u.hp
-	var sally := mode != "war" and turn > 8 and theirs * 2.0 < mine
+	return theirs * 2.0 < mine
+
+## how a company goes about its turn when nobody has told it anything
+func _habit(u: Unit, sally: bool) -> String:
+	return u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
+
+func run_ai(side: String) -> void:
+	routed_flee(side)
+	var list: Array[Unit] = []
+	for u in side_units(side):
+		if not u.routed: list.append(u)
+	var sally := _sallies(side)
 	if sally and not sallied.get(side, false):
 		sallied[side] = true
 		emit("banner", {"text": "The garrison sallies", "sub": "They've seen the attack falter", "kind": "red" if side == "B" else "gold"})
@@ -1093,21 +1220,36 @@ func run_ai(side: String) -> void:
 		await _breath()
 		if over: return
 		if not u.alive(): continue
-		if u.duped: u.acted = true; continue
+		if _wary(u): await _threats_slowly(u); await _breath()
+		if u.bolt == 1: u.bolt = 2; u.wild = turn; u.acted = true; continue
+		if u.duped or Plan.caught(self, u): u.acted = true; continue
 		if u.boss: boss_turn(u)
-		var beh := u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
+		var beh := _habit(u, sally)
+		_order = Plan.order(self, u)
+		if _order.size(): beh = _order.beh
 		var held := u.boss != "" and not boss_commits(u)
 		if held and scenario.boss_holds(): ai_unit(u, "hold")
 		elif held: hang_back(u)
 		else: ai_unit(u, beh)
+		_order = {}
+		if Foe.on(self):
+			if check_end(): return
+			continue
 		if u.boss and not held and u.alive() and "twice" in DB.boss(u.boss).abil and not over:
 			u.acted = false
 			ai_unit(u, "advance", int(floor(u.mv / 2.0)))
 		if check_end(): return
-	if side == "B": KingSpear.foe_spends(self, list)
+	if side != "B": return
+	await _breath()
+	if Foe.on(self): Foe.close(self)
+	else: KingSpear.foe_spends(self, list)
 
 func check_end() -> bool:
+	if over or Pursuit.on(self): return true
+	Bolting.settle(self)
 	if over: return true
+	Plan.watch(self)
+	Army.note(self)
 	var hero := hero_of("A")
 	# in War a general carried off comes back; the war's own rules say when it is lost
 	if not hero and mode != "war":
@@ -1115,6 +1257,12 @@ func check_end() -> bool:
 		return true
 	var r: String = scenario.check() if scenario else ""
 	if r == "win": _finish(true, ""); return true
+	if Army.on(self):
+		if r == "lose": _finish(false, scenario.lose_text()); return true
+		r = Army.verdict(self)
+		if r == "": blow = []; return false
+		Army.break_up(self, "B" if r == "win" else "A")
+		return true
 	# no fighting company left beside Menon: the army is broken, and he can't take the field alone
 	if mode != "war" and turn_side != "" and not _army_stands():
 		_finish(false, "The army is broken. %s can't hold the field alone." % hero_name)
@@ -1148,6 +1296,9 @@ func run_boss_queue() -> void:
 		var ph: int = q[1]
 		if not b.alive(): continue
 		if scenario: scenario.on_boss_phase(b, ph)
+		if Foe.on(self):
+			emit("boss_phase", {"id": b.id, "ph": ph})
+			continue
 		var ab: Array = DB.boss(b.boss).abil
 		if ph == 1 and "oath" in ab:
 			for o in units:
@@ -1165,7 +1316,7 @@ func run_boss_queue() -> void:
 		emit("boss_phase", {"id": b.id, "ph": ph})
 
 ## A story general commands from behind his line: he holds his ground (striking only what comes to him)
-## until he is wounded, his army has lost a third of its companies, or the chapter's turn for it comes.
+## until he is wounded, his army is close to breaking, or the chapter has a reason of its own.
 ## Reaching him early means breaking his line first. War's generals are the player's equals and always fight.
 ## has this general left his place behind the line (read only: boss_commits decides it on his turn)
 func boss_out(u: Unit) -> bool:
@@ -1179,33 +1330,35 @@ func hang_back(u: Unit) -> void:
 	if not scenario.state.has(key): scenario.state[key] = hex_of(u).i
 	var home: Cell = map.cells[int(scenario.state[key])]
 	var here := hex_of(u)
-	if threat_at(u, here) == 0:
+	if threat_at(u, here) == 0 and not falling.has(here.i):
 		ai_unit(u, "hold")
 		return
 	var rg := move_range(u)
 	var best := here
-	var bs := threat_at(u, here) * 100.0 + HexMap.dist(here, home)
+	var bs := threat_at(u, here) * 100.0 + HexMap.dist(here, home) + peril(u, here) * 4.0
 	for k in rg:
 		var h: Cell = rg[k].h
 		if unit_at(h) and h != here: continue
-		var sc := threat_at(u, h) * 100.0 + HexMap.dist(h, home)
+		var sc := threat_at(u, h) * 100.0 + HexMap.dist(h, home) + peril(u, h) * 4.0
 		if sc < bs: bs = sc; best = h
 	if best != here: move_unit(u, best, rg)
 	u.acted = true
+
+const LOW := 35              ## with less than this left in his army a general comes on himself
+
+## what would bring him out now, or ""
+func _why_out(u: Unit) -> String:
+	return "hurt" if u.ph >= 1 else "own" if scenario.comes_down() else "low" if Army.on(self) and Army.morale(self, "B") < LOW else ""
 
 func boss_commits(u: Unit) -> bool:
 	if mode == "war" or scenario == null or u.side == "A": return true
 	var key := "out_%d" % u.id
 	if scenario.state.get(key, false): return true
-	var foes0 := int(scenario.state.get("foes0", 0))
-	var why := ""
-	if u.ph >= 1: why = "hurt"
-	elif turn >= scenario.commit_turn(): why = "turn"
-	elif foes0 > 0 and slain >= ceili(foes0 * scenario.commit_share()): why = "losses"
+	var why := _why_out(u)
 	if why == "": return false
 	scenario.state[key] = true
 	emit("banner", {"text": "%s rides out" % u.name if u.cls in ["cav", "lcav", "chariot", "ele"] else "%s comes on" % u.name,
-		"sub": "He leaves his place behind the line" if why == "turn" else "His line is breaking, so he comes himself" if why == "losses" else "Wounded, and angry", "kind": "red"})
+		"sub": {"hurt": "Wounded, and angry", "low": "His line is breaking, so he comes himself", "own": "There's nothing left behind him to guard"}[why], "kind": "red"})
 	log_chron("%s left his place behind the line and came on." % u.name, "bad")
 	var lines: Array = scenario.commit_line(u)
 	if lines.size(): emit("say", {"lines": lines})
@@ -1213,6 +1366,7 @@ func boss_commits(u: Unit) -> bool:
 
 func boss_turn(b: Unit) -> void:
 	run_boss_queue()
+	if Foe.on(self): return
 	var ab: Array = DB.boss(b.boss).abil
 	b.bt += 1
 	if "storm" in ab and b.bt % 2 == 0:
@@ -1242,25 +1396,91 @@ func boss_turn(b: Unit) -> void:
 
 # ------------------------------------------------------------------ the brain shared by the enemy and standing orders
 
+## what this company stands to lose on a hex where stones are about to come down
+func peril(u: Unit, h: Cell) -> float:
+	var n: float = falling.get(h.i, 0.0)
+	return n * 3.0 if n >= u.hp else n
+
+## will he look at where ours could strike before he makes up his mind (then that is worked out first, by itself)
+func _wary(u: Unit) -> bool: return u.alive() and not u.routed and (u.boss != "" or u.cls in ["missile", "skirm", "siege", "lcav"])
+
 ## how many enemy companies could strike a hex next turn
-func threat_at(u: Unit, h: Cell) -> int:
-	var foes: Array[Unit] = []
+func threat_at(u: Unit, h: Cell) -> int: return threats(u).get(h.i, 0)
+
+## the same for every hex at once: cell index -> how many. Whoever asks about a lot of hexes asks for this and looks them up
+func threats(u: Unit) -> Dictionary:
+	var foes := _threatens(u)
 	var key := u.side + "|"
-	for o in units:
-		if o.alive() and o.side != u.side and not o.routed and not o.duped and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
-			foes.append(o); key += "%d:%d,%d%s;" % [o.id, o.q, o.r, "p" if o.pinned else ""]
+	for o in foes: key += "%d:%d,%d%s;" % [o.id, o.q, o.r, "p" if o.pinned else ""]
 	if _threat_key != key:
-		var m := {}
-		for f in foes:
-			var seen := {}
-			var rg: Dictionary = {hex_of(f).i: {"h": hex_of(f)}} if f.cls == "siege" else move_range(f)
-			var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
-			for k in rg:
-				var vh: Cell = rg[k].h
-				for x in (map.neighbors(vh) if mx <= 1 else map.within(vh, mx)): seen[x.i] = true
-			for i in seen: m[i] = m.get(i, 0) + 1
-		_threat_key = key; _threat_map = m
-	return _threat_map.get(h.i, 0)
+		_threat_key = key
+		_threat_map = _threats_now(u, foes)
+	return _threat_map
+
+func _threatens(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o in units:
+		if o.alive() and o.side != u.side and not o.routed and not o.duped and not o.unseen and o.bolt != 1 and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"): out.append(o)
+	return out
+
+## everything that says who could strike where, and nothing else: where everybody stands, how far these can go, fires and
+## gates. Not the blows already struck or what he plans, or it would be counted afresh for every man of his who thinks
+func _reach_now(foes: Array[Unit]) -> int:
+	var h := hash([turn, weather, has_skill("s1"), foe.get("shut", -1), scenario.shut() if scenario else -1, lair.keys()])
+	for i: int in occ:
+		var o: Unit = occ[i]
+		if o: h = h * 31 + hash([i, o.id, o.side, o.routed, o.unseen])
+	for f in foes: h = h * 31 + hash([f.id, f.q, f.r, f.mv, f.mv_buff, f.pinned, f.away, f.charging, f.start_in_rad, f.rng, f.lvl])
+	for c in map.cells: if c.fire > 0 or c.gate_side != "": h = h * 31 + hash([c.i, c.fire, c.gate_side, c.gate_hp])
+	return h
+
+## the two sides ask in turn, so each has its own kept for as long as nobody has moved
+func _threats_now(u: Unit, foes: Array[Unit]) -> Dictionary:
+	var now := _reach_now(foes)
+	var had: Array = _threats.get(u.side, [0, {}])
+	if had[0] == now: return had[1]
+	var m := {}
+	for f in foes: _count_reach(f, m)
+	_threats[u.side] = [now, m]
+	return m
+
+## the same with room for the screen to draw between them, for whoever will ask next. Dropped if somebody moved meanwhile
+func _threats_slowly(u: Unit) -> void:
+	var foes := _threatens(u)
+	var now := _reach_now(foes)
+	if _threats.get(u.side, [0, {}])[0] == now: return
+	var m := {}
+	for f in foes:
+		_count_reach(f, m)
+		await _breath()
+	if _reach_now(_threatens(u)) == now: _threats[u.side] = [now, m]
+
+## adds one to every hex this company could strike
+func _count_reach(f: Unit, m: Dictionary) -> void:
+	var seen := {}
+	var rg: Dictionary = {hex_of(f).i: {"h": hex_of(f)}} if f.cls == "siege" else move_range(f)
+	var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
+	if mx <= 1:
+		for k in rg: for x in map.neighbors(rg[k].h): seen[x.i] = true
+	else:
+		# outward from everywhere he could stand, a hex at a time
+		var rim: Array[Cell] = []
+		for k in rg: seen[k] = true; rim.append(rg[k].h)
+		for step in mx:
+			var next: Array[Cell] = []
+			for c in rim: for x in map.neighbors(c): if not seen.has(x.i): seen[x.i] = true; next.append(x)
+			rim = next
+	for i in seen: m[i] = m.get(i, 0) + 1
+
+## a first blow is worth more where others of the same side can follow it in from other sides this turn
+func _opens(u: Unit, t: Unit, fc: Dictionary) -> float:
+	if fc.ranged or t.sides or t.routed or t.wall or t.loose or not Army.on(self) or fc.kill_p > 0.5: return 0.0
+	var room := 0
+	for n in map.neighbors(hex_of(t)): if n.cost() < 99 and (unit_at(n) == null or unit_at(n).side == u.side): room += 1
+	var more := 0
+	for o in units:
+		if o.side == u.side and o != u and o.alive() and not (o.acted and turn_side == u.side) and not o.routed and o.rng.x <= 1 and o.cls != "siege" and o.boss == "" and not o.hero and HexMap.dist(o, t) <= 1 + o.mv / 2: more += 1
+	return OPENS * clampi(mini(room - 1, more), 0, 2)
 
 func ai_extra(u: Unit, h: Cell, t: Unit, fc: Dictionary) -> float:
 	var s := 0.0
@@ -1284,14 +1504,26 @@ func ai_extra(u: Unit, h: Cell, t: Unit, fc: Dictionary) -> float:
 	if fat_state(u) == 2 and not fc.ranged: s -= 8
 	return s
 
+var _order := {}              ## what the plan wants of the company that is thinking (Plan.order)
 var _only: Unit = null        ## a challenged company thinks of nobody but the man who called it out
+
+var shun := {}                ## hexes our companies on standing orders keep off (the bot sets it when it has read a plan)
 
 func ai_pick(u: Unit, beh: String, mv_ov: int = -1):
 	if u.taunt:
 		_only = unit_by_id(u.taunt)
+		var was := _order
+		_order = {}
 		var r = _ai_pick(u, "advance", mv_ov) if _only and _only.alive() else null
 		_only = null
+		_order = was
 		if r and r.best and r.best.has("t"): return r
+	# somebody has jumped down in the middle of them: nobody near him thinks of anything else
+	_only = scenario.draws(u) if scenario else null
+	if _only:
+		var r2 = _ai_pick(u, "advance", mv_ov)
+		_only = null
+		return r2
 	# woods: the enemy can't pick out companies hidden more than two hexes away
 	if u.side != "A":
 		var hid: Array[Unit] = []
@@ -1333,7 +1565,14 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 	var best = null
 	var bs := -1e9
 	var side_n := side_units(u.side).size()
-	for k in rg:
+	var camps := Army.pulls(self, u)
+	if scenario:
+		var own: Dictionary = scenario.pulls(u)
+		for i: int in own: camps[i] = camps.get(i, 0.0) + own[i]
+	var near_enough := Plan.rein(self, _order, rg)
+	var hot: Dictionary = threats(u) if u.cls == "missile" or (beh == "skirmish" and not siege) else {}
+	for k in near_enough:
+		if shun.size() and u.side == "A" and shun.has(k) and k != my_hex.i: continue
 		var h: Cell = rg[k].h
 		if beh == "follow" and hero and HexMap.dist(h, hero) > cmd_radius() + 1 and h != my_hex: continue
 		var danger := 0.0
@@ -1341,8 +1580,8 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 			for f in foes:
 				if HexMap.dist(h, f) <= 1: danger += 40
 			if not siege:
-				danger += threat_at(u, h) * (13.0 if u.side == "A" else 0.0 if (u.boss or turn > 14 or side_n <= 4) else AI_TUNE.threatB)
-		var tdef: float = terr_def(h, u) * 25 + (ground_of(u, h).d - 1) * 40 + KingSpear.pull(self, u, h)
+				danger += hot.get(h.i, 0) * (13.0 if u.side == "A" else 0.0 if (u.boss or turn > 14 or side_n <= 4) else AI_TUNE.threatB)
+		var tdef: float = terr_def(h, u) * 25 + (ground_of(u, h).d - 1) * 40 - peril(u, h) * (3.0 if u.side == "A" else 1.5) + KingSpear.pull(self, u, h) + camps.get(h.i, 0.0)
 		for t in targets_from(u, h, foes):
 			var fc := forecast(u, t, h)
 			var friends := 0
@@ -1353,7 +1592,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 			var s: float = fc.a.dmg * ((1.15 if u.side == "A" else 0.7) if t.boss else 1.0) + fc.kill_p * 70 + ((6 if fc.ranged else 14) if t.hero else 0) \
 				+ (12 if u.side == "B" and int(spear.get("i", -1)) == hex_of(t).i else 0) + (8 if t.cls == "siege" or t.cls == "missile" else 0) - (fc.c.dmg * 0.8 if fc.c else 0.0) + tdef - danger + fc.a.flank * 8 \
 				+ (1 - t.hp / t.maxhp) * 12 + friends * 3
-			s += ai_extra(u, h, t, fc)
+			s += _opens(u, t, fc) + ai_extra(u, h, t, fc) + Army.worth(self, u, t, fc) + Bolting.worth(self, u, t, h, fc)
 			if u.hero and u.side == "A" and u.hp < u.maxhp * 0.35: s -= 60
 			if s > bs: bs = s; best = {"h": h, "t": t}
 		if siege or u.cls == "missile" or u.d.has("struct"):
@@ -1363,7 +1602,9 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 	return {"best": best, "rg": rg, "my_hex": my_hex, "siege": siege, "hero": hero, "foes": foes}
 
 func ai_withdraw(u: Unit, P: Dictionary) -> bool:
-	if u.boss or u.hero or u.king or u.guard or u.cls == "siege" or (u.side == "A" and not u.ally): return false
+	if u.boss or u.hero or u.king or u.cls == "siege" or (u.side == "A" and not u.ally): return false
+	if Breath.on(self): return Breath.pull_out(self, u, P)
+	if u.guard: return false
 	if not AI_TUNE.withdraw or u.hp > u.maxhp * 0.28 or P.rg.size() < 2: return false
 	if P.best and P.best.has("t"):
 		var f := forecast(u, P.best.t, P.best.h)
@@ -1402,13 +1643,19 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 	var P = ai_pick(u, beh, mv_ov)
 	if not P: return
 	if ai_withdraw(u, P): return
-	if beh != "hold" and beh != "follow" and KingSpear.go(self, u, P): return
+	var told := _order
+	if beh != "hold" and beh != "follow" and told.is_empty() and KingSpear.go(self, u, P): return
 	var best = P.best
+	if told.size() and int(told.i) >= 0 and not best:
+		Plan.march(self, u, told, P.rg)
+		if told.face: Plan.turn_to_us(self, u, P.foes)
+		_stand(u, P.foes)
+		return
 	var my_hex: Cell = P.my_hex
 	var foes: Array = P.foes
 	var siege: bool = P.siege
 	if not best:
-		if beh == "hold": _stand(u, foes); return
+		if beh == "hold": ShipVolley.step_off(self, u); _stand(u, foes); return
 		var goal = null
 		if beh == "follow" and P.hero: goal = P.hero
 		else:
@@ -1417,7 +1664,10 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 				var dd := HexMap.dist(my_hex, f) + (-2 if f.hero else 0)
 				if dd < md: md = dd; goal = f
 			if u.goal_q > -9999: goal = map.hex_at(u.goal_q, u.goal_r)
-			elif KingSpear.party(self, u): goal = KingSpear.cell(self)
+			elif told.is_empty() and KingSpear.party(self, u): goal = KingSpear.cell(self)
+			else:
+				var tents := Army.errand(self, u, P.rg)
+				if tents: goal = tents
 		if siege and beh != "follow":
 			var gd := 1e9
 			for g in map.cells:
@@ -1430,17 +1680,19 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		var bd := 1e9
 		# walking distance, so a company finds the ford instead of standing on the bank opposite its target
 		var walk := walk_field(u, goal if goal is Cell else hex_of(goal))
+		var own: Dictionary = scenario.pulls(u) if scenario else {}
+		var hot: Dictionary = threats(u) if beh == "skirmish" or siege else {}
 		for k in rg2:
 			var h: Cell = rg2[k].h
 			var gdist: float = float(HexMap.dist(h, goal))
 			# engines want a firing distance, which is measured in a straight line; everyone else walks
 			if not siege and walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
-			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h)
+			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h) - float(own.get(h.i, 0.0)) * 0.15 + peril(u, h) * 0.15
 			if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
 			if beh == "skirmish" or siege:
 				for f in foes:
 					if HexMap.dist(h, f) <= 1: dd += 4
-				if u.side == "A" or big_side: dd += threat_at(u, h) * (0.3 if siege else 1.6)
+				if u.side == "A" or big_side: dd += hot.get(h.i, 0) * (0.3 if siege else 1.6)
 			if siege:
 				for f in foes:
 					if HexMap.dist(h, f) <= 2: dd += 1.5
@@ -1461,7 +1713,7 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 				if k == "shove" and Ground.outcome(self, u, best.t, hex_of(u), forecast_with(u, best.t, hex_of(u), {"shove": true})) != "back": continue
 				if rng.randf() < (0.3 if k == "fire" else 0.4): o[k] = true; u.cd[k] = 3; break
 		attack(u, best.t, o)
-		Ground.think(self, u, beh)
+		if told.is_empty() or int(told.i) < 0: Ground.think(self, u, beh)
 		if over or not u.alive(): return
 		if u.second:
 			u.second = false; u.again = turn
@@ -1499,21 +1751,25 @@ func _fall_back(u: Unit, foes: Array) -> void:
 ## each step counts its terrain cost over the company's cheapest step, so a ford two hexes away beats a river one away
 func walk_field(u: Unit, goal: Cell) -> Dictionary:
 	var out := {goal.i: 0.0}
-	var open: Array = [[0.0, goal]]
-	while open.size():
-		var best := 0
-		for i in open.size():
-			if open[i][0] < open[best][0]: best = i
-		var cur: Array = open.pop_at(best)
-		var c: Cell = cur[1]
-		if cur[0] > out.get(c.i, 1e9): continue
-		for n in map.neighbors(c):
+	# hexes to look at next, by how many half steps off they are, the nearest first
+	var rings: Array = [[goal]]
+	var at := 0
+	while at < rings.size():
+		var ring: Array = rings[at]
+		var k := 0
+		while k < ring.size():
+			var c: Cell = ring[k]
+			k += 1
+			if out[c.i] * 2.0 < at: continue      # a shorter way was found since
 			var sc := 0 if c == goal else step_cost(u, c)   # stepping from n into c costs what c costs; the goal is struck, not entered
 			if sc >= 99: continue
-			var d: float = cur[0] + sc / 2.0
-			if d < out.get(n.i, 1e9):
-				out[n.i] = d
-				open.append([d, n])
+			var to := at + sc
+			while rings.size() <= to: rings.append([])
+			for n in map.neighbors(c):
+				if to / 2.0 < out.get(n.i, 1e9):
+					out[n.i] = to / 2.0
+					rings[to].append(n)
+		at += 1
 	return out
 
 # ------------------------------------------------------------------ reading the enemy: who will strike whom next turn
@@ -1522,7 +1778,8 @@ func compute_intent(_force: bool = false) -> void:
 	intent = _no_intent()
 	if phase != "player" or over: return
 	var out := _no_intent()
-	for e in units: _read_mind(e, out)
+	var mind := _mind(out)
+	for e in units: _read_mind(e, out, mind)
 	_sum_up(out)
 
 ## the same, a company at a time with room for the screen to draw between them. What was known before stands until
@@ -1530,51 +1787,290 @@ func compute_intent(_force: bool = false) -> void:
 func compute_intent_slowly(stale: Callable) -> bool:
 	var out := _no_intent()
 	if phase == "player" and not over:
+		if not await _mind_slowly(stale): return false
+		var mind := _mind(out)
+		# the red hexes come next, since whoever is picked up in the meantime wants them
+		await _breath()
+		if stale.call(): return false
+		danger_hexes()
+		await _breath()
+		if stale.call(): return false
+		# and where ours could strike: nobody moves while he's read, so once does for all of his
+		var his := side_units("B")
+		if his: await _threats_slowly(his[0])
 		for e in units.duplicate():
 			await _breath()
 			if stale.call(): return false
 			var was := intent
 			intent = _no_intent()
-			_read_mind(e, out)
+			_read_mind(e, out, mind)
 			intent = was
 	_sum_up(out)
 	return true
 
-static func _no_intent() -> Dictionary: return {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
+static func _no_intent() -> Dictionary: return {"list": [], "hits": {}, "sides": {}, "lethal": false, "hero_dmg": 0}
 
-func _read_mind(e: Unit, out: Dictionary) -> void:
-	if not e.alive() or e.side == "A" or e.routed or e.ally or e.duped or e.ai == "watch": return
-	var beh := e.ai if e.ai != "" else "guard" if e.guard else "skirmish" if (e.cls == "missile" or e.cls == "skirm") else "advance"
-	var P = ai_pick(e, beh)
-	if not P or not P.best or not P.best.has("t"): return
-	var t: Unit = P.best.t
-	var fc := forecast(e, t, P.best.h)
-	var hi := jround(fc.a.dmg * 1.08)
-	out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
-	out.hits[t.id] = out.hits.get(t.id, 0) + hi
+## the field as he sees it when he thinks: while this is the same, so is everything he means to do
+func seen_now() -> int:
+	var h := world_hash()
+	for u in units:
+		if u.alive(): h = h * 31 + hash([u.acted, u.struck, u.sides, u.mv_buff, u.charging, u.away, u.shocked, u.cd])
+	return hash([h, turn_side, stepped_back, falling, mom, king])
+
+var runs := {}             ## King.runs, and the field it was worked out for
+var runs_for := 0
+var chase := []           ## the same of Pursuit.matches: [the field, who can catch whom]
+var _mind_key := 0
+var _his_mind := {}
+var _blows_key := 0
+var blows := {}            ## what Foe._blow has worked out for the field as it is ("id|more" -> its answer)
+var keep_blows := false    ## may it look there, and add to it
+var _danger_key := 0
+var _danger := {}
+
+## what he will open his turn with: his plan a step further on, and the command he'll give with it. It takes some working
+## out, and the danger display, the arrows and Menon's own danger all ask, so it is kept until the field changes. Read it,
+## never change it
+func _mind(out: Dictionary) -> Dictionary:
+	var now := seen_now()
+	if _mind_key != now or _his_mind.is_empty():
+		_his_mind = {"plan": Plan.ahead(self), "cmd": {}}
+		if _blows_key != now: blows = {}; _blows_key = now
+		var was := plan
+		plan = _his_mind.plan
+		keep_blows = true
+		_his_mind.cmd = Foe.opening(self)
+		keep_blows = false
+		plan = was
+		_mind_key = now
+	var m := _his_mind
+	var cut := Foe.bites(self, m.cmd)
+	for id: int in cut: out.hits[id] = out.hits.get(id, 0) + cut[id]
+	if scenario: for id: int in scenario.opens_with(): out.hits[id] = out.hits.get(id, 0) + scenario.opens_with()[id]
+	if m.cmd.get("k", "") == "sortie":
+		var e := unit_by_id(m.cmd.ids[0])
+		var t := unit_by_id(m.cmd.t)
+		var c: Cell = map.cells[int(m.cmd.i)]
+		var fc := forecast(e, t, c)
+		var hi := jround(fc.a.dmg * 1.08)
+		out.list.append({"e": e.id, "t": t.id, "q": c.q, "r": c.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
+		out.hits[t.id] = out.hits.get(t.id, 0) + hi
+	return m
+
+## is that known already, for the field as it is
+func knows_his_mind() -> bool: return _mind_key == seen_now() and not _his_mind.is_empty()
+func knows_danger() -> bool: return _danger_key == seen_now() and not _danger.is_empty()
+
+## the dear part of it with room for pictures in between: what each company his opening commands could fall on would do with
+## them. False when `stale` says the field has changed meanwhile
+func _mind_slowly(stale: Callable) -> bool:
+	if knows_his_mind(): return true
+	await _breath()
+	if stale.call(): return false
+	var now := seen_now()
+	if _blows_key != now: blows = {}; _blows_key = now
+	var ahead := Plan.ahead(self)
+	for x: Array in Foe.trials(self):
+		await _breath()
+		if stale.call(): return false
+		_try_blow(x, ahead)
+	await _breath()
+	return not stale.call()
+
+func _try_blow(x: Array, with: Dictionary) -> void:
+	var was := plan
+	plan = with
+	keep_blows = true
+	Foe._blow(self, x[0], x[1])
+	keep_blows = false
+	plan = was
+
+## his turn: the plan and the command he opens with, each in its own time
+func _open_his_turn() -> void:
+	await _breath()
+	Plan.turn(self)
+	await _breath()
+	blows = {}
+	_blows_key = 0
+	if Foe.opens(self):
+		for x: Array in Foe.trials(self):
+			_try_blow(x, plan)
+			await _breath()
+	keep_blows = true
+	Foe.open(self)
+	keep_blows = false
+	blows = {}
+
+## think a thought of his with his next plan and his next command in place, and put everything back
+func _as_he_will(m: Dictionary, what: Callable) -> void:
+	var was := plan
+	plan = m.plan
+	var undo := Foe.pose(self, m.cmd)
+	what.call()
+	Foe.unpose(undo)
+	plan = was
+
+## what this company will do: "" when it won't strike anybody
+func _will(e: Unit) -> String:
+	if not e.alive() or e.side == "A" or e.routed or e.ally or e.duped or e.bolt == 1 or e.ai == "watch" or Plan.caught(self, e): return ""
+	if e.boss != "" and Foe.on(self) and not boss_out(e) and _why_out(e) == "":
+		return "hold" if scenario.boss_holds() or threat_at(e, hex_of(e)) == 0 else ""
+	return _order.beh if _order.size() else _habit(e, _sallies(e.side))
+
+func _read_mind(e: Unit, out: Dictionary, mind: Dictionary) -> void:
+	if mind.cmd.get("k", "") == "sortie" and e.id in mind.cmd.ids: return
+	# the men he has thought of already have struck by now, each from his own side
+	var had := {}
+	for id: int in out.sides: var o := unit_by_id(id); had[o] = o.sides; o.sides = out.sides[id]
+	_as_he_will(mind, func() -> void:
+		_order = Plan.order(self, e)
+		var beh := _will(e)
+		var P = ai_pick(e, beh) if beh != "" else null
+		if P and beh != "hold" and _order.is_empty() and KingSpear.goes(self, e, P): P.best = KingSpear.blow(self, e, P)
+		_order = {}
+		if not P or not P.best or not P.best.has("t"): return
+		var t: Unit = P.best.t
+		var fc := forecast(e, t, P.best.h)
+		if scenario and scenario.harmless(e, t, P.best.h): fc.a.dmg = 0
+		var hi := jround(fc.a.dmg * 1.08)
+		out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
+		if not fc.ranged: out.sides[t.id] = out.sides.get(t.id, 0) | 1 << HexMap.dir_to(hex_of(t), P.best.h)
+		out.hits[t.id] = out.hits.get(t.id, 0) + hi)
+	for o: Unit in had: o.sides = had[o]
 
 func _sum_up(out: Dictionary) -> void:
+	Bolting.foresee(self, out)
 	var hero := hero_of("A")
 	out.hero_dmg = out.hits.get(hero.id, 0) if hero else 0
 	out.lethal = hero != null and out.hero_dmg >= hero.hp
 	intent = out
 
 func danger_hexes() -> Dictionary:
+	var now := seen_now()
+	if _danger_key != now or _danger.is_empty():
+		_danger = _all_danger()
+		_danger_key = now
+	return _danger.duplicate()
+
+func _all_danger() -> Dictionary:
 	var set := {}
-	for u in units:
-		if not u.alive() or u.side == "A" or u.routed or u.duped or u.ai == "watch": continue
-		var rg := move_range(u)
-		for k in rg:
-			var vh: Cell = rg[k].h
-			var r := range_of(u, vh)
-			for h in map.within(vh, r.y):
-				if r.x <= 0 or HexMap.dist(vh, h) >= r.x: set[h.i] = true
+	var mind := _mind(_no_intent())
+	_as_he_will(mind, func() -> void:
+		for u in units:
+			if not u.alive() or u.side == "A" or u.routed or u.duped or u.bolt == 1 or u.ai == "watch" or Plan.caught(self, u): continue
+			var rg := Plan.rein(self, Plan.order(self, u), move_range(u))
+			# a general behind his line strikes from where he stands or not at all
+			if u.boss != "" and Foe.on(self) and not boss_out(u) and _why_out(u) == "": rg = {hex_of(u).i: {"h": hex_of(u)}}
+			if u.rng.y <= 1:
+				# hand to hand: the hexes beside each of those he could stand on
+				for k in rg:
+					if u.rng.x <= 0: set[k] = true
+					for h in map.neighbors(rg[k].h): set[h.i] = true
+				continue
+			for k in rg:
+				var vh: Cell = rg[k].h
+				var r := range_of(u, vh)
+				for h in map.within(vh, r.y):
+					if r.x <= 0 or HexMap.dist(vh, h) >= r.x: set[h.i] = true)
+	if mind.cmd.get("k", "") == "sortie": for n in map.neighbors(map.cells[int(mind.cmd.i)]): set[n.i] = true
+	if scenario: for i: int in scenario.perils(null): set[i] = true
 	return set
+
+## Menon, or the king, on a hex he is thinking of marching to: the most that everyone who could get at him there next
+## turn could do to him, one after another, as the danger display's arrows count it (no lucky blows, no second ones). They
+## needn't all choose to. {dmg, fall: is that enough to bring him down, ids: who they are, the hardest blow first}, or {}
+## where he can't stand. Nothing is changed by asking. What each of them can reach is worked out once and kept for as long
+## as nobody moves, so it can be asked for every hex the pointer crosses
+func danger_at(u: Unit, to: Cell) -> Dictionary:
+	if u == null or to == null or not u.alive() or (unit_at(to) != null and unit_at(to) != u): return {}
+	var here := hex_of(u)
+	var key := "%d|%d" % [u.id, world_hash()]
+	if _reach_key != key:
+		_reach_key = key
+		_reach = _all_reach(u)
+	var face := u.facing
+	var been := u.sides
+	if to != here:
+		var way := path_to(_reach.mine, to)
+		if way.size() > 1: u.facing = HexMap.dir_to(way[-2], way[-1])
+	occ.erase(here.i)
+	u.q = to.q; u.r = to.r
+	occ[to.i] = u
+	var at := u.facing
+	# from which hexes each of them could strike, and how hard. A blow from a distance is the same from any hex of a kind
+	var can := []
+	for x: Array in _reach.list:
+		var e: Unit = x[0]
+		var near := {}
+		var far := 0
+		for c in map.neighbors(to) if e.rng.x <= 1 else [] as Array[Cell]:
+			if x[1].has(c.i) and (unit_at(c) == null or unit_at(c) == e): near[c.i] = {}
+		if e.rng.y > 1:
+			var kinds := {}
+			for c in map.within(to, e.rng.y + 1):
+				if kinds.has(c.t) or not x[1].has(c.i) or HexMap.dist(c, to) < 2 or HexMap.dist(c, to) < e.rng.x or HexMap.dist(c, to) > range_of(e, c).y: continue
+				if map.los_blocked(c, to, e.cls == "siege"): continue
+				kinds[c.t] = true
+				far = maxi(far, jround(calc(e, u, c, true).dmg * 1.08))
+		if near.size() or far: can.append([e, near, far])
+	var out := {"dmg": 0, "fall": false, "ids": []}
+	var close := []          # what each blow hand to hand would be if it were the first
+	# he turns to meet each man who comes up to him, and gives the next one his side
+	while can.size():
+		var best := -1
+		var bc := -1
+		var bd := 0
+		for i in can.size():
+			if can[i][2] > bd: bd = can[i][2]; best = i; bc = -1
+			for k: int in can[i][1]:
+				var c: Cell = map.cells[k]
+				var memo: Dictionary = can[i][1][k]
+				var side := HexMap.dir_diff(HexMap.dir_to(to, c), u.facing) + 4 * pressed(u, c)
+				if not memo.has(side): memo[side] = jround(calc(can[i][0], u, c, false).dmg * 1.08)
+				if memo[side] > bd: bd = memo[side]; best = i; bc = k
+		if best < 0: break
+		if bc < 0: out.dmg += bd
+		else: close.append(bd / (1.0 + PRESS * pressed(u, map.cells[bc])))
+		out.ids.append(can[best][0].id)
+		can.remove_at(best)
+		if bc < 0: continue
+		u.facing = HexMap.dir_to(to, map.cells[bc])
+		u.sides |= 1 << u.facing
+		for x: Array in can: x[1].erase(bc)
+	u.facing = at
+	u.sides = been
+	# at worst the lightest of them opens the way for the rest
+	close.sort()
+	for i in close.size(): out.dmg += ceili(close[i] * (1.0 + PRESS * mini(2, i)))
+	var more: Dictionary = scenario.perils(u) if scenario else {}
+	out.dmg += jround(float(more.get(to.i, 0.0)) + float(falling.get(to.i, 0.0)))
+	out.fall = out.dmg >= u.hp
+	occ.erase(to.i)
+	u.q = here.q; u.r = here.r; u.facing = face
+	occ[here.i] = u
+	return out
+
+var _reach_key := ""
+var _reach := {}
+
+## every hex each of his companies could strike from next turn if this one of ours weren't in the way, with the command he
+## means to open with: {mine: where ours can march, list: [[unit, {cell index: true}]]}
+func _all_reach(u: Unit) -> Dictionary:
+	var out := {"mine": move_range(u), "list": []}
+	var mind := _mind(_no_intent())
+	occ.erase(hex_of(u).i)
+	_as_he_will(mind, func() -> void:
+		for e in side_units("B"):
+			if e.routed or e.duped or e.bolt == 1 or e.ai == "watch" or Plan.caught(self, e): continue
+			var still := e.cls == "siege" or (e.boss != "" and Foe.on(self) and not boss_out(e) and _why_out(e) == "")
+			out.list.append([e, {hex_of(e).i: true} if still else move_range(e)]))
+	occ[hex_of(u).i] = u
+	return out
 
 # ------------------------------------------------------------------ the player's orders
 
 func cost(u: Unit) -> int:
-	return 0 if u.hero or u.king else 1 if in_radius(u) else 2
+	return 0 if u.hero or u.king or u.unseen or Pursuit.on(self) else 1 if in_radius(u) else 2
 
 func can_order(u: Unit) -> bool:
 	return u != null and u.side == "A" and u.alive() and not u.acted and not u.routed and phase == "player" and not over
@@ -1594,7 +2090,7 @@ func world_sig(except: Unit) -> String:
 	for u in units:
 		if u != except and u.alive(): s += "%d:%d,%d:%d%s;" % [u.id, u.q, u.r, jround(u.hp), u.side]
 	if scenario: s += "|" + JSON.stringify(scenario.state)
-	s += "|" + JSON.stringify(spear)
+	s += "|" + JSON.stringify(spear) + JSON.stringify(army) + JSON.stringify(plan) + JSON.stringify(foe)
 	return s + "|%d" % chron.size()
 
 ## march a company. Returns true when the march can still be taken back
@@ -1627,6 +2123,8 @@ func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
 		if map.los_blocked(p, hex_of(t), u.cls == "siege"): continue
 		var f := forecast(u, t, p)
 		var s: float = f.a.dmg - (f.c.dmg * 0.8 if f.c else 0.0) + f.a.flank * 6 + terr_def(p, u) * 15 + (4 if p == cur else 0) + f.kill_p * 50
+		# men who are guarding the spear don't walk off it for a slightly better blow
+		if KingSpear.leaves(self, u, p): s -= 10.0
 		if s > bs: bs = s; best = p
 	return best
 
@@ -1706,7 +2204,7 @@ func order_brace(u: Unit) -> bool:
 
 ## who will move by themselves when the turn ends
 func on_their_own() -> Array[Unit]:
-	return side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed)
+	return side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed and not u.unseen)
 
 ## nobody else moves: the rest of them stand where they are this turn. It costs nothing
 func hold_rest() -> void:
@@ -1733,6 +2231,7 @@ func finish_unit(u: Unit) -> void:
 func after_action() -> void:
 	run_boss_queue()
 	if scenario: scenario.after_action()
+	if Pursuit.on(self): Pursuit.after(self); return
 	check_end()
 
 # supplies -------------------------------------------------------------
@@ -1746,7 +2245,7 @@ func use_sup(u: Unit, k: String) -> bool:
 			var v := mini(int(u.maxhp - u.hp), jround(u.maxhp * 0.4))
 			u.hp += v
 			emit("heal", {"id": u.id, "v": v, "hp": u.hp})
-			log_chron("%s were patched up. +%d strength." % [u.name, v], "good")
+			log_chron("%s %s patched up. +%d strength." % [u.name, "was" if Tale.one_man(u) else "were", v], "good")
 		"wine":
 			u.lift(40); u.fat = 0
 			if u.routed: u.routed = false; emit("rally", {"id": u.id})
@@ -1822,13 +2321,25 @@ func use_skill(k: String) -> bool: return Commands.use(self, k)
 
 # ------------------------------------------------------------------ saving a battle in progress
 
+## the same thing in the order and with the whole numbers a save would give it, so that a loaded battle hashes the same
+static func _whole(v: Variant) -> Variant:
+	if v is float: return int(v) if v == floorf(v) and absf(v) < 1e15 else v
+	if v is Array: return v.map(_whole)
+	if v is Dictionary:
+		var o := {}
+		var keys: Array = v.keys()
+		keys.sort_custom(func(x: Variant, y: Variant) -> bool: return str(x) < str(y))
+		for k in keys: o[str(k)] = _whole(v[k])
+		return o
+	return v
+
 ## a quick fingerprint of all that could change what the enemy means to do: not for saving, only to tell "same" from "not"
 func world_hash() -> int:
-	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", "")])
+	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", ""), army.hash(), pursuit.hash(), plan.hash(), foe.hash(), _whole(scenario.state).hash() if scenario and mode != "war" else 0])
 	for u in units:
 		if not u.alive(): h = h * 31 + 7; continue
 		var bits := 0
-		for on: bool in [u.routed, u.mounted, u.braced, u.wall, u.revealed, u.duped, u.pinned, u.charged, u.ambush, u.moved_now, u.ally]: bits = bits * 2 + int(on)
+		for on: bool in [u.routed, u.mounted, u.braced, u.wall, u.revealed, u.duped, u.pinned, u.charged, u.ambush, u.moved_now, u.ally, u.firm, u.loose, u.close, u.unseen, u.bolt == 1]: bits = bits * 2 + int(on)
 		h = h * 31 + hash(Vector4(u.q * 64 + u.r, u.hp, u.mor, u.fat))
 		h = h * 31 + (((((bits * 8 + u.facing) * 64 + u.taunt) * 8 + u.ready) * 4 + u.ph) * 16 + u.lvl) + hash(u.ai) + hash(u.side) + int(u.buff_atk * 100.0) + int(u.def_buff * 1000.0) + u.goal_q * 77 + u.goal_r
 	for c in map.cells:
@@ -1845,7 +2356,7 @@ func to_dict() -> Dictionary:
 	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
 		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
 		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
-		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom,
+		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom, "plan": plan, "foe": foe, "army": army, "pursuit": pursuit,
 		"scenario": scenario.id() if scenario else "", "scenario_state": scenario.state if scenario else {}}
 
 ## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
@@ -1865,6 +2376,7 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 		elif u.rec is Dictionary and by_uid.has(u.rec.get("uid", "")): u.rec = by_uid[u.rec.uid]
 		b.units.append(u)
 		if u.alive(): b.occ[b.hex_of(u).i] = u
+		elif u.hid and u.side == "B": b.lair[b.hex_of(u).i] = u
 	for k in ["turn", "cp", "cp_max", "mom", "chapter", "sp", "next_uid", "lost", "lost_own", "slain"]: b.set(k, int(o[k]))
 	for k in ["turn_side", "phase", "mode", "weather", "hero_name"]: b.set(k, o[k])
 	b.diff = float(o.diff); b.skills = o.skills; b.duel_used = o.duel_used; b.sup = o.sup; b.chron = o.chron
@@ -1873,6 +2385,10 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 	b.spear = KingSpear.tidy(o.get("spear", {}))
 	b.king = King.tidy(o.get("king", {}))
 	b.foe_mom = int(o.get("foe_mom", 0))
+	b.plan = Plan.tidy(o.get("plan", {}))
+	b.foe = Foe.tidy(o.get("foe", {}))
+	b.army = Army.tidy(o.get("army", {}))
+	b.pursuit = Pursuit.tidy(o.get("pursuit", {}))
 	var used: Dictionary = o.get("cmd_used", {})
 	for k in used: b.cmd_used[k] = int(used[k])
 	b.rng.seed = int(o.rng_seed); b.rng.state = int(o.rng_state)
@@ -1881,4 +2397,6 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 		b.scenario.battle = b
 		b.scenario.state = o.scenario_state
 		b.scenario.relink()
+	if not o.has("army"): Army.adopt(b)
+	if not o.has("plan"): Plan.adopt(b)
 	return b

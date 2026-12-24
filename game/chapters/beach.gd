@@ -19,7 +19,7 @@ const ROWS := [
 var boss: Unit
 
 func id() -> String: return "beach"
-func objective() -> String: return "Defeat Bostar and take the fort"
+func objective() -> String: return "Break Bostar's army"
 func enemy_name() -> String: return "Bostar's garrison moves"
 
 func setup() -> void:
@@ -28,13 +28,23 @@ func setup() -> void:
 	spawn_roster(spots([[13, 9], [12, 8], [14, 8], [11, 9], [10, 8], [15, 9]]), 5)
 	E("libyan", 8, 4, {"lvl": Lv(1)}); E("libyan", 11, 3, {"lvl": Lv(1), "guard": 5}); E("slinger", 7, 3, {"lvl": Lv(1)}); E("slinger", 4, 3, {"lvl": Lv(1), "guard": 6})
 	E("libyan", 6, 2, {"lvl": Lv(1), "guard": 3})
+	if battle.diff > 0.9:
+		E("libyan", 6, 3, {"lvl": Lv(1), "guard": 3})
+		E("slinger", 5, 3, {"lvl": Lv(1), "guard": 4})
 	boss = E("sacred", 5, 2, {"boss": "bostar", "guard": 3})
 	state.boss = boss.id
+	state.piece = Feint.fresh()
 
-func commit_turn() -> int: return 4
+func told(u: Unit) -> Dictionary: return Feint.told(battle, u)
+func bot(_me: Bot, last: bool) -> void: if not last: Feint.bot(battle)
+
+func camp_at() -> Array: return [5, 2]
+func plans() -> Array: return ["refuse", "reserve", "hammer"]
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	# (a landing fought before there was a boat goes on without one)
+	state.piece = Feint.tidy(state.get("piece", {}))
 
 func intro_lines() -> Array:
 	# it follows the last words of the opening: "File leader. Go and fetch my spear."
@@ -46,12 +56,19 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "Why me, Basileus?"},
 		{"c": "alexander", "t": "You held the bank at the Hydaspes with forty men, in the rain, and I could hear you on the other side of the river. There's another reason, and it'll keep."},
 		{"c": "scout", "t": "Beacons lit on every tower along the coast. They know we're here."},
-		{"c": "ptolemy", "t": "See the fort on the rise, {H}? It covers the harbour road. Bostar holds it with the Sacred Band. Citizen spearmen with white shields. They don't run. You have five companies and there won't be any more today."},
+		{"c": "ptolemy", "t": "See the fort on the rise, {H}? It covers the harbour road. Bostar holds it with the Sacred Band. Citizen spearmen with white shields, and the last to run. You have five companies ashore and one more still in a boat."},
 		{"c": "menon", "t": "White shows up well at dawn. Easier to aim at."},
+		{"c": "alexander", "t": "Never mind the shields. Look at Bostar. He's a careful man, and a careful man can't stop looking at whatever he's afraid of losing. Find out what it is, and go and stand on it."},
 		{"c": "alexander", "t": "At Tyre I caught Carthage's envoys hiding in the temple of Melqart. I sent them home and told them I'd follow. It's taken me ten years, and I was dead for part of it."},
 		{"c": "alexander", "t": "Take that fort and you eat at my table tonight. Now, the spear. It goes in ahead of the line and the men go and get it. Where do you want it?"}], Story.now(self))
 
+func coming() -> Array:
+	var out := super()
+	if not state.get("numi"): for i in (2 if battle.diff > 1.1 else 1): out.append(["numidian", Lv(1)])
+	return out
+
 func on_turn(t: int, side: String) -> void:
+	if side == "A": Feint.turn(battle)
 	if t == 3 and side == "B" and not state.get("numi"):
 		state.numi = 1
 		say([{"c": "scout", "t": "Riders out of the dunes on the left! Numidians. No bridles, and each one has a fistful of javelins."}])
@@ -59,18 +76,11 @@ func on_turn(t: int, side: String) -> void:
 		if battle.diff > 1.1: list.append([0, 8, "numidian", "B", {"lvl": Lv(1)}])
 		reinforce(list)
 
-func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "bostar", "t": "Sacred Band! Lock shields and hold."}])
-	if ph == 2: say([{"c": "bostar", "t": "Signal the ships. I want every marine and every rower on this beach!"}])
-
 func reserves(_b: Unit) -> void:
 	reinforce([[1, 9, "libyan", "B", {"lvl": Lv(1)}], [2, 10, "libyan", "B", {"lvl": Lv(1)}]])
 
-func check() -> String:
-	return "win" if not boss.alive() else ""
-
 func outro() -> Dictionary:
-	return {"lines": Story.heard([
+	return {"lines": Story.heard(Tale.found(self, "bostar") + Tale.after(self, "bostar") + [
 		{"c": "bostar", "t": "Take it, Macedonian. They told us your king died in Babylon. Half my Libyans wouldn't stand in front of him this morning. The Dead King, they call him. The walls at Lilybaeum are a lot thicker than mine."},
 		{"c": "alexander", "t": "He fought well, and so did you. {H}, he's your prisoner. You decide what to do with him.",
 			"dead": {"c": "ptolemy", "t": "He fought well. The king would have been the first to say so. He's your prisoner, {H}. You decide what to do with him."}}], Story.now(self)),

@@ -67,7 +67,7 @@ func _ready() -> void:
 	_build_banner()
 	_build_dialogue()
 	if talk_only:
-		for c in [top, tools, ord, actp, card, forecast, tip, chron, warn]: c.visible = false
+		for c in [top, tools, ord, actp, card, forecast, tip, chron, warn, army]: c.visible = false
 		top.modulate.a = 0
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -135,20 +135,22 @@ func _process(_d: float) -> void:
 	var asz := actp.get_combined_minimum_size()
 	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
-	hint.position = Vector2((vs.x - hint.size.x) * 0.5, top.size.y + top.position.y + pad)
+	_place_army(vs)
+	hint.position = _beside(hint, under())
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
+		if is_instance_valid(_hov_over): hov.position = Vector2(clampf(_hov_over.global_position.x - global_position.x, 6.0, vs.x - hov.size.x - 6), actp.position.y - hov.size.y - 8)
 	if dlg.visible:
 		dlg.size.y = 0
 		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
 		# in the middle, unless that would lay it over the corner with End turn in it
 		var mid := (vs.x - dlg.size.x) * 0.5
 		dlg.position.x = mid if narrow or not ord.visible or ord.modulate.a < 0.1 else maxf(pad, minf(mid, ord.position.x - pad - dlg.size.x))
-	var th := top.size.y + top.position.y + pad
+	var th := under()
 	if not narrow: forecast.position.y = th
 	chron.position.y = th
-	warn.position.y = th + (hint.size.y + pad if hint.visible else 0.0)
+	warn.position = _beside(warn, maxf(th, hint.position.y + hint.size.y + pad) if hint.visible else th)
 	_place_bubble()
 	if narrow and card.visible: forecast.position.y = minf(forecast.position.y, card.position.y - forecast.get_combined_minimum_size().y - pad)
 
@@ -166,6 +168,8 @@ func _build_top() -> void:
 	obj_l = UIKit.label("", 17, UIKit.CREAM)
 	obj_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hb.add_child(obj_l)
+	army = ArmyBar.new()
+	add_child(army)
 	# what the enemy's general has in hand, there only while he has any
 	foe_l = HBoxContainer.new()
 	foe_l.add_theme_constant_override("separation", 7)
@@ -224,6 +228,17 @@ func _build_top() -> void:
 	hov.visible = false
 	hov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hov)
+
+var army: ArmyBar                ## both armies' heart, and his general's hand, in the middle at the top
+## the first free line under the bars at the top
+func under() -> float: return maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0
+func _place_army(vs: Vector2) -> void:
+	if not army.visible: return
+	var w := army.size.x
+	var left := top.position.x + top.size.x + 8.0
+	var right := tools.position.x - 8.0
+	if right - left >= w: army.position = Vector2(clampf((vs.x - w) * 0.5, left, right - w), 10.0)
+	else: army.position = Vector2(maxf(4.0, (vs.x - w) * 0.5), maxf(top.position.y + top.size.y, tools.position.y + tools.size.y) + 6.0)
 
 var foe_l: HBoxContainer         ## the enemy general's momentum
 var _foe_n: Label
@@ -374,13 +389,28 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 
 var _ready_n := 0
 var _clear_tw: Tween
+var _cleared := false          ## what clear_for_fight was last asked for
 
 ## the card, the orders and the roll step aside while a fight is shown close up
 func clear_for_fight(on: bool) -> void:
-	if not is_inside_tree() or is_equal_approx(card.modulate.a, 0.0 if on else 1.0): return
+	# what was asked for last counts, not how it looks now: it may still be on its way there from the time before
+	if not is_inside_tree() or on == _cleared: return
+	_cleared = on
 	if _clear_tw: _clear_tw.kill()
 	_clear_tw = create_tween().set_parallel()
 	for c: Control in [card, actp, roll]: _clear_tw.tween_property(c, "modulate:a", 0.0 if on else 1.0, 0.25)
+
+## the talk after a battle is had over a field with no orders left on it
+func all_over(won: bool, war := false) -> void:
+	for c: Control in [ord, actp, card]: c.visible = false
+	roll_shown = false
+	say_hint("")
+	set_warning("")
+	_over_top(won, war)
+
+func _over_top(won: bool, war: bool) -> void:
+	turn_l.text = "The %s is %s" % ["war" if war else "battle", "won" if won else "lost"]
+	obj_l.text = ""
 
 ## the same signs the plates over the companies carry
 static var _signs: Dictionary = {}
@@ -447,28 +477,51 @@ func set_commands(list: Array, on := "") -> void:
 		b.add_child(n)
 		cmds.add_child(b)
 
+## what lies at the top on the left (a lesson, or how to break his plan): a line over the field keeps clear of it
+var notes: Array[Control] = []
+
+## where a line goes: in the middle, or as far to the right as those need, or under them when there's no room beside
+func _beside(c: Control, y: float) -> Vector2:
+	var vs := get_viewport_rect().size
+	var want := c.get_combined_minimum_size().max(c.size)
+	var at := Vector2((vs.x - want.x) * 0.5, y)
+	for n in notes:
+		if not is_instance_valid(n) or not n.is_visible_in_tree(): continue
+		var r := n.get_global_rect().grow(10.0)
+		if not r.intersects(Rect2(at, want)): continue
+		if r.end.x + want.x < vs.x - 10.0: at.x = r.end.x
+		else: at.y = r.end.y
+	return at
+
 ## one line over the field while something is being picked; "" hides it
 func say_hint(t: String) -> void:
 	hint.visible = t != ""
 	hint_l.text = t
 	hint.size = Vector2.ZERO
 
-## a few words beside the pointer; "" hides them
-func hover_tip(t: String) -> void:
+var _hov_over: Control        ## the order the words are about: they stand over it, not over the others
+
+## a few words beside the pointer, or over the button they belong to; "" hides them
+func hover_tip(t: String, over: Control = null) -> void:
+	_hov_over = over
 	hov.visible = t != ""
 	if t == "" or hov_l.text == t: return
 	hov_l.text = t
 	hov.size = Vector2.ZERO
 
+var _of: Battle                  ## the battle on the screen, for the names in the chronicle
+
 func set_top(b: Battle, objective: String) -> void:
+	_of = b
 	turn_l.text = "Turn %d" % b.turn
 	_cp = b.cp; _cp_max = b.cp_max
 	_mom = b.mom
 	pips.queue_redraw()
 	laurels.queue_redraw()
 	obj_l.text = objective
-	foe_l.visible = b.foe_mom > 0
-	if b.foe_mom != _foe_mom:
+	# War has no plans yet, so what he holds there is only what the spear brought him
+	foe_l.visible = b.foe_mom > 0 and not Army.on(b)
+	if foe_l.visible and b.foe_mom != _foe_mom:
 		_foe_mom = b.foe_mom
 		_foe_n.text = "%s's momentum" % foe_general(b)
 		_foe_d.custom_minimum_size = Vector2(_foe_mom * 13, 20)
@@ -476,6 +529,8 @@ func set_top(b: Battle, objective: String) -> void:
 		foe_l.tooltip_text = UIKit.tip("He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
+	if b.over: _over_top(b.won, b.mode == "war")
+	elif Pursuit.on(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""
@@ -602,6 +657,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	if u.wall: tags.append("Shield wall")
 	if u.ready > 0: tags.append("Standing ready, shoots the next %s to come into range" % ("one" if u.ready == 1 else "two"))
 	if u.pinned: tags.append("Pinned, moves half as far")
+	if Breath.due(b, u): tags.append("Out of the fighting, gets %d back next turn" % Breath.gain(u))
 	if u.duped: tags.append("Following false orders")
 	if u.taunt: tags.append("Challenged by %s" % b.hero_name)
 	if u.away: tags.append("Has struck, can still fall back")
@@ -611,7 +667,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))
 		tags.append("Costs no command")
 		tags.append("No charges left in him" if left == 0 else "1 charge left in him" if left == 1 else "%d charges left in him" % left)
-	elif u.side == "A" and not u.hero and u.alive(): tags.append("Costs %d command" % b.cost(u))
+	elif u.side == "A" and not u.hero and u.alive() and b.cost(u) > 0: tags.append("Costs %d command" % b.cost(u))
 	if tags.size():
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -647,24 +703,56 @@ func _fit_actions(room: float) -> void:
 	for b in l: most = maxf(most, float(b.get_meta("wide")))
 	var w := most
 	while w > ORDER_W and _row_of(l, w) > room: w -= 4.0
-	var all := _row_of(l, w)
+	# still too long: smaller letters let the buttons with one long word in them give way too
+	var px := 15 if w >= most else 13
+	while px > 10 and px < 15 and _row_of(l, w, px) > room: px -= 1
+	var all := _row_of(l, w, px)
+	# and with more orders than one row can hold they become short, the sign beside the name, so that two rows of them
+	# stand no higher than one row did
+	var short := all > room and not narrow
+	if short: w = 88.0; px = 12
 	var want := clampf(all, 0.0, room)
 	if is_equal_approx(actions.custom_minimum_size.x, want) and is_equal_approx(float(actions.get_meta("w", 0.0)), w): return
+	for v: String in ["h_separation", "v_separation"]: actions.add_theme_constant_override(v, 4 if short else 6)
 	actions.set_meta("w", w)
 	for b in l:
 		var natural := float(b.get_meta("wide"))
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if natural > w else TextServer.AUTOWRAP_OFF
-		b.add_theme_font_size_override("font_size", 13 if w < 80.0 else 15)
-		b.custom_minimum_size.x = minf(natural, w)
-		b.size = Vector2(minf(natural, w), 0)      # words wrap to the width a button has, so it has it before it's measured
+		var wide := _wide(b, w, px) if not short else maxf(w, ceilf(float(b.get_meta("word")) * px + SHORT_ICON + 20.0))
+		_dress_order(b, short)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if natural > wide else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", px)
+		b.custom_minimum_size.x = wide
+		b.size = Vector2(wide, 0)      # words wrap to the width a button has, so it has it before it's measured
 	actions.custom_minimum_size.x = want
 
-static func _row_of(l: Array[Button], w: float) -> float:
+const SHORT_ICON := 18
+static func _dress_order(b: Button, short: bool) -> void:
+	if bool(b.get_meta("short", false)) == short: return
+	b.set_meta("short", short)
+	b.add_theme_constant_override("icon_max_width", SHORT_ICON if short else 34)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if short else HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if short else VERTICAL_ALIGNMENT_TOP
+	b.custom_minimum_size.y = 40 if short else 72
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		if not short: b.remove_theme_stylebox_override(st); continue
+		var box := b.get_theme_stylebox(st).duplicate() as StyleBox
+		box.content_margin_left = 6; box.content_margin_right = 5; box.content_margin_top = 3; box.content_margin_bottom = 3
+		b.add_theme_stylebox_override(st, box)
+	if short: b.add_theme_constant_override("h_separation", 5)
+	else: b.remove_theme_constant_override("h_separation")
+	for c in b.get_children(): if c is Label: (c as Label).position = Vector2(3, -2) if short else Vector2(8, 3)
+
+static func _row_of(l: Array[Button], w: float, px := 13) -> float:
 	var sum := -6.0
-	for b in l: sum += minf(float(b.get_meta("wide")), w) + 6.0
+	for b in l: sum += _wide(b, w, px) + 6.0
 	return sum
 
-## orders: [[label, callable, enabled, tooltip, icon], ...]. The number on a button is its key
+## how wide one order is when `w` is what there is for it: never so narrow that a word of its name would be cut in two
+static func _wide(b: Button, w: float, px: int) -> float:
+	return minf(float(b.get_meta("wide")), maxf(w, float(b.get_meta("word")) * px + float(b.get_meta("rim"))))
+
+## orders: [[label, callable, enabled, tooltip, icon, look], ...]. The number on a button is its key. `look`, when there is
+## one, is called with true when the pointer comes onto the button (a dead one too) and false when it goes
 func set_actions(list: Array) -> void:
 	for ch in actions.get_children(): ch.queue_free()
 	for i in list.size():
@@ -679,12 +767,22 @@ func set_actions(list: Array) -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.custom_minimum_size = Vector2(92, 72)
 		b.tooltip_text = UIKit.tip((a[0] + ". " + a[3]) if a.size() > 3 and a[3] != "" else a[0])
+		if a.size() > 5:
+			b.tooltip_text = ""
+			b.mouse_entered.connect(a[5].bind(true, b))
+			b.mouse_exited.connect(a[5].bind(false, b))
 		if i < 9:
 			var n := UIKit.label(str(i + 1), 13, UIKit.MUTED)
 			n.position = Vector2(8, 3)
 			b.add_child(n)
 		actions.add_child(b)
 		b.set_meta("wide", ceilf(b.get_combined_minimum_size().x))
+		# its longest word, for each point of letter size
+		var word := 0.0
+		for x: String in b.text.split(" "): word = maxf(word, b.get_theme_font("font").get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x / 60.0)
+		b.set_meta("word", word)
+		b.set_meta("short", false)
+		b.set_meta("rim", b.get_theme_stylebox("normal").get_minimum_size().x + 2.0)
 	actions.set_meta("w", 0.0)
 	actp.visible = list.size() > 0
 
@@ -707,11 +805,26 @@ func _build_forecast() -> void:
 
 func hide_forecast() -> void:
 	forecast.visible = false
+	army.threaten(0.0)
+
+## what a blow would do to their army, and to the spear under the men who strike it. BattleView._stakes puts `heart` (how much comes
+## off their army), `breaks`, `may` (how likely it is to break them when it isn't certain) and `leaves_spear` in the forecast
+## A blow that takes only a little off it says nothing: nearly every one does, and it isn't a reason to choose one
+const HEART := 3
+static func beyond(f: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var n := float(f.get("heart", 0.0))
+	if f.get("breaks", false): out.append("[color=#eabd45][b]This breaks them.[/b][/color]")
+	elif float(f.get("may", 0.0)) > 0.0: out.append("[color=#eabd45]This may break their army (%d%%)[/color]" % clampi(roundi(float(f.may) * 100), 1, 99))
+	elif roundi(n) >= HEART: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
+	if f.get("leaves_spear", false): out.append("[color=#ff9d86]This leaves the spear. They could take it.[/color]")
+	return out
 
 ## an order that wants a second look before it's given, in the forecast's place
 func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel", also := []) -> void:
 	for ch in fc_box.get_children(): ch.queue_free()
 	forecast.visible = true
+	army.threaten(0.0)
 	var hd := UIKit.title(title, 18, UIKit.GOLD)
 	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fc_box.add_child(hd)
@@ -777,6 +890,9 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"back": t += "[color=#eabd45]They'll be driven back a hex.[/color] You can step into their ground\n"
 		"held": t += "[color=#e0a080]The company behind will hold them up[/color]\n"
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
+	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
+	for x in beyond(f): t += x + "\n"
+	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
 	r.text = t.strip_edges()
 	fc_box.add_child(r)
 	var mods: Array = f.a.mods
@@ -866,7 +982,7 @@ func _build_chron() -> void:
 
 func chron_add(turn: int, txt: String, cls: String) -> void:
 	var col: String = {"good": "#8fcf6a", "bad": "#e0475a", "gold": "#eabd45", "foe": "#e0a080"}.get(cls, "#f6ead0")
-	chron_text.append_text("[color=#8a7a62]T%d[/color]  [color=%s]%s[/color]\n" % [turn, col, txt])
+	chron_text.append_text("[color=#8a7a62]T%d[/color]  [color=%s]%s[/color]\n" % [turn, col, Tale.plain(_of, txt)])
 	var sc: ScrollContainer = chron_text.get_parent()
 	await get_tree().process_frame
 	sc.scroll_vertical = int(chron_text.size.y)
@@ -1040,7 +1156,20 @@ func _place_bubble() -> void:
 	var s := _bub.get_combined_minimum_size()
 	var vs := get_viewport_rect().size
 	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
-	_bub.position = Vector2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, top.size.y + 16, maxf(top.size.y + 16, vs.y - s.y - 8)))
+	_bub.position = clear_of(Rect2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)), s.x, s.y))
+
+## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
+func clear_of(r: Rect2) -> Vector2:
+	var vs := get_viewport_rect().size
+	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet or x.name == &"Advice"):
+		if not c.is_visible_in_tree() or c.modulate.a < 0.1: continue
+		var o := c.get_global_rect().grow(6.0)
+		if not o.intersects(r): continue
+		var ways: Array = [Vector2(o.end.x, r.position.y), Vector2(o.position.x - r.size.x, r.position.y), Vector2(r.position.x, o.end.y), Vector2(r.position.x, o.position.y - r.size.y)]
+		ways = ways.filter(func(p: Vector2) -> bool: return p.x >= 0 and p.y >= under() and p.x + r.size.x <= vs.x and p.y + r.size.y <= vs.y)
+		ways.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.distance_squared_to(r.position) < q.distance_squared_to(r.position))
+		if ways.size(): r.position = ways[0]
+	return r.position
 
 # ------------------------------------------------------------------ choices and modals
 

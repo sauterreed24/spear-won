@@ -1,0 +1,14 @@
+R20, single battles: the bot plays 120 at each difficulty, every field from both ends, every pair of powers and all three purses in turn.
+game/tools/field_probe.gd, 30 at a time from 0, 30, 60 and 90. Before the rule about two sides, and after it.
+
+                               won   median turns    longest   stalled
+Recruit      92% (111) > 85% (102)        8 > 7     15 > 16     0 > 0
+Veteran       69% (83) >  68% (82)        9 > 8     16 > 16     0 > 0
+Companion     38% (45) >  42% (50)        9 > 8     14 > 16     0 > 0
+
+Won on Veteran, by field:
+beach         18 > 17 of 24
+eryxA         15 > 14 of 24
+halycus       13 > 14 of 24
+landing       16 > 18 of 24
+tunis         21 > 19 of 24

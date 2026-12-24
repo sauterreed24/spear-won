@@ -4,7 +4,7 @@ extends Scenario
 ## Bomilcar's horse on their right, and Bomilcar watching to see who wins. Ported from src/74-act2.js BATTLES.tunis.
 
 const ROWS := [
-	"ww,,..hh.,.,,.mmSSSS",
+	"ww,,..hhC,.,,.mmSSSS",
 	"w,,..hhh.,..,mmmSSSS",
 	",..,.,..,.,..,mmmSSS",
 	".,ff..,..r.,..,,mmSS",
@@ -21,7 +21,7 @@ var boss: Unit
 var wing: Array[Unit] = []
 
 func id() -> String: return "tunis"
-func objective() -> String: return "Break their centre and defeat Hanno"
+func objective() -> String: return "Break Hanno's army"
 func enemy_name() -> String: return "The army of Carthage"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
@@ -32,24 +32,32 @@ func setup() -> void:
 	spawn_roster(spots([[2, 11], [3, 10], [1, 10], [4, 11], [2, 9], [5, 10], [3, 9], [0, 10], [6, 11], [1, 8], [4, 9]]), 10)
 	boss = E("elephant", 9, 2, {"boss": "hanno"})
 	var line := [["sacred", 8, 2], ["sacred", 10, 2], ["libyan", 6, 3], ["libyan", 12, 3], ["libyan", 9, 4], ["slinger", 7, 1], ["slinger", 11, 1],
-		["celt", 13, 2], ["iberian", 14, 3], ["iberian", 5, 2]]
-	if battle.diff > 1.1: line.append(["slinger", 13, 1])
+		["celt", 13, 2], ["libyan", 5, 2]]
 	for row in line: E(row[0], row[1], row[2], {"lvl": Lv(8)})
-	if battle.diff > 1.1:
-		E("elephant", 7, 3, {"lvl": Lv(8)}); E("elephant", 11, 3, {"lvl": Lv(8)})
-	else:
-		E("elephant", 11, 3, {"lvl": Lv(7)})
+	# two besides Hanno's own, on every difficulty, since what they do when they're hurt is what this battle is about (Bolting)
+	for c in [7, 11]: E("elephant", c, 3, {"lvl": Lv(6)})
 	# Bomilcar's wing on the Carthaginian right. It stands and watches, as Bomilcar did at the real White Tunis
 	# in 310 BC, until someone hurts it. Then it fights.
 	wing = [E("punicCav", 2, 1, {"lvl": Lv(10), "name": "Bomilcar's Guard", "N": 4, "ai": "watch"}), E("punicCav", 1, 2, {"lvl": Lv(8), "ai": "watch"}),
 		E("punicCav", 3, 0, {"lvl": Lv(8), "ai": "watch"}), E("libyan", 3, 2, {"lvl": Lv(8), "ai": "watch"})]
 	state.boss = boss.id
+	state.road = 0
 	state.wing = wing.map(func(u: Unit) -> int: return u.id)
 
-func commit_turn() -> int: return 4
+func camp_at() -> Array: return [8, 0]
+func fate() -> String: return "fell"
+func plans() -> Array: return ["refuse", "reserve", "envelop"]
+func plan_never(u: Unit) -> bool: return u.id in state.get("wing", [])
+## whoever is still only watching when Hanno's army goes doesn't wait to see the rest
+func on_break(side: String) -> void:
+	if side != "B" or state.get("gone"): return
+	state.gone = 1
+	if not state.get("provoked"): battle.withdraw(wing, "Bomilcar's wing left the field.")
 
 func relink() -> void:
 	boss = battle.unit_by_id(int(state.boss))
+	# (saved when the whole army was drawn up from the start)
+	if not state.has("road"): state.road = 1
 	wing.clear()
 	for k in state.get("wing", []):
 		var u := battle.unit_by_id(int(k))
@@ -67,18 +75,18 @@ func intro_lines() -> Array:
 			"dead": {"c": "hanno", "sub": "General of Carthage", "t": "So the king of Macedon is dead and his army came anyway. Good. My father fought the Greeks all his life. He said they never knew when to go home."}},
 		{"c": "bomilcar", "sub": "General of Carthage", "t": "Fight well, Hanno. I'll be watching from the right."},
 		{"c": "ptolemy", "t": "Watching. Leave his horse alone, {H}, and he may do exactly that. Hit it and he'll have to fight."},
-		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does.",
-			"dead": {"c": "perdiccas", "t": "Their centre is heavy and slow to turn. Break Hanno, {H}, and we'll see what the clever one does. I know what I'd do."}},
+		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Hanno won't have told anyone what he means to do with it, so get it from his face. Break his army, {H}, and we'll see what the clever one does.",
+			"dead": {"c": "perdiccas", "t": "Their centre is heavy and slow to turn. Hanno won't have told anyone what he means to do with it, so get it from his face. Break his army, {H}, and we'll see what the clever one does. I know what I'd do."}},
 		{"c": "menon", "t": "Pikes for the elephants, with lanes open to let them through. The Silver Shields go for Hanno."}])
 	return Story.heard(out, Story.now(self))
 
-## the wing joins the fight once any of it is hurt
+## the wing fights once any of it is hurt. It keeps to its own end of the field until Hanno sends for it
 func _watch() -> void:
 	if state.get("provoked") or state.get("gone"): return
 	for u in wing:
 		if u.alive() and u.hp >= u.maxhp: continue
 		state.provoked = 1
-		for w in wing: w.ai = ""
+		for w in wing: w.ai = ""; w.guard = 5
 		say([{"c": "bomilcar", "t": "So you want my horse in this too. Very well."}])
 		battle.emit("banner", {"text": "Bomilcar's wing joins the fight", "kind": "red"})
 		return
@@ -90,13 +98,24 @@ func on_turn(t: int, side: String) -> void:
 	if t == 1 and side == "A" and not state.get("shown"):
 		state.shown = 1
 		for u in wing: battle.text(u, "Watching", "warn")
+	if t == 5 and side == "B" and not state.get("road"):
+		state.road = 1
+		say([{"c": "scout", "t": "Iberians on the road from the city. They've run most of the way here."}])
+		reinforce(_late().map(func(p: Array) -> Array: return [p[0], p[1], "iberian", "B", {"lvl": Lv(7)}]))
 	if t == 3 and side == "A" and _flag("numidAlly") and not state.get("num"):
 		state.num = 1
 		say([{"c": "naravas", "t": "Up, brothers! Their flank is wide open!"}])
 		reinforce([[19, 6, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6, "name": "Naravas' Riders"}], [19, 8, "numidian", "A", {"ally": true, "fac": "num", "lvl": 6}]])
 
+func coming() -> Array:
+	var out := super()
+	if not state.get("road"): for i in _late().size(): out.append(["iberian", Lv(7)])
+	return out
+
+## men still on the road from the city when it begins
+func _late() -> Array: return [[12, 0], [10, 0], [14, 0]] if battle.diff > 0.9 else [[12, 0], [10, 0]]
+
 func on_boss_phase(_b: Unit, ph: int) -> void:
-	if ph == 1: say([{"c": "hanno", "t": "Elephants forward! Through the pikes!"}])
 	if ph == 2 and not state.get("gone"):
 		state.gone = 1
 		say([{"c": "hanno", "t": "Bomilcar! Bring up the right wing! Bomilcar!"},
@@ -105,15 +124,15 @@ func on_boss_phase(_b: Unit, ph: int) -> void:
 		battle.emit("banner", {"text": "Bomilcar's wing withdraws", "kind": "gold"})
 		battle.withdraw(wing, "Bomilcar's wing left the field.")
 
-func reserves(_b: Unit) -> void:
-	reinforce([[9, 0, "libyan", "B", {"lvl": Lv(10)}], [10, 0, "sacred", "B", {"lvl": Lv(10)}]])
-
-func check() -> String:
-	return "win" if not boss.alive() else ""
+## Hanno's rider has reached Bomilcar: the wing that was only defending itself comes on
+func called_up(k: String) -> void:
+	if k != "send" or state.get("gone"): return
+	state.sent = 1
+	for u in wing: u.guard = 0
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard([
-		{"c": "hanno", "t": "Bomilcar. You snake."},
+		{"c": "hanno", "t": "Bomilcar. You snake."}] + Tale.after(self, "hanno") + [
 		{"c": "ptolemy", "t": "Two Carthaginian generals gone in one morning. Hanno dead and Bomilcar running home."},
 		{"c": "alexander", "t": "How many of today's orders were mine, {H}?"},
 		{"c": "menon", "t": "About half, Basileus.", "dead": {}},

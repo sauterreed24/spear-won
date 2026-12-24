@@ -21,6 +21,7 @@ static var _mats: Dictionary = {}
 
 ## what the field keeps after building: gate nodes, fire points, the shared materials
 class Built:
+	var placed: Dictionary = {}     ## piece -> where each one stands, for whoever has to climb it
 	var gates: Dictionary = {}      ## cell index -> {node, left, right, debris, frac, base}
 	var fires: Array = []           ## [Vector3 pos, float radius, int priority]
 	var flames: Array = []          ## [Vector3 pos, float size]
@@ -164,6 +165,7 @@ static func build(f: Field) -> Built:
 	_town(f, batch, lms)
 	_quarter_fires(f, batch, out)
 	_commit(f, batch)
+	out.placed = batch.xf
 	return out
 
 static func _commit(f: Field, batch: Batch, parent: Node3D = null) -> void:
@@ -265,11 +267,11 @@ static func _banner(batch: Batch, p: Vector3, yaw: float, own: String, s := 1.0)
 	batch.add("banner", _xf(p + Vector3(0, 3.88 * s, 0), yaw, Vector3.ONE * s), _fac_tint(own))
 
 ## a banner on its own, for a place that can change hands mid-battle
-static func flag(f: Field, p: Vector3, own: String, s: float) -> Node3D:
+static func flag(f: Field, p: Vector3, own: String, s: float, yaw := 0.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Flag"
 	var batch := Batch.new()
-	_banner(batch, p, 0.0, own, s)
+	_banner(batch, p, yaw, own, s)
 	_commit(f, batch, root)
 	f.add_child(root)
 	return root
@@ -427,7 +429,7 @@ static func _build_run(f: Field, ch: Array, cells: Dictionary, batch: Batch, out
 		var n := Vector2(-d.y, d.x)
 		side += _settled_score(f, p + n * 4.4) - _settled_score(f, p - n * 4.4)
 		k += 2.0
-	var flip := side < 0.0   # local +z must point away from the town
+	var flip := side > 0.0   # local +z must point away from the town: unturned it points at p + n
 	# gates
 	var blocked: Array = []   # [s0, s1]
 	var tower_s: Array[float] = []
@@ -788,6 +790,9 @@ static func _fort(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 static func yaw_edge(k: int) -> float:
 	return deg_to_rad(-180.0 + 60.0 * k)
 
+## camps whose banner is hung by CampView, since it comes down when the camp is taken
+static var own_flag: Array = []
+
 static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 	var w := f.map.world(c)
 	var r := RandomNumberGenerator.new()
@@ -812,7 +817,7 @@ static func _camp(f: Field, c: Cell, batch: Batch, out: Built) -> void:
 	var gp: Vector3 = here.call(1.6, -0.9)
 	batch.add("camp_gear", _xf(gp, yaw + 0.4))
 	# the standard in the middle-front, in the army's colour
-	_banner(batch, here.call(1.9, 0.3), yaw, c.own if c.own != "" else "mac", 1.0)
+	if not c.i in own_flag: _banner(batch, here.call(1.9, 0.3), yaw, c.own if c.own != "" else "mac", 1.0)
 	# a palisade on a bank behind the tents
 	# along the two back edges of the hex, so it never stands in a neighbour's square and the camp stays
 	# open to the field

@@ -1,0 +1,32 @@
+R20, each battle 24 times from the same camps with the bot that reads the general and goes for his hinge, and 24 without.
+tools/godot/battle_probe.sh 24 1.25 20100 both. The first table is both bots together; the last lines set one against the other.
+
+battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
+beach        48   45  45/48    24/24      6-9-16    9      2       0.6   50%   4.2         8        1   56%   1.8    0.4    1.2
+eryxA        48   32  32/48    21/24       6-9-9    9      2       1.4   81%   3.5         1        0   58%   2.3    0.8    1.1
+eryxB        48   33  33/48    19/24     6-10-19   11      2       0.8   42%   3.9         1        0   23%   1.9    0.8    1.1
+halycus      48   19  19/48    17/24     8-12-15   10      2       1.5   85%   3.5         0        0   29%   2.9    1.6    1.1
+lily         48   45  45/48    24/24      5-7-14    8      2       0.1    8%   8.4         0        0   15%   1.8    0.3    1.2
+landing      48   19  19/48    15/24      5-8-10    8      2       0.9   62%   3.7         0        0   54%   2.3    0.7    1.4
+tunis        48   14  14/48    12/24      5-7-10    8      2       0.6   56%   5.9         0        0   42%   2.3    0.5    1.4
+byrsa        48   14  14/48    13/24     6-10-13   10      2       0.9   73%   7.6         0        0   44%   2.6    1.0    1.3
+
+384 battles, 221 won (58%), median 9 turns in a win and 9 in all, stalled 0
+the general's death was the breaking blow in 1 of 221 wins, and he was dead in 10
+the bar changed sides in 220 of 384 battles
+won with one company or none left standing: 0, turns gone on with after that: 0
+the king charged in 154 of the 384 battles he could have, and was struck down in 14
+how a win came: {'spirit': 167, 'last': 22, 'general': 1, 'other': 31}  a loss: {'last': 61, 'spirit': 84, 'other': 18}
+after the break: {'none': 45, 'go': 74, 'ride': 55, 'camp': 47}  their camp taken 170  what we had left, median 49
+heart lost besides the dead, his army in our wins: plan 22, flank 17, camp 7, gate 4, flags 1, quarter 1, general 0, city 0
+heart lost besides the dead, ours in our losses: flank 19, plan 18, camp 2
+
+beach     going for the hinge   24/24   not   21/24   +12 points
+eryxA     going for the hinge   16/24   not   16/24   +0 points
+eryxB     going for the hinge   16/24   not   17/24   -4 points
+halycus   going for the hinge   15/24   not    4/24   +46 points
+lily      going for the hinge   24/24   not   21/24   +12 points
+landing   going for the hinge   15/24   not    4/24   +46 points
+tunis     going for the hinge   11/24   not    3/24   +33 points
+byrsa     going for the hinge   13/24   not    1/24   +50 points
+all       going for the hinge  134/192  not   87/192  +24 points
