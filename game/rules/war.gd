@@ -846,7 +846,7 @@ func check() -> String:
 	# an army cut down only ends the war when there is no money or no town left to raise another
 	if battle.side_units("B").is_empty() and Sea.ships(self, "B").is_empty() and not can_muster("B"): state.why = "army"; return "win"
 	# a general carried off comes back, so that is not the end
-	if battle.side_units("A").is_empty() and Sea.ships(self, "A").is_empty() and _i(state.generalDown.A) == 0 and not can_muster("A"): state.why = "army"; return "lose"
+	if battle.side_units("A").is_empty() and Sea.ships(self, "A").is_empty() and _i(state.generalDown.A) <= 0 and not can_muster("A"): state.why = "army"; return "lose"
 	if _held_for("A") >= 3: state.why = "towns"; return "win"
 	if _held_for("B") >= 3: state.why = "towns"; return "lose"
 	return ""
@@ -963,7 +963,7 @@ func _turn_start(side: String) -> void:
 	# Rome: broken companies rally if no enemy is next to them
 	if fac == "rom":
 		for u in b.side_units(side):
-			if not u.routed or b.in_contact(u): continue
+			if not u.routed or b.in_contact(u) or Fields.is_broken(b, u): continue
 			u.routed = false
 			u.mor = maxf(u.mor, 40)
 			b.emit("rally", {"id": u.id})
