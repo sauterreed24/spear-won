@@ -10,6 +10,8 @@ var duels_fought := 0
 var plan := "city"
 ## watch where their general looks and go and break what he's counting on. Off, it plays as if he had no plan
 var hinges := true
+## what it saw when their army broke (Pursuit.survey), for the probes
+var chase := {}
 ## use the one thing each story battle is remembered for
 var pieces := true
 
@@ -242,17 +244,14 @@ func turn() -> void:
 
 ## the enemy has broken: choose what the last turn goes on, and spend it
 func _pursue() -> void:
+	if Pursuit.asking(b): chase = Pursuit.survey(b)
 	if Pursuit.asking(b): Pursuit.choose(b, Pursuit.best(b))
 	if b.over: return
 	if b.pursuit.k == "camp":
 		var near := Pursuit.near_camp(b)
 		if near.size(): b.order_move(near[0], Army.camp(b, "B")); b.finish_unit(near[0])
 	else:
-		# in pairs, since an odd one pays nothing and tires the men who caught him
-		var had := int(Pursuit.wake(b.scenario.camp).fewer)
-		var most := maxi(0, Pursuit.FEWER - had) * Pursuit.PAIR
-		var list := Pursuit.matches(b)
-		for row in list.slice(0, mini(most, list.size() - list.size() % Pursuit.PAIR)):
+		for row in Pursuit.catch_list(b):
 			if b.over: return
 			if row[1].alive() and b.can_order(row[0]): b.order_attack(row[0], row[1], row[2])
 	if not b.over: b.end_player_turn()

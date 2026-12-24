@@ -85,6 +85,7 @@ var loose := false       ## can't be struck from the side or behind until then
 var unseen := false      ## one of ours his men haven't noticed (Climbers): it stands there and they do nothing about it
 var bolt := 0            ## has this elephant run mad yet (Bolting)
 var wild := 0            ## the turn it lost to that
+var sides := 0            ## the sides it has been struck from hand to hand this turn, a bit for each of the six
 var struck_by := 0       ## a general: the last of the other side to hurt him, by id (0 nobody, or nobody in particular)
 var took := ""           ## the general who was taken after it was the last to strike him
 var close := false       ## ranks closed: takes less until then

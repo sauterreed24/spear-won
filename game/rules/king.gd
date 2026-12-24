@@ -18,7 +18,7 @@ const SCREEN := 0.65            ## the Companions keep missiles off him
 const HURT := 2                 ## what being struck down takes out of him. With fewer left than that, it kills him
 const GRIEF := 25               ## what his death costs every company of ours that day
 const CEILING := 15             ## and how much lower their spirits stand ever after
-const STIFF := [1.22, 1.18, 1.14, 1.06, 1.13, 1.13, 1.1]   ## how much fuller the enemy's companies are in each chapter
+const STIFF := [1.22, 1.17, 1.08, 1.14, 1.24, 1.04, 1.04]   ## how much fuller the enemy's companies are in each chapter
 const LVL := [4, 5, 6, 7, 8, 9, 10]
 
 static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": "", "hour": false}

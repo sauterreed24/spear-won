@@ -14,7 +14,7 @@ const VET_NAMES := ["the Unbroken", "the Hammer", "the Old Shields", "the Grey W
 const SUP_MAX := 8
 ## Every blow in a battle where the enemy has a plan does this much of what it does in War. Armies that were finished in
 ## four turns gave him no time to carry one out, or us to see it and stop him
-const PACE := 0.45
+const PACE := 0.4
 
 var map: HexMap
 var units: Array[Unit] = []
@@ -528,6 +528,8 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 		elif fd == 3:
 			var k := 1.8 if front else 1.5
 			mult *= k; mods.append(["Attack from the rear", k]); flank = 2
+	var press := pressed(d, a_hex) if not ranged and not counter else 0
+	if press: mult *= 1.0 + PRESS * press; mods.append([PRESSED[press], 1.0 + PRESS * press])
 	if a.d.has("charge") and a.charged and not counter and not (front and fd <= 1):
 		mult *= 1.3; mods.append(["Charge", 1.3])
 	if a_hex.high() and not d_hex.high(): mult *= 1.1; mods.append(["High ground", 1.1])
@@ -577,11 +579,27 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a.hero and a.side == "A" and has_skill("v5"): def *= 0.5
 	var hf := 0.55 + 0.45 * a.hp / a.maxhp
 	var dmg := a.atk * 2.2 * hf * mult * 30.0 / (30.0 + def * 1.4)
-	if a.side == "B": dmg *= (0.35 + 0.45 * diff if Plan.on(self) else 0.2 + 0.6 * diff) * ((1.05 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
+	if a.side == "B": dmg *= (0.32 + 0.6 * diff if Plan.on(self) else 0.2 + 0.6 * diff) * ((0.97 if diff > 1.1 else 0.9) if mode == "story" and chapter == 0 else 1.0)
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
 	if Plan.on(self): dmg *= PACE
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
-	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank}
+	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank, "press": press}
+
+## Men struck hand to hand from a second side in the same turn give way, and from a third more so: PRESS harder and
+## PRESS_HEART more out of them for each side they have already been struck from. Locked shields and open ranks have no
+## sides. It is the same for both armies, in every story and single battle, and it is what massing on one company is for
+const PRESS := 0.4
+const PRESS_HEART := 30.0
+const OPENS := 8.0             ## what it is worth to a company that thinks for itself to open the way for another
+const PRESSED := ["", "Struck from two sides", "Struck from three sides"]
+
+## how many other sides this company has been struck from this turn, two at most, for somebody about to strike it from here
+func pressed(d: Unit, from: Cell) -> int:
+	if d.sides == 0 or d.wall or d.loose or not Army.on(self): return 0
+	var rest := d.sides & ~(1 << HexMap.dir_to(hex_of(d), from))
+	var n := 0
+	while rest: n += rest & 1; rest >>= 1
+	return mini(2, n)
 
 const NERVE := 0.4
 ## how hard it is on men to be struck from the side, to be ridden at, and to see their neighbours go
@@ -701,13 +719,13 @@ func will_charge(u: Unit, to: Cell) -> bool:
 # ------------------------------------------------------------------ damage, morale, death, experience
 
 ## what a blow takes out of a company's morale, besides its strength
-func dread(d: Unit, dmg: float, src: Unit, flank: int = 0) -> float:
+func dread(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> float:
 	var shock := src != null and src.d.has("shock") and not src.shocked
-	return (dmg * 0.45 + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve()) * (0.65 if d.has_tr("steady") else 1.0)
+	return (dmg * 0.45 + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve() + press * PRESS_HEART) * (0.65 if d.has_tr("steady") else 1.0)
 
-func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0) -> void:
+func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> void:
 	d.hp = maxf(0, d.hp - dmg)
-	d.mor -= dread(d, dmg, src, flank)
+	d.mor -= dread(d, dmg, src, flank, press)
 	if d.boss != "" and src and dmg > 0 and src.side != d.side: d.struck_by = src.id
 	if src and src.d.has("shock"): src.shocked = true
 	if d.hp <= 0:
@@ -920,7 +938,8 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 			Army.flanked(self, y)
 			Foe.flanked(self, y)
 			Plan.flanked(self, y)
-	apply_damage(y, dmg, x, r.flank)
+	apply_damage(y, dmg, x, r.flank, r.press)
+	if not is_counter and not ranged: y.sides |= 1 << HexMap.dir_to(hex_of(y), hex_of(x))
 	if r.flank == 2 and y.alive(): shout(y, "rear")
 	emit("strike", {"a": x.id, "d": y.id, "dmg": dmg, "crit": crit, "flank": r.flank, "ranged": ranged, "counter": is_counter, "hp": y.hp, "killed": not y.alive(), "fire": bool(opts.get("fire", false)) and x == a and not is_counter})
 	gain_xp(x, dmg * 0.45 * clampf(1 + (y.lvl - x.lvl) * 0.15, 0.5, 2) + (10 if x.side == "A" and y.boss else 0))
@@ -1031,6 +1050,7 @@ func start_turn(side: String) -> void:
 	# what we did to the other side lasts for their turn and no longer
 	for u in units:
 		if u.side != side: u.pinned = false; u.duped = false; u.taunt = 0
+		u.sides = 0
 	for u in side_units(side):
 		if u.has_tr("terror"):
 			for n in map.neighbors(hex_of(u)):
@@ -1397,6 +1417,16 @@ func threat_at(u: Unit, h: Cell) -> int:
 		_threat_key = key; _threat_map = m
 	return _threat_map.get(h.i, 0)
 
+## a first blow is worth more where others of the same side can follow it in from other sides this turn
+func _opens(u: Unit, t: Unit, fc: Dictionary) -> float:
+	if fc.ranged or t.sides or t.routed or t.wall or t.loose or not Army.on(self) or fc.kill_p > 0.5: return 0.0
+	var room := 0
+	for n in map.neighbors(hex_of(t)): if n.cost() < 99 and (unit_at(n) == null or unit_at(n).side == u.side): room += 1
+	var more := 0
+	for o in units:
+		if o.side == u.side and o != u and o.alive() and not (o.acted and turn_side == u.side) and not o.routed and o.rng.x <= 1 and o.cls != "siege" and o.boss == "" and not o.hero and HexMap.dist(o, t) <= 1 + o.mv / 2: more += 1
+	return OPENS * clampi(mini(room - 1, more), 0, 2)
+
 func ai_extra(u: Unit, h: Cell, t: Unit, fc: Dictionary) -> float:
 	var s := 0.0
 	if u.boss or u.hero: return s
@@ -1506,7 +1536,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 			var s: float = fc.a.dmg * ((1.15 if u.side == "A" else 0.7) if t.boss else 1.0) + fc.kill_p * 70 + ((6 if fc.ranged else 14) if t.hero else 0) \
 				+ (12 if u.side == "B" and int(spear.get("i", -1)) == hex_of(t).i else 0) + (8 if t.cls == "siege" or t.cls == "missile" else 0) - (fc.c.dmg * 0.8 if fc.c else 0.0) + tdef - danger + fc.a.flank * 8 \
 				+ (1 - t.hp / t.maxhp) * 12 + friends * 3
-			s += ai_extra(u, h, t, fc) + Army.worth(self, u, t, fc) + Bolting.worth(self, u, t, h, fc)
+			s += _opens(u, t, fc) + ai_extra(u, h, t, fc) + Army.worth(self, u, t, fc) + Bolting.worth(self, u, t, h, fc)
 			if u.hero and u.side == "A" and u.hp < u.maxhp * 0.35: s -= 60
 			if s > bs: bs = s; best = {"h": h, "t": t}
 		if siege or u.cls == "missile" or u.d.has("struct"):
@@ -1707,7 +1737,7 @@ func compute_intent_slowly(stale: Callable) -> bool:
 	_sum_up(out)
 	return true
 
-static func _no_intent() -> Dictionary: return {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
+static func _no_intent() -> Dictionary: return {"list": [], "hits": {}, "sides": {}, "lethal": false, "hero_dmg": 0}
 
 ## what he will open his turn with: his plan a step further on, and the command he'll give with it
 func _mind(out: Dictionary) -> Dictionary:
@@ -1747,6 +1777,9 @@ func _will(e: Unit) -> String:
 
 func _read_mind(e: Unit, out: Dictionary, mind: Dictionary) -> void:
 	if mind.cmd.get("k", "") == "sortie" and e.id in mind.cmd.ids: return
+	# the men he has thought of already have struck by now, each from his own side
+	var had := {}
+	for id: int in out.sides: var o := unit_by_id(id); had[o] = o.sides; o.sides = out.sides[id]
 	_as_he_will(mind, func() -> void:
 		_order = Plan.order(self, e)
 		var beh := _will(e)
@@ -1759,7 +1792,9 @@ func _read_mind(e: Unit, out: Dictionary, mind: Dictionary) -> void:
 		if scenario and scenario.harmless(e, t, P.best.h): fc.a.dmg = 0
 		var hi := jround(fc.a.dmg * 1.08)
 		out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
+		if not fc.ranged: out.sides[t.id] = out.sides.get(t.id, 0) | 1 << HexMap.dir_to(hex_of(t), P.best.h)
 		out.hits[t.id] = out.hits.get(t.id, 0) + hi)
+	for o: Unit in had: o.sides = had[o]
 
 func _sum_up(out: Dictionary) -> void:
 	Bolting.foresee(self, out)
@@ -1799,6 +1834,7 @@ func danger_at(u: Unit, to: Cell) -> Dictionary:
 		_reach_key = key
 		_reach = _all_reach(u)
 	var face := u.facing
+	var been := u.sides
 	if to != here:
 		var way := path_to(_reach.mine, to)
 		if way.size() > 1: u.facing = HexMap.dir_to(way[-2], way[-1])
@@ -1823,6 +1859,7 @@ func danger_at(u: Unit, to: Cell) -> Dictionary:
 				far = maxi(far, jround(calc(e, u, c, true).dmg * 1.08))
 		if near.size() or far: can.append([e, near, far])
 	var out := {"dmg": 0, "fall": false, "ids": []}
+	var close := []          # what each blow hand to hand would be if it were the first
 	# he turns to meet each man who comes up to him, and gives the next one his side
 	while can.size():
 		var best := -1
@@ -1833,17 +1870,23 @@ func danger_at(u: Unit, to: Cell) -> Dictionary:
 			for k: int in can[i][1]:
 				var c: Cell = map.cells[k]
 				var memo: Dictionary = can[i][1][k]
-				var side := HexMap.dir_diff(HexMap.dir_to(to, c), u.facing)
+				var side := HexMap.dir_diff(HexMap.dir_to(to, c), u.facing) + 4 * pressed(u, c)
 				if not memo.has(side): memo[side] = jround(calc(can[i][0], u, c, false).dmg * 1.08)
 				if memo[side] > bd: bd = memo[side]; best = i; bc = k
 		if best < 0: break
-		out.dmg += bd
+		if bc < 0: out.dmg += bd
+		else: close.append(bd / (1.0 + PRESS * pressed(u, map.cells[bc])))
 		out.ids.append(can[best][0].id)
 		can.remove_at(best)
 		if bc < 0: continue
 		u.facing = HexMap.dir_to(to, map.cells[bc])
+		u.sides |= 1 << u.facing
 		for x: Array in can: x[1].erase(bc)
 	u.facing = at
+	u.sides = been
+	# at worst the lightest of them opens the way for the rest
+	close.sort()
+	for i in close.size(): out.dmg += ceili(close[i] * (1.0 + PRESS * mini(2, i)))
 	var more: Dictionary = scenario.perils(u) if scenario else {}
 	out.dmg += jround(float(more.get(to.i, 0.0)) + float(falling.get(to.i, 0.0)))
 	out.fall = out.dmg >= u.hp

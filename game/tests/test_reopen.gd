@@ -102,6 +102,11 @@ func test_in_the_middle_of_a_plan() -> void:
 		var w := await _same(v, k + ", read")
 		assert_eq(w.general.takes(Plan.general(w.b)), v.general.takes(Plan.general(v.b)))
 
+## one of their runners within reach of us, or there is nobody to ride down
+func _caught_up(b: Battle) -> void:
+	var t: Unit = b.side_units("B").filter(func(u: Unit) -> bool: return u.routed)[0]
+	for c in b.map.neighbors(b.hex_of(b.side_units("A")[0])): if c.cost() < 99 and not b.unit_at(c): b.place_unit(t, c); return
+
 func test_in_the_middle_of_a_pursuit() -> void:
 	for k: String in ["", "ride", "camp"]:
 		var v: BattleView = await _view("halycus")
@@ -120,6 +125,7 @@ func test_in_the_middle_of_a_pursuit() -> void:
 			var w := await _again(v)
 			assert_true(Pursuit.asking(w.b) or Pursuit.running(w.b), "it asks again")
 			continue
+		if k == "ride": _caught_up(b); v._sync()
 		assert_true(Pursuit.choose(b, k))
 		await v.play(b.take_events())
 		await _same(v, "pursuit " + k)
@@ -220,6 +226,11 @@ func test_the_cards_come_up_on_a_clear_screen() -> void:
 	BreakShow.whole = true
 	var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return b.can_order(x) and not x.hero)[0]
 	await v._select(u)
+	# somebody to ride down: a company next to ours that can't get away
+	var t: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]
+	for c in b.map.neighbors(b.hex_of(u)): if c.cost() < 99 and not b.unit_at(c): b.place_unit(t, c); break
+	t.pinned = true
+	v._sync()
 	b.army.B.ledger = 200.0
 	v._simple(func() -> void: b.order_wait(u))
 	for i in 3000:

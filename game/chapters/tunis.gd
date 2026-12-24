@@ -32,8 +32,8 @@ func setup() -> void:
 	spawn_roster(spots([[2, 11], [3, 10], [1, 10], [4, 11], [2, 9], [5, 10], [3, 9], [0, 10], [6, 11], [1, 8], [4, 9]]), 10)
 	boss = E("elephant", 9, 2, {"boss": "hanno"})
 	var line := [["sacred", 8, 2], ["sacred", 10, 2], ["libyan", 6, 3], ["libyan", 12, 3], ["libyan", 9, 4], ["slinger", 7, 1], ["slinger", 11, 1],
-		["celt", 13, 2]]
-	for row in line: E(row[0], row[1], row[2], {"lvl": Lv(7)})
+		["celt", 13, 2], ["libyan", 5, 2]]
+	for row in line: E(row[0], row[1], row[2], {"lvl": Lv(8)})
 	# two besides Hanno's own, on every difficulty, since what they do when they're hurt is what this battle is about (Bolting)
 	for c in [7, 11]: E("elephant", c, 3, {"lvl": Lv(6)})
 	# Bomilcar's wing on the Carthaginian right. It stands and watches, as Bomilcar did at the real White Tunis

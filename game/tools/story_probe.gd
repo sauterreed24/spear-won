@@ -28,16 +28,28 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 	var first := 0            # the turn of the first blow
 	var line := []            # the bar at the end of each round
 	var ledger := {"A": {}, "B": {}}   # what each army lost heart over, besides its dead
+	var blows := []           # what each round's fighting came to: [blows, strength taken, companies struck, companies that ran or fell, strength got back] of his, then of ours
+	var break_i := -1
 	var alone := 0            # turns we went on with one company
 	while not b.over and b.turn <= LONG:
 		if b.plan.kind != "" and not b.plan.kind in plans.made: plans.made.append(b.plan.kind)
 		bot.turn()
 		if not b.over: b.end_player_turn()
+		var by := {"A": [0, 0, {}, 0, 0], "B": [0, 0, {}, 0, 0]}
 		for e in b.take_events():
+			if e.e == "break": break_i = blows.size()
+			if e.e == "strike" and not e.counter and break_i < 0:
+				var x: Array = by["A" if b.unit_by_id(e.d).side == "A" else "B"]
+				x[0] += 1; x[1] += e.dmg; x[2][e.d] = true
+			elif e.e == "heal": by["A" if b.unit_by_id(e.id).side == "A" else "B"][4] += e.v
+			elif e.e in ["rout", "die"] and break_i < 0: by["A" if b.unit_by_id(e.id).side == "A" else "B"][3] += 1
 			if first == 0 and e.e in ["clash", "king_charge"]: first = b.turn
 			if e.e == "plan" and e.what != "made": plans[e.what] += 1
 			elif e.e == "ledger": ledger[e.side][e.why] = ledger[e.side].get(e.why, 0.0) + e.n
 			elif e.e == "call": plans["right" if e.right else "wrong"] += 1
+		var sum := []
+		for x: String in ["B", "A"]: sum.append_array([by[x][0], by[x][1], by[x][2].size(), by[x][3], by[x][4]])
+		blows.append(sum)
 		var d := weight(b, "A") / maxf(sa, 1.0) - weight(b, "B") / maxf(sb, 1.0)
 		var now := 1 if d > 0.04 else -1 if d < -0.04 else 0
 		if now and lead and now != lead: swaps += 1
@@ -55,7 +67,7 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 		"fielded": Army.fielded(b, "A"), "standing": Army.fighting(b, "A"), "alone": alone,
 		"boss_dead": gen > 0, "boss_blow": b.won and str(state.get("how", "")) == "boss",
 		"end": ("spirit" if b.army.get("how", "") == "spirit" else "last" if b.army.get("how", "") == "last" else "other"),
-		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "plans": plans, "ledger": ledger,
+		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "chase": bot.chase, "plans": plans, "ledger": ledger,
 		"king_used": b.king.get("used", false), "king_here": not b.king.is_empty() and int(b.king.left) > 0, "king_out": b.king.get("out", false) or b.king.get("dead", false),
 		"bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
 
