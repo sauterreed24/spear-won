@@ -1046,6 +1046,8 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	_log("%s taken by %s" % [t.name, FAC[t.own].n])
 	b.log_chron("%s fell to %s. For a few turns it pays half and may revolt." % [t.name, FAC[t.own].n], "good" if u.side == "A" else "bad")
 	b.gain_xp(u, 25)
+	if prev != "N": Will.add(self, prev, Will.CAPITAL if t.cap else Will.LOST, "capital" if t.cap else "lost")
+	Will.add(self, u.side, Will.TAKEN, "taken")
 	_changed(t)
 	Gifts.taken(self, u, t, prev)
 	Scheme.took(self, t, u.side)
@@ -1099,6 +1101,7 @@ func on_death(d: Unit) -> void:
 		state.hero = {"lvl": d.lvl, "xp": d.xp, "hp": d.maxhp, "atk": d.atk, "def": d.def - (3 if battle.has_skill("v1") else 0)}
 		battle.emit("banner", {"text": battle.hero_name + " is carried from the field", "sub": "He comes back in %d turns" % DOWN, "kind": "red"})
 		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad")
+	if d.hero or d.boss != "": Will.add(self, d.side, Will.GENERAL, "general")
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))
 		if not t.is_empty(): emit_town(t)
