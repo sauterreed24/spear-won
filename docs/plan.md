@@ -13,6 +13,20 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R21. War for Sicily becomes a war (started Dec 24)
+
+- **Macedon lands.** It starts at sea with no city. Choose a shore, the king's spear goes into it, and that beach is your capital. Play another power and Macedon lands on you.
+- **Every town is worth a fight.** Each gives one thing no other town has, true to the real place.
+- **The enemy has a campaign:** an aim with a name, real armies that move together, and signs that tell you what he's after.
+- **Field armies break** by R20's rules, group by group, with the pursuit after.
+- **Wars end with terms,** offered before the last company is hunted down. You can ask too.
+- **A setup screen you can take in at a glance,** and orders that stay on one row at 1366 by 768.
+- **New decisions:** where to land, which towns to give up, and when to take the peace.
+
+Measured against `docs/probes/r18-war.txt`, over at least 60 wars.
+
+Steps: [ ] writers' room and design (`docs/r21-the-war-for-sicily.md`), [ ] rules, tests, bots, saves, [ ] tuning by the probe, [ ] screens, [ ] talk and Library, [ ] random clicks, outsider, smoothness, captures, merge.
+
 ## R20. A general across the field (done Dec 24)
 
 He can't help looking at the one thing his plan depends on. You watch him, work out what he's up to, and wreck it. Full design: `docs/r20-the-look.md`.
