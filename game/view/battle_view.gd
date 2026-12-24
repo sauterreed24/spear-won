@@ -1350,7 +1350,9 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"general": await BreakShow.general(self, e)
 		"caught": await PursuitView.caught(self, e)
 		"pursuit": await PursuitView.event(self, e)
-		"climb", "volley", "bolt", "leap": await PieceShow.play(self, e)
+		"climb", "volley", "bolt", "leap":
+			if e.e == "bolt": _did(["bolting"])
+			await PieceShow.play(self, e)
 		"boat", "drill", "wagon", "lanes": await pieces.show([e])
 		"end":
 			_end_event = e
@@ -2180,7 +2182,7 @@ func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
 	hud.hide_forecast()
 	field.clear_marks()
 	var o := opts.duplicate()
-	_did(["select", "forecast"] + (["ability"] if o.size() else []) + (["command"] if u.paid < 0 else []))
+	_did(["select", "forecast"] + (["ability"] if o.size() else []) + (["command"] if u.paid < 0 else []) + (["press"] if HexMap.dist(dest, t) == 1 and b.pressed(t, dest) > 0 else []))
 	if b.order_attack(u, t, dest, o):
 		_clear_sel()
 	await play(b.take_events())
@@ -2917,6 +2919,18 @@ func _teach_end_turn() -> void:
 	for u in b.side_units("A"):
 		if not u.acted and not u.hero and not u.king and not u.routed and u.paid < 0: prompts.ask("standing")
 
+## one of theirs has been struck hand to hand this turn and another of ours could still come at it from a different side
+func _second_side() -> bool:
+	var hit := b.side_units("B").filter(func(t: Unit) -> bool: return t.sides != 0 and not t.unseen and not t.routed and not t.wall and not t.loose)
+	if hit.is_empty(): return false
+	for u in b.side_units("A"):
+		if u.acted or u.routed or u.rng.x > 1: continue
+		var rg := b.move_range(u)
+		for t: Unit in hit:
+			for c in b.map.neighbors(b.hex_of(t)):
+				if (c == b.hex_of(u) or (rg.has(c.i) and b.unit_at(c) == null)) and b.pressed(t, c) > 0: return true
+	return false
+
 ## what the state of the field asks for: called after every refresh, shown only on the player's turn
 func _teach() -> void:
 	if not prompts or b.phase != "player" or b.over: return
@@ -2937,6 +2951,7 @@ func _teach() -> void:
 		if b.turn >= 2: prompts.ask("intent")
 		if A.any(func(u): return u.fat >= 25): prompts.ask("fatigue")
 		if b.weather != "clear": prompts.ask("weather")
+		if not "press" in prompts.q and not prompts.off() and _second_side(): prompts.ask("press")
 		if Commands.known(b).any(func(k: String) -> bool: return Commands.why_not(b, k) == ""): prompts.ask("momentum")
 		if b.turn >= 3: prompts.ask("chronicle")
 		pieces.teach(prompts.ask)

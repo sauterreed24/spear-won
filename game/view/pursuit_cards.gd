@@ -21,16 +21,16 @@ var _guard: PressGuard
 ## [{k, n, gain, cost, foot, ok}]: the words on the three cards
 static func words(b: Battle) -> Array:
 	var out := []
-	var run := b.side_units("B").filter(func(u: Unit) -> bool: return u.routed).size()
-	var near := Pursuit.matches(b).size()
 	var goers := Pursuit.near_camp(b).size()
 	for x: Dictionary in Pursuit.choices(b):
 		var o := {"k": x.k, "n": x.n, "ok": x.ok, "gain": "", "cost": "", "foot": ""}
 		match str(x.k):
 			"ride":
-				o.gain = "Catch %d and the next Carthaginian army is one company short. Catch %d and it's two." % [Pursuit.PAIR, Pursuit.PAIR * 2]
-				o.cost = "Companies that ride someone down start our next battle at %d morale." % Pursuit.BLOWN
-				o.foot = "Nobody is in reach" if near == 0 else "You can reach %d of the %d running" % [near, run]
+				# the rules work out what can be caught, and it asks for no more than that
+				var o2 := Pursuit.offer(b)
+				o.gain = o2.gain
+				o.cost = "Whoever catches one starts our next battle at %d morale." % Pursuit.BLOWN
+				o.foot = o2.foot
 			"camp":
 				o.gain = "%s drachmae and %d supplies." % [War.dr(Pursuit.CAMP_GOLD), Pursuit.CAMP_SUP.size()]
 				o.cost = "Everyone running gets away."

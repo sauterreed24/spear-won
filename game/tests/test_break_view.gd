@@ -115,7 +115,12 @@ func test_what_becomes_of_a_general() -> void:
 func test_three_cards_with_their_price() -> void:
 	var b := _battle()
 	_break(b)
+	var far: Dictionary = PursuitCards.words(b)[0]
+	assert_false(far.ok, "nobody has moved, so nobody can be ridden down")
+	assert_eq([far.gain, far.foot], ["", "Nobody running can be reached."])
+	_caught_up(b)
 	var l := PursuitCards.words(b)
+	assert_eq(l[0].gain, Pursuit.offer(b).gain, "it asks for what can be had")
 	assert_eq(l.map(func(x: Dictionary) -> String: return x.k), ["ride", "camp", "go"])
 	for x: Dictionary in l:
 		for k: String in ["n", "gain", "cost", "foot"]: assert_ne(str(x[k]), "", "%s %s" % [x.k, k])

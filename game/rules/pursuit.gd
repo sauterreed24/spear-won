@@ -111,16 +111,16 @@ static func offer(b: Battle) -> Dictionary:
 	if n == 0: out.why = "Nobody running can be reached."
 	elif free == 0: out.why = "Their next army is already two companies short."
 	# it asks for no more than can be done
-	if n: out.gain = _ask(out)
+	if out.why == "": out.gain = _ask(out)
 	out.foot = out.why if out.why != "" else "You can reach %s of the %d running" % [_kinds(out.full, out.worn), out.run] if n < out.run else "You can reach everyone running, %s" % _kinds(out.full, out.worn)
 	return out
 
 ## the words for the prize
 static func _ask(x: Dictionary) -> String:
-	var worn := " A worn one counts for half as much." if x.worn else ""
+	var worn := " A worn one counts half." if x.worn else ""
 	if x.full + x.worn == 1: return "Catch it and %s." % next_time(x.quarters)
 	if x.quarters >= FEWER * WHOLE and x.full >= PAIR * FEWER: return "Catch %d in good order and their next army is one company short. Catch %d and it's two.%s" % [PAIR, PAIR * FEWER, worn]
-	if x.quarters >= WHOLE and x.full >= PAIR: return "Every %d you catch in good order is one company fewer in their next army.%s" % [PAIR, worn]
+	if x.quarters > WHOLE and x.full >= PAIR: return "Every %d you catch in good order is one company fewer in their next army.%s" % [PAIR, worn]
 	return "Catch the ones in reach and %s." % next_time(x.quarters)
 
 static func _kinds(full: int, worn: int) -> String:
@@ -135,7 +135,7 @@ static func next_time(n: int) -> String:
 	var part := n % WHOLE
 	if whole == 0: return "" if part == 0 else "one of their companies comes next time with %s of its men missing" % PART[part]
 	var out := "their next army is %s short" % ("one company" if whole == 1 else "two companies")
-	if part: out += " and another company has %s of its men missing" % PART[part]
+	if part: out += " and another has %s of its men missing" % PART[part]
 	return out
 
 ## what a catch did to the next army, from settle()'s answer. "" when it did nothing

@@ -1965,7 +1965,9 @@ func _teach_shots(out: String) -> void:
 	await _frames(40)
 	await _shot(out + "/prompt-marching.png")
 	view.prompts.close()
-	view.prompts.pump()
+	view.prompts._told = ""       # one lesson a turn at most, and this is the second
+	view.prompts._stage = 9       # and the first battle doesn't speak of special orders
+	view._teach_select(u)
 	await _frames(10)
 	await _shot(out + "/prompt-special.png")
 	view.prompts.close()

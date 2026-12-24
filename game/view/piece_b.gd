@@ -234,6 +234,7 @@ func _panel(u: Unit, c: Cell) -> void:
 func leap(u: Unit, c: Cell) -> void:
 	if v.busy: return
 	v.aim_stop()
+	v._did(["overwall"])
 	v._simple(func() -> void: Leap.go(v.b, u, c))
 
 # ------------------------------------------------------------------ marks, words and warnings

@@ -119,8 +119,7 @@ static func event(v: BattleView, e: Dictionary) -> void:
 		match str(e.k):
 			"ride":
 				var n := int(e.caught)
-				var few := mini(Pursuit.FEWER, n / Pursuit.PAIR)
-				v.hud.banner("Nobody caught" if n == 0 else "One company caught" if n == 1 else "%d companies caught" % n, "" if few == 0 else "They'll be missed next time", "gold")
+				v.hud.banner("Nobody caught" if n == 0 else "One company caught" if n == 1 else "%d companies caught" % n, "They'll be missed next time" if int(e.get("quarters", 0)) > 0 else "", "gold")
 			"camp":
 				if e.got: return
 				v.hud.banner("The camp is left", "", "")

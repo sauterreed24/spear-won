@@ -189,6 +189,8 @@ func test_everything_the_card_promises_can_be_had() -> void:
 			assert_lte(int(x.full) + int(x.worn), int(x.run))
 			if x.full + x.worn == 0: continue
 			met += 1
+			var card: Dictionary = PursuitCards.words(b)[0]
+			assert_lt((str(card.gain) + str(card.cost)).length(), 175, "read in five seconds: " + str(card.gain))
 			var list := Pursuit.matches(b)
 			assert_eq(list.size(), x.full + x.worn)
 			kinds[list.size() < x.run] = true
@@ -201,6 +203,8 @@ func test_everything_the_card_promises_can_be_had() -> void:
 			if not b.over: b.end_player_turn()
 			var r := Pursuit.settle(b.scenario.camp, b)
 			assert_eq(int(r.fewer) * 4 + int(r.thin), int(x.quarters), "and it pays what it said")
+			assert_ne(Pursuit.short_of(r), "")
+			assert_true(Pursuit.short_of(r) in AfterBreak.brought(r, b)[0], "the report says it in the same words")
 	assert_gt(met, 6)
 	assert_true(kinds.has(true), "and there are battles where somebody gets away")
 

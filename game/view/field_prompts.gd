@@ -12,7 +12,7 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
+const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
 const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
 const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
@@ -20,11 +20,11 @@ const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, 
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
-	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
+	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "press": "Two sides at once", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
@@ -51,6 +51,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"bar": return "The bar at the top is the heart left in the two armies, ours on the left, and the one that gets to nothing breaks and runs."
 		"breath": return "A company with no enemy within %d hexes gets some of its men back every turn, so pull one out before it's finished." % Breath.NEAR
 		"flank": return "A blow from the side does a quarter more and one from behind does half as much again, so keep your own line closed."
+		"press": return "One of theirs has been struck, and another of yours can hit it from a different side this turn for %d%% more, which also breaks its heart faster." % roundi(Battle.PRESS * 100)
 		"push": return "A hard enough blow drives them back a hex, and your men can step into the ground for nothing."
 		"standing": return "Companies you give no orders to keep near %s and fight whatever comes close." % H
 		"momentum": return "The blue diamonds are momentum, and they pay for %s's commands above End turn." % H
@@ -103,6 +104,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "A company with no enemy within %d hexes when its turn begins gets back %d%% of its full strength, until it has %d%%, and %d morale with it. The same goes for his. Pull a mauled company out of the line while there's something left of it, and go after his before they've had time to rest." % [Breath.NEAR, roundi(Breath.BACK * 100), roundi(Breath.MOST * 100), Breath.HEART]
 		"flank":
 			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
+		"press":
+			return "A company struck hand to hand from a second side in the same turn takes %d%% more damage and loses a lot of heart. From a third side it is worse. The forecast says so when it counts. Shots don't count toward it, and locked shields and open ranks don't suffer from it. The same goes for your own men." % roundi(Battle.PRESS * 100)
 		"push":
 			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. If the blow destroys the company, two momentum lets your men charge on through the gap and strike again. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":

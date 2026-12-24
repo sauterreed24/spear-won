@@ -434,3 +434,33 @@ func test_a_lesson_and_a_spoken_line_take_turns() -> void:
 	g._free_at = 0
 	await wait_process_frames(3)
 	assert_eq(v.prompts.cur, "push")
+
+## R20: massing on one company is taught when there is somebody to do it to
+func test_two_sides_at_once_is_taught_when_it_can_be_done() -> void:
+	for k: String in ["look", "call", "bar", "breath", "select", "command", "intent", "boat"]: FieldPrompts.mark_seen(k)
+	var v: BattleView = await _view(77, false, 0)
+	var b := v.b
+	v.prompts.close()
+	v.prompts.q.clear()
+	v.prompts._told = ""
+	b.turn = 2
+	var foot := b.side_units("A").filter(func(u: Unit) -> bool: return u.cls in ["heavy", "spear"] and not u.hero and not u.king)
+	var t: Unit = b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not u.unseen)[0]
+	var ring := b.map.neighbors(b.hex_of(foot[0])).filter(func(c: Cell) -> bool: return c.cost() < 99 and b.unit_at(c) == null)
+	b.place_unit(t, ring[0])
+	assert_false(v._second_side(), "nobody has struck it yet")
+	t.sides = 1 << HexMap.dir_to(b.hex_of(t), b.hex_of(foot[0]))
+	for u in b.side_units("A"): u.acted = u != foot[0]
+	foot[0].acted = true
+	assert_false(v._second_side(), "there's nobody left to do it")
+	foot[1].acted = false
+	var other := b.map.neighbors(b.hex_of(t)).filter(func(c: Cell) -> bool: return c.cost() < 99 and b.unit_at(c) == null)
+	b.place_unit(foot[1], other[0])
+	assert_true(v._second_side())
+	v.general._free_at = 0
+	v._teach()
+	await wait_process_frames(3)
+	assert_eq(v.prompts.cur, "press")
+	assert_string_contains(v.prompts._body.text, "40%")
+	v.prompts.did("press")
+	assert_eq(v.prompts.cur, "", "and it goes when he does it")

@@ -479,4 +479,17 @@ What you see and press:
 - **A mouse has to be moved before a pursuit card can be clicked.** Someone clicking through the break shouldn't choose by accident. A finger needn't, and the number keys work at once after the half second.
 - **"Takes about N off their army" shows from 3 up.** Almost every blow takes one or two, so the line said nothing.
 - **One danger figure for Menon and the king.** The top line, the sign over his head and the pointer all use the most that could reach him, or the arrows' figure if that is higher. In 15 bot battles the top line came up 7 times out of 247 looks, against 6 before.
+- **Being struck from two sides is taught on the field from the first battle.** It comes up when one of theirs has been hit and another of ours can still reach a different side. It is the main thing to do with an army now, and the forecast's line for it is small.
 - **A captured general has his name over him** ("Bostar, prisoner"), because he stands among our own men until the battle closes.
+
+## R20: two sides at once, and a pursuit that can be won
+
+- **Men struck hand to hand from a second side in the same turn take 40% more and lose heart, and twice that from a third side.** It is the same for both armies. Putting two companies on one of theirs should beat trading blows all along the line, and the middle of a battle had gone flat because nobody had a reason to.
+- **Locked shields and open ranks are proof against it, and shots don't count.** Someone who sees it coming should have an answer.
+- **The general pace of blows went from 0.45 to 0.40 with it.** A lone blow is worth a little less and a second side a good deal more.
+- **Breaking a called plan costs his army 16 and not 24.** It was the biggest single drop on the bar, it came in the first four turns, and it left the middle flat.
+- **A company that has run counts for 0.7 of its strength on the bar and not half, and losing the whole army costs 70 and not 66.** Breaking a company in the middle of a battle should show.
+- **A broken army runs apart, the men in good order fast and the worn ones half as far.** The companies worth most are the hardest to catch, so there is somebody to choose between.
+- **A worn company caught is worth half of one in good order, and part of a company is paid as men missing from one of theirs.** Any catch pays something, and the card never asks for more than can be had that turn.
+- **Ride them down is closed when nobody can be reached or their next army is already two companies short.** It would cost morale and pay nothing.
+- **Tunis has one more Libyan company, and the enemy at the Landing and Tunis is a level higher.** The two-sides rule ended those battles too soon.

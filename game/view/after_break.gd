@@ -33,7 +33,8 @@ static func brought(r: Dictionary, b: Battle) -> Array:
 		"ride":
 			var n := int(r.caught)
 			var t := "You rode after them and caught nobody." if n == 0 else "You rode after them and caught [b]%s[/b]." % ("one company" if n == 1 else "%d companies" % n)
-			if int(r.fewer): t += " [color=%s]Carthage will be %s short next time.[/color]" % [GOOD, "one company" if int(r.fewer) == 1 else "two companies"]
+			var short := Pursuit.short_of(r)
+			if short != "": t += " [color=%s]%s[/color]" % [GOOD, short]
 			out.append(t)
 			var tired: int = b.pursuit.get("struck", []).size()
 			if tired: out.append("[color=#e5a184]%s spent. They start the next battle at %d morale.[/color]" % ["The company that rode is" if tired == 1 else "The %d companies that rode are" % tired, Pursuit.BLOWN])
