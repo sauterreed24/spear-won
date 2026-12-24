@@ -157,3 +157,48 @@ func test_a_city_with_its_gate_down_wants_it_over() -> void:
 	for i in 2: b.scenario.on_turn(ChapterLily.LONG + i, "B")
 	assert_eq(float(b.army.B.ledger), float(ChapterLily.GATE + 2 * ChapterLily.CITY))
 	assert_eq(b.events.filter(func(e: Dictionary) -> bool: return e.e == "say").size(), 1, "and says so once")
+
+# ------------------------------------------------------------------ Lilybaeum, once there's a hole in the wall
+
+func test_the_garrison_comes_to_the_breach_and_gets_no_rest() -> void:
+	var b := _battle("lily")
+	var g := Plan.general(b)
+	var foot := b.side_units("B").filter(func(u: Unit) -> bool: return Army.counts(u) and b.hex_of(u).t == "town")
+	var u: Unit = foot[0]
+	u.hp = roundi(u.maxhp * 0.4)
+	for o in b.side_units("A"): if b.nearest_dist(u, [o]) < 6: b.remove_unit(o)
+	assert_true(Breath.due(b, u))
+	assert_gt(b.scenario.cell_heal(u, b.hex_of(u)), 0)
+	assert_eq(b._why_out(g), "")
+	assert_gt(foot.filter(func(o: Unit) -> bool: return o.guard > 0).size(), 3)
+	var gates := b.map.cells.filter(func(c: Cell) -> bool: return c.has_gate())
+	assert_eq(gates.size(), 2, "two ways in, whoever was spared at the Beach")
+	b.scenario.on_gate(gates[1])
+	assert_eq(b._why_out(g), "own", "Hamilcar comes himself")
+	assert_eq(b.side_units("B").filter(func(o: Unit) -> bool: return o.guard > 0).size(), 0)
+	assert_false(Breath.due(b, u))
+	assert_false(Breath.worn(b, u))
+	assert_eq(b.scenario.cell_heal(u, b.hex_of(u)), 0)
+	var was := float(b.army.B.ledger)
+	b.scenario.on_gate(gates[0])
+	assert_eq(float(b.army.B.ledger), was, "the second gate is no news")
+	# our own men rest as they always did
+	var o: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return Army.counts(x))[0]
+	assert_true(b.scenario.rests(o))
+	var mods := []
+	assert_eq(b.scenario.dmg_mult(o, u, false, mods), ChapterLily.STREETS)
+	assert_eq(b.scenario.dmg_mult(u, o, false, mods), ChapterLily.ALLEYS)
+	assert_eq(b.scenario.dmg_mult(o, u, true, mods), 1.0)
+	assert_eq(mods.size(), 2)
+	var d := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	assert_eq(d._why_out(Plan.general(d)), "own")
+
+func test_carthage_wants_it_over_too() -> void:
+	var b := _battle("byrsa")
+	b.scenario.on_turn(ChapterByrsa.LONG, "B")
+	assert_eq(float(b.army.B.ledger), 0.0, "the walls still hold")
+	b.scenario.on_gate(b.map.at(7, 3))
+	b.scenario.on_turn(ChapterByrsa.LONG - 1, "B")
+	assert_eq(float(b.army.B.ledger), 0.0)
+	for i in 2: b.scenario.on_turn(ChapterByrsa.LONG + i, "B")
+	assert_eq(float(b.army.B.ledger), 2.0 * ChapterByrsa.CITY)

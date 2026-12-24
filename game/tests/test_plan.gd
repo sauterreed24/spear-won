@@ -429,3 +429,99 @@ func test_he_never_looks_at_his_own_feet() -> void:
 		if p.is_empty(): continue
 		Plan.take(b, p)
 		assert_ne(Plan.hinge(b), b.hex_of(Plan.general(b)).i)
+
+# ------------------------------------------------------------------ a plan with a name can be answered
+
+## his heavy end can be on us before any of ours could get round behind him. Named on turn 1, it has to wait for us
+func test_a_named_plan_waits_until_somebody_could_have_got_there() -> void:
+	var held := 0
+	for key: String in ["halycus", "tunis"]:
+		for kind: String in _built(key).scenario.plans():
+			var b := _with(key, kind)
+			if b == null: continue
+			for u in _ours(b): u.order = "hold"
+			var n := Plan.turns_there(b, Plan._breakers(b, b.plan.stage in ["form", "wait"]))
+			var was := Plan.due(b)
+			assert_true(Plan.say(b, kind))
+			var due := Plan.due(b)
+			assert_gte(due, was)
+			assert_lte(due, maxi(was, b.turn + Plan.WAITS), "but not for ever")
+			if n < Plan.NEVER: assert_gte(due, mini(b.turn + n - 1, b.turn + Plan.WAITS), "%s, %s" % [key, kind])
+			# whatever we do, he keeps to it
+			var d := _again(b)
+			assert_eq(int(d.plan.hold), int(b.plan.hold), "and it's in the save")
+			b.plan.hold = 6
+			held += 1
+			while not b.over and b.turn < 6 and Plan.live(b) and b.plan.kind == kind:
+				_rested(b)
+				var men := _ours(b)
+				if b.turn >= 3 and kind in ["refuse", "envelop"]: for u in men.slice(0, 4): if b.nearest_dist(u, b.side_units("B")) > 3: _put(b, u, b.hex_of(b.side_units("B")[1]), 3)
+				b.events.clear()
+				b.end_player_turn()
+				assert_eq(_plans(b, "sprung"), [], "%s, %s on turn %d" % [key, kind, b.turn - 1])
+	assert_gt(held, 4)
+
+func test_a_wrong_guess_buys_no_time() -> void:
+	var b := _with("halycus", "refuse")
+	Plan.say(b, "hammer")
+	assert_eq(int(b.plan.hold), 0)
+
+func test_the_way_there_is_counted_in_turns() -> void:
+	var b := _with("halycus", "refuse")
+	var men := _ours(b)
+	var u := men[0]
+	var here := b.hex_of(u)
+	assert_eq(Plan._march_turns(b, u, {here.i: true}, 9), 1)
+	for c in b.map.cells:
+		if not Plan._walk(c) or b.unit_at(c): continue
+		var n := Plan._march_turns(b, u, {c.i: true}, 9)
+		if b.move_range(u).has(c.i): assert_eq(n, 1)
+		elif n < Plan.NEVER: assert_gt(n * (u.mv + 2), HexMap.dist(u, c), "%d,%d" % [c.col, c.row])
+	# the far side of a wall is no distance at all, and can't be got to
+	var w := _with("lily", "reserve")
+	assert_eq(Plan.turns_there(w, Plan._breakers(w)), Plan.NEVER)
+
+func test_when_nobody_can_get_there_he_is_told_what_to_do_instead() -> void:
+	var b := _with("lily", "reserve")
+	Plan.say(b, "reserve")
+	var x := Plan.advice(b)
+	assert_true(x.late)
+	assert_string_contains(x.text, "There's no way in")
+	_way_in(b)
+	for key: String in ["beach", "halycus", "landing", "tunis"]:
+		for kind: String in _built(key).scenario.plans():
+			var c := _with(key, kind)
+			if c == null: continue
+			Plan.say(c, kind)
+			# they have all gone home, and he has waited for them as long as he will
+			for u in Plan._ours(c): if u.cls != "hero": c.remove_unit(u) if Plan._ours(c).size() > 1 else u.set("mv", 1)
+			c.turn = 5; c.plan.stage = "poised"
+			x = Plan.advice(c)
+			if x.is_empty() or not x.late: continue
+			assert_true(x.text.begins_with("Nobody can get"), x.text)
+			assert_eq(x.text.count("."), 2, x.text)
+			assert_false("—" in x.text or "–" in x.text)
+
+func test_a_plan_named_in_the_middle_of_a_turn_is_saved_and_plays_on_the_same() -> void:
+	for guess: String in ["refuse", "hammer"]:
+		var b := _with("halycus", "refuse")
+		var men := _ours(b)
+		# somebody has marched, somebody has had his whole turn, and then it's named
+		var rg := b.move_range(men[0])
+		for i: int in rg: if rg[i].h != b.hex_of(men[0]): b.order_move(men[0], rg[i].h); break
+		b.order_wait(men[1])
+		b.take_events()
+		Plan.say(b, guess)
+		var d := _again(b)
+		d.auto = true
+		assert_eq(d.plan.called, "right" if guess == "refuse" else "wrong")
+		assert_false(Plan.can_call(d), "one guess")
+		assert_eq(d.mom, b.mom)
+		assert_eq(d.foe_mom, b.foe_mom)
+		assert_eq(Plan.advice(d), Plan.advice(b))
+		assert_eq(_apart(d, b), [])
+		for x: Battle in [b, d]:
+			var p := Bot.new(x)
+			p.turn()
+			if not x.over: x.end_player_turn()
+		assert_eq(_apart(d, b), [])

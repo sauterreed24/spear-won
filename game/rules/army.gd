@@ -23,6 +23,7 @@ const LORD_FLOOR := 10         ## his death leaves the army at least this
 const LORD_NEAR := 20          ## morale his own companies lose when he falls: within two hexes, and everywhere else
 const LORD_FAR := 12
 const PURSE := 50              ## what is lying about in a camp taken while the fight goes on
+const FAINT := 3               ## an army with no more than this left at the end of either side's turn breaks by itself
 const THIN := 3                ## an army of fewer companies than this fights until the last of them is gone
 const ALARM := 4               ## an enemy this close to a camp is a threat to it
 const OLD := 25                ## a battle saved before there was any of this opens with at least so much on each side
@@ -137,6 +138,20 @@ static func note(b: Battle) -> void:
 	b.army.shown = now
 	b.emit("army", {"A": now[0], "B": now[1], "was": was})
 
+## the end of either side's turn: an army with next to nothing left doesn't stand about waiting for the last blow
+static func falter(b: Battle) -> void:
+	if not on(b) or Pursuit.on(b): return
+	for s: String in ["A", "B"]:
+		var left := _raw(b, s)
+		if left > 0.0 and left <= FAINT and fielded(b, s) > 0: hit(b, s, left + 0.5, "faint")
+
+## for the bar: what an army breaks at, and when that is about to happen to one of them
+static func words_breaks(b: Battle) -> String:
+	var out := "An army breaks at 0, when it has %d or less at the end of either side's turn, or when it's down to its last company." % FAINT
+	var n := bar(b)
+	for i in 2: if n[i] > 0 and n[i] <= FAINT: out += " %s breaks when this turn ends." % ["Ours", "Theirs"][i]
+	return out
+
 # ------------------------------------------------------------------ what is done to it
 
 ## something other than losses that costs an army morale (or gives it some, below nothing)
@@ -156,10 +171,10 @@ static func flanked(b: Battle, d: Unit) -> void:
 	hit(b, d.side, FLANK, "flank", d.id)
 
 ## what this blow is likely to take off the other army's bar, by its forecast: {n: points to be expected, most: points if
-## it destroys them, p: how likely it is to break that army, breaks: it all but certainly does, may: it might}.
+## it destroys them, p: how likely it is to break that army, breaks: it all but certainly does, may: it might, ends: whatever else it does, they'll break when this turn is over}.
 ## What breaking his plan would add is counted only when we have named the plan
 static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
-	var out := {"n": 0, "most": 0, "p": 0.0, "breaks": false, "may": false}
+	var out := {"n": 0, "most": 0, "p": 0.0, "breaks": false, "may": false, "ends": false}
 	if not on(b) or not b.army.has(d.side) or Pursuit.on(b): return out
 	var s: Dictionary = b.army[d.side]
 	var was := _raw(b, d.side)
@@ -179,11 +194,13 @@ static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	out.n = roundi(minf(top, dead) * f.kill_p + minf(top, hurt) * (1.0 - f.kill_p))
 	out.most = roundi(minf(top, dead))
 	out.p = p; out.breaks = p >= 0.98; out.may = p > 0.02
+	out.ends = not out.breaks and was - hurt <= FAINT
 	return out
 
 ## the plain words for it, or "" when there's nothing to say
 static func toll_words(t: Dictionary) -> String:
 	if t.breaks: return "This breaks their army."
+	if t.get("ends", false): return "Their army will break when this turn ends."
 	if t.may: return "This may break their army (%d%%)." % roundi(t.p * 100)
 	return "About %d off their army." % t.n if t.n > 0 else ""
 

@@ -9,6 +9,8 @@ extends Scenario
 ## quarters first: with the last one gone Hasdrubal has nothing to hold the hill for, and comes down.
 const SHORT := {"stables": "stables", "arsenal": "arsenal", "temple": "temple"}
 const VOW := 0.8
+const LONG := 14               ## from this turn, once a gate is down, the city wants it over, as at Lilybaeum
+const CITY := 4                ## and what that costs its army each turn
 
 var boss: Unit
 
@@ -166,6 +168,12 @@ func on_turn(t: int, side: String) -> void:
 		state.aga = 1
 		say([{"c": "agathocles", "t": "Harbour stairs again, {H}. I brought the Campanians. They're good at stairs."}])
 		reinforce([[15, 8, "agathocles", "A", {"ally": true, "fac": "syr", "lvl": 8, "name": "Agathocles"}], [14, 8, "campanian", "A", {"ally": true, "fac": "cam", "lvl": 7}]])
+	if side == "B" and t >= LONG and state.has("breach"):
+		# two armies that could both rest went on in there past turn 30
+		if not state.get("terms"):
+			state.terms = 1
+			say([{"c": "scout", "t": "There's a crowd at the foot of the hill. They're shouting at Hasdrubal to ask for terms."}])
+		Army.hit(battle, "B", CITY, "city")
 	if side == "B" and quarters_held().is_empty() and not state.get("sally"):
 		# nothing left to guard: everyone still standing comes down the hill with him
 		state.sally = 1
@@ -184,6 +192,7 @@ func reserves(_b: Unit) -> void:
 
 func on_gate(_g: Cell) -> void:
 	battle.emit("banner", {"text": "The gate is breached", "kind": "gold"})
+	state.breach = 1
 
 func outro() -> Dictionary:
 	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},

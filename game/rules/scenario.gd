@@ -31,6 +31,8 @@ func relink() -> void: pass
 ## hooks for modes that change the ground rules (War): extra defence on a hex, what a hex heals,
 ## a damage multiplier, a word before a blow, and what an enemy general says to a challenger
 func def_bonus(_h: Cell, _u: Unit) -> float: return 0.0
+## can this company get its breath here (Breath)
+func rests(_u: Unit) -> bool: return true
 func cell_heal(_u: Unit, h: Cell) -> int: return h.heal()
 func dmg_mult(_a: Unit, _d: Unit, _ranged: bool, _mods: Array) -> float: return 1.0
 func on_attack(_a: Unit, _d: Unit) -> void: pass

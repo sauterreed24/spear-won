@@ -17,7 +17,7 @@ static func on(b: Battle) -> bool: return Army.on(b)
 
 ## would this company get its breath if its turn began now
 static func due(b: Battle, u: Unit) -> bool:
-	return on(b) and BACK > 0.0 and Army.counts(u) and u.alive() and not u.routed and u.hp < u.maxhp * MOST and u.cls != "siege" and not u.unseen \
+	return on(b) and BACK > 0.0 and Army.counts(u) and u.alive() and not u.routed and u.hp < u.maxhp * MOST and u.cls != "siege" and not u.unseen and (b.scenario == null or b.scenario.rests(u)) \
 		and b.nearest_dist(u, _foes(b, u.side)) > NEAR
 
 static func _foes(b: Battle, side: String) -> Array: return b._foes_of(side).filter(func(o: Unit) -> bool: return not o.routed and o.ai != "watch")
@@ -34,7 +34,7 @@ static func take(b: Battle, u: Unit) -> void:
 	b.emit("heal", {"id": u.id, "v": n, "hp": u.hp, "why": "Got their breath"})
 
 static func worn(b: Battle, u: Unit) -> bool:
-	return on(b) and Army.counts(u) and not u.hero and not u.king and u.hp <= u.maxhp * WORN and not u.unseen \
+	return on(b) and Army.counts(u) and not u.hero and not u.king and u.hp <= u.maxhp * WORN and not u.unseen and (b.scenario == null or b.scenario.rests(u)) \
 		and Army.fighting(b, u.side) > LEAVE and not Plan.strikes(b, u) and b.nearest_dist(u, _foes(b, u.side)) <= NEAR + 2
 
 ## the best hex to get its breath on this turn, or null when there's nowhere it wouldn't be followed to at once
