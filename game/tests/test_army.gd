@@ -35,7 +35,7 @@ func test_losses_routs_and_rallies() -> void:
 	u.hp = 1.0
 	assert_eq(Army.morale(b, "B"), 100.0, "a hurt company still counts in full")
 	u.routed = true
-	assert_almost_eq(Army.morale(b, "B"), 100.0 - Army.LOSS * u.maxhp * 0.5 / all, 0.01)
+	assert_almost_eq(Army.morale(b, "B"), 100.0 - Army.LOSS * u.maxhp * Army.ROUTED / all, 0.01)
 	u.routed = false
 	assert_eq(Army.morale(b, "B"), 100.0, "a company that rallies gives it back")
 	_kill(b, u)

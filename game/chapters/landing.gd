@@ -32,7 +32,7 @@ func setup() -> void:
 	boss = E("numidian", 10, 1, {"boss": "naravas"})
 	for row in [["numidian", 3, 2], ["numidian", 16, 2], ["numidian", 5, 4], ["numidian", 14, 4], ["libyan", 8, 2], ["libyan", 12, 2],
 			["slinger", 9, 1], ["slinger", 12, 1], ["libyan", 6, 1], ["celt", 14, 1]]:
-		E(row[0], row[1], row[2], {"lvl": Lv(6)})
+		E(row[0], row[1], row[2], {"lvl": Lv(7)})
 	state.boss = boss.id
 	state.ships = ShipVolley.fresh()
 	state.hills = 0

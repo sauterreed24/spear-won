@@ -98,7 +98,7 @@ static func _tell(r: Dictionary, u: Unit, p: float) -> Dictionary:
 static func _chance(u: Unit, c: Dictionary) -> float: return Battle.kill_chance(c.dmg, c.crit, maxf(1.0, floorf(u.hp - u.maxhp * UNDER) + 1.0))
 
 ## a beast with no heart left runs with the rest and doesn't bolt
-static func _routs(b: Battle, u: Unit, by: Unit, c: Dictionary) -> bool: return u.mor - b.dread(u, c.dmg, by, c.flank) <= 0.0
+static func _routs(b: Battle, u: Unit, by: Unit, c: Dictionary) -> bool: return u.mor - b.dread(u, c.dmg, by, c.flank, c.press) <= 0.0
 
 ## has it gone mad, or is this the turn that costs it? Nobody can give it another
 static func out_of_hand(b: Battle, u: Unit) -> bool: return u.bolt == 1 or (u.bolt == 2 and u.wild == b.turn)

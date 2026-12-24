@@ -3,12 +3,15 @@ extends RefCounted
 ## After the enemy's army breaks there is one more turn, and what it goes on is a choice: ride them down, take the
 ## camp, or let them go. Each is paid for in the battles that follow.
 ## Battle.pursuit: {} when there is none, else {stage: "ask" or "run", k: "" / "ride" / "camp" / "go", caught,
-## struck: [company uids that rode someone down], got: was the camp reached}
-## Campaign.data.wake: {fewer: enemy companies that won't be at the next battle against Carthage, let_go: marks}
+## quarters: what those caught are worth, struck: [company uids that rode someone down], got: was the camp reached}
+## Campaign.data.wake: {fewer: enemy companies that won't be at the next battle against Carthage, thin: quarters
+## of its men missing from one more, let_go: marks}
 
 const FAR := 4                  ## movement: two hexes of open ground
 const LIGHT := ["cav", "lcav", "skirm", "missile"]
-const PAIR := 2                 ## every so many caught is one company fewer
+const PAIR := 2                 ## every so many caught in good order is one company fewer next time. A worn one counts for half as much
+const WHOLE := PAIR * 2         ## and so this many quarters to a company
+const FULL := 0.5               ## with this much of its strength left a company is in good order
 const FEWER := 2                ## the most that can be missing from the next one
 const LEFT := 5                 ## and he is never left with fewer than this
 const BLOWN := 80               ## where the companies that did the riding start the next battle
@@ -21,7 +24,7 @@ const PLAIN := ["libyan", "slinger", "numidian", "iberian", "celt", "punicCav"]
 
 static func tidy(o: Dictionary) -> Dictionary:
 	if o.is_empty(): return {}
-	return {"stage": str(o.stage), "k": str(o.k), "caught": int(o.caught), "struck": o.struck, "got": bool(o.got)}
+	return {"stage": str(o.stage), "k": str(o.k), "caught": int(o.caught), "quarters": int(o.get("quarters", o.caught)), "struck": o.struck, "got": bool(o.got)}
 
 static func on(b: Battle) -> bool: return not b.pursuit.is_empty()
 static func asking(b: Battle) -> bool: return on(b) and b.pursuit.stage == "ask"
@@ -34,7 +37,7 @@ static func due(b: Battle) -> bool: return b.mode == "story" and b.scenario != n
 
 ## the army has broken: everyone of ours is fresh to go, and nobody goes until it is settled where
 static func ask(b: Battle) -> void:
-	b.pursuit = {"stage": "ask", "k": "", "caught": 0, "struck": [], "got": false}
+	b.pursuit = {"stage": "ask", "k": "", "caught": 0, "quarters": 0, "struck": [], "got": false}
 	b.turn_side = "A"
 	b.phase = "choice"
 	b.follow = {}
@@ -66,10 +69,10 @@ static func _clear_camp(b: Battle) -> void:
 	b.emit("move", {"id": u.id, "path": [[c.q, c.r], [best.q, best.r]], "facing": u.facing})
 
 static func wake(camp: Campaign) -> Dictionary:
-	if camp == null: return {"fewer": 0, "let_go": 0}
+	if camp == null: return {"fewer": 0, "thin": 0, "let_go": 0}
 	if not camp.data.get("wake") is Dictionary: camp.data.wake = {}
 	var w: Dictionary = camp.data.wake
-	w.fewer = int(w.get("fewer", 0)); w.let_go = int(w.get("let_go", 0))
+	w.fewer = int(w.get("fewer", 0)); w.thin = int(w.get("thin", 0)); w.let_go = int(w.get("let_go", 0))
 	return w
 
 ## the three, for the screen and the bot: [{k, n: name, d: what it pays and costs, ok, why: when it is closed}]
@@ -77,10 +80,68 @@ static func choices(b: Battle) -> Array:
 	var camp_why := ""
 	if Army.camp(b, "B") == null: camp_why = "You took it during the battle." if b.army.camps.has("B") else "There is no camp."
 	elif near_camp(b).is_empty(): camp_why = "His men are still in it." if b.unit_at(Army.camp(b, "B")) else "Nobody can reach it this turn."
+	var ride := offer(b)
 	return [
-		{"k": "ride", "n": "Ride them down", "ok": true, "why": "", "d": "Horse and light foot go 2 hexes farther, and any company you strike is gone. Every %d you catch is one company fewer the next time Carthage meets you, %d at most. Whoever strikes starts our next battle at %d morale." % [PAIR, FEWER, BLOWN]},
+		{"k": "ride", "n": "Ride them down", "ok": ride.why == "", "why": ride.why, "d": "Horse and light foot go 2 hexes farther, and any company you strike is gone. %s Whoever strikes starts our next battle at %d morale." % [ride.gain, BLOWN]},
 		{"k": "camp", "n": "Take the camp", "ok": camp_why == "", "why": camp_why, "d": "End a march in it this turn. %s drachmae and %d supplies." % [War.dr(CAMP_GOLD), CAMP_SUP.size()]},
 		{"k": "go", "n": "Let them go", "ok": true, "why": "", "d": "%s drachmae in ransom. Word gets round, and every enemy army after this one starts with %d less morale, %d at most." % [War.dr(RANSOM), MARK, MARKS]}]
+
+## how much of a company it takes from their next army to catch this one
+static func quarters(t: Unit) -> int: return 2 if t.hp >= t.maxhp * FULL else 1
+
+## were some of those we caught before missing from this battle? Then that has been paid
+static func paid(b: Battle) -> bool: return b.scenario != null and int(b.scenario.state.get("fewer", 0)) + int(b.scenario.state.get("thin", 0)) > 0
+
+## quarters that can still be taken off the next army
+static func room(b: Battle) -> int:
+	if paid(b): return FEWER * WHOLE
+	var w := wake(b.scenario.camp if b.scenario else null)
+	return maxi(0, (FEWER - int(w.fewer)) * WHOLE - int(w.thin))
+
+## what riding them down could bring, never more than can be had: {run: how many are running, full and worn: how many of each
+## could all be caught, quarters: what that comes to, why: "" or why there's nothing in it, gain, foot: the words for it}
+static func offer(b: Battle) -> Dictionary:
+	var out := {"run": b.side_units("B").filter(func(u: Unit) -> bool: return u.routed).size(), "full": 0, "worn": 0, "quarters": 0, "why": "", "gain": "", "foot": ""}
+	for x: Array in matches(b):
+		out["full" if quarters(x[1]) > 1 else "worn"] += 1
+		out.quarters += quarters(x[1])
+	var n: int = out.full + out.worn
+	var free := room(b)
+	out.quarters = mini(out.quarters, free)
+	if n == 0: out.why = "Nobody running can be reached."
+	elif free == 0: out.why = "Their next army is already two companies short."
+	# it asks for no more than can be done
+	if n: out.gain = _ask(out)
+	out.foot = out.why if out.why != "" else "You can reach %s of the %d running" % [_kinds(out.full, out.worn), out.run] if n < out.run else "You can reach everyone running, %s" % _kinds(out.full, out.worn)
+	return out
+
+## the words for the prize
+static func _ask(x: Dictionary) -> String:
+	var worn := " A worn one counts for half as much." if x.worn else ""
+	if x.full + x.worn == 1: return "Catch it and %s." % next_time(x.quarters)
+	if x.quarters >= FEWER * WHOLE and x.full >= PAIR * FEWER: return "Catch %d in good order and their next army is one company short. Catch %d and it's two.%s" % [PAIR, PAIR * FEWER, worn]
+	if x.quarters >= WHOLE and x.full >= PAIR: return "Every %d you catch in good order is one company fewer in their next army.%s" % [PAIR, worn]
+	return "Catch the ones in reach and %s." % next_time(x.quarters)
+
+static func _kinds(full: int, worn: int) -> String:
+	if full == 0: return "%d worn" % worn
+	return "%d in good order" % full + (" and %d worn" % worn if worn else "")
+
+const PART := ["", "a quarter", "half", "three quarters"]
+
+## what so many quarters off it do to their next army
+static func next_time(n: int) -> String:
+	var whole := n / WHOLE
+	var part := n % WHOLE
+	if whole == 0: return "" if part == 0 else "one of their companies comes next time with %s of its men missing" % PART[part]
+	var out := "their next army is %s short" % ("one company" if whole == 1 else "two companies")
+	if part: out += " and another company has %s of its men missing" % PART[part]
+	return out
+
+## what a catch did to the next army, from settle()'s answer. "" when it did nothing
+static func short_of(r: Dictionary) -> String:
+	var t := next_time(int(r.get("fewer", 0)) * WHOLE + int(r.get("thin", 0)))
+	return "" if t == "" else t[0].to_upper() + t.substr(1) + "."
 
 static func choose(b: Battle, k: String) -> bool:
 	if not asking(b) or not choices(b).any(func(x: Dictionary) -> bool: return x.k == k and x.ok): return false
@@ -115,6 +176,7 @@ static func catch_up(b: Battle, a: Unit, d: Unit) -> void:
 	b.emit("face", {"id": a.id, "facing": a.facing})
 	b.emit("caught", {"a": a.id, "d": d.id, "ranged": HexMap.dist(a, d) > 1})
 	b.pursuit.caught = int(b.pursuit.caught) + 1
+	b.pursuit.quarters = int(b.pursuit.quarters) + quarters(d)
 	if a.rec is Dictionary and not a.hero and not a.rec.uid in b.pursuit.struck: b.pursuit.struck.append(a.rec.uid)
 	d.hp = 0
 	b.log_chron("%s caught %s." % [a.name, d.name], "good")
@@ -136,22 +198,23 @@ static func after(b: Battle) -> void:
 
 static func finish(b: Battle) -> void:
 	if b.over: return
-	b.emit("pursuit", {"what": "end", "k": b.pursuit.k, "caught": int(b.pursuit.caught), "got": bool(b.pursuit.got)})
+	b.emit("pursuit", {"what": "end", "k": b.pursuit.k, "caught": int(b.pursuit.caught), "quarters": mini(room(b), int(b.pursuit.quarters)), "got": bool(b.pursuit.got)})
 	b._finish(true, "")
 
 # ------------------------------------------------------------------ what it does to the battles after
 
-## the battle is won: write it down. Returns {k, gold, caught, fewer, sup: [names], marks} for the summary
+## the battle is won: write it down. Returns {k, gold, caught, fewer, thin, sup: [names], marks} for the summary
 static func settle(camp: Campaign, b: Battle) -> Dictionary:
 	var w := wake(camp)
-	var out := {"k": str(b.pursuit.get("k", "")), "gold": int(b.army.get("purse", 0)), "caught": int(b.pursuit.get("caught", 0)), "fewer": 0, "sup": [], "marks": 0}
+	var out := {"k": str(b.pursuit.get("k", "")), "gold": int(b.army.get("purse", 0)), "caught": int(b.pursuit.get("caught", 0)), "fewer": 0, "thin": 0, "sup": [], "marks": 0}
 	# the ones who were missing today have been counted
-	if b.scenario and int(b.scenario.state.get("fewer", 0)) > 0: w.fewer = 0
+	if paid(b): w.fewer = 0; w.thin = 0
 	match out.k:
 		"ride":
-			var was: int = w.fewer
-			w.fewer = mini(FEWER, w.fewer + out.caught / PAIR)
-			out.fewer = w.fewer - was
+			var got := mini(room(b), int(b.pursuit.get("quarters", 0)))
+			var owed: int = w.fewer * WHOLE + w.thin + got
+			w.fewer = owed / WHOLE; w.thin = owed % WHOLE
+			out.fewer = got / WHOLE; out.thin = got % WHOLE
 			for r: Dictionary in camp.data.roster: if r.uid in b.pursuit.struck: r.blown = int(camp.data.ch) + 1
 		"camp":
 			if b.pursuit.got:
@@ -186,6 +249,9 @@ static func arrive(sc: Scenario) -> void:
 			b.units.erase(u)
 			n += 1
 		if n: sc.state.fewer = n
+	if w.thin > 0 and sc.of_carthage():
+		var u := _spare(b)
+		if u: u.hp = maxf(1.0, floorf(u.maxhp * (1.0 - float(w.thin) / WHOLE))); sc.state.thin = w.thin
 	for t in news(sc): b.log_chron(t, "good")
 
 ## the plainest company he has, and of those the one farthest back
@@ -207,7 +273,9 @@ static func _spare(b: Battle) -> Unit:
 static func news(sc: Scenario) -> Array:
 	var out := []
 	var n := int(sc.state.get("fewer", 0))
-	if n: out.append("They're %s short. You caught those running last time." % ("one company" if n == 1 else "two companies"))
+	var thin := int(sc.state.get("thin", 0))
+	if n: out.append("They're %s short%s. You caught those running last time." % ["one company" if n == 1 else "two companies", ", and another has %s of its men missing" % PART[thin] if thin else ""])
+	elif thin: out.append("One of their companies has %s of its men missing. You caught them running last time." % PART[thin])
 	var m := mini(MARKS, wake(sc.camp).let_go * MARK)
 	if m: out.append("They've heard you let the others go. Their army starts with %d less morale." % m)
 	return out
@@ -216,38 +284,94 @@ static func arrival(sc: Scenario) -> Array: return news(sc).map(func(t: String) 
 
 # ------------------------------------------------------------------ the bot
 
-## who can strike whom this turn if they ride: [[our unit, their unit, from: Cell]], nobody used twice
-static func matches(b: Battle) -> Array:
+## everyone of ours who could strike somebody running this turn if they ride: [[our unit, {their unit: [Cell, ...]}], ...],
+## each of theirs with the hexes he could be struck from
+static func reach(b: Battle) -> Array:
 	var buff := {}
 	for u in b.side_units("A"):
 		buff[u] = u.mv_buff
 		if u.cls in LIGHT: u.mv_buff = FAR
-	var can := []
+	var out := []
 	for u in b.side_units("A"):
 		if u.acted or u.cls == "siege": continue
 		var mine := {}
 		var rg := b.move_range(u)
 		for i: int in rg:
-			for t in b.targets_from(u, rg[i].h): if t.routed and not mine.has(t): mine[t] = rg[i].h
-		if mine.size(): can.append([u, mine])
+			for t in b.targets_from(u, rg[i].h):
+				if not t.routed: continue
+				if not mine.has(t): mine[t] = []
+				mine[t].append(rg[i].h)
+		if mine.size(): out.append([u, mine])
 	for u: Unit in buff: u.mv_buff = buff[u]
-	can.sort_custom(func(x: Array, y: Array) -> bool: return x[1].size() < y[1].size() or (x[1].size() == y[1].size() and x[0].id < y[0].id))
+	return out
+
+## who can strike whom this turn if they ride: [[our unit, their unit, from: Cell]], nobody and no hex used twice, so all
+## of them can be caught together. As many as can be, those in good order before the worn ones
+static func matches(b: Battle) -> Array:
+	var can := reach(b)
+	var of := {}             # their unit: [row, ...]
+	for row: Array in can: for t: Unit in row[1]: of.get_or_add(t, []).append(row)
+	var prey: Array = of.keys()
+	prey.sort_custom(func(x: Unit, y: Unit) -> bool: return quarters(x) > quarters(y) or (quarters(x) == quarters(y) and x.id < y.id))
+	var by := {}             # our unit: the one it goes after
+	for t: Unit in prey: _find(t, of, by, {})
 	var out := []
-	var gone := {}
 	for row: Array in can:
-		for t: Unit in row[1]:
-			if gone.has(t): continue
-			gone[t] = true
-			out.append([row[0], t, row[1][t]])
-			break
+		if by.has(row[0]): out.append([row[0], by[row[0]], row[1][by[row[0]]]])
+	out.sort_custom(func(x: Array, y: Array) -> bool: return quarters(x[1]) > quarters(y[1]) or (quarters(x[1]) == quarters(y[1]) and x[0].id < y[0].id))
+	# and a hex of its own for each of them to strike from
+	var stands := {}         # cell index: place in the list
+	for i in out.size(): _stand(i, out, stands, {})
+	var from := {}
+	for c: int in stands: from[stands[c]] = b.map.cells[c]
+	var all := []
+	for i in out.size(): if from.has(i): all.append([out[i][0], out[i][1], from[i]])
+	return all
+
+## somebody for this one of theirs, moving the others about if that makes room
+static func _find(t: Unit, of: Dictionary, by: Dictionary, seen: Dictionary) -> bool:
+	for row: Array in of[t]:
+		var u: Unit = row[0]
+		if seen.has(u): continue
+		seen[u] = true
+		if not by.has(u) or _find(by[u], of, by, seen): by[u] = t; return true
+	return false
+
+static func _stand(i: int, list: Array, stands: Dictionary, seen: Dictionary) -> bool:
+	for c: Cell in list[i][2]:
+		if seen.has(c.i): continue
+		seen[c.i] = true
+		if not stands.has(c.i) or _stand(stands[c.i], list, stands, seen): stands[c.i] = i; return true
+	return false
+
+## the field as their army breaks, for the probes: {run: [[strength left out of its full strength, hexes to the nearest of
+## ours, can somebody catch it]], most: how many could be caught by one of ours each}
+static func survey(b: Battle) -> Dictionary:
+	var near := {}
+	for row: Array in reach(b): for t: Unit in row[1]: near[t] = true
+	var out := {"run": [], "most": matches(b).size()}
+	for u in b.side_units("B"):
+		if u.routed: out.run.append([snappedf(u.hp / u.maxhp, 0.01), b.nearest_dist(u, b.side_units("A")), near.has(u)])
+	return out
+
+## whom the bot goes after: the ones that count for most, until no more can be taken off the next army
+static func catch_list(b: Battle) -> Array:
+	var left := room(b)
+	var out := []
+	for x: Array in matches(b):
+		if left <= 0: break
+		out.append(x)
+		left -= quarters(x[1])
 	return out
 
 ## what a sensible player would do with it
 static func best(b: Battle) -> String:
 	var w := wake(b.scenario.camp)
+	var haul := catch_list(b)
+	var worth := 0
+	for x: Array in haul: worth += quarters(x[1])
 	var left := Campaign.CHAPTERS.size() - 1 - int(b.scenario.camp.data.ch)
-	var more := mini(FEWER - w.fewer, matches(b).size() / PAIR)
-	var s := {"ride": more * 130.0 - more * PAIR * 6.0, "camp": CAMP_GOLD + 30.0, "go": RANSOM + (left * 14.0 if w.let_go * MARK < MARKS else 0.0)}
+	var s := {"ride": mini(room(b), worth) * 130.0 / WHOLE - haul.size() * 6.0, "camp": CAMP_GOLD + 30.0, "go": RANSOM + (left * 14.0 if w.let_go * MARK < MARKS else 0.0)}
 	var k := "go"
 	for x: Dictionary in choices(b): if x.ok and s[x.k] > s[k]: k = x.k
 	return k

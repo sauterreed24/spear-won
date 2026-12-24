@@ -2,21 +2,49 @@ R20, the bot plays the whole story 16 times on Companion, up to 8 tries at each 
 tools/godot/story_probe.sh 16 1.25 10 8
 
 battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
-beach        22   16  13/16    16/16      6-8-11    8      2       1.0   77%   3.9         0        0   50%   1.8    0.5    1.2
-eryxA        10    8   6/8      8/8        6-9-9    8      2       0.6   50%   3.9         0        0   70%   2.0    0.3    1.5
-eryxB        11    8   5/8      8/8      7-10-15   10      2       0.3   27%   3.4         2        0   18%   1.9    0.5    1.2
-halycus      32   16   6/16    15/16      5-8-17    9      2       0.9   53%   5.4         1        0   31%   2.6    0.9    1.4
-lily         16   16  16/16    16/16      5-7-13    7      2       0.0    0%   8.6         0        0    6%   1.7    0.1    1.5
-landing      30   16   7/16    15/16      5-7-10    7      2       0.7   47%   4.8         1        0   53%   2.3    0.2    1.7
-tunis        35   16   5/16    16/16       6-7-8    7      2       0.4   34%   5.8         0        0   37%   2.2    0.4    1.4
-byrsa        18   16  14/16    16/16      5-8-12    8      2       0.1   11%   8.8         0        0   61%   2.4    0.4    1.8
+beach        25   16  10/16    16/16      7-9-14    9      2       1.7   88%   3.2         1        0   52%   2.0    0.4    1.5
+eryxA        15    8   3/8      8/8        9-9-9    9      2       0.6   40%   3.1         0        0   47%   1.7    0.5    1.0
+eryxB        12    8   4/8      8/8       7-8-12    8      2       0.7   42%   4.9         1        1   25%   1.7    0.6    1.1
+halycus      26   16   8/16    16/16      7-8-12   10      2       0.9   58%   4.6         3        2   31%   2.5    0.8    1.5
+lily         16   16  16/16    16/16      5-7-15    7      2       0.0    0%   7.9         0        0    6%   1.9    0.2    1.6
+landing      25   16  12/16    15/16       4-6-9    7      2       0.5   32%   5.2         0        0   44%   2.2    0.2    1.7
+tunis        35   16   7/16    15/16      5-7-10    7      2       0.4   31%   4.8         0        0   46%   2.3    0.2    1.6
+byrsa        21   16  12/16    16/16      5-8-11    9      2       0.3   24%   8.2         0        0   43%   2.1    0.5    1.6
 
-174 battles, 112 won (64%), median 7 turns in a win and 8 in all, stalled 0
-the general's death was the breaking blow in 0 of 112 wins, and he was dead in 4
-the bar changed sides in 70 of 174 battles
+175 battles, 112 won (64%), median 8 turns in a win and 8 in all, stalled 0
+the general's death was the breaking blow in 3 of 112 wins, and he was dead in 5
+the bar changed sides in 72 of 175 battles
 won with one company or none left standing: 0, turns gone on with after that: 0
-the king charged in 71 of the 174 battles he could have, and was struck down in 6
-how a win came: {'spirit': 105, 'other': 5, 'last': 2}  a loss: {'last': 44, 'spirit': 15, 'other': 3}
-after the break: {'go': 33, 'camp': 15, 'ride': 43, 'none': 21}  their camp taken 75  what we had left, median 59.0
-heart lost besides the dead, his army in our wins: plan 32, flank 16, camp 6, flags 2, gate 2, quarter 1, city 0, general 0
-heart lost besides the dead, ours in our losses: flank 18, plan 7, camp 4
+the king charged in 68 of the 175 battles he could have, and was struck down in 12
+how a win came: {'spirit': 96, 'last': 5, 'general': 3, 'other': 8}  a loss: {'last': 38, 'other': 10, 'spirit': 15}
+after the break: {'go': 28, 'camp': 10, 'none': 24, 'ride': 50}  their camp taken 77  what we had left, median 52.5
+heart lost besides the dead, his army in our wins: plan 23, flank 16, camp 7, gate 2, quarter 2, flags 1, city 0, general 0
+heart lost besides the dead, ours in our losses: flank 18, plan 7, camp 2
+
+What his bar loses a turn in turns 5 to 9 (the last turn of a battle isn't counted), before the rule about two sides and after it.
+quiet: turns in which it lost less than 4. gone: his companies that ran or fell a turn. blow: strength a blow of ours takes.
+
+battle        bar a turn          quiet           gone         blow
+beach       11.2 >  9.0     30% >  28%    0.79 > 1.03     19 >  22
+eryxA       10.6 >  8.4     25% >  28%    0.93 > 1.26     21 >  27
+eryxB        8.0 > 10.6     54% >  26%    0.44 > 1.07     15 >  17
+halycus      9.6 >  9.9     41% >  24%    0.75 > 1.12     18 >  20
+lily         8.9 >  8.3     42% >  55%    0.61 > 0.45     17 >  17
+landing     10.5 >  8.3     29% >  32%    0.87 > 1.41     20 >  26
+tunis        7.8 >  9.8     44% >  21%    0.75 > 1.32     18 >  23
+byrsa       10.0 > 11.6     27% >  15%    1.32 > 2.32     17 >  23
+all          9.5 >  9.6     37% >  27%    0.80 > 1.25     18 >  22
+
+When his army broke, before and after: how many were running, how many somebody of ours could reach, how many could be caught in the
+one turn, how often somebody had to get away, and how often there was one in good order and one worn within reach to choose between.
+
+battle         running      reached       caught   one got away       a choice
+beach       3.2 >  3.2   2.6 >  2.1   2.4 >  1.9     50% >  69%     56% >  44%
+eryxB       2.4 >  2.1   2.2 >  1.9   2.2 >  1.8     12% >  38%     50% >  62%
+halycus     3.7 >  4.7   3.1 >  3.3   2.9 >  2.9     38% >  62%     56% >  44%
+lily        8.2 >  8.5   6.8 >  7.7   5.3 >  5.8     81% >  75%     50% >  50%
+landing     7.5 >  6.0   5.4 >  3.2   3.4 >  2.6    100% >  81%     62% >  50%
+tunis       7.9 >  8.1   7.7 >  7.6   6.8 >  5.5     50% >  75%     94% >  81%
+all         5.8 >  5.7   4.9 >  4.5   4.0 >  3.6     59% >  69%     64% >  55%
+
+Nobody at all could be reached in 4 of 88, and the card is closed then.

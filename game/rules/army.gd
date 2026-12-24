@@ -11,8 +11,8 @@ extends RefCounted
 ## its general fell, thin: fights to its last company}, camps: {side: {i: cell index, lost}}, purse: drachmae taken
 ## in the battle (in tens, as in the war chest), broke: the side that broke, how, shown: [A, B] as last announced}
 
-const LOSS := 66.0           ## what losing the whole army would cost
-const ROUTED := 0.5            ## a company that has run counts for this much of its strength, until it rallies
+const LOSS := 70.0           ## what losing the whole army would cost
+const ROUTED := 0.7            ## a company that has run counts for this much of its strength, until it rallies
 const FLANK := 1               ## each blow from the side or behind
 const FLANK_MAX := 3           ## and the most of that in one turn
 const CAMP := 12
@@ -165,7 +165,7 @@ static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var was := _raw(b, d.side)
 	var side := FLANK if f.a.flank and (int(s.ft) != b.turn or int(s.fn) * FLANK < FLANK_MAX) else 0
 	var part := LOSS * d.maxhp / maxf(1.0, _whole(b, d.side)) if counts(d) else 0.0
-	var runs: bool = not d.routed and not d.firm and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank) <= 0.0
+	var runs: bool = not d.routed and not d.firm and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank, f.a.press) <= 0.0
 	# [what it costs, are they out of the fight] if the blow destroys them, and if it doesn't
 	var dead := side + part * (1.0 - ROUTED if d.routed else 1.0) + Plan.would_cost(b, d, true, f.a.flank > 0)
 	if d.boss != "": dead += clampf(was - dead - LORD_FLOOR, 0.0, LORD)
@@ -258,7 +258,7 @@ static func worth(b: Battle, u: Unit, t: Unit, fc: Dictionary) -> float:
 	if not on(b) or not counts(t): return 0.0
 	if t.routed: return -12.0
 	var s := 0.0
-	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve()) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
+	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve() + fc.a.press * b.PRESS_HEART) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
 	if fc.a.flank and (int(b.army[t.side].ft) != b.turn or int(b.army[t.side].fn) * FLANK < FLANK_MAX): s += 4.0
 	var home := camp(b, u.side)
 	if home and HexMap.dist(b.hex_of(t), home) <= 2: s += 10.0
@@ -330,13 +330,39 @@ static func break_up(b: Battle, side: String) -> void:
 	b.log_chron("The enemy army broke and ran." if side == "B" else "Our army broke and ran.", "gold" if side == "B" else "bad")
 	for u in b.side_units(side):
 		if u.boss == "" and not u.hero and not u.king: u.routed = true; u.mor = 0
-	b.routed_flee(side)
+	scatter(b, side)
 	if side == "A":
 		b._finish(false, "The army broke and ran. %s couldn't hold them." % b.hero_name)
 		return
 	_general(b, g)
 	if Pursuit.due(b): Pursuit.ask(b)
 	else: b._finish(true, "")
+
+const LIGHTER := 6             ## movement: how much farther men in good order get without their shields
+const APART := 4               ## how far from one another they'd like to be
+
+## a broken army runs every way there is. Those nearest the other side go first, each to the farthest ground it can reach
+## that nobody else is making for. Worn companies don't get far, so the ones worth most are the ones hardest to catch
+static func scatter(b: Battle, side: String) -> void:
+	var foes := b._foes_of(side)
+	var list: Array[Unit] = b.side_units(side).filter(func(u: Unit) -> bool: return u.routed)
+	list.sort_custom(func(x: Unit, y: Unit) -> bool:
+		var dx := b.nearest_dist(x, foes)
+		var dy := b.nearest_dist(y, foes)
+		return dx < dy or (dx == dy and x.id < y.id))
+	var gone: Array[Unit] = []
+	for u in list:
+		if not u.alive(): continue
+		var rg := b.move_range(u, u.mv + LIGHTER if Pursuit.quarters(u) > 1 else maxi(2, u.mv / 2))
+		var best: Cell = null
+		var bs := -1e9
+		for i: int in rg:
+			var h: Cell = rg[i].h
+			var s: float = b.nearest_dist(h, foes) + minf(APART, b.nearest_dist(h, gone)) * 0.8 - rg[i].c * 0.01
+			if s > bs: bs = s; best = h
+		if best and best != b.hex_of(u): b.move_unit(u, best, rg)
+		u.acted = true
+		gone.append(u)
 
 ## what becomes of a general who outlived his army
 static func _general(b: Battle, g: Unit) -> void:

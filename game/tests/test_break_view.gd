@@ -27,6 +27,11 @@ func _break(b: Battle, side := "B") -> Array:
 	else: b.check_end()
 	return b.take_events()
 
+## one of their runners within reach of us, since nobody can be ridden down from across the field
+func _caught_up(b: Battle) -> void:
+	var t: Unit = b.side_units("B").filter(func(u: Unit) -> bool: return u.routed)[0]
+	for c in b.map.neighbors(b.hex_of(b.side_units("A")[0])): if c.cost() < 99 and not b.unit_at(c): b.place_unit(t, c); return
+
 func _armed(n: UnitNode) -> int:
 	return n.men.filter(func(m: Dictionary) -> bool: return m.alive and Crowd.emptied(str(m.kit)) != "").size()
 
@@ -126,6 +131,7 @@ func test_picking_a_card_by_hand() -> void:
 	var v := _view(b)
 	await wait_process_frames(2)
 	_break(b)
+	_caught_up(b)
 	v._sync()
 	v.hud.auto = false
 	b.army.camps.B.lost = true
@@ -160,6 +166,7 @@ func _running(k: String, key := "halycus") -> BattleView:
 	var b := _battle(key)
 	_break(b)
 	if k == "camp": _near(b)
+	if k == "ride": _caught_up(b)
 	assert_true(Pursuit.choose(b, k))
 	b.take_events()
 	var v := _view(b)
@@ -184,11 +191,6 @@ func test_one_press_rides_them_down() -> void:
 	var v: BattleView = await _running("ride")
 	var b := v.b
 	var l := Pursuit.matches(b)
-	if l.is_empty():
-		var t: Unit = b.side_units("B")[0]
-		for c in b.map.neighbors(b.hex_of(b.side_units("A")[0])): if c.cost() < 99 and not b.unit_at(c): b.place_unit(t, c); break
-		v._sync()
-		l = Pursuit.matches(b)
 	assert_gt(l.size(), 0)
 	await v._select(l[0][0])
 	assert_eq(v._actions().size(), 1, "stand still, and nothing else to press")
@@ -261,9 +263,10 @@ func test_the_report_says_how_it_ended() -> void:
 		_break(b)
 		assert_string_contains(AfterBreak.how(b), "broke on turn")
 		if k == "camp": _near(b)
+		if k == "ride": _caught_up(b)
 		assert_true(Pursuit.choose(b, k))
 		if k == "camp": b.order_move(Pursuit.near_camp(b)[0], Army.camp(b, "B"))
-		if k == "ride": b.pursuit.caught = 4; b.pursuit.struck = [b.scenario.camp.data.roster[0].uid]
+		if k == "ride": b.pursuit.caught = 4; b.pursuit.quarters = 8; b.pursuit.struck = [b.scenario.camp.data.roster[0].uid]
 		if not b.over: b.end_player_turn()
 		var r := Pursuit.settle(b.scenario.camp, b)
 		var l := AfterBreak.brought(r, b)
