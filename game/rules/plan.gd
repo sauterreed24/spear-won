@@ -182,8 +182,18 @@ static func _ours(b: Battle) -> Array[Unit]: return b.side_units("A").filter(fun
 ## the line of ours that has ends
 static func _line(b: Battle) -> Array[Unit]: return _ours(b).filter(func(u: Unit) -> bool: return Army.counts(u))
 
-## which stretch of open ground each hex belongs to: walls and shut gates part them
+static var _known := {}       ## the last _parts, and which hexes could be walked on then
+
+## which stretch of open ground each hex belongs to: walls and shut gates part them. It's asked for many times a turn and
+## changes only when a gate does. Read it, never change it
 static func _parts(b: Battle) -> Dictionary:
+	var open := PackedByteArray()
+	open.resize(b.map.cells.size())
+	for c in b.map.cells: open[c.i] = int(_walk(c))
+	if _known.get("map", 0) != b.map.get_instance_id() or _known.open != open: _known = {"map": b.map.get_instance_id(), "open": open, "parts": _part(b)}
+	return _known.parts
+
+static func _part(b: Battle) -> Dictionary:
 	var out := {}
 	var n := 0
 	for c in b.map.cells:
@@ -913,10 +923,12 @@ static func turns_there(b: Battle, cells: Array, fresh_men := false) -> int:
 		var able: bool = fresh_men or not u.acted
 		if goal.has(b.hex_of(u).i) and (able or not strike): return 1
 		var late := 0 if able and not u.moved_now else 1
-		if late == 0:
+		# no step costs less than 1, so whoever is farther off than he can go, as the crow flies, needn't be tried
+		if late == 0 and far[u.id] <= maxi(4, u.mv + 4 + maxi(0, u.mv_buff)):
 			var rg := b.move_range(u)
 			if cells.any(func(i: int) -> bool: return rg.has(i)): return 1
-		best = mini(best, late + _march_turns(b, u, goal, best - late))
+		var a_turn := maxi(1, u.mv + (2 if u.has_tr("scouts") else 0))
+		if ceili(float(far[u.id]) / a_turn) < best - late: best = mini(best, late + _march_turns(b, u, goal, best - late))
 	return best
 
 ## how many turns this company would be on the road to the nearest of these hexes, if it's fewer than `under`
@@ -937,6 +949,7 @@ static func _march_turns(b: Battle, u: Unit, goal: Dictionary, under: int) -> in
 	var rings := []
 	rings.resize(most + 1)
 	rings[0] = [start]
+	var by_ter := {}       # what a step into each kind of ground costs him
 	for at in rings.size():
 		if rings[at] == null: continue
 		for cur: Cell in rings[at]:
@@ -944,7 +957,12 @@ static func _march_turns(b: Battle, u: Unit, goal: Dictionary, under: int) -> in
 			if goal.has(cur.i): return maxi(1, ceili(float(at) / mv))
 			for n in b.map.neighbors(cur):
 				if n.edge or held.has(n.i): continue
-				var sc := b.step_cost(u, n)
+				var sc: int
+				if n.fire > 0 or n.gate_side != "": sc = b.step_cost(u, n)
+				elif by_ter.has(n.t): sc = by_ter[n.t]
+				else:
+					sc = b.step_cost(u, n)
+					by_ter[n.t] = sc
 				if sc > mv: continue
 				var left := mv - at % mv
 				var to := at + sc + (left if sc > left else 0)

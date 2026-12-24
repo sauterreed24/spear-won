@@ -225,3 +225,13 @@ func test_the_kept_reach_is_never_an_old_one() -> void:
 			b.end_player_turn(); b.events.clear()
 			if b.over: break
 	pass_test("the same")
+
+func test_the_open_ground_is_worked_out_again_when_a_gate_opens() -> void:
+	var b := _story("lily")
+	assert_eq(Plan._parts(b), Plan._part(b))
+	var was := Plan._parts(b).duplicate()
+	for c in b.map.cells: if c.t == "gate" and c.gate_side == "B": c.gate_hp = 0
+	assert_eq(Plan._parts(b), Plan._part(b), "with the gates down")
+	assert_ne(Plan._parts(b), was, "and that joins what was apart")
+	var o := _story("beach")
+	assert_eq(Plan._parts(o), Plan._part(o), "another field")

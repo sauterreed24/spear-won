@@ -38,7 +38,7 @@ function serve(root, sent) {
   const srv = http.createServer((q, r) => {
     const f = path.join(root, path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^\/$/, '/index.html')), e = path.extname(f);
     if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-    const h = { 'Content-Type': types[e] || 'application/octet-stream' };
+    const h = { 'Content-Type': types[e] || 'application/octet-stream', 'Cache-Control': 'max-age=600' };      // as GitHub Pages does: what the page has had once isn't sent again
     let b = fs.readFileSync(f);
     if (!FIRST && e === '.html') {
       const page = b.toString();
@@ -55,7 +55,9 @@ function serve(root, sent) {
 
 // in the page: a clock round every picture, and one round every call to the graphics driver
 function clocks([nodraw, saves]) {
-  window.SAVES = saves; window.PICS = []; window.LONG = []; window.NEW = []; window.STRETCH = 'menu';
+  window.SAVES = saves; window.PICS = []; window.LONG = []; window.NEW = []; window.PACE = []; window.STRETCH = 'menu';
+  // the same small sum twice a second, to know how fast the machine itself was going just then
+  setInterval(() => { const a = performance.now(); let x = 1; for (let i = 0; i < 400000; i++) x = Math.imul(x + i, 31); window.SUM = x; PACE.push([a, performance.now() - a]); }, 500);
   let gl = 0, links = 0;
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = f => raf(t => { gl = 0; links = 0; const a = performance.now(), s = window.STRETCH; f(t); const d = performance.now() - a; if (d > .2) PICS.push([a, d, gl, links, s]); });
@@ -99,7 +101,7 @@ async function play(root, name, n) {
       await battle(p, name + '-' + n, notes);
     }
   } catch (e) { res.broke = String(e).split('\n')[0]; await p.screenshot({ path: `${out}/${name}-${n}-stopped.png` }).catch(() => {}); }
-  if (!FIRST) Object.assign(res, await p.evaluate(() => ({ pics: PICS, long: LONG, shaders: NEW.filter(x => x[0] !== 'menu') })).catch(() => ({})));
+  if (!FIRST) Object.assign(res, await p.evaluate(() => ({ pics: PICS, long: LONG, pace: PACE, shaders: NEW.filter(x => x[0] !== 'menu') })).catch(() => ({})));
   res.errs = errs; res.said = said; res.notes = notes; res.took = (Date.now() - t0) / 1000;
   await b.close(); srv.close();
   fs.writeFileSync(`${out}/${name}-${n}.json`, JSON.stringify(res));
@@ -265,22 +267,35 @@ const rank = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.m
 const mid = a => rank(a, .5);
 (async () => {
   const all = [];
-  for (let n = 1; n <= RUNS; n++) for (const d of builds) all.push(await play(d, path.basename(d), n));
+  // a different one goes first each time, or whichever comes last always gets the machine at its warmest
+  for (let n = 1; n <= RUNS; n++) for (const i of builds.keys()) { const d = builds[(i + n - 1) % builds.length]; all.push(await play(d, path.basename(d), n)); }
   const names = builds.map(d => path.basename(d)), of = x => all.filter(r => r.build === x);
   if (FIRST) {
     for (const x of names) console.log(x, 'first download', (of(x)[0].first / 1e6).toFixed(2), 'MB, menu after', of(x).map(r => r.menu.toFixed(1)).join(' '), 's', of(x)[0].files.map(f => f[0] + ' ' + (f[1] / 1e6).toFixed(2)).join(', '));
     return;
   }
+  // a shared machine changes speed by up to half in the middle of a run. `even` is every picture as it would have been at the
+  // best speed seen, by the sum that was done beside it
+  const best = rank(all.flatMap(r => (r.pace || []).slice(20).map(q => q[1])), .1);
+  for (const r of all) {
+    const c = r.pace || [];
+    let i = 0;
+    for (const q of r.pics || []) {
+      while (i < c.length - 1 && c[i + 1][0] <= q[0]) i++;
+      const near = c.slice(Math.max(0, i - 2), i + 3).map(x => x[1]);
+      q[5] = near.length ? q[1] * Math.min(1, best / mid(near)) : q[1];
+    }
+  }
   const stretches = [...new Set(all.flatMap(r => (r.pics || []).map(q => q[4])))].filter(x => !['menu', 'loading', 'end'].includes(x));
-  console.log('\nmilliseconds. longest: the longest picture of each run. 99%: all but one in a hundred were quicker. own: the longest without the calls to the driver. new: shaders put together during it');
+  console.log('\nmilliseconds. longest: the longest picture of each run. even: the same at the machine\'s best speed, as is the median. 99%: all but one in a hundred were quicker. own: the longest without the calls to the driver. new: shaders put together during it');
   for (const s of stretches) {
     console.log('\n' + s);
     for (const x of names) {
       const runs = of(x).map(r => (r.pics || []).filter(q => q[4] === s)).filter(r => r.length);
       if (!runs.length) continue;
       const top = runs.map(r => Math.max(...r.map(q => q[1])));
-      console.log('  ' + x.padEnd(12), 'longest', String(mid(top).toFixed(0)).padStart(4), ('(' + top.map(t => t.toFixed(0)).join(' ') + ')').padEnd(18), '99%', mid(runs.map(r => rank(r.map(q => q[1]), .99))).toFixed(0).padStart(4),
-        ' own', mid(runs.map(r => Math.max(...r.map(q => q[1] - q[2])))).toFixed(0).padStart(4), ' median', mid(runs.map(r => mid(r.map(q => q[1])))).toFixed(1).padStart(5), ' pictures', runs.map(r => r.length).join(' '), ' new', runs.map(r => r.reduce((t, q) => t + q[3], 0)).join(' '));
+      console.log('  ' + x.padEnd(12), 'longest', String(mid(top).toFixed(0)).padStart(4), ('(' + top.map(t => t.toFixed(0)).join(' ') + ')').padEnd(18), 'even', mid(runs.map(r => Math.max(...r.map(q => q[5])))).toFixed(0).padStart(4), ('(' + runs.map(r => Math.max(...r.map(q => q[5])).toFixed(0)).join(' ') + ')').padEnd(14), '99%', mid(runs.map(r => rank(r.map(q => q[1]), .99))).toFixed(0).padStart(4),
+        ' own', mid(runs.map(r => Math.max(...r.map(q => q[1] - q[2])))).toFixed(0).padStart(4), ' median', mid(runs.map(r => mid(r.map(q => q[5])))).toFixed(1).padStart(5), ' pictures', runs.map(r => r.length).join(' '), ' new', runs.map(r => r.reduce((t, q) => t + q[3], 0)).join(' '));
     }
   }
 })();
