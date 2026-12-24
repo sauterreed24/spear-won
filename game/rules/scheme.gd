@@ -178,11 +178,7 @@ static func turn(w: War) -> void:
 	for u in b.side_units("B"):
 		u.goal_q = -9999; u.goal_r = -9999
 		if u.guard == 0: u.ai = ""
-	if Peace.truce(w):
-		# he keeps his word: nobody strikes and nobody moves until it's over
-		drop(w)
-		for u in b.side_units("B"): u.ai = "watch"
-		return
+	if Peace.truce(w): drop(w)
 	_forget_the_dead(w)
 	_judge(w)
 	await b._breath()
@@ -250,7 +246,7 @@ static func _ruin(w: War, how: String) -> void:
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
 		"robbed": "You took %s and %s drachmae of stores while his men were out" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
 	_word(w, "his", SAY[War.FAC[w.state.foe].boss][how])
-	Will.add(w, "B", RUINED_NAMED if S.called == "right" else RUINED, "scheme")
+	Will.add(w, "B", RUINED_NAMED if S.called == "right" else RUINED, "named" if S.called == "right" else "ruined")
 
 static func _means(kind: String) -> String:
 	return {"cut": "cut the island in two", "starve": "starve your capital", "coast": "take the coast", "bleed": "draw your army into a trap"}[kind]
@@ -265,8 +261,8 @@ static func _comes_off(w: War) -> void:
 	_tell(w, "off")
 	b.emit("banner", {"text": "His scheme has come off", "sub": OFF[S.kind], "kind": "red"})
 	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), OFF[S.kind]], "bad")
-	Will.add(w, "A", OFF_YOU, "scheme")
-	Will.add(w, "B", OFF_HIM, "scheme")
+	Will.add(w, "A", OFF_YOU, "off")
+	Will.add(w, "B", OFF_HIM, "off")
 
 # ------------------------------------------------------------------ choosing
 
@@ -300,6 +296,11 @@ static func _choose(w: War) -> void:
 	men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.mv < y.mv or (x.mv == y.mv and x.id < y.id))
 	# how far everything is from everywhere, for the slowest feet he has, worked out a town at a time as it's asked
 	var far := {"u": men[0], "from": {}}
+	if Peace.truce(w):
+		# he keeps his word, and uses the time on the free towns
+		if w.held("N"): await _errand(w, far)
+		return
+	S.weak = War._i(w.state.get("looted", 0)) > 0
 	for k: String in _order_of_choice(w):
 		await b._breath()
 		var p: Dictionary = await _lay(w, k, far)
@@ -311,6 +312,7 @@ static func _choose(w: War) -> void:
 static func _settle(w: War, p: Dictionary) -> void:
 	var b := w.battle
 	var S := _s(w)
+	w.state.erase("looted")      # he has used the garrison lists he took with your baggage (WarPursuit)
 	var quick := 1 if War._i(S.n) == 0 and _hostages(w) == "B" else 0
 	S.merge({"kind": p.kind, "stage": "prepare", "since": b.turn, "march": b.turn + PREPARE - quick, "due": 0, "base": p.base, "targets": p.targets, "seen": false, "spied": false,
 		"called": "", "ringed": false, "next": "", "sprung": 0, "waited": 0, "lost": 0, "n": War._i(S.n) + 1, "weak": false}, true)
@@ -327,9 +329,8 @@ static func _settle(w: War, p: Dictionary) -> void:
 ## who took hostages at the end of the last war between the two, "" for nobody
 static func _hostages(w: War) -> String:
 	var T: Dictionary = w.state.treaty
-	if not bool(T.get("terms", T).get("hostages", false)): return ""
-	var by: String = str(T.get("winner", ""))
-	return by if by in ["A", "B"] else "A" if by == w.state.pfac else "B" if by == w.state.foe else ""
+	if not T.get("hostages", false): return ""
+	return "A" if str(T.get("by", "")) == w.state.pfac else "B"
 
 ## he was kept out of a town last time, so he brings something for the wall
 static func _bring_an_engine(w: War) -> void:
