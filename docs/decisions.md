@@ -522,3 +522,11 @@ What you see:
 - **Reading the enemy, weighing up Menon, the advice and the save stand in line, one to a picture.** The old advice stays up for the few pictures the new one needs.
 - **The first look at a field is searched for over several pictures, and the camera doesn't move until it's found.** At Eryx, while the spear is thrown, it settles a little closer than it did. The other fifteen views tried are the same.
 - **A machine that drops to Low in the middle of a fight keeps its shadows until the next one.** Changing them asked the card for every shader again, half a second at a time.
+
+## R21, War for Sicily
+
+- **The enemy prepares in one town, in the open.** Mules for cutting the island, empty carts for starving you, hulls for the coast, an open gate for bait. You learn his aim by going to look. A list of enemy intentions on the screen would have been a thing to read and not a thing to do.
+- **Taking a capital no longer ends a war by itself.** Each power has a will to go on, and losing towns, armies and schemes wears it down until somebody asks for peace.
+- **No king's charges in War.** With four to six field battles in a war, seven were never scarce, so they brought no decision.
+- **Small is now 24 by 18.** At 20 by 15 there were only three shores far enough from Syracuse to land on.
+- **Shores are fixed places and not any beach.** Each one can then offer something, and the ground can be made ready before the game starts drawing it.
