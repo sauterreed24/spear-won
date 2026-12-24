@@ -7,16 +7,50 @@ med = lambda v: st.median(v) if v else 0
 by = collections.OrderedDict()
 
 if kind == "war":
+    blind = [r for r in rows if r["blind"]]
+    rows = [r for r in rows if not r["blind"]]
     for r in rows: by.setdefault((r["p"], r["f"], r["size"], r["diff"]), []).append(r)
-    print(f"{'war':22}{'n':>3}{'won':>5}{'seats':>6}{'gap':>5}{'met':>5}{'turns':>6}{'taken':>6}{'busy%':>6}{'free left':>10}  how it ended")
+    each = lambda v, k: collections.Counter({a: sum(r[k].get(a, 0) for r in v) for a in {a for r in v for a in r[k]}})
+    ruins = lambda r: sum(r["ruined"].values())
+    line = lambda c, n: ", ".join(f"{a} {b} ({100 * b / max(1, n):.0f}%)" for a, b in c.most_common()) or "none"
+    print(f"{'war':22}{'n':>3}{'won':>5}{'seats':>6}{'met':>5}{'turns':>6}{'taken':>6}{'busy%':>6}{'free left':>10}{'schemes':>8}{'ruined':>7}{'off':>5}{'we broke':>9}{'he broke':>9}{'leads':>6}  how it ended")
     for k, v in by.items():
         why = collections.Counter(("won " if r["win"] else "lost ") + r["why"] if r["over"] else "still going" for r in v)
         busy = 100 * sum(r["take_turns"] for r in v) / max(1, sum(r["turns"] for r in v))
-        print(f"{k[0]+' v '+k[1]+' '+k[2]+' '+str(k[3]):22}{len(v):3}{sum(r['win'] for r in v):5}{med([r['caps'] for r in v]):6.0f}{med([r['gap'] for r in v]):5.0f}{med([r['met'] for r in v]):5.0f}"
-              f"{med([r['turns'] for r in v]):6.0f}{med([r['takes'] for r in v]):6.0f}{busy:6.0f}{100*sum(r['free_left'] for r in v)/max(1,sum(r['free'] for r in v)):9.0f}%  " + ", ".join(f"{a} {b}" for a, b in why.most_common()))
+        print(f"{k[0]+' v '+k[1]+' '+k[2]+' '+str(k[3]):22}{len(v):3}{sum(r['win'] for r in v):5}{med([r['caps'] for r in v]):6.0f}{med([r['met'] for r in v]):5.0f}"
+              f"{med([r['turns'] for r in v]):6.0f}{med([r['takes'] for r in v]):6.0f}{busy:6.0f}{100*sum(r['free_left'] for r in v)/max(1,sum(r['free'] for r in v)):9.0f}%"
+              f"{med([sum(r['begun'].values()) for r in v]):8.0f}{med([ruins(r) for r in v]):7.0f}{med([sum(r['off'].values()) for r in v]):5.0f}{med([r['broke']['A'] for r in v]):9.0f}{med([r['broke']['B'] for r in v]):9.0f}{med([r['leads'] for r in v]):6.0f}  "
+              + ", ".join(f"{a} {b}" for a, b in why.most_common()))
     wins = [r for r in rows if r["win"]]
     print(f"\n{len(rows)} wars, {len(wins)} won, by killing the last company {sum(r['why']=='army' for r in wins)}, still going {sum(not r['over'] for r in rows)}, stalled {sum(r['stall'] for r in rows)}, "
           f"median {med([r['ms'] for r in rows])/1000:.0f} s a war")
+    print("how a war ended:", line(collections.Counter(("won " if r["win"] else "lost ") + r["why"] for r in rows if r["over"]), len(rows)))
+    n = sum(sum(r["begun"].values()) for r in rows)
+    print(f"schemes begun {n}:", line(each(rows, "begun"), n))
+    print("ruined, by which way:", line(each(rows, "ruined"), sum(ruins(r) for r in rows)))
+    print("come off:", line(each(rows, "off"), n), " let go:", sum(r["dropped"] for r in rows), " named:", sum(r["named"] for r in rows))
+    c = collections.defaultdict(collections.Counter)
+    for r in rows:
+        for w in r["ways"]: c[w[0]][w[2] or "unfinished"] += 1
+    for k, v in sorted(c.items()): print(f"  {k:8}", line(v, sum(v.values())))
+    print(f"armies broken: ours {sum(r['broke']['A'] for r in rows)}, his {sum(r['broke']['B'] for r in rows)}, {sum(sum(r['broke'].values()) for r in rows) / max(1, len(rows)):.1f} a war")
+    # what docs/r21-the-war-for-sicily.md asks of it
+    ok = lambda name, x, good: print(f"  {'ok  ' if good else 'MISS'} {name}: {x}")
+    size = lambda s: [r for r in rows if r["size"] == s]
+    print("\ntargets")
+    if size("m"): x = med([r["takes"] for r in size("m")]); ok("median captures on Medium, 10 or more", f"{x:.0f}", x >= 10)
+    if size("s"): x = 100 * sum(r["free_left"] for r in size("s")) / max(1, sum(r["free"] for r in size("s"))); ok("free towns left on Small, under 50%", f"{x:.0f}%", x < 50)
+    x = 100 * sum(r["why"] == "army" for r in wins) / max(1, len(wins)); ok("wins by the last company, under a third", f"{x:.0f}%", x < 34)
+    x = sum(not r["over"] for r in rows); ok("still going at the limit, none", x, x == 0)
+    for d, name, lo, hi in ((1.0, "Veteran", 60, 75), (1.25, "Companion", 25, 40)):
+        v = [r for r in size("m") if r["p"] == "mac" and r["diff"] == d]
+        if v: x = 100 * sum(r["win"] for r in v) / len(v); ok(f"Macedon on Medium, {name}, {lo}% to {hi}% won", f"{x:.0f}% of {len(v)}", lo <= x <= hi)
+    x = med([ruins(r) for r in rows]); ok("schemes ruined in a median war, 2", f"{x:.0f}", x >= 2)
+    e = each(rows, "ruined"); n = max(1, sum(e.values()))
+    for k in ("met", "robbed", "held"): ok(f"of them {k}, at least 20%", f"{100 * e[k] / n:.0f}%", e[k] >= 0.2 * n)
+    if blind:
+        x = 100 * len(wins) / len(rows) - 100 * sum(r["win"] for r in blind) / len(blind)
+        ok("better than a bot that ignores his schemes, by 15 points", f"{x:+.0f} ({sum(r['win'] for r in blind)}/{len(blind)} without)", x >= 15)
 else:
     pct = lambda a, b: f"{100 * a / max(1, b):.0f}%"
     for r in rows: by.setdefault(r["key"], []).append(r)
