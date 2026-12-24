@@ -3,7 +3,7 @@ extends GutTest
 ## after a break, after the king's charge, and after any of them was hurried along. The turn after Menon had destroyed a
 ## company his ring and bar stood on empty ground, with his men a hex away on the line where the fight had been.
 
-const OUT := 3.6        ## how far from the middle of the hex a man's place can be
+const OUT := 3.6        ## how far from the middle of the hex a man's place can be; a broken company keeps no ranks
 
 func _view(key: String, spd := 60.0) -> BattleView:
 	FieldPrompts.enabled = false
@@ -37,7 +37,7 @@ func _all_home(v: BattleView, what: String) -> void:
 		assert_almost_eq(n.position.distance_to(v.field.cell_pos(v.b.hex_of(u))), 0.0, 0.1, "%s: %s on its hex" % [what, u.name])
 		assert_true(n.is_visible_in_tree(), "%s: %s is in sight" % [what, u.name])
 		assert_true(n.ring.visible, "%s: %s has its painted edge" % [what, u.name])
-		assert_lt(_off(n), OUT + n.men.size() * 0.02, "%s: %s's men are with it" % [what, u.name])
+		assert_lt(_off(n), OUT + n.men.size() * 0.02 + (1.2 if n.routed else 0.0), "%s: %s's men are with it" % [what, u.name])
 		assert_gt(n.men.filter(func(m: Dictionary) -> bool: return m.alive).size(), 0)
 
 ## stand him beside it, with it about to fall

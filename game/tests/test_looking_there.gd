@@ -177,3 +177,38 @@ func test_the_generals_marker_keeps_off_the_name_bars() -> void:
 		var m := v.general.marker.get_global_rect().grow(-3.0)
 		for r in v.plates: assert_false(r.intersects(m), "from %d: %s on a bar at %s" % [i * 30, m, r])
 	assert_not_null(g)
+
+func test_no_loose_slabs_of_land_stand_on_the_far_sea() -> void:
+	var v: BattleView = await _view("lily")
+	var f := v.field
+	# one tall corner of the far country with sea all round it goes under, and a whole coast of them stays
+	var nx := 12
+	var isle := PackedVector3Array(); isle.resize(nx * nx)
+	for j in nx: for i in nx: isle[j * nx + i] = Vector3(f.max_x + 60.0 + i * 30.0, 20.0 if i == 5 and j == 5 or i > 9 else -8.0, f.max_z + 60.0 + j * 30.0)
+	f._drown(isle, nx, nx)
+	assert_lt(isle[5 * nx + 5].y, Field.DEEP)
+	assert_eq(isle[5 * nx + 11].y, 20.0)
+	var vs: PackedVector3Array = v.field.terrain.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if vs.size() == f._axes[0].size() * f._axes[1].size():
+		var was := vs.duplicate()
+		f._drown(vs, f._axes[0].size(), f._axes[1].size())
+		assert_eq(vs, was, "there's none left at Lilybaeum")
+
+func test_a_captains_words_keep_off_the_advice() -> void:
+	var v: BattleView = await _view()
+	v.hud.auto = false
+	v.general._note_l.text = "Strike the marked cavalry from the side or behind."
+	v.general._note.visible = true
+	v.general._note.size = Vector2(290, 70)
+	v.general._note.position = Vector2(60, 60)
+	assert_false(Rect2(v.hud.clear_of(Rect2(200, 70, 220, 60)), Vector2(220, 60)).intersects(v.general._note.get_global_rect()))
+	await wait_process_frames(2)
+
+## the shader does the rest: the side of a man turned from the sun keeps this much light of its own at any distance
+func test_men_against_the_light_keep_some_of_their_own() -> void:
+	for key: String in ["halycus", "eryxA", "lily"]:
+		var v: BattleView = await _view(key)
+		assert_gt(Crowd.shade, 0.3, key)
+		assert_gt(Crowd.sunward.y, 0.1, "%s: and the sun is up" % key)
+		v.queue_free()
+		await wait_process_frames(2)

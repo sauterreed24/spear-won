@@ -988,13 +988,15 @@ func _best_view(pts: Array[Vector3], ours: Array[Vector3], theirs: Array, him: A
 ## bring all of these into the picture from the side it is seen from now, clear of the panels, no further off than it takes
 func show_all(pts: Array[Vector3], near := 34.0, foot := 150.0) -> void:
 	if pts.is_empty() or hud == null: return
+	var whole_men := pts.duplicate()
+	for p in pts: whole_men.append(p + Vector3(0, 3.4, 0))      # their heads and the bar over them, too
 	var panels := _panels()
 	var yaw := rig._goal_yaw
 	var best := []
 	var least := INF
 	for room in _rooms(foot):
 		rig._goal_yaw = yaw
-		var whole := rig.fit(pts, room, near, OPEN_FAR + 20.0)
+		var whole := rig.fit(whole_men, room, near, OPEN_FAR + 20.0)
 		var cost := rig._goal_dist + _covered(rig.seen_from_goal(pts), panels) * 14.0 + (0.0 if whole else 60.0)
 		if cost < least: least = cost; best = [rig._goal_target, rig._goal_dist]
 	rig._goal_target = best[0]; rig._goal_dist = best[1]

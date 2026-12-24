@@ -62,6 +62,7 @@ func _ready() -> void:
 	v.hud.move_child(marker, 0)
 	tablet.closed.connect(_come_down)
 	_note = PanelContainer.new()
+	_note.name = "Advice"
 	_note.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.GOLD, 0.6), 1, 8, 9))
 	_note.mouse_filter = Control.MOUSE_FILTER_STOP
 	_note.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

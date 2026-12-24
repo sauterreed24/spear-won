@@ -14,6 +14,8 @@ const LODS := ["", "@far", "@dot"]
 
 static var meta: Dictionary = {}
 static var fill := 0.3                 ## see soldier.gdshader; the field sets it for the hour
+static var shade := 0.0               ## the light of their own on the side of them turned from the sun, near or far
+static var sunward := Vector3.UP      ## and which way the sun is
 static var lit := 1.0                  ## and how many times that the men take, when they'd be too dark to tell apart
 static var anim_tex: ImageTexture
 static var meshes: Dictionary = {}      ## kit -> ArrayMesh
@@ -391,6 +393,8 @@ func _batch(kit: String, group: int) -> Batch:
 	b.mat_far = ShaderMaterial.new()
 	b.mat_far.shader = shader_far
 	b.param("fill", fill * lit)
+	b.param("shade_fill", shade)
+	b.param("sunward", sunward)
 	b.param("anim_tex", sets[kit_set[kit]].anim_tex if kit_set.has(kit) else anim_tex)
 	if not kit_set.has(kit) or kit_set[kit] == "crew":
 		b.param("tex_light", textures.light)
