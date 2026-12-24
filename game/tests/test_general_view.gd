@@ -40,6 +40,28 @@ func test_his_men_and_his_standard_turn_to_what_he_looks_at() -> void:
 	assert_gt((-Basis(Vector3.UP, n.body.global_rotation.y + n.gaze).z).dot(way), 0.97, "his men have turned")
 	assert_eq(g.facing, facing, "the way the company faces is a matter for the rules")
 
+func test_the_flags_on_the_walls_go_with_the_walls_while_we_look_over_his_shoulder() -> void:
+	var v: BattleView = await _view()
+	var cloths: Array = v.field.find_children("Arch_banner*", "Node3D", true, false)
+	assert_gt(cloths.size(), 0)
+	var were := v.general._hide_signs(true)
+	assert_false(cloths.any(func(x: Node3D) -> bool: return x.visible), "nothing hangs in the air")
+	v.general._hide_signs(false, were)
+	assert_true(cloths.all(func(x: Node3D) -> bool: return x.visible), "and they fly again after it")
+
+func test_his_standard_is_seen_through_walls_but_not_in_a_film() -> void:
+	var v: BattleView = await _view()
+	var flag := v.general._flag
+	v.general._walled = true
+	await wait_process_frames(2)
+	assert_not_null(flag._through)
+	v.hud.modulate.a = 0.0
+	await wait_process_frames(2)
+	assert_null(flag._through, "a film is on")
+	v.hud.modulate.a = 1.0
+	await wait_process_frames(2)
+	assert_not_null(flag._through)
+
 func test_clicking_him_brings_out_the_tablet_once_for_each_plan() -> void:
 	var v: BattleView = await _view()
 	var b := v.b

@@ -19,6 +19,7 @@ var looking := false             ## the camera is behind his shoulder, or on its
 var _skip := false
 var _flag: StandardNode = null
 var _flag_of := 0                ## the id of the company it stands with
+var _walled := false             ## he stands among walls, and his standard is to be seen through them
 var _at := -1                    ## the hex he is looking at, as the screen last heard
 var _stay := {}                  ## the view to go back to, while we're watching him
 var _words: Array[Dictionary] = []
@@ -76,6 +77,8 @@ const NOTE := 290.0
 func _process(d: float) -> void:
 	_place()
 	_turn_men(d)
+	# seen through the walls from where orders are given. In a film, down among them, it would be painted on the stone
+	if is_instance_valid(_flag): _flag.see_through(_walled and not _filming())
 	_speak()
 	var k := v.rig.shoulder_k
 	if k > 0.0:
@@ -158,7 +161,7 @@ func _look_at(i: int) -> void:
 	_raise_flag()
 	if _flag: _flag.at = v.field.cell_pos(v.b.map.cells[i]) if i >= 0 else Vector3.INF
 	var g := general()
-	if _flag and g: _flag.see_through(v.b.map.within(v.b.hex_of(g), 2).any(func(c: Cell) -> bool: return c.t in ["wall", "gate", "fort", "town", "temple"]))
+	_walled = g != null and v.b.map.within(v.b.hex_of(g), 2).any(func(c: Cell) -> bool: return c.t in ["wall", "gate", "fort", "town", "temple"])
 
 ## his standard stands where its bearer stood; the man keeps his place beside it
 func _raise_flag() -> void:
@@ -370,6 +373,10 @@ func _hide_signs(on: bool, were: Array = []) -> Array:
 			var n: UnitNode = v.nodes[id]
 			for x: Node3D in [n.bar_bg, n.ring, n.wreath]:
 				if x and x.visible: x.visible = false; were.append(x)
+		# the walls in the way are cleared, so what flew from them would hang in the air
+		for k: String in ["Arch_banner", "Arch_standard"]:
+			for x: Node3D in v.field.find_children(k + "*", "Node3D", true, false):
+				if x.visible: x.visible = false; were.append(x)
 		return were
 	for x in were: if is_instance_valid(x): x.visible = true
 	signs.visible = true
