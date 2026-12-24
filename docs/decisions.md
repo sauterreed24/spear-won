@@ -517,3 +517,8 @@ What you see:
 - **Men turned away from the sun keep some light of their own at any distance.** It goes only on their dark side, so those in full sun don't go flat.
 - **The sounds of battle come with the art and not with the menu.** The menu is a quarter smaller to download. The march and the horn stay with it because the road map uses them.
 - **The page hands its title picture to the game.** It was being fetched twice.
+- **The browser build is judged by its longest picture and never by the average.** One picture of a quarter of a second is what the hand feels, and an average hides it.
+- **After an order the hexes light up first, then the card, then the rest, each in a picture of its own.** All of it at once was the longest picture of a march.
+- **Reading the enemy, weighing up Menon, the advice and the save stand in line, one to a picture.** The old advice stays up for the few pictures the new one needs.
+- **The first look at a field is searched for over several pictures, and the camera doesn't move until it's found.** At Eryx, while the spear is thrown, it settles a little closer than it did. The other fifteen views tried are the same.
+- **A machine that drops to Low in the middle of a fight keeps its shadows until the next one.** Changing them asked the card for every shader again, half a second at a time.

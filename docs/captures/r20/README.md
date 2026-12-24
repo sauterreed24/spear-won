@@ -58,3 +58,49 @@ Most of these were taken again after men turned away from the sun were given som
 - **our-army-breaks, our-camp-taken:** it can happen to you.
 - **after-battle-report:** what the pursuit was worth, written up at the end.
 - **king-by-the-wall:** Carthage, with the king choosing where to jump down.
+
+**Is it as smooth as before?**
+
+Yes, after some work. The first R20 build wasn't: in the worst places its longest pictures were up to six times those of R18 and R19. The table has the longest single picture of each stretch in milliseconds, the middle one of three runs, with the builds taking turns. It counts the game's own work and its calls to the graphics driver at 400 by 240, as in R16, with the drawing itself left out. `tools/godot/websmooth.js` plays the battles with a real pointer and keys.
+
+| The Beach, four turns | R18 | R19 | R20 as it was | R20 now |
+|---|---|---|---|---|
+| Talk and first view | 43 | 41 | 246 | 47 |
+| Turn 1 opens | 28 | 37 | 148 | 29 |
+| First close zoom | 30 | 29 | 31 | 36 |
+| Choosing a company | 72 | 70 | 98 | 71 |
+| A march | 59 | 67 | 87 | 53 |
+| Weighing a blow | 33 | 35 | 31 | 35 |
+| First blow | 32 | 37 | 55 | 38 |
+| Later blows | 52 | 44 | 51 | 39 |
+| The enemy turn | 57 | 62 | 88 | 58 |
+| The throw | | 30 | 28 | 29 |
+| Over his shoulder | | | 50 | 31 |
+| The tablet | | | 42 | 36 |
+| His plan breaks | | | 52 | 45 |
+| His army breaks | | | 153 | 54 |
+
+| The Halycus at night, three turns | R18 | R19 | R20 as it was | R20 now |
+|---|---|---|---|---|
+| Talk and first view | 390 | 419 | 205 | 45 |
+| Turn 1 opens | 47 | 76 | 260 | 42 |
+| First close zoom | 49 | 41 | 41 | 41 |
+| Choosing a company | 83 | 795 | 803 | 79 |
+| A march | 63 | 67 | 232 | 54 |
+| Weighing a blow | 53 | 45 | 61 | 44 |
+| First blow | 46 | 50 | 172 | 52 |
+| Later blows | 48 | 64 | 167 | 60 |
+| The enemy turn | 88 | 428 | 453 | 56 |
+| The throw | | 66 | 63 | 38 |
+| Over his shoulder | | | 74 | 46 |
+| The tablet | | | 160 | 59 |
+
+- The "as it was" column was taken on the same machine earlier the same day, three runs at the Beach and one at the Halycus. The two rows at the end of the Beach were taken one small change before the last build. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
+- The pictures over 300 ms at the Halycus are shaders being put together in the middle of the fight, and R18 and R19 have them too. Now every one is made behind the loading card there and at the Beach: none turned up in a fight in the last six runs.
+- Where it's still behind: later blows at the Halycus are 60 against R18's 48, and the first close zoom at the Beach is 36 against 30. At the Beach the ordinary picture also takes a little longer in some stretches, 13 ms against 10 in the enemy turn.
+- Only the Beach and the Halycus were measured. The king's jump from the wall at Carthage was not, and nothing here comes from a laptop with a real chip.
+
+| First visit, 50 Mbit line | R18 | R19 | R20 now |
+|---|---|---|---|
+| Fetched before the menu shows | 14.7 MB | 15.5 MB | 15.2 MB |
+| Menu on the screen | 7.7 s | 8.2 s | 8.4 s |
