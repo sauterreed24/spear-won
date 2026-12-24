@@ -4,6 +4,7 @@ extends GutTest
 func _games(diff: float, n: int) -> Array:
 	var out := []
 	for g in n:
+		seed(500 + g)   # the companies' names and captains come from the game's own dice, so the same eight armies are played every time
 		var b := Chapters.make("beach").build(Campaign.create(), diff, 500 + g)
 		out.append(Bot.new(b).play())
 	return out

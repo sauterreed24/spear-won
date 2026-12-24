@@ -13,7 +13,7 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R20. A general across the field (started Dec 23)
+## R20. A general across the field (done Dec 24)
 
 He can't help looking at the one thing his plan depends on. You watch him, work out what he's up to, and wreck it. Full design: `docs/r20-the-look.md`.
 
@@ -24,7 +24,11 @@ He can't help looking at the one thing his plan depends on. You watch him, work 
 - **New decisions:** which part of his plan to break first, and what to do with a beaten army.
 - **Also here:** battles of 8 to 12 turns, and a White Tunis that Companion can win at least once in six.
 
-Steps: [x] army morale, the break and the pursuit in the rules, [x] the general's plans, momentum and commands in the rules, [ ] the eight set pieces in the rules, [x] tuning by the probes, [ ] the bar, the look, the break and the pursuit on screen, [ ] models, film and sound for the set pieces, [ ] talk and Library, [ ] random clicks, outsider, captures, merge.
+Steps: [x] army morale, the break and the pursuit in the rules, [x] the general's plans, momentum and commands in the rules, [x] the eight set pieces in the rules, [x] tuning by the probes, [x] the bar, the look, the break and the pursuit on screen, [x] models, film and sound for the set pieces, [x] talk and Library, [x] random clicks, three outsiders and their top faults, smoothness against R18, captures, merge.
+
+- **By the bots** (`docs/probes/r20-*`): Veteran wins 112 of 134 story battles and every chapter within four tries. Companion wins 111 of 187, every chapter at least once in six. The general's death ends 10 wins in 223. The middle battle takes 8 turns.
+- **In the browser:** the first fetch is 15.2 MB against R18's 14.7. The longest pictures are level with R18's at the Beach and better at the Halycus, but for later blows at the river (60 ms against 48) and the first close zoom at the Beach (36 against 30). `tools/godot/websmooth.js` measures it.
+- **Left open:** Tunis on Companion beat one campaign in sixteen eight times running. The Landing's sea edge is jagged in places. The view as the king lands inside Carthage is half blocked. The light on the men hasn't been seen on a real graphics card.
 
 ## R19. The king is on the field (done Dec 23)
 
