@@ -12,7 +12,8 @@ func _war(seed_value := 5) -> Battle:
 
 func _co(b: Battle) -> Unit:
 	var w := b.scenario as War
-	for u in b.side_units("A"): if not u.hero and not Sea.port(w, u).is_empty(): return u
+	# where Macedon lands a free town can be two hexes off, and nobody loads a ship with its militia beside him
+	for u in b.side_units("A"): if not u.hero and not Sea.port(w, u).is_empty() and not b.in_contact(u): return u
 	return null
 
 func _next(b: Battle) -> void: b.end_player_turn()
@@ -21,7 +22,7 @@ func test_a_company_sails_from_a_coastal_town_and_lands_a_turn_later() -> void:
 	var b := _war()
 	var w := b.scenario as War
 	var u := _co(b)
-	assert_not_null(u, "the army starts beside Heraclea, on the coast")
+	assert_not_null(u, "the army starts beside its camp, on the coast")
 	var ways := Sea.landings(w, u)
 	assert_gt(ways.size(), 10)
 	for i: int in ways:

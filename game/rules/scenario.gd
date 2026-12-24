@@ -12,6 +12,7 @@ func enemy_name() -> String: return "The enemy moves"
 func lose_text() -> String: return "The army is broken."
 func intro_lines() -> Array: return []
 func setup() -> void: pass
+## a side's turn has begun. Battle awaits it, so a side with much to think about can take a breath (Battle._breath)
 func on_turn(_t: int, _side: String) -> void: pass
 func on_move(_u: Unit, _h: Cell) -> void: pass
 func on_death(_d: Unit) -> void: pass
@@ -85,6 +86,9 @@ func plans() -> Array: return []
 func plan_ground(_kind: String) -> Dictionary: return {}
 ## does this one wait until there's a way in through his walls?
 func plan_waits(_kind: String) -> bool: return false
+## a number that changes whenever something only this mode knows about could change what the enemy means to do. The story
+## says all of that in `state`, which Battle.world_hash looks at whole. War's is too big for that
+func fingerprint() -> int: return 0
 ## a company that has no part in any plan
 func plan_never(_u: Unit) -> bool: return false
 ## one of the general's commands brings men up: "libyans", "arm", "doors" or "send"

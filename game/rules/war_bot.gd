@@ -19,13 +19,19 @@ func _init(battle: Battle) -> void:
 
 func turn() -> void:
 	if str(w.state.get("pending", "")) != "": w.resolve_event(w.bot_event_pick())
+	_answer()
 	_skills()
 	_spend()
 	_goals()
 	_statecraft()
 	if b.turn >= 6 and b.turn % 3 == 0 and not w.state.has("nosea") and Sea.ships(w, "A").is_empty():
-		sailed += Sea.raid(w, "A", b.side_units("A").filter(func(u): return not u.hero and b.can_order(u)), 2)
+		sailed += await Sea.raid(w, "A", b.side_units("A").filter(func(u): return not u.hero and b.can_order(u)), 2)
 	tactics.turn()
+
+## whatever is waiting for a word from the player before anybody can march
+func _answer() -> void:
+	if WarPursuit.asking(b): WarPursuit.choose(b, "go")
+	if Peace.offers(w): Peace.sign(w, "A", {"towns": [], "tribute": false, "hostages": false, "oath": false})
 
 ## the general's skills: money first, then the command circle
 func _skills() -> void:
@@ -47,9 +53,9 @@ func _spend() -> void:
 			var lv := War._i(bb.get(k, 0))
 			if lv >= int(row[1]): continue
 			if lv >= w.bld_max(k, bb): continue
-			if w.gold("A") >= w.bld_cost(k, lv + 1, fac) + 120 and w.build_town("A", t, k): built += 1
+			if w.gold("A") >= w.bld_cost(k, lv + 1, fac, "A", t) + 120 and w.build_town("A", t, k): built += 1
 			break
-		var opts := w.recruitable(fac, bb).filter(func(k): return DB.unit(k).cls != "siege")
+		var opts := w.recruitable(fac, bb, t, "A").filter(func(k): return DB.unit(k).cls != "siege")
 		for made in 2:
 			if b.side_units("A").size() >= 16 or w.net_income("A") < -10: break
 			var army := b.side_units("A").filter(func(u): return not u.hero)
@@ -57,7 +63,7 @@ func _spend() -> void:
 			var best := ""
 			var bv := -1e9
 			for k in opts:
-				var c := w.unit_cost(k, fac, bb)
+				var c := w.unit_cost(k, fac, bb, "A", t)
 				if w.gold("A") < c + 60: continue
 				if DB.unit(k).cls in ["skirm", "missile"] and nl >= (army.size() + 1) / 3.0: continue
 				var same := army.filter(func(u): return u.t == k).size()
@@ -73,7 +79,7 @@ func _goals() -> void:
 	var army := b.side_units("A").filter(func(u): return not u.hero)
 	var massed: bool = army.size() >= 7 or b.turn < 5
 	var threat := false
-	for e in b.side_units("B"):
+	if cap: for e in b.side_units("B"):
 		if HexMap.dist(e, cap) <= 5: threat = true
 	var keeper: Unit = null
 	if threat:
@@ -114,6 +120,7 @@ func _statecraft() -> void:
 ## play the war out. Returns {win, over, stall, turns, towns, units, gold}
 func play(max_turns: int = 40) -> Dictionary:
 	b.auto = true
+	if not w.state.landing.is_empty() and w.state.landing.side == "A": Landing.land(w, Landing.bot_pick(w))
 	if b.phase == "idle" and not b.over: b.start()
 	var stall := false
 	while not b.over and b.turn <= max_turns:

@@ -8,7 +8,7 @@ signal back
 signal resized_island(isle: String)   ## the island size changed: the map behind is drawn again
 
 const DIFFS := [["Recruit", 0.8, "The enemy hits softer and earns less."], ["Veteran", 1.0, "The war as intended."], ["Companion", 1.25, "The enemy hits harder and raises veterans."]]
-const SIZES := [["s", "Small", "6 towns"], ["m", "Medium", "9 towns"], ["l", "Large", "12 towns"]]
+const SIZES := [["s", "Small", "8 towns"], ["m", "Medium", "11 towns"], ["l", "Large", "15 towns"]]
 
 var pfac := "mac"
 var foe := "car"
@@ -117,8 +117,9 @@ func _set_isle(k: String) -> void:
 func _intro() -> String:
 	var lead: String = War.LEAD[pfac]
 	var who: String = "the officer you named" if lead == "" else DB.boss(lead).n
-	return "You hold %s%s, led by %s. To win, take the enemy capital, hold three quarters of the towns for three turns, or wipe out the enemy army when their treasury is too empty to raise another. Towns pay drachmae every turn and every company draws wages. Your general can found new cities on open ground and send envoys to the free towns." % [
-		War.SEAT[pfac], "" if War.SEAT[pfac] == War.FAC[pfac].n else " for " + War.FAC[pfac].n, who]
+	var here := "You land with six companies, led by %s." % who
+	if War.SEAT.has(pfac): here = "You hold %s%s, led by %s." % [War.SEAT[pfac], "" if War.SEAT[pfac] == War.FAC[pfac].n else " for " + War.FAC[pfac].n, who]
+	return here + " To win, take the enemy capital, hold three quarters of the towns for three turns, or wipe out the enemy army when their treasury is too empty to raise another. Towns pay drachmae every turn and every company draws wages. Your general can found new cities on open ground and send envoys to the free towns."
 
 ## a power's card: motto and seat, what it does well in green and badly in red
 func _card(k: String, mine: bool) -> Control:
@@ -136,7 +137,7 @@ func _card(k: String, mine: bool) -> Control:
 	var t := UIKit.title(F.n, 22, col.lightened(0.25))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(t)
-	hb.add_child(UIKit.label("%s · %s" % [F.motto, War.SEAT[k]], 15, UIKit.MUTED))
+	hb.add_child(UIKit.label("%s · %s" % [F.motto, War.SEAT.get(k, "No city")], 15, UIKit.MUTED))
 	var r := UIKit.rich(15)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lines := []

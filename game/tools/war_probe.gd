@@ -14,6 +14,7 @@ func _init() -> void:
 		var w := b.scenario as War
 		var bot := WarBot.new(b)
 		b.auto = true
+		if not w.state.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")), "takes": 0, "take_turns": 0, "met": 0, "stall": false}
 		var free0 := {}
 		var ever := {}

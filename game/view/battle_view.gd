@@ -383,7 +383,7 @@ func begin(intro: Array) -> void:
 	if not hud.auto and b.mode != "war" and not b.turn_started:
 		await _draw_up()
 		await royal.throw_step()
-	b.start()
+	await b.start()
 	await play(b.take_events())
 	busy = false
 	_refresh()

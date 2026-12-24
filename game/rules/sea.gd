@@ -45,8 +45,8 @@ static func _watched(w: War, side: String) -> Dictionary:
 		if t.side == side or t.side == "N" or not t.siege.is_empty(): continue
 		var c := w.cell(t)
 		if not w.is_coast(c): continue
-		for h: Cell in w.battle.map.cells:
-			if h.t == "sea" and HexMap.dist(h, c) <= GALLEY:
+		for h in w.battle.map.within(c, GALLEY):
+			if h.t == "sea":
 				if not out.has(h.i): out[h.i] = []
 				out[h.i].append(War._i(t.i))
 	return out
@@ -56,8 +56,9 @@ static func _bite(w: War, towns: Array) -> float:
 	for i: int in towns: x += BITE * (1 + War._i(w.bld(w.town_at(w.battle.map.cells[i])).get("harbour", 0)))
 	return minf(WORST, x)
 
-## everywhere a company can be put ashore: cell index -> {path, turns, loss, towns}
-static func landings(w: War, u: Unit) -> Dictionary:
+## everywhere a company can be put ashore: cell index -> {path, turns, loss, towns}. `only`, if given, is the cells to look
+## at: his captains care about the shore by a town and no other, and working out every way round the island takes long
+static func landings(w: War, u: Unit, only: Variant = null) -> Dictionary:
 	var out := {}
 	var p := port(w, u)
 	if p.is_empty(): return out
@@ -65,25 +66,23 @@ static func landings(w: War, u: Unit) -> Dictionary:
 	var home := w.cell(p)
 	var watched := _watched(w, u.side)
 	var reach := speed(w, u.side) * TURNS
-	# the captains go round a watched shore when the way round is short
+	# the captains go round a watched shore when the way round is short. rings[c] holds the hexes that cost c to reach
 	var best := {}
-	var open: Array[Cell] = []
+	var rings: Array = []
 	for n in map.neighbors(home):
-		if n.t == "sea": best[n.i] = {"c": 1 + (4 if watched.has(n.i) else 0), "len": 1, "prev": -1}; open.append(n)
-	while open.size():
-		var k := 0
-		for j in open.size(): if best[open[j].i].c < best[open[k].i].c: k = j
-		var cur: Cell = open[k]
-		open.remove_at(k)
-		var e: Dictionary = best[cur.i]
-		if e.len >= reach: continue
-		for n in map.neighbors(cur):
-			if n.t != "sea": continue
-			var c: int = e.c + 1 + (4 if watched.has(n.i) else 0)
-			if best.has(n.i) and best[n.i].c <= c: continue
-			best[n.i] = {"c": c, "len": e.len + 1, "prev": cur.i}
-			if not n in open: open.append(n)
-	for h: Cell in map.cells:
+		if n.t == "sea": _row(best, rings, n, -1, 1 + (WATCHED if watched.has(n.i) else 0), 1)
+	var c := 0
+	while c < rings.size():
+		var at := 0
+		while at < rings[c].size():
+			var cur: Cell = rings[c][at]
+			at += 1
+			var e: Dictionary = best[cur.i]
+			if e.c != c or e.len >= reach: continue
+			for n in map.neighbors(cur):
+				if n.t == "sea": _row(best, rings, n, cur.i, c + 1 + (WATCHED if watched.has(n.i) else 0), e.len + 1)
+		c += 1
+	for h: Cell in map.cells if only == null else only:
 		if h.cost() >= 99 or h.t == "town" or HexMap.dist(h, home) <= NEAR or w.battle.unit_at(h): continue
 		var from := -1
 		for n in map.neighbors(h):
@@ -98,6 +97,15 @@ static func landings(w: War, u: Unit) -> Dictionary:
 			x = best[x].prev
 		out[h.i] = {"path": path, "turns": ceili(path.size() / float(speed(w, u.side))), "loss": _bite(w, seen), "towns": seen}
 	return out
+
+const WATCHED := 4        ## hexes the captains will go round to keep clear of a town's boats
+
+## a way to this hex that costs c, if it's better than the one we have
+static func _row(best: Dictionary, rings: Array, h: Cell, prev: int, c: int, n: int) -> void:
+	if best.has(h.i) and best[h.i].c <= c: return
+	best[h.i] = {"c": c, "len": n, "prev": prev}
+	while rings.size() <= c: rings.append([])
+	rings[c].append(h)
 
 ## the town nearest a hex, for telling a player where a shore is
 static func near_town(w: War, h: Cell) -> String:
@@ -196,7 +204,12 @@ static func fed(w: War, u: Unit) -> bool: return War._i(w.state.get("fed", {}).g
 
 # ------------------------------------------------------------------ the computer goes to sea
 
-## send up to `most` companies at the softest town of the other side that the ships can reach. Returns how many sailed
+## companies that come by sea for a side's second wind, making for its town at `port`: [[kind, level], ...]. The sails show
+## a turn before they land. Only the ground of it is laid: nobody comes yet
+static func reinforce(_w: War, _side: String, _kinds: Array, _port: int) -> void: pass
+
+## send up to `most` companies at the softest town of the other side that the ships can reach. Returns how many sailed.
+## A coroutine: his captains take a breath between one port and the next
 static func raid(w: War, side: String, crews: Array, most: int) -> int:
 	var b := w.battle
 	var foe := "A" if side == "B" else "B"
@@ -204,12 +217,20 @@ static func raid(w: War, side: String, crews: Array, most: int) -> int:
 	var best_p := {}
 	var bs := 0.0
 	var by_port := {}
+	var beaches := {}
+	for t: Dictionary in w.towns_of(foe) + w.towns_of("N"):
+		if w.is_coast(w.cell(t)): for h in b.map.within(w.cell(t), BESIDE): beaches[h.i] = h
+	# in the order of the map, which settles which of two equal beaches is best
+	beaches.sort()
 	for u: Unit in crews:
 		if why_not(w, u) != "" or u.hp < u.maxhp * 0.6 or u.cls == "siege": continue
 		var p := port(w, u)
-		if not by_port.has(p.name): by_port[p.name] = {"town": p, "men": [], "ways": landings(w, u)}
+		if not by_port.has(p.name):
+			if side == "B": await b._breath()
+			by_port[p.name] = {"town": p, "men": [], "ways": landings(w, u, beaches.values())}
 		by_port[p.name].men.append(u)
 	for k: String in by_port:
+		if side == "B": await b._breath()
 		var P: Dictionary = by_port[k]
 		for t: Dictionary in w.towns_of(foe) + w.towns_of("N"):
 			var c := w.cell(t)
@@ -234,14 +255,16 @@ static func raid(w: War, side: String, crews: Array, most: int) -> int:
 		b.log_chron("The lookouts count the ships of %d compan%s making for %s." % [n, "ies" if n > 1 else "y", best_t.name], "foe")
 	return n
 
-## the best landing within two hexes of a town
+const BESIDE := 2         ## how near a town a raid is put ashore
+
+## the best landing beside a town
 static func _shore(w: War, ways: Dictionary, c: Cell, used: Array, side: String) -> int:
 	var best := -1
 	var bs := 1e9
 	for i: int in ways:
 		var h: Cell = w.battle.map.cells[i]
 		var d := HexMap.dist(h, c)
-		if d > 2 or i in used: continue
+		if d > BESIDE or i in used: continue
 		var s := d * 2.0 + float(ways[i].loss) * 10 + int(ways[i].turns) * 2 + (6 if held_beach(w, h, side) else 0)
 		if s < bs: bs = s; best = i
 	return best

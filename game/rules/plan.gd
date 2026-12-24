@@ -1062,9 +1062,10 @@ static func sign_of(b: Battle) -> Dictionary:
 
 ## what the plan wants of this company, or {} when it thinks for itself
 static func order(b: Battle, u: Unit) -> Dictionary:
-	if u.side != "B" or not on(b) or (b.scenario and b.scenario.draws(u)): return {}
+	# in War nobody has a plan, and his scheme (Scheme.order) tells his companies where to go
+	if u.side != "B" or not (on(b) or b.mode == "war") or (b.scenario and b.scenario.draws(u)): return {}
 	var own: Dictionary = b.scenario.told(u) if b.scenario else {}
-	return own if own.size() else b.plan.orders.get(u.id, {})
+	return own if own.size() or not on(b) else b.plan.orders.get(u.id, {})
 
 ## the hexes it may fight from
 static func rein(b: Battle, o: Dictionary, rg: Dictionary) -> Dictionary:

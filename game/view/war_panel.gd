@@ -300,16 +300,16 @@ func _build_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
 			var top: int = (B.cost as Array).size() - 1
 			var title := w.bld_name(k, fac)
 			if k == "hall" and lv < top: title = "Grow to a %s" % str(B.lv[clampi(lv, 1, 3)]).to_lower()
-			var price := "" if part[1] == done else War.dr(w.bld_cost(k, lv + 1, fac))
+			var price := "" if part[1] == done else War.dr(w.bld_cost(k, lv + 1, fac, "A", t))
 			_row(title, price, B.d, "Complete" if part[1] == done else w.can_build(t, k), func():
 				view.war_do(func(): w.build_town("A", t, k), "build"), BLD_ICON.get(k, "city"), lv if top > 1 else -1, top)
 
 func _raise_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
 	_note("New companies stand next to the town and can move next turn.")
-	for k: String in w.recruitable(fac, bb):
+	for k: String in w.recruitable(fac, bb, t, "A"):
 		var d := DB.unit(k)
 		var desc := "%s. Strength %d, attack %d, defence %d, move %d%s." % [CampScreen.CLS_ICON.get(d.cls, d.cls), int(d.hp), int(d.atk), int(d.def), int(d.mv) / 2, ", range %d" % int(d.r[1]) if int(d.r[1]) > 1 else ""]
-		var row := _row(str(d.n), War.dr(w.unit_cost(k, fac, bb)), desc, w.can_recruit(t, k), func(): view.war_do(func(): w.recruit("A", t, k), "raise"), "c_" + str(d.cls))
+		var row := _row(str(d.n), War.dr(w.unit_cost(k, fac, bb, "A", t)), desc, w.can_recruit(t, k), func(): view.war_do(func(): w.recruit("A", t, k), "raise"), "c_" + str(d.cls))
 		var v: Node = row.hbox.get_child(1)
 		var beats := FieldSetup._beats(d.cls)
 		if beats != "": v.add_child(MenScreen.text(beats, 15, UIKit.GREEN))
@@ -374,7 +374,7 @@ func _general() -> void:
 	var b := view.b
 	var h := b.hero_of("A")
 	var lead: String = w.state.lead
-	var down := War._i(w.state.heroDown)
+	var down := War._i(w.state.generalDown.A)
 	var st := "Level %d" % (h.lvl if h else War._i(w.state.hero.lvl))
 	if lead != "": st = "%s, %s" % [DB.boss(lead).title, st.to_lower()]
 	if down: st += ". Back in %d turn%s" % [down, "s" if down > 1 else ""]

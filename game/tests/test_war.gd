@@ -71,13 +71,14 @@ func test_bot_plays_syracuse_40_turns() -> void:
 
 ## expected values from the web build's own functions (src/65-war.js wageOf, townIncome, aiIncK,
 ## netIncome, and the unrest and siege halving in src/66-wardepth.js), run in node on the same towns
-## and companies as T.war_money builds. Wages are higher here by the pay of the companies the web build left
-## out when there was no room beside a capital: velites and equites for Rome, archers for Macedon, horse for Syracuse
+## and companies as T.war_money builds (tools/godot/war_money_dump.gd and war_money_check.js). The towns are R21's deal.
+## Wages are higher here by the pay of the companies the web build left out when there was no room beside a capital:
+## velites and equites for Rome, horse for Syracuse
 const WEB_MONEY := [
-	["car", "rom", 1.0, {"incA": 239, "incB": 93, "paidB": 112, "upA": 88.95, "upB": 72.0, "netA": 150, "netB": 40}],
-	["mac", "syr", 1.25, {"incA": 212, "incB": 102, "paidB": 141, "upA": 78.45, "upB": 73.0, "netA": 134, "netB": 68}],
-	["rom", "mac", 0.8, {"incA": 195, "incB": 102, "paidB": 113, "upA": 54.0, "upB": 104.6, "netA": 141, "netB": 8}],
-	["syr", "car", 1.0, {"incA": 212, "incB": 116, "paidB": 132, "upA": 54.75, "upB": 118.6, "netA": 157, "netB": 13}],
+	["car", "rom", 1.0, {"incA": 244, "incB": 85, "paidB": 102, "upA": 88.95, "upB": 72.0, "netA": 155, "netB": 30}],
+	["mac", "syr", 1.25, {"incA": 198, "incB": 102, "paidB": 141, "upA": 87.3, "upB": 73.0, "netA": 111, "netB": 68}],
+	["rom", "mac", 0.8, {"incA": 199, "incB": 86, "paidB": 95, "upA": 54.0, "upB": 116.4, "netA": 145, "netB": -21}],
+	["syr", "car", 1.0, {"incA": 217, "incB": 107, "paidB": 122, "upA": 54.75, "upB": 118.6, "netA": 162, "netB": 3}],
 ]
 
 func test_income_and_upkeep_match_the_web_formulas() -> void:
@@ -147,7 +148,10 @@ func test_every_pair_starts_from_its_own_seats_general_and_army() -> void:
 			var boss: Unit = null
 			for u in b.side_units("B"): if u.boss != "": boss = u
 			var want: String = "Menon" if me == "mac" else DB.boss(War.LEAD[me]).n
-			if w.cap_town("A").name != War.SEAT[me] or w.cap_town("B").name != War.SEAT[foe]: bad.append("%s/%s seats" % [me, foe])
+			# since R21 Macedon has no seat: its capital is the shore it landed on
+			for x: Array in [["A", me], ["B", foe]]:
+				if x[1] == "mac": if not Landing.shores(w).has(w.state.shore.key) or w.state.shore.side != x[0]: bad.append("%s/%s shore" % [me, foe])
+				if x[1] != "mac" and w.cap_town(x[0]).name != War.SEAT[x[1]]: bad.append("%s/%s seats" % [me, foe])
 			if w.cap_town("A").own != me or w.cap_town("B").own != foe: bad.append("%s/%s owners" % [me, foe])
 			if not hero or hero.name != want or b.hero_name != want or hero.fac != me: bad.append("%s/%s general" % [me, foe])
 			for u in b.side_units("A"): if not u.hero and u.fac != me: bad.append("%s/%s army" % [me, foe])
@@ -155,6 +159,7 @@ func test_every_pair_starts_from_its_own_seats_general_and_army() -> void:
 			for u in b.side_units("B"): if u.fac != foe: bad.append("%s/%s enemy army" % [me, foe])
 			var lon := {}
 			for p in War.PLACES: lon[p[0]] = float(p[1])
+			if me == "mac" or foe == "mac": continue
 			if (lon[War.SEAT[me]] < lon[War.SEAT[foe]]) != (w.cap_cell("A").q < w.cap_cell("B").q): bad.append("%s/%s west and east" % [me, foe])
 	assert_eq(bad, [])
 
@@ -307,3 +312,159 @@ func test_no_capital_hides_behind_one_hex() -> void:
 						open.append(n)
 				if not seen.has(a.i): fail_test("%s map %d: a company at %d,%d shuts %s away" % [size, 700 + sd, gap.q, gap.r, w.cap_town("B").name]); return
 	pass_test("every capital has two ways in")
+
+# ------------------------------------------------------------------ roads, capitals and saves (R21)
+
+## the towns make one network, and a town is cut off when the other side holds every way to its capital
+func test_links_join_every_town_and_say_who_is_cut_off() -> void:
+	for sd in 8:
+		var w := War.create("mac", "rom", "l", 1.0, 60 + sd).scenario as War
+		var seen := {int(w.state.towns[0].i): true}
+		for k in w.state.towns.size(): for x: Array in w.state.links:
+			if seen.has(x[0]) or seen.has(x[1]): seen[x[0]] = true; seen[x[1]] = true
+		assert_eq(seen.size(), w.state.towns.size(), "one network")
+	var b := War.create("car", "rom", "m", 1.0, 61)
+	var w := b.scenario as War
+	var home := int(w.state.capA)
+	var beside: Array = w.state.links.filter(func(x: Array) -> bool: return home in x).map(func(x: Array) -> int: return x[1] if x[0] == home else x[0])
+	var far: Dictionary = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side == "N" and not int(t.i) in beside)[0]
+	far.side = "A"
+	assert_false(w.cut_off(far), "free towns let you through")
+	for i: int in beside: w.town_at(b.map.cells[i]).side = "B"
+	assert_true(w.cut_off(far), "his don't")
+	assert_false(w.cut_off(w.cap_town("A")))
+	for i: int in beside: w.town_at(b.map.cells[i]).side = "A"
+	assert_false(w.cut_off(far), "until you take one of them")
+
+func test_the_court_moves_to_the_best_town_left() -> void:
+	var w := War.create("car", "rom", "m", 1.0, 62).scenario as War
+	var old := w.cap_town("A")
+	for t: Dictionary in w.state.towns: if t.name in ["Akragas", "Selinus", "Gela", "Hippana"]: t.side = "A"; t.own = "car"
+	var best: Dictionary = {}
+	for t: Dictionary in w.towns_of("A"): if t != old and (best.is_empty() or w.town_worth("A", t) > w.town_worth("A", best)): best = t
+	w.move_court("A")
+	assert_eq(w.cap_town("A"), best)
+	assert_true(best.cap)
+	assert_false(old.cap)
+	for t: Dictionary in w.towns_of("A"): t.side = "B"
+	w.move_court("A")
+	assert_null(w.cap_cell("A"), "a side with no town has no court")
+
+## the danger display works on a fingerprint of the field, so what only War knows has to be in it
+func test_the_fingerprint_changes_with_the_war() -> void:
+	var b := _war("mac", "rom", 63)
+	var w := b.scenario as War
+	var was := [b.world_hash()]
+	var step := func(what: String) -> void:
+		var now := b.world_hash()
+		assert_false(now in was, what)
+		was.append(now)
+	w.state.scheme.kind = "cut"; step.call("a scheme")
+	w.state.scheme.roles[12] = "strike"; step.call("a role")
+	w.state.gifts.drained = true; step.call("a gift")
+	w.state.chase = {"stage": "ask"}; step.call("a pursuit")
+	w.state.fields.append({"id": 1, "A": {"ids": {3: 90}}, "B": {"ids": {}}, "broke": ""}); step.call("a field")
+	w.state.towns[2].side = "A"; step.call("a town")
+	w.state.towns[2].siege = {"side": "B", "left": 2}; step.call("a siege")
+	w.state.peace.truce = 4; step.call("a truce")
+	var b2 := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	assert_eq((b2.scenario as War).fingerprint(), w.fingerprint(), "and it is the same after a save")
+	assert_eq(T.beach().scenario.fingerprint(), 0, "the story says it all in its state")
+
+## what comes out of a save is what went in: whole numbers, and ids that are numbers
+func test_the_shared_state_survives_a_save() -> void:
+	var b := _war("car", "mac", 64)
+	var w := b.scenario as War
+	w.state.broken = {17: 9}
+	w.state.scheme.merge({"kind": "bleed", "targets": [40, 77], "roles": {8: "screen"}, "tried": {"cut": 0.5}}, true)
+	w.state.fields = [{"id": 1, "A": {"ids": {3: 90}, "ledger": 4.5}, "B": {"ids": {}, "ledger": 0.0}, "broke": ""}]
+	var w2 := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict()))).scenario as War
+	for k: String in War.TIDY: assert_eq(str(Battle._whole(w2.state[k])), str(Battle._whole(w.state[k])), k)
+	assert_true(w2.state.broken.has(17), "ids are numbers again")
+	assert_true(w2.state.links[0][0] is int)
+
+## the dead stay out of the save, and so does what was said long ago
+func test_a_save_leaves_out_the_dead_and_the_long_past() -> void:
+	var b := _war("mac", "rom", 65)
+	var w := b.scenario as War
+	var gone: Unit = b.side_units("B")[1]
+	var kept: Unit = b.side_units("B")[2]
+	w.state.fields = [{"id": 1, "A": {"ids": {}}, "B": {"ids": {kept.id: 80}}, "broke": ""}]
+	_kill(b, gone); _kill(b, kept)
+	for i in 150: b.log_chron("Line %d." % i)
+	var o := b.to_dict()
+	var ids: Array = o.units.map(func(u: Dictionary) -> int: return u.id)
+	assert_false(gone.id in ids)
+	assert_true(kept.id in ids, "his field is still open")
+	assert_eq(o.chron.size(), Battle.WAR_CHRON)
+	assert_eq(o.chron.back().txt, "Line 149.")
+	assert_eq(b.chron.size() >= 150, true, "the game itself remembers")
+	var story := T.beach()
+	_kill(story, story.side_units("B")[0])
+	assert_eq(story.to_dict().units.size(), story.units.size(), "the story keeps everybody")
+
+## two wars saved by R20: they open on the map they had, under the new rules, and play on
+func test_a_war_saved_by_r20_opens_and_plays_ten_turns() -> void:
+	for name: String in ["macedon", "rome"]:
+		var o: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/war-r20-%s.json" % name)).battle
+		assert_false(o.scenario_state.has("v"))
+		var b := Battle.from_dict(o)
+		var w := b.scenario as War
+		b.auto = true
+		assert_eq(w.state.v, War.VERSION)
+		assert_eq([w.state.will, w.state.fields, w.state.scheme.kind, w.state.landing, w.state.gifts.got], [{"A": 100, "B": 100}, [], "", {}, {}])
+		for k: String in ["raid", "sieging", "hold", "heroDown"]: assert_false(w.state.has(k), k)
+		assert_eq(str(w.state.officer), "", "it used to be your general's name")
+		assert_gte(w.state.links.size(), w.state.towns.size() - 1)
+		assert_eq(b.map.cols, 26 if name == "macedon" else 20, "the map stays as it was")
+		assert_eq(w.cap_town("A").name, "Heraclea" if name == "macedon" else "Messana")
+		assert_eq(w.cap_town("B").name, "Messana" if name == "macedon" else "Syracuse")
+		assert_eq(T.invariants(b), [])
+		var from := b.turn
+		var bot := WarBot.new(b)
+		for i in 10:
+			if b.over: break
+			bot.turn(); b.end_player_turn(); b.events.clear()
+		gut.p("%s: turn %d to %d%s" % [name, from, b.turn, ", over (%s)" % w.state.why if b.over else ""])
+		assert_true(b.over or b.turn == from + 10)
+		assert_eq(T.invariants(b), [])
+
+## his council stops for breath, so the screen can draw. Nothing may be decided differently because of it
+func test_his_council_takes_a_breath_between_towns() -> void:
+	var a := _war("mac", "rom", 66)
+	var z := _war("mac", "rom", 66)
+	var tree := get_tree()
+	var n := [0]
+	z.breathe = func() -> void:
+		n[0] += 1
+		await tree.process_frame
+	for i in 3:
+		a.end_player_turn()
+		await z.end_player_turn()
+	assert_gt(n[0], 10)
+	assert_eq(z.turn, a.turn)
+	assert_eq(z.to_dict().units, a.to_dict().units, "the same war either way")
+	assert_eq(JSON.stringify(z.scenario.state), JSON.stringify(a.scenario.state))
+	z.breathe = Callable()
+
+## Plan.order takes his scheme's word in War, though nobody has a plan there
+class Told extends War:
+	var word := {}
+	func told(u: Unit) -> Dictionary: return word.get(u.id, {})
+
+func test_a_scheme_can_send_a_company_where_it_wants_it() -> void:
+	var b := War.create("mac", "car", "m", 1.0, 67)
+	var w := Told.new()
+	w.battle = b
+	w.state = b.scenario.state
+	w.relink()
+	b.scenario = w
+	var u: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]
+	assert_eq(Plan.order(b, u), {})
+	var to := w.cell(w.towns_of("N")[0])
+	w.word[u.id] = {"beh": "advance", "i": to.i, "leash": 0, "face": false}
+	assert_eq(int(Plan.order(b, u).i), to.i)
+	var far := HexMap.dist(u, to)
+	b.auto = true
+	b.start(); b.end_player_turn()
+	assert_lt(HexMap.dist(u, to), far, "and it goes")

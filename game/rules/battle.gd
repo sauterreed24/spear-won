@@ -289,6 +289,7 @@ func step_cost(u: Unit, h: Cell) -> int:
 	if u.cls == "chariot" and (h.t == "forest" or h.t == "hill" or h.t == "marsh"): c = 99
 	if (u.cls == "ele" or u.cls == "siege") and h.t == "marsh": c = 99
 	if h.fire > 0: c += 2
+	if mode == "war": c = Gifts.step(scenario, u, h, c)
 	if c > 1 and c < 99 and (h.t == "forest" or h.t == "hill") and u.has_tr("surefoot"): c -= 1
 	# rain swells the rivers
 	if c < 99 and wx_wet():
@@ -320,6 +321,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 		held[i] = true
 		if u.cls == "lcav" or o.routed or o.unseen or u.unseen: continue
 		for n in map.neighbors(map.cells[i]): stop[n.i] = true
+	if mode == "war": stop.merge(Gifts.stops(scenario, u.side))
 	var shut: int = int(foe.get("shut", -1)) if u.side == "A" else -1
 	if scenario and u.side == "A" and scenario.shut() >= 0: held[scenario.shut()] = true
 	var by_ter := {}       # what a step into each kind of ground costs this company
@@ -383,7 +385,7 @@ func targets_from(u: Unit, h: Cell, list = null) -> Array[Unit]:
 		if not o.alive() or o.side == u.side or (o.unseen and u.side == "B"): continue
 		if u.cls == "siege" and u.moved_now and u.side != "": continue
 		var dd := HexMap.dist(h, o)
-		if dd >= rg.x and dd <= rg.y and not map.los_blocked(h, hex_of(o), u.cls == "siege"): out.append(o)
+		if dd >= rg.x and dd <= rg.y and not map.los_blocked(h, hex_of(o), u.cls == "siege") and (mode != "war" or Gifts.strikes_into(scenario, u, h, hex_of(o))): out.append(o)
 	return out
 
 func struct_targets(u: Unit, h: Cell) -> Array[Cell]:
@@ -554,6 +556,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if d.routed: mult *= 1.5; mods.append(["Routed enemy", 1.5])
 	mult *= depth_atk(a, d, a_hex, d_hex, ranged, counter, flank, mods)
 	if scenario: mult *= scenario.dmg_mult(a, d, ranged, mods)
+	if mode == "war" and not counter: mult *= Gifts.hit(scenario, a, d, a_hex, mods)
 	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
 	if a.king and not counter: mult *= King.EASY; mods.append(["The Companions keep him back", King.EASY])
 	if ranged and d.king: mult *= King.SCREEN; mods.append(["The Companions cover him", King.SCREEN])
@@ -875,6 +878,7 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 	# the defender turns to meet the attacker only once the blow has landed, so a flank attack gets the bonus the forecast showed
 	var d_turn := -1 if ranged else HexMap.dir_to(hex_of(d), a_hex)
 	var fc := forecast(a, d)
+	if mode == "war": Fields.opened(self, a, d)
 	emit("clash", {"a": a.id, "d": d.id, "ranged": ranged})
 	if opts.get("rush"): a.rush_now = true
 	if opts.get("wedge"): a.wedge_now = true
@@ -1042,7 +1046,7 @@ func start() -> void:
 	KingSpear.settle(self)
 	turn_started = true
 	Plan.start(self)
-	start_turn("A")
+	await start_turn("A")
 
 func start_turn(side: String) -> void:
 	turn_side = side
@@ -1085,7 +1089,8 @@ func start_turn(side: String) -> void:
 	fire_tick(side)
 	if side == "A":
 		cp_max = cp_max_now(); cp = cp_max; phase = "player"
-		if scenario: scenario.on_turn(turn, "A")
+		if mode == "war": Fields.turn(self, "A")
+		if scenario: await scenario.on_turn(turn, "A")
 		if over or check_end(): return
 		emit("turn", {"side": "A", "n": turn})
 		routed_flee("A")
@@ -1093,7 +1098,8 @@ func start_turn(side: String) -> void:
 		phase = "enemy"
 		if scenario:
 			Roads.turn(scenario, turn, "B")
-			scenario.on_turn(turn, "B")
+			if mode == "war": Fields.turn(self, "B")
+			await scenario.on_turn(turn, "B")
 		if over: return
 		emit("turn", {"side": "B", "n": turn, "name": scenario.enemy_name() if scenario else "The enemy moves"})
 		run_boss_queue()
@@ -1101,6 +1107,9 @@ func start_turn(side: String) -> void:
 		if over or check_end(): return
 		await run_ai("B")
 		if over or check_end(): return
+		if mode == "war":
+			await WarPursuit.his(self)
+			if over or check_end(): return
 		KingSpear.foe_holds(self)
 		Army.stood(self, "B")
 		Foe.done(self)
@@ -1165,6 +1174,11 @@ func end_player_turn() -> void:
 		else: Pursuit.finish(self)
 		return
 	if phase != "player" or over: return
+	if mode == "war":
+		# the free turn after a break in War ends with this one. Nobody chose: they are let go
+		if WarPursuit.asking(self): WarPursuit.choose(self, "go")
+		if WarPursuit.running(self): WarPursuit.done(self)
+		if over: return
 	await compute_intent_slowly(func() -> bool: return false)
 	var pend: Array[Unit] = []
 	for u in side_units("A"):
@@ -1248,6 +1262,7 @@ func check_end() -> bool:
 	if over or Pursuit.on(self): return true
 	Bolting.settle(self)
 	if over: return true
+	if mode == "war": Fields.settle(self)
 	Plan.watch(self)
 	Army.note(self)
 	var hero := hero_of("A")
@@ -1792,7 +1807,7 @@ func compute_intent_slowly(stale: Callable) -> bool:
 		# the red hexes come next, since whoever is picked up in the meantime wants them
 		await _breath()
 		if stale.call(): return false
-		danger_hexes()
+		if not await _danger_slowly(stale): return false
 		await _breath()
 		if stale.call(): return false
 		# and where ours could strike: nobody moves while he's read, so once does for all of his
@@ -1955,26 +1970,49 @@ func danger_hexes() -> Dictionary:
 func _all_danger() -> Dictionary:
 	var set := {}
 	var mind := _mind(_no_intent())
-	_as_he_will(mind, func() -> void:
-		for u in units:
-			if not u.alive() or u.side == "A" or u.routed or u.duped or u.bolt == 1 or u.ai == "watch" or Plan.caught(self, u): continue
-			var rg := Plan.rein(self, Plan.order(self, u), move_range(u))
-			# a general behind his line strikes from where he stands or not at all
-			if u.boss != "" and Foe.on(self) and not boss_out(u) and _why_out(u) == "": rg = {hex_of(u).i: {"h": hex_of(u)}}
-			if u.rng.y <= 1:
-				# hand to hand: the hexes beside each of those he could stand on
-				for k in rg:
-					if u.rng.x <= 0: set[k] = true
-					for h in map.neighbors(rg[k].h): set[h.i] = true
-				continue
+	_as_he_will(mind, func() -> void: _reddens(units, set))
+	_danger_besides(mind, set)
+	return set
+
+## the same, a few of his companies at a time. False when the field has changed meanwhile
+func _danger_slowly(stale: Callable) -> bool:
+	if knows_danger(): return true
+	var now := seen_now()
+	var set := {}
+	var mind := _mind(_no_intent())
+	var all := units.duplicate()
+	for i in range(0, all.size(), 3):
+		_as_he_will(mind, func() -> void: _reddens(all.slice(i, i + 3), set))
+		await _breath()
+		if stale.call(): return false
+	_danger_besides(mind, set)
+	_danger = set
+	_danger_key = now
+	return true
+
+## every hex these of his could strike goes into `set`
+func _reddens(some: Array[Unit], set: Dictionary) -> void:
+	for u in some:
+		if not u.alive() or u.side == "A" or u.routed or u.duped or u.bolt == 1 or u.ai == "watch" or Plan.caught(self, u): continue
+		var rg := Plan.rein(self, Plan.order(self, u), move_range(u))
+		# a general behind his line strikes from where he stands or not at all
+		if u.boss != "" and Foe.on(self) and not boss_out(u) and _why_out(u) == "": rg = {hex_of(u).i: {"h": hex_of(u)}}
+		if u.rng.y <= 1:
+			# hand to hand: the hexes beside each of those he could stand on
 			for k in rg:
-				var vh: Cell = rg[k].h
-				var r := range_of(u, vh)
-				for h in map.within(vh, r.y):
-					if r.x <= 0 or HexMap.dist(vh, h) >= r.x: set[h.i] = true)
+				if u.rng.x <= 0: set[k] = true
+				for h in map.neighbors(rg[k].h): if mode != "war" or Gifts.strikes_into(scenario, u, rg[k].h, h): set[h.i] = true
+			continue
+		for k in rg:
+			var vh: Cell = rg[k].h
+			var r := range_of(u, vh)
+			for h in map.within(vh, r.y):
+				if r.x <= 0 or HexMap.dist(vh, h) >= r.x: set[h.i] = true
+
+## and what threatens besides them
+func _danger_besides(mind: Dictionary, set: Dictionary) -> void:
 	if mind.cmd.get("k", "") == "sortie": for n in map.neighbors(map.cells[int(mind.cmd.i)]): set[n.i] = true
 	if scenario: for i: int in scenario.perils(null): set[i] = true
-	return set
 
 ## Menon, or the king, on a hex he is thinking of marching to: the most that everyone who could get at him there next
 ## turn could do to him, one after another, as the danger display's arrows count it (no lucky blows, no second ones). They
@@ -2070,10 +2108,10 @@ func _all_reach(u: Unit) -> Dictionary:
 # ------------------------------------------------------------------ the player's orders
 
 func cost(u: Unit) -> int:
-	return 0 if u.hero or u.king or u.unseen or Pursuit.on(self) else 1 if in_radius(u) else 2
+	return 0 if u.hero or u.king or u.unseen or Pursuit.on(self) or (mode == "war" and WarPursuit.is_free(self, u)) else 1 if in_radius(u) else 2
 
 func can_order(u: Unit) -> bool:
-	return u != null and u.side == "A" and u.alive() and not u.acted and not u.routed and phase == "player" and not over
+	return u != null and u.side == "A" and u.alive() and not u.acted and not u.routed and phase == "player" and not over and not (mode == "war" and WarPursuit.asking(self))
 
 func pay(u: Unit) -> bool:
 	if u.paid >= 0: return true
@@ -2335,7 +2373,7 @@ static func _whole(v: Variant) -> Variant:
 
 ## a quick fingerprint of all that could change what the enemy means to do: not for saving, only to tell "same" from "not"
 func world_hash() -> int:
-	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", ""), army.hash(), pursuit.hash(), plan.hash(), foe.hash(), _whole(scenario.state).hash() if scenario and mode != "war" else 0])
+	var h := hash([turn, phase, weather, units.size(), chron.size(), skills.size(), over, foe_mom, spear.get("i", -1), spear.get("own", ""), army.hash(), pursuit.hash(), plan.hash(), foe.hash(), (scenario.fingerprint() if mode == "war" else _whole(scenario.state).hash()) if scenario else 0])
 	for u in units:
 		if not u.alive(): h = h * 31 + 7; continue
 		var bits := 0
@@ -2346,17 +2384,23 @@ func world_hash() -> int:
 		if c.fire > 0 or c.gate_side != "": h = h * 31 + c.i * 4096 + c.fire * 512 + c.gate_hp + hash(c.gate_side)
 	return h
 
+const WAR_CHRON := 100          ## lines of the chronicle a war's save keeps
+
 func to_dict() -> Dictionary:
 	var cells := []
 	for c in map.cells:
 		if c.fire or c.gate_hp or c.gate_side != "" or c.own != "" or c.style != "" or c.name != "" or c.big != "":
 			cells.append({"i": c.i, "fire": c.fire, "gate_hp": c.gate_hp, "gate_side": c.gate_side, "own": c.own, "style": c.style, "name": c.name, "big": c.big, "big_s": c.big_s})
+	# a war kills more companies than it keeps, and nobody asks after them again once their fight is over. The same goes for
+	# what the chronicle said twenty turns ago
+	var war := mode == "war"
+	var kept := Fields.members(self) if war else {}
 	var us := []
-	for u in units: us.append(u.to_dict())
+	for u in units: if not war or u.alive() or u.hid or kept.has(u.id): us.append(u.to_dict())
 	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
 		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
 		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
-		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom, "plan": plan, "foe": foe, "army": army, "pursuit": pursuit,
+		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron.slice(-WAR_CHRON) if war else chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom, "plan": plan, "foe": foe, "army": army, "pursuit": pursuit,
 		"scenario": scenario.id() if scenario else "", "scenario_state": scenario.state if scenario else {}}
 
 ## rebuild a battle from to_dict(). `roster` lets companies find their campaign records again by uid
