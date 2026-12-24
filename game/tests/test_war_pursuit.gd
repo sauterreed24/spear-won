@@ -361,3 +361,39 @@ func test_saves_in_the_middle_of_it() -> void:
 	assert_eq(d.turn, t0 + 1)
 	assert_eq(d.scenario.state.chase, {})
 	assert_eq(T.invariants(d), [])
+
+# ------------------------------------------------------------------ and the screen can be shown all of it
+
+func test_the_screen_takes_every_event_of_it() -> void:
+	for side: String in ["B", "A"]:
+		var b := G.war("rom")
+		G.lines(b, 5, 5)
+		G.put(b, side, 0, 3 if side == "A" else -2, "hoplite" if side == "B" else "hero", {"boss": "postumius"} if side == "B" else {"hero": true, "name": "Menon"})
+		b.take_events()
+		FieldPrompts.enabled = false
+		var v := BattleView.new()
+		add_child_autofree(v)
+		v.setup(b, b.scenario.camp)
+		v.hud.auto = true
+		v.spd = 60.0
+		b.auto = false
+		_blow(b)
+		_break(b, side)
+		var evs := b.take_events()
+		assert_true(evs.any(func(e: Dictionary) -> bool: return e.e == "break"))
+		await v.play(evs)
+		if side == "B":
+			_beside(b, _men(b, "A")[0], Army.general(b, "B"))
+			WarPursuit.choose(b, "ride")
+			b.order_attack(_men(b, "A")[0], Army.general(b, "B"), b.hex_of(_men(b, "A")[0]))
+			WarPursuit.done(b)
+		else:
+			b.phase = "enemy"; b.turn_side = "B"
+			WarPursuit.his(b)
+		await v.play(b.take_events())
+		assert_eq(b.scenario.state.chase, {})
+
+func _blow(b: Battle) -> void:
+	b.phase = "player"
+	b._attack(b.side_units("A")[2], b.side_units("B")[2], {})
+	b.newly = {}

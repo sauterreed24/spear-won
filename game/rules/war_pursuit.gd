@@ -131,15 +131,22 @@ static func _can_go(b: Battle) -> Array[Unit]:
 	return hunters(b).filter(func(u: Unit) -> bool: return ask or not u.acted)
 
 ## who could end a march on the wagon this turn, the nearest first
-static func near(b: Battle) -> Array[Unit]:
+static func near(b: Battle) -> Array[Unit]: return _nearest(_how_near(b, _can_go(b)))
+
+## company -> what the way to the wagons costs it, for those of these who can be there
+static func _how_near(b: Battle, some: Array[Unit]) -> Dictionary:
 	var c := wagon(b)
-	var out: Array[Unit] = []
-	if c == null or b.unit_at(c) != null: return out
 	var far := {}
-	for u in _can_go(b):
+	if c == null or b.unit_at(c) != null: return far
+	for u in some:
 		if u.cls == "siege" or u.unseen or HexMap.dist(b.hex_of(u), c) > u.mv + 2: continue
 		var rg := b.move_range(u)
-		if rg.has(c.i): out.append(u); far[u] = rg[c.i].c
+		if rg.has(c.i): far[u] = rg[c.i].c
+	return far
+
+static func _nearest(far: Dictionary) -> Array[Unit]:
+	var out: Array[Unit] = []
+	out.assign(far.keys())
 	out.sort_custom(func(x: Unit, y: Unit) -> bool: return far[x] < far[y] or (far[x] == far[y] and x.id < y.id))
 	return out
 
@@ -250,6 +257,13 @@ static func play(b: Battle) -> void:
 			if x[1].alive() and b.can_order(x[0]): b.order_attack(x[0], x[1], x[2])
 	if running(b) and int(_chase(b).field) == id: done(b)
 
+static func _near_slowly(b: Battle) -> Array[Unit]:
+	var far := {}
+	for u in _can_go(b):
+		far.merge(_how_near(b, [u] as Array[Unit]))
+		await b._breath()
+	return _nearest(far)
+
 ## his pursuit of ours, a company at a time. Battle awaits it at the end of his turn
 static func his(b: Battle) -> void:
 	var w := _w(b)
@@ -258,9 +272,10 @@ static func his(b: Battle) -> void:
 		if f.broke != "A" or b.over: continue
 		await b._breath()
 		_open(b, f, "B")
-		var rides: bool = War.FAC[w.state.foe].boss in RIDERS
-		var go := near(b)
 		await b._breath()
+		var rides: bool = War.FAC[w.state.foe].boss in RIDERS
+		var go: Array[Unit] = []
+		if not rides: go = await _near_slowly(b)
 		var can := []
 		if rides or go.is_empty():
 			var run := prey(b)
@@ -268,6 +283,8 @@ static func his(b: Battle) -> void:
 				can.append_array(Pursuit.reach_of(b, [u] as Array[Unit], run))
 				await b._breath()
 			can = Pursuit._match_up(b, can)
+			await b._breath()
+		if rides and can.is_empty(): go = await _near_slowly(b)
 		var k := "ride" if can.size() else "baggage" if go.size() else "go"
 		_start(b, k)
 		b.log_chron({"ride": "They came after our men.", "baggage": "They let our men run and went for the baggage.", "go": "They let our men go."}[k], "bad")

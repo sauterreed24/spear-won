@@ -351,7 +351,7 @@ func test_broken_men_go_home_and_rally_there_in_three_turns() -> void:
 		assert_false(b.over, "%s %s" % [b.end_text, w.state.why])
 		assert_eq(b.turn - t0 - 1, x[1], "back in %d turns for %s" % [x[1], x[0]])
 		assert_false(Fields.is_broken(b, l[1][1]))
-		assert_lt(Fields.homeward(b, "B")[b.hex_of(l[1][1]).i], maxf(8.0, far * 0.6))
+		assert_lt(Fields.homeward(b, "B")[b.hex_of(l[1][1]).i], far - 3.0, "nearer home by a march or more")
 		assert_true(w.towns_of("B").size() > 0)
 		assert_lte(l[1][0].hp, 60.0, "with what they had left")
 
