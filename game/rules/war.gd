@@ -82,13 +82,13 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.95, "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.0, "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
-	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "court": 0.4},
+	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
-	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "found_every": 6, "inc": 1.15, "court": 0.35},
+	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "found_every": 6, "inc": 1.05, "court": 0.35},
 }
 
 ## the war throws up choices between turns
@@ -755,14 +755,16 @@ func income(side: String) -> int:
 	for t in towns_of(side): g += town_income(t)
 	return g
 
-const HIS_PAY := [1.2, 1.85, 2.2]      ## what his towns pay for each drachma they'd pay you, on Recruit, Veteran and Companion. Found with war_probe.sh
+## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
+## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
+const HIS_SILVER := [0, 30, 60]
 
 ## the computer's treasury bonus: the difficulty, evened out between commanders whose armies cost more to field
 func ai_inc_k() -> float:
 	var d := battle.diff
-	return (HIS_PAY[2] if d > 1 else HIS_PAY[1] if d == 1 else HIS_PAY[0]) * float(PERS[state.foe].get("inc", 1.0))
+	return (1.2 if d > 1 else d * 1.2) * float(PERS[state.foe].get("inc", 1.0))
 
-func income_paid(side: String) -> int: return Battle.jround(income(side) * (ai_inc_k() if side == "B" else 1.0))
+func income_paid(side: String) -> int: return Battle.jround(income(side) * ai_inc_k()) + int(HIS_SILVER[1 + signi(roundi((battle.diff - 1.0) * 10))]) if side == "B" else income(side)
 func net_income(side: String) -> int: return income_paid(side) - Battle.jround(upkeep(side))
 
 func req_met(reqs: Array, b: Dictionary) -> bool:
@@ -1450,7 +1452,8 @@ func ai_turn() -> void:
 				rep.built += 1
 				emit_town(t)
 			break
-		var avail := recruitable(fac, bb, t, "B")
+		# (his scheme buys the engines, when it has learned it wants one)
+		var avail := recruitable(fac, bb, t, "B").filter(func(k: String) -> bool: return DB.unit(k).cls != "siege")
 		var cap := 7 + b.turn / 2 + mine.size() * 2
 		if avail.is_empty() or b.side_units("B").size() >= cap: continue
 		if net_income("B") < -25 and gold("B") < 300: continue

@@ -30,6 +30,7 @@ var envoys := 0
 ## look at his schemes and answer them. Off, it plays as if he had none, to measure what they are worth
 var reads := true
 ## which answers it gave, for the probe: {answer: turns}
+var leans := {}                 # town -> how much more it's worth to us than usual, with his scheme as it stands
 var answers := {}
 
 func _init(battle: Battle) -> void:
@@ -143,6 +144,7 @@ func _nearest(men: Array, c: Cell) -> Unit:
 ## everybody else as one body
 func _campaign() -> void:
 	b.shun = {}
+	leans = {}
 	tactics.with = [] as Array[Unit]
 	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and not w.state.broken.has(u.id))
 	var stay: Array[Unit] = []
@@ -236,7 +238,7 @@ func _best_town(body: Array, never: Array, free_only := false) -> Cell:
 	_sort(L, func(t: Dictionary) -> float:
 		var c := w.cell(t)
 		var guards := b.side_units("B").filter(func(e: Unit) -> bool: return not e.routed and HexMap.dist(e, c) <= 2)
-		return w.town_worth("A", t) * (1.4 if t.side == "B" else 1.0) / (HexMap.dist(c, at) + WAY + SIEGE * War._i(w.bld(t).get("walls", 0)) + maxf(0.0, power(guards) - power(body) * 0.5) * 0.4))
+		return w.town_worth("A", t) * float(leans.get(War._i(t.i), 1.0)) * (1.4 if t.side == "B" else 1.0) / (HexMap.dist(c, at) + WAY + SIEGE * War._i(w.bld(t).get("walls", 0)) + maxf(0.0, power(guards) - power(body) * 0.5) * 0.4))
 	return w.cell(L[0])
 
 const WAY := 3.0                ## hexes added to every way, so that a poor town next door doesn't beat a rich one behind it
@@ -258,6 +260,9 @@ func _danger(body: Array, his: Array) -> Cell:
 	var near: Array = his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, at) <= CLOSE)
 	if near.size() < ARMY: return null
 	if power(body) >= power(near) * EVEN: return b.hex_of(_nearest(near, at))
+	return _refuge(at)
+
+func _refuge(at: Cell) -> Cell:
 	var home := {}
 	for t: Dictionary in w.towns_of("A"): if home.is_empty() or HexMap.dist(w.cell(t), at) < HexMap.dist(w.cell(home), at): home = t
 	return w.cell(home) if home.size() else null
@@ -319,12 +324,16 @@ const LOOK_TURNS := 4.0
 ## what to do about the one he has in hand, from what we know: {goal: where the body goes} or {not: towns to keep out of}
 func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Dictionary:
 	var g := Scheme.goods(w)
-	if g.kind in ["", "canvas"] and not Scheme.rings(w).size(): return {}
+	# nobody walks into a square he hasn't looked at. It may be a trap
+	if g.kind == "canvas" and Scheme.rings(w).is_empty(): return {"not": [War._i(g.i)]}
+	if g.kind == "": return {}
 	# it names a scheme only once it has seen the square
 	if not g.kind in ["", "canvas"] and Scheme.can_name(w): Scheme.name_it(w, g.kind)
 	var base: Cell = b.map.cells[War._i(g.i)]
-	if g.kind == "bleed":
+	if g.kind == "bleed" and War._i(w.state.scheme.sprung) == 0:
 		_count("wait")
+		# nobody strikes at anything from beside it either
+		for h in b.map.within(base, Scheme.BITES): b.shun[h.i] = true
 		return {"not": [base.i]}
 	var men: Array = free.filter(func(u: Unit) -> bool: return u.cls != "siege")
 	if men.is_empty(): return {}
@@ -332,29 +341,39 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	var want: Array = Scheme.rings(w).map(func(i: int) -> Cell: return b.map.cells[i])
 	var gone := Scheme.out(w)
 	var inside := his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= 1).size()
-	var way := HexMap.dist(at, base)
-	var nearest := 99
-	for c: Cell in want: if w.town_at(c).side != "B": nearest = mini(nearest, HexMap.dist(at, c))
 	var L := Scheme.packs(w, "B")
 	var army: Array = L[0] if L.size() else []
 	var where := Scheme.middle(w, army) if army.size() else null
-	if gone and inside <= 1 and way <= nearest + ROB_WAY and base.t == "town":
+	if g.kind == "bleed":
+		# it has sprung. Stand up to it or get behind a wall
+		_count("trap")
+		if where == null: return {}
+		return {"goal": b.hex_of(_nearest(army, at)) if power(men) >= power(army) * EVEN else _refuge(at)}
+	# the town he left is worth more than it was, if we can be in it before he's done
+	if gone and inside <= THIN and _turns(HexMap.dist(at, base), men) + Scheme._siege(w, w.town_at(base)) <= War._i(w.state.scheme.due) - b.turn + 1:
 		_count("rob")
-		return {"goal": base}
-	if where and army.size() >= Scheme.LEAST and power(men) >= power(army) * MEET and HexMap.dist(at, where) <= REACH:
+		leans[base.i] = ROB_LEAN
+	# and so is a free town he's after
+	for c: Cell in want:
+		if w.town_at(c).side == "N": _count("take"); leans[c.i] = TAKE_LEAN
+	if where == null or not gone: return {}
+	# go for his army when it's near and we're the stronger. That ruins the most
+	if army.size() >= Scheme.LEAST and power(men) >= power(army) * MEET and HexMap.dist(at, where) <= CLOSE:
 		_count("meet")
 		return {"goal": b.hex_of(_nearest(army, at))}
-	# put two companies in the one that's worth most, or take it before he does
-	_sort(want, func(c: Cell) -> float: return w.town_worth("A", w.town_at(c)) - HexMap.dist(at, c) * 5.0)
+	# two companies in the town of ours he's nearly at, one behind the wall and one beside it
+	_sort(want, func(c: Cell) -> float: return -HexMap.dist(where, c))
 	for c: Cell in want:
-		var t := w.town_at(c)
-		if t.side == "B": continue
-		if t.side == "N": _count("take"); return {"goal": c}
+		if w.town_at(c).side != "A": continue
+		if HexMap.dist(at, c) > REACH:
+			if War._i(w.state.will.A) < GIVE_UNDER and Peace.can_give(w, w.town_at(c)) == "": Peace.give_up(w, w.town_at(c)); return {}
+			continue
+		if HexMap.dist(where, c) > HOLD_AT: continue
 		_count("hold")
-		if War._i(w.state.will.A) < GIVE_UNDER and HexMap.dist(at, c) > REACH and Peace.can_give(w, t) == "": Peace.give_up(w, t); return {}
 		for k in HOLD:
-			if free.is_empty(): break
-			var u := _nearest(free, c)
+			if men.is_empty(): break
+			var u := _nearest(men, c)
+			men.erase(u)
 			free.erase(u)
 			if k == 0: _post(u, c, stay)
 			else:
@@ -363,8 +382,15 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 		break
 	return {}
 
-const HOLD := 2                 ## companies in the town he wants most
-const ROB_WAY := 5              ## hexes farther than his nearest target that robbing him is still worth
+const HOLD := 2                 ## companies in the town he's nearly at
+const HOLD_AT := 5              ## and this near it is nearly at it
+const THIN := 2                 ## companies of his by his base that don't put it off
+const ROB_LEAN := 2.5           ## how much more his base is worth to us while he's out
+const TAKE_LEAN := 1.5          ## and a free town he's after
+
+## how long these take for so many hexes, at the pace of the slowest
+static func _turns(way: int, men: Array) -> int: return ceili(way * 2.0 / men.reduce(func(n: int, u: Unit) -> int: return mini(n, u.mv), 99))
+
 const REACH := 9                ## an army of his farther off than this is let go
 
 func _count(what: String) -> void: answers[what] = answers.get(what, 0) + 1

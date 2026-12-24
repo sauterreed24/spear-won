@@ -172,6 +172,8 @@ func test_each_scheme_can_be_ruined_by_running_him_out_of_days() -> void:
 			for x: Unit in [u, guard]: x.maxhp = 90000; x.hp = 90000; x.atk = 0
 		var how := ""
 		for i in Scheme.DEADLINE[size] + Scheme.WAITS:
+			# (nor do they run, however many of his stand round them)
+			for x in b.side_units("A"): if x.maxhp == 90000: x.firm = true; x.mor = x.mor_max
 			_let_go(b)
 			var L := _told(b, "ruined")
 			if L.size(): how = L[0].how; break

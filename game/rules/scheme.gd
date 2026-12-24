@@ -660,24 +660,41 @@ static func _muster(w: War) -> void:
 		S.roles[free[0].id] = "garrison"
 		S.posts[free[0].id] = i
 		free.remove_at(0)
-	# two of whoever is left take the free town next door
-	if next_door.size() and free.size() >= PARTY - (1 if out_now else 0):
+	# two of whoever is left take the free town next door, and two more the next one
+	var asked := []
+	while next_door.size() and free.size() >= PARTY - (1 if out_now else 0) and free.size() > 0:
 		_by_nearness(free, w.cell(next_door), func(_u: Unit) -> int: return 0)
 		for u: Unit in free.slice(0, PARTY): S.roles[u.id] = "garrison"; S.posts[u.id] = War._i(next_door.i)
 		free = free.slice(PARTY)
-	# and whoever is over goes with the force while it's still at home, and waits at the base when it isn't
-	for u in free:
-		var more: bool = not out_now and with_role(w, "strike").size() < MOST
-		S.roles[u.id] = "strike" if more else "garrison"
-		if not more: S.posts[u.id] = base
+		asked.append(War._i(next_door.i))
+		next_door = _next_door(w, asked)
+	# whoever is over goes with the force while it's still at home
+	while not out_now and free.size() and with_role(w, "strike").size() < MOST: S.roles[free[0].id] = "strike"; free.remove_at(0)
+	if free.is_empty(): return
+	# and the rest are his reserve. It stands before the town of his your army is nearest to, out of the way of the others
+	var at := _c(w, _reserve(w, base))
+	var spots := b.map.within(at, SPARE_OUT).filter(func(h: Cell) -> bool: return HexMap.dist(h, at) >= CLOSE and h.cost() < 99 and not h.edge and h.t != "town")
+	var foe := packs(w, "A")
+	var to: Cell = middle(w, foe[0]) if foe.size() else at
+	spots.sort_custom(func(x: Cell, y: Cell) -> bool: return HexMap.dist(x, to) < HexMap.dist(y, to) or (HexMap.dist(x, to) == HexMap.dist(y, to) and x.i < y.i))
+	_by_nearness(free, at, func(_u: Unit) -> int: return 0)
+	for k in free.size(): S.roles[free[k].id] = "garrison"; S.posts[free[k].id] = spots[k].i if k < spots.size() else at.i
+
+const SPARE_OUT := 4            ## how far from the town his reserve may stand
+
+static func _reserve(w: War, base: int) -> int:
+	var foe := packs(w, "A")
+	var to: Cell = middle(w, foe[0]) if foe.size() else w.cap_cell("A")
+	var L: Array = w.towns_of("B").filter(func(t: Dictionary) -> bool: return War._i(t.i) != base)
+	return War._i(_nearest(w, L, to).i) if L.size() and to else base
 
 ## the free town near his own that is easiest to have and isn't part of the scheme, {} when there's none
-static func _next_door(w: War) -> Dictionary:
+static func _next_door(w: War, asked := []) -> Dictionary:
 	var best := {}
 	var bs := -1e9
 	for t: Dictionary in w.towns_of("N"):
 		var i := War._i(t.i)
-		if i in _s(w).targets or (not t.siege.is_empty() and t.siege.side == "A") or _near_us(w, w.cell(t), CLOSE) > 1: continue
+		if i in _s(w).targets or i in asked or (not t.siege.is_empty() and t.siege.side == "A") or _near_us(w, w.cell(t), CLOSE) > 1: continue
 		var far := HexMap.dist(w.cell(_nearest(w, w.towns_of("B"), w.cell(t))), w.cell(t))
 		var s := w.town_worth("B", t) * 0.1 - far * 4.0 - _taking(w, t) * 4.0
 		if far <= PARTY_FAR and s > bs: bs = s; best = t
@@ -793,11 +810,22 @@ static func _march(w: War, men: Array) -> Cell:
 		_stand_round(w, go, worst, false)
 		return worst
 	await b._breath()
+	# the same man leads as long as he's one of the slowest. Another might know another road, and they'd go back and forth
 	var lead := slowest(go, next)
+	for u: Unit in go: if u.id == War._i(S.lead) and u.mv == lead.mv: lead = u
 	S.lead = lead.id
 	var walk := b.walk_field(lead, next)
 	await b._breath()
 	var at := step(w, go, lead, walk)
+	# boxed in where he stands: somebody else leads, or the whole force would wait for him
+	var rest := go.duplicate()
+	while at == b.hex_of(lead) and HexMap.dist(at, next) > CLOSE and rest.size() > 1:
+		rest.erase(lead)
+		lead = slowest(rest, next)
+		walk = b.walk_field(lead, next)
+		await b._breath()
+		at = step(w, go, lead, walk)
+		S.lead = lead.id
 	_stand_round(w, go, next if HexMap.dist(at, next) <= CLOSE else at, HexMap.dist(at, next) <= CLOSE, walk)
 	return at
 

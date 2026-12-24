@@ -88,8 +88,9 @@ func test_income_and_upkeep_match_the_web_formulas() -> void:
 		var w := b.scenario as War
 		var want: Dictionary = row[3].duplicate()
 		var got := {"incA": w.income("A"), "incB": w.income("B"), "paidB": w.income_paid("B"), "upA": w.upkeep("A"), "upB": w.upkeep("B"), "netA": w.net_income("A"), "netB": w.net_income("B")}
-		# (his chest gets more than the web build gave him since R21, when War.HIS_PAY was set by playing whole wars)
-		want.paidB = Battle.jround(want.incB * w.ai_inc_k())
+		# (what he's paid isn't the web build's any more. Since R21 his people at home send him silver however many towns he
+		# has, and each commander's share was set by playing whole wars, so the web's two numbers for it are replaced here)
+		want.paidB = roundi(want.incB * [0.8, 1.0, 1.0][1 + signi(roundi((float(row[2]) - 1.0) * 10))] * 1.2 * float(War.PERS[row[1]].inc)) + int(War.HIS_SILVER[1 + signi(roundi((float(row[2]) - 1.0) * 10))])
 		want.netB = want.paidB - Battle.jround(want.upB)
 		for k in want:
 			assert_almost_eq(float(got[k]), float(want[k]), 0.0001, "%s v %s %s" % [row[0], row[1], k])
