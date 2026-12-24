@@ -285,6 +285,57 @@ func test_after_a_ruin_he_stands_idle_a_turn_and_tries_something_else() -> void:
 	if S.kind != "": assert_ne(S.kind, "starve", "he picks one he hasn't tried")
 	assert_gt(int(S.since), turn)
 
+func test_he_puts_right_whatever_went_wrong_last_time() -> void:
+	# met: three ride ahead. Robbed: two stay behind. Held: he buys something for the wall
+	for how: String in ["met", "robbed", "held"]:
+		var b := _war("starve", "m")
+		var w := b.scenario as War
+		var S: Dictionary = w.state.scheme
+		_raise(b, "punicCav", "B", w.cap_cell("B"), 3)
+		S.learn = {"screen": int(how == "met"), "base": int(how == "robbed"), "engine": int(how == "held")}
+		_let_go(b, 700)
+		if S.stage != "prepare": fail_test("he has settled on nothing"); continue
+		var home := Scheme._to_guard(w, int(S.base)).count(int(S.base))
+		match how:
+			"met": assert_eq(Scheme.with_role(w, "screen").size(), 3)
+			"robbed": assert_eq(home, 2)
+			"held": assert_true(b.side_units("B").any(func(u: Unit) -> bool: return u.cls == "siege"))
+		if how != "robbed": assert_lte(home, 1)
+
+func test_when_nothing_fits_he_takes_a_free_town_and_the_square_is_empty() -> void:
+	var b := _war("starve", "m")
+	var w := b.scenario as War
+	# he has only his seat, and every town but one is ours and shut fast
+	for t: Dictionary in w.state.towns:
+		if t.cap: continue
+		_give(w, t, "A")
+		w.bld(t).walls = 3
+	var last: Dictionary = w.towns_of("A").filter(func(t: Dictionary) -> bool: return not t.cap).reduce(func(x: Dictionary, y: Dictionary) -> Dictionary: return x if HexMap.dist(w.cell(x), w.cap_cell("B")) <= HexMap.dist(w.cell(y), w.cap_cell("B")) else y)
+	_give(w, last, "N")
+	w.bld(last).walls = 0
+	for t: Dictionary in w.towns_of("A"): w.bld(t).walls = 9
+	w.state.scheme.next = ""
+	_let_go(b)
+	var S: Dictionary = w.state.scheme
+	assert_eq([S.kind, S.stage, S.targets], ["", "march", [int(last.i)]])
+	assert_eq(Scheme.goods(w).kind, "")
+	assert_true(_told(b, "prepare").is_empty())
+	for i in 6: if last.side != "B": _let_go(b)
+	assert_eq(last.side, "B")
+
+func test_with_your_letters_in_his_hands_he_goes_for_the_weakest_town() -> void:
+	var b := _war("coast", "m")
+	var w := b.scenario as War
+	var ports: Array = _near(w, "B").filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)))
+	for t: Dictionary in ports.slice(0, 3): _give(w, t, "A"); w.bld(t).walls = 1
+	w.bld(ports[2]).walls = 0
+	w.state.looted = b.turn
+	_let_go(b)
+	var S: Dictionary = w.state.scheme
+	assert_eq(S.kind, "coast")
+	assert_has(S.targets, int(ports[2].i))
+	assert_false(w.state.has("looted"), "once")
+
 func test_when_all_four_are_tried_he_goes_back_to_the_one_that_came_closest() -> void:
 	var b := _war("cut", "m")
 	var w := b.scenario as War
@@ -385,6 +436,18 @@ func test_a_captured_officer_answers_one_question() -> void:
 	var z := Scheme.ask(w, "next")
 	assert_true(z.kind in Scheme.KINDS and z.kind != "starve")
 	assert_eq(Scheme._order_of_choice(w)[0], z.kind, "and he told the truth")
+
+func test_hostages_from_the_last_war_talk() -> void:
+	# ours: we know his first scheme from the start. His: he's a turn quicker with it
+	for mine: bool in [true, false]:
+		var b := _war("starve", "m")
+		var w := b.scenario as War
+		w.state.treaty = {"by": "mac" if mine else "rom", "of": "rom" if mine else "mac", "hostages": true}
+		if not _settled(b, "starve", "m"): continue
+		var S: Dictionary = w.state.scheme
+		assert_eq(Scheme.goods(w).kind, "starve" if mine else "canvas")
+		assert_eq(int(S.march) - int(S.since), Scheme.PREPARE - (0 if mine else 1))
+		assert_eq(S.called, "right" if mine else "")
 
 # ------------------------------------------------------------------ what it does to you
 
