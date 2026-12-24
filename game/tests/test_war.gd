@@ -163,58 +163,38 @@ func test_every_pair_starts_from_its_own_seats_general_and_army() -> void:
 			if (lon[War.SEAT[me]] < lon[War.SEAT[foe]]) != (w.cap_cell("A").q < w.cap_cell("B").q): bad.append("%s/%s west and east" % [me, foe])
 	assert_eq(bad, [])
 
-func test_three_turns_holding_three_quarters_wins_not_sooner() -> void:
-	var b := _war("rom", "syr", 12)
-	var w := b.scenario as War
-	for u in b.side_units("B"):
-		if u.boss == "": _kill(b, u)
-		else: u.ai = "hold"
-	w.state.gold.B = -1000000
-	var need := w.need()
-	var n := 0
-	for t in w.state.towns:
-		if t.side != "N" or n >= need - 1: continue
-		var o := b.unit_at(w.cell(t))
-		if o: _kill(b, o)
-		t.side = "A"; t.own = "rom"; w.cell(t).own = "rom"
-		n += 1
-	assert_gte(w.held("A"), need)
-	var seen := []
-	for k in 4:
-		if b.over: break
-		b.end_player_turn()
-		seen.append("over" if b.over else str(int(w.state.hold.A)))
-	assert_eq(",".join(seen), "1,2,over")
-	assert_eq(str(w.state.why), "towns")
-	assert_true(b.won)
-
+## these replace R20's three endings on purpose. Three quarters of the towns and a capital cost will now (test_will.gd), and
+## only an army that can't be replaced still ends a war by itself
 func test_destroying_the_enemy_army_wins_once_they_cannot_raise_another() -> void:
 	var b := _war("mac", "syr", 13)
 	var w := b.scenario as War
 	for u in b.side_units("B"): _kill(b, u)
 	assert_eq(w.check(), "", "they still have the money to raise a new army")
 	w.state.gold.B = 0
+	w.state.generalDown.B = 2
+	assert_eq(w.check(), "", "and a general who is only carried off comes back")
+	w.state.generalDown.B = -1
 	assert_eq(w.check(), "win")
 	assert_eq(str(w.state.why), "army")
+	assert_eq(w.state.will.B, 0)
+	assert_true(Peace.owed(w), "and you write the terms")
 
-func test_capitals_towns_and_armies_cut_both_ways() -> void:
+func test_it_cuts_both_ways() -> void:
 	var b := _war("car", "mac", 14)
 	var w := b.scenario as War
 	w.cap_town("B").side = "A"
-	assert_eq(w.check(), "win"); assert_eq(str(w.state.why), "cap")
-	w.cap_town("B").side = "B"
-	w.cap_town("A").side = "B"
-	assert_eq(w.check(), "lose"); assert_eq(str(w.state.why), "cap")
-	w.cap_town("A").side = "A"
-	w.state.hold.B = 3
-	assert_eq(w.check(), "lose"); assert_eq(str(w.state.why), "towns")
-	w.state.hold.B = 0
+	assert_eq(w.check(), "win", "a side with no town left signs")
+	assert_eq([w.state.why, w.state.will.B], ["signed", 0])
+	b = _war("car", "mac", 14)
+	w = b.scenario as War
 	for u in b.side_units("A"): _kill(b, u)
-	w.state.heroDown = 3
-	assert_eq(w.check(), "", "no war is lost while the general is coming back")
-	w.state.heroDown = 0
 	w.state.gold.A = 0
+	w.state.generalDown.A = 3
+	assert_eq(w.check(), "", "no war is lost while the general is coming back")
+	w.state.generalDown.A = 0
 	assert_eq(w.check(), "lose"); assert_eq(str(w.state.why), "army")
+	assert_false(Peace.owed(w))
+	assert_true(w.state.peace.terms.oath, "Ptolemy writes the terms, and asks for the oath first")
 
 func test_carthage_never_hears_it_is_macedonian() -> void:
 	var b := _war("car", "mac", 15)
