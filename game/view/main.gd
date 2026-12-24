@@ -616,6 +616,7 @@ func _officer() -> String:
 func _start_war(cfg: Dictionary) -> void:
 	camp = Campaign.create()
 	diff = float(cfg.diff)
+	Landing.by_itself = cfg.pfac == "mac"      # their Macedon lands while you watch. False for yours too, once you can choose a shore
 	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer())
 	bt.take_events()
 	if not await _war_view(bt): return

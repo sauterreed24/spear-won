@@ -44,9 +44,22 @@ const LVL := 2                   ## the level of the companies aboard
 const MARCH := 4                 ## hexes a turn, for "5 turns away"
 const SAFE := 18                 ## the bot likes this much room, and takes TOO_NEAR off for every hex less
 const TOO_NEAR := 5
+const COMES := 2                 ## Macedon as the enemy lands as its own turn of this number begins
+const LIKELY := [50, 30, 20]     ## how he picks among the shores with the most town beside them, best first
+const SHAKEN := 20               ## morale lost by a company that lands beside yours
 
-## Until there's a landing to play, War.create puts Macedon ashore itself, on the shore the bot likes best. Off, it is left
-## at sea with nobody ashore and no capital, which is how a war will start
+# what the shores give at the landing. The rest of it lasts all war and is in Gifts
+const HEAD_START := 100          ## Pachynos, in tens of drachmae
+const EXILES := ["hoplite", 2]   ## Leontini shore
+const PRESS_WINE := 2            ## Akragas's harbour
+const PRESS_KIT := 1
+const WELCOME := 40              ## Heraclea: goodwill in the free towns nearest
+const WELCOME_N := 2
+const CUT_STONE := 2             ## Selinus: the level of the walls
+
+## With this on, War.create puts Macedon ashore at once, whoever leads it, on the shore the bot likes best. The tests and
+## the pictures behind the menus like it so. Off, your Macedon waits for you to choose a shore with nobody on the island and
+## no capital, and theirs is seen off the coast on turn 1 and lands on turn COMES
 static var by_itself := true
 
 ## the shores Macedon can choose from in this war: {key: cell index}. Empty when Macedon isn't in it
@@ -62,7 +75,7 @@ static func shores(w: War) -> Dictionary:
 static func reserve(w: War) -> Array:
 	return shores(w).values().map(func(i: int) -> Cell: return w.battle.map.cells[i])
 
-## level the shores and the land beside them. This is also the time for anything a shore's gift does to the ground
+## level the shores and the land beside them. Kamarina gets its marsh once the roads are in (Gifts.marsh)
 static func prepare(w: War) -> void:
 	for h: Cell in reserve(w):
 		for c: Cell in [h] + w.battle.map.neighbors(h): if c.t in ["mount", "river", "marsh"]: c.t = "plain"
@@ -91,17 +104,41 @@ static func land(w: War, key: String) -> bool:
 	var at := shores(w)
 	if L.is_empty() or not at.has(key): return false
 	var h: Cell = w.battle.map.cells[at[key]]
-	if w.battle.unit_at(h):
-		# somebody stands on the spot: the nearest open ground
+	if w.battle.unit_at(h) or not w.town_at(h).is_empty():
+		# somebody stands on the spot, or has built there: the nearest open ground
 		var spots := w._spots(h, 1)
 		if spots.is_empty(): return false
-		h = spots[0]
+		var beach: Array = spots.filter(w.is_coast)
+		h = beach[0] if beach.size() else spots[0]
 	w.state.shore = {"side": L.side, "key": key}
 	w.state.landing = {}
 	w.plant_capital(L.side, h)
-	w.put_ashore(L.side, L.army)
+	w.put_ashore(L.side, L.army + ([EXILES] if key == "leontini" else []))
+	_welcome(w, L.side, key, h)
+	for u in w.battle.side_units(L.side):
+		var foe := Sea.held_beach(w, w.battle.hex_of(u), u.side)
+		if foe == null: continue
+		u.mor = maxf(1, u.mor - SHAKEN)
+		u.acted = true
+		w.battle.text(u, "Landed under their spears", "warn")
 	w.battle.emit("spear_in", {"i": h.i})
 	return true
+
+## what this shore gives once, as the spear goes in
+static func _welcome(w: War, side: String, key: String, h: Cell) -> void:
+	match key:
+		"pachynos": w.state.gold[side] = w.gold(side) + HEAD_START
+		"selinus": w.bld(w.town_at(h)).walls = CUT_STONE
+		"heraclea":
+			var free: Array = w._nearest_towns(h, w.state.towns.size()).map(w.town_at).filter(func(t: Dictionary) -> bool: return t.side == "N")
+			for t: Dictionary in free.slice(0, WELCOME_N):
+				t.fav[side] = maxi(WELCOME, War._i(t.fav.get(side, 0)))
+				w.emit_town(t)
+		"akragas":
+			# he carries no baggage, so he sells it
+			var sup: Dictionary = w.battle.sup
+			if side == "A": sup.wine = War._i(sup.get("wine", 0)) + PRESS_WINE; sup.kit = War._i(sup.get("kit", 0)) + PRESS_KIT
+			else: w.state.gold[side] = w.gold(side) + PRESS_WINE * War._i(DB.data().supplies.wine.cost) + PRESS_KIT * War._i(DB.data().supplies.kit.cost)
 
 ## the most town for the danger
 static func bot_pick(w: War) -> String:
@@ -116,5 +153,40 @@ static func bot_pick(w: War) -> String:
 		if s > bs: bs = s; best = x.key
 	return best
 
-## Macedon as the enemy: the sails on turn 1, and the landing as its second turn begins. War.ai_turn calls it
-static func turn(_w: War) -> void: pass
+## how much town there is beside each shore, the most first: [{key, i, n, gift, near, turns, worth}]
+static func _by_worth(w: War, side: String) -> Array:
+	var out := offer(w)
+	for x: Dictionary in out:
+		x.worth = 0
+		for t: Dictionary in x.near: x.worth += w.town_worth(side, t)
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.worth > y.worth)
+	return out
+
+## Macedon as the enemy settles on a shore before the war begins. War.create calls it
+static func set_course(w: War) -> void:
+	var L: Dictionary = w.state.landing
+	if L.is_empty() or L.side != "B": return
+	var best := _by_worth(w, "B").slice(0, LIKELY.size())
+	var odds: Array = LIKELY.slice(0, best.size())
+	var dice := w.battle.rng.randi_range(0, odds.reduce(func(a: int, x: int) -> int: return a + x) - 1)
+	var k := 0
+	while dice >= odds[k]: dice -= odds[k]; k += 1
+	L.key = best[k].key; L.i = best[k].i; L.turn = COMES
+
+## the start of your turn 1: the lookouts see where they're making for
+static func sails(w: War) -> void:
+	var L: Dictionary = w.state.landing
+	if L.is_empty() or L.side != "B" or w.battle.turn != 1: return
+	var place: String = SHORES[L.key].n
+	w.battle.emit("sails", {"i": int(L.i), "what": "land"})
+	w.battle.emit("banner", {"text": "Sails off %s" % place, "sub": "Six companies. They'll be ashore after your next turn", "kind": "red"})
+	w.battle.log_chron("The lookouts count six sails making for %s. Macedon lands there after your next turn." % place, "bad")
+
+## and the landing, as Macedon's turn COMES begins. War.ai_turn calls it
+static func turn(w: War) -> void:
+	var L: Dictionary = w.state.landing
+	if L.is_empty() or L.side != "B" or L.key == "" or w.battle.turn < int(L.turn): return
+	var place: String = SHORES[L.key].n
+	if not land(w, L.key): return
+	w.battle.emit("banner", {"text": "Macedon is ashore at %s" % place, "sub": "They've founded %s there" % w.cap_town("B").name, "kind": "red"})
+	w.battle.log_chron("Macedon landed at %s and founded %s." % [place, w.cap_town("B").name], "bad")

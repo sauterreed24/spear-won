@@ -156,6 +156,7 @@ const LEGEND_OUT := {"plain": ".", "meadow": ",", "forest": "f", "hill": "h", "m
 	"marsh": "m", "road": "r", "town": "T", "fort": "F", "temple": "A", "camp": "C", "wall": "W", "gate": "G", "farm": "w", "ruin": "R"}
 
 var _by_i: Dictionary = {}   ## cell index -> town dictionary (rebuilt on load)
+var memo: Dictionary = {}    ## what Gifts and Sea have worked out since a town last changed. Gifts.refresh() starts it afresh. Never saved
 
 func id() -> String: return "war"
 
@@ -216,7 +217,9 @@ static func create(pfac: String, foe: String, size: String, diff: float, seed_va
 			var c := w.cell(t)
 			b.mk_unit("militia", "N", c.q, c.r, {"fac": "neu", "guard": 1, "ai": "hold", "lvl": 3 if t.seat else 2})
 	w.relink()
+	Gifts.deal(w)
 	if Landing.by_itself and not S.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
+	Landing.set_course(w)
 	return b
 
 ## a side's general at its capital and its first companies round it. army: [[kind, level], ...]
@@ -422,6 +425,7 @@ func _gen_map() -> void:
 	_place_towns(int(dims[2]))
 	_roads()
 	_connect()
+	Gifts.marsh(self)
 	sync_rows()
 
 func _touches(c: Cell, t: String) -> bool:
@@ -826,6 +830,7 @@ func dmg_mult(_a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
 
 ## gifts in one hand and a sword in the other: attacking a free town's militia ruins the goodwill bought there
 func on_attack(a: Unit, d: Unit) -> void:
+	Gifts.struck(self, a, d)
 	if d.side != "N" or a.side == "N": return
 	for t in state.towns:
 		if t.side == "N" and HexMap.dist(cell(t), d) <= 1 and _i(t.fav.get(a.side, 0)) > 0:
@@ -866,6 +871,7 @@ func on_turn(_t: int, side: String) -> void:
 	if side == "N": return
 	var b := battle
 	if side == "B": Scheme.scout(self)      # the player's turn has just ended
+	else: Landing.sails(self)
 	# sieges run on the besieger's turn; a besieger who has left lifts the siege
 	for t in state.towns:
 		if t.siege.is_empty(): continue
@@ -1014,10 +1020,10 @@ func on_move(u: Unit, h: Cell) -> void:
 	if h.t != "town" or u.side == "N" or u.routed: return
 	var t := town_at(h)
 	if t.is_empty() or t.side == u.side: return
+	if not Gifts.besieges(self, u, t): return
 	var walls := _i(bld(t).get("walls", 0))
 	if walls > 0:
 		if not t.siege.is_empty() and t.siege.side == u.side: return
-		if not Gifts.besieges(self, u, t): return
 		t.siege = {"side": u.side, "left": walls + (1 if t.cap else 0) + Gifts.siege_more(self, t)}
 		var n := _i(t.siege.left)
 		if u.side == "A" and not u.hero: u.order = "hold"
@@ -1077,7 +1083,7 @@ func _revolt(t: Dictionary, head: String, line: String) -> void:
 	_log(head)
 	_changed(t)
 
-func join_town(t: Dictionary, side: String) -> void:
+func join_town(t: Dictionary, side: String, how := "") -> void:
 	var b := battle
 	var c := cell(t)
 	var o := b.unit_at(c)
@@ -1089,7 +1095,7 @@ func join_town(t: Dictionary, side: String) -> void:
 	c.own = t.own
 	b.emit("banner", {"text": "%s joins %s" % [t.name, FAC[t.own].n], "kind": "gold" if side == "A" else "red"})
 	_log("%s joined %s by treaty" % [t.name, FAC[t.own].n])
-	b.log_chron("%s swore an oath to %s and sent its militia." % [t.name, FAC[t.own].n], "good" if side == "A" else "bad")
+	b.log_chron(how if how != "" else "%s swore an oath to %s and sent its militia." % [t.name, FAC[t.own].n], "good" if side == "A" else "bad")
 	_changed(t)
 	Gifts.taken(self, null, t, "N")
 	Scheme.took(self, t, side)
@@ -1176,6 +1182,7 @@ func send_envoys(u: Unit, t: Dictionary) -> bool:
 	var c := envoy_cost(t)
 	if not b.can_order(u) or gold("A") < c or t.side != "N" or HexMap.dist(u, cell(t)) > 3: return false
 	state.gold.A = gold("A") - c
+	Gifts.visited(self, "A", t)
 	var gain := Gifts.goodwill(self, "A", t, 34 + (8 if HexMap.dist(u, cell(t)) <= 1 else 0) + Battle.jround(maxf(0, u.lvl - 4) * 1.5))
 	t.env.A = _i(t.env.get("A", 0)) + 1
 	t.fav.A = _i(t.fav.get("A", 0)) + gain

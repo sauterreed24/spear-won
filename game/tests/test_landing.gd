@@ -28,7 +28,7 @@ func test_every_shore_is_legal_on_every_map() -> void:
 					var h: Cell = w.battle.map.cells[x.i]
 					if h.cost() >= 99 or not w.is_coast(h): fail_test("%s: %s is no beach" % [where, x.key]); return
 					for c: Cell in [h] + w.battle.map.neighbors(h):
-						if c.t in ["mount", "river", "marsh"]: fail_test("%s: %s isn't level" % [where, x.key]); return
+						if c.t in ["mount", "river"] or (c.t == "marsh" and x.key != "kamarina"): fail_test("%s: %s isn't level" % [where, x.key]); return
 					if HexMap.dist(h, seat) < Landing.FAR[size]: fail_test("%s: %s is too near" % [where, x.key]); return
 					for t: Dictionary in w.state.towns:
 						if HexMap.dist(w.cell(t), h) < Landing.TOWN_GAP: fail_test("%s: %s crowds %s" % [where, t.name, x.key]); return
