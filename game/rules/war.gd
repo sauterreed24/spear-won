@@ -744,7 +744,7 @@ func town_income(t: Dictionary, side := "") -> int:
 	g *= float(FAC[fac].inc)
 	if has_skill(side, "t1"): g *= 1.15
 	if has_skill(side, "t5"): g += 10
-	g = Battle.jround(g) + Gifts.pays(self, side, t)
+	g = (Battle.jround(g) + Gifts.pays(self, side, t) + Scheme.pays(self, side, t)) * Scheme.income_k(self, t)
 	# a restless or besieged town pays half
 	if _i(t.unrest) > 0: g *= 0.5
 	if not t.siege.is_empty(): g *= 0.5
@@ -782,6 +782,7 @@ func can_muster(side: String) -> bool:
 
 func recruitable(fac: String, b: Dictionary, t := {}, side := "") -> Array:
 	var out := []
+	if Scheme.beyond(self, t): return out
 	for row in UNITS.get(fac, []):
 		if req_met(row[1], b): out.append(row[0])
 	if side != "": for k: String in Gifts.hires(self, side, t): if not k in out: out.append(k)
@@ -818,11 +819,12 @@ func cell_heal(u: Unit, h: Cell) -> int:
 	return h.heal() + Gifts.heal(self, u, h)
 
 ## the scutum: Roman levies take 15% less from missiles
-func dmg_mult(_a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
+func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
+	var k := Scheme.hit(self, a, mods)
 	if ranged and d.fac == "rom" and d.t in LEVY:
 		mods.append(["Scutum", 0.85])
-		return 0.85
-	return 1.0
+		return k * 0.85
+	return k
 
 ## gifts in one hand and a sword in the other: attacking a free town's militia ruins the goodwill bought there
 func on_attack(a: Unit, d: Unit) -> void:
@@ -919,6 +921,7 @@ func on_turn(_t: int, side: String) -> void:
 ## does this company eat tonight? Every rule about hunger is here
 func supplied(u: Unit) -> bool:
 	if Gifts.feeds(self, u) or Sea.fed(self, u): return true
+	if Scheme.starves(self, u): return false
 	return _nearest_own_town(u) <= SUPPLY_R and not Gifts.starves(self, u)
 
 func _nearest_own_town(u: Unit) -> int:
@@ -1102,6 +1105,7 @@ func on_death(d: Unit) -> void:
 		battle.emit("banner", {"text": battle.hero_name + " is carried from the field", "sub": "He comes back in %d turns" % DOWN, "kind": "red"})
 		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad")
 	if d.hero or d.boss != "": Will.add(self, d.side, Will.GENERAL, "general")
+	Scheme.fell(self, d)
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))
 		if not t.is_empty(): emit_town(t)
@@ -1135,6 +1139,7 @@ func build_town(side: String, t: Dictionary, k: String) -> bool:
 func can_recruit(t: Dictionary, k: String) -> String:
 	if t.side != "A": return "Not your town"
 	var b := bld(t)
+	if Scheme.beyond(self, t): return "Cut off from your capital"
 	if not k in recruitable(fac_of("A"), b, t, "A"): return "Needs " + req_text(_reqs(fac_of("A"), k), fac_of("A"))
 	if gold("A") < unit_cost(k, fac_of("A"), b, "A", t): return "Not enough drachmae"
 	if not battle.free_near(cell(t)): return "No room by the town"

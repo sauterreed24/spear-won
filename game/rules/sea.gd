@@ -34,6 +34,7 @@ static func port(w: War, u: Unit) -> Dictionary:
 static func why_not(w: War, u: Unit) -> String:
 	if port(w, u).is_empty(): return "Stand in or beside one of your coastal towns"
 	if w.battle.weather == "storm": return "No captain will put out in a storm"
+	if Scheme.shut_in(w, u.side): return "He holds the coast"
 	if w.battle.in_contact(u): return "The enemy is too close to load the ships"
 	if w.gold(u.side) < fare(u): return "Costs %s drachmae" % War.dr(fare(u))
 	return ""
