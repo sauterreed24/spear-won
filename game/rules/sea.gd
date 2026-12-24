@@ -56,16 +56,11 @@ static func _bite(w: War, towns: Array) -> float:
 	for i: int in towns: x += BITE * (1 + War._i(w.bld(w.town_at(w.battle.map.cells[i])).get("harbour", 0)))
 	return minf(WORST, x)
 
-## everywhere a company can be put ashore: cell index -> {path, turns, loss, towns}. `only`, if given, is the cells to look
-## at: his captains care about the shore by a town and no other, and working out every way round the island takes long
-static func landings(w: War, u: Unit, only: Variant = null) -> Dictionary:
-	var out := {}
-	var p := port(w, u)
-	if p.is_empty(): return out
+## the water a company at the harbour of `home` can reach: {best: {cell index: {c, len, prev}}, watched}
+static func _water(w: War, side: String, home: Cell) -> Dictionary:
 	var map := w.battle.map
-	var home := w.cell(p)
-	var watched := _watched(w, u.side)
-	var reach := speed(w, u.side) * TURNS
+	var watched := _watched(w, side)
+	var reach := speed(w, side) * TURNS
 	# the captains go round a watched shore when the way round is short. rings[c] holds the hexes that cost c to reach
 	var best := {}
 	var rings: Array = []
@@ -82,6 +77,19 @@ static func landings(w: War, u: Unit, only: Variant = null) -> Dictionary:
 			for n in map.neighbors(cur):
 				if n.t == "sea": _row(best, rings, n, cur.i, c + 1 + (WATCHED if watched.has(n.i) else 0), e.len + 1)
 		c += 1
+	return {"best": best, "watched": watched}
+
+## everywhere a company can be put ashore: cell index -> {path, turns, loss, towns}. `only`, if given, is the cells to look
+## at: his captains care about the shore by a town and no other. `water` is _water, for whoever has worked it out already
+static func landings(w: War, u: Unit, only: Variant = null, water := {}) -> Dictionary:
+	var out := {}
+	var p := port(w, u)
+	if p.is_empty(): return out
+	var map := w.battle.map
+	var home := w.cell(p)
+	if water.is_empty(): water = _water(w, u.side, home)
+	var best: Dictionary = water.best
+	var watched: Dictionary = water.watched
 	for h: Cell in map.cells if only == null else only:
 		if h.cost() >= 99 or h.t == "town" or HexMap.dist(h, home) <= NEAR or w.battle.unit_at(h): continue
 		var from := -1
@@ -227,7 +235,9 @@ static func raid(w: War, side: String, crews: Array, most: int) -> int:
 		var p := port(w, u)
 		if not by_port.has(p.name):
 			if side == "B": await b._breath()
-			by_port[p.name] = {"town": p, "men": [], "ways": landings(w, u, beaches.values())}
+			var water := _water(w, side, w.cell(p))
+			if side == "B": await b._breath()
+			by_port[p.name] = {"town": p, "men": [], "ways": landings(w, u, beaches.values(), water)}
 		by_port[p.name].men.append(u)
 	for k: String in by_port:
 		if side == "B": await b._breath()
