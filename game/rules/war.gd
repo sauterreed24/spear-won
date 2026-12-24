@@ -1110,7 +1110,6 @@ func _revolt(t: Dictionary, head: String, line: String) -> void:
 	_log(head)
 	_changed(t)
 
-## a town opens its gates to a side of its own accord. Usually a free one, but an enemy's can be bought
 func join_town(t: Dictionary, side: String) -> void:
 	var b := battle
 	var c := cell(t)
@@ -1119,33 +1118,26 @@ func join_town(t: Dictionary, side: String) -> void:
 		o.side = side; o.ai = "" if side == "A" else "hold"; o.guard = 0 if side == "A" else 1; o.acted = true; o.order = "hold"
 		o.fac = fac_of(side)
 		b.emit("turncoat", {"id": o.id})
-	var was: String = t.side
-	t.side = side; t.own = fac_of(side); t.fav = {"A": 0, "B": 0}; t.unrest = 0; t.siege = {}
+	if t.side == "N": t.of = side
+	t.side = side; t.own = fac_of(side); t.fav = {"A": 0, "B": 0}; t.unrest = 0
 	c.own = t.own
-	_lost(t, was)
 	b.emit("banner", {"text": "%s joins %s" % [t.name, FAC[t.own].n], "kind": "gold" if side == "A" else "red"})
 	_log("%s joined %s by treaty" % [t.name, FAC[t.own].n])
 	b.log_chron("%s swore an oath to %s and sent its militia." % [t.name, FAC[t.own].n], "good" if side == "A" else "bad")
 	_changed(t)
-	Gifts.taken(self, null, t, was)
+	Gifts.taken(self, null, t, "N")
 	Scheme.took(self, t, side)
 
-## a general cut down in a fight is carried off, and he's back in three turns. One caught while his army is being ridden
-## down is taken, and that is the last of him in this war
+## a general cut down in a fight is carried off for three turns of his own side. One caught while his army is being ridden
+## down is taken, which is WarPursuit's business, and that is the last of him in this war (generalDown -1)
 func on_death(d: Unit) -> void:
 	if d.hero or d.boss != "":
 		var mine := d.side == "A"
 		if mine: state.hero = {"lvl": d.lvl, "xp": d.xp, "hp": d.maxhp, "atk": d.atk, "def": d.def - (3 if battle.has_skill("v1") else 0)}
-		var C: Dictionary = state.chase
-		var taken: bool = _i(state.generalDown[d.side]) < 0 or (C.get("stage", "") == "run" and C.get("k", "") == "ride" and C.get("side", d.side) != d.side)
-		state.generalDown[d.side] = -1 if taken else DOWN
-		var kind := "red" if mine else "gold"
-		if taken:
-			battle.emit("banner", {"text": "%s is taken" % d.name, "sub": "He's out of this war", "kind": kind})
-			battle.log_chron("%s was caught in the rout and taken. He's out of this war." % d.name, "bad" if mine else "good")
-		else:
-			battle.emit("banner", {"text": "%s is carried from the field" % d.name, "sub": "He comes back in %d turns" % DOWN, "kind": kind})
-			battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad" if mine else "good")
+		# struck down on the other side's turn, the first of his own is about to begin
+		state.generalDown[d.side] = DOWN + (0 if battle.turn_side == d.side else 1)
+		battle.emit("banner", {"text": "%s is carried from the field" % d.name, "sub": "He comes back in %d turns" % DOWN, "kind": "red" if mine else "gold"})
+		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad" if mine else "good")
 		Will.add(self, d.side, Will.GENERAL, "general")
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))

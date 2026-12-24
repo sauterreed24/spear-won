@@ -248,7 +248,7 @@ static func can_ask(w: War) -> String:
 	if _fighting(w): return "Nobody talks while the armies are at it"
 	var S: Dictionary = w.state.scheme
 	var left := War._i(S.get("due", 0)) - w.battle.turn
-	if S.get("stage", "") in ["march", "hold"] and left <= NEARLY: return "He's nearly got what he marched for. He won't see your herald now"
+	if S.kind != "" and S.stage in ["march", "hold"] and left <= NEARLY: return "He's nearly got what he marched for. He won't see your herald now"
 	return ""
 
 ## you ask, and the war is over on his terms. {} when you can't. his_terms() shows them beforehand
@@ -271,7 +271,7 @@ static func can_give(w: War, t: Dictionary) -> String:
 	if w.cap_cell("B") == null: return "There's nobody to give it to"
 	if _fighting(w): return "Nobody talks while the armies are at it"
 	if offers(w): return "His herald is here. Answer him first"
-	var after: Array = w.state.scheme.targets if w.state.scheme.get("stage", "") in ["prepare", "march", "hold"] else []
+	var after: Array = w.state.scheme.targets if w.state.scheme.stage in ["prepare", "march", "hold"] else []
 	if after.any(func(i: Variant) -> bool: return int(i) == War._i(t.i)): return ""
 	var worths: Array = w.towns_of("A").filter(func(x: Dictionary) -> bool: return not x.cap).map(func(x: Dictionary) -> int: return w.town_worth("A", x))
 	worths.sort()

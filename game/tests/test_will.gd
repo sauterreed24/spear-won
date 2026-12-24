@@ -131,70 +131,68 @@ func test_both_gone_together_goes_to_whoever_holds_more() -> void:
 
 # ------------------------------------------------------------------ the second wind
 
-func test_the_second_wind_shows_a_turn_ahead_and_lands_at_the_capital() -> void:
-	for foe: String in War.POWERS:
-		var w := _war("car" if foe != "car" else "rom", foe)
+## what Sea.reinforce does, when it isn't there yet: three companies aboard for a side
+func _aboard(w: War, side: String) -> void:
+	if w.state.wind[side].ids.size(): return
+	for k: String in Will.WIND[w.fac_of(side)]: w.state.wind[side].ids.append(w.battle.next_uid + w.state.wind[side].ids.size())
+
+func _ashore(w: War, side: String) -> void:
+	if Sea.ships(w, side).size(): Sea.turn(w, side); return
+	for k: String in Will.WIND[w.fac_of(side)]:
+		var h: Cell = w._spots(w.cap_cell(side), 1)[0]
+		w.battle.mk_unit(k, side, h.q, h.r, {"fac": w.fac_of(side)})
+
+func test_the_second_wind_shows_a_turn_ahead_and_brings_silver() -> void:
+	for side: String in ["A", "B"]: for fac: String in War.POWERS:
+		var other := "car" if fac != "car" else "rom"
+		var w := _war(fac if side == "A" else other, other if side == "A" else fac)
 		var b := w.battle
-		Will.add(w, "B", -50, "lost")
-		assert_false(w.state.wind.B.used, "under 50 and not at it")
-		Will.add(w, "B", -1, "lost")
-		assert_true(w.state.wind.B.used)
-		assert_false(Will.sails(w, "B"), "nobody sees them yet")
-		_turn(w, "B", 7)
-		assert_eq(w.state.wind.B, {"used": true, "turn": 8, "port": int(w.state.capB)})
-		var e: Dictionary = b.events.filter(func(x: Dictionary) -> bool: return x.e == "sails")[0]
-		assert_eq([e.i, e.what, e.side], [int(w.state.capB), "wind", "B"])
-		assert_string_contains(w.objective(), w.cap_town("B").name)
+		b.phase = "player" if side == "A" else "enemy"
+		Will.add(w, side, -50, "lost")
+		assert_false(w.state.wind[side].used, "under 50 and not at it")
+		Will.add(w, side, -1, "lost")
+		assert_true(w.state.wind[side].used)
+		assert_false(Will.sails(w, side), "nobody sees them yet")
+		_turn(w, side, 7)
+		assert_eq([w.state.wind[side].turn, w.state.wind[side].port], [8, int(w.state["cap" + side])])
+		assert_string_contains(w.objective(), w.cap_town(side).name)
+		_aboard(w, side)
 		w = _again(w); b = w.battle
-		var n := b.side_units("B").size()
-		var g := w.gold("B")
-		_turn(w, "B", 8)
-		assert_eq(b.side_units("B").size(), n + 3)
-		assert_eq(w.gold("B"), g + 100)
-		var kinds: Array = b.side_units("B").slice(-3).map(func(u: Unit) -> String: return u.t)
-		assert_eq(kinds, Will.WIND[foe])
-		for u: Unit in b.side_units("B").slice(-3): assert_lte(HexMap.dist(u, w.cap_cell("B")), 3)
-		assert_eq(T.invariants(b), [])
-		_turn(w, "B", 9)
-		Will.add(w, "B", 30, "taken"); Will.add(w, "B", -30, "lost")
-		_turn(w, "B", 10); _turn(w, "B", 11)
-		assert_eq(b.side_units("B").size(), n + 3, "once a war")
+		var g := w.gold(side)
+		_ashore(w, side)
+		_turn(w, side, 8)
+		assert_eq(w.gold(side), g + 100)
+		assert_false(Will.sails(w, side))
+		_turn(w, side, 9)
+		Will.add(w, side, 30, "taken"); Will.add(w, side, -30, "lost")
+		_turn(w, side, 10); _turn(w, side, 11)
+		assert_eq(w.gold(side), g + 100, "once a war")
 
-func _stand_by(w: War, t: Dictionary, k := 0) -> void:
-	T.put_beside(w.battle, w.battle.side_units("A").filter(func(x: Unit) -> bool: return not x.hero)[k], w.cell(t))
-
-func test_the_second_wind_goes_round_a_shut_port_and_turns_back_from_the_last() -> void:
+func test_the_silver_goes_home_with_ships_that_turn_back() -> void:
 	var w := _war("car", "rom")
-	var b := w.battle
-	var other := _coast(w, "B")
 	Will.add(w, "B", -51, "lost")
 	_turn(w, "B", 7)
-	_stand_by(w, w.cap_town("B"))
-	var w2 := _again(w)
+	_aboard(w, "B")
+	w.state.ships = []
+	var g := w.gold("B")
 	_turn(w, "B", 8)
-	for u: Unit in b.side_units("B").slice(-3): assert_lte(HexMap.dist(u, w.cell(other)), 3, "they put in at the next one")
-	# the same again with both of them shut
-	_stand_by(w2, w2.town_at(w2.battle.map.cells[int(other.i)]), 1)
-	var n := w2.battle.side_units("B").size()
-	var g := w2.gold("B")
-	_turn(w2, "B", 8)
-	assert_eq([w2.battle.side_units("B").size(), w2.gold("B")], [n, g], "lost, and the silver with them")
-	assert_false(Will.sails(w2, "B"))
-	# seeing the first port shut from the start, they make for the other
-	var w3 := _war("car", "rom")
-	other = _coast(w3, "B")
-	_stand_by(w3, w3.cap_town("B"))
-	Will.add(w3, "B", -51, "lost")
-	_turn(w3, "B", 7)
-	assert_eq(w3.state.wind.B.port, int(other.i))
+	assert_eq(w.gold("B"), g)
+	assert_false(Will.sails(w, "B"))
 
-func test_it_works_for_you_too() -> void:
-	var w := _war("syr", "car")
-	w.state.will.A = 52
-	Will.add(w, "A", -5, "lost")
-	var n := w.battle.side_units("A").size()
-	_turn(w, "A", 5); _turn(w, "A", 6)
-	assert_eq(w.battle.side_units("A").size(), n + 3)
+func test_they_make_for_a_port_nobody_is_standing_beside() -> void:
+	var w := _war("car", "rom")
+	var other := _coast(w, "B")
+	assert_eq(Will.ports(w, "B").map(func(t: Dictionary) -> String: return t.name), [w.cap_town("B").name, other.name], "the capital first")
+	T.put_beside(w.battle, w.battle.side_units("A").filter(func(x: Unit) -> bool: return not x.hero)[0], w.cap_cell("B"))
+	Will.add(w, "B", -51, "lost")
+	_turn(w, "B", 7)
+	assert_eq(w.state.wind.B.port, int(other.i))
+	# with no harbour left there is nowhere to go
+	w = _war("car", "rom")
+	w.cap_town("B").side = "A"
+	Will.add(w, "B", -51, "lost")
+	_turn(w, "B", 7); _turn(w, "B", 8)
+	assert_false(Will.sails(w, "B"))
 
 # ------------------------------------------------------------------ the generals
 
@@ -205,7 +203,7 @@ func test_a_general_carried_off_is_back_in_three_turns_on_either_side() -> void:
 		var g: Unit = b.side_units(side).filter(func(u: Unit) -> bool: return u.hero or u.boss != "")[0]
 		g.hp = 0
 		b.die(g, null)
-		assert_eq(w.state.generalDown[side], 3)
+		assert_eq(w.state.generalDown[side], 3 if side == "A" else 4, "yours has one turn of his own behind him already")
 		assert_eq(w.state.will[side], 90)
 		var here := func() -> bool: return b.side_units(side).any(func(u: Unit) -> bool: return u.hero or u.boss != "")
 		var gone := 0
@@ -213,21 +211,18 @@ func test_a_general_carried_off_is_back_in_three_turns_on_either_side() -> void:
 			b.end_player_turn(); b.events.clear()
 			if not here.call(): gone += 1
 		assert_true(here.call(), "back")
-		assert_between(gone, 2, 3)
+		assert_eq(gone, 2 if side == "A" else 3)
 		assert_eq(w.state.generalDown[side], 0)
 		assert_eq(T.invariants(b), [])
 
-func test_a_general_caught_in_a_rout_is_out_of_the_war() -> void:
+func test_a_general_who_was_taken_stays_away() -> void:
 	var w := _war("car", "rom", 23)
 	var b := w.battle
-	w.state.chase = {"field": 1, "side": "A", "stage": "run", "k": "ride", "caught": 0, "struck": [], "got": false}
-	var g: Unit = b.side_units("B").filter(func(u: Unit) -> bool: return u.boss != "")[0]
-	g.hp = 0
-	b.die(g, null)
-	w.state.chase = {}
-	assert_eq([w.state.generalDown.B, w.state.will.B], [-1, 90])
-	for i in 5: w._general_back("B")
+	b.remove_unit(b.side_units("B").filter(func(u: Unit) -> bool: return u.boss != "")[0])
+	w.state.generalDown.B = -1
+	for i in 5: b.end_player_turn(); b.events.clear()
 	assert_eq(w.state.generalDown.B, -1)
+	assert_false(b.side_units("B").any(func(u: Unit) -> bool: return u.boss != ""))
 	assert_eq(Peace.price(w, "A", "oath"), Peace.OATH_HELD)
 
 # ------------------------------------------------------------------ the end

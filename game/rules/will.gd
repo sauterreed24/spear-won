@@ -5,7 +5,7 @@ extends RefCounted
 ## three companies and some silver come by sea, and the sails show a turn ahead. From turn WEARY both sides tire a little
 ## more each turn, so that no war lasts past turn 35.
 ## War.state.will: {A, B}. War.state.wind: {A: {used: has it been called for, turn: when they land, -1 until the sails are
-## seen, port: the town they're making for, as a cell index, -1 once it's over}, B: ...}
+## seen, port: the town they're making for, as a cell index, -1 once it's over, ids: the companies aboard}, B: ...}
 
 const START := 100
 const LOST := -5           ## a town of yours has fallen
@@ -34,7 +34,7 @@ const WHY := {"lost": "Town lost", "taken": "Town taken", "capital": "Capital lo
 	"off": "Scheme came off", "nobody": "Nobody left", "nowhere": "No town left"}
 
 static func fresh() -> Dictionary: return {"A": START, "B": START}
-static func fresh_wind() -> Dictionary: return {"A": {"used": false, "turn": -1, "port": -1}, "B": {"used": false, "turn": -1, "port": -1}}
+static func fresh_wind() -> Dictionary: return {"A": {"used": false, "turn": -1, "port": -1, "ids": []}, "B": {"used": false, "turn": -1, "port": -1, "ids": []}}
 
 static func words(why: String) -> String: return WHY.get(why, why)
 static func of(w: War, side: String) -> int: return War._i(w.state.will[side])
@@ -75,7 +75,7 @@ static func _wind(w: War, side: String) -> void:
 	var x: Dictionary = w.state.wind[side]
 	if not x.used: return
 	if War._i(x.turn) < 0: _sighted(w, side)
-	elif sails(w, side) and w.battle.turn >= War._i(x.turn): _ashore(w, side)
+	elif sails(w, side) and w.battle.turn >= War._i(x.turn): _paid(w, side)
 
 ## the towns a side's relief could land at: the capital first, then the ones worth most
 static func ports(w: War, side: String) -> Array:
@@ -93,43 +93,34 @@ static func shut(w: War, side: String, t: Dictionary) -> bool:
 	var o := w.battle.unit_at(c)
 	return (o != null and o.side == _foe(side) and not o.routed) or Sea.held_beach(w, c, side) != null
 
+## the lookouts see them. Sea has the ships, brings them in at the start of the side's next turn, and settles where, or
+## whether, they can land
 static func _sighted(w: War, side: String) -> void:
 	var b := w.battle
 	var x: Dictionary = w.state.wind[side]
 	var all := ports(w, side)
 	x.turn = b.turn + 1
+	var fac := w.fac_of(side)
 	if all.is_empty():
-		b.log_chron("Help came from %s, and %s has no harbour left for it to put in at." % [WIND_FROM[w.fac_of(side)], War.FAC[w.fac_of(side)].n], "bad" if side == "A" else "good")
+		b.log_chron("Help came from %s, and %s has no harbour left for it to put in at." % [WIND_FROM[fac], War.FAC[fac].n], "bad" if side == "A" else "good")
 		return
 	var free: Array = all.filter(func(t: Dictionary) -> bool: return not shut(w, side, t))
 	var t: Dictionary = free[0] if free.size() else all[0]
 	x.port = War._i(t.i)
-	b.emit("sails", {"i": x.port, "what": "wind", "side": side})
-	b.emit("banner", {"text": "Sails making for %s" % t.name, "sub": "Three companies from %s, ashore next turn" % WIND_FROM[w.fac_of(side)], "kind": "gold" if side == "A" else "red"})
-	b.log_chron("Ships from %s are making for %s with three companies and 1,000 drachmae. %s" % [WIND_FROM[w.fac_of(side)], t.name,
-		"Keep the enemy away from the harbour." if side == "A" else "They land next turn unless one of your companies stands beside every port he has."], "gold" if side == "A" else "foe")
+	Sea.reinforce(w, side, WIND[fac].map(func(k: String) -> Array: return [k, w.levy_lvl()]), x.port)
+	x.ids = Sea.ships(w, side).filter(func(s: Dictionary) -> bool: return s.get("wind", false)).map(func(s: Dictionary) -> int: return War._i(s.id))
+	b.emit("banner", {"text": "Sails making for %s" % t.name, "sub": "Three companies from %s, ashore next turn" % WIND_FROM[fac], "kind": "gold" if side == "A" else "red"})
+	b.log_chron("Ships from %s are making for %s with three companies and 1,000 drachmae. %s" % [WIND_FROM[fac], t.name,
+		"Keep the enemy away from the harbour." if side == "A" else "They land next turn unless one of your companies stands beside every port they have."], "gold" if side == "A" else "foe")
 
-## they put in where they meant to, or at the next port nobody is standing beside
-static func _ashore(w: War, side: String) -> void:
-	var b := w.battle
+## the silver comes ashore with the men, or goes home with them
+static func _paid(w: War, side: String) -> void:
 	var x: Dictionary = w.state.wind[side]
-	var meant: Dictionary = w.town_at(b.map.cells[War._i(x.port)])
-	var mine := side == "A"
 	x.port = -1
-	var free: Array = ports(w, side).filter(func(t: Dictionary) -> bool: return not shut(w, side, t))
-	if free.is_empty():
-		b.emit("banner", {"text": "The ships turn back", "sub": "There was an enemy at every port", "kind": "red" if mine else "gold"})
-		b.log_chron("The ships from %s found an enemy at every port and turned for home." % WIND_FROM[w.fac_of(side)], "bad" if mine else "good")
-		return
-	var t: Dictionary = meant if meant in free else free[0]
+	if not w.battle.side_units(side).any(func(u: Unit) -> bool: return u.id in x.ids): return
 	w.state.gold[side] = w.gold(side) + WIND_GOLD
-	var men: Array = WIND[w.fac_of(side)]
-	var at := w._spots(w.cell(t), men.size())
-	for i in mini(men.size(), at.size()):
-		b.mk_unit(men[i], side, at[i].q, at[i].r, {"lvl": w.levy_lvl(), "fac": w.fac_of(side)})
-	b.emit("treasury", {})
-	b.emit("banner", {"text": "Three companies land at %s" % t.name, "sub": "" if t == meant else "%s was shut to them" % meant.name, "kind": "gold" if mine else "red"})
-	b.log_chron("Three companies from %s came ashore at %s with 1,000 drachmae." % [WIND_FROM[w.fac_of(side)], t.name], "good" if mine else "bad")
+	w.battle.emit("treasury", {})
+	w.battle.log_chron("The ships from %s brought 1,000 drachmae with them." % WIND_FROM[w.fac_of(side)], "good" if side == "A" else "bad")
 
 # ------------------------------------------------------------------ the end
 
