@@ -6,7 +6,8 @@ shader_type spatial;
 // roof, and a wall stretched along its run joins the next module without a seam.
 // Grime rises from the foot of every wall; in the storm everything darkens and shines wet; at night the
 // braziers and torches light the stone round them (warm pools from a short list of fire points); tall
-// pieces between the camera and the fight thin out like the trees.
+// pieces between the camera and the fight thin out like the trees. A wall or a house with a company behind it, as
+// seen from where the player stands, is cut down to its foot there, so the men and their hex can be seen.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://view/see_through.gdshaderinc"
@@ -17,6 +18,7 @@ uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
 uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = sway phase
 uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float gone = 0.0;            // 1 while we look over a general's shoulder: walls in the way go altogether
+uniform float film = 0.0;            // 1 while a film is on: the way to what it looks at is kept clear, and nothing else
 uniform float wet = 0.0;             // storm: darker, glossier
 uniform float sway = 0.0;            // wind on cloth (banners, awnings)
 uniform float windows = 0.0;        // dusk and night: lamplight in some of the windows and slits
@@ -41,6 +43,7 @@ varying flat float layer;
 varying float local_y;
 varying vec3 itint;
 varying float iphase;
+varying flat float foot;     // where the piece stands
 // the piece's axes in the world; MODEL_MATRIX in fragment() leaves out the MultiMesh instance, so
 // they come from vertex()
 varying vec3 ax;
@@ -65,6 +68,7 @@ void vertex() {
 	tpos = transpose(R) * wpos;
 	tnrm = normalize(transpose(R) * normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	local_y = VERTEX.y;
+	foot = MODEL_MATRIX[3].y;
 	itint = use_custom ? INSTANCE_CUSTOM.rgb : vec3(1.0);
 	iphase = use_custom ? INSTANCE_CUSTOM.a : 0.37;
 }
@@ -74,8 +78,22 @@ vec3 unpack_n(vec4 t) {
 	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
 }
 
+const float STUB = 0.9;      // how much of a wall is left standing in front of a company
+
 void fragment() {
-	if (see_through > 0.0 && local_y > mix(2.4, 0.4, gone) && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, mix(0.8, 1.3, gone) * see_through)) discard;
+	// only close to the lens, unless there is a film or we are looking over a general's shoulder: past that men_behind
+	// sees to it
+	if (see_through > 0.0 && (gone > 0.0 || film > 0.0 || length(wpos - CAMERA_POSITION_WORLD) < SEE_NEAR) && local_y > mix(2.4, 0.4, gone) && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, mix(0.8, 1.3, gone) * see_through)) discard;
+	float raw = 0.0;      // stone laid bare round the hole
+	if (see_through > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
+		float g = foot;
+		float open = men_behind(wpos, CAMERA_POSITION_WORLD, g);
+		if (wpos.y > g + STUB) {
+			// a much narrower band of dither than the leaves have: stone ends at an edge
+			if (thinned(smoothstep(0.3, 0.52, open), FRAGCOORD.xy)) discard;
+			raw = smoothstep(0.06, 0.3, open);
+		}
+	}
 	vec3 N = normalize(tnrm);
 	vec3 col;
 	vec3 n_obj = N;
@@ -160,7 +178,7 @@ void fragment() {
 		col = mix(col, vec3(0.022, 0.019, 0.017), burn * 0.94);
 		lamp += vec3(1.0, 0.24, 0.04) * ember * (0.5 + 0.3 * sin(TIME * 5.0 + tpos.x * 3.0));
 	}
-	ALBEDO = col;
+	ALBEDO = col * (1.0 - 0.55 * raw);
 	if (debug_view == 1) ALBEDO = COLOR.rgb;
 	if (debug_view == 2) { vec3 tx = vec3(0.0); if (li < 8) tx = texture(arch_albedo, vec3(tpos.xy * 0.3, layer)).rgb; ALBEDO = tx; }
 	if (debug_view == 3) ALBEDO = itint;

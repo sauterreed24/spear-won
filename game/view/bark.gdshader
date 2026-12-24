@@ -10,14 +10,20 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform vec3 tint : source_color = vec3(0.95, 0.82, 0.68);
 
 varying vec3 wpos;
+varying float hide;
 
 void vertex() {
 	VERTEX *= 1.0 - 0.56 * over_order(MODEL_MATRIX[3].xz);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	hide = 0.0;
+	if (PROJECTION_MATRIX[3][3] < 0.5) {
+		float g = MODEL_MATRIX[3].y;
+		hide = men_behind(wpos, CAMERA_POSITION_WORLD, g) * SEE_LEAVES;
+	}
 }
 
 void fragment() {
-	if (see_through_cut(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX)) discard;
+	if (see_through_cut(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX) || thinned(hide, FRAGCOORD.xy)) discard;
 	vec3 b = texture(albedo_tex, UV).rgb;
 	// the photograph is a cold grey: weathered trunks in the sun are warm
 	b = mix(vec3(dot(b, vec3(0.3, 0.59, 0.11))), b, 0.4);
