@@ -680,3 +680,13 @@ func test_gifts_change_as_the_war_does() -> void:
 	b.turn = 5
 	await w.on_turn(5, "A")
 	assert_true(Gifts.has(w, "A", "Henna"), "and then it settles")
+
+func test_the_library_has_every_town_and_the_landing() -> void:
+	var all: Array = LibraryScreen.data().entries
+	for p: Array in War.PLACES:
+		var about: Array = all.filter(func(e: Dictionary) -> bool: return e.cat == "places" and p[0] in e.t)
+		assert_gt(about.size(), 0, p[0])
+		if about.size(): assert_true("War mode" in about[0].pl, "%s says what it gives" % p[0])
+	# what never happened is marked as made up
+	for id: String in ["himera", "motya", "messana", "solus", "hippana", "thermae", "kentoripa", "landing", "postumius"]: assert_ne(LibraryScreen.entry(id).a, "", id)
+	assert_false("hold Heraclea" in LibraryScreen.entry("macedon").pl, "Macedon has to choose a shore")
