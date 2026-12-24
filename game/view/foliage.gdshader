@@ -17,7 +17,7 @@ uniform float wet = 0.0;
 
 varying vec3 tcol;
 varying vec3 wpos;
-varying float hide;
+varying float hide;    // how much it stands in front of somebody (men_behind); worked out per corner, the cards are small
 
 void vertex() {
 	VERTEX *= 1.0 - 0.56 * over_order(MODEL_MATRIX[3].xz);
@@ -28,6 +28,11 @@ void vertex() {
 	VERTEX.x += w * 0.022 * h * sway;
 	VERTEX.z += w * 0.016 * h * sway;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	hide = 0.0;
+	if (PROJECTION_MATRIX[3][3] < 0.5) {
+		float g = MODEL_MATRIX[3].y;
+		hide = men_behind(wpos, CAMERA_POSITION_WORLD, g) * SEE_LEAVES;
+	}
 	float r = fract(sin(ph * 12.9898) * 43758.5453);
 	float r2 = fract(r * 17.3);
 	tcol = tint * (0.8 + 0.42 * r) * mix(vec3(1.1, 1.0, 0.82), vec3(0.88, 1.0, 1.06), r2);
@@ -44,7 +49,7 @@ void fragment() {
 		float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)) + 1e-6));
 		if (a.a * (1.0 - mip * 0.02) < cutoff) discard;
 	}
-	if (see_through_cut(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX)) discard;
+	if (see_through_cut(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX) || thinned(hide, FRAGCOORD.xy)) discard;
 	ALBEDO = a.rgb * tcol * (COLOR.g < 0.5 ? 1.0 : 0.6);
 	// both faces of a card belong to the same lit billow
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;

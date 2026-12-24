@@ -29,6 +29,7 @@ var body: Node3D          ## everything that lunges and turns
 ## old field on its way out never writes into the one that replaces it
 static var field_crowd: Crowd
 static var field_height: Callable
+static var field_rect := Rect2()          ## the ground it stands on (x, z), so that beaten men know which way is out
 var crowd: Crowd = field_crowd
 var height_fn: Callable = field_height        ## ground height at (x, z)
 var kit := ""
@@ -447,6 +448,7 @@ func _process(_d: float) -> void:
 	if men.is_empty(): _last_xf = xf; return
 	_ear -= _d
 	if _ear <= 0.0: _ear = 0.7; _listen()
+	if routed: _be_beaten(_d)
 	if _step > 0.5 and not beasts or _step > 0.3 and beasts: _raise_dust(xf, _d)
 	if _dress_in > 0.0:
 		_dress_in -= _d
@@ -1363,16 +1365,66 @@ func set_facing(dir: int, snap := false) -> void:
 		var diff := wrapf(ang - cur, -PI, PI)
 		create_tween().tween_property(body, "rotation:y", cur + diff, 0.2)
 
+## How beaten men stand when they have run as far as they could: [share of them, clip, second of it they are held at].
+## None of these was made for it: they are the moments in a fall when a man is doubled up with his hands on his knees,
+## and when he is down with an arm up in front of his face
+const SPENT := [[0.42, "die", 0.19], [0.62, "die", 0.4], [0.72, "knock", 0.09]]
+var _heave := 0.0
+var _out_yaw := 0.0
+
+func _be_beaten(d: float) -> void:
+	var still := _step <= 0.5 and not out
+	gaze = lerp_angle(gaze, _out_yaw if still else 0.0, 1.0 - exp(-d * 4.0))
+	_heave -= d
+	if _heave > 0.0 or not still: return
+	_heave = 0.7
+	_out_yaw = wrapf(way_out() - body.rotation.y, -PI, PI)
+	if beasts: return
+	for m in men:
+		# half of them each time: the clip creeps on a little and is drawn back, which looks like hard breathing
+		if not m.alive or randf() < 0.5: continue
+		if riders:
+			if float(m.get("spent", 1.0)) < 0.5 and int(m.role) < 0: crowd.play(m.h, "ride_hit", 0.0, 0.25, 0.05)
+			continue
+		if int(m.role) == Regalia.STANDARD or info.cls == "hero" and int(m.rank) == 0: continue
+		for s: Array in SPENT:
+			if float(m.get("spent", 1.0)) > s[0]: continue
+			crowd.play(m.h, s[1], 0.0, Crowd.clip_len(s[1]) * s[2], 0.05)
+			break
+
+## the way off the field, as an angle for `body`: the nearest edge that doesn't lead them back through us
+func way_out() -> float:
+	var foes := Vector2.ZERO
+	var n := 0
+	for o in _field:
+		if o.info.is_empty() or o.info.side == info.side or o.routed or o.hp <= 0.0 or o.crowd != crowd: continue
+		foes += Vector2(o.position.x, o.position.z); n += 1
+	var here := Vector2(position.x, position.z)
+	var from := (here - foes / n).normalized() if n > 0 else Vector2.ZERO
+	var best := Vector2(0, -1)
+	var least := INF
+	for w: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(-1, 0), Vector2(1, 0)]:
+		var far := absf((field_rect.end.x if w.x > 0.0 else field_rect.position.x) - here.x) if w.x != 0.0 else absf((field_rect.end.y if w.y > 0.0 else field_rect.position.y) - here.y)
+		var cost := far - from.dot(w) * 45.0
+		if cost < least: least = cost; best = w
+	return atan2(best.x, best.y) + PI
+
 func set_routed(on: bool) -> void:
 	routed = on
+	if not on: gaze = 0.0
 	if beasts:
 		for m in men:
-			m.yaw = randf_range(-0.9, 0.9) if on else randf_range(-0.06, 0.06)
+			m.yaw = randf_range(-0.6, 0.6) if on else randf_range(-0.06, 0.06)
 		return
 	if not men.is_empty():
+		_heave = 1.5
 		for m in men:
 			if m.alive: _do(m, _rest(m), randf() * 0.3)
-			m.yaw = randf_range(-1.2, 1.2) if on else randf_range(-0.12, 0.12)
+			m.yaw = randf_range(-0.12, 0.12)
+			if not on: continue
+			# most have their backs to us; one in four looks round to see who is coming
+			m.spent = randf()
+			m.yaw = randf_range(-0.5, 0.5) + (PI * (1.0 if randf() < 0.5 else -1.0) if randf() < 0.25 else 0.0)
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return
 	for f in figs: f.rotation.z = 0.25 if on else 0.0

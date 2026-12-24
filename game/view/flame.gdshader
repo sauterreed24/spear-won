@@ -5,6 +5,8 @@ shader_type spatial;
 // pools the stone and ground shaders add.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
+#include "res://view/see_through.gdshaderinc"
+
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float intensity = 2.6;
 uniform float glow = 0.3;
@@ -23,6 +25,10 @@ void vertex() {
 	if (halo > 0.5) { up = vec3(0.0, 1.0, 0.0); right = vec3(1.0, 0.0, 0.0); }
 	// flames stand on their base; halos are centred on the fire
 	float lift = halo > 0.5 ? 0.0 : 0.5;
+	// a fire on a tower that has been cut away before a company goes with it
+	float g = MODEL_MATRIX[3].y;
+	float stay = 1.0 - men_behind(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD, g);
+	sx *= stay; sy *= stay;
 	vec3 v = c + right * VERTEX.x * sx + up * (VERTEX.y + lift) * sy;
 	// pull toward the camera a little so the flame isn't cut by its own brazier
 	v += normalize(-c) * 0.25;
