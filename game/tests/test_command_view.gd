@@ -23,8 +23,9 @@ func _open(skills: Array) -> BattleView:
 	return v
 
 func _press(v: BattleView, text: String) -> bool:
+	# by its name, which isn't written on it when the row is full
 	for c in v.hud.actions.get_children():
-		if c is Button and not c.is_queued_for_deletion() and c.text == text and not c.disabled: c.pressed.emit(); return true
+		if c is Button and not c.is_queued_for_deletion() and c.get_meta("name", "") == text and not c.disabled: c.pressed.emit(); return true
 	return false
 
 func _of(v: BattleView, cls: String) -> Unit:

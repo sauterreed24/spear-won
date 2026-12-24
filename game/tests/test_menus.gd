@@ -112,3 +112,73 @@ func test_town_rows_can_be_ordered_only_when_they_should() -> void:
 	for p in ["raise", "agora"]:
 		v.war_ui.tab = p; v.war_ui.refresh()
 		assert_gt(rows.call().size(), 0)
+
+# ------------------------------------------------------------------ the war's setup page
+
+func _setup(size := Vector2i(1366, 768)) -> WarSetup:
+	UIKit.init()
+	var vp := SubViewport.new()
+	vp.size = size
+	add_child_autofree(vp)
+	var ws := WarSetup.new()
+	vp.add_child(ws)
+	return ws
+
+func _within(outer: Rect2, c: Control) -> bool: return outer.grow(1.0).encloses(c.get_global_rect())
+
+func test_the_war_setup_fits_the_window_without_scrolling() -> void:
+	# the second is what a browser leaves of a 1366 by 768 screen
+	for size: Vector2i in [Vector2i(1366, 768), Vector2i(1366, 640), Vector2i(1536, 730), Vector2i(1600, 900), Vector2i(1920, 1031)]:
+		var ws := _setup(size)
+		for p: String in War.POWERS:
+			ws.play_as(p)
+			await wait_process_frames(3)
+			assert_lte(ws._body.get_combined_minimum_size().y, ws._scroll.size.y, "%s as %s" % [size, p])
+			assert_lte(ws._body.get_combined_minimum_size().x, ws._scroll.size.x, "%s as %s" % [size, p])
+			var page := Rect2(Vector2.ZERO, size)
+			assert_true(_within(page, ws._panel), str(size))
+			assert_eq(ws.cards.size(), 7, "four to lead and three to fight")
+			for k: String in ws.cards:
+				var card: Button = ws.cards[k]
+				assert_true(_within(ws._panel.get_global_rect(), card), "%s on the page at %s" % [k, size])
+				for c in card.find_children("*", "Label", true, false): assert_true(_within(card.get_global_rect(), c), "%s: '%s' is inside its card at %s" % [k, (c as Label).text, size])
+
+func test_the_war_setup_says_who_is_who() -> void:
+	var ws := _setup()
+	var said := func(k: String, t: String) -> bool: return ws.cards[k].find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == t)
+	(ws.cards["mine car"] as Button).pressed.emit()
+	assert_eq([ws.pfac, ws.foe], ["car", "mac"], "take the side you were to fight and you change places")
+	assert_true(said.call("mine car", "You") and said.call("his mac", "Your enemy"))
+	assert_false(said.call("mine mac", "You") or said.call("his rom", "Your enemy"))
+	(ws.cards["his syr"] as Button).pressed.emit()
+	assert_eq([ws.pfac, ws.foe], ["car", "syr"])
+	assert_false(ws.cards.has("his car"), "nobody fights himself")
+	var got := []
+	ws.begin.connect(func(c: Dictionary) -> void: got.append(c))
+	for b in ws.find_children("*", "Button", true, false): if (b as Button).text in ["Large", "Begin the war"] and not b.is_queued_for_deletion(): (b as Button).pressed.emit()
+	ws.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Begin the war" and not b.is_queued_for_deletion())[0].pressed.emit()
+	assert_eq(got.back(), {"pfac": "car", "foe": "syr", "size": "l", "diff": 1.0})
+
+func test_the_rest_about_a_power_comes_up_under_the_pointer() -> void:
+	var ws := _setup()
+	assert_false(ws._more.visible)
+	ws.cards["his car"].mouse_entered.emit()
+	await wait_seconds(0.5)
+	assert_true(ws._more.visible)
+	for x: String in War.FAC.car.plus + War.FAC.car.minus: assert_true(x in ws._more_l.text, x)
+	assert_true(_within(Rect2(0, 0, 1366, 768), ws._more))
+	ws.cards["his car"].mouse_exited.emit()
+	assert_false(ws._more.visible)
+
+func test_every_gift_has_a_picture_of_its_own() -> void:
+	var seen := {}
+	for t: Array in War.PLACES:
+		var id := Icons.of_town(t[0])
+		assert_true(Icons.has(id), id)
+		seen[Icons._d.get(id)] = 1
+	for k: String in Landing.SHORES:
+		var id := Icons.of_shore(k)
+		assert_true(Icons.has(id), id)
+		seen[Icons._d.get(id)] = 1
+	assert_eq(seen.size(), 40, "28 towns and 12 shores, no two alike")
+	assert_gt(Icons.tex("gift_himera", 48).get_image().get_used_rect().get_area(), 400, "and it draws")

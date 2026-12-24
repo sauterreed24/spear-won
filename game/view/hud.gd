@@ -27,7 +27,7 @@ var warn_l: Label
 var card: PanelContainer
 var card_box: VBoxContainer
 var actp: PanelContainer
-var actions: HFlowContainer
+var actions: HBoxContainer
 var forecast: PanelContainer
 var fc_box: VBoxContainer
 var tip: PanelContainer
@@ -579,10 +579,9 @@ func _build_card() -> void:
 	actp = PanelContainer.new()
 	actp.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.6), 1, 12, 8))
 	add_child(actp)
-	actions = HFlowContainer.new()
-	actions.alignment = FlowContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("h_separation", 6)
-	actions.add_theme_constant_override("v_separation", 6)
+	actions = HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", ORDER_GAP)
 	actp.add_child(actions)
 	actp.visible = false
 	card.visible = false
@@ -692,64 +691,69 @@ func show_unit(u: Unit, b: Battle) -> void:
 		dsc.size.x = 300
 		card_box.add_child(dsc)
 
-## the orders stand in one row. When they don't all fit side by side the long names go onto two lines and the buttons
-## get narrower, so the row never grows into the field. A phone has the width of the screen and may take two rows
-const ORDER_W := 66.0
+## The orders stand in one row, always. Each has its picture with its name under it, on one line or two, and gives up width
+## and then a little letter size until they all fit. When they still don't, every one becomes its picture and what it
+## costs, and the name comes up over the button when the pointer is on it
+const ORDER_GAP := 6
+const ORDER_W := 66.0            ## no order with its name on it is narrower than this
+const BARE_W := 62.0             ## a picture with its cost, and how small it may get on a phone
+const BARE_LEAST := 34.0
+const ORDER_PX := [15, 14, 13]   ## the letter sizes a name can have
+
 func _fit_actions(room: float) -> void:
+	# asked every frame, and the answer changes only with the orders and the room
+	if is_equal_approx(float(actions.get_meta("room", -1.0)), room): return
+	actions.set_meta("room", room)
 	var l: Array[Button] = []
 	for c in actions.get_children(): if not c.is_queued_for_deletion(): l.append(c as Button)
 	if l.is_empty(): return
 	var most := 0.0
 	for b in l: most = maxf(most, float(b.get_meta("wide")))
 	var w := most
-	while w > ORDER_W and _row_of(l, w) > room: w -= 4.0
-	# still too long: smaller letters let the buttons with one long word in them give way too
-	var px := 15 if w >= most else 13
-	while px > 10 and px < 15 and _row_of(l, w, px) > room: px -= 1
-	var all := _row_of(l, w, px)
-	# and with more orders than one row can hold they become short, the sign beside the name, so that two rows of them
-	# stand no higher than one row did
-	var short := all > room and not narrow
-	if short: w = 88.0; px = 12
-	var want := clampf(all, 0.0, room)
-	if is_equal_approx(actions.custom_minimum_size.x, want) and is_equal_approx(float(actions.get_meta("w", 0.0)), w): return
-	for v: String in ["h_separation", "v_separation"]: actions.add_theme_constant_override(v, 4 if short else 6)
-	actions.set_meta("w", w)
+	var px: int = ORDER_PX[0]
+	while w > ORDER_W and _row_of(l, w, px) > room: w -= 4.0
+	w = maxf(w, minf(most, ORDER_W))
+	for smaller: int in ORDER_PX:
+		px = smaller
+		if _row_of(l, w, px) <= room: break
+	var bare := _row_of(l, w, px) > room
+	if bare: w = clampf(floorf((room + ORDER_GAP) / l.size()) - ORDER_GAP, BARE_LEAST, BARE_W)
+	var tall := 72.0
+	if bare: tall = 72.0 if l.any(func(b: Button) -> bool: return str(b.get_meta("cost")) != "") else 54.0
 	for b in l:
-		var natural := float(b.get_meta("wide"))
-		var wide := _wide(b, w, px) if not short else maxf(w, ceilf(float(b.get_meta("word")) * px + SHORT_ICON + 20.0))
-		_dress_order(b, short)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD if natural > wide else TextServer.AUTOWRAP_OFF
-		b.add_theme_font_size_override("font_size", px)
-		b.custom_minimum_size.x = wide
+		var wide := w if bare else _wide(b, w, px)
+		b.text = str(b.get_meta("cost" if bare else "name"))
+		b.set_meta("bare", bare)
+		b.tooltip_text = "" if bare else str(b.get_meta("why"))
+		b.clip_text = bare           # so that its width is ours to say: a cost is always short enough
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if not bare and float(b.get_meta("wide")) > wide else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", 14 if bare else px)
+		b.custom_minimum_size = Vector2(wide, tall)
 		b.size = Vector2(wide, 0)      # words wrap to the width a button has, so it has it before it's measured
-	actions.custom_minimum_size.x = want
+	actions.custom_minimum_size.x = minf(room, (l.size() * (w + ORDER_GAP) - ORDER_GAP) if bare else _row_of(l, w, px))
 
-const SHORT_ICON := 18
-static func _dress_order(b: Button, short: bool) -> void:
-	if bool(b.get_meta("short", false)) == short: return
-	b.set_meta("short", short)
-	b.add_theme_constant_override("icon_max_width", SHORT_ICON if short else 34)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if short else HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if short else VERTICAL_ALIGNMENT_TOP
-	b.custom_minimum_size.y = 40 if short else 72
-	for st: String in ["normal", "hover", "pressed", "disabled"]:
-		if not short: b.remove_theme_stylebox_override(st); continue
-		var box := b.get_theme_stylebox(st).duplicate() as StyleBox
-		box.content_margin_left = 6; box.content_margin_right = 5; box.content_margin_top = 3; box.content_margin_bottom = 3
-		b.add_theme_stylebox_override(st, box)
-	if short: b.add_theme_constant_override("h_separation", 5)
-	else: b.remove_theme_constant_override("h_separation")
-	for c in b.get_children(): if c is Label: (c as Label).position = Vector2(3, -2) if short else Vector2(8, 3)
-
-static func _row_of(l: Array[Button], w: float, px := 13) -> float:
-	var sum := -6.0
-	for b in l: sum += _wide(b, w, px) + 6.0
+static func _row_of(l: Array[Button], w: float, px: int) -> float:
+	var sum := float(-ORDER_GAP)
+	for b in l: sum += _wide(b, w, px) + ORDER_GAP
 	return sum
 
-## how wide one order is when `w` is what there is for it: never so narrow that a word of its name would be cut in two
+## how wide one order is when `w` is what there is for it: never so narrow that its name would need a third line
 static func _wide(b: Button, w: float, px: int) -> float:
-	return minf(float(b.get_meta("wide")), maxf(w, float(b.get_meta("word")) * px + float(b.get_meta("rim"))))
+	return minf(float(b.get_meta("wide")), maxf(w, ceilf(float(b.get_meta("half")) * px + float(b.get_meta("rim")))))
+
+## the width of the longer line when a name is broken in two at the best place, for each point of letter size
+static func _half(t: String, f: Font) -> float:
+	var words := t.split(" ")
+	var best := INF
+	for i in range(1, words.size()):
+		var a := f.get_string_size(" ".join(words.slice(0, i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
+		best = minf(best, maxf(a, f.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x))
+	return (best if words.size() > 1 else f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x) / 60.0
+
+## what an order costs, or how many there are of it, out of its name: "Take ship · 200", "Surgeon (2)", "Charge · 7 left"
+static func cost_of(label: String) -> String:
+	if " · " in label: return label.get_slice(" · ", label.get_slice_count(" · ") - 1).trim_suffix(" left")
+	return label.get_slice("(", 1).trim_suffix(")") if label.ends_with(")") else ""
 
 ## orders: [[label, callable, enabled, tooltip, icon, look], ...]. The number on a button is its key. `look`, when there is
 ## one, is called with true when the pointer comes onto the button (a dead one too) and false when it goes
@@ -766,24 +770,27 @@ func set_actions(list: Array) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.custom_minimum_size = Vector2(92, 72)
-		b.tooltip_text = UIKit.tip((a[0] + ". " + a[3]) if a.size() > 3 and a[3] != "" else a[0])
+		var why := str(a[3]) if a.size() > 3 else ""
+		b.set_meta("name", str(a[0]))
+		b.set_meta("cost", cost_of(a[0]))
+		b.set_meta("why", UIKit.tip((a[0] + ". " + why) if why != "" else a[0]) if a.size() <= 5 else "")
 		if a.size() > 5:
-			b.tooltip_text = ""
 			b.mouse_entered.connect(a[5].bind(true, b))
 			b.mouse_exited.connect(a[5].bind(false, b))
+		else:
+			# with no name on it the name can't wait for a tooltip
+			b.mouse_entered.connect(func() -> void: if b.get_meta("bare", false): hover_tip("[b]%s[/b]%s" % [a[0], "\n" + UIKit.tip(why) if why != "" else ""], b))
+			b.mouse_exited.connect(func() -> void: if _hov_over == b: hover_tip(""))
+			b.tree_exiting.connect(func() -> void: if _hov_over == b: hover_tip(""))
 		if i < 9:
 			var n := UIKit.label(str(i + 1), 13, UIKit.MUTED)
 			n.position = Vector2(8, 3)
 			b.add_child(n)
 		actions.add_child(b)
 		b.set_meta("wide", ceilf(b.get_combined_minimum_size().x))
-		# its longest word, for each point of letter size
-		var word := 0.0
-		for x: String in b.text.split(" "): word = maxf(word, b.get_theme_font("font").get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x / 60.0)
-		b.set_meta("word", word)
-		b.set_meta("short", false)
+		b.set_meta("half", _half(b.text, b.get_theme_font("font")))
 		b.set_meta("rim", b.get_theme_stylebox("normal").get_minimum_size().x + 2.0)
-	actions.set_meta("w", 0.0)
+	actions.set_meta("room", -1.0)
 	actp.visible = list.size() > 0
 
 ## the number keys give the orders on screen

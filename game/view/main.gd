@@ -530,6 +530,7 @@ func _war_setup(cfg := {}) -> void:
 	ui = _root_ui()
 	var ws := WarSetup.new()
 	ws.isle = size
+	ws.officer = _officer()
 	if cfg.has("pfac"): ws.pfac = cfg.pfac; ws.foe = cfg.foe; ws.diff = float(cfg.diff)
 	ui.add_child(ws)
 	ws.back.connect(_title)
@@ -537,9 +538,6 @@ func _war_setup(cfg := {}) -> void:
 		c.seed = seed_v
 		DirAccess.remove_absolute(WAR_SAVE)
 		_start_war(c))
-	ws.resized_island.connect(func(s: String):
-		var keep := {"pfac": ws.pfac, "foe": ws.foe, "diff": ws.diff, "size": s, "seed": seed_v}
-		_war_setup(keep))
 
 # ------------------------------------------------------------------ single battles
 

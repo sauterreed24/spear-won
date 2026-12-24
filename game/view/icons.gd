@@ -9,6 +9,10 @@ static func has(id: String) -> bool:
 	if _d.is_empty(): _d = JSON.parse_string(FileAccess.get_file_as_string("res://data/icons.json"))
 	return _d.has(id)
 
+## the picture for what a town gives, and for what a shore gives by its key in Landing.SHORES
+static func of_town(name: String) -> String: return "gift_" + name.to_lower().replace(" ", "_")
+static func of_shore(key: String) -> String: return "shore_" + key
+
 static func tex(id: String, px := 48) -> Texture2D:
 	var key := "%s/%d" % [id, px]
 	if _tex.has(key): return _tex[key]

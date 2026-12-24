@@ -11,7 +11,7 @@ whole; it is not part of the page.
 import hashlib, os, re, shutil, struct, sys
 
 SFX = "assets/audio/sfx/"
-ART = ("assets/units/", "assets/horses/", "assets/elephants/", "assets/machines/", "assets/crew/", "assets/env/", SFX)
+ART = ("assets/units/", "assets/powers/", "assets/horses/", "assets/elephants/", "assets/machines/", "assets/crew/", "assets/env/", SFX)
 # What is heard before there is a battlefield to see: the opening, the buttons, the camp's own pages and the road map. A new
 # effect goes over with the battlefields unless it is named here
 HEARD = ("click", "order", "level", "thud", "turn", "coin_cup", "march", "horn", "heartbeat", "king_breath", "spear_throw", "spear_hum", "spear_land")
