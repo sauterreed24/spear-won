@@ -37,6 +37,8 @@ const SHARE := 0.6              ## of the companies in the field that march
 const LEAST := 3
 const MOST := 7
 const FEW := 6                  ## with fewer than this in the field he has no screen
+const PARTY := 2                ## companies he spares for the free town next door while the rest are busy with a scheme
+const PARTY_FAR := 8            ## how far from a town of his it may be
 const CLOSE := 2                ## everyone keeps this near the leader
 const STRAGGLER := 8            ## whoever is farther behind than this isn't waited for
 const AT_BASE := 3              ## this near the base counts as there
@@ -627,9 +629,11 @@ static func _muster(w: War) -> void:
 		var a := x.mv + (3 if was.get(x.id, "") == "screen" else 0)
 		var z := y.mv + (3 if was.get(y.id, "") == "screen" else 0)
 		return a > z or (a == z and x.id < y.id))
-	var most := clampi(int(N * SHARE), LEAST, MOST)
+	var next_door := _next_door(w) if N >= FEW else {}
+	var party := PARTY if next_door.size() and not out_now else 0
+	var most := clampi(int((N - party) * SHARE), LEAST, MOST)
 	# nobody rides ahead of a force that would be too small for it
-	if not out_now: screen = clampi(N - most - 2, 0, screen)
+	if not out_now: screen = clampi(N - most - party - 2, 0, screen)
 	for u: Unit in fast.slice(0, screen): S.roles[u.id] = "screen"; free.erase(u)
 	if not out_now:
 		_by_nearness(free, home, func(u: Unit) -> int: return (-6 if was.get(u.id, "") == "strike" else 0) + (10 if u.hp < u.maxhp * 0.5 else 0))
@@ -646,11 +650,28 @@ static func _muster(w: War) -> void:
 		S.roles[free[0].id] = "garrison"
 		S.posts[free[0].id] = i
 		free.remove_at(0)
+	# two of whoever is left take the free town next door
+	if next_door.size() and free.size() >= PARTY - (1 if out_now else 0):
+		_by_nearness(free, w.cell(next_door), func(_u: Unit) -> int: return 0)
+		for u: Unit in free.slice(0, PARTY): S.roles[u.id] = "garrison"; S.posts[u.id] = War._i(next_door.i)
+		free = free.slice(PARTY)
 	# and whoever is over goes with the force while it's still at home, and waits at the base when it isn't
 	for u in free:
 		var more: bool = not out_now and with_role(w, "strike").size() < MOST
 		S.roles[u.id] = "strike" if more else "garrison"
 		if not more: S.posts[u.id] = base
+
+## the free town near his own that is easiest to have and isn't part of the scheme, {} when there's none
+static func _next_door(w: War) -> Dictionary:
+	var best := {}
+	var bs := -1e9
+	for t: Dictionary in w.towns_of("N"):
+		var i := War._i(t.i)
+		if i in _s(w).targets or (not t.siege.is_empty() and t.siege.side == "A") or _near_us(w, w.cell(t), CLOSE) > 1: continue
+		var far := HexMap.dist(w.cell(_nearest(w, w.towns_of("B"), w.cell(t))), w.cell(t))
+		var s := w.town_worth("B", t) * 0.1 - far * 4.0 - _taking(w, t) * 4.0
+		if far <= PARTY_FAR and s > bs: bs = s; best = t
+	return best
 
 static func _by_nearness(list: Array[Unit], c: Cell, plus: Callable) -> void:
 	list.sort_custom(func(x: Unit, y: Unit) -> bool:

@@ -141,6 +141,7 @@ func hero_turn(h: Unit) -> void:
 
 ## send the two nearest companies toward each quarter the enemy still holds; a company that can march in does
 func _quarters() -> void:
+	if b.mode == "war": return      # WarBot has told everybody where to go
 	for u in b.side_units("A"): u.goal_q = -9999
 	if b.scenario == null or plan != "city": return
 	var sent := {}

@@ -176,9 +176,26 @@ func _campaign() -> void:
 	var goal: Cell = plan.get("goal")
 	if goal == null: goal = _danger(body, his)
 	if goal == null: goal = _landing_to_meet(body)
-	if goal == null: goal = _best_town(body, plan.get("not", []))
+	var never: Array = plan.get("not", [])
+	if goal == null: goal = _best_town(body, never)
 	if goal == null: goal = w.cap_cell("A")
-	if goal: _march(free, body, goal)
+	if goal == null: return
+	# more men than the work needs: some of them go for another town
+	var party: Array = []
+	var other: Cell = null
+	var foes := power(his.filter(func(e: Unit) -> bool: return e.cls != "siege"))
+	while body.size() - party.size() > BODY + (0 if party.size() else PARTY - 1) and party.size() < PARTY:
+		if other == null: other = _best_town(body, never + [goal.i], true)
+		if other == null: break
+		var u := _farthest(body.filter(func(x: Unit) -> bool: return not x in party), goal, other)
+		if power(body) - power(party) - power([u]) < foes * MEET and party.is_empty(): break
+		party.append(u)
+	for u: Unit in party: body.erase(u); free.erase(u)
+	tactics.with.assign(body)
+	var at := [_march(free, body, goal), goal]
+	if party.size(): at += [_march(party, party, other), other]
+	# nobody runs off after somebody else's quarrel
+	for h in b.map.cells: if not at.any(func(c: Cell) -> bool: return HexMap.dist(h, c) <= LEASH): b.shun[h.i] = true
 
 ## a town of ours to get well in, with nobody in it
 func _home_for(u: Unit) -> Cell:
@@ -211,9 +228,9 @@ func _sit(u: Unit) -> void:
 	else: b.order_wait(u)
 
 ## the town worth most for the way there
-func _best_town(body: Array, never: Array) -> Cell:
+func _best_town(body: Array, never: Array, free_only := false) -> Cell:
 	var at := Scheme.middle(w, body)
-	var few := body.size() < BODY
+	var few := free_only or body.size() < BODY
 	var L: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A" and not War._i(t.i) in never and (t.siege.is_empty() or t.siege.side != "A") and (not few or t.side == "N"))
 	if L.is_empty() or at == null: return null
 	_sort(L, func(t: Dictionary) -> float:
@@ -224,6 +241,15 @@ func _best_town(body: Array, never: Array) -> Cell:
 
 const WAY := 3.0                ## hexes added to every way, so that a poor town next door doesn't beat a rich one behind it
 const SIEGE := 2.0              ## and for every level of wall
+
+## whoever is worth least to the main body's march and most to the other
+func _farthest(men: Array, goal: Cell, other: Cell) -> Unit:
+	var best: Unit = null
+	var far := func(u: Unit) -> int: return HexMap.dist(u, goal) - HexMap.dist(u, other)
+	for u: Unit in men: if best == null or far.call(u) > far.call(best): best = u
+	return best
+
+const PARTY := 3                ## companies in the second body
 
 ## an army of his close by: go for it if we're the better army, and home if he is
 func _danger(body: Array, his: Array) -> Cell:
@@ -246,8 +272,8 @@ func _landing_to_meet(body: Array) -> Cell:
 	var u := _nearest(body, port)
 	return port if HexMap.dist(u, port) - 1 <= u.mv / 2 else null
 
-## everybody a place near the leader's next halt. When they're there, somebody goes into the town
-func _march(all: Array, body: Array, goal: Cell) -> void:
+## everybody a place near the leader's next halt, which it gives back. When they're there, somebody goes into the town
+func _march(all: Array, body: Array, goal: Cell) -> Cell:
 	var lead := Scheme.slowest(body, goal)
 	var walk := b.walk_field(lead, goal)
 	var at := Scheme.step(w, body, lead, walk)
@@ -257,10 +283,9 @@ func _march(all: Array, body: Array, goal: Cell) -> void:
 	for u: Unit in all:
 		u.order = "skirmish" if u.cls == "missile" else "advance"
 		_send(u, b.map.cells[places[u.id]] if places.has(u.id) else goal)
-	# nobody runs off after somebody else's quarrel
-	for h in b.map.cells: if HexMap.dist(h, c) > LEASH and not b.map.neighbors(goal).has(h): b.shun[h.i] = true
+	return c
 
-const LEASH := 3
+const LEASH := 3                ## nobody strikes farther than this from where the body is going
 
 # ------------------------------------------------------------------ his scheme
 
@@ -313,7 +338,7 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	var L := Scheme.packs(w, "B")
 	var army: Array = L[0] if L.size() else []
 	var where := Scheme.middle(w, army) if army.size() else null
-	if gone and inside <= 1 and way <= nearest and base.t == "town":
+	if gone and inside <= 1 and way <= nearest + ROB_WAY and base.t == "town":
 		_count("rob")
 		return {"goal": base}
 	if where and army.size() >= Scheme.LEAST and power(men) >= power(army) * MEET and HexMap.dist(at, where) <= REACH:
@@ -338,7 +363,8 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 		break
 	return {}
 
-const HOLD := 2
+const HOLD := 2                 ## companies in the town he wants most
+const ROB_WAY := 2              ## hexes farther than his nearest target that robbing him is still worth
 const REACH := 9                ## an army of his farther off than this is let go
 
 func _count(what: String) -> void: answers[what] = answers.get(what, 0) + 1
