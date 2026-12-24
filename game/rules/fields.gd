@@ -370,7 +370,7 @@ static func _rally(w: War, side: String) -> void:
 		if u == null or not u.alive(): list.erase(id); continue
 		if u.side != side: continue
 		if not has_home and not _lord(u): lost.append(u); list.erase(id); continue
-		if b.turn < int(list[id]) or b.in_contact(u): continue
+		if b.turn < int(list[id]) or b.side_units(Army.other(side)).any(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, u) == 1): continue
 		list.erase(id)
 		u.routed = false
 		u.mor = maxf(u.mor, HEART)

@@ -157,12 +157,13 @@ static func caught(b: Battle, a: Unit, d: Unit) -> void:
 	c.caught = int(c.caught) + 1
 	if not a.id in c.struck: c.struck.append(a.id)
 	b.scenario.state.broken.erase(d.id)
-	a.mor = minf(a.mor, BLOWN)
 	b.add_fat(a, 16)
-	if Fields._lord(d): _taken(b, a, d); return
-	b.log_chron("%s caught %s." % [b.chron_name(a), b.chron_name(d)], "good" if a.side == "A" else "bad")
-	d.hp = 0
-	b.die(d, a)
+	if Fields._lord(d): _taken(b, a, d)
+	else:
+		b.log_chron("%s caught %s." % [b.chron_name(a), b.chron_name(d)], "good" if a.side == "A" else "bad")
+		d.hp = 0
+		b.die(d, a)
+	a.mor = minf(a.mor, BLOWN)
 
 ## a general taken on the run is out of the war. His power fights on without him
 static func _taken(b: Battle, a: Unit, d: Unit) -> void:
@@ -240,7 +241,9 @@ static func play(b: Battle) -> void:
 	if not running(b): return
 	if _chase(b).k == "baggage":
 		var go := near(b)
-		if go.size(): b.order_move(go[0], wagon(b)); if running(b): b.finish_unit(go[0])
+		if go.size():
+			b.order_move(go[0], wagon(b))
+			if running(b): b.finish_unit(go[0])
 	else:
 		for x: Array in matches(b).duplicate():
 			if b.over or not running(b) or int(_chase(b).field) != id: return
