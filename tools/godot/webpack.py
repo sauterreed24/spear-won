@@ -10,9 +10,15 @@ whole; it is not part of the page.
 """
 import hashlib, os, re, shutil, struct, sys
 
-ART = ("assets/units/", "assets/horses/", "assets/elephants/", "assets/machines/", "assets/crew/", "assets/env/")
-BOOT = ("assets/units/plate.png",)
-PAGE = ("assets/audio/music/", "assets/audio/amb_")      # the page plays these itself, from sound/
+SFX = "assets/audio/sfx/"
+ART = ("assets/units/", "assets/horses/", "assets/elephants/", "assets/machines/", "assets/crew/", "assets/env/", SFX)
+# What is heard before there is a battlefield to see: the opening, the buttons, the camp's own pages and the road map. A new
+# effect goes over with the battlefields unless it is named here
+HEARD = ("click", "order", "level", "thud", "turn", "coin_cup", "march", "horn", "heartbeat", "king_breath", "spear_throw", "spear_hum", "spear_land")
+BOOT = ("assets/units/plate.png", SFX + "op_") + tuple("%s%s.ogg" % (SFX, x) for x in HEARD)
+# the page plays these itself, from sound/, and it has the title picture up before the engine is there: it hands that over
+# (below, and Curtain.picture), so the picture isn't downloaded twice
+PAGE = ("assets/audio/music/", "assets/audio/amb_", "assets/title/beach.webp")
 out = sys.argv[1]
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 raw = open(os.path.join(out, "index.pck"), "rb").read()
@@ -28,10 +34,10 @@ for _ in range(n):
     files.append((name.removeprefix("res://"), name, raw[base + off:base + off + size], tail))
     p += 40 + ln
 
-art, page_plays = set(), set()
+art, page_has = set(), set()
 for name, _, data, _ in files:
     plain = name.removesuffix(".import")
-    where = art if name.startswith(ART) and plain not in BOOT else page_plays if plain.startswith(PAGE) else None
+    where = art if name.startswith(ART) and not plain.startswith(BOOT) else page_has if plain.startswith(PAGE) else None
     if where is None: continue
     where.add(name)
     if name.endswith(".import"):               # and what it was turned into
@@ -54,7 +60,7 @@ def write(path, chosen):
 
 
 assert flags & 2, "offsets in this pack are not counted from its file base"
-boot_size, boot_hash = write(os.path.join(out, "boot.pck"), [f for f in files if f[0] not in art and f[0] not in page_plays])
+boot_size, boot_hash = write(os.path.join(out, "boot.pck"), [f for f in files if f[0] not in art and f[0] not in page_has])
 art_size, art_hash = write(os.path.join(out, "art.pck"), [f for f in files if f[0] in art])
 
 # The engine hands a sound that has a place on the field to the browser before it has worked out how loud it is. It then
@@ -84,5 +90,9 @@ html = open(page).read()
 for k, v in {"SW_BUILD": build.hexdigest()[:12], "SW_BOOT_SIZE": str(boot_size), "SW_ART_SIZE": str(art_size), "SW_BOOT_HASH": boot_hash, "SW_ART_HASH": art_hash}.items():
     assert k in html, k + " is not in the page"
     html = html.replace(k, v)
+was = "engine.copyToFS('/boot.pck', b);"
+assert html.count(was) == 1, "the page starts the game some other way now"
+html = html.replace(was, was + """
+	for (let turn = 0; turn < 3; turn++) try { const r = await fetch('title.webp?v=SW_BUILD'); if (!r.ok) throw new Error('no picture'); engine.copyToFS('/title.webp', new Uint8Array(await r.arrayBuffer())); break; } catch (e) { /* the menu is dark behind its words */ }""".replace("SW_BUILD", build.hexdigest()[:12]))
 open(page, "w").write(html)
 print("menu %.1f MB, art %.1f MB" % (boot_size / 1e6, art_size / 1e6))

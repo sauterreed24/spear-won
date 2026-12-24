@@ -35,7 +35,17 @@ varying vec4 shn;      // the way the shield faces, to the eye; w = 1 on the shi
 
 uniform float fill = 0.3;      // light of their own when seen from high up; less where the picture is exposed for the dark
 // what is turned to the eye takes most of it, so a man lit this way keeps his shape
-float own_light(vec3 n, vec3 view, float far) { return fill * mix(0.55, 1.2, clamp(dot(n, view), 0.0, 1.0)) * smoothstep(12.0, 34.0, far); }
+// That is for play distance and comes to nothing at twelve metres, so close to, a man with the sun behind him was a black
+// shape. At any distance the side of him that is turned from the sun keeps some light of its own, enough to tell a dye by.
+// What the sun is on is left to the sun
+uniform float shade_fill = 0.0;
+uniform vec3 sunward = vec3(0.0, 1.0, 0.0);
+float own_light(vec3 n, vec3 view, float far, vec3 sun, bool web) {
+	float face = clamp(dot(n, view), 0.0, 1.0);
+	float shaded = shade_fill * mix(0.6, 1.1, face) * (1.0 - smoothstep(0.0, 0.6, dot(n, sun)));
+	if (!web) shaded *= 0.4;        // the full renderer's sky does most of this already
+	return max(fill * mix(0.55, 1.2, face) * smoothstep(12.0, 34.0, far), shaded);
+}
 float h1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
 
 #ifdef SHADOW_ONLY
@@ -254,7 +264,7 @@ void fragment() {
 	ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
 	// the king's plumes let the light through: white feathers in their own shade took the colour of the sky
 	if (vext.z > 20.98 && vext.z < 21.02 && vext.y > 0.93) { ALBEDO *= vec3(1.0, 0.88, 0.66); EMISSION = vec3(1.0, 0.7, 0.34) * fill * 0.7; }
-	EMISSION += ALBEDO * own_light(NORMAL, VIEW, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
+	EMISSION += ALBEDO * own_light(NORMAL, VIEW, length(VERTEX), normalize((VIEW_MATRIX * vec4(sunward, 0.0)).xyz), OUTPUT_IS_SRGB) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 }
 #else
 void fragment() {
@@ -474,6 +484,6 @@ void fragment() {
 	// seen from the height orders are given from, men in their own shade still have to show their colours
 	// the king's plumes let the light through: white feathers in their own shade took the colour of the sky
 	if (vext.z > 20.98 && vext.z < 21.02 && vext.y > 0.93) { ALBEDO *= vec3(1.0, 0.88, 0.66); EMISSION = vec3(1.0, 0.7, 0.34) * fill * 0.7; }
-	EMISSION += ALBEDO * own_light(NORMAL, VIEW, length(VERTEX)) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
+	EMISSION += ALBEDO * own_light(NORMAL, VIEW, length(VERTEX), normalize((VIEW_MATRIX * vec4(sunward, 0.0)).xyz), OUTPUT_IS_SRGB) + glow.rgb * glow.a * (0.12 + 0.5 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0));
 }
 #endif

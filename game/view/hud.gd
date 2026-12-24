@@ -1161,7 +1161,7 @@ func _place_bubble() -> void:
 ## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
 func clear_of(r: Rect2) -> Vector2:
 	var vs := get_viewport_rect().size
-	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet):
+	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet or x.name == &"Advice"):
 		if not c.is_visible_in_tree() or c.modulate.a < 0.1: continue
 		var o := c.get_global_rect().grow(6.0)
 		if not o.intersects(r): continue

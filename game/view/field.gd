@@ -901,6 +901,35 @@ func _paint_fires() -> void:
 	for i in f.size(): by[i] = int(clampf(f[i] * 0.5, 0.0, 1.0) * 255.0)
 	_baked_mat.set_shader_parameter("fire_map", ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_L8, by)))
 
+## Far out the land is drawn in steps of tens of metres. An island that only a handful of those steps land on came out
+## as a loose slab with ruler-straight sides standing on the sea, so there the sea has it
+const ISLE := 16                ## corners an island far off needs, to have a shape
+const ISLE_FAR := 40.0          ## and how far from the field that begins
+func _drown(verts: PackedVector3Array, nx: int, nz: int) -> void:
+	var near := Rect2(min_x, min_z, max_x - min_x, max_z - min_z).grow(ISLE_FAR)
+	var seen := PackedByteArray(); seen.resize(verts.size())
+	for start in verts.size():
+		if seen[start] or verts[start].y < WATER_Y: continue
+		var isle := PackedInt32Array([start])
+		seen[start] = 1
+		var far := true
+		var at := 0
+		while at < isle.size():
+			var k := isle[at]
+			at += 1
+			if near.has_point(Vector2(verts[k].x, verts[k].z)): far = false
+			for dj in [-1, 0, 1]:
+				for di in [-1, 0, 1]:
+					var i: int = k % nx + di
+					var j: int = k / nx + dj
+					if i < 0 or j < 0 or i >= nx or j >= nz: continue
+					var n := j * nx + i
+					if seen[n] or verts[n].y < WATER_Y: continue
+					seen[n] = 1
+					isle.append(n)
+		if not far or isle.size() >= ISLE: continue
+		for k in isle: verts[k].y = DEEP - 1.0
+
 func _grid_mesh(xs: PackedFloat32Array, zs: PackedFloat32Array, normals: bool) -> MeshInstance3D:
 	var nx := xs.size()
 	var nz := zs.size()
@@ -908,6 +937,7 @@ func _grid_mesh(xs: PackedFloat32Array, zs: PackedFloat32Array, normals: bool) -
 	for j in nz:
 		for i in nx:
 			verts[j * nx + i] = Vector3(xs[i], height_at(xs[i], zs[j]), zs[j])
+	_drown(verts, nx, nz)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -1010,6 +1040,9 @@ var _grade_lo := Color.BLACK
 var _grade_hi := Color.WHITE
 var _grade_sat := 1.0
 var _grade_con := 1.0
+
+## The light a man's shaded side keeps (soldier.gdshaderinc), as bright on the screen at noon as by the moon
+const SHADED := 0.7
 
 ## How much of their own colour the soldiers give back at each hour, over what the exposure asks for. At the Halycus the
 ## sun stands low behind the enemy, so every man on the field shows us his dark side
@@ -1224,6 +1257,8 @@ func _build_light() -> void:
 	_apply_grade(e)
 	# marks shine by their own light: as bright on the screen at noon as by the moon
 	Crowd.fill = clampf(0.17 / e.tonemap_exposure, 0.05, 0.3)
+	Crowd.shade = clampf(SHADED / e.tonemap_exposure, 0.2, 2.0)
+	Crowd.sunward = sun.basis.z.normalized()
 	Crowd.lit = float(MEN_LIT.get("last" if mood == "storm" and tod == "dusk" else mood, 1.0))
 	for m: ShaderMaterial in _over_mats(): m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()

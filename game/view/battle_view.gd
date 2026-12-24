@@ -272,6 +272,7 @@ func _input(ev: InputEvent) -> void:
 ## In rows of 27 points and halves of its width, so a crowd of them settles into something like brickwork
 const SPOTS := [Vector2.ZERO, Vector2(0, 27), Vector2(-56, 0), Vector2(56, 0), Vector2(-56, 27), Vector2(56, 27), Vector2(0, 54), Vector2(0, -27),
 	Vector2(-56, 54), Vector2(56, 54), Vector2(0, 81), Vector2(-56, -27), Vector2(56, -27), Vector2(-56, 81), Vector2(56, 81), Vector2(-112, 0), Vector2(112, 0), Vector2(-112, 27), Vector2(112, 27), Vector2(0, 108), Vector2(-112, 54), Vector2(112, 54), Vector2(-168, 0), Vector2(168, 0)]
+var plates: Array[Rect2] = []    ## where the name bars are on the screen, for whatever else is put there (FoeMarker)
 var _plates_in := 0          ## pictures until they are sorted out again; they glide there in between
 
 ## no plate or town name covers another: the nearest keeps its place and the ones behind move clear of it
@@ -293,10 +294,12 @@ func _spread_plates(delta: float) -> void:
 		if r.size.x > 0.0: all.append([r, n])
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0].position.y > y[0].position.y)
 	var set_down: Array[Rect2] = []
+	plates.clear()
 	for x: Array in all:
 		var n: UnitNode = x[1]
 		var spot := _spot_for(x[0], set_down, one, n.plate_to)
 		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
+		plates.append(set_down[-1])
 		n.plate_to = spot
 		n.glide_plate(k)
 	var names: Array = _town_marks.values().map(func(x: Array) -> Variant: return x.back() if x.size() else null)
@@ -703,6 +706,8 @@ func _sync() -> void:
 		if n.routed != u.routed: n.set_routed(u.routed)
 		n.set_facing(u.facing, true)
 		n.body.position = Vector3.ZERO
+		# whatever kept them from it (a show cut short, somebody gone from under their spears), they go back to their hex now
+		if n.out and not n._home and not n.marching and n.get_meta("due", -1) != n.get_meta("settle", 0): _settle_later(n, 0.9)
 		# dim the companies that have had their orders
 		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
 		n.ring.transparency = 0.6 if done else 0.0
@@ -740,7 +745,26 @@ var _step_t := 0.0
 signal _stepped
 const STEP_MOST := 20.0          ## no step lasts this long unless something in it broke
 
+## The rules say that a company is gone before they say what blow did it. Shown that way round there was nobody left to
+## strike: the last blow was never seen, and whoever struck it stayed out on the line with his ring behind him on empty
+## ground. So the blow comes first and the end of them after it. (The king's end is a scene of its own, and keeps its place)
+func _blow_first(evs: Array) -> Array:
+	var out: Array = []
+	for e: Dictionary in evs:
+		out.append(e)
+		if e.e != "strike" or not e.get("killed", false): continue
+		var u := b.unit_by_id(int(e.d))
+		if u == null or u.king: continue
+		for k in range(out.size() - 2, -1, -1):
+			if out[k].e in ["break", "king_charge", "clash"]: break
+			if out[k].e == "die" and int(out[k].id) == int(e.d):
+				out.append(out[k])
+				out.remove_at(k)
+				break
+	return out
+
 func play(evs: Array) -> void:
+	evs = _blow_first(evs)
 	_playing += 1
 	var i := 0
 	while i < evs.size():
@@ -863,6 +887,7 @@ func _open_view(now := false) -> void:
 	var ours: Array[Vector3] = []
 	for u in b.side_units("A"): if nodes.has(u.id): ours.append(nodes[u.id].position)
 	if KingSpear.thrown(b): ours.append(field.cell_pos(KingSpear.cell(b)))
+	elif royal.throwing and royal.pick: ours.append(field.cell_pos(royal.pick))        # where the button would throw it
 	var theirs: Array[Vector3] = []
 	for u in b.side_units("B"): if nodes.has(u.id) and not u.unseen and u.ai != "watch": theirs.append(nodes[u.id].position)
 	if ours.is_empty() or theirs.is_empty(): return
@@ -887,31 +912,109 @@ func _open_view(now := false) -> void:
 
 const FRONT := 4                 ## how many of his companies make up his front
 
-## the best view that has all of `pts` in it with ours below theirs: near, not turned far, nothing in the way. {t, d, y, cost}, or {}
-func _best_view(pts: Array[Vector3], ours: Array[Vector3], theirs: Array, him: Array[Vector3]) -> Dictionary:
+## where a panel of words lies over the field just now, or will as soon as the field is the player's: what would break a plan
+## he has named, or the lesson due at this moment. At the top on the left, beside the roll
+func _words_at() -> Rect2:
+	if hud.narrow or hud.auto: return Rect2()
+	var x := 10.0
+	if b.turn_started: x += maxf(48.0, hud.roll.get_global_rect().size.x if hud.roll and hud.roll.visible else 0.0) + 10.0
+	var at := Vector2(x, hud.under())
+	if general and general.advising() and not drawing and not royal.throwing: return Rect2(at, Vector2(GeneralShow.NOTE + 20.0, 84.0).max(general._note.get_combined_minimum_size()))
+	if prompts == null: return Rect2()
+	if prompts.visible: return Rect2(at, prompts.size)
+	var due := "draw" if drawing or not b.turn_started and not royal.throwing else "spear" if royal.throwing else "select" if b.turn <= 1 else ""
+	return Rect2(at, Vector2(400.0, 122.0)) if due != "" and prompts.due(due) else Rect2()
+
+## every part of the screen a company can't be seen under
+func _panels() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var w := _words_at()
+	if w.has_area(): out.append(w.grow(6.0))
+	if royal.throwing:
+		var vs := get_viewport().get_visible_rect().size
+		out.append(Rect2(vs.x - 270.0, vs.y - 196.0, 270.0, 196.0))       # the button, and what the hex is worth over it
+	return out
+
+## a man and the standard over him, against those panels
+func _covered(at: Array[Vector2], panels: Array[Rect2]) -> int:
+	var n := 0
+	for p in at: if panels.any(func(r: Rect2) -> bool: return r.grow_individual(34.0, 12.0, 34.0, 30.0).has_point(p)): n += 1
+	return n
+
+## the parts of the screen a view can be fitted into: all of it, or what is left beside or under the words
+func _rooms(foot := 100.0) -> Array[Rect2]:
 	var vs := get_viewport().get_visible_rect().size
 	var top := hud.under() + 34.0
-	var room := Rect2(vs.x * 0.09, top, vs.x * 0.86, vs.y - top - 100.0) if not hud.narrow else Rect2(20, top, vs.x - 40, vs.y - top - 230.0)
+	if hud.narrow: return [Rect2(20, top, vs.x - 40, vs.y - top - 230.0)]
+	var all := Rect2(vs.x * 0.09, top, vs.x * 0.86, vs.y - top - foot)
+	var out: Array[Rect2] = [all]
+	var w := _words_at()
+	if w.has_area():
+		var y := w.end.y + 34.0
+		var x := w.end.x + 40.0
+		out.append(Rect2(all.position.x, y, all.size.x, all.end.y - y))
+		out.append(Rect2(x, all.position.y, all.end.x - x, all.size.y))
+	return out
+
+## the best view that has all of `pts` in it with ours below theirs: near, not turned far, nothing in the way and nobody
+## under a panel. {t, d, y, cost}, or {}
+func _best_view(pts: Array[Vector3], ours: Array[Vector3], theirs: Array, him: Array[Vector3]) -> Dictionary:
+	var vs := get_viewport().get_visible_rect().size
+	var rooms := _rooms(190.0 if royal.throwing else 100.0)
+	var panels := _panels()
 	var was := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
 	var best := {}
 	var least := INF
 	for step in range(-5, 6):
 		var yaw: float = was[2] + step * deg_to_rad(12.0)
-		rig._goal_yaw = yaw
-		if not rig.fit(pts, room, 40.0, OPEN_FAR): continue
-		var at := rig.seen_from_goal(ours + (theirs if him.is_empty() else theirs + [him[0]]))
-		var low := 0.0
-		for i in ours.size(): low += at[i].y / ours.size()
-		var high := 0.0
-		for i in range(ours.size(), at.size()): high += at[i].y / (at.size() - ours.size())
-		if low < high: continue
-		# a lesson lies at the top on the left. He isn't to be under it
-		var cost := rig._goal_dist * 0.7 + absf(step) * 2.0 + (6.0 if him.size() and Rect2(0, 0, 480, 190).has_point(at[-1]) else 0.0)
-		cost += maxf(0.0, 0.18 - (low - high) / vs.y) * 120.0
-		for p in ours: cost += _hides(p, yaw)
-		if cost < least: least = cost; best = {"t": rig._goal_target, "d": rig._goal_dist, "y": yaw, "cost": cost}
+		for room in rooms:
+			rig._goal_yaw = yaw
+			if not rig.fit(pts, room, 40.0, OPEN_FAR): continue
+			var at := rig.seen_from_goal(ours + (theirs if him.is_empty() else theirs + him))
+			var low := 0.0
+			for i in ours.size(): low += at[i].y / ours.size()
+			var high := 0.0
+			for i in range(ours.size(), at.size()): high += at[i].y / (at.size() - ours.size())
+			if low < high: break
+			var hid := _covered(at, panels)
+			var cost := rig._goal_dist * 0.7 + absf(step) * 2.0 + hid * 9.0
+			cost += maxf(0.0, 0.18 - (low - high) / vs.y) * 120.0
+			for p in ours: cost += _hides(p, yaw)
+			if cost < least: least = cost; best = {"t": rig._goal_target, "d": rig._goal_dist, "y": yaw, "cost": cost}
+			if hid == 0: break           # the whole screen will do, so there's no need to crowd them into a part of it
 	rig._goal_target = was[0]; rig._goal_dist = was[1]; rig._goal_yaw = was[2]
 	return best
+
+## bring all of these into the picture from the side it is seen from now, clear of the panels, no further off than it takes
+func show_all(pts: Array[Vector3], near := 34.0, foot := 150.0) -> void:
+	if pts.is_empty() or hud == null: return
+	var whole_men := pts.duplicate()
+	for p in pts: whole_men.append(p + Vector3(0, 3.4, 0))      # their heads and the bar over them, too
+	var panels := _panels()
+	var yaw := rig._goal_yaw
+	var best := []
+	var least := INF
+	for room in _rooms(foot):
+		rig._goal_yaw = yaw
+		var whole := rig.fit(whole_men, room, near, OPEN_FAR + 20.0)
+		var cost := rig._goal_dist + _covered(rig.seen_from_goal(pts), panels) * 14.0 + (0.0 if whole else 60.0)
+		if cost < least: least = cost; best = [rig._goal_target, rig._goal_dist]
+	rig._goal_target = best[0]; rig._goal_dist = best[1]
+
+## one of our turns begins: look to Menon, and see that neither he nor the front of either army is under the words at the top
+func _turn_view(hero: Vector3) -> void:
+	# where the view is going counts, and not where it is: it may still be on its way back from the last blow
+	var vs := get_viewport().get_visible_rect().size
+	if not Rect2(60, hud.under(), vs.x - 120, vs.y * 0.8 - hud.under()).has_point(rig.seen_from_goal([hero] as Array[Vector3])[0]): rig.look_at_point(hero)
+	if hud.narrow or hud.auto: return
+	var words := _words_at()
+	if not words.has_area(): return
+	var near: Array[Vector3] = [hero]
+	var foes := b.side_units("B").filter(func(u: Unit) -> bool: return nodes.has(u.id) and not u.unseen and not u.routed)
+	foes.sort_custom(func(x: Unit, y: Unit) -> bool: return nodes[x.id].position.distance_squared_to(hero) < nodes[y.id].position.distance_squared_to(hero))
+	for u: Unit in foes.slice(0, FRONT): if nodes[u.id].position.distance_to(hero) < HexMap.HW * 9.0: near.append(nodes[u.id].position)
+	for u in b.side_units("A"): if nodes.has(u.id) and nodes[u.id].position.distance_to(hero) < HexMap.HW * 4.0: near.append(nodes[u.id].position)
+	if _covered(rig.seen_from_goal(near), [words.grow(6.0)]) > 0: show_all(near, clampf(rig._goal_dist, 34.0, 60.0))
 
 ## what it would cost to look at a company from there: trees in the next hex hide half of it, and a wall or a roof all of it
 func _hides(p: Vector3, yaw: float) -> float:
@@ -1089,7 +1192,9 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"strike":
 			var a: UnitNode = nodes.get(int(e.a))
 			var d: UnitNode = nodes.get(int(e.d))
-			if not a or not d: return
+			if not a or not d:
+				if a: _settle_later(a, 0.4)
+				return
 			if e.ranged and a.kit == "engine":
 				a.anim_attack(true)
 				await _stone(a, d)
@@ -1314,7 +1419,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					_open_view()
 					await wait(0.9)
 					rig.ease_k = 8.0
-				elif hero and nodes.has(hero.id): _follow(nodes[hero.id].position)
+				elif hero and nodes.has(hero.id): _turn_view(nodes[hero.id].position)
 			else:
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
 			await wait(1.0)
@@ -1382,11 +1487,12 @@ func _settle_later(n: UnitNode, t: float) -> void:
 	# a later blow puts it off, so nobody walks away in the middle of a fight
 	var k := int(n.get_meta("settle", 0)) + 1
 	n.set_meta("settle", k)
+	n.set_meta("due", k)       # somebody will see to it (_sync), unless a scene has taken them over since
 	# by id, not by node: the screen can close before the men are back in their places
 	var id := n.get_instance_id()
 	get_tree().create_timer(t / spd).timeout.connect(func():
 		var m := instance_from_id(id) as UnitNode
-		if m and int(m.get_meta("settle")) == k: m.anim_settle())
+		if m and int(m.get_meta("settle")) == k: m.set_meta("due", -1); m.anim_settle())
 
 func _lunge(a: UnitNode, d: UnitNode) -> void:
 	var dirv := (d.position - a.position)
