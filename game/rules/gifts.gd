@@ -275,11 +275,11 @@ static func hire_k(w: War, side: String, t: Dictionary, kind: String) -> float:
 
 ## kinds that can be raised here whatever has been built
 static func hires(w: War, side: String, t: Dictionary) -> Array:
-	if _here(w, side, t, "Akragas"): return War.UNITS[w.fac_of(side)].map(func(row: Array) -> String: return row[0]).filter(func(k: String) -> bool: return DB.unit(k).cls in RIDERS)
-	if _here(w, side, t, "Syracuse"): return ["lithobolos"]
-	if _here(w, side, t, "Entella"): return ["campanian"]
-	if _camp(w, side, t, "panormus"): return LOOKING_FOR_WORK
-	return []
+	var out := []
+	if _here(w, side, t, "Akragas"): out = War.UNITS[w.fac_of(side)].map(func(row: Array) -> String: return row[0]).filter(func(k: String) -> bool: return DB.unit(k).cls in RIDERS)
+	elif _here(w, side, t, "Syracuse"): out = ["lithobolos"]
+	elif _here(w, side, t, "Entella"): out = ["campanian"]
+	return out + LOOKING_FOR_WORK if _camp(w, side, t, "panormus") else out
 
 ## levels more than usual for a company raised here
 static func hire_lvl(w: War, side: String, t: Dictionary, kind: String) -> int:

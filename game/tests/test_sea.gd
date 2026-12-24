@@ -182,3 +182,91 @@ func test_a_voyage_through_the_battle_screen() -> void:
 	v.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# ------------------------------------------------------------------ the second wind, and what it costs to look
+
+const WIND := [["libyan", 2], ["libyan", 2], ["punicCav", 2]]
+
+func _wind(b: Battle) -> War:
+	var w := b.scenario as War
+	Sea.reinforce(w, "B", WIND, w.cap_cell("B").i)
+	return w
+
+func test_a_second_wind_is_seen_a_turn_ahead() -> void:
+	# called in your turn it comes with his next but one, called in his it comes with his next
+	for his: bool in [false, true]:
+		var b := _war()
+		if his: b.phase = "enemy"
+		var w := _wind(b)
+		var e := b.take_events()
+		assert_eq(e.filter(func(x: Dictionary) -> bool: return x.e == "sails" and x.what == "wind" and x.i == w.cap_cell("B").i).size(), 1)
+		assert_eq(e.filter(func(x: Dictionary) -> bool: return x.e == "spawn").size(), 0, "nobody is on the island yet")
+		var on: Array = Sea.ships(w, "B")
+		assert_eq(on.size(), 3)
+		var path: Array = on[0].path
+		var edge: Cell = b.map.cells[path[0]]
+		assert_true(edge.col in [0, b.map.cols - 1] or edge.row in [0, b.map.rows - 1], "from over the horizon")
+		assert_eq(HexMap.dist(b.map.cells[path.back()], w.cap_cell("B")), 1)
+		for i: int in path: assert_eq(b.map.cells[i].t, "sea")
+		var w2 := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict()))).scenario as War
+		assert_eq(Sea.ships(w2, "B").size(), 3)
+		var n := b.side_units("B").size()
+		b.weather = "storm"
+		if not his:
+			Sea.turn(w, "B")
+			assert_eq(b.side_units("B").size(), n, "you have a whole turn to get to the port")
+		Sea.turn(w, "B")
+		assert_eq(b.side_units("B").size(), n + 3, "whatever the weather")
+		assert_eq(Sea.ships(w, "B"), [])
+		for u in b.side_units("B").slice(-3): assert_lte(HexMap.dist(u, w.cap_cell("B")), 2)
+		assert_eq(T.invariants(b), [])
+
+func test_shutting_the_ports_turns_them_back() -> void:
+	var b := _war()
+	b.phase = "enemy"
+	var w := _wind(b)
+	var room := func(t: Dictionary) -> bool: return b.map.neighbors(w.cell(t)).any(func(h: Cell) -> bool: return h.cost() < 99 and b.unit_at(h) == null)
+	for t in w.state.towns: if t.side == "N" and w.is_coast(w.cell(t)) and room.call(t): t.side = "B"; break
+	var other: Dictionary = w.towns_of("B").filter(func(t: Dictionary) -> bool: return not t.cap)[0]
+	var o := b.unit_at(w.cell(other))
+	if o: b.remove_unit(o)
+	Gifts.refresh(w)
+	var spot: Cell = b.map.neighbors(w.cap_cell("B")).filter(func(h: Cell) -> bool: return h.cost() < 99)[0]
+	if b.unit_at(spot): b.remove_unit(b.unit_at(spot))
+	b.mk_unit("hoplite", "A", spot.q, spot.r)
+	var n := b.side_units("B").size()
+	assert_eq(Sea._open_port(w, "B", w.cap_cell("B")), other, "his next port")
+	var spot2: Cell = b.map.neighbors(w.cell(other)).filter(func(h: Cell) -> bool: return h.cost() < 99 and b.unit_at(h) == null)[0]
+	b.mk_unit("hoplite", "A", spot2.q, spot2.r)
+	Sea.turn(w, "B")
+	assert_eq(b.side_units("B").size(), n, "lost")
+	assert_eq(Sea.ships(w, "B"), [])
+	assert_eq(T.invariants(b), [])
+
+## each port's water is worked out once, and worked out again when a town changes
+func test_the_water_is_worked_out_once() -> void:
+	var b := _war()
+	var w := b.scenario as War
+	var u := _co(b)
+	var first := Sea.landings(w, u)
+	assert_eq(w.memo.water.size(), 1)
+	assert_eq(Sea.landings(w, u), first)
+	assert_eq(w.memo.water.size(), 1)
+	Gifts.refresh(w)
+	assert_false(w.memo.has("water"))
+	assert_eq(Sea.landings(w, u), first)
+	assert_eq(Sea.landings(w, u, [b.map.cells[first.keys()[0]]]).keys(), [first.keys()[0]])
+
+func test_he_holds_the_ports() -> void:
+	var b := _war()
+	var w := b.scenario as War
+	var u := _co(b)
+	var t: Dictionary = w.cap_town("B")
+	w.state.scheme.prize = {"kind": "coast", "targets": [t.i]}
+	assert_ne(Sea.why_not(w, u), "")
+	assert_eq(Sea.why_not(w, b.side_units("B")[0]).contains("ports"), false, "his own sail")
+	t.side = "A"      # one of them back
+	assert_eq(Sea.why_not(w, u), "")
+	t.side = "B"
+	w.state.scheme.prize = {}
+	assert_eq(Sea.why_not(w, _co(b)), "")

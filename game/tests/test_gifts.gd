@@ -577,7 +577,6 @@ func _ashore(key: String, side := "A") -> War:
 		var w := b.scenario as War
 		b.auto = true
 		assert_true(Landing.land(w, key), key)
-		w.set_meta("inland", Landing.shores(w)[key])
 		return w
 	return null
 
@@ -607,7 +606,7 @@ func _moves(w: War, works: Callable) -> void:
 	assert_true(works.call(), w.state.shore.key)
 	assert_false(Gifts.shore(w, "B", w.state.shore.key))
 	var old := w.cap_town("A")
-	var free: Dictionary = w.towns_of("N").filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)) and not t.name in Gifts.GREAT)[0]
+	var free: Dictionary = w.towns_of("N").filter(func(t: Dictionary) -> bool: return not t.name in ["Messana", "Himera"])[0]
 	free.side = "A"; free.own = "mac"
 	var guard := w.battle.unit_at(w.cell(free))
 	if guard: w.battle.remove_unit(guard)
@@ -626,7 +625,7 @@ func test_the_shores_that_last_all_war() -> void:
 	var w3 := _ashore("panormus")
 	_moves(w3, func() -> bool: return w3.cap_town("A").size() > 0 and "iberian" in w3.recruitable("mac", {}, w3.cap_town("A"), "A") and "slinger" in w3.recruitable("mac", {}, w3.cap_town("A"), "A"))
 	var w4 := _ashore("himera")
-	_moves(w4, func() -> bool: return w4.cap_cell("A") != null and w4.cell_heal(w4.battle.hero_of("A"), w4._spots(w4.cap_cell("A"), 1)[0]) == Gifts.WARM)
+	_moves(w4, func() -> bool: return w4.cap_cell("A") != null and w4.cell_heal(w4.battle.hero_of("A"), w4.battle.map.neighbors(w4.cap_cell("A")).filter(func(h: Cell) -> bool: return h.cost() < 99 and h.heal() == 0)[0]) == Gifts.WARM)
 
 func test_the_first_city_is_free_after_kale_akte() -> void:
 	for side: String in ["A", "B"]:

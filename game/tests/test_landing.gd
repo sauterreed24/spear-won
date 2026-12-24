@@ -129,3 +129,110 @@ func test_landing_founds_the_capital_and_puts_everyone_ashore() -> void:
 		assert_eq(w.state.links.filter(func(l: Array) -> bool: return int(t.i) in l).size(), 2, "roads to the two nearest towns")
 		assert_false(Landing.land(w, "heraclea"), "only once")
 		assert_eq(T.invariants(b), [])
+
+# ------------------------------------------------------------------ Macedon lands on you
+
+func _hunted(pfac := "car", seed_value := 9, size := "m") -> Battle:
+	Landing.by_itself = false
+	var b := War.create(pfac, "mac", size, 1.0, seed_value)
+	Landing.by_itself = true
+	b.auto = true
+	return b
+
+## the sails are seen on turn 1 with the shore named, and the army is ashore as Macedon's second turn begins
+func test_the_sails_are_seen_and_then_they_land() -> void:
+	for pfac: String in SEATS:
+		var b := _hunted(pfac)
+		var w := b.scenario as War
+		b.start()
+		var L: Dictionary = w.state.landing.duplicate(true)
+		var seen: Array = b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "sails")
+		assert_eq(seen.size(), 1)
+		assert_eq([seen[0].i, seen[0].what], [L.i, "land"])
+		assert_true(b.chron.any(func(c: Dictionary) -> bool: return Landing.SHORES[L.key].n in c.txt), "named")
+		assert_eq(L.i, Landing.shores(w)[L.key])
+		b.end_player_turn()
+		assert_eq([b.turn, b.side_units("B").size()], [2, 0], "a turn to meet them or to take a town")
+		assert_eq(w.check(), "")
+		# the wait survives a save
+		var b2 := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+		assert_eq((b2.scenario as War).state.landing, L)
+		for x: Battle in [b, b2]:
+			x.auto = true
+			x.events.clear()
+			x.end_player_turn()
+			var wx := x.scenario as War
+			assert_eq(wx.state.landing, {})
+			assert_eq(wx.state.shore, {"side": "B", "key": L.key})
+			assert_eq(wx.cap_cell("B").i, L.i)
+			assert_eq(wx.cap_town("B").side, "B")
+			assert_gte(x.side_units("B").size(), 1 + War.ARMY.mac.size())
+			assert_eq(x.take_events().filter(func(e: Dictionary) -> bool: return e.e == "spear_in").size(), 1)
+			assert_eq(T.invariants(x), [])
+			for i in 4: x.end_player_turn()
+			assert_true(x.over or x.turn == 7)
+
+func test_men_who_land_beside_yours_are_shaken() -> void:
+	var b := _hunted()
+	var w := b.scenario as War
+	b.start()
+	var at: Cell = b.map.cells[w.state.landing.i]
+	# one of yours stands on the very spot
+	var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return not x.hero)[0]
+	b.place_unit(u, at)
+	b.turn = 2
+	Landing.turn(w)
+	assert_ne(w.cap_cell("B").i, at.i, "the spear goes in beside it")
+	assert_eq(HexMap.dist(w.cap_cell("B"), at), 1)
+	assert_true(w.is_coast(w.cap_cell("B")))
+	var shaken := 0
+	for x in b.side_units("B"):
+		var beside := HexMap.dist(x, u) == 1
+		assert_eq(x.acted, beside, x.name)
+		assert_almost_eq(x.mor, x.mor_max - (Landing.SHAKEN if beside else 0), 0.01)
+		shaken += int(beside)
+	assert_gt(shaken, 0)
+	assert_eq(T.invariants(b), [])
+
+func test_he_picks_among_the_three_shores_with_most_beside_them() -> void:
+	var n := [0, 0, 0]
+	for sd in 80:
+		var w := _hunted("rom", 700 + sd, "s").scenario as War
+		var best := Landing._by_worth(w, "B").map(func(x: Dictionary) -> String: return x.key)
+		var k := best.find(w.state.landing.key)
+		assert_between(k, 0, 2)
+		if k < 0 or k > 2: return
+		n[k] += 1
+	gut.p("first, second and third choice in 80 wars: %s" % [n])
+	for i in 3: assert_almost_eq(float(n[i]), 80 * Landing.LIKELY[i] / 100.0, 13.0)
+
+func test_the_bot_likes_room_and_towns() -> void:
+	var w := _at_sea("car", "l", 3)
+	var pick := Landing.bot_pick(w)
+	assert_true(Landing.shores(w).has(pick))
+	# rob every other shore of what is near it, and it goes where the towns are
+	for x: Dictionary in Landing.offer(w):
+		assert_eq(x.gift, Landing.SHORES[x.key].gift)
+		assert_eq(x.turns, ceili(HexMap.dist(w.battle.map.cells[x.i], w.cap_cell("B")) / 4.0))
+		for t: Dictionary in x.near: assert_lte(HexMap.dist(w.cell(t), w.battle.map.cells[x.i]), Landing.NEAR)
+
+## the screen bears a war in which nobody has landed yet
+func test_a_war_opens_on_the_screen_with_macedon_at_sea() -> void:
+	var b := _hunted("syr", 11, "s")
+	var v := BattleView.new()
+	add_child(v)
+	v.setup(b, Campaign.create())
+	v.hud.auto = true
+	v.spd = 400.0
+	b.start()
+	b.take_events()
+	for i in 3:
+		v._end_turn()
+		await get_tree().process_frame
+		while v.busy: await get_tree().process_frame
+	assert_eq(b.turn, 4)
+	for u in b.side_units("B"): assert_true(v.nodes.has(u.id), "%s is on the field" % u.name)
+	assert_gt(b.side_units("B").size(), 0)
+	v.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame

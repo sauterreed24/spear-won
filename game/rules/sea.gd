@@ -46,11 +46,16 @@ static func why_not(w: War, u: Unit) -> String:
 	var p := port(w, u)
 	if p.is_empty(): return "Stand in or beside one of your coastal towns"
 	if w.battle.weather == "storm" and not _sickle(w, u.side, p): return "No captain will put out in a storm"
-	if u.side == "A" and str(w.state.scheme.prize.get("kind", "")) == "coast": return "He holds the ports. Take one of them back first"
+	if _ports_lost(w, u.side): return "He holds the ports. Take one of them back first"
 	if w.battle.in_contact(u): return "The enemy is too close to load the ships"
 	if _shut_in(w, u.side, w.cell(p)): return "Messana has shut the strait"
 	if w.gold(u.side) < fare(u, w): return "Costs %s drachmae" % War.dr(fare(u, w))
 	return ""
+
+## his scheme for the coast came off, and he still has both ports. You take one back to sail again
+static func _ports_lost(w: War, side: String) -> bool:
+	var P: Dictionary = w.state.scheme.prize
+	return side == "A" and str(P.get("kind", "")) == "coast" and P.get("targets", []).all(func(i: Variant) -> bool: return w.town_at(w.battle.map.cells[War._i(i)]).get("side", "") == "B")
 
 ## which enemy towns can reach each sea hex with their boats: cell index -> town indexes
 static func _watched(w: War, side: String) -> Dictionary:
@@ -129,14 +134,14 @@ static func _coast(w: War) -> Array:
 	return w.memo.coast
 
 ## everywhere a company can be put ashore: cell index -> {path, turns, loss, towns}. `only`, if given, is the cells to look
-## at: his captains care about the shore by a town and no other
-static func landings(w: War, u: Unit, only: Variant = null) -> Dictionary:
+## at: his captains care about the shore by a town and no other. `water` is _water()'s answer, if the caller has it already
+static func landings(w: War, u: Unit, only: Variant = null, water := {}) -> Dictionary:
 	var out := {}
 	var p := port(w, u)
 	if p.is_empty(): return out
 	var map := w.battle.map
 	var home := w.cell(p)
-	var water := _water(w, u.side, home)
+	if water.is_empty(): water = _water(w, u.side, home)
 	var best: Dictionary = water.best
 	var watched: Dictionary = water.watched
 	var quick := _quick(w, u.side, p)
