@@ -463,3 +463,13 @@ What you see and press:
 - **A missed bonus on the result sheet says it was missed and by how much.** An empty diamond beside "Companies were broken" told nobody what they had missed.
 - **Taking back every skill point asks first and stands at the top of the panel, away from Learn it.** One wrong click threw away a player's points.
 - **The Library gives the real wings at the White Tunis and says that ours are different.** The battle is alternate history and the entry about 310 isn't.
+
+## R20: lessons, first views and warnings
+
+- **Advice comes before lessons.** When there's a way to break the plan he has read, that line shows and any lesson is put away and kept for another turn, because the advice is about this turn and the lesson isn't.
+- **One new lesson a turn at most, and none for what he already does.** A lesson leaves when he does the thing, does not come up if he did it first, and the basic ones stop being news after turn 2 to 5. On the first turn only marching is taught.
+- **A battle opens on both armies.** The camera tries eleven directions and takes the nearest view with our line below, his front and standard above, and no roof or wood over our men. Drawing up and throwing the spear use the same rule. The Beach is seen along the shore on turn 1, since that is the only near view with both the boat and Bostar in it.
+- **A mouse has to be moved before a pursuit card can be clicked.** Someone clicking through the break shouldn't choose by accident. A finger needn't, and the number keys work at once after the half second.
+- **"Takes about N off their army" shows from 3 up.** Almost every blow takes one or two, so the line said nothing.
+- **One danger figure for Menon and the king.** The top line, the sign over his head and the pointer all use the most that could reach him, or the arrows' figure if that is higher. In 15 bot battles the top line came up 7 times out of 247 looks, against 6 before.
+- **A captured general has his name over him** ("Bostar, prisoner"), because he stands among our own men until the battle closes.

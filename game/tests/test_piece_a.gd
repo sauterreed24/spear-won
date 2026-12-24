@@ -83,6 +83,27 @@ func test_the_boat_takes_a_click_but_never_one_meant_for_the_field() -> void:
 	await v._on_tap(spot)
 	assert_eq(v.sel, u, "that's a march")
 
+func test_the_boat_takes_the_pointer_only_where_it_is_drawn() -> void:
+	var v: BattleView = await _view("beach", 0)
+	var vs := v.get_viewport().get_visible_rect().size
+	var at: Vector3 = v.pieces.boat.position
+	for far: float in [12.0, 30.0, 60.0]:
+		v.rig.look_at_point(at, far)
+		v.rig.snap()
+		var spot := v.rig.cam.unproject_position(v.pieces.boat.global_position + Vector3(0, 1, 0))
+		assert_true(v.pieces.at_boat(spot), "from %d away it can be clicked" % far)
+		# the hull with a little water round it, and nothing more
+		var wide := v.rig.cam.unproject_position(v.pieces.boat.global_position + v.rig.cam.global_basis.x * (BoatNode.HALF + 3.0)) - spot
+		assert_false(v.pieces.at_boat(spot + wide), "but not from beside it")
+		assert_false(v.pieces.at_boat(spot - wide))
+	# close in on the men ashore, with the boat behind the camera or out past the edge
+	for u in v.b.side_units("A"):
+		for far: float in [14.0, 22.0]:
+			v.rig.look_at_point(v.nodes[u.id].position, far)
+			v.rig.snap()
+			if v.pieces._hull_on_screen().size(): continue
+			for x in 9: for y in 7: assert_false(v.pieces.at_boat(Vector2(vs.x * x / 8.0, vs.y * y / 6.0)), "%s at %d" % [u.name, far])
+
 func test_the_boat_lies_clear_of_the_ships_and_stays_on_the_sand() -> void:
 	var v: BattleView = await _view("beach", 0)
 	var b := v.b

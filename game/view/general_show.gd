@@ -131,6 +131,10 @@ func cloth() -> Color:
 func advice() -> Dictionary:
 	return Plan.advice(v.b) if Plan.on(v.b) else {}
 
+## is there something to do about the plan he has read? A narrow screen has no room to say it
+func advising() -> bool:
+	return _note_l.text != "" and not v.hud.narrow and not v.b.over and Plan.seen(v.b)
+
 ## the sentence for it, and when he means to spring it
 static func advice_words(a: Dictionary, turn: int) -> String:
 	if a.is_empty() or str(a.get("text", "")) == "": return ""
@@ -210,7 +214,7 @@ func tap(o: Unit) -> void:
 	v.busy = true
 	v.hud.hide_forecast()
 	v.hud.hover_tip("")
-	if v.prompts and v.prompts.cur in ["look", "call"]: v.prompts.close()       # he's doing it
+	if v.prompts: v.prompts.did("look")
 	var can := Plan.can_call(v.b)
 	await look(can)
 	v.busy = false
@@ -378,7 +382,7 @@ func offer() -> void:
 	var b := v.b
 	if not Plan.can_call(b) or v.busy: return
 	tablet.touch = v.touch
-	if v.prompts and not v.prompts.off(): FieldPrompts.mark_seen("call")         # the tablet says all of that itself
+	if v.prompts: v.prompts.did("call")         # the tablet says all of that itself
 	tablet.open(b.plan.used.filter(func(k: String) -> bool: return k != b.plan.kind))
 	signs.outline(b.side_units("B").filter(func(u: Unit) -> bool: return not u.unseen and not u.routed).map(func(u: Unit) -> int: return b.hex_of(u).i))
 	Audio.sfx("order", Vector3.INF, -6.0)
@@ -412,13 +416,17 @@ func _place() -> void:
 		var at := _tablet_at()
 		tablet.size = at.size
 		tablet.position = at.position
-	# under the turn and the objective, where the lesson panel would lie: the lesson comes first
-	var free: bool = not v.hud.narrow and v.b.phase == "player" and not v.busy and not v.b.over and not (v.prompts and v.prompts.visible) and not v.hud.dialogue_open()
-	_note.visible = _note_l.text != "" and free and Plan.seen(v.b)
+	# under the turn and the objective, where a lesson would lie. This comes first, and the lesson waits (FieldPrompts)
+	var free := v.b.phase == "player" and not v.busy and not v.hud.dialogue_open()
+	_note.visible = free and advising()
 	if _note.visible:
 		_note.modulate.a = v.hud.card.modulate.a
 		_note.size = Vector2.ZERO
 		_note.position = Vector2(v.hud.roll.get_global_rect().end.x + 10.0 if v.hud.roll and v.hud.roll.visible else 10.0, v.hud.under())
+	# his marker isn't put under a line of words
+	if marker.visible:
+		for c: Control in [_note, v.prompts, v.hud.hint, v.hud.warn]:
+			if c and c.is_visible_in_tree() and c.get_global_rect().grow(8.0).intersects(marker.get_global_rect()): marker.position.y = c.get_global_rect().end.y + 14.0
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
 		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under())

@@ -38,7 +38,7 @@ func throw_step() -> void:
 	v.busy = false
 	var mid := Vector3.ZERO
 	for i: int in zone: mid += v.field.cell_pos(b.map.cells[i])
-	v.view_lines()
+	v._first_look()
 	v.rig.look_at_point((mid / zone.size()).lerp(v._centre("A"), 0.3), 46.0)
 	v.rig.ease_k = 3.5
 	v.hud.banner("Throw the spear", "Whoever gets to it first gains by it", "gold")
@@ -47,7 +47,7 @@ func throw_step() -> void:
 	await threw
 	throwing = false
 	v.busy = true
-	if v.prompts: v.prompts.close()
+	if v.prompts: v.prompts.did("spear")
 	_rest()
 	v.info_unit = null
 	v.field.clear_marks()
@@ -304,6 +304,7 @@ func start(k: String) -> void:
 	if k == "charge":
 		lines = King.lines(v.b)
 		v.hud.say_hint("Pick a company in his way, or the hex he should come out on")
+		_show_lines()
 	else:
 		var from := KingSpear.cell(v.b)
 		zone = {}
@@ -314,6 +315,23 @@ func start(k: String) -> void:
 	v.aim_k = k
 	Audio.sfx("click")
 	v._marks()
+
+## the king, every company he can go through and where he would come out have to be on the screen to choose between them.
+## The view stays as it is when they are already, and else goes no further off than it must
+func _show_lines() -> void:
+	var pts: Array[Vector3] = [v.nodes[v.sel.id].position]
+	for i: int in lines:
+		if lines[i].hits.is_empty(): continue
+		pts.append(v.field.cell_pos(v.b.map.cells[i]))
+		for o: Unit in lines[i].hits: if v.nodes.has(o.id): pts.append(v.nodes[o.id].position)
+	if pts.size() < 2: return
+	var vs := v.get_viewport().get_visible_rect().size
+	var top := v.hud.under() + 60.0
+	# clear of the card and the orders along the foot
+	var foot := 230.0 if not v.hud.narrow else 300.0
+	var room := Rect2(vs.x * 0.08, top, vs.x * 0.86, maxf(120.0, vs.y - top - foot))
+	if pts.all(func(p: Vector3) -> bool: return not v.rig.cam.is_position_behind(p) and room.has_point(v.rig.cam.unproject_position(p))): return
+	v.rig.fit(pts, room, minf(v.rig._goal_dist, 40.0), 80.0)
 
 ## the marks while one of the two is being aimed
 func aim_marks() -> void:
@@ -413,7 +431,7 @@ func ride(to: Cell) -> void:
 	var last := King.fatal(b)
 	v._clear_sel()
 	v.field.clear_marks()
-	if v.prompts: v.prompts.close()
+	if v.prompts: v.prompts.did("king"); v.prompts.close()
 	v.hud.show_unit(null, b)
 	v.hud.set_actions([])
 	if last and v.nodes.has(k.id) and not _parted:
@@ -436,6 +454,7 @@ func _throw_on(h: Cell) -> void:
 	v.aim_stop()
 	v.undo_ok = false
 	KingSpear.throw_again(v.b, u, h)
+	v._did(["throwon"])
 	await v.play(v.b.take_events())
 	v.busy = false
 	if v.b.over or u == null or not v.b.can_order(u): await v._after()
@@ -488,11 +507,14 @@ func warning() -> String:
 	var b := v.b
 	if b.phase != "player": return ""
 	var k := King.unit(b)
-	var at_him := int(b.intent.get("hits", {}).get(k.id, 0)) if k else 0
+	var h := b.hero_of("A")
+	# the same figure as over the hex he stands on (BattleView.most_on)
+	var at_him := int(v.most_on(k, false).dmg) if k else 0
 	var king_low: bool = k != null and at_him >= k.hp
-	var low: bool = b.intent.get("lethal", false) and b.hero_of("A") != null
+	var at_h := int(v.most_on(h, false).dmg) if h else 0
+	var low: bool = h != null and at_h >= h.hp
 	if low and king_low: return "%s and the king could both fall this turn" % b.hero_name
-	if low: return "%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, int(b.intent.hero_dmg)]
+	if low: return "%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, at_h]
 	if king_low: return "The king could %s this turn: up to %d damage is coming at him" % ["be struck down" if King.now_left(b) >= King.HURT else "be killed", at_him]
 	return ""
 

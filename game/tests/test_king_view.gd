@@ -327,7 +327,8 @@ func test_the_warning_names_the_king() -> void:
 	assert_eq(v.royal.warning(), "")
 	v.b.intent.hits[k.id] = ceili(k.hp) + 5
 	assert_true(v.royal.warning().begins_with("The king could be struck down"))
-	v.b.intent.lethal = true
+	var h := v.b.hero_of("A")
+	v.b.intent.hits[h.id] = ceili(h.hp)
 	assert_eq(v.royal.warning(), "%s and the king could both fall this turn" % v.b.hero_name)
 
 # ------------------------------------------------------------------ a scene inside a step, and the row of orders

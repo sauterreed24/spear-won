@@ -1,8 +1,10 @@
 class_name FieldPrompts
 extends PanelContainer
 ## Field prompts (port of src/82-hints.js). Each rule is explained once, on the field, the first time it
-## matters. A prompt never blocks play: it sits in a small panel under the top bar until Got it is pressed
-## or the turn ends, and the next one waits its turn. On the field it is one sentence (brief), and only what the
+## matters, and at most one of them in a turn. A prompt never blocks play: it sits in a small panel under the top bar
+## until Got it is pressed, the player does what it's about, or the turn ends. What will break the plan he has read
+## always comes before it. Whatever he does without being told he is never told (did), and the first things to know
+## aren't brought up late (LATEST). On the field it is one sentence (brief), and only what the
 ## player can use in the battle he is in (FIRST). The long version is in the manual (text). What has been shown is kept in its own small file,
 ## apart from any save. Nothing shows while the bot plays, in captures or in tests. Every prompt can be
 ## read again from the battle's pause menu (Field manual).
@@ -15,6 +17,11 @@ const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", 
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
 const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
 	"ground": 2, "ability": 2, "woods": 2, "weather": 2, "standing": 2, "throwon": 2, "fatigue": 3, "supplies": 3, "chronicle": 99}
+## the last turn on which these are still news
+const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
+## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
+const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
 	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "push": "Driving them back", "standing": "Standing orders",
@@ -176,6 +183,9 @@ static func seen() -> Dictionary:
 static func mark_seen(k: String) -> void:
 	var s := seen()
 	s[k] = 1
+	_keep(s)
+
+static func _keep(s: Dictionary) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify({"seen": s}))
 
@@ -189,7 +199,6 @@ var q: Array[String] = []
 var shown: Array[String] = []     ## this battle's prompts, in the order they came up
 var _head: Label
 var _body: RichTextLabel
-var _asking := false
 var _stage := -1                 ## how far on the player is: the chapter, or in a single battle whether he has fought before
 var _bar := []                   ## the morale of the two armies when we first looked
 
@@ -214,9 +223,12 @@ func _ready() -> void:
 	vb.add_child(_body)
 	visible = false
 
-var _again := false       ## held back while somebody was speaking
+var _again := false       ## something was asked for, or held back while somebody was speaking
+var _told := ""           ## the moment the last new one came up at (_now): there's one for each at most
+var _paid := 0            ## orders paid for in this battle
 
 func _process(_d: float) -> void:
+	if visible and _advised(): _put_by()
 	if _again and not view.busy and not view.general.speaking() and not view.general.tablet.visible: _again = false; pump()
 	if not visible or not view.hud: return
 	var hud := view.hud
@@ -238,11 +250,46 @@ func _process(_d: float) -> void:
 func off() -> bool:
 	return not enabled or view.preview or not view.hud or view.hud.auto or view.b.auto
 
-## ask for a prompt: it shows now if nothing else is showing, otherwise it waits its turn
+## ask for a prompt. The best of those asked for shows at the next pump, or with the next frame
 func ask(k: String) -> void:
-	if off() or Pursuit.on(view.b) or k == cur or k in q or not TITLES.has(k) or seen().has(k) or stage() < int(FIRST.get(k, 0)): return
+	if off() or Pursuit.on(view.b) or k == cur or k in q or not TITLES.has(k) or seen().has(k) or stage() < int(FIRST.get(k, 0)) or late(k): return
 	q.append(k)
-	pump()
+	_again = true
+
+## too late in the battle to begin on that
+func late(k: String) -> bool:
+	return view.b.mode != "war" and view.b.turn > int(LATEST.get(k, 9999))
+
+## he has done it, so there's nothing left to tell him about it: now, later or in the next battle
+func did(k: String) -> void:
+	if off(): return
+	if k == "command":
+		_paid += 1
+		if cur != k and _paid < ORDERS: return
+	q.erase(k)
+	if cur == k: close()
+	elif not seen().has(k): mark_seen(k)
+
+## the turn is over: what was up has had its time, and what waited is asked for again if it still matters then
+func turn_over() -> void:
+	close()
+	q.clear()
+
+## the moment the player is at: each has room for one new thing
+func _now() -> String:
+	return "draw" if view.drawing else "throw" if view.royal.throwing else "turn %d" % view.b.turn
+
+## what would break the plan he has read is up, or will be as soon as the field is his. It lies where a prompt would
+func _advised() -> bool:
+	return view.b.mode != "war" and view.general != null and not view.drawing and not view.royal.throwing and view.general.advising()
+
+## out of the way of the advice. It hasn't been read, so it may come another turn
+func _put_by() -> void:
+	var s := seen()
+	s.erase(cur)
+	_keep(s)
+	shown.erase(cur)
+	close()
 
 func stage() -> int:
 	if _stage < 0: _stage = view.b.chapter if view.b.mode == "story" else 0 if view.b.mode == "field" and not seen().has("select") else 9
@@ -252,32 +299,45 @@ func stage() -> int:
 func _notice() -> void:
 	var b := view.b
 	if b.mode == "war" or b.phase != "player" or view.drawing or view.royal.throwing or not Army.on(b) or Pursuit.on(b): return
-	if Plan.look(b): ask("look")
+	if Plan.look(b) and not Plan.seen(b): ask("look")
 	if b.turn >= 2 and Plan.can_call(b) and seen().has("look"): ask("call")
 	if _bar.is_empty(): _bar = Army.bar(b)
 	elif Army.bar(b) != _bar: ask("bar")
 	if b.side_units("A").any(func(u: Unit) -> bool: return Army.counts(u) and u.hp < u.maxhp * 0.5): ask("breath")
 
-## show the next prompt waiting, if it is the player's turn and the field is still
+## show the best of the prompts waiting, if it is the player's turn, the field is still and he hasn't had one this turn
 func pump() -> void:
 	if cur != "" or off(): return
-	if not _asking:
-		_asking = true
-		_notice()
-		_asking = false
-	if cur != "" or q.is_empty(): return
+	_notice()
+	q = q.filter(func(k: String) -> bool: return not late(k))
+	if cur != "" or q.is_empty() or _told == _now() or _advised(): return
 	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing and not view.royal.throwing) or view.hud.dialogue_open(): return
 	# one thing at a time: a line said on the field is let finish, and _process asks again
 	if view.general and (view.general.speaking() or view.general.looking or view.general.tablet.visible): _again = true; return
-	var k: String = q.pop_front()
+	var k := _best()
+	if k == "": return
+	q.erase(k)
 	mark_seen(k)
 	cur = k
+	_told = _now()
 	shown.append(k)
 	_head.text = TITLES[k]
 	var words := brief(k, view.b, view.touch) if view.b.mode != "war" else ""
 	_body.text = words if words != "" else text(k, view.b, view.touch)
 	visible = true
 	Audio.sfx("click", Vector3.INF, -8.0)
+
+func _best() -> String:
+	# the very first thing is how to march, and nothing takes its place on the first turn
+	var first := view.b.mode != "war" and view.b.turn <= 1 and not view.drawing and not view.royal.throwing and not seen().has("select")
+	var best := ""
+	var at := 999
+	for k in q:
+		if first and k != "select": continue
+		var r := RANK.find(k)
+		if r < 0: r = RANK.size()
+		if r < at: at = r; best = k
+	return best
 
 func close() -> void:
 	cur = ""

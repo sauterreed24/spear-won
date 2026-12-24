@@ -136,7 +136,7 @@ func _process(_d: float) -> void:
 	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
 	_place_army(vs)
-	hint.position = Vector2((vs.x - hint.size.x) * 0.5, under())
+	hint.position = _beside(hint, under())
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
@@ -150,7 +150,7 @@ func _process(_d: float) -> void:
 	var th := under()
 	if not narrow: forecast.position.y = th
 	chron.position.y = th
-	warn.position.y = th + (hint.size.y + pad if hint.visible else 0.0)
+	warn.position = _beside(warn, maxf(th, hint.position.y + hint.size.y + pad) if hint.visible else th)
 	_place_bubble()
 	if narrow and card.visible: forecast.position.y = minf(forecast.position.y, card.position.y - forecast.get_combined_minimum_size().y - pad)
 
@@ -477,6 +477,22 @@ func set_commands(list: Array, on := "") -> void:
 		b.add_child(n)
 		cmds.add_child(b)
 
+## what lies at the top on the left (a lesson, or how to break his plan): a line over the field keeps clear of it
+var notes: Array[Control] = []
+
+## where a line goes: in the middle, or as far to the right as those need, or under them when there's no room beside
+func _beside(c: Control, y: float) -> Vector2:
+	var vs := get_viewport_rect().size
+	var want := c.get_combined_minimum_size().max(c.size)
+	var at := Vector2((vs.x - want.x) * 0.5, y)
+	for n in notes:
+		if not is_instance_valid(n) or not n.is_visible_in_tree(): continue
+		var r := n.get_global_rect().grow(10.0)
+		if not r.intersects(Rect2(at, want)): continue
+		if r.end.x + want.x < vs.x - 10.0: at.x = r.end.x
+		else: at.y = r.end.y
+	return at
+
 ## one line over the field while something is being picked; "" hides it
 func say_hint(t: String) -> void:
 	hint.visible = t != ""
@@ -793,13 +809,14 @@ func hide_forecast() -> void:
 
 ## what a blow would do to their army, and to the spear under the men who strike it. BattleView._stakes puts `heart` (how much comes
 ## off their army), `breaks`, `may` (how likely it is to break them when it isn't certain) and `leaves_spear` in the forecast
+## A blow that takes only a little off it says nothing: nearly every one does, and it isn't a reason to choose one
+const HEART := 3
 static func beyond(f: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	var n := float(f.get("heart", 0.0))
 	if f.get("breaks", false): out.append("[color=#eabd45][b]This breaks them.[/b][/color]")
 	elif float(f.get("may", 0.0)) > 0.0: out.append("[color=#eabd45]This may break their army (%d%%)[/color]" % clampi(roundi(float(f.may) * 100), 1, 99))
-	elif n >= 0.5: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
-	elif n > 0.0: out.append("Takes less than 1 off their army")
+	elif roundi(n) >= HEART: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
 	if f.get("leaves_spear", false): out.append("[color=#ff9d86]This leaves the spear. They could take it.[/color]")
 	return out
 

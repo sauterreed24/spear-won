@@ -141,9 +141,21 @@ func _card(i: int) -> Button:
 			v.add_child(gap)
 	b.mouse_entered.connect(func() -> void: if x.ok: PursuitView.point_out(view, str(x.k)))
 	b.mouse_exited.connect(func() -> void: PursuitView.point_out(view, ""))
-	b.pressed.connect(func() -> void: if _guard.meant(): pick(i))
+	b.pressed.connect(func() -> void: if _guard.meant() and (_moved or view.touch): pick(i))
 	cards.append(b)
 	return b
+
+## A mouse that was being clicked to hurry the film along lies where a card comes up, and goes on being clicked. So a
+## click counts only once the pointer has been moved since the cards were fully up. A finger is always put somewhere on purpose
+const STIR := 4.0                ## points it has to have gone
+var _moved := false
+var _stirred := 0.0
+var _born := Time.get_ticks_msec()
+
+func _input(ev: InputEvent) -> void:
+	if _moved or not ev is InputEventMouseMotion or Time.get_ticks_msec() - _born < PressGuard.UP * 1000.0: return
+	_stirred += (ev as InputEventMouseMotion).relative.length()
+	_moved = _stirred >= STIR
 
 func pick(i: int) -> void:
 	if i < 0 or i >= list.size() or not list[i].ok or is_queued_for_deletion(): return

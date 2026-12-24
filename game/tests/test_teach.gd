@@ -72,11 +72,12 @@ func test_a_prompt_shows_once_and_is_remembered() -> void:
 	assert_true("ability" in v.prompts.q, "the special order waits its turn")
 	v.prompts.close()
 	v.prompts.pump()
-	assert_eq(v.prompts.cur, "ability", "the next prompt follows Got it")
-	v.prompts.close()
+	assert_eq(v.prompts.cur, "", "one new thing a turn is enough")
+	v.b.turn = 2
 	v._clear_sel()
 	await v._select(u)
-	assert_ne(v.prompts.cur, "select", "a seen prompt does not come back")
+	assert_ne(v.prompts.cur, "", "another may come on the next")
+	assert_ne(v.prompts.cur, "select", "but a seen prompt does not come back")
 	# a new battle remembers what this one showed (one battle on screen at a time: the crowd is shared)
 	await _drop(v)
 	var w: BattleView = await _view(78)
@@ -92,14 +93,67 @@ func test_end_turn_closes_the_prompt_and_queues_standing_orders() -> void:
 	v.busy = true              # as in _end_turn: the field is no longer the player's
 	v._teach_end_turn()
 	assert_false(v.prompts.visible, "a prompt goes away with the turn")
-	assert_true("standing" in v.prompts.q, "companies left without orders explain standing orders")
+	assert_eq(v.prompts.q, ["standing"], "what waited is asked for again if it still matters, and companies left without orders explain standing orders")
 	v.busy = false
+	v.b.turn = 2
+	for k: String in ["boat", "call"]: FieldPrompts.mark_seen(k)
 	v._teach()
-	assert_true(v.prompts.visible, "the next turn opens with the prompts that waited")
-	while v.prompts.cur != "standing" and v.prompts.cur != "":
-		v.prompts.close()
-		v.prompts.pump()
-	assert_eq(v.prompts.cur, "standing", "standing orders among them")
+	assert_eq(v.prompts.cur, "standing", "the next turn opens with it")
+
+func test_the_first_lesson_is_how_to_march() -> void:
+	var v: BattleView = await _view()
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "", "nothing else takes its place")
+	assert_true("look" in v.prompts.q)
+	await v._select(_hypaspists(v.b))
+	assert_eq(v.prompts.cur, "select")
+
+func test_doing_it_puts_the_lesson_away_for_good() -> void:
+	var v: BattleView = await _view()
+	var u := _hypaspists(v.b)
+	await v._select(u)
+	assert_eq(v.prompts.cur, "select")
+	var to: Cell = null
+	for k in v.rg: if v.rg[k].h != v.b.hex_of(u) and v.b.unit_at(v.rg[k].h) == null: to = v.rg[k].h
+	assert_not_null(to)
+	await v._commit_move(u, to)
+	assert_ne(v.prompts.cur, "select", "he's marching")
+	# he struck somebody without being told how: he isn't told afterwards
+	v.prompts.did("forecast")
+	v.b.turn = 2
+	v.prompts.ask("forecast")
+	assert_false("forecast" in v.prompts.q)
+	for i in FieldPrompts.ORDERS: v.prompts.did("command")
+	assert_true(FieldPrompts.seen().has("command"), "after so many orders he knows what they cost")
+
+func test_nothing_comes_late() -> void:
+	for k: String in ["look", "call"]: FieldPrompts.mark_seen(k)
+	var v: BattleView = await _view(77, false, 2)
+	v.b.turn = 6
+	for k: String in ["select", "forecast", "command", "bar"]:
+		v.prompts.ask(k)
+		assert_false(k in v.prompts.q, "%s on turn 6" % k)
+	assert_false(FieldPrompts.seen().has("forecast"), "somebody who hasn't used it may still be told in the next battle")
+
+func test_the_advice_comes_before_the_lesson() -> void:
+	FieldPrompts.mark_seen("look")
+	var v: BattleView = await _view()
+	await v._select(_hypaspists(v.b))
+	assert_true(v.prompts.visible)
+	v._clear_sel()
+	Plan.say(v.b, v.b.plan.kind)
+	v.b.take_events()
+	v.general.sync()
+	assert_true(v.general.advising(), "he has read the plan and there's a way to break it")
+	await wait_process_frames(3)
+	v.general._place()
+	assert_true(v.general._note.visible, "it shows at once")
+	assert_false(v.prompts.visible, "and the lesson waits")
+	assert_false(FieldPrompts.seen().has("select"), "it wasn't read, so it can come again")
+	v.b.turn = 2
+	v.prompts.ask("bar")
+	v.prompts.pump()
+	assert_eq(v.prompts.cur, "", "for as long as there's advice")
 
 func test_no_prompts_under_the_bot() -> void:
 	var v: BattleView = await _view(77, true)
@@ -145,6 +199,8 @@ func test_the_first_battle_explains_less() -> void:
 	assert_true("quarters" in up, "a prompt with no chapter of its own is never held back")
 
 func test_the_general_the_call_and_the_bar_explain_themselves() -> void:
+	FieldPrompts.mark_seen("select")
+	FieldPrompts.mark_seen("boat")
 	var v: BattleView = await _view()
 	var b := v.b
 	assert_not_null(Plan.look(b))
@@ -159,11 +215,13 @@ func test_the_general_the_call_and_the_bar_explain_themselves() -> void:
 	assert_eq(v.prompts.cur, "call")
 	v.prompts.close()
 	Army.hit(b, "B", 10, "test")
+	b.turn = 3
 	v.prompts.pump()
 	assert_eq(v.prompts.cur, "bar")
 	v.prompts.close()
 	var u := _hypaspists(b)
 	u.hp = u.maxhp * 0.4
+	b.turn = 4
 	v.prompts.pump()
 	assert_eq(v.prompts.cur, "", "getting their breath waits for the second battle")
 	v.prompts._stage = 1
@@ -356,8 +414,10 @@ func test_a_lesson_and_a_spoken_line_take_turns() -> void:
 	v.prompts.close()
 	v.prompts.q.clear()
 	FieldPrompts.forget()
-	for k: String in ["look", "call", "bar", "breath"]: FieldPrompts.mark_seen(k)
+	for k: String in ["look", "call", "bar", "breath", "select"]: FieldPrompts.mark_seen(k)
+	v.prompts._told = ""
 	v.prompts.ask("flank")
+	v.prompts.pump()
 	assert_true(v.prompts.visible)
 	g.say(v.b.hero_of("A").id, "menon", "Menon", "Hold there.")
 	for i in 5: g._speak()
@@ -367,7 +427,9 @@ func test_a_lesson_and_a_spoken_line_take_turns() -> void:
 	g._speak()
 	assert_eq(g._words.size(), 0, "then it is said")
 	assert_true(g.speaking())
+	v.b.turn = 2
 	v.prompts.ask("push")
+	v.prompts.pump()
 	assert_false(v.prompts.visible, "and the next lesson waits for him to finish")
 	g._free_at = 0
 	await wait_process_frames(3)

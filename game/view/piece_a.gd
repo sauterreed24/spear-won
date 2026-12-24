@@ -164,12 +164,31 @@ func words(c: Cell) -> String:
 ## the pointer, or a finger, is on the boat
 func at_boat(sp: Vector2) -> bool:
 	if boat == null or not Feint.afloat(v.b) or v.b.phase != "player" or Pursuit.on(v.b): return false
+	var hull := _hull_on_screen()
+	if hull.is_empty(): return false
+	if Geometry2D.is_point_in_polygon(sp, hull): return true
+	# a little over the edge will do, and more for a finger: from high up it is small
+	var most := 18.0 if v.touch else 7.0
+	for i in hull.size():
+		if Geometry2D.get_closest_point_to_segment(sp, hull[i], hull[(i + 1) % hull.size()]).distance_to(sp) < most: return true
+	return false
+
+## the outline of the hull and the men in it as they're drawn, or nothing when it isn't in the picture. With an end of it
+## behind the camera there's no outline to be had, and nobody is looking at it either
+func _hull_on_screen() -> PackedVector2Array:
 	var cam := v.rig.cam
-	var p := boat.global_position + Vector3(0, 1.0, 0)
-	if cam.is_position_behind(p): return false
-	var f := boat.global_basis.x * BoatNode.HALF
-	var a := cam.unproject_position(p - f); var z := cam.unproject_position(p + f)
-	return Geometry2D.get_closest_point_to_segment(sp, a, z).distance_to(sp) < maxf(16.0, a.distance_to(z) * 0.3)
+	var box := Structures.mesh("ship_cargo").get_aabb()
+	box.size.y = minf(box.size.y, 4.2 - box.position.y)          # up to the men's heads
+	var pts := PackedVector2Array()
+	for i in 8:
+		var p := boat._hull.global_transform * box.get_endpoint(i)
+		if cam.is_position_behind(p): return PackedVector2Array()
+		pts.append(cam.unproject_position(p))
+	var hull := Geometry2D.convex_hull(pts)
+	hull.resize(hull.size() - 1)          # the first corner comes again at the end
+	var lo := pts[0]; var hi := pts[0]
+	for p in pts: lo = lo.min(p); hi = hi.max(p)
+	return hull if v.get_viewport().get_visible_rect().intersects(Rect2(lo, hi - lo)) else PackedVector2Array()
 
 func boat_words() -> String:
 	return "[b]The sixth company[/b]\nStill in the boat. " + (Feint.why_not(v.b) + "." if Feint.why_not(v.b) != "" else "Once a turn it can row along the shore or land. %s it for its orders." % ("Tap" if v.touch else "Click"))
@@ -391,7 +410,7 @@ func show(evs: Array) -> void:
 	v.field.clear_marks()          # the blue and the red come back with the next refresh
 	if v.hud: v.hud.show_words("")
 	v._pull_back()
-	if v.prompts and v.prompts.cur == e.e: v.prompts.close()         # he's doing it
+	if v.prompts and v.b.phase == "player": v.prompts.did(e.e)
 	_filming = true
 	_began = Time.get_ticks_msec()
 	match "%s %s" % [e.e, e.get("what", "")]:

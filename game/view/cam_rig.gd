@@ -77,9 +77,10 @@ func snap_under() -> void:
 	target = _goal_target; dist = _goal_dist; yaw = _goal_yaw
 
 ## find the view, from the side it is seen from now, that has every one of `pts` inside `room` (a part of the screen).
-## It becomes the goal; the camera stays where it is
-func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0) -> void:
-	if pts.is_empty() or not cam.is_inside_tree(): return
+## It becomes the goal; the camera stays where it is. False when they wouldn't all go in
+func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0) -> bool:
+	if pts.is_empty() or not cam.is_inside_tree(): return false
+	var all_in := false
 	var was := [target, dist, yaw, shoulder_k, cam.transform, cam.v_offset]
 	shoulder_k = 0.0
 	yaw = _goal_yaw
@@ -97,6 +98,7 @@ func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0) -> void:
 		if behind: dist = minf(far, dist * 1.3); continue
 		var over := maxf(box.size.x / maxf(room.size.x, 1.0), box.size.y / maxf(room.size.y, 1.0))
 		var off := box.get_center() - room.get_center()
+		all_in = over <= 1.0 and off.length() < 14.0
 		if over <= 1.0 and off.length() < 6.0: break
 		if over > 1.0 and dist < far: dist = minf(far, dist * clampf(over, 1.02, 1.5)); continue
 		# the ground under the middle of them is moved to the middle of the room
@@ -108,6 +110,19 @@ func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0) -> void:
 	if field: _goal_target.y = maxf(field.height_at(target.x, target.z), Field.WATER_Y)
 	target = was[0]; dist = was[1]; yaw = was[2]; shoulder_k = was[3]
 	cam.transform = was[4]; cam.v_offset = was[5]
+	return all_in
+
+## where on the screen these would be once the view has reached its goal
+func seen_from_goal(pts: Array) -> Array[Vector2]:
+	var was := [target, dist, yaw, shoulder_k, cam.transform, cam.v_offset]
+	shoulder_k = 0.0
+	target = _goal_target; dist = _goal_dist; yaw = _goal_yaw
+	_apply()
+	var out: Array[Vector2] = []
+	for p: Vector3 in pts: out.append(cam.unproject_position(p) if not cam.is_position_behind(p) else Vector2(INF, INF))
+	target = was[0]; dist = was[1]; yaw = was[2]; shoulder_k = was[3]
+	cam.transform = was[4]; cam.v_offset = was[5]
+	return out
 
 ## where a line from the eye through this spot of the screen meets level ground at the height of the target
 func _flat(sp: Vector2) -> Vector3:
@@ -136,7 +151,14 @@ func _process(delta: float) -> void:
 	yaw = lerp_angle(yaw, _goal_yaw, k)
 	_apply()
 	# trees thin out in front of a fight seen close; from the overview there is no one fight to clear
-	RenderingServer.global_shader_parameter_set("focus_pt", target if dist < 42.0 else Vector3(0, -9999, 0))
+	RenderingServer.global_shader_parameter_set("focus_pt", _clear_at if _clear_goal == [_goal_target, _goal_dist, _goal_yaw] else target if dist < 42.0 else Vector3(0, -9999, 0))
+
+var _clear_at := Vector3.ZERO
+var _clear_goal := []
+## thin the trees in front of this place instead, until the view is sent anywhere else
+func clear_over(p: Vector3) -> void:
+	_clear_at = p
+	_clear_goal = [_goal_target, _goal_dist, _goal_yaw]
 
 func _apply() -> void:
 	# down among the men when close, leaning over the field from further off, and only steep when the whole
