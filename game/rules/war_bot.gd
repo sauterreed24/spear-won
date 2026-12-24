@@ -331,7 +331,7 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	var at := Scheme.middle(w, men)
 	var want: Array = Scheme.rings(w).map(func(i: int) -> Cell: return b.map.cells[i])
 	var gone := Scheme.out(w)
-	var inside := his.filter(func(e: Unit) -> bool: return HexMap.dist(e, base) <= 1).size()
+	var inside := his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= 1).size()
 	var way := HexMap.dist(at, base)
 	var nearest := 99
 	for c: Cell in want: if w.town_at(c).side != "B": nearest = mini(nearest, HexMap.dist(at, c))
@@ -364,7 +364,7 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	return {}
 
 const HOLD := 2                 ## companies in the town he wants most
-const ROB_WAY := 2              ## hexes farther than his nearest target that robbing him is still worth
+const ROB_WAY := 5              ## hexes farther than his nearest target that robbing him is still worth
 const REACH := 9                ## an army of his farther off than this is let go
 
 func _count(what: String) -> void: answers[what] = answers.get(what, 0) + 1

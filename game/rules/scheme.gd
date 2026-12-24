@@ -303,6 +303,8 @@ static func _choose(w: War) -> void:
 		if w.held("N"): await _errand(w, far)
 		return
 	S.weak = War._i(w.state.get("looted", 0)) > 0
+	far.bases = []
+	for t: Dictionary in w.towns_of("B"): if t.siege.is_empty() and await _can_gather(w, far, men, t): far.bases.append(t)
 	for k: String in _order_of_choice(w):
 		await b._breath()
 		var p: Dictionary = await _lay(w, k, far)
@@ -365,8 +367,13 @@ static func _siege(w: War, t: Dictionary) -> int:
 ## and what it takes him once he's there
 static func _taking(w: War, t: Dictionary) -> int: return _siege(w, t) + (FIGHT if w.battle.unit_at(w.cell(t)) else 0)
 
-static func _bases(w: War, ports := false) -> Array:
-	return w.towns_of("B").filter(func(t: Dictionary) -> bool: return t.siege.is_empty() and (not ports or w.is_coast(w.cell(t))))
+## can enough of his men for a strike force be at this town by the time he means to march
+static func _can_gather(w: War, far: Dictionary, men: Array, t: Dictionary) -> bool:
+	var c := w.cell(t)
+	var near := men.duplicate()
+	near.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(x, c) < HexMap.dist(y, c) or (HexMap.dist(x, c) == HexMap.dist(y, c) and x.id < y.id))
+	var last: Unit = near[LEAST - 1]
+	return HexMap.dist(last, c) <= AT_BASE or await _legs(w, far, w.battle.hex_of(last).i, c.i) <= PREPARE
 
 static func _nearest(w: War, list: Array, c: Cell) -> Dictionary:
 	var best := {}
@@ -395,7 +402,7 @@ static func _lay(w: War, kind: String, far: Dictionary) -> Dictionary:
 		"cut": p = await _lay_cut(w, far)
 		"starve": p = await _lay_starve(w, far)
 		"coast": p = await _lay_coast(w, far)
-		"bleed": p = _lay_bleed(w)
+		"bleed": p = _lay_bleed(w, far)
 	if p.size(): p.kind = kind
 	return p
 
@@ -431,7 +438,7 @@ static func _lay_cut(w: War, far: Dictionary) -> Dictionary:
 			var inland := int(not w.is_coast(w.cell(L[i]))) + int(not w.is_coast(w.cell(L[j])))
 			var base := _nearest(w, w.towns_of("B"), w.cell(L[i]))
 			rows.append([n * 10 + inland * 12 - HexMap.dist(w.cell(L[i]), w.cell(L[j])) - HexMap.dist(w.cell(base), w.cell(L[i])) + (15 if _s(w).weak and _weakest(w) in [L[i], L[j]] else 0), i, j])
-	return await _first_that_fits(w, far, rows, L, _bases(w))
+	return await _first_that_fits(w, far, rows, L, far.bases)
 
 static func _first_that_fits(w: War, far: Dictionary, rows: Array, L: Array, bases: Array) -> Dictionary:
 	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
@@ -448,10 +455,10 @@ static func _lay_starve(w: War, far: Dictionary) -> Dictionary:
 		var a := HexMap.dist(w.cell(x), cap)
 		var z := HexMap.dist(w.cell(y), cap)
 		return a < z or (a == z and War._i(x.i) < War._i(y.i)))
-	return await _fits(w, far, L[0], L[1], _bases(w)) if L.size() > 1 else {}
+	return await _fits(w, far, L[0], L[1], far.bases) if L.size() > 1 else {}
 
 static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
-	var bases := _bases(w, true)
+	var bases: Array = far.bases.filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)))
 	var L: Array = _prey(w).filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)))
 	if bases.is_empty() or L.size() < 2: return {}
 	var rows := []
@@ -505,11 +512,11 @@ static func _voyages(w: War, home: Cell, towns: Array) -> Dictionary:
 		if at.size(): got[War._i(t.i)] = {"turns": quick, "shores": at}
 	return got
 
-static func _lay_bleed(w: War) -> Dictionary:
+static func _lay_bleed(w: War, far: Dictionary) -> Dictionary:
 	var L := packs(w, "A")
 	if L.is_empty() or L[0].size() < LEAST: return {}
 	var at := middle(w, L[0])
-	var weak: Array = _bases(w).filter(func(t: Dictionary) -> bool: return not t.cap and HexMap.dist(w.cell(t), at) <= BAIT_FAR and HexMap.dist(w.cell(t), at) > BITES and _behind(w, w.cell(t), at) != null)
+	var weak: Array = far.bases.filter(func(t: Dictionary) -> bool: return not t.cap and HexMap.dist(w.cell(t), at) <= BAIT_FAR and HexMap.dist(w.cell(t), at) > BITES and _behind(w, w.cell(t), at) != null)
 	if weak.is_empty(): return {}
 	weak.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
 		var a := HexMap.dist(w.cell(x), at) + War._i(w.bld(x).get("walls", 0)) * 2
@@ -595,6 +602,7 @@ static func _sail(w: War, men: Array) -> void:
 			used.append(to)
 			crews.pop_front()
 			n += 1
+	if w.state.get("ai") is Dictionary: w.state.ai.sailed = n
 	if n: b.log_chron("The lookouts count the ships of %d compan%s leaving %s." % [n, "ies" if n > 1 else "y", w.town_at(home).name], "foe")
 
 # ------------------------------------------------------------------ who does what
@@ -616,6 +624,8 @@ static func _muster(w: War) -> void:
 	var home := _c(w, base)
 	# on the turn an errand is thought of the force is still to be picked
 	var out_now: bool = S.stage in ["march", "hold"] and (S.kind != "" or War._i(S.march) < b.turn)
+	# whoever was in it stands idle for a turn once it's over
+	if S.stage == "done" and b.turn <= War._i(S.until): out_now = true
 	if out_now:
 		for u in men: if was.get(u.id, "") == "strike": S.roles[u.id] = "strike"; free.erase(u)
 	# the towns a scheme won stay in good hands

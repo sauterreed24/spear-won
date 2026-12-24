@@ -755,10 +755,12 @@ func income(side: String) -> int:
 	for t in towns_of(side): g += town_income(t)
 	return g
 
+const HIS_PAY := [1.2, 1.85, 2.2]      ## what his towns pay for each drachma they'd pay you, on Recruit, Veteran and Companion. Found with war_probe.sh
+
 ## the computer's treasury bonus: the difficulty, evened out between commanders whose armies cost more to field
 func ai_inc_k() -> float:
 	var d := battle.diff
-	return (1.2 if d > 1 else d * 1.2) * float(PERS[state.foe].get("inc", 1.0))
+	return (HIS_PAY[2] if d > 1 else HIS_PAY[1] if d == 1 else HIS_PAY[0]) * float(PERS[state.foe].get("inc", 1.0))
 
 func income_paid(side: String) -> int: return Battle.jround(income(side) * (ai_inc_k() if side == "B" else 1.0))
 func net_income(side: String) -> int: return income_paid(side) - Battle.jround(upkeep(side))
@@ -1483,7 +1485,7 @@ func ai_turn() -> void:
 		if spots.size() and found_city("B", spots[b.rng.randi_range(0, spots.size() - 1)]): rep.founded += 1
 	await b._breath()
 	await Scheme.turn(self)
-	rep.orders = b.side_units("B").filter(func(u): return u.goal_q != -9999 or u.ai == "hold").size()
+	rep.orders = state.scheme.posts.size()
 	# the enemy courts the free towns too; a merchant city does it most
 	var neu: Array = towns_of("N")
 	if neu.size() and b.rng.randf() < float(P.court):
