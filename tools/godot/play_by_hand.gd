@@ -287,7 +287,7 @@ func _go() -> void:
 		if not fight:
 			var want: String = {"war": "War for Sicily", "story": "New campaign", "field": "A single battle"}[mode]
 			for x in hit: if label(x) == want and rng.randf() < 0.7: b = x; lab = want
-			for x in hit: if label(x) in ['Veteran','Recruit','Start the war','To the beach','March','Begin battle','Throw the spear','A new war','To battle'] and rng.randf() < 0.4: b = x; lab = label(x)
+			for x in hit: if label(x) in ['Veteran','Recruit','Start the war','Begin the war','To the beach','March','Begin battle','Throw the spear','A new war','To battle'] and rng.randf() < 0.4: b = x; lab = label(x)
 		if lab.contains("Save and leave") and rng.randf() < 0.96: continue
 		if lab.contains("over") and lab.contains("Start this") and rng.randf() < 0.96: continue
 		if ('Library' in lab or lab in ['Chronicle','Field manual','Credits']) and rng.randf() < 0.8: continue
