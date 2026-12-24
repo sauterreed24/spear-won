@@ -8,7 +8,7 @@ extends RefCounted
 ## {unit id: {beh, i: the hex to be at or -1, leash: how far from it he may strike from, or -1 for anywhere, face}},
 ## hinge: cell index or -1 while it can still move, who: the company it is instead, ground: the killing ground, wood: [cell indexes], hid: [unit ids],
 ## out: turns nobody has come to the killing ground, held: [ours standing on the hinge], called: "" / "right" / "wrong",
-## used: [kinds], look: what the screen was last told}
+## used: [kinds], hold: once it is named, the first turn he may spring it on (see answer), look: what the screen was last told}
 ##
 ## Stages: "wait" (behind his walls until there's a way in), "form", "move", "poised", "sprung", "broken", "".
 ##
@@ -34,6 +34,8 @@ const PRICE := 6                 ## and his, when it is broken
 const PRICE_READ := 16           ## and when we have called it and then break it
 const MOM := 2                  ## momentum he loses with it
 const LAST := 5                 ## a plan not sprung by its fifth turn is given up
+const WAITS := 3                ## turns after it was named that he may be kept from springing it, for us to get there
+const NEVER := 99               ## as many turns as it takes when there's no way there at all
 const HIDDEN := 2
 const REACH := 2                ## a company of ours this near is met, whatever the plan
 const FIGHTS := {"envelop": ["left", "right"], "retreat": ["bait", "strike"], "refuse": ["deep"], "reserve": ["hid"], "hammer": ["hid"]}
@@ -62,7 +64,7 @@ const MISTAKEN := "I'd have sworn to it."
 
 static func fresh() -> Dictionary:
 	return {"on": true, "kind": "", "stage": "", "n": 0, "at": 0, "until": 0, "f": [0.0, 1.0], "roles": {}, "orders": {}, "hinge": -1, "who": 0, "ground": -1,
-		"wood": [], "hid": [], "out": 0, "why": "", "held": [], "called": "", "used": [], "look": -1}
+		"wood": [], "hid": [], "out": 0, "why": "", "held": [], "called": "", "used": [], "hold": 0, "look": -1}
 
 static func on(b: Battle) -> bool: return bool(b.plan.get("on", false))
 
@@ -373,6 +375,10 @@ static func _lay_hidden(b: Battle, p: Dictionary, men: Array[Unit], ours: Array[
 		var a := _blow(x)
 		var z := _blow(y)
 		return a > z or (a == z and x.id < y.id))
+	# men who are behind a wall stay there when there are enough on our side of it
+	if wood:
+		var near := can.filter(func(u: Unit) -> bool: return parts.get(b.hex_of(u).i, 0) == our_part)
+		if near.size() >= HIDDEN: can = near
 	if can.size() < HIDDEN or men.size() - HIDDEN < 2: return {}
 	for u in men: p.roles[u.id] = "line" if parts.get(b.hex_of(u).i, 0) == (our_part if wood else parts[best[0].i]) else "post"
 	p.hid = []
@@ -483,7 +489,7 @@ static func _go_envelop(b: Battle, p: Dictionary, age: int) -> void:
 	var ends := {"left": line[0], "right": line[-1]}
 	if age >= 3:
 		p.held = _ours(b).filter(func(u: Unit) -> bool: return p.hinge >= 0 and HexMap.dist(u, b.map.cells[p.hinge]) <= 1).map(func(u: Unit) -> int: return u.id)
-		if p.held.is_empty() and ["left", "right"].all(func(s: String) -> bool:
+		if free_to(b, p) and p.held.is_empty() and ["left", "right"].all(func(s: String) -> bool:
 				return _with(b, p, [s]).any(func(u: Unit) -> bool: return _can_strike(b, u))):
 			_spring(b, p, ["centre"])
 			return
@@ -524,7 +530,7 @@ static func _go_retreat(b: Battle, p: Dictionary, age: int) -> void:
 	var ours := _ours(b)
 	if age >= 3:
 		var in_it := ours.filter(func(u: Unit) -> bool: return HexMap.dist(u, ground) <= 2).size()
-		if in_it >= 2: _spring(b, p, ["line"]); return
+		if in_it >= 2 and free_to(b, p): _spring(b, p, ["line"]); return
 		p.out = int(p.out) + 1 if in_it == 0 else 0
 		if p.out >= 2: p.stage = "broken"; p.until = b.turn; p.orders = {}; return
 	var rows := []
@@ -556,7 +562,7 @@ static func _go_refuse(b: Battle, p: Dictionary, age: int) -> void:
 	var thin := _with(b, p, ["thin"])
 	var ours := _ours(b)
 	if deep.is_empty() or ours.is_empty(): return
-	if age >= 3 and deep.any(func(u: Unit) -> bool: return _can_strike(b, u)): _spring(b, p, []); return
+	if age >= 3 and free_to(b, p) and deep.any(func(u: Unit) -> bool: return _can_strike(b, u)): _spring(b, p, []); return
 	var f := _f(p)
 	var l := _l(p)
 	var parts := _parts(b)
@@ -632,11 +638,11 @@ static func _go_reserve(b: Battle, p: Dictionary, age: int) -> void:
 	# they come out on the fourth turn, or on the third if there's a hole to go through or men near enough to hit
 	# (behind walls they always wait for the fourth: we have a gate to get through first)
 	var walls: bool = b.scenario != null and b.scenario.plan_waits("reserve")
-	if age >= 4 or (age >= 3 and not walls and (_gap(b, p) or p.hid.any(func(id: int) -> bool: return _near(b, b.unit_by_id(id), _ours(b)) <= 4))): _spring(b, p, ["line"]); return
+	if free_to(b, p) and (age >= 4 or age >= 3 and not walls and (_gap(b, p) or p.hid.any(func(id: int) -> bool: return _near(b, b.unit_by_id(id), _ours(b)) <= 4))): _spring(b, p, ["line"]); return
 	_close_up(b, p, _at(b.map.cells[p.hinge]))
 
 static func _go_hammer(b: Battle, p: Dictionary, age: int) -> void:
-	if age >= 3:
+	if age >= 3 and free_to(b, p):
 		for u in _ours(b):
 			for i: int in p.wood: if HexMap.dist(u, b.map.cells[i]) <= 3: _spring(b, p, ["line"]); return
 	_close_up(b, p, _at(b.map.cells[p.hinge]))
@@ -657,6 +663,8 @@ static func turn(b: Battle) -> void:
 	if not live(b): b.plan.orders = {}; return
 	var was: String = b.plan.stage
 	b.plan = _advance(b, b.plan)
+	# there's a way in now, and he begins. Our men need as long to get there as they would have if we had named it today
+	if was == "wait" and live(b) and b.plan.stage != "wait" and read(b): b.plan.hold = answer(b, b.turn + 1)
 	if b.plan.stage == "broken":
 		b.plan.stage = was
 		_break(b, b.turn, "away" if b.plan.kind == "retreat" else "stood")
@@ -681,7 +689,7 @@ static func finish(b: Battle) -> void:
 					var u := b.unit_by_id(id)
 					return u.alive() and not u.routed and HexMap.dist(u, b.map.cells[p.hinge]) <= 1):
 				_break(b, b.turn + 1, "stood")
-		if live(b) and age >= LAST:
+		if live(b) and age >= LAST and free_to(b, p):
 			b.emit("plan", {"what": "dropped", "k": p.kind, "i": -1, "ids": []})
 			_all_out(b, "dropped")
 			_next(b)
@@ -822,7 +830,9 @@ static func say(b: Battle, k: String) -> bool:
 	var right: bool = k == b.plan.kind
 	b.plan.called = "right" if right else "wrong"
 	Tale.note(b, "read" if right else "wrong")
-	if right: b.mom = mini(6, b.mom + 1)
+	if right:
+		b.mom = mini(6, b.mom + 1)
+		if b.plan.stage != "wait": b.plan.hold = answer(b, b.turn)
 	else: b.foe_mom = mini(Foe.MAX, b.foe_mom + 1)
 	b.emit("call", {"right": right, "k": k, "i": hinge(b) if right else -1, "rings": rings(b)})
 	var h := b.hero_of("A")
@@ -846,47 +856,163 @@ static func rings(b: Battle) -> Array:
 	if b.plan.kind == "retreat": out.append({"i": int(b.plan.ground), "r": 2, "what": "ground"})
 	return out
 
-## a plan we have named: how to break it from where things stand, for the screen. {} for any other. {k, text: one sentence,
-## cells: the hexes to stand on or to strike from, ids: the company to strike, turn: the turn he means to spring it
-## or -1 while he is waiting for something}
-static func advice(b: Battle) -> Dictionary:
-	if not seen(b): return {}
+# a plan that has been named can be answered. He doesn't spring it before some company of ours could have got to where it
+# is broken from, WAITS turns after it was named at most
+
+## may he spring it this turn
+static func free_to(b: Battle, p: Dictionary) -> bool: return b.turn >= int(p.hold)
+
+## the first turn he may spring it on, if our companies set out on turn `from`. 0 when nobody could get there anyway
+static func answer(b: Battle, from: int) -> int:
+	var n := turns_there(b, _breakers(b, b.plan.stage in ["form", "wait"]), from > b.turn)
+	return 0 if n >= NEVER else from + mini(n - 1, WAITS)
+
+## the hexes it can be broken from: the ones to stand on, or the ones to strike the man it hangs on from the side
+## (moving: he is still drawing up, so nobody can say yet which way that man will face)
+static func _breakers(b: Battle, moving := false) -> Array:
 	var p := b.plan
-	var out := {"k": p.kind, "text": "", "cells": [], "ids": [], "turn": due(b)}
+	var out := []
 	if p.kind in ["retreat", "refuse"]:
 		var u := _key(b, p)
-		if u == null: return {}
+		if u == null: return out
+		var here := b.hex_of(u)
+		for c in b.map.neighbors(here):
+			if moving and _walk(c): out.append(c.i)
+			elif _walk(c) and HexMap.dir_diff(HexMap.dir_to(here, c), u.facing) >= 2 and (b.unit_at(c) == null or b.unit_at(c).side == "A"): out.append(c.i)
+		return out
+	var i := hinge(b)
+	if i < 0: return out
+	for c in b.map.within(b.map.cells[i], {"envelop": 1, "hammer": 1, "reserve": 2}[p.kind]): if _walk(c): out.append(c.i)
+	return out
+
+## how many turns until the first company of ours can be on one of these hexes: 1 for this turn, NEVER when there's no
+## way there. fresh: count as if everybody still had his orders to come
+static func turns_there(b: Battle, cells: Array, fresh_men := false) -> int:
+	var best := NEVER
+	if cells.is_empty(): return best
+	var goal := {}
+	for i: int in cells: goal[i] = true
+	var strike: bool = b.plan.kind in ["retreat", "refuse"]
+	# nobody walks through a wall, and it's quicker to know that first
+	var parts := _parts(b)
+	var there := {}
+	for i: int in cells: there[parts.get(i, -1)] = true
+	var men := _ours(b).filter(func(u: Unit) -> bool: return there.has(parts.get(b.hex_of(u).i, 0)))
+	var far := {}
+	for u in men:
+		far[u.id] = NEVER
+		for i: int in cells: far[u.id] = mini(far[u.id], HexMap.dist(u, b.map.cells[i]))
+	men.sort_custom(func(x: Unit, y: Unit) -> bool: return far[x.id] < far[y.id] or (far[x.id] == far[y.id] and x.id < y.id))
+	for u in men:
+		if best == 1: break
+		# a company that has had its orders can go nowhere until the next turn
+		var able: bool = fresh_men or not u.acted
+		if goal.has(b.hex_of(u).i) and (able or not strike): return 1
+		var late := 0 if able and not u.moved_now else 1
+		if late == 0:
+			var rg := b.move_range(u)
+			if cells.any(func(i: int) -> bool: return rg.has(i)): return 1
+		best = mini(best, late + _march_turns(b, u, goal, best - late))
+	return best
+
+## how many turns this company would be on the road to the nearest of these hexes, if it's fewer than `under`
+static func _march_turns(b: Battle, u: Unit, goal: Dictionary, under: int) -> int:
+	var mv: int = maxi(1, u.mv + (2 if u.has_tr("scouts") else 0))
+	var held := {}
+	var stop := {}
+	for i: int in b.occ:
+		var o: Unit = b.occ[i]
+		if o == null or o.side == u.side: continue
+		held[i] = true
+		if u.cls != "lcav" and not o.routed: for n in b.map.neighbors(b.map.cells[i]): stop[n.i] = true
+	# rings of hexes by the movement spent, `mv` of it a turn. What is left over at night is lost
+	var start := b.hex_of(u)
+	var far := {start.i: 0}
+	var most := mini(under - 1, WAITS + 3) * mv
+	if most <= 0: return NEVER
+	var rings := []
+	rings.resize(most + 1)
+	rings[0] = [start]
+	for at in rings.size():
+		if rings[at] == null: continue
+		for cur: Cell in rings[at]:
+			if far[cur.i] != at: continue
+			if goal.has(cur.i): return maxi(1, ceili(float(at) / mv))
+			for n in b.map.neighbors(cur):
+				if n.edge or held.has(n.i): continue
+				var sc := b.step_cost(u, n)
+				if sc > mv: continue
+				var left := mv - at % mv
+				var to := at + sc + (left if sc > left else 0)
+				if stop.has(n.i): to = ceili(float(to) / mv) * mv      # beside one of his men a march is over
+				if to > most or to >= int(far.get(n.i, 1 << 30)): continue
+				far[n.i] = to
+				if rings[to] == null: rings[to] = []
+				rings[to].append(n)
+	return NEVER
+
+static var _told := {}        ## the last advice worked out, and for which moment: the screen asks many times over
+
+## a plan we have named: how to break it from where things stand, for the screen. {} for any other. {k, text,
+## cells: the hexes to stand on or to strike from, ids: the company to strike, turn: the turn he means to spring it
+## or -1 while he is waiting for something, need: turns until somebody of ours could be there (1 is this turn, NEVER is
+## never), late: nobody can be there in time, and the text says what to do instead}
+static func advice(b: Battle) -> Dictionary:
+	if not seen(b): return {}
+	var now := hash([b.get_instance_id(), b.world_hash(), b.side_units("A").map(func(u: Unit) -> bool: return u.acted)])
+	if _told.get("now", 0) != now: _told = {"now": now, "a": _advise(b)}
+	return _told.a.duplicate(true)
+
+static func _advise(b: Battle) -> Dictionary:
+	var p := b.plan
+	var out := {"k": p.kind, "text": "", "cells": _breakers(b), "ids": [], "turn": due(b), "need": NEVER, "late": false}
+	var key: Unit = null
+	if p.kind in ["retreat", "refuse"]:
+		key = _key(b, p)
+		if key == null: return {}
+		out.ids = [key.id]
+	elif hinge(b) < 0: return {}
+	out.need = turns_there(b, _breakers(b, p.stage in ["form", "wait"]))
+	if p.stage == "wait" and out.need >= NEVER:
+		out.late = true
+		out.text = "There's no way in to %s yet, and he won't spring anything until there is one. Get a gate open first." % ("the marked %s" % key.name if key else "the ringed ground")
+		return out
+	out.late = p.stage != "wait" and b.turn + out.need - 1 > out.turn
+	if out.late: out.text = _instead(b, key); return out
+	if key:
 		# a blow from the side means nothing to him until they have begun to move (flanked)
 		var from := int(p.n) + 2 if p.stage == "form" else 0
 		var when := "once his men come out " if p.stage == "wait" else "from turn %d on " % from if from > b.turn else ""
-		out.ids = [u.id]
-		var here := b.hex_of(u)
-		for c in b.map.neighbors(here):
-			if _walk(c) and HexMap.dir_diff(HexMap.dir_to(here, c), u.facing) >= 2 and (b.unit_at(c) == null or b.unit_at(c).side == "A"): out.cells.append(c.i)
-		var what := "strike the marked %s from the side or behind." % u.name
+		var what := "strike the marked %s from the side or behind." % key.name
 		if p.kind == "retreat": out.text = "Stay off the ringed ground, and %s%s" % [when, what]
 		else:
 			if when != "": what = when.strip_edges() + ", " + what
 			out.text = what[0].to_upper() + what.substr(1)
 		return out
-	var i := hinge(b)
-	if i < 0: return {}
-	var r: int = {"envelop": 1, "hammer": 1, "reserve": 2}[p.kind]
-	for c in b.map.within(b.map.cells[i], r): if _walk(c): out.cells.append(c.i)
 	match p.kind:
 		"envelop":
-			var from := int(p.n) + 2
-			out.text = "Have a company on or beside the ringed hex %s, and keep it there through his turn." % ("now" if p.stage != "wait" and b.turn >= from else "by turn %d" % from if p.stage != "wait" else "when his men come out")
+			var from := maxi(int(p.n) + 2, b.turn + out.need - 1)
+			out.text = "Have a company on or beside the ringed hex %s, and keep it there through his turn." % ("when his men come out" if p.stage == "wait" else "now" if b.turn >= from else "by turn %d" % from)
 		"hammer": out.text = "End a march beside the ringed trees%s." % ("" if b.wx_wet() else ", or set fire to them")
 		"reserve": out.text = "End a march within 2 hexes of the ringed ground."
 	return out
+
+## the next best thing, when nobody can get there before he springs it
+static func _instead(b: Battle, key: Unit) -> String:
+	var last := maxi(maxi(int(b.plan.n) + LAST - 1, int(b.plan.hold)), b.turn)
+	match b.plan.kind:
+		"retreat": return "Nobody can get round the marked %s in time. Keep everyone off the ringed ground through turn %d and he gives it up." % [key.name, maxi(int(b.plan.n) + 3, b.turn + 1 - int(b.plan.out))]
+		"refuse": return "Nobody can get round the marked %s in time. Keep out of reach of his heavy end through turn %d and he gives it up." % [key.name, last]
+		"envelop": return "Nobody can get to the ringed hex in time. Keep out of reach of one of his wings through turn %d, or break that wing, and he can't do it." % last
+		"hammer": return "Nobody can get to the ringed trees in time. Stay more than 3 hexes from them through turn %d and he gives it up." % last
+	return "Nobody can get to the ringed ground before they come out. Have your foot facing it, close together, with shields locked if they can."
 
 ## the first turn he could spring it on, or -1 while he waits behind his walls or when there's nothing to spring
 static func due(b: Battle) -> int:
 	if not live(b) or b.plan.stage == "wait": return -1
 	var p := b.plan
 	var late: bool = p.kind == "reserve" and ((b.scenario != null and b.scenario.plan_waits("reserve")) or not _gap(b, p))
-	return maxi(b.turn, int(p.n) + (3 if late else 2))
+	return maxi(maxi(b.turn, int(p.hold)), int(p.n) + (3 if late else 2))
 
 ## what the army would lose, over and above the men, if a blow put paid to a plan we have named. gone: they are destroyed
 ## or run, side: it was struck from the side or behind

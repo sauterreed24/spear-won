@@ -361,7 +361,7 @@ func test_a_named_plan_says_how_to_break_it() -> void:
 		assert_ne(x.text, "", row[1])
 		assert_true(x.cells.size() > 0 or x.ids.size() > 0, row[1])
 		assert_between(x.turn, 3, 4)
-		assert_eq(x.text.count("."), 1, x.text)
+		assert_eq(x.text.count("."), 2 if x.late else 1, x.text)
 		assert_eq(x.ids.size(), 1 if row[1] in ["retreat", "refuse"] else 0)
 		for i: int in x.cells: assert_true(Plan._walk(b.map.cells[i]))
 		b.turn = 5
@@ -370,7 +370,7 @@ func test_a_named_plan_says_how_to_break_it() -> void:
 func test_doing_what_it_says_breaks_it() -> void:
 	var b := _with("halycus", "refuse")
 	Plan.say(b, "refuse")
-	b.plan.stage = "move"; b.turn = 3
+	b.plan.stage = "move"; b.turn = 3; b.plan.hold = 6
 	var x := Plan.advice(b)
 	assert_true(x.text.begins_with("Strike the marked "), x.text)
 	var d := b.unit_by_id(x.ids[0])

@@ -63,7 +63,11 @@ func test_the_flags_shake_his_army() -> void:
 	var b := _lily(true, 4)
 	var u := Climbers.inside(b)
 	var was := Army.morale(b, "B")
+	var near: Unit = b.side_units("B").filter(func(o: Unit) -> bool: return o.boss == "" and not o.routed and HexMap.dist(o, u) <= Climbers.SIGHT)[0]
+	var heart := near.mor
 	assert_true(Climbers.show_flags(b))
+	assert_lt(near.mor, heart, "and whoever is standing under them most of all")
+	assert_false(near.routed)
 	assert_eq(Army.morale(b, "B"), was - Climbers.FLAGS)
 	assert_false(u.unseen)
 	assert_true(u.acted)

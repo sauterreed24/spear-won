@@ -1104,6 +1104,8 @@ func start_turn(side: String) -> void:
 		KingSpear.foe_holds(self)
 		Army.stood(self, "B")
 		Foe.done(self)
+		Army.falter(self)
+		if check_end(): return
 		Plan.finish(self)
 		turn += 1
 		await _breath()
@@ -1178,7 +1180,7 @@ func end_player_turn() -> void:
 			ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order)
 			if Army.on(self) and check_end(): return
 	mom = mini(6, mom + cp); cp = 0
-	if not over: Army.stood(self, "A")
+	if not over: Army.stood(self, "A"); Army.falter(self)
 	if over or check_end(): return
 	await _breath()
 	await start_turn("B")

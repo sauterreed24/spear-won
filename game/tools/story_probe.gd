@@ -3,6 +3,8 @@ extends SceneTree
 ## lost, and how often the lead changed hands. A chapter lost `tries` times is counted as failed and then passed over
 ## (as if won) so the later ones are measured too.
 ## godot --headless --path . -s tools/story_probe.gd -- <diff> <first seed> <count> [tries] [picks]
+## CAMPS: a folder to keep the army that came to each battle in, so one battle can be tuned with the armies it really gets
+## (tools/retry_probe.gd).
 ## One line of JSON for each battle, each starting with STORY. tools/godot/story_probe.sh runs many at once.
 
 const LONG := 30
@@ -75,6 +77,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var diff := float(a[0])
 	var tries := int(a[3]) if a.size() > 3 else 4
+	var keep := OS.get_environment("CAMPS")
 	for k in int(a[2]):
 		var s := (int(a[1]) + k) * 1000
 		var picks: String = a[4] if a.size() > 4 else ["00000000", "11111111", "01010101", "10101010"][k % 4]
@@ -90,6 +93,7 @@ func _init() -> void:
 				c.data.flags.eryxPath = "eryxB" if picks[pi] == "1" else "eryxA"
 				pi += 1
 			var key := Chapters.key_for(id, c.data.flags)
+			if keep != "": FileAccess.open("%s/%s-%s-%d.json" % [keep, key, a[0], int(a[1]) + k], FileAccess.WRITE).store_string(c.to_json())
 			for attempt in tries:
 				s += 1
 				var b := Chapters.make(key).build(c, diff, s)

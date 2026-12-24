@@ -399,3 +399,41 @@ func test_war_keeps_no_count() -> void:
 	b.start()
 	assert_false(b.take_events().any(func(e: Dictionary) -> bool: return e.e in ["army", "ledger", "camp"]))
 	assert_false(Army.on(_again(b)))
+
+# ------------------------------------------------------------------ an army with next to nothing left
+
+func test_an_army_at_three_or_less_breaks_when_a_turn_ends() -> void:
+	for side: String in ["A", "B"]:
+		for left in [Army.FAINT, Army.FAINT + 1]:
+			for whose: String in ["A", "B"]:
+				var b := _battle("halycus")
+				for u in b.units: u.duped = u.side == "B"; u.order = "hold"
+				b.army[side].ledger = 100.0 - left
+				assert_eq(Army.bar(b)[0 if side == "A" else 1], left)
+				assert_eq("breaks when this turn ends" in Army.words_breaks(b), left <= Army.FAINT)
+				assert_false(b.check_end(), "not before the turn is over")
+				# (nobody has struck anybody since, so what's left is left)
+				b.turn_side = whose
+				Army.falter(b)
+				assert_eq(Army.broken(b, side), left <= Army.FAINT)
+	var b := _battle("halycus")
+	b.army.B.ledger = 98.0
+	for u in b.side_units("A"): u.acted = true
+	b.end_player_turn()
+	assert_eq(b.army.broke, "B", "ending our own turn is enough")
+	b = _battle("halycus")
+	b.army.A.ledger = 98.0
+	for u in b.side_units("A"): u.acted = true
+	b.end_player_turn()
+	assert_true(b.over and not b.won)
+
+func test_a_blow_that_will_end_it_with_the_turn_says_so() -> void:
+	var b := _battle("halycus")
+	b.army.B.ledger = 98.0
+	var a := _men(b, "A")[0]
+	var d := _men(b, "B")[0]
+	var t := Army.toll(b, a, d, b.forecast(a, d))
+	assert_true(t.ends or t.breaks)
+	if not t.breaks: assert_eq(Army.toll_words(t), "Their army will break when this turn ends.")
+	b.army.B.ledger = 0.0
+	assert_false(Army.toll(b, a, d, b.forecast(a, d)).ends)

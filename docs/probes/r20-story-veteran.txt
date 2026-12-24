@@ -1,51 +1,38 @@
 R20, the bot plays the whole story 16 times on Veteran, up to 8 tries at each battle (in four: won within four).
+Lilybaeum made harder and livelier, a named plan that waits for an answer, and an army at 3 or less breaking by itself.
 tools/godot/story_probe.sh 16 1.0 10 8
 
 battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
-beach        16   16  16/16    16/16      6-8-12    8      2       0.4   44%   4.8         3        1   56%   1.6    0.1    1.4
-eryxA        12    8   4/8      8/8        8-9-9    9      2       0.8   67%   3.2         0        0   50%   1.7    0.2    1.2
-eryxB        10    8   6/8      8/8       7-9-12   10      2       0.8   50%   4.2         0        0   50%   1.6    0.8    0.8
-halycus      20   16  13/16    16/16      6-9-13   10      2       1.1   60%   5.4         5        4   30%   2.5    0.9    1.4
-lily         16   16  16/16    16/16     5-11-17   11      2       0.0    0%   7.6         0        0   19%   2.1    0.4    1.4
-landing      18   16  14/16    16/16       6-7-9    7      2       0.2   17%   5.2         0        0   39%   2.0    0.1    1.8
-tunis        21   16  13/16    16/16       5-6-8    7      2       0.1   10%   7.2         1        1   52%   2.1    0.1    1.7
-byrsa        23   16  11/16    16/16      5-6-11    8      2       0.4   22%  10.6         1        1   57%   2.2    0.3    1.7
+beach        16   16  16/16    16/16      6-7-12    7      2       0.4   44%   4.9         3        1   56%   1.6    0.1    1.4
+eryxA        12    8   4/8      8/8        8-9-9    9      2       0.8   58%   3.4         0        0   50%   1.6    0.2    1.2
+eryxB         9    8   7/8      8/8       7-9-11    9      2       0.1   11%   4.8         0        0   22%   1.7    0.2    1.4
+halycus      23   16  12/16    16/16      6-8-12    8      2       0.8   57%   5.8         3        1   22%   2.5    0.9    1.2
+lily         23   16  10/16    16/16     7-10-13   10      2       0.2   17%   4.7         4        2   26%   2.1    0.3    1.5
+landing      16   16  16/16    16/16       5-6-8    6      2       0.1    6%   6.2         3        2   25%   2.0    0.1    1.7
+tunis        17   16  15/16    16/16      4-6-10    7      2       0.2   12%   7.2         0        0   41%   2.1    0.1    1.9
+byrsa        18   16  14/16    16/16       5-6-9    7      2       0.1   11%  10.9         0        0   56%   2.3    0.3    2.0
 
-136 battles, 112 won (82%), median 8 turns in a win and 8 in all, stalled 0
-the general's death was the breaking blow in 7 of 112 wins, and he was dead in 10
-the bar changed sides in 42 of 136 battles
+134 battles, 112 won (84%), median 8 turns in a win and 8 in all, stalled 0
+the general's death was the breaking blow in 6 of 112 wins, and he was dead in 13
+the bar changed sides in 37 of 134 battles
 won with one company or none left standing: 0, turns gone on with after that: 0
-the king charged in 60 of the 136 battles he could have, and was struck down in 8
-how a win came: {'spirit': 89, 'last': 9, 'other': 7, 'general': 7}  a loss: {'last': 10, 'other': 6, 'spirit': 8}
-after the break: {'go': 22, 'camp': 17, 'ride': 50, 'none': 23}  their camp taken 74  what we had left, median 64.0
-heart lost besides the dead, his army in our wins: plan 20, flank 16, camp 6, gate 2, quarter 2, flags 1, city 1, general 0
-heart lost besides the dead, ours in our losses: flank 20, plan 9, camp 2
+the king charged in 49 of the 134 battles he could have, and was struck down in 5
+how a win came: {'spirit': 92, 'other': 7, 'general': 6, 'last': 7}  a loss: {'other': 4, 'last': 12, 'spirit': 6}
+after the break: {'camp': 18, 'go': 19, 'ride': 52, 'none': 23}  their camp taken 75  what we had left, median 64.5
+heart lost besides the dead, his army in our wins: plan 21, flank 16, camp 6, gate 2, quarter 2, city 1, general 1, flags 1, faint 0
+heart lost besides the dead, ours in our losses: flank 17, plan 12, faint 0
 
-What his bar loses a turn in turns 5 to 9 (the last turn of a battle isn't counted), before the rule about two sides and after it.
-quiet: turns in which it lost less than 4. gone: his companies that ran or fell a turn. blow: strength a blow of ours takes.
+what his bar loses a turn in turns 5 to 9 (not counting the last turn of a battle), and how many of those turns are quiet (under 4)
+beach      12.2 a turn   25% quiet, of 51
+eryxA       9.3 a turn   35% quiet, of 31
+eryxB      11.1 a turn   32% quiet, of 38
+halycus    10.9 a turn   24% quiet, of 85
+lily        9.1 a turn   33% quiet, of 106
+landing    13.2 a turn   12% quiet, of 26
+tunis      14.4 a turn   10% quiet, of 30
+byrsa      12.8 a turn    8% quiet, of 39
+all        11.1 a turn   25% quiet, of 406
 
-battle        bar a turn          quiet           gone         blow
-beach       12.9 > 11.9     19% >  25%    1.17 > 1.14     19 >  22
-eryxA        7.2 >  9.1     44% >  35%    0.92 > 1.16     22 >  25
-eryxB        8.0 >  9.4     50% >  40%    0.71 > 0.95     17 >  16
-halycus     10.4 >  9.0     39% >  32%    0.73 > 1.27     17 >  19
-lily         6.5 >  6.6     54% >  58%    0.33 > 0.42     15 >  15
-landing     10.4 > 11.4     31% >  18%    0.85 > 1.88     20 >  26
-tunis       11.9 > 12.0     19% >  15%    1.05 > 1.68     19 >  25
-byrsa       10.1 >  9.8     20% >  15%    1.66 > 1.71     17 >  19
-all          9.7 >  9.8     35% >  30%    0.88 > 1.26     18 >  20
-
-When his army broke, before and after: how many were running, how many somebody of ours could reach, how many could be caught in the
-one turn, how often somebody had to get away, and how often there was one in good order and one worn within reach to choose between.
-
-battle         running      reached       caught   one got away       a choice
-beach       2.0 >  2.4   2.0 >  2.2   2.0 >  2.2      0% >  19%     38% >  56%
-eryxA       6.3 > 10.0   5.3 >  4.0   3.7 >  4.0     67% > 100%     33% > 100%
-eryxB       1.9 >  1.5   1.9 >  1.2   1.9 >  1.2      0% >  25%     25% >  12%
-halycus     4.9 >  3.6   3.8 >  2.5   3.3 >  2.5     62% >  62%     69% >  38%
-lily        8.3 >  8.9   7.9 >  7.4   6.1 >  5.6     50% >  81%     56% >  62%
-landing     7.1 >  6.2   6.0 >  4.8   4.6 >  3.9     88% >  75%     81% >  88%
-tunis       7.6 >  6.2   7.6 >  6.1   6.9 >  5.4     31% >  31%     69% >  81%
-all         5.6 >  5.2   5.1 >  4.3   4.3 >  3.7     43% >  52%     58% >  61%
-
-Nobody at all could be reached in 1 of 89, and the card is closed then.
+Sixteen is a small sample, so Lilybaeum was looked at again, with sixteen armies kept from an earlier run of the story and other seeds
+(game/tools/retry_probe.gd). Won at the first try: 10 of 16 above; 20 of 32 and 35 of 48 in the other two looks, so 65 of 96, near enough 11 of 16.
+The same battle by a bot that sends nobody up the wall, first try: with climbers 20 of 32 in a median of 10 turns, without 19 of 32 in 11.

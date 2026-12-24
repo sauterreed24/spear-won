@@ -14,6 +14,9 @@ const COST := 0.1              ## of its full strength, on the way up
 const COMES := 4               ## the turn it is over the wall
 const HUSH := 2                ## turns it has to be in there, the first one among them, before it can open a gate
 const LIGHT := 8               ## by this turn there's enough light to see it by
+const FRIGHT := 25             ## and every company of his within SIGHT hexes of them loses this much of its own
+const SIGHT := 4
+const BARS := 12                ## and to find its own gate opened behind it, over and above what losing a gate costs
 const FLAGS := 15              ## morale it costs his army to see them
 const AT := [5, 1]
 
@@ -45,7 +48,7 @@ static func fall_of(u: Unit) -> int: return Battle.jround(u.maxhp * COST)
 
 ## what the player is told before he sends anybody
 static func words(u: Unit) -> String:
-	return "%s go up the wall tonight. They lose %d strength on the ropes and get in on turn %d, and nobody sees them. Then show the flags, which costs his army %d morale, or keep hidden and open the gate from inside on turn %d." % [u.name, fall_of(u), COMES, FLAGS, COMES + HUSH - 1]
+	return "%s go up the wall tonight. They lose %d strength on the ropes and get in on turn %d, and nobody sees them. Then show the flags, which costs his army %d morale and shakes everyone near them, or keep hidden and open the gate from inside on turn %d, which costs it %d more than breaking it down." % [u.name, fall_of(u), COMES, FLAGS, COMES + HUSH - 1, BARS]
 
 static func send(b: Battle, u: Unit) -> bool:
 	if not can_send(b, u): return false
@@ -122,9 +125,17 @@ static func show_flags(b: Battle) -> bool:
 	of(b).stage = "flags"
 	b.emit("climb", {"what": "flags", "id": u.id, "i": b.hex_of(u).i})
 	b.log_chron("%s waved linen from the roofs. The whole garrison saw it." % u.name, "gold")
+	_shake(b, u, "They're on the roofs")
 	Army.hit(b, "B", FLAGS, "flags", u.id)
 	b.finish_unit(u)
 	return true
+
+## every company of his that is near enough to see them where nobody ought to be loses heart
+static func _shake(b: Battle, u: Unit, cry: String) -> void:
+	for o in b.side_units("B"):
+		if o.boss != "" or o.routed or HexMap.dist(o, u) > SIGHT: continue
+		o.mor = maxf(minf(o.mor, 5), o.mor - FRIGHT)      # shaken, and nobody runs from that alone
+		b.text(o, cry, "warn")
 
 ## a gate of his that they are standing beside
 static func gate(b: Battle, c: Cell) -> Cell:
@@ -151,6 +162,8 @@ static func open_gate(b: Battle) -> bool:
 	Company.feat(u, "gate")
 	b.log_chron("%s lifted the bars and opened the gate from inside." % u.name, "gold")
 	b.scenario.on_gate(g)
+	_shake(b, u, "The gate's open")
+	Army.hit(b, "B", BARS, "gate", u.id)
 	b.finish_unit(u)
 	return true
 

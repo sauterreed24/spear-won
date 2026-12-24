@@ -47,6 +47,11 @@ else:
         for r in sel:
             for why, x in r["ledger"][side].items(): c[why] += x
         print(f"heart lost besides the dead, {whose}:", ", ".join(f"{why} {x / len(sel):.0f}" for why, x in c.most_common()) or "none")
+    # the middle of each battle: turns 5 to 9, without the turn it ended on
+    print("\nwhat his bar loses a turn in turns 5 to 9 (not counting the last turn of a battle), and how many of those turns are quiet (under 4)")
+    for k in list(by) + ["all"]:
+        off = [r["line"][i - 1][1] - r["line"][i][1] for r in rows if k in (r["key"], "all") for i in range(4, min(9, len(r["line"]) - 1))]
+        if off: print(f"{k:9}{sum(off) / len(off):6.1f} a turn{pct(sum(x < 4 for x in off), len(off)):>6} quiet, of {len(off)}")
     if any("hinges" in r for r in rows):
         print()
         for k in list(by) + ["all"]:
