@@ -135,7 +135,7 @@ func cloth() -> Color:
 
 # ------------------------------------------------------------------ how to break it
 
-## how to break the plan we have named, as the rules put it: {text, cells, ids, turn}, or {}
+## how to break the plan we have named, as the rules put it: {text, cells, ids, turn, late}, or {}
 func advice() -> Dictionary:
 	return Plan.advice(v.b) if Plan.on(v.b) else {}
 
@@ -156,10 +156,11 @@ func _advise() -> void:
 	if t != _note_l.text: _note_l.text = t
 	v.field.clear_marks("advice")
 	# ground is ringed already (Plan.rings). A company to be struck from the side has the hexes beside it marked
-	if a.get("ids", []).size() and v.b.phase == "player" and not v.b.over: for i in a.get("cells", []): v.field.mark(v.b.map.cells[int(i)], "run", "advice")
+	# to go to, unless nobody can get there in time and the words tell him to do something else
+	if a.get("ids", []).size() and not a.get("late", false) and v.b.phase == "player" and not v.b.over: for i in a.get("cells", []): v.field.mark(v.b.map.cells[int(i)], "run", "advice")
 
-## does going to this hex help to break it?
-func breaks_from(c: Cell) -> bool: return c != null and advice().get("cells", []).any(func(i) -> bool: return int(i) == c.i)
+## does going to this hex help to break it? Not when nobody can be there in time (late)
+func breaks_from(c: Cell) -> bool: return c != null and not advice().get("late", false) and advice().get("cells", []).any(func(i) -> bool: return int(i) == c.i)
 
 func _look_at(i: int) -> void:
 	_at = i
@@ -404,6 +405,7 @@ func guess(k: String) -> void:
 	tablet.close()
 	v.busy = true
 	Plan.say(v.b, k)
+	v._autosave()           # one guess is one guess, and what it won isn't lost by closing the game here
 	await v.play(v.b.take_events())
 	v.busy = false
 	v._refresh()

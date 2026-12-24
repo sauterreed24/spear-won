@@ -397,7 +397,7 @@ Tuning by the probes (tables in `docs/probes/r20-*.txt`):
 - **The king's charge hits for three ordinary blows, not 2.1, and the bot takes a slightly worse one.** Blows were cut and his charge had stopped being worth a day of his life.
 - **From Chapter II his companies are a level up on Veteran too, as they were on Companion, and on Companion they hit 0.91 as hard as ours and not 0.95.** Veteran was too easy (92 of 96) and the two were too far apart.
 - **Two of Naravas' riders and two or three companies of Iberians at Tunis come later instead of standing in line at the start.** Reserves make a battle longer and turn it round, and the White Tunis was too hard because everyone hit us at once. On Companion their elephants are two levels lower for the same reason.
-- **At Lilybaeum the garrison loses 10 heart when a gate goes, and 4 a turn from turn 11 once it is down.** Rested companies behind walls could hold a breach past turn 30.
+- **At Lilybaeum the garrison loses 4 heart when the first gate goes, and 3 a turn from turn 8 once one is down.** It was 10 and then 4 a turn from turn 11. Most of its heart should be lost to fighting.
 - **When both armies break at once we don't win it with one company left.** One bot win in 183 came that way, and the design says none should.
 - **A scenario that has lost its campaign takes the chapter from the battle when it sets levels.** Reinforcements in a battle opened that way came a level lower.
 - **The White Tunis Iberians now come by the road on every difficulty.** They used to be Companion's extra, standing in line.
@@ -493,3 +493,27 @@ What you see and press:
 - **A worn company caught is worth half of one in good order, and part of a company is paid as men missing from one of theirs.** Any catch pays something, and the card never asks for more than can be had that turn.
 - **Ride them down is closed when nobody can be reached or their next army is already two companies short.** It would cost morale and pay nothing.
 - **Tunis has one more Libyan company, and the enemy at the Landing and Tunis is a level higher.** The two-sides rule ended those battles too soon.
+
+## R20: after a fresh player's three battles
+
+The rules:
+
+- **A plan named rightly isn't sprung until somebody of ours could have got to where it is broken, up to three turns later.** Naming it used to be followed by the blow before anyone could march there, and advice nobody can follow is worse than none.
+- **When nobody can get there in time, the advice says so and gives the next best thing.** Then no hexes are lit to march to, because the lit hexes would tell him the opposite of the words.
+- **An army with 3 or less at the end of either side's turn breaks by itself.** The bar stood at 2 for two turns at the Halycus with nothing left to decide. The bar says so when you point at it.
+- **Once a gate at Lilybaeum is down Hamilcar comes to it with everyone in the town, and his men get no more rest or healing.** The end of Act I had been its quietest battle.
+- **Hand to hand blows inside Lilybaeum tell for more, ours by 1.4 and his by 1.8.** A breach one hex wide had turned into a queue.
+- **Lilybaeum always has a sea gate, and sparing Bostar tells you where it's cracked.** With one way in the middle turns were dull. The town also has one more Libyan company, and its companies are 1.22 fuller and not 1.14.
+- **Opening the gate from inside costs his army 12 more than breaking it down and shakes everyone near, and so do the flags.** Sending the climbers had made the bot win less often than keeping them back.
+- **Carthage wants terms from turn 14 once a gate is down, 4 heart a turn.** One battle there went past turn 30.
+- **On Companion the first try at Lilybaeum is won about 9 times in 16 over 96 tries, and 3 in 16 in the saved table.** The larger number is the one the rules were left on.
+
+What you see:
+
+- **A guess at his plan is saved the moment it's made, right or wrong.** Closing the game used to take back either kind.
+- **A company is struck and then falls, in that order.** The rules send the fall first, and the man who struck was never told to go home. The view puts them right, because the breaks, the charges and the clashes rely on the order the rules use.
+- **A man more than 8 m from his place when his company stops is put there.** After a break that was cut short he would have run 37 m on his own.
+- **When something has to be decided the view goes to it.** That means the men who can be caught, the camp and who can reach it, the ringed ground with our nearest company, and both armies when the spear is thrown. A click on the advice goes back to its ground.
+- **Men turned away from the sun keep some light of their own at any distance.** It goes only on their dark side, so those in full sun don't go flat.
+- **The sounds of battle come with the art and not with the menu.** The menu is a quarter smaller to download. The march and the horn stay with it because the road map uses them.
+- **The page hands its title picture to the game.** It was being fetched twice.

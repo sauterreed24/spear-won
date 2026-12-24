@@ -12,7 +12,7 @@ const OURS := Color("#8e68d6")
 const WHY := {
 	"flank": ["flank", "Blows from the side and behind"], "camp": ["burn", "The camp"], "general": ["crown", "The general's death"], "king": ["crown", "The king's death"],
 	"quarter": ["city", "Quarters of the city lost"], "plan": ["eye", "His plan"], "gate": ["wall", "The gate"], "city": ["city", "The city wants terms"], "flags": ["flag", "Linen on the roofs"],
-	"spear": ["spear", "The spear"], "blood": ["blood", "Companies lost"]}
+	"spear": ["spear", "The spear"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"]}
 
 var b: Battle
 var mom := 0
@@ -163,7 +163,7 @@ func _gui_input(e: InputEvent) -> void:
 		if t != "": tapped.emit(t)
 
 func words() -> String:
-	var out := "Our army has %d left in it of 100, and theirs has %d. An army breaks at 0, or when it's down to its last company.\n" % [ceili(_val[0]), ceili(_val[1])]
+	var out := "Our army has %d left in it of 100, and theirs has %d. %s\n" % [ceili(_val[0]), ceili(_val[1]), Army.words_breaks(b)]
 	for s in 2:
 		var side := "A" if s == 0 else "B"
 		var parts := reasons(b, side, _why[s])

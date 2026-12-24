@@ -87,6 +87,46 @@ func test_clicking_him_brings_out_the_tablet_once_for_each_plan() -> void:
 	await gs.tap(g)
 	assert_false(gs.tablet.visible, "one guess")
 
+func _led(v: BattleView) -> int: return v.field.marks.get_children().filter(func(n: Node) -> bool: return n.get_meta("layer", "") == "advice").size()
+
+func test_a_guess_is_saved_the_moment_it_is_made() -> void:
+	for right: bool in [true, false]:
+		var v: BattleView = await _view()
+		DirAccess.remove_absolute(Main.BATTLE_SAVE)
+		v.general.guess("envelop" if right else "hammer")
+		# the game is closed while his words are still on the screen
+		assert_true(v.busy)
+		assert_true(FileAccess.file_exists(Main.BATTLE_SAVE), "saved before anything is shown")
+		var o: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Main.BATTLE_SAVE))
+		var b := Battle.from_dict(o.battle)
+		assert_eq(b.plan.called, "right" if right else "wrong")
+		assert_eq(int(b.plan.get("hold", 0)), int(v.b.plan.get("hold", 0)))
+		assert_eq(b.mom, v.b.mom)
+		assert_eq(b.foe_mom, v.b.foe_mom)
+		assert_false(Plan.can_call(b), "one guess, after loading too")
+		await wait_until(func() -> bool: return not v.busy, 10)
+		DirAccess.remove_absolute(Main.BATTLE_SAVE)
+
+func test_no_hex_is_marked_to_go_to_when_nobody_can_be_there_in_time() -> void:
+	var v: BattleView = await _view("refuse", "halycus")
+	var b := v.b
+	await v.general.guess("refuse")
+	assert_false(v.general.advice().late)
+	assert_gt(_led(v), 0)
+	var c: Cell = b.map.cells[int(v.general.advice().cells[0])]
+	assert_true(v.general.breaks_from(c))
+	# all but one have gone home, he is slow, and the general has waited as long as he will
+	var ours := Plan._ours(b)
+	for i in range(1, ours.size()): b.remove_unit(ours[i])
+	ours[0].mv = 1
+	b.turn = 5
+	b.plan.stage = "poised"
+	v.general.sync()
+	assert_true(v.general.advice().late, v.general.advice().text)
+	assert_string_contains(v.general._note_l.text, "Nobody can get")
+	assert_eq(_led(v), 0)
+	assert_false(v.general.breaks_from(c))
+
 func test_a_company_that_can_strike_him_strikes_him() -> void:
 	var v: BattleView = await _view()
 	var b := v.b
@@ -109,6 +149,11 @@ func test_the_bar_says_what_has_been_lost_and_why() -> void:
 	assert_almost_eq(float(bar._val[1]), float(Army.bar(b)[1]), 0.01)
 	assert_true(bar.words().contains("The camp: 9"), bar.words())
 	assert_true(bar.words().contains("theirs has %d" % Army.bar(b)[1]))
+	assert_true(bar.words().contains("3 or less at the end"), bar.words())
+	assert_false(bar.words().contains("breaks when this turn ends"))
+	b.army.B.ledger = 98.0
+	assert_true(bar.words().contains("Theirs breaks when this turn ends."), bar.words())
+	b.army.B.ledger = 9.0
 	var sum := 0
 	for x: Array in ArmyBar.reasons(b, "B", {}): sum += int(x[1])
 	assert_almost_eq(100 - sum, int(Army.bar(b)[1]), 1, "the reasons add up to what is gone")
