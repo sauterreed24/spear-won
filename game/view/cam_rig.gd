@@ -77,8 +77,9 @@ func snap_under() -> void:
 	target = _goal_target; dist = _goal_dist; yaw = _goal_yaw
 
 ## find the view, from the side it is seen from now, that has every one of `pts` inside `room` (a part of the screen).
-## It becomes the goal; the camera stays where it is. False when they wouldn't all go in
-func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0) -> bool:
+## It becomes the goal; the camera stays where it is. False when they wouldn't all go in, or as soon as it's plain that it
+## would take more than `most` to do it
+func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0, most := INF) -> bool:
 	if pts.is_empty() or not cam.is_inside_tree(): return false
 	var all_in := false
 	var was := [target, dist, yaw, shoulder_k, cam.transform, cam.v_offset]
@@ -88,6 +89,7 @@ func fit(pts: Array[Vector3], room: Rect2, near := 24.0, far := 90.0) -> bool:
 	for p in pts: target += p / pts.size()
 	dist = near
 	for turn in 24:
+		if dist >= most: all_in = false; break
 		_apply()
 		var box := Rect2()
 		var behind := false

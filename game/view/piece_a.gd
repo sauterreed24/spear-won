@@ -43,11 +43,11 @@ func actions(u: Unit) -> Array:
 	var b := v.b
 	var out := []
 	if not SilentDrill.of(b).is_empty() and SilentDrill.foot(u) and not u.id in SilentDrill.of(b).done:
-		out.append(_order("Shout", func() -> void: SilentDrill.shout(b, u), SilentDrill.why_not(b, u) == "" and _pays(u), drill_words(b, u), "shout", _show_drill.bind(u)))
+		out.append(_order("Shout", func() -> void: SilentDrill.shout(b, u), SilentDrill.why_not(b, u) == "" and _pays(u), drill_words.bind(b, u), "shout", _show_drill.bind(u)))
 	if under(u):
-		out.append(_order("Lock shields", func() -> void: Wagons.lock(b, u), _pays(u), lock_words(b, u), "wall", Callable()))
+		out.append(_order("Lock shields", func() -> void: Wagons.lock(b, u), _pays(u), lock_words.bind(b, u), "wall", Callable()))
 	if not Lanes.of(b).is_empty() and u.cls in Battle.INF and not Lanes.opened(b, u):
-		out.append(_order("Open lanes", func() -> void: Lanes.open(b, u), Lanes.why_not(b, u) == "" and _pays(u), lanes_words(b, u), "c_chariot", _show_lanes.bind(u)))
+		out.append(_order("Open lanes", func() -> void: Lanes.open(b, u), Lanes.why_not(b, u) == "" and _pays(u), lanes_words.bind(b, u), "c_chariot", _show_lanes.bind(u)))
 	return out
 
 func _pays(u: Unit) -> bool: return v.b.cp >= v.b.cost(u) or u.paid >= 0
@@ -66,12 +66,13 @@ func orders() -> Array:
 	var flip := signi(int(signf(sin(v.rig._goal_yaw) if along else across)))
 	for side: int in [-1, 1]:
 		var dir := side * flip
-		out.append(_order("Row %s" % (["up the shore", "down the shore"] if along else ["to the left", "to the right"])[maxi(side, 0)], func() -> void: Feint.row(b, dir), Feint.why_not_row(b, dir) == "", row_words(b, dir), "ship", _show_row.bind(dir)))
-		if side < 0: out.append(_order("Land the men", func() -> void: Feint.land(b), Feint.why_not(b) == "" and not Feint.landing(b).is_empty(), land_words(b), "spear", _show_land))
+		out.append(_order("Row %s" % (["up the shore", "down the shore"] if along else ["to the left", "to the right"])[maxi(side, 0)], func() -> void: Feint.row(b, dir), Feint.why_not_row(b, dir) == "", row_words.bind(b, dir), "ship", _show_row.bind(dir)))
+		if side < 0: out.append(_order("Land the men", func() -> void: Feint.land(b), Feint.why_not(b) == "" and Feint.room(b) != null, land_words.bind(b), "spear", _show_land))
 	return out
 
-## a finger can't rest on a button, so there the first press says what it would do and asks
-func _order(label: String, rule: Callable, on: bool, words: String, icon: String, look: Callable) -> Array:
+## a finger can't rest on a button, so there the first press says what it would do and asks.
+## `words` is asked for what it says when somebody wants to read it. Some of them take the rules a while
+func _order(label: String, rule: Callable, on: bool, words: Callable, icon: String, look: Callable) -> Array:
 	var go := func() -> void:
 		_done_looking()
 		v.hud.hide_forecast()
@@ -80,12 +81,12 @@ func _order(label: String, rule: Callable, on: bool, words: String, icon: String
 		if not v.touch: go.call(); return
 		_done_looking()
 		if look.is_valid(): look.call()
-		v.hud.show_order(label, words, [label, go], func() -> void: v.hud.hide_forecast(); _done_looking())
+		v.hud.show_order(label, words.call(), [label, go], func() -> void: v.hud.hide_forecast(); _done_looking())
 	var over := func(in_: bool, button: Control) -> void:
 		_done_looking()
 		if not in_ or v.busy: return
 		if look.is_valid(): look.call()
-		v.hud.hover_tip("[b]%s[/b]\n%s" % [label, words], button)
+		v.hud.hover_tip("[b]%s[/b]\n%s" % [label, words.call()], button)
 	return [label, press, on, "", icon, over]
 
 func _done_looking() -> void:

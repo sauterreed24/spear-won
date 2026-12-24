@@ -122,7 +122,13 @@ static func short_why(b: Battle) -> String:
 
 ## the hexes he could march to this turn and charge from: cell index -> {h: Cell, hits: the most companies one charge from
 ## there would go through}. The one he stands on is among them when he can charge from it
+## Worked out once for the field as it is. Read it, never change it
 static func runs(b: Battle) -> Dictionary:
+	var now := b.seen_now()
+	if b.runs_for != now: b.runs = _all_runs(b); b.runs_for = now
+	return b.runs
+
+static func _all_runs(b: Battle) -> Dictionary:
 	var out := {}
 	var u := unit(b)
 	if u == null or b.king.is_empty() or b.king.used or Pursuit.on(b) or not b.can_order(u): return out
@@ -171,8 +177,7 @@ static func lines(b: Battle, at: Cell = null) -> Dictionary:
 	return out
 
 static func _next(b: Battle, c: Cell, dir: int) -> Cell:
-	for n in b.map.neighbors(c): if HexMap.dir_to(c, n) == dir: return n
-	return null
+	return b.map.hex_at(c.q + HexMap.DIRS[dir].x, c.r + HexMap.DIRS[dir].y)
 
 ## what it would do: [{id, dmg, kill_p}], and nothing answers back
 static func forecast(b: Battle, line: Dictionary) -> Array:

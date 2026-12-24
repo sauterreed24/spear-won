@@ -292,13 +292,13 @@ static func reach(b: Battle) -> Array:
 		buff[u] = u.mv_buff
 		if u.cls in LIGHT: u.mv_buff = FAR
 	var out := []
+	var running := b.side_units("B").filter(func(t: Unit) -> bool: return t.routed)
 	for u in b.side_units("A"):
 		if u.acted or u.cls == "siege": continue
 		var mine := {}
 		var rg := b.move_range(u)
 		for i: int in rg:
-			for t in b.targets_from(u, rg[i].h):
-				if not t.routed: continue
+			for t in b.targets_from(u, rg[i].h, running):
 				if not mine.has(t): mine[t] = []
 				mine[t].append(rg[i].h)
 		if mine.size(): out.append([u, mine])
@@ -306,8 +306,14 @@ static func reach(b: Battle) -> Array:
 	return out
 
 ## who can strike whom this turn if they ride: [[our unit, their unit, from: Cell]], nobody and no hex used twice, so all
-## of them can be caught together. As many as can be, those in good order before the worn ones
+## of them can be caught together. As many as can be, those in good order before the worn ones. The cards, the marks and the
+## words all ask, so it's kept until the field changes. Read it, never change it
 static func matches(b: Battle) -> Array:
+	var now := b.seen_now()
+	if b.chase.is_empty() or b.chase[0] != now: b.chase = [now, _match_up(b)]
+	return b.chase[1]
+
+static func _match_up(b: Battle) -> Array:
 	var can := reach(b)
 	var of := {}             # their unit: [row, ...]
 	for row: Array in can: for t: Unit in row[1]: of.get_or_add(t, []).append(row)

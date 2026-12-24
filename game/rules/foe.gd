@@ -118,6 +118,25 @@ static func _men(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func
 
 ## how good a blow this company could strike, with some more movement to do it: {t, s}
 static func _blow(b: Battle, u: Unit, more := 0) -> Dictionary:
+	if not b.keep_blows: return _blow_now(b, u, more)
+	var key := "%d|%d" % [u.id, more]
+	if not b.blows.has(key): b.blows[key] = _blow_now(b, u, more)
+	return b.blows[key]
+
+## every such question opening() is going to ask: [[company, more]]. They are its dearest part, so they can be asked one at
+## a time beforehand (Battle._mind_slowly)
+static func trials(b: Battle) -> Array:
+	var out := []
+	if not opens(b): return out
+	for k: String in known(b):
+		if not INFO[k].has("early") or not can(b, k): continue
+		var more := 4 if k in ["whip", "ford", "stampede"] else 10 if k == "goat" else 6 if k == "round" else 0
+		if more == 0: continue
+		var cls: Array = {"stampede": ["ele"], "goat": ["skirm"], "round": ["cav", "lcav"]}.get(k, ["chariot"])
+		for u in _his(b, func(x: Unit) -> bool: return x.cls in cls): out.append([u, 0]); out.append([u, more])
+	return out
+
+static func _blow_now(b: Battle, u: Unit, more: int) -> Dictionary:
 	if Plan.caught(b, u): return {}
 	u.mv_buff += more
 	b._order = Plan.order(b, u)
@@ -318,9 +337,12 @@ static func _saving(b: Battle) -> int:
 		if k in ["marines", "libyans", "band", "doors", "send"] and not can(b, k) and int(INFO[k].cost) > b.foe_mom and not (given(b, k) > 0 and k != "doors") and worth(b, k).size(): return int(INFO[k].cost)
 	return 0
 
+## is there anybody to open his turn with a command, and a plan for it to go with
+static func opens(b: Battle) -> bool: return on(b) and Plan.general(b) != null and not known(b).is_empty() and b.plan.get("stage") != "broken"
+
 ## the command he will open his turn with, from the field as it stands. The danger display asks the same question
 static func opening(b: Battle) -> Dictionary:
-	if not on(b) or Plan.general(b) == null or known(b).is_empty() or b.plan.get("stage") == "broken": return {}
+	if not opens(b): return {}
 	var w := _best(b, true)
 	if w.is_empty(): return {}
 	var need := _saving(b)

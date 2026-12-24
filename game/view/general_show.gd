@@ -137,7 +137,12 @@ func cloth() -> Color:
 
 ## how to break the plan we have named, as the rules put it: {text, cells, ids, turn, late}, or {}
 func advice() -> Dictionary:
-	return Plan.advice(v.b) if Plan.on(v.b) else {}
+	if _advice_due: return _advice
+	_advice = Plan.advice(v.b) if Plan.on(v.b) else {}
+	return _advice
+
+var _advice := {}
+var _advice_due := false      ## the old one stands until the new one has had a picture of its own to be worked out in
 
 ## is there something to do about the plan he has read? A narrow screen has no room to say it
 func advising() -> bool:
@@ -151,6 +156,12 @@ static func advice_words(a: Dictionary, turn: int) -> String:
 	return "[color=#eabd45][b]%s[/b][/color]\n%s%s" % [Plan.NAMES.get(str(a.get("k", "")), "His plan"), a.text, when]
 
 func _advise() -> void:
+	if _advice_due: return
+	if DisplayServer.get_name() != "headless" and not Plan.knows_advice(v.b):
+		_advice_due = true
+		await v.own_picture()
+		_advice_due = false
+		if not is_inside_tree() or not is_instance_valid(v) or not Plan.on(v.b): return
 	var a := advice()
 	var t := advice_words(a, v.b.turn)
 	if t != _note_l.text: _note_l.text = t
@@ -397,8 +408,12 @@ func offer() -> void:
 	tablet.touch = v.touch
 	if v.prompts: v.prompts.did("call")         # the tablet says all of that itself
 	tablet.open(b.plan.used.filter(func(k: String) -> bool: return k != b.plan.kind))
-	signs.outline(b.side_units("B").filter(func(u: Unit) -> bool: return not u.unseen and not u.routed).map(func(u: Unit) -> int: return b.hex_of(u).i))
 	Audio.sfx("order", Vector3.INF, -6.0)
+	# the tablet is work enough for one picture, and the rings round his companies come in the next
+	if DisplayServer.get_name() != "headless":
+		await get_tree().process_frame
+		if not is_inside_tree() or not tablet.visible: return
+	signs.outline(b.side_units("B").filter(func(u: Unit) -> bool: return not u.unseen and not u.routed).map(func(u: Unit) -> int: return b.hex_of(u).i))
 
 func guess(k: String) -> void:
 	if v.busy or not Plan.can_call(v.b): tablet.close(); return
@@ -408,7 +423,8 @@ func guess(k: String) -> void:
 	v._autosave()           # one guess is one guess, and what it won isn't lost by closing the game here
 	await v.play(v.b.take_events())
 	v.busy = false
-	v._refresh()
+	v._refresh_field()
+	await v._panels_soon()       # where the advice lies has to be known before the view can keep clear of it
 	if Plan.seen(v.b): show_advice()
 
 ## the ringed ground or the marked company, and ours nearest to it, in one picture: after he has named the plan, and again

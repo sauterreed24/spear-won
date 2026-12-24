@@ -35,15 +35,18 @@ static func set_level(v: int, vp: Viewport) -> void:
 	apply(vp)
 
 ## settings that live on the viewport; the battlefield reads level for shadows and detail itself
-static func apply(vp: Viewport) -> void:
+## `fight`: only what can change under a battle. A new kind of shadow asks the card for every shader again, half a second
+## at a time on the very machines that are already struggling, so that waits for the next field to be made (Field._build_light)
+static func apply(vp: Viewport, fight := false) -> void:
 	var q := get_level()
 	if step < 0: step = first_step()
 	# the graphics card smooths edges best, but on a small one that alone can take half the frame. From step 1
 	# on, smooth.gdshader does it after the picture is drawn, for next to nothing
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q] if step == 0 else Viewport.MSAA_DISABLED
 	vp.scaling_3d_scale = minf([0.75, 1.0, 1.0][q], STEPS[step])
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][q], true)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
+	if not fight:
+		RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][q], true)
+		RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 	if is_instance_valid(pass_rect):
 		pass_rect.visible = step > 0 or q == 0
 		(pass_rect.material as ShaderMaterial).set_shader_parameter("sharpen", clampf((1.0 - vp.scaling_3d_scale) * 1.6, 0.0, 0.45))
@@ -186,7 +189,7 @@ static func watch(delta: float, vp: Viewport) -> bool:
 	return false
 
 static func _redraw(vp: Viewport) -> void:
-	apply(vp)
+	apply(vp, true)
 	_keep_step()
 
 ## how far from the camera a company switches to its lighter soldiers

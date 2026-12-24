@@ -45,7 +45,12 @@ static func words(b: Battle) -> Array:
 
 ## puts the three up and gives back the key of the one picked. A bot takes the first that is open
 static func ask(v: BattleView) -> String:
+	# who can catch whom, then what the cards say, then the cards: a picture for each
+	if DisplayServer.get_name() != "headless":
+		Pursuit.matches(v.b)
+		await v.get_tree().process_frame
 	var l := words(v.b)
+	if DisplayServer.get_name() != "headless": await v.get_tree().process_frame
 	if v.hud.auto: return l.filter(func(x: Dictionary) -> bool: return x.ok)[0].k
 	var c := PursuitCards.new()
 	c.view = v

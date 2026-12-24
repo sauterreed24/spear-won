@@ -68,6 +68,7 @@ var pursuit := {}            ## the turn after the enemy breaks (Pursuit): empty
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
 var _threat_key := ""
+var _threats := {}         ## side -> [the field it was worked out for, threats()]
 var _shouted := []
 var blow := []            ## [attacker, defender] of the last blow, until it's known whether it broke an army
 var first_blow := false   ## has anyone of ours struck yet
@@ -1096,8 +1097,7 @@ func start_turn(side: String) -> void:
 		if over: return
 		emit("turn", {"side": "B", "n": turn, "name": scenario.enemy_name() if scenario else "The enemy moves"})
 		run_boss_queue()
-		Plan.turn(self)
-		Foe.open(self)
+		await _open_his_turn()
 		if over or check_end(): return
 		await run_ai("B")
 		if over or check_end(): return
@@ -1220,6 +1220,7 @@ func run_ai(side: String) -> void:
 		await _breath()
 		if over: return
 		if not u.alive(): continue
+		if _wary(u): await _threats_slowly(u); await _breath()
 		if u.bolt == 1: u.bolt = 2; u.wild = turn; u.acted = true; continue
 		if u.duped or Plan.caught(self, u): u.acted = true; continue
 		if u.boss: boss_turn(u)
@@ -1239,6 +1240,7 @@ func run_ai(side: String) -> void:
 			ai_unit(u, "advance", int(floor(u.mv / 2.0)))
 		if check_end(): return
 	if side != "B": return
+	await _breath()
 	if Foe.on(self): Foe.close(self)
 	else: KingSpear.foe_spends(self, list)
 
@@ -1399,25 +1401,76 @@ func peril(u: Unit, h: Cell) -> float:
 	var n: float = falling.get(h.i, 0.0)
 	return n * 3.0 if n >= u.hp else n
 
+## will he look at where ours could strike before he makes up his mind (then that is worked out first, by itself)
+func _wary(u: Unit) -> bool: return u.alive() and not u.routed and (u.boss != "" or u.cls in ["missile", "skirm", "siege", "lcav"])
+
 ## how many enemy companies could strike a hex next turn
-func threat_at(u: Unit, h: Cell) -> int:
-	var foes: Array[Unit] = []
+func threat_at(u: Unit, h: Cell) -> int: return threats(u).get(h.i, 0)
+
+## the same for every hex at once: cell index -> how many. Whoever asks about a lot of hexes asks for this and looks them up
+func threats(u: Unit) -> Dictionary:
+	var foes := _threatens(u)
 	var key := u.side + "|"
-	for o in units:
-		if o.alive() and o.side != u.side and not o.routed and not o.duped and not o.unseen and o.bolt != 1 and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"):
-			foes.append(o); key += "%d:%d,%d%s;" % [o.id, o.q, o.r, "p" if o.pinned else ""]
+	for o in foes: key += "%d:%d,%d%s;" % [o.id, o.q, o.r, "p" if o.pinned else ""]
 	if _threat_key != key:
-		var m := {}
-		for f in foes:
-			var seen := {}
-			var rg: Dictionary = {hex_of(f).i: {"h": hex_of(f)}} if f.cls == "siege" else move_range(f)
-			var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
-			for k in rg:
-				var vh: Cell = rg[k].h
-				for x in (map.neighbors(vh) if mx <= 1 else map.within(vh, mx)): seen[x.i] = true
-			for i in seen: m[i] = m.get(i, 0) + 1
-		_threat_key = key; _threat_map = m
-	return _threat_map.get(h.i, 0)
+		_threat_key = key
+		_threat_map = _threats_now(u, foes)
+	return _threat_map
+
+func _threatens(u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for o in units:
+		if o.alive() and o.side != u.side and not o.routed and not o.duped and not o.unseen and o.bolt != 1 and o.ai != "watch" and not (o.side == "N" and u.side != "N" and o.ai == "hold"): out.append(o)
+	return out
+
+## everything that says who could strike where, and nothing else: where everybody stands, how far these can go, fires and
+## gates. Not the blows already struck or what he plans, or it would be counted afresh for every man of his who thinks
+func _reach_now(foes: Array[Unit]) -> int:
+	var h := hash([turn, weather, has_skill("s1"), foe.get("shut", -1), scenario.shut() if scenario else -1, lair.keys()])
+	for i: int in occ:
+		var o: Unit = occ[i]
+		if o: h = h * 31 + hash([i, o.id, o.side, o.routed, o.unseen])
+	for f in foes: h = h * 31 + hash([f.id, f.q, f.r, f.mv, f.mv_buff, f.pinned, f.away, f.charging, f.start_in_rad, f.rng, f.lvl])
+	for c in map.cells: if c.fire > 0 or c.gate_side != "": h = h * 31 + hash([c.i, c.fire, c.gate_side, c.gate_hp])
+	return h
+
+## the two sides ask in turn, so each has its own kept for as long as nobody has moved
+func _threats_now(u: Unit, foes: Array[Unit]) -> Dictionary:
+	var now := _reach_now(foes)
+	var had: Array = _threats.get(u.side, [0, {}])
+	if had[0] == now: return had[1]
+	var m := {}
+	for f in foes: _count_reach(f, m)
+	_threats[u.side] = [now, m]
+	return m
+
+## the same with room for the screen to draw between them, for whoever will ask next. Dropped if somebody moved meanwhile
+func _threats_slowly(u: Unit) -> void:
+	var foes := _threatens(u)
+	var now := _reach_now(foes)
+	if _threats.get(u.side, [0, {}])[0] == now: return
+	var m := {}
+	for f in foes:
+		_count_reach(f, m)
+		await _breath()
+	if _reach_now(_threatens(u)) == now: _threats[u.side] = [now, m]
+
+## adds one to every hex this company could strike
+func _count_reach(f: Unit, m: Dictionary) -> void:
+	var seen := {}
+	var rg: Dictionary = {hex_of(f).i: {"h": hex_of(f)}} if f.cls == "siege" else move_range(f)
+	var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
+	if mx <= 1:
+		for k in rg: for x in map.neighbors(rg[k].h): seen[x.i] = true
+	else:
+		# outward from everywhere he could stand, a hex at a time
+		var rim: Array[Cell] = []
+		for k in rg: seen[k] = true; rim.append(rg[k].h)
+		for step in mx:
+			var next: Array[Cell] = []
+			for c in rim: for x in map.neighbors(c): if not seen.has(x.i): seen[x.i] = true; next.append(x)
+			rim = next
+	for i in seen: m[i] = m.get(i, 0) + 1
 
 ## a first blow is worth more where others of the same side can follow it in from other sides this turn
 func _opens(u: Unit, t: Unit, fc: Dictionary) -> float:
@@ -1517,6 +1570,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 		var own: Dictionary = scenario.pulls(u)
 		for i: int in own: camps[i] = camps.get(i, 0.0) + own[i]
 	var near_enough := Plan.rein(self, _order, rg)
+	var hot: Dictionary = threats(u) if u.cls == "missile" or (beh == "skirmish" and not siege) else {}
 	for k in near_enough:
 		if shun.size() and u.side == "A" and shun.has(k) and k != my_hex.i: continue
 		var h: Cell = rg[k].h
@@ -1526,7 +1580,7 @@ func _ai_pick(u: Unit, beh: String, mv_ov: int):
 			for f in foes:
 				if HexMap.dist(h, f) <= 1: danger += 40
 			if not siege:
-				danger += threat_at(u, h) * (13.0 if u.side == "A" else 0.0 if (u.boss or turn > 14 or side_n <= 4) else AI_TUNE.threatB)
+				danger += hot.get(h.i, 0) * (13.0 if u.side == "A" else 0.0 if (u.boss or turn > 14 or side_n <= 4) else AI_TUNE.threatB)
 		var tdef: float = terr_def(h, u) * 25 + (ground_of(u, h).d - 1) * 40 - peril(u, h) * (3.0 if u.side == "A" else 1.5) + KingSpear.pull(self, u, h) + camps.get(h.i, 0.0)
 		for t in targets_from(u, h, foes):
 			var fc := forecast(u, t, h)
@@ -1627,6 +1681,7 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 		# walking distance, so a company finds the ford instead of standing on the bank opposite its target
 		var walk := walk_field(u, goal if goal is Cell else hex_of(goal))
 		var own: Dictionary = scenario.pulls(u) if scenario else {}
+		var hot: Dictionary = threats(u) if beh == "skirmish" or siege else {}
 		for k in rg2:
 			var h: Cell = rg2[k].h
 			var gdist: float = float(HexMap.dist(h, goal))
@@ -1637,7 +1692,7 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1) -> void:
 			if beh == "skirmish" or siege:
 				for f in foes:
 					if HexMap.dist(h, f) <= 1: dd += 4
-				if u.side == "A" or big_side: dd += threat_at(u, h) * (0.3 if siege else 1.6)
+				if u.side == "A" or big_side: dd += hot.get(h.i, 0) * (0.3 if siege else 1.6)
 			if siege:
 				for f in foes:
 					if HexMap.dist(h, f) <= 2: dd += 1.5
@@ -1696,21 +1751,25 @@ func _fall_back(u: Unit, foes: Array) -> void:
 ## each step counts its terrain cost over the company's cheapest step, so a ford two hexes away beats a river one away
 func walk_field(u: Unit, goal: Cell) -> Dictionary:
 	var out := {goal.i: 0.0}
-	var open: Array = [[0.0, goal]]
-	while open.size():
-		var best := 0
-		for i in open.size():
-			if open[i][0] < open[best][0]: best = i
-		var cur: Array = open.pop_at(best)
-		var c: Cell = cur[1]
-		if cur[0] > out.get(c.i, 1e9): continue
-		for n in map.neighbors(c):
+	# hexes to look at next, by how many half steps off they are, the nearest first
+	var rings: Array = [[goal]]
+	var at := 0
+	while at < rings.size():
+		var ring: Array = rings[at]
+		var k := 0
+		while k < ring.size():
+			var c: Cell = ring[k]
+			k += 1
+			if out[c.i] * 2.0 < at: continue      # a shorter way was found since
 			var sc := 0 if c == goal else step_cost(u, c)   # stepping from n into c costs what c costs; the goal is struck, not entered
 			if sc >= 99: continue
-			var d: float = cur[0] + sc / 2.0
-			if d < out.get(n.i, 1e9):
-				out[n.i] = d
-				open.append([d, n])
+			var to := at + sc
+			while rings.size() <= to: rings.append([])
+			for n in map.neighbors(c):
+				if to / 2.0 < out.get(n.i, 1e9):
+					out[n.i] = to / 2.0
+					rings[to].append(n)
+		at += 1
 	return out
 
 # ------------------------------------------------------------------ reading the enemy: who will strike whom next turn
@@ -1728,7 +1787,17 @@ func compute_intent(_force: bool = false) -> void:
 func compute_intent_slowly(stale: Callable) -> bool:
 	var out := _no_intent()
 	if phase == "player" and not over:
+		if not await _mind_slowly(stale): return false
 		var mind := _mind(out)
+		# the red hexes come next, since whoever is picked up in the meantime wants them
+		await _breath()
+		if stale.call(): return false
+		danger_hexes()
+		await _breath()
+		if stale.call(): return false
+		# and where ours could strike: nobody moves while he's read, so once does for all of his
+		var his := side_units("B")
+		if his: await _threats_slowly(his[0])
 		for e in units.duplicate():
 			await _breath()
 			if stale.call(): return false
@@ -1741,13 +1810,40 @@ func compute_intent_slowly(stale: Callable) -> bool:
 
 static func _no_intent() -> Dictionary: return {"list": [], "hits": {}, "sides": {}, "lethal": false, "hero_dmg": 0}
 
-## what he will open his turn with: his plan a step further on, and the command he'll give with it
+## the field as he sees it when he thinks: while this is the same, so is everything he means to do
+func seen_now() -> int:
+	var h := world_hash()
+	for u in units:
+		if u.alive(): h = h * 31 + hash([u.acted, u.struck, u.sides, u.mv_buff, u.charging, u.away, u.shocked, u.cd])
+	return hash([h, turn_side, stepped_back, falling, mom, king])
+
+var runs := {}             ## King.runs, and the field it was worked out for
+var runs_for := 0
+var chase := []           ## the same of Pursuit.matches: [the field, who can catch whom]
+var _mind_key := 0
+var _his_mind := {}
+var _blows_key := 0
+var blows := {}            ## what Foe._blow has worked out for the field as it is ("id|more" -> its answer)
+var keep_blows := false    ## may it look there, and add to it
+var _danger_key := 0
+var _danger := {}
+
+## what he will open his turn with: his plan a step further on, and the command he'll give with it. It takes some working
+## out, and the danger display, the arrows and Menon's own danger all ask, so it is kept until the field changes. Read it,
+## never change it
 func _mind(out: Dictionary) -> Dictionary:
-	var m := {"plan": Plan.ahead(self), "cmd": {}}
-	var was := plan
-	plan = m.plan
-	m.cmd = Foe.opening(self)
-	plan = was
+	var now := seen_now()
+	if _mind_key != now or _his_mind.is_empty():
+		_his_mind = {"plan": Plan.ahead(self), "cmd": {}}
+		if _blows_key != now: blows = {}; _blows_key = now
+		var was := plan
+		plan = _his_mind.plan
+		keep_blows = true
+		_his_mind.cmd = Foe.opening(self)
+		keep_blows = false
+		plan = was
+		_mind_key = now
+	var m := _his_mind
 	var cut := Foe.bites(self, m.cmd)
 	for id: int in cut: out.hits[id] = out.hits.get(id, 0) + cut[id]
 	if scenario: for id: int in scenario.opens_with(): out.hits[id] = out.hits.get(id, 0) + scenario.opens_with()[id]
@@ -1760,6 +1856,50 @@ func _mind(out: Dictionary) -> Dictionary:
 		out.list.append({"e": e.id, "t": t.id, "q": c.q, "r": c.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
 		out.hits[t.id] = out.hits.get(t.id, 0) + hi
 	return m
+
+## is that known already, for the field as it is
+func knows_his_mind() -> bool: return _mind_key == seen_now() and not _his_mind.is_empty()
+func knows_danger() -> bool: return _danger_key == seen_now() and not _danger.is_empty()
+
+## the dear part of it with room for pictures in between: what each company his opening commands could fall on would do with
+## them. False when `stale` says the field has changed meanwhile
+func _mind_slowly(stale: Callable) -> bool:
+	if knows_his_mind(): return true
+	await _breath()
+	if stale.call(): return false
+	var now := seen_now()
+	if _blows_key != now: blows = {}; _blows_key = now
+	var ahead := Plan.ahead(self)
+	for x: Array in Foe.trials(self):
+		await _breath()
+		if stale.call(): return false
+		_try_blow(x, ahead)
+	await _breath()
+	return not stale.call()
+
+func _try_blow(x: Array, with: Dictionary) -> void:
+	var was := plan
+	plan = with
+	keep_blows = true
+	Foe._blow(self, x[0], x[1])
+	keep_blows = false
+	plan = was
+
+## his turn: the plan and the command he opens with, each in its own time
+func _open_his_turn() -> void:
+	await _breath()
+	Plan.turn(self)
+	await _breath()
+	blows = {}
+	_blows_key = 0
+	if Foe.opens(self):
+		for x: Array in Foe.trials(self):
+			_try_blow(x, plan)
+			await _breath()
+	keep_blows = true
+	Foe.open(self)
+	keep_blows = false
+	blows = {}
 
 ## think a thought of his with his next plan and his next command in place, and put everything back
 func _as_he_will(m: Dictionary, what: Callable) -> void:
@@ -1806,6 +1946,13 @@ func _sum_up(out: Dictionary) -> void:
 	intent = out
 
 func danger_hexes() -> Dictionary:
+	var now := seen_now()
+	if _danger_key != now or _danger.is_empty():
+		_danger = _all_danger()
+		_danger_key = now
+	return _danger.duplicate()
+
+func _all_danger() -> Dictionary:
 	var set := {}
 	var mind := _mind(_no_intent())
 	_as_he_will(mind, func() -> void:
@@ -1814,6 +1961,12 @@ func danger_hexes() -> Dictionary:
 			var rg := Plan.rein(self, Plan.order(self, u), move_range(u))
 			# a general behind his line strikes from where he stands or not at all
 			if u.boss != "" and Foe.on(self) and not boss_out(u) and _why_out(u) == "": rg = {hex_of(u).i: {"h": hex_of(u)}}
+			if u.rng.y <= 1:
+				# hand to hand: the hexes beside each of those he could stand on
+				for k in rg:
+					if u.rng.x <= 0: set[k] = true
+					for h in map.neighbors(rg[k].h): set[h.i] = true
+				continue
 			for k in rg:
 				var vh: Cell = rg[k].h
 				var r := range_of(u, vh)

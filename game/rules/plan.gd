@@ -206,12 +206,14 @@ static func _spot(b: Battle, u: Unit, at: Vector2, taken: Dictionary, parts: Dic
 	var best: Cell = null
 	var bs := 1e9
 	var mine: int = parts.get(b.hex_of(u).i, 0)
+	var hot: Dictionary = b.threats(u) if wary > 0.0 else {}
 	for c in b.map.cells:
-		if taken.has(c.i) or parts.get(c.i, -1) != mine or b.lair.has(c.i) or b.step_cost(u, c) >= 99: continue
+		var far := _at(c).distance_squared_to(at)
+		if far >= bs or taken.has(c.i) or parts.get(c.i, -1) != mine or b.lair.has(c.i) or b.step_cost(u, c) >= 99: continue
 		var o := b.unit_at(c)
 		if o and o.side != "B": continue
-		var s := _at(c).distance_squared_to(at) + (2.0 if c.water() else 0.0) + (1.0 if c.fire > 0 else 0.0)
-		if wary > 0.0 and s < bs: s += b.threat_at(u, c) * wary
+		var s := far + (2.0 if c.water() else 0.0) + (1.0 if c.fire > 0 else 0.0)
+		if wary > 0.0 and s < bs: s += hot.get(c.i, 0) * wary
 		if s < bs: bs = s; best = c
 	return best
 
@@ -540,11 +542,13 @@ static func _go_retreat(b: Battle, p: Dictionary, age: int) -> void:
 			# as near as it takes to throw and no nearer
 			var best := b.hex_of(u)
 			var bs := 1e9
+			var hot := b.threats(u)
+			var mine: int = parts.get(b.hex_of(u).i, 0)
 			for c in b.map.cells:
-				if parts.get(c.i, -1) != parts.get(b.hex_of(u).i, 0) or b.step_cost(u, c) >= 99 or (b.unit_at(c) and c != best) or c.water(): continue
+				if parts.get(c.i, -1) != mine or b.step_cost(u, c) >= 99 or (b.unit_at(c) and c != best) or c.water(): continue
 				var d := _near(b, c, ours)
 				if d < 2: continue
-				var s := (d - 2) * 3.0 + _at(c).distance_to(_at(u)) + b.threat_at(u, c) * 4.0
+				var s: float = (d - 2) * 3.0 + _at(c).distance_to(_at(u)) + hot.get(c.i, 0) * 4.0
 				if s < bs and not rows.any(func(x: Array) -> bool: return x[1] == _at(c)): bs = s; best = c
 			rows.append([u, _at(best)])
 		else:
@@ -953,13 +957,17 @@ static func _march_turns(b: Battle, u: Unit, goal: Dictionary, under: int) -> in
 
 static var _told := {}        ## the last advice worked out, and for which moment: the screen asks many times over
 
+static func _asked(b: Battle) -> int: return hash([b.get_instance_id(), b.world_hash(), b.side_units("A").map(func(u: Unit) -> bool: return u.acted)])
+## is it worked out already for the field as it is
+static func knows_advice(b: Battle) -> bool: return not seen(b) or _told.get("now", 0) == _asked(b)
+
 ## a plan we have named: how to break it from where things stand, for the screen. {} for any other. {k, text,
 ## cells: the hexes to stand on or to strike from, ids: the company to strike, turn: the turn he means to spring it
 ## or -1 while he is waiting for something, need: turns until somebody of ours could be there (1 is this turn, NEVER is
 ## never), late: nobody can be there in time, and the text says what to do instead}
 static func advice(b: Battle) -> Dictionary:
 	if not seen(b): return {}
-	var now := hash([b.get_instance_id(), b.world_hash(), b.side_units("A").map(func(u: Unit) -> bool: return u.acted)])
+	var now := _asked(b)
 	if _told.get("now", 0) != now: _told = {"now": now, "a": _advise(b)}
 	return _told.a.duplicate(true)
 

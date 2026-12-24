@@ -60,9 +60,13 @@ static func busy(b: Battle, u: Unit) -> bool: return b.nearest_dist(u, b.side_un
 
 static func _meets_at(b: Battle, u: Unit, col: int) -> Cell:
 	var best: Cell = null
+	var to := b.map.at(col, MEET)
+	var near := 999
 	for c in b.map.cells:
-		if c.row > MEET or b.step_cost(u, c) >= 99 or (b.unit_at(c) and b.unit_at(c) != u): continue
-		if best == null or HexMap.dist(c, b.map.at(col, MEET)) < HexMap.dist(best, b.map.at(col, MEET)): best = c
+		if c.row > MEET: break
+		var d := HexMap.dist(c, to)
+		if d >= near or b.step_cost(u, c) >= 99 or (b.unit_at(c) and b.unit_at(c) != u): continue
+		near = d; best = c
 	return best
 
 ## what rowing that way would do: {i: the water it would lie on, id: the company that would leave its post, or 0, to: where
@@ -83,10 +87,12 @@ static func row(b: Battle, dir: int) -> bool:
 	b.log_chron("The boat rowed along the shore.%s" % (" %s went to meet it." % b.chron_name(b.unit_by_id(f.id)) if f.id else ""), "good" if f.id else "")
 	return true
 
+## the sand they'd come ashore on, or null when there's none free
+static func room(b: Battle) -> Cell: return b.free_near(b.map.at(int(of(b).col), SHORE)) if afloat(b) else null
+
 ## where they'd come ashore and how many of his could strike them there next turn: {i, near}, or {} when there's no room
 static func landing(b: Battle) -> Dictionary:
-	if not afloat(b): return {}
-	var c := b.free_near(b.map.at(int(of(b).col), SHORE))
+	var c := room(b)
 	if c == null: return {}
 	return {"i": c.i, "near": b.threat_at(b.side_units("A")[0], c)}
 

@@ -181,6 +181,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if "|" not in k else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			stage.add_child(mi)
 	Fx.burst(self, at, "command")
+	Fx.warm_ring(stage, at)
 	Fx.hit(self, at)
 	_burst(at, 4, Color.WHITE, 0.1, 0.4, 1.0, -2.0, 0.5)
 	_burst(at, 4, Color.WHITE, 0.6, 0.4, 1.0, -2.0, 0.5)
@@ -194,17 +195,31 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	var fire := b.map.cells[0]
 	if fire.fire <= 0: field.set_fire(fire, 1)
 	for k in ["move", "target", "sel", "zone", "danger", "dest", "path"]: field.mark(b.map.cells[1], k, "warm")
+	# a thing is drawn by one shader where a fire lights it and by another where none does. Where there are fires, everything
+	# is lit in one picture and nothing in the next, or the first look away from the camp fires stops the game for half a second
+	var lamps := find_children("*", "OmniLight3D", true, false).filter(func(l: OmniLight3D) -> bool: return l.visible)
+	if lamps:
+		var all := OmniLight3D.new()
+		all.omni_range = 400.0
+		all.light_energy = 0.01
+		stage.add_child(all)
+		all.global_position = at
+		lamps.append(all)
+	var lit := true
 	# drawn at least a few times, then for as long as the card is still at work on something (the engine built for the
 	# page does that in the background and says how much is left; others are done as soon as a picture is)
 	var t0 := Time.get_ticks_msec()
 	var most := 1
 	var calm := 0
-	while calm < 4 and Time.get_ticks_msec() - t0 < 30000:
+	while calm < (8 if lamps else 4) and Time.get_ticks_msec() - t0 < 30000:
 		await get_tree().process_frame
 		var left := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW) if OS.has_feature("web") else 0
 		calm = calm + 1 if left == 0 and field.is_painted else 0
+		lit = not lit
+		for l: Variant in lamps: if is_instance_valid(l): l.visible = lit
 		most = maxi(most, left)
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
+	for l: Variant in lamps: if is_instance_valid(l): l.visible = true
 	stage.queue_free()
 	if not preview: royal.warmed(); general.warmed(); feats.warmed()
 	field.clear_marks("warm")
@@ -361,7 +376,7 @@ func begin(intro: Array) -> void:
 		view_enemy()
 		await say(intro)
 		rig.ease_k = 1.9
-		_first_look()
+		await _first_look()
 		await wait(1.5)
 		rig.ease_k = 8.0
 	else: _first_look(true)
@@ -377,7 +392,7 @@ func begin(intro: Array) -> void:
 ## drawing up and throwing the spear are looked at the way the first turn is: ours below, his army above, all of it in
 func _first_look(now := false) -> void:
 	if hud.auto or b.mode == "war" or b.turn_started: view_lines(now)
-	else: _open_view(now)
+	else: await _open_view(now)
 
 ## before turn 1 the player draws up the line: choose a company, then where it stands
 signal _drawn
@@ -881,16 +896,22 @@ func _on_screen(p: Vector3) -> bool:
 ## his army on it, him and his standard with it. The boat lies near an edge, and the spear is in it once it's thrown.
 ## Straight behind our line is the place for it, but often from a little to one side they all come nearer (the Beach would
 ## be half sea). `now`: be there at once
+const VIEW_NEAR := 40.0          ## no nearer than this
 const OPEN_FAR := 82.0           ## any higher and nobody can be told apart
+## Trying every side it could be seen from takes longer than a picture lasts, so unless it's wanted `now` it is done over
+## several, with the camera where it was until the answer is there. If the player takes hold of the view meanwhile it's his
 func _open_view(now := false) -> void:
+	var held := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
 	view_lines(now)
+	var from := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
+	if not now: _aim_rig(held)
 	var ours: Array[Vector3] = []
 	for u in b.side_units("A"): if nodes.has(u.id): ours.append(nodes[u.id].position)
 	if KingSpear.thrown(b): ours.append(field.cell_pos(KingSpear.cell(b)))
 	elif royal.throwing and royal.pick: ours.append(field.cell_pos(royal.pick))        # where the button would throw it
 	var theirs: Array[Vector3] = []
 	for u in b.side_units("B"): if nodes.has(u.id) and not u.unseen and u.ai != "watch": theirs.append(nodes[u.id].position)
-	if ours.is_empty() or theirs.is_empty(): return
+	if ours.is_empty() or theirs.is_empty(): _aim_rig(from); return
 	var mid := _centre("A")
 	theirs.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.distance_squared_to(mid) < y.distance_squared_to(mid))
 	var him: Array[Vector3] = []
@@ -903,12 +924,16 @@ func _open_view(now := false) -> void:
 	for want: Array in [[theirs, him, boat, 0.0], [front, him, boat, 12.0], [front, him, [], 12.0 + 20.0 * signi(boat.size())], [front, [], [], 50.0]]:
 		var pts := ours.duplicate()
 		for i in 3: pts.append_array(want[i])
-		var got := _best_view(pts, ours, front, him)
+		var got: Dictionary = await _best_view(pts, ours, front, him, from, (best.cost if best.size() else INF) - want[3], now)
+		if not is_inside_tree(): return
 		if got.size() and (best.is_empty() or got.cost + want[3] < best.cost): best = got; best.cost += want[3]
+	if not now and [rig._goal_target, rig._goal_dist, rig._goal_yaw] != held: return
+	_aim_rig([best.t, best.d, best.y] if best.size() else from)
 	if best.is_empty(): return
-	rig._goal_yaw = best.y; rig._goal_target = best.t; rig._goal_dist = best.d
 	rig.clear_over(_centre("A"))
 	if now: rig.snap()
+
+func _aim_rig(at: Array) -> void: rig._goal_target = at[0]; rig._goal_dist = at[1]; rig._goal_yaw = at[2]
 
 const FRONT := 4                 ## how many of his companies make up his front
 
@@ -957,32 +982,41 @@ func _rooms(foot := 100.0) -> Array[Rect2]:
 	return out
 
 ## the best view that has all of `pts` in it with ours below theirs: near, not turned far, nothing in the way and nobody
-## under a panel. {t, d, y, cost}, or {}
-func _best_view(pts: Array[Vector3], ours: Array[Vector3], theirs: Array, him: Array[Vector3]) -> Dictionary:
+## under a panel. {t, d, y, cost}, or {}. `from`: the view behind our line {target, dist, yaw} it turns away from, `least`:
+## what the best so far costs, so sides that can't beat it aren't tried. The camera's goal is as it was afterwards, and
+## whenever this lets a picture be drawn (never with `now`)
+func _best_view(pts: Array[Vector3], ours: Array[Vector3], theirs: Array, him: Array[Vector3], from: Array, least: float, now: bool) -> Dictionary:
 	var vs := get_viewport().get_visible_rect().size
 	var rooms := _rooms(190.0 if royal.throwing else 100.0)
 	var panels := _panels()
-	var was := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
 	var best := {}
-	var least := INF
-	for step in range(-5, 6):
-		var yaw: float = was[2] + step * deg_to_rad(12.0)
+	for step: int in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]:
+		var yaw: float = from[2] + step * deg_to_rad(12.0)
+		var hidden := absf(step) * 2.0
+		for p in ours: hidden += _hides(p, yaw)
 		for room in rooms:
+			if VIEW_NEAR * 0.7 + hidden >= least: break
+			if not now:
+				await _breathe()
+				if not is_inside_tree(): return {}
+			var was := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
 			rig._goal_yaw = yaw
-			if not rig.fit(pts, room, 40.0, OPEN_FAR): continue
-			var at := rig.seen_from_goal(ours + (theirs if him.is_empty() else theirs + him))
+			var fits := rig.fit(pts, room, VIEW_NEAR, OPEN_FAR, (least - hidden) / 0.7)
+			var got := {"t": rig._goal_target, "d": rig._goal_dist, "y": yaw}
+			var at: Array[Vector2] = []
+			if fits: at = rig.seen_from_goal(ours + (theirs if him.is_empty() else theirs + him))
+			_aim_rig(was)
+			if not fits: continue
 			var low := 0.0
 			for i in ours.size(): low += at[i].y / ours.size()
 			var high := 0.0
 			for i in range(ours.size(), at.size()): high += at[i].y / (at.size() - ours.size())
 			if low < high: break
 			var hid := _covered(at, panels)
-			var cost := rig._goal_dist * 0.7 + absf(step) * 2.0 + hid * 9.0
+			var cost: float = got.d * 0.7 + hidden + hid * 9.0
 			cost += maxf(0.0, 0.18 - (low - high) / vs.y) * 120.0
-			for p in ours: cost += _hides(p, yaw)
-			if cost < least: least = cost; best = {"t": rig._goal_target, "d": rig._goal_dist, "y": yaw, "cost": cost}
+			if cost < least: least = cost; best = got; best.cost = cost
 			if hid == 0: break           # the whole screen will do, so there's no need to crowd them into a part of it
-	rig._goal_target = was[0]; rig._goal_dist = was[1]; rig._goal_yaw = was[2]
 	return best
 
 ## bring all of these into the picture from the side it is seen from now, clear of the panels, no further off than it takes
@@ -1416,7 +1450,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				if b.turn == 1 and b.mode != "war" and not hud.auto:
 					await general.first_sight()
 					rig.ease_k = 2.6
-					_open_view()
+					await _open_view()
 					await wait(0.9)
 					rig.ease_k = 8.0
 				elif hero and nodes.has(hero.id): _turn_view(nodes[hero.id].position)
@@ -1799,6 +1833,7 @@ func _on_hover(sp: Vector2) -> void:
 var _hov_key := ""
 func _hover_words(sp: Vector2) -> void:
 	if touch or busy or drawing or preview or hud.dialogue_open() or hud.modal or b.over: hud.hover_tip(""); _hov_key = ""; return
+	if _too_soon(): return
 	var over: Control = get_viewport().gui_get_hovered_control()
 	var o: Unit = _pick_unit(sp) if over == null else null
 	if o == null:
@@ -2100,12 +2135,9 @@ func _select(u: Unit) -> void:
 			var dd := HexMap.dist(p, c)
 			if dd >= r.x and dd <= r.y: atk_set[c.i] = true
 	if nodes.has(u.id): nodes[u.id].set_selected(true)
-	# the hexes light up at once and the panels follow in the next picture: both together are too much for one
 	_refresh_field()
-	if DisplayServer.get_name() != "headless":
-		await get_tree().process_frame
-		if sel != u or b.over: return
-	_refresh_panels()
+	await _panels_soon()
+	if sel != u or b.over: return
 	_teach_select(u)
 
 func _clear_sel() -> void:
@@ -2480,6 +2512,7 @@ func _end_turn() -> void:
 var _hot: Dictionary = {}
 var _hot_for := ""
 func _find_hot(u: Unit) -> void:
+	if _marks_due: _hot.clear(); _hot_for = ""; return
 	var key := "%d/%d/%d" % [u.id, b.turn, b.units.reduce(func(s: int, o: Unit) -> int: return (s * 31 + o.q * 97 + o.r * 7 + (1 if o.alive() else 0)) % 1000003, 7)]
 	if key == _hot_for: return
 	_hot_for = key
@@ -2503,7 +2536,8 @@ func _find_hot(u: Unit) -> void:
 func _marks() -> void:
 	field.clear_marks("range")
 	field.clear_marks("threat")
-	if show_threats and b.phase == "player":
+	_marks_due = _too_soon() and (show_threats or sel != null)
+	if show_threats and b.phase == "player" and not _marks_due:
 		for i in b.danger_hexes():
 			if b.map.cells[i].cost() < 99: field.mark(b.map.cells[i], "danger", "threat")
 	if sea and b.phase == "player":
@@ -2557,21 +2591,32 @@ func _read_enemy() -> void:
 	_reading += 1
 	var mine := _reading
 	if b.intent.is_empty() or DisplayServer.get_name() == "headless": b.compute_intent(); return
-	if await b.compute_intent_slowly(func() -> bool: return mine != _reading or b.over or b.phase != "player") and mine == _reading and is_inside_tree():
-		_show_intent()
+	_read_now = true
+	var whole := await b.compute_intent_slowly(func() -> bool: return mine != _reading or b.over or b.phase != "player")
+	await _breathe()
+	if mine != _reading: return          # the newer one goes on
+	_read_now = false
+	if not whole or not is_inside_tree(): return
+	if _marks_due and not busy: _marks()
+	_show_intent()
+
+var _read_now := false       ## is he being read at this moment
+var _marks_due := false      ## the red hexes wait for it
+## what the danger display needs is part of that reading. While it's under way nobody asks for it all at once
+func _too_soon() -> bool: return _read_now and not b.knows_danger()
 
 ## the figure for Menon and for the king takes the rules as long as a picture or two does to draw. So each has a picture to
 ## himself, and only when it can matter: somebody means to strike him, or enough of them are near to bring him down
 var _weighing := false
 func _weigh() -> void:
-	if _weighing or b.phase != "player" or b.over or Pursuit.on(b): return
+	if _weighing or _too_soon() or b.phase != "player" or b.over or Pursuit.on(b): return      # the end of the reading asks again
 	_weighing = true
 	var told := false
 	for u: Unit in [b.hero_of("A"), King.unit(b)]:
 		if u == null or not u.alive() or _most.has(u.id) and _most[u.id][0] == b.world_hash() or not _in_danger(u): continue
 		if DisplayServer.get_name() != "headless":
-			await get_tree().process_frame
-			if not is_inside_tree() or busy or b.phase != "player" or b.over or not u.alive(): break
+			await own_picture()
+			if not is_inside_tree() or busy or _too_soon() or b.phase != "player" or b.over or not u.alive(): break
 		most_on(u)
 		told = true
 	_weighing = false
@@ -2598,15 +2643,47 @@ var _drew_at := 0
 
 func _breathe() -> void:
 	if DisplayServer.get_name() == "headless" or Time.get_ticks_usec() - _drew_at < THINK_US: return
-	await get_tree().process_frame
+	await own_picture()
 	_drew_at = Time.get_ticks_usec()
+
+var _line: Array[int] = []      ## who is waiting for a picture of his own, the first of them first
+var _tickets := 0
+var _taken := -1                ## the picture somebody has already had
+## Reading the enemy, weighing up Menon, the advice and the saving each take the best part of a picture, and two of them in
+## one are seen as a stumble. So they stand in line, one to a picture. The panels go before any of them: what the player has
+## just done shows before what the enemy makes of it
+func own_picture() -> void:
+	if DisplayServer.get_name() == "headless": return
+	_tickets += 1
+	var mine := _tickets
+	_line.append(mine)
+	await get_tree().process_frame
+	while is_inside_tree() and (_line[0] != mine or _taken == Engine.get_process_frames() or _panels_due >= Engine.get_process_frames()):
+		await get_tree().process_frame
+	_line.erase(mine)
+	_taken = Engine.get_process_frames()
 
 func _refresh() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
 	if royal.throwing: royal.refresh(); return
 	_refresh_field()
-	_refresh_panels()
+	_panels_soon()
+
+## the hexes light up at once, the card and the orders come in the next picture and the rest in the one after: all of it
+## together is too much for one. Straight away where nothing is drawn
+var _owed := 0
+var _panels_due := -9        ## the picture the last part of them came in, or is to come in at the soonest
+func _panels_soon() -> void:
+	if busy or DisplayServer.get_name() == "headless": _refresh_panels(); return
+	_owed += 1
+	var mine := _owed
+	for part: Callable in [_refresh_card, _refresh_top, _refresh_rest]:
+		_panels_due = Engine.get_process_frames() + 1
+		await get_tree().process_frame
+		# a newer one does it all again, and whatever made us busy ends with one of its own
+		if mine != _owed or not is_inside_tree() or busy or not hud or drawing or royal.throwing: return
+		part.call()
 
 func _refresh_field() -> void:
 	if preview or not hud or drawing or royal.throwing: return
@@ -2618,17 +2695,26 @@ func _refresh_panels() -> void:
 	if preview or not hud: return
 	if drawing: _draw_refresh(); return
 	if royal.throwing: return
+	_refresh_card()
+	_refresh_top()
+	_refresh_rest()
+
+func _refresh_card() -> void:
+	var shown: Unit = sel if sel else info_unit
+	if shown and not shown.alive(): shown = null; info_unit = null
+	hud.show_unit(shown, b)
+	hud.set_actions(_actions())
+	feats.panels()
+
+func _refresh_top() -> void:
 	if war_ui: war_ui.refresh()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
 	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and (u.paid >= 0 or b.cp >= b.cost(u)),
 		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
 	_show_intent()
-	var shown: Unit = sel if sel else info_unit
-	if shown and not shown.alive(): shown = null; info_unit = null
-	hud.show_unit(shown, b)
-	hud.set_actions(_actions())
+
+func _refresh_rest() -> void:
 	PursuitView.dress(self)
-	feats.panels()
 	_sync()
 	if not Pursuit.on(b): _teach()
 
@@ -2823,6 +2909,13 @@ func _duel(h: Unit, g: Unit) -> void:
 
 func _autosave() -> void:
 	if preview or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
+	# writing it all down takes a picture to itself
+	if DisplayServer.get_name() != "headless":
+		for i in 40:
+			await get_tree().process_frame
+			if not is_inside_tree() or not _read_now and _panels_due < Engine.get_process_frames(): break
+		if is_inside_tree(): await own_picture()
+		if not is_inside_tree() or is_queued_for_deletion() or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
 		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))

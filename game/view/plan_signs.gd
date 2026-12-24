@@ -146,13 +146,17 @@ func _lay(on: Dictionary, col: Color, each := false) -> MeshInstance3D:
 			var mid := (a0 + a1) * 0.5
 			var beyond := field.cell_at_world(m.x + cos(mid) * HexMap.HW, m.y + sin(mid) * HexMap.HW)
 			if not each and beyond and on.has(beyond.i): continue
-			for s in 4:
-				var quad := []
-				for q: Array in [[s, 0.42, 0.0], [s, far, 1.0], [s + 1, far, 1.0], [s, 0.42, 0.0], [s + 1, far, 1.0], [s + 1, 0.42, 0.0]]:
-					var e := Vector2(cos(a0), sin(a0)).lerp(Vector2(cos(a1), sin(a1)), q[0] / 4.0) * R * float(q[1])
+			# five places along the side of the hex, each with a point inside and a point outside
+			var at: Array[Vector3] = []
+			for s in 5:
+				for k2: float in [0.42, far]:
+					var e := Vector2(cos(a0), sin(a0)).lerp(Vector2(cos(a1), sin(a1)), s / 4.0) * R * k2
 					var x := m.x + e.x; var z := m.y + e.y
-					st.set_uv(Vector2(1, q[2]))
-					st.add_vertex(Vector3(x, maxf(field.height_at(x, z), Field.WATER_Y) + 0.1, z))
+					at.append(Vector3(x, maxf(field.height_at(x, z), Field.WATER_Y) + 0.1, z))
+			for s in 4:
+				for q: int in [0, 1, 3, 0, 3, 2]:
+					st.set_uv(Vector2(1, q % 2))
+					st.add_vertex(at[s * 2 + q])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()
