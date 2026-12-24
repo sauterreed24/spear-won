@@ -36,10 +36,8 @@ func throw_step() -> void:
 	at = null
 	throwing = true
 	v.busy = false
-	var mid := Vector3.ZERO
-	for i: int in zone: mid += v.field.cell_pos(b.map.cells[i])
+	# both armies and the ground between them, which is where it is thrown (BattleView._open_view)
 	v._first_look()
-	v.rig.look_at_point((mid / zone.size()).lerp(v._centre("A"), 0.3), 46.0)
 	v.rig.ease_k = 3.5
 	v.hud.banner("Throw the spear", "Whoever gets to it first gains by it", "gold")
 	aim(pick)

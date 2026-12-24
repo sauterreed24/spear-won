@@ -52,9 +52,28 @@ func place() -> void:
 	if said and said.visible and said.get_global_rect().grow(14.0).has_point(spot):
 		var r := said.get_global_rect()
 		spot.x = r.position.x - R - 16.0 if r.position.x > room.position.x + R else r.end.x + R + 16.0
+	spot = _clear(spot, room.grow_individual(14.0, 0.0, 14.0, 40.0))
 	position = spot - Vector2(R, R)
 	var to := (at - spot).normalized() if at.distance_to(spot) > 1.0 else d.normalized()
 	if to.distance_to(way) > 0.02: way = to; queue_redraw()
+
+var _aside := Vector2.ZERO       ## how far it stands from its own place, to be clear of the name bars and the words
+## the nearest spot to its own with no name bar and no panel in it. It keeps the way it stepped aside while that will do,
+## or it would hop about as the bars settle
+func _clear(own: Vector2, room: Rect2) -> Vector2:
+	var full: Array[Rect2] = []
+	for r in show.v.plates: full.append(r.grow(R + 5.0))
+	var v := show.v
+	for c: Control in [show._note, v.prompts, v.hud.hint, v.hud.warn, v.hud.roll]:
+		if c and c.is_visible_in_tree(): full.append(c.get_global_rect().grow(R + 9.0))
+	var free := func(p: Vector2) -> bool: return room.has_point(p) and not full.any(func(r: Rect2) -> bool: return r.has_point(p))
+	if free.call(own): _aside = Vector2.ZERO; return own
+	if _aside != Vector2.ZERO and free.call(own + _aside): return own + _aside
+	for far in range(1, 14):
+		for i in 16:
+			var by := Vector2.from_angle(TAU * i / 16.0) * far * 22.0
+			if free.call(own + by): _aside = by; return own + by
+	return own
 
 ## him and his standard, clear of the edges and of what lies along the top
 func seen(n: UnitNode) -> bool:

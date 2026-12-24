@@ -63,7 +63,11 @@ func _ready() -> void:
 	tablet.closed.connect(_come_down)
 	_note = PanelContainer.new()
 	_note.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.GOLD, 0.6), 1, 8, 9))
-	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.mouse_filter = Control.MOUSE_FILTER_STOP
+	_note.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_note.gui_input.connect(_note_input)
+	_note.mouse_entered.connect(func() -> void: v.hud.hover_tip("Click to look at the place"))
+	_note.mouse_exited.connect(func() -> void: v.hud.hover_tip(""))
 	_note_l = UIKit.rich(15)
 	_note_l.custom_minimum_size.x = NOTE
 	_note_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -402,6 +406,36 @@ func guess(k: String) -> void:
 	await v.play(v.b.take_events())
 	v.busy = false
 	v._refresh()
+	if Plan.seen(v.b): show_advice()
+
+## the ringed ground or the marked company, and ours nearest to it, in one picture: after he has named the plan, and again
+## whenever he clicks the advice
+func show_advice() -> void:
+	var a := advice()
+	if a.is_empty() or v.hud.auto or v.b.over: return
+	var pts: Array[Vector3] = []
+	for id in a.get("ids", []): if v.nodes.has(int(id)): pts.append((v.nodes[int(id)] as UnitNode).position)
+	var mid := Vector3.INF
+	if pts.size(): mid = pts[0]
+	else:
+		for r: Dictionary in Plan.rings(v.b):
+			var c: Cell = v.b.map.cells[int(r.i)]
+			if mid == Vector3.INF: mid = v.field.cell_pos(c)
+			for x in v.b.map.within(c, int(r.r)): pts.append(v.field.cell_pos(x))
+	if pts.is_empty(): return
+	var ours := v.b.side_units("A").filter(func(u: Unit) -> bool: return v.nodes.has(u.id) and not u.routed and u.cls != "siege")
+	ours.sort_custom(func(x: Unit, y: Unit) -> bool: return v.nodes[x.id].position.distance_squared_to(mid) < v.nodes[y.id].position.distance_squared_to(mid))
+	if ours.size(): pts.append((v.nodes[ours[0].id] as UnitNode).position)
+	v.rig.ease_k = 5.0
+	v.show_all(pts, 36.0)
+	v.rig.clear_over(mid)
+
+func _note_input(ev: InputEvent) -> void:
+	if not (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT): return
+	_note.accept_event()
+	if v.busy: return
+	Audio.sfx("click")
+	show_advice()
 
 ## where the tablet lies: at the right, under the buttons, and beside the orders when it would reach down over them
 func _tablet_at() -> Rect2:
@@ -430,10 +464,6 @@ func _place() -> void:
 		_note.modulate.a = v.hud.card.modulate.a
 		_note.size = Vector2.ZERO
 		_note.position = Vector2(v.hud.roll.get_global_rect().end.x + 10.0 if v.hud.roll and v.hud.roll.visible else 10.0, v.hud.under())
-	# his marker isn't put under a line of words
-	if marker.visible:
-		for c: Control in [_note, v.prompts, v.hud.hint, v.hud.warn]:
-			if c and c.is_visible_in_tree() and c.get_global_rect().grow(8.0).intersects(marker.get_global_rect()): marker.position.y = c.get_global_rect().end.y + 14.0
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
 		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under())

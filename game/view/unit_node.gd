@@ -787,6 +787,8 @@ func fall_in() -> void:
 	fighting = false
 	_dress()
 
+const LEFT_BEHIND := 8.0        ## how far a man can straggle behind his company, in metres
+
 ## on the march at `speed` metres a second, or (0) arrived: the last men close up and stand
 func march(speed: float) -> void:
 	if men.is_empty(): return
@@ -802,6 +804,9 @@ func march(speed: float) -> void:
 	for m in men:
 		if not m.alive: continue
 		m.v = 3.2; m.late = 0.0; m.run = true
+		# a show cut short sets the company down where it was going, and its men can't be left to run the whole way
+		var post: Vector3 = _stand_xf() * (m.off as Vector3)
+		if (m.at as Vector3).distance_to(post) > LEFT_BEHIND: m.at = post
 
 ## the company's place moves to `to` while its men, wherever they are, make their own way there
 func shift(to: Vector3, sec: float, back: bool) -> void:

@@ -308,6 +308,9 @@ func _notice() -> void:
 	elif Army.bar(b) != _bar: ask("bar")
 	if b.side_units("A").any(func(u: Unit) -> bool: return Army.counts(u) and u.hp < u.maxhp * 0.5): ask("breath")
 
+## will this one come up as soon as it is asked for? The view keeps clear of where it will lie
+func due(k: String) -> bool: return not off() and not seen().has(k) and stage() >= int(FIRST.get(k, 0)) and not late(k) and _told != _now()
+
 ## show the best of the prompts waiting, if it is the player's turn, the field is still and he hasn't had one this turn
 func pump() -> void:
 	if cur != "" or off(): return

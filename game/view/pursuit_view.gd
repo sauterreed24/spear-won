@@ -102,14 +102,33 @@ static func resume(v: BattleView) -> bool:
 	if not Pursuit.on(v.b): return false
 	Audio.music("")
 	Audio.ambience(1.0, 0.0)
+	look(v)
 	v.hud.banner("The pursuit" if Pursuit.running(v.b) else "The battle is won", "They're still running" if Pursuit.running(v.b) else "", "gold")
 	return true
 
 # ------------------------------------------------------------------ what is seen
 
+## everybody the choice is about in one picture: those who can be caught and who can catch them, or the camp and whoever
+## can reach it
+static func look(v: BattleView) -> void:
+	if not Pursuit.running(v.b): return
+	var pts: Array[Vector3] = []
+	var add := func(u: Unit) -> void: if v.nodes.has(u.id): pts.append((v.nodes[u.id] as UnitNode).position)
+	if v.b.pursuit.k == "ride":
+		for x: Array in Pursuit.matches(v.b): add.call(x[0]); add.call(x[1])
+	elif v.b.pursuit.k == "camp":
+		var c := Army.camp(v.b, "B")
+		if c: pts.append(v.field.cell_pos(c))
+		for u in Pursuit.near_camp(v.b): add.call(u)
+	if pts.is_empty(): return
+	v._saved_view = {}            # the last blow's own view isn't what he should come back to
+	v.rig.ease_k = 4.0
+	v.show_all(pts, 36.0, 110.0)
+
 ## how the turn opens and closes
 static func event(v: BattleView, e: Dictionary) -> void:
 	if e.what == "start":
+		look(v)
 		match str(e.k):
 			"ride": Audio.sfx("horn"); v.hud.banner("Ride them down", "Everyone may go, and orders cost nothing", "gold")
 			"camp": Audio.sfx("horn"); v.hud.banner("Take the camp", "March one company into it", "gold")
