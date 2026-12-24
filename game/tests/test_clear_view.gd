@@ -81,6 +81,20 @@ func test_the_map_of_the_men_is_written_only_when_somebody_moves() -> void:
 	for i in 20: f._see_men(0.05)
 	assert_eq(f._sight_k, 1.0, "and the change is soon complete")
 
+func test_walls_are_whole_in_a_film() -> void:
+	var v: BattleView = await _view("lily")
+	_look(v.field)
+	assert_gt(v.field._sight_spots.size(), 0)
+	var f := PieceFilm.open(v)
+	_look(v.field)
+	assert_eq(v.field._sight_spots.size(), 0)
+	assert_eq(float(Structures.material(true).get_shader_parameter("film")), 1.0)
+	await f.close(0.05)
+	await wait_process_frames(2)
+	_look(v.field)
+	assert_gt(v.field._sight_spots.size(), 0, "and open again after it")
+	assert_eq(float(Structures.material(true).get_shader_parameter("film")), 0.0)
+
 func test_men_are_lit_for_the_hour() -> void:
 	var v: BattleView = await _view("halycus")
 	assert_eq(v.field.tod, "dusk")

@@ -463,3 +463,7 @@ What you see and press:
 - **A missed bonus on the result sheet says it was missed and by how much.** An empty diamond beside "Companies were broken" told nobody what they had missed.
 - **Taking back every skill point asks first and stands at the top of the panel, away from Learn it.** One wrong click threw away a player's points.
 - **The Library gives the real wings at the White Tunis and says that ours are different.** The battle is alternate history and the entry about 310 isn't.
+- **Walls, houses and trees open up in front of any company we can see, and in front of a hex an order can go to.** The garrisons at Lilybaeum, Eryx and Byrsa were name plates on blank stone. A wall keeps its lowest metre, so it still reads as a wall.
+- **Nothing opens over a company that is still hidden from us, and no wall opens during a film.** An opening would give an ambush away, and the films set up their own view.
+- **At the Halycus the men give back about four times as much of their own colour at a distance as the light alone would allow, and at dawn not quite twice.** The sun stays low behind the enemy, which Reed likes, but every man was showing us his dark side.
+- **Beaten men who have stopped turn for the nearest way off the field, some doubled up, some down with an arm over the face, one in four looking back.** They stood about like men waiting for a ferry. The rules still count their facing as before.

@@ -1486,7 +1486,7 @@ func _process(delta: float) -> void:
 ## field that says where the men are. It is written again only when somebody has moved or the orders have changed.
 const SIGHT_M := 1.0             ## metres to a texel
 const SIGHT_PAD := 4.0           ## how far past the field it reaches
-const SIGHT_R := Vector2(2.3, 3.7)   ## clear this far round a company, and shut again by there
+const SIGHT_R := Vector2(2.6, 3.8)   ## clear this far round a company, and shut again by there
 const SIGHT_EVERY := 0.15        ## seconds between looks at who has moved, and what a change takes to show
 const SIGHT_ORDERS := 1 | 4 | 16 | 32 | 64 | 2048 | 8192       ## of MARK_BITS: a place to go, to strike or to throw at
 
@@ -1498,6 +1498,7 @@ var _sight_spots := PackedVector2Array()     ## what is drawn on it now
 var _sight_orders := PackedVector2Array()
 var _sight_wait := 0.0
 var _sight_k := 1.0
+var _sight_film := false
 var _flame_mat: ShaderMaterial
 
 func _start_sight() -> void:
@@ -1510,6 +1511,7 @@ func _start_sight() -> void:
 		_sight_base[(j * _sight_n.x + i) * 3 + 1] = int(clampf(maxf(h, WATER_Y) / _sight_h, 0.0, 1.0) * 255.0 + 0.5)
 	_sight_tex = ImageTexture.create_from_image(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGB8, _sight_base))
 	for m in _sight_mats(): _give_sight(m)
+	Structures.set_param("film", 0.0)
 
 func _sight_mats() -> Array:
 	var out: Array = [Structures.material(true), Structures.material(false)]
@@ -1533,11 +1535,17 @@ func _see_men(d: float) -> void:
 	if _sight_wait > 0.0: return
 	_sight_wait = SIGHT_EVERY
 	var now := PackedVector2Array()
+	# a film looks after its own view, and wants its walls whole
+	var film := get_parent().get_children().any(func(x: Node) -> bool: return x is KingCharge and not x.is_queued_for_deletion())
+	if film != _sight_film:
+		_sight_film = film
+		Structures.set_param("film", 1.0 if film else 0.0)
 	for n in UnitNode._field:
+		if film: break
 		# those still hidden from us stay hidden: no house opens to give them away
 		if n.get_parent() != get_parent() or n.hp <= 0.0 or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
 		now.append(Vector2(n.position.x, n.position.z).snapped(Vector2(0.5, 0.5)))
-	now.append_array(_sight_orders)
+	if not film: now.append_array(_sight_orders)
 	if now != _sight_spots: _open_over(now)
 
 ## draw them on the map. What was on it before is kept beside it, so the change is a short fade and not a jump

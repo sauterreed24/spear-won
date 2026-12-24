@@ -70,10 +70,13 @@ float men_behind(vec3 wp, vec3 cam, inout float g) {
 	vec3 d = wp - cam;
 	if (d.y > -0.12 * length(d)) return 0.0;
 	vec2 run = d.xz / -d.y;
-	vec2 p = wp.xz + run * max(wp.y - g - 1.0, 0.0);
-	g = textureLod(sight_tex, (p - sight_rect.xy) * sight_rect.zw, 0.0).g * sight_h;
-	p = wp.xz + run * max(wp.y - g - 1.0, 0.0);
-	vec3 s = textureLod(sight_tex, (p - sight_rect.xy) * sight_rect.zw, 0.0).rgb;
+	vec3 s;
+	// the ground beyond may lie higher or lower than here: each look at it brings the guess nearer
+	for (int i = 0; i < 3; i++) {
+		vec2 p = wp.xz + run * max(wp.y - g - 1.0, 0.0);
+		s = textureLod(sight_tex, (p - sight_rect.xy) * sight_rect.zw, 0.0).rgb;
+		g = i == 0 ? s.g * sight_h : mix(g, s.g * sight_h, 0.6);
+	}
 	return mix(s.b, s.r, sight_k) * smoothstep(4.5, 9.0, cam.y - g);
 }
 
