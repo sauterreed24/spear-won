@@ -77,7 +77,11 @@ func test_a_march_past_a_town_leaves_it_standing() -> void:
 func test_the_ground_is_gone_over_after_a_fight() -> void:
 	var v: BattleView = await _view()
 	var fx := Fx.of(v)
-	fx.drop_shield(Vector3(10, 0, 10), Color.RED, -0.75)
+	var dry := Vector3.INF               # a shield that would land in the sea goes to the bottom, so somewhere with land all round it
+	for c in v.b.map.cells:
+		var p := v.field.cell_pos(c)
+		if range(8).all(func(k: int) -> bool: return not fx.wet(fx.ground(p + Vector3.RIGHT.rotated(Vector3.UP, k * TAU / 8.0) * 0.8))): dry = p; break
+	fx.drop_shield(dry, Color.RED, -0.75)
 	await wait_seconds(0.1)
 	assert_eq(fx._dropped.size(), 1)
 	fx.gather()
