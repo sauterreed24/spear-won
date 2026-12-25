@@ -309,10 +309,7 @@ const DEPUTY := {
 	"his_terms": ["We want {him} back first. The rest is written down.", "{him} wrote these before you took him. I haven't changed anything.", "I was told to read it out slowly and not to argue."]}
 
 ## and when he isn't your prisoner but swore after the last war to stay at home
-const AT_HOME := {
-	"herald": ["{him} kept his oath and stayed at home, so you'll have to make do with me. We want peace.", "The men want to go home. {him} is there already and they've noticed."],
-	"signed": ["I'll take it back to them. Nobody will argue.", "I've never signed anything before. Is that all there is to it?"],
-	"his_terms": ["I was told to read it out slowly and not to argue.", "{him} sent these from home. I haven't changed anything."]}
+const AT_HOME := ["{him} kept his oath and stayed at home, so you'll have to make do with me. We want peace.", "The men want to go home. {him} is there already and they've noticed."]
 
 ## the officer from the baggage, answering
 const OFFICER := {
@@ -376,7 +373,9 @@ static func _choices(w: War, moment: String, args: Dictionary) -> Array:
 	var mac: bool = w.state.pfac == "mac"
 	if moment in WAR_ONLY_MAC and not mac: return []
 	if WORD.hamilcar.has(moment): return WORD[foe(w)][moment]
-	if DEPUTY.has(moment) and away(w): return AT_HOME[moment] if Peace.due(w, "oath") == "A" else DEPUTY[moment]
+	if DEPUTY.has(moment) and away(w):
+		if Peace.due(w, "oath") != "A": return DEPUTY[moment]
+		return AT_HOME if moment == "herald" else DEPUTY[moment].filter(func(t: String) -> bool: return not "{him}" in t)
 	if moment in ENEMY:
 		var L: Dictionary = HIS[foe(w)]
 		return L[moment + "_other"] if not mac and L.has(moment + "_other") else L.get(moment, [])
@@ -499,7 +498,8 @@ static func all() -> Array:
 	for m: String in KING: for t: String in KING[m]: out.append(["alexander", m, t])
 	for who: String in HIS: for m: String in HIS[who]: for t: String in HIS[who][m]: out.append([who, m, t])
 	for who: String in WORD: for m: String in WORD[who]: for t: String in WORD[who][m]: out.append([who, m, t])
-	for D: Dictionary in [DEPUTY, AT_HOME]: for m: String in D: for t: String in D[m]: out.append(["deputy", m, t])
+	for m: String in DEPUTY: for t: String in DEPUTY[m]: out.append(["deputy", m, t])
+	for t: String in AT_HOME: out.append(["deputy", "herald", t])
 	for m: String in OFFICER: for t: String in OFFICER[m]: out.append(["officer", m, t])
 	for town: String in GIFT: for t: String in GIFT[town]: out.append([town, "gift", t])
 	for t: String in BORROWED: out.append(["Segesta", "gift", t])

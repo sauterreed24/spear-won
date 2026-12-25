@@ -2,7 +2,8 @@
 //   node tools/godot/webcheck.js <out-dir> [seconds-limit] ["capture mode ..."]
 // With a capture mode ("map byrsa", "draw", "carthage") the page starts in that scene instead, and a picture
 // is taken each time the scene says it has one, so screens deep in the campaign get checked in a browser too.
-// WAR=x,y starts a War for Sicily from the title instead, by clicking its button there (at 1280x720).
+// WAR=x,y starts a War for Sicily from the title instead, by clicking its button there (at 1280x720), lands and ends TURNS turns (4).
+// OLD=1 takes DecompressionStream away before the page loads, so the page has to fetch boot.pck and not boot.small.
 // Serves build/web (or the folder in SITE), waits on the page (not on fixed sleeps), and exits 1 on any console error.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -48,6 +49,9 @@ const srv = http.createServer((q, r) => {
     };
     AudioBufferSourceNode.prototype.start = function (...a) { if (this.context === first) EARS.plays++; return start.apply(this, a); };
   });
+  if (process.env.OLD) await p.addInitScript(() => { delete window.DecompressionStream; });
+  const fetched = [];
+  p.on('request', q => { const m = /boot\.(small|pck)/.exec(q.url()); if (m) fetched.push(m[0]); });
   const shot = async n => { await p.screenshot({ path: `${out}/${n}.png`, timeout: 60000 }); console.log(secs(), n); };
   let ok = true, saved = 0;
   p.on('console', m => { if (/^saved /.test(m.text())) saved++; if (/^CAPTURE DONE/.test(m.text())) quit = true; });
@@ -63,11 +67,23 @@ const srv = http.createServer((q, r) => {
     await p.goto(`http://localhost:${srv.address().port}/`);
     await p.waitForFunction(() => { return window.SW && SW.shown; }, null, { timeout: left() });
     await p.waitForTimeout(2500); await shot('web-title');
+    console.log('the menu came from', fetched.join(' and '));
+    if (!fetched.length || fetched.some(f => f !== (process.env.OLD ? 'boot.pck' : 'boot.small'))) throw new Error('the page fetched the wrong pack');
+    if (process.env.OLD === 'title') { console.log('errors:', errs.length ? errs.join('\n') : 'none'); await b.close(); process.exit(errs.length ? 1 : 0); }
     if (process.env.WAR) {                       // a War instead: past the page of choices, over the water and ashore
       await p.mouse.click(190, 320); await p.waitForTimeout(+process.env.WARWAIT || 90000); await shot('web-war-choices');
       const [x, y] = process.env.WAR.split(',').map(Number);
       await p.mouse.click(x, y); await p.waitForFunction(() => SW.fields > 0, null, { timeout: left() }); await p.waitForTimeout(6000); await shot('web-war-sea');
       for (const n of [1, 2, 3, 4]) { await p.mouse.click(300, 400); await p.waitForTimeout(20000); await shot('web-war-shore-' + n); }
+      // on through TURNS turns of the war: End turn is pressed until the next one comes, and whatever is asked in between is answered
+      const turns = +process.env.TURNS || 4, t = () => p.evaluate(() => SW.turn || 1), choice = [[640, 330], [640, 420], [640, 500], [640, 560]];
+      for (let from = await t(), i = 0; from < 1 + turns; i++) {
+        if (left() <= 0) throw new Error('the war stood still on turn ' + from);
+        await p.mouse.click(1190, 690); await p.waitForTimeout(5000);
+        if (i % 4 === 3) await p.mouse.click(...choice[(i >> 2) % 4]);
+        const now = await t();
+        if (now > from) { from = now; i = 0; console.log(secs(), 'turn', now); await p.waitForTimeout(4000); await shot('web-war-turn-' + now); }
+      }
     } else {
     await p.keyboard.press('Enter'); await p.waitForTimeout(600); await shot('web-how-hard'); await p.keyboard.press('Enter'); await p.waitForTimeout(3000);   // new campaign, Veteran
     await shot('web-opening');

@@ -260,7 +260,7 @@ func test_with_him_a_prisoner_an_officer_does_the_talking() -> void:
 	assert_true(p._caught())
 	w.state.treaty = {"by": "mac", "of": "car", "oath": true}
 	assert_false(p._caught(), "he swore to stay at home and was never here")
-	for m: String in WarTalk.AT_HOME: assert_true(WarTalk.line(w, m).t in WarTalk.AT_HOME[m].map(func(t: String) -> String: return t.format({"him": "Hamilcar"})))
+	for m: String in WarTalk.DEPUTY: assert_false("you took" in WarTalk.line(w, m).t or "You have Hamilcar" in WarTalk.line(w, m).t)
 
 # ------------------------------------------------------------------ the last page, the tip and the rest
 
@@ -367,8 +367,12 @@ func test_the_wheel_over_a_page_leaves_the_map_alone() -> void:
 	await wait_process_frames(4)
 	v.rig.enabled = true
 	var was: float = v.rig._goal_dist
-	for at: Vector2 in [v.war_ui.side.get_global_rect().get_center(), v.war_ui.bar.get_global_rect().get_center(), Vector2(900, 420)]:
-		if at.x == 900.0: assert_eq(v.rig._goal_dist, was)
+	for at: Vector2 in [v.war_ui.side.get_global_rect().get_center(), v.war_ui.bar.get_global_rect().get_center(), Vector2(700, 380)]:
+		if at.x == 700.0: assert_eq(v.rig._goal_dist, was)
+		var mv := InputEventMouseMotion.new()
+		mv.position = at
+		mv.global_position = at
+		get_viewport().push_input(mv, true)
 		for i in 30:
 			var ev := InputEventMouseButton.new()
 			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN

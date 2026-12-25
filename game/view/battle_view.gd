@@ -1547,6 +1547,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.3)
 		"treasury":
 			if war_ui: war_ui.refresh()
+		"weather": if not preview and field.wx != str(e.k): field.set_mood(field.tod, str(e.k))
 		"last_company": hud.banner(str(e.text).get_slice(". ", 0) if e.side == "A" or not WarPanel.lasts(b.scenario as War) else WarPanel.brief(b.scenario as War), str(e.text).get_slice(". ", 1), "red" if e.side == "A" else "gold")
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
@@ -1619,6 +1620,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
 			if b.mode == "war": Fx.of(self).gather()
 			if e.side == "A":
+				if OS.has_feature("web"): JavaScriptBridge.eval("if (window.SW) SW.turn = %d" % b.turn, true)      # for tools/godot/webcheck.js
 				if landing: landing.come_on()
 				var news := {}
 				var sky := ""

@@ -1137,6 +1137,7 @@ func set_mood(time_of_day: String, weather: String) -> void:
 	wx = weather
 	for n in [env, sun, _fx]:
 		if is_instance_valid(n): n.free()
+	_rain = null
 	_build_light()
 
 func _build_light() -> void:
