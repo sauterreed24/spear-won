@@ -6,6 +6,7 @@ extends GutTest
 ## play chapters until the campaign ends; picks: one digit per choice, in the order they come (Bostar, the
 ## Eryx road, the treasury when Eryx is stormed, Agathocles, Lilybaeum, the ships, Bomilcar's letter, Carthage)
 func _campaign(diff: float, picks: String, seed0: int) -> Dictionary:
+	seed(seed0)     # who joins after a battle, and what he's like, comes from the game's own dice: with those loose about one run in ten lost a chapter three times
 	var c := Campaign.create()
 	var log := []
 	var pi := [0]   # lambdas capture locals by value, so the cursor lives in an array
