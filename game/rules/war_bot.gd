@@ -379,9 +379,9 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 		return {"goal": b.hex_of(_nearest(army, at)) if power(men) >= power(army) * EVEN else _refuge(at)}
 	var out := {}
 	# the town he left is worth more than it was, if we can be in it before he's done
-	if (not gone or inside <= THIN) and not w.town_at(base).cap: out["raid"] = base
+	if not gone or inside <= THIN: out["raid"] = base
 	var guard := power(his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= 2))
-	var rob: bool = gone and power(men) >= guard * MEET and _turns(HexMap.dist(at, base), men) + Scheme._siege(w, w.town_at(base)) <= War._i(w.state.scheme.due) - b.turn + 1
+	var rob: bool = gone and power(men) >= guard * MEET and _turns(HexMap.dist(at, base) - 1, men) <= War._i(w.state.scheme.due) - b.turn + 1
 	if rob: leans[base.i] = ROB_LEAN
 	# and so is a free town he's after
 	for c: Cell in want:

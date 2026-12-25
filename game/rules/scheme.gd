@@ -29,8 +29,8 @@ const WEIGHT_FAVOURITE := 40.0
 const WEIGHT := 20.0
 
 const OPENS := 2                ## from this turn he sends his men after free towns
-const FIRST := 4                ## and on this one he settles on his first scheme, once there's an army to do it with
-const FIRST_LANDED := 5         ## or on this one, if he has just come ashore
+const FIRST := 3                ## and on this one he settles on his first scheme, once there's an army to do it with
+const FIRST_LANDED := 4         ## or on this one, if he has just come ashore
 const PREPARE := 3              ## turns he prepares
 const WAITS := 1                ## turns he puts the march off for want of men, before he drops it
 const DEADLINE := {"s": 6, "m": 7, "l": 8}     ## turns he has, or as many as he reckons it takes when that's more
@@ -86,6 +86,8 @@ const RUINED := Will.RUINED              ## his will
 const RUINED_NAMED := Will.NAMED       ## when you had named it
 const OFF_YOU := Will.HURT
 const OFF_HIM := Will.CAME_OFF
+const ROBBERS := 2              ## companies of yours beside his base that can carry off the stores
+const LEFT_THERE := 1           ## if no more than this many of his are there
 const ROB_GOLD := 100           ## in tens of drachmae
 const ROB_SUP := ["kit", "wine"]
 # what it does to you, if it comes off, until you take one of the towns back
@@ -266,7 +268,7 @@ static func _ruin(w: War, how: String) -> void:
 	_tell(w, "ruined", {"how": how})
 	b.emit("banner", {"text": "His scheme is ruined", "sub": HOW[how], "kind": "gold"})
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
-		"robbed": "You took %s and %s drachmae of stores while his men were out" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
+		"robbed": "You got into his stores at %s while his men were out, and carried off %s drachmae" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
 	_word(w, "his", SAY[War.FAC[w.state.foe].boss][how])
 	# (a trap nobody walked into costs him no more for having been guessed)
 	var dear: bool = S.called == "right" and not (S.kind == "bleed" and War._i(S.sprung) == 0 and how == "held")
@@ -1071,6 +1073,7 @@ static func scout(w: War) -> void:
 		_tell(w, "seen")
 		b.log_chron("Your scouts got a look at %s. %s" % [w.town_at(base).name, TELLS[S.kind]], "gold")
 		_word(w, "ours", MENON[S.kind])
+	if _open_to_robbers(w): _ruin(w, "robbed"); return
 	if S.kind == "bleed" and War._i(S.sprung) == 0 and S.stage in ["prepare", "march"] and with_role(w, "strike").size() >= LEAST and _near_us(w, base, BITES) > 0:
 		S.sprung = b.turn; S.lost = 0
 		S.stage = "march"; S.since = b.turn
@@ -1078,6 +1081,14 @@ static func scout(w: War) -> void:
 		_tell(w, "sprung")
 		b.emit("banner", {"text": "It was a trap", "sub": "They were waiting behind %s" % w.town_at(base).name, "kind": "red"})
 		b.log_chron("You came up to %s and his army was behind it. His men hit 25%% harder this turn." % w.town_at(base).name, "bad")
+
+## he's out, and two of your companies have got to the town he left, with no more than one of his there to stop them. They
+## needn't take the town. The stores are lying in the open
+static func _open_to_robbers(w: War) -> bool:
+	if not out(w) or _s(w).kind == "bleed": return false
+	var base := _c(w, War._i(_s(w).base))
+	return _ours(w).filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege" and HexMap.dist(u, base) <= 1).size() >= ROBBERS \
+		and w.battle.side_units("B").filter(func(u: Unit) -> bool: return not u.routed and HexMap.dist(u, base) <= 1).size() <= LEFT_THERE
 
 ## an army has broken in a field. Fields calls it
 static func broke(w: War, f: Dictionary, side: String) -> void:
