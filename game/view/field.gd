@@ -1103,7 +1103,7 @@ func _war_hour(mood: String, e: Environment, pano: PanoramaSkyMaterial) -> float
 			e.ambient_light_energy = 1.15
 			e.fog_height_density = 0.0
 			e.fog_density = 0.0022
-			e.tonemap_exposure = 1.15
+			e.tonemap_exposure = 1.3
 			_grade_sat = 0.86
 			fires = 0.8
 		_:

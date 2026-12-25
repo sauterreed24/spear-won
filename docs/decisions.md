@@ -530,3 +530,7 @@ What you see:
 - **No king's charges in War.** With four to six field battles in a war, seven were never scarce, so they brought no decision.
 - **Small is now 24 by 18.** At 20 by 15 there were only three shores far enough from Syracuse to land on.
 - **Shores are fixed places and not any beach.** Each one can then offer something, and the ground can be made ready before the game starts drawing it.
+- **In War the sun always stands on our side of the mountains.** War borrowed the story's dusk, where the sun is low behind the far bank, and over an island seen from the south that left four pixels in ten of the land black. Dawn is now in the south-east and dusk in the west, both higher.
+- **Macedon chooses its beach on a bright morning, whatever hour the war is fought at.** It's the first look at the island. The hours go by in the dark moment while the camp is made.
+- **A town keeps its walls over a company and only its roofs go thin.** The men are a little harder to pick out in there, and they have their plates. A town cut down to its foot looked burnt.
+- **A march is drawn on the floor of its hex and not up the cliff behind it.**
