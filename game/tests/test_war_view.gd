@@ -268,3 +268,22 @@ func test_a_morning_with_a_lot_of_news_has_one_banner_for_it() -> void:
 	await v.play([{"e": "turn", "side": "A", "n": 3}])
 	assert_eq(v.hud.ban_t.text, "The men want to go home")
 	assert_eq(v._dawn, [])
+
+func test_a_dropped_shield_is_lit_from_above_and_none_floats() -> void:
+	var v: PackedVector3Array = Fx._shield_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in range(0, v.size(), 3):
+		var up := (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).y      # Godot's front faces go clockwise
+		if absf(up) > 1e-7 and up < 0.0: fail_test("a piece of the shield faces the ground"); return
+	pass_test("every piece faces the sky")
+	var had := UnitNode.field_height
+	var fx := Fx.new()
+	add_child_autofree(fx)
+	UnitNode.field_height = func(_x: float, _z: float) -> float: return -1.0
+	fx.drop_shield(Vector3.ZERO, Color.RED, -0.75)
+	await wait_seconds(0.2)
+	assert_eq(fx._dropped.size(), 0, "a shield lay on the water")
+	UnitNode.field_height = func(_x: float, _z: float) -> float: return 1.0
+	fx.drop_shield(Vector3.ZERO, Color.RED, -0.75)
+	await wait_seconds(0.2)
+	assert_eq(fx._dropped.size(), 1)
+	UnitNode.field_height = had

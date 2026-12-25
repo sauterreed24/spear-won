@@ -6,7 +6,8 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 
 - **war-1 to war-2:** the king off the shore, and the city he founds where you told him to land.
 - **war-3 to war-5:** two armies met with the bar that counts their nerve, his next move drawn on the ground, and the choice when a beaten army runs.
-- **war-6 to war-9:** a herald, both kinds of table, and the last page of a war that was lost.
+- **war-6 to war-9:** a herald, both kinds of table, and the last page of a war that was won.
+- **war-buy-the-gates and war-peace-table:** a price put on a town's gates, and the pebbles on the table.
 - **landing-, stores-, naming-, gift- and peace- pictures:** the same things closer up, each staged for the camera.
 - **light-before-after:** dusk over the mountains, dusk over the island, and the sea from far out, each before on the left and after on the right. At dusk 41 pixels in 100 of the island were as good as black. Now it's fewer than 1.
 - **marches-and-towns-before-after:** where a company can go, at the foot of a mountain, and a town with a company in it.

@@ -66,6 +66,7 @@ func _init() -> void:
 	_shafts = _pool(_shaft_mesh(), SHAFTS, "res://view/fx_shaft.gdshader", 0)
 	var lit := StandardMaterial3D.new()
 	lit.vertex_color_use_as_albedo = true
+	lit.vertex_color_is_srgb = true
 	lit.roughness = 0.7
 	lit.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_litter = _pool(_shield_mesh(), SHIELDS, "", 0, lit)
@@ -116,7 +117,7 @@ static func _shield_mesh() -> ArrayMesh:
 	var n := 14
 	for i in rings.size() - 1:
 		for k in n:
-			for q: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i + 1, k]]:
+			for q: Array in [[i, k], [i + 1, k + 1], [i, k + 1], [i, k], [i + 1, k], [i + 1, k + 1]]:      # clockwise from above, or the light takes them from below and they're black
 				var g: Array = rings[q[0]]
 				var a := TAU * float(q[1]) / n
 				st.set_color(g[2]); st.set_normal(Vector3(cos(a) * float(g[0]), 0.6, sin(a) * float(g[0])).normalized())
@@ -217,6 +218,7 @@ func fall(p: Vector3, wait: float, big := false) -> void:
 func drop_shield(p: Vector3, tint: Color, wait: float) -> void:
 	var a := randf() * TAU
 	p = ground(p + Vector3(cos(a), 0, sin(a)) * randf_range(0.4, 0.8))
+	if wet(p): return           # bronze and oak go to the bottom
 	var c := Color.from_hsv(tint.h, tint.s, tint.v * randf_range(0.8, 1.15))
 	if randf() < 0.25: c = Color(0.4, 0.3, 0.18)
 	var xf := Transform3D(Basis.from_euler(Vector3(randf_range(-0.22, 0.22), randf() * TAU, randf_range(-0.22, 0.22))), p + Vector3(0, 0.03, 0))
