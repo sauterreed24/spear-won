@@ -13,14 +13,14 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
-const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
+const WAR := ["canvas", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
 const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
 	"ground": 2, "ability": 2, "woods": 2, "weather": 2, "standing": 2, "throwon": 2, "fatigue": 3, "supplies": 3, "chronicle": 99}
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent", "canvas"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
@@ -28,7 +28,7 @@ const TITLES := {
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
-	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
+	"canvas": "What he has in the square", "money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
 
@@ -148,6 +148,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Hurt an elephant below half its strength and it bolts %d hexes straight away from whoever hurt it, over anyone in the way, ours or his. So mind which side you strike from. Rest the pointer on one you can reach and an arrow shows where it would go." % Bolting.RUN
 		"overwall":
 			return "Once, from a hex beside the wall, the king can jump down inside. For %d turns he takes half of any blow and every enemy within %d hexes goes for him. If none of ours is beside him by the end of the second turn he is carried off hurt. Choose him and press Over the wall." % [Leap.TURNS, Leap.PULL]
+		"canvas":
+			return "Their general gets a scheme ready in one of his own towns, and whatever lies in front of it is what the scheme needs. It stays under canvas until one of your companies ends a turn within %d hexes. Then %s the town and say what he's after. If you're right you'll see his road and the towns he wants." % [Scheme.SCOUT, click.to_lower()]
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":

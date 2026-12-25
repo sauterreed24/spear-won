@@ -1,0 +1,444 @@
+class_name SquareView
+extends Node3D
+## What War writes on the ground and beside the names of the towns. In front of the town where the enemy general is making
+## ready lie his stores: under canvas until a company of yours has been near enough to see, and then mules, empty carts,
+## hulls on the slips or a gate left open. His road in red once you've named what he's after. Roads that no longer lead
+## home in grey. And a town's gift as a small picture by its name, dim while it sleeps.
+## Nothing here changes the rules, and it only shows what Scheme.goods, road and rings say the player may know.
+
+const BIG := 1.3                 ## the stores are drawn a little large, like the men seen from up there
+const RED := Color("#ff4a30")
+const GREY := Color("#8e8b86")
+const LINEN := Color("#d9c9a6")
+const GROUP := 90072
+
+var v: BattleView
+var w: War
+var _what := ""                  ## the stores standing there now: "base/kind"
+var _store: Node3D = null
+var _beasts: Array[int] = []
+var _road: MeshInstance3D = null
+var _road_of := ""
+var _dead: MeshInstance3D = null
+var _dead_of := ""
+var _pics := {}                  ## town cell -> {gift, crown, badge}: what hangs beside its name
+var _ways := {}                  ## the road between two towns, as laid, by "a/b"
+var _at := -1                    ## the hex the stores lie in
+static var _mat: StandardMaterial3D
+static var _mound: ArrayMesh
+
+static func release() -> void: _mat = null; _mound = null
+
+func _init(view: BattleView) -> void:
+	v = view
+	w = v.b.scenario as War
+	name = "SquareView"
+
+func _ready() -> void:
+	# one mule nobody sees, so that the first real ones aren't modelled in the middle of a turn
+	var h := v.crowd.add("horse_bare", Color.WHITE, 0.4, GROUP)
+	v.crowd.place(h, Transform3D(Basis.from_scale(Vector3.ZERO), v.field.cell_pos(w.cell(w.state.towns[0]))))
+	for t: Dictionary in w.state.towns: hang(War._i(t.i))
+	sync()
+
+func _exit_tree() -> void:
+	if is_instance_valid(v) and is_instance_valid(v.crowd): for h in _beasts: v.crowd.remove(h)
+	_beasts.clear()
+
+func sync() -> void:
+	var g := Scheme.goods(w)
+	put(int(g.i), g.kind)
+	red_road(Scheme.road(w))
+	grey_roads()
+	for t: Dictionary in w.state.towns: _tone(War._i(t.i))
+
+# ------------------------------------------------------------------ the stores
+
+func put(i: int, kind: String) -> void:
+	var key := "%d/%s" % [i, kind] if kind != "" and i >= 0 else ""
+	if key == _what: return
+	_what = key
+	for h in _beasts: v.crowd.remove(h)
+	_beasts.clear()
+	if _store: _store.queue_free(); _store = null
+	_at = -1
+	if key != "":
+		_store = Node3D.new()
+		add_child(_store)
+		var c: Cell = v.b.map.cells[i]
+		var way := _front(c, kind == "coast")
+		_store.position = v.field.cell_pos(c) + way * HexMap.HR * (2.35 if kind == "coast" else 1.95)
+		_store.rotation.y = atan2(way.x, way.z)      # its own +z looks out from the town
+		var on := v.field.cell_at_world(_store.position.x, _store.position.z)
+		_at = on.i if on and on.t != "town" else -1
+		call("_" + kind)
+	for t: int in _pics: _badge(t)
+
+## which way out of the town they lie: toward the eye, on open ground with nobody else's town on it. Hulls lie at the water
+func _front(c: Cell, wet: bool) -> Vector3:
+	var best := Vector3.BACK
+	var top := -INF
+	for a: float in [90, 60, 120, 30, 150, 0, 180, -30, 210]:
+		var d := Vector3(cos(deg_to_rad(a)), 0, sin(deg_to_rad(a)))
+		var mark := d.z * 1.5
+		for side: float in [-1.0, 0.0, 1.0]:
+			var p := v.field.cell_pos(c) + d * HexMap.HR * 1.95 + d.cross(Vector3.UP) * side * 2.2
+			var on := v.field.cell_at_world(p.x, p.z)
+			var y := v.field.height_at(p.x, p.z)
+			if on == null or y < Field.WATER_Y + 0.05: mark -= 1.0
+			elif on.t in ["town", "mount", "fort", "wall"]: mark -= 1.6
+			elif on.t in ["forest", "hill", "river", "marsh"]: mark -= 0.6
+			var q := p + d * 5.0
+			if wet and y > Field.WATER_Y + 0.05 and v.field.height_at(q.x, q.z) < Field.WATER_Y: mark += 1.6
+		if mark > top: top = mark; best = d
+	return best
+
+func _ground(p: Vector3) -> Vector3:
+	var q := _store.transform * p
+	return Vector3(p.x, maxf(v.field.height_at(q.x, q.z), Field.WATER_Y + 0.05) - _store.position.y, p.z)
+
+func _mesh(m: Mesh, p: Vector3, yaw := 0.0, s := Vector3.ONE, mat: Material = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.material_override = mat if mat else v.fleet._hull_mat
+	mi.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(s * BIG), _ground(p))
+	_store.add_child(mi)
+	return mi
+
+## three heaps roped down under sailcloth
+func _canvas() -> void:
+	_mesh(mound(), Vector3(-1.75, 0, 0.1), 0.2, Vector3(1.05, 1.15, 0.95), cloth())
+	_mesh(mound(), Vector3(0.65, 0, -0.35), 1.3, Vector3(1.25, 1.45, 1.05), cloth())
+	_mesh(mound(), Vector3(2.35, 0, 0.55), 2.6, Vector3(0.75, 0.8, 0.8), cloth())
+
+## a string of mules, loaded
+func _cut() -> void:
+	for k in 5:
+		var p := _ground(Vector3(-2.7 + k * 1.35, 0, 0.45 if k % 2 else -0.6))
+		var yaw := _store.rotation.y + 0.25 + 0.12 * (k % 3)
+		var at := _store.transform * p
+		var h := v.crowd.add("horse_bare", [Color("#8d7a66"), Color("#6f5f50"), Color("#9b8c79")][k % 3], [0.62, 0.3, 0.8, 0.45, 0.7][k], GROUP)
+		var s := BIG * 0.82
+		v.crowd.place(h, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), at))
+		v.crowd.play(h, "idle", 0.0, k * 0.7)
+		_beasts.append(h)
+		# a pack on either side and a roll across the top
+		var b := Basis(Vector3.UP, yaw - _store.rotation.y)
+		for x: float in [-0.42, 0.42]:
+			_pack(p + b * Vector3(x, 0.98, 0.05) * s, b, Vector3(0.2, 0.5, 0.36) * s)
+		_pack(p + b * Vector3(0, 1.38, 0.05) * s, b, Vector3(0.3, 0.3, 0.34) * s)
+
+func _pack(p: Vector3, b: Basis, s: Vector3) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mound()
+	mi.material_override = cloth()
+	mi.transform = Transform3D(b * Basis.from_scale(s), p)
+	_store.add_child(mi)
+
+## grain carts with nothing in them, their poles on the ground
+func _starve() -> void:
+	for k in 3:
+		var p := _ground(Vector3(-2.7 + k * 2.7, 0, 0.3 if k == 1 else -0.2))
+		var n := Node3D.new()
+		_store.add_child(n)
+		n.transform = Transform3D(Basis(Vector3.UP, [0.35, -0.1, -0.45][k] + PI) * Basis.from_scale(Vector3.ONE * BIG * 0.74), p)
+		var add := func(part: String, at: Vector3) -> void:
+			var mi := MeshInstance3D.new()
+			mi.mesh = WagonNode.part(part)
+			mi.material_override = v.fleet._hull_mat
+			mi.position = at
+			n.add_child(mi)
+		add.call("wagon_body", Vector3.ZERO)
+		for z: float in WagonNode.AXLES: for x: float in [-1.0, 1.0]: add.call("wagon_wheel", Vector3(x * WagonNode.HALF, WagonNode.RADIUS, z))
+
+## hulls on the slips
+func _coast() -> void:
+	for k in 2: _mesh(Structures.mesh("ship_cargo"), Vector3(-1.9 + k * 3.8, -0.15, 0.2), -PI * 0.5 + (0.12 if k else -0.1), Vector3.ONE * 0.36)
+
+## a gate with its doors thrown back and nobody at it
+func _bleed() -> void:
+	var s := 0.42
+	var st := Structures.style_of(v.b.map.cells[int(_what.get_slice("/", 0))])
+	var stone := Structures.material(false)
+	_mesh(Structures.mesh("gate_" + st), Vector3(0, -0.1, -0.6), 0.0, Vector3.ONE * s, stone)
+	for x: float in [-1.0, 1.0]:
+		_mesh(Structures.mesh("door_intact"), Vector3(x * 1.05, 0, 0.55), (-1.9 if x < 0 else PI + 1.9), Vector3(1, 1, 1) * s * 1.05)
+
+## sailcloth: a heap with folds in it, darker toward the ground and where the ropes lie. Six sides of it to a rope
+static func mound() -> ArrayMesh:
+	if _mound: return _mound
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := 7
+	var around := 24
+	var at := func(r: int, a: int) -> Array:
+		var k := float(r) / rings
+		var g := TAU * a / around
+		var fold := 0.07 * sin(g * 5.0 + 0.6) * k + 0.05 * sin(g * 11.0) * k * k
+		var out := (0.2 + 0.8 * pow(k, 0.8)) * (1.0 + fold) if r else 0.0
+		var y := (1.0 - pow(k, 2.4)) * 0.92 * (1.0 + 0.1 * sin(g * 2.0 + 1.0))
+		var rope := a % 6 == 0 and r > 0 or r == 4
+		var c := LINEN * (0.62 + 0.38 * pow(1.0 - k, 0.45)) * (0.9 + fold * 1.6)
+		if rope: c = Color("#6b4d30")
+		c.a = 1.0
+		return [Vector3(cos(g) * out, y + (0.02 if rope else 0.0), sin(g) * out), c]
+	for r in rings:
+		for a in around:
+			for q: Array in [[r, a], [r, a + 1], [r + 1, a + 1], [r, a], [r + 1, a + 1], [r + 1, a]]:
+				var x: Array = at.call(q[0], q[1])
+				st.set_color(x[1])
+				st.set_smooth_group(0)
+				st.add_vertex(x[0])
+	st.index()
+	st.generate_normals()
+	_mound = st.commit()
+	return _mound
+
+static func cloth() -> StandardMaterial3D:
+	if _mat == null:
+		_mat = StandardMaterial3D.new()
+		_mat.vertex_color_use_as_albedo = true
+		_mat.vertex_color_is_srgb = true
+		_mat.roughness = 0.95
+		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _mat
+
+# ------------------------------------------------------------------ roads
+
+func red_road(cells: Array) -> void:
+	var key := str(cells)
+	if key == _road_of: return
+	_road_of = key
+	if _road: _road.queue_free(); _road = null
+	if cells.size() > 1: _road = _ribbon([_line(cells)], RED, 0.62, true)
+
+## the ground under the road between two towns, found the way War lays one
+func _way(a: int, z: int) -> Array:
+	var key := "%d/%d" % [a, z]
+	if _ways.has(key): return _ways[key]
+	var m := v.b.map
+	var cost := {a: 0.0}
+	var from := {}
+	var todo: Array = [a]
+	while todo.size():
+		var at: int = todo[0]
+		for i: int in todo: if cost[i] < cost[at]: at = i
+		todo.erase(at)
+		if at == z: break
+		for n: Cell in m.neighbors(m.cells[at]):
+			if n.t in ["mount", "sea"]: continue
+			var c: float = cost[at] + (1.0 if n.t in ["road", "town", "ford", "bridge"] else 3.5)
+			if c < float(cost.get(n.i, INF)):
+				cost[n.i] = c; from[n.i] = at
+				if not n.i in todo: todo.append(n.i)
+	var out: Array = []
+	if from.has(z):
+		out = [z]
+		while out[-1] != a: out.append(from[out[-1]])
+	_ways[key] = out
+	return out
+
+## the roads of a town that can't reach its capital any more
+func dead_roads() -> Array:
+	var cut := {}
+	for t: Dictionary in w.state.towns: if t.side != "N" and w.cut_off(t): cut[War._i(t.i)] = true
+	return w.state.links.filter(func(x: Array) -> bool: return cut.has(War._i(x[0])) or cut.has(War._i(x[1])))
+
+func grey_roads() -> void:
+	var all := dead_roads()
+	var key := str(all)
+	if key == _dead_of: return
+	_dead_of = key
+	if _dead: _dead.queue_free(); _dead = null
+	var lines: Array = []
+	for x: Array in all:
+		var way := _way(War._i(x[0]), War._i(x[1]))
+		if way.size() > 1: lines.append(_line(way))
+	if lines.size(): _dead = _ribbon(lines, GREY, 0.42, false)
+
+## a smooth line through the middles of the hexes, clear of the towns at its ends
+func _line(cells: Array) -> PackedVector2Array:
+	var p: Array[Vector2] = []
+	for i in cells: p.append(v.b.map.world(v.b.map.cells[int(i)]))
+	p[0] = p[0].move_toward(p[1], HexMap.HR * 0.85)
+	p[-1] = p[-1].move_toward(p[-2], HexMap.HR * 0.95)
+	var out := PackedVector2Array()
+	for k in p.size() - 1:
+		var a := p[maxi(k - 1, 0)]; var d := p[mini(k + 2, p.size() - 1)]
+		for s in 10: out.append(p[k].cubic_interpolate(p[k + 1], a, d, s / 10.0))
+	out.append(p[-1])
+	return out
+
+## painted on the ground with the paint that goes round the companies. `march`: broken into strokes, with a head on the end
+func _ribbon(lines: Array, col: Color, wide: float, march: bool) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var on := func(p: Vector2, edge: float) -> void:
+		st.set_uv(Vector2(0, 0.74 + 0.34 * edge))
+		st.add_vertex(Vector3(p.x, maxf(v.field.height_at(p.x, p.y), Field.WATER_Y) + 0.12, p.y))
+	for l: PackedVector2Array in lines:
+		for k in l.size() - 1:
+			if march and (k % 5 > 2 or k > l.size() - 5): continue
+			var a := l[k]; var z := l[k + 1]
+			var na := (l[k + 1] - l[maxi(k - 1, 0)]).normalized().orthogonal() * wide
+			var nz := (l[mini(k + 2, l.size() - 1)] - a).normalized().orthogonal() * wide
+			for s: float in [-1.0, 1.0]:
+				on.call(a, 0.0); on.call(z, 0.0); on.call(z + nz * s, 1.0)
+				on.call(a, 0.0); on.call(z + nz * s, 1.0); on.call(a + na * s, 1.0)
+		if march and l.size() > 6:
+			var tip := l[-1]
+			var d := (tip - l[-5]).normalized()
+			var back := tip - d * 2.2
+			for s: float in [-1.0, 1.0]:
+				on.call(tip, 0.0); on.call(back + d * 0.5, 0.0); on.call(back + d.orthogonal() * 1.5 * s, 0.5)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://view/unit_ring.gdshader")
+	mat.set_shader_parameter("army", col)
+	mat.set_shader_parameter("fade", 1.0 if march else 0.8)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+# ------------------------------------------------------------------ beside the names
+
+## the name over a town, which BattleView makes anew whenever the town changes
+func _label(i: int) -> Label3D:
+	var m: Array = v._town_marks.get(i, [])
+	return m.back() as Label3D if m.size() and is_instance_valid(m.back()) else null
+
+func hang(i: int) -> void:
+	_pics.erase(i)
+	var l := _label(i)
+	var t: Dictionary = w.town_at(v.b.map.cells[i])
+	if l == null or t.is_empty(): return
+	var wide := (l.font if l.font else ThemeDB.fallback_font).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
+	var x := {}
+	_pics[i] = x
+	x.wide = wide
+	x.left = wide * 0.5
+	if t.cap: x.crown = _pic(l, Icons.tex("crown", 96), 62.0, -x.left - 36.0); x.left += 66.0
+	if Icons.has(Icons.of_town(t.name)): x.gift = _pic(l, Icons.tex(Icons.of_town(t.name), 96), 54.0, -x.left - 34.0)
+	_tone(i)
+	_badge(i)
+
+func _pic(l: Label3D, tex: Texture2D, high: float, x: float) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = tex
+	s.pixel_size = l.pixel_size * high / tex.get_height()
+	s.set_meta("k", tex.get_height() / high)
+	s.offset = Vector2(x, l.offset.y) * float(s.get_meta("k"))
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.no_depth_test = true
+	s.shaded = false
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.render_priority = 9
+	l.add_child(s)
+	return s
+
+## bright while the gift is in use, plain on a free town, dim and grey while it sleeps
+func _tone(i: int) -> void:
+	var x: Dictionary = _pics.get(i, {})
+	if not x.has("gift") or not is_instance_valid(x.gift): return
+	var t := w.town_at(v.b.map.cells[i])
+	var tone := Color("#efe2c6") if t.side == "N" else Color(0.55, 0.53, 0.5, 0.45) if Gifts.asleep(w, t) != "" else UIKit.GOLD if t.side == "A" else (_label(i).modulate as Color)
+	if (x.gift as Sprite3D).modulate != tone: (x.gift as Sprite3D).modulate = tone
+	if x.has("crown"): (x.crown as Sprite3D).modulate = _label(i).modulate
+
+## what lies in front of the town, as a drawing after its name
+func _badge(i: int) -> void:
+	var x: Dictionary = _pics.get(i, {})
+	var l := _label(i)
+	if x.is_empty() or l == null: return
+	var kind := _what.get_slice("/", 1) if _what != "" and int(_what.get_slice("/", 0)) == i else ""
+	if x.get("kind", "") == kind: return
+	x.kind = kind
+	if x.has("badge") and is_instance_valid(x.badge): x.badge.queue_free(); x.erase("badge")
+	if kind != "": x.badge = _pic(l, PlanTablet.badge(kind), 104.0, float(x.wide) * 0.5 + 62.0)
+
+func _process(_d: float) -> void:
+	# the names are moved clear of each other (BattleView._spread_plates), and the pictures go with them
+	for i: int in _pics:
+		var l := _label(i)
+		if l == null: continue
+		for s in l.get_children():
+			var y := l.offset.y * float(s.get_meta("k", 1.0))
+			if absf((s as Sprite3D).offset.y - y) > 0.2: (s as Sprite3D).offset.y = y
+
+# ------------------------------------------------------------------ what the pointer says
+
+## is this the town he is making ready in, or the ground his stores lie on?
+func is_base(c: Cell) -> bool: return c != null and _what != "" and (c.i == int(_what.get_slice("/", 0)) or c.i == _at)
+
+## the hexes where a click brings out the tablet: his capital, the base, and the stores
+func asks(c: Cell) -> bool:
+	if c == null or not Scheme.can_name(w): return false
+	var home := w.cap_cell("B")
+	return is_base(c) or home != null and home.i == c.i
+
+func words(c: Cell) -> String:
+	if c == null: return ""
+	var t := w.town_at(c)
+	var out := ""
+	if t.size():
+		var whose: String = "a free town" if t.side == "N" else War.FAC[t.own].n + ("'s capital" if t.cap else "") if t.side == "B" else "your capital" if t.cap else "yours"
+		out = "[b]%s[/b]  %s" % [t.name, whose]
+		var gift := Gifts.line(t.name)
+		if gift != "": out += "\n" + gift
+		var why := Gifts.asleep(w, t) if t.side != "N" else ""
+		if why != "": out += "\n[color=#e08a70]%s[/color]" % why
+	return out + base_words(c, out != "")
+
+const LIES := {
+	"canvas": "Stores under canvas. End a turn within %d hexes and you'll see what they are",
+	"cut": "Mules with packs", "starve": "Empty grain carts", "coast": "Hulls on the slips", "bleed": "Nothing in the square, and the gate stands open"}
+func base_words(c: Cell, more := true) -> String:
+	if not asks(c) and not is_base(c): return ""
+	var t := ""
+	if is_base(c):
+		var kind := _what.get_slice("/", 1)
+		t = "[color=#ff9d86]%s[/color]" % (LIES[kind] % Scheme.SCOUT if kind == "canvas" else LIES[kind])
+		if Scheme.out(w): t += "\n%d of your companies beside the town would carry off his stores" % Scheme.robbers(w)
+	if asks(c): t += ("\n" if t != "" else "") + "[color=#eabd45]%s to say what he's after[/color]" % ("Tap" if v.touch else "Click")
+	return ("\n" if more else "") + t
+
+# ------------------------------------------------------------------ what happens
+
+func told(e: Dictionary) -> void:
+	sync()
+	if v.hud.auto: return
+	match e.what:
+		"prepare", "seen":
+			if _store == null: return
+			v.rig.ease_k = 5.0
+			v.rig.look_at_point(_store.position, 40.0)
+			Audio.sfx("order", _store.position, -4.0)
+			if e.what == "seen": Fx.of(v).dust(Fx.ground(_store.position), 5.0, 1.2)
+			await v.wait(1.7)
+		"named":
+			v.hud.banner("You've read him" if e.right else "That isn't it", Scheme.NAMES[e.said] if e.right else "Now he knows you're guessing", "gold" if e.right else "red")
+			Audio.sfx("spear_won" if e.right else "rear", Vector3.INF, -3.0)
+
+## his road and the towns he wants, in one picture
+func show_road() -> void:
+	if v.hud.auto: return
+	var pts: Array[Vector3] = []
+	for i: int in Scheme.road(w) + Scheme.rings(w) + [int(Scheme.goods(w).i)]: pts.append(v.field.cell_pos(v.b.map.cells[i]))
+	if pts.is_empty(): return
+	v.rig.ease_k = 5.0
+	v.show_all(pts, 44.0)
+
+## once behind the curtain: everything that may turn up later is drawn there first
+func warm(stage: Node3D, at: Vector3) -> void:
+	for k: String in Scheme.KINDS: PlanTablet.drawing(k); PlanTablet.badge(k)
+	PlanTablet.badge("canvas")
+	for m: Array in [[mound(), cloth()], [Structures.mesh("ship_cargo"), v.fleet._hull_mat], [WagonNode.part("wagon_body"), v.fleet._hull_mat], [WagonNode.part("wagon_wheel"), v.fleet._hull_mat],
+			[Structures.mesh("gate_G"), Structures.material(false)], [Structures.mesh("gate_P"), Structures.material(false)], [Structures.mesh("door_intact"), v.fleet._hull_mat]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = m[0]
+		mi.material_override = m[1]
+		stage.add_child(mi)
+		mi.position = at
+		mi.scale = Vector3.ONE * 0.1

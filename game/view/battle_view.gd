@@ -48,6 +48,9 @@ var general: GeneralShow = null      ## the enemy general: his look, his plans a
 var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
 var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
+var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
+var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
+var kept: Array[Rect2] = []          ## parts of the screen no plate or town name may lie over
 var _town_marks: Dictionary = {}     ## War mode: cell index -> the walls, flag and name drawn on a town
 
 var _height: Callable    ## ground height at (x, z), for the men
@@ -72,6 +75,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
 	var done := [0.0]
 	CampView.mark_out(b)
+	LandingView.mark_out(b)
 	if pace.is_valid():
 		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
 	else: field.build(b.map, tod, b.weather)
@@ -110,6 +114,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	rig.frame_all()
 	if preview:
 		rig.enabled = false
+		if LandingView.wanted(b): _add_landing()
 		return
 	rig.tapped.connect(_on_tap)
 	rig.hovered.connect(_on_hover)
@@ -140,6 +145,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
+		if LandingView.wanted(b): _add_landing()
+		square = SquareView.new(self)
+		add_child(square)
+
+func _add_landing() -> void:
+	landing = LandingView.new(self)
+	add_child(landing)
 
 var camps: CampView               ## the banners over the two camps, or null where there are none
 
@@ -189,6 +201,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
 	if not preview: for x: Variant in [royal, general, pieces, feats]: x.warm(stage, at)
+	if square: square.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -308,7 +321,7 @@ func _spread_plates(delta: float) -> void:
 		var r := n.plate_box(rig.cam, high)
 		if r.size.x > 0.0: all.append([r, n])
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0].position.y > y[0].position.y)
-	var set_down: Array[Rect2] = []
+	var set_down: Array[Rect2] = kept.duplicate()
 	plates.clear()
 	for x: Array in all:
 		var n: UnitNode = x[1]
@@ -370,6 +383,7 @@ func _clear_of(r: Rect2, others: Array[Rect2], most: float) -> Rect2:
 func begin(intro: Array) -> void:
 	busy = true
 	hud.set_top(b, b.scenario.objective() if b.scenario else "")
+	if landing and landing.due(): await landing.open(); intro = []; if not is_inside_tree(): return
 	# the talk before the battle plays over the enemy's general and his line; then the view sweeps
 	# across the field and settles behind our own
 	if intro.size():
@@ -379,7 +393,7 @@ func begin(intro: Array) -> void:
 		await _first_look()
 		await wait(1.5)
 		rig.ease_k = 8.0
-	else: _first_look(true)
+	elif landing == null or not landing.due_done: _first_look(true)
 	if not hud.auto and b.mode != "war" and not b.turn_started:
 		await _draw_up()
 		await royal.throw_step()
@@ -807,6 +821,12 @@ func play(evs: Array) -> void:
 			await _show_step(BreakShow.play.bind(self, evs[i], evs.slice(i + 1, k)))
 			if is_instance_valid(caught) and not caught.is_queued_for_deletion(): name_prisoner(caught, str(b.unit_by_id(caught.id).name))
 			i = k
+			continue
+		var ashore := LandingView.span(evs, i) if landing else 0
+		if ashore > 0:
+			if general: await general.before(evs[i])
+			await _show_step(landing.theirs.bind(evs.slice(i, i + ashore)))
+			i += ashore
 			continue
 		var own := pieces.span(evs, i)
 		if own > 0:
@@ -1360,8 +1380,14 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if b.mode == "war" and str(b.scenario.state.get("lead", "")) != "": return
 			hud.banner("%s is now %s" % [b.hero_name, e.rank], "", "gold")
 			await wait(1.2)
+		"scheme":
+			if square: await square.told(e)
+		"sails":
+			if e.what == "land": await landing.seen_off()
+			else: await sea.sighted(int(e.i), b.scenario as War)
 		"town":
 			_war_dress(int(e.i))
+			if landing: landing.grow(int(e.i))
 			if war_ui: war_ui.refresh()
 		"found":
 			var c: Cell = b.map.cells[int(e.i)]
@@ -1445,6 +1471,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				Audio.music("orders" if e.side == "A" else "carthage")
 			if e.side == "A":
 				if crowd: crowd.thin_dead()
+				if landing: landing.come_on()
 				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
 				var hero := b.hero_of("A")
 				if b.turn == 1 and b.mode != "war" and not hud.auto:
@@ -1842,6 +1869,7 @@ func _hover_words(sp: Vector2) -> void:
 		var about := royal.words(c) + feats.words(c)
 		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
 		if about == "": about = pieces.words(c)
+		if about == "" and square and (sel == null or not rg.has(c.i if c else -1)): about = square.words(c)
 		if about != "": hud.hover_tip(about); _hov_key = ""
 		else: _hex_words(c if sel and mode == "move" and not moved else null)
 		return
@@ -1870,6 +1898,7 @@ func _hover_words(sp: Vector2) -> void:
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
 	if general: t += general.words(o)
+	if square: t += square.base_words(b.hex_of(o))
 	hud.hover_tip(t + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
@@ -2945,12 +2974,15 @@ func war_do(fn: Callable, what := "") -> void:
 func _war_tap(h: Cell) -> void:
 	if not war_ui: return
 	var t: Dictionary = (b.scenario as War).town_at(h) if h else {}
+	# a click on his stores is a click on the town they were brought to
+	if t.is_empty() and square and square.is_base(h): h = b.map.cells[int(Scheme.goods(square.w).i)]; t = square.w.town_at(h)
 	if t.is_empty():
 		if war_ui.page == "town": war_ui.close()
 		return
 	hud.show_tip(null)
 	Audio.sfx("click")
 	war_ui.open_town(t)
+	if square and square.asks(h): general.offer_war()
 
 ## a town on the War map: a ring of walls if it has any, a flag in its owner's colours, and its name
 ## a quarter of the city: its holder's flag over the roofs and its name, red until it is ours
@@ -3000,6 +3032,7 @@ func _war_dress(i: int) -> void:
 	l.position = p + Vector3(0, 6.2, 0)
 	marks.append(l)
 	_town_marks[i] = marks
+	if square: square.hang(i)
 
 # ------------------------------------------------------------------ R4: field prompts and Hurry
 
@@ -3137,6 +3170,7 @@ func _teach() -> void:
 	if b.mode == "war":
 		var w := b.scenario as War
 		prompts.ask("money")
+		if Scheme.goods(w).kind != "" and Scheme.can_name(w): prompts.ask("canvas")
 		if b.turn >= 2: prompts.ask("towns")
 		if b.turn >= 3: prompts.ask("siege")
 		if b.turn >= 3 and w.gold("A") >= 150: prompts.ask("spend")

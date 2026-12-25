@@ -614,13 +614,14 @@ func _officer() -> String:
 func _start_war(cfg: Dictionary) -> void:
 	camp = Campaign.create()
 	diff = float(cfg.diff)
-	Landing.by_itself = cfg.pfac == "mac"      # their Macedon lands while you watch. False for yours too, once you can choose a shore
+	Landing.by_itself = false      # their Macedon lands while you watch, and yours where you say
 	# a war that is started again keeps the treaty it began with, which has been struck out of the file by now
 	var sworn: Dictionary = cfg.treaty if cfg.has("treaty") else Peace.take(cfg.pfac, cfg.foe)
 	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn)
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
+	if view.landing and view.landing.due(): view.begin([]); return      # it opens at sea, with its own title
 	view.hud.banner("War for Sicily", "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[w.state.foe].n], "gold")
 	if not await _still_here(1.6): return
 	var lead: String = w.state.lead
