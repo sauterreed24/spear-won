@@ -178,7 +178,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh()}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -310,6 +310,9 @@ func intro_text() -> String:
 
 func relink() -> void:
 	if _i(state.get("v", 0)) < VERSION: _bring_up_to_date()
+	if not state.has("orders"):
+		# saved before companies had one of Standing's three orders
+		for u in battle.units: if u.side == "A" and not u.hero and u.order != "hold": u.order = "with"
 	state.merge(fresh())
 	# a save comes back with its whole numbers as fractions and its unit ids as words
 	for k: String in TIDY: state[k] = tidy(state[k])
@@ -890,6 +893,8 @@ func on_attack(a: Unit, d: Unit) -> void:
 	if a.side == "A" and d.side == "B": Peace.broken(self)
 	Gifts.struck(self, a, d)
 	if d.side != "N" or a.side == "N": return
+	# your own blow at a town's militia is what lets the rest of your men join in (Standing)
+	if a.side == "A" and battle.phase == "player": var x := Standing.town_of(self, d); if x.size(): x.hit = battle.turn
 	for t in state.towns:
 		if t.side == "N" and HexMap.dist(cell(t), d) <= 1 and _i(t.fav.get(a.side, 0)) > 0:
 			t.fav[a.side] = maxi(0, _i(t.fav[a.side]) - 60)
@@ -1071,7 +1076,6 @@ func on_move(u: Unit, h: Cell) -> void:
 		if not t.siege.is_empty() and t.siege.side == u.side: return
 		t.siege = {"side": u.side, "left": walls + (1 if t.cap else 0) + Gifts.siege_more(self, t)}
 		var n := _i(t.siege.left)
-		if u.side == "A" and not u.hero: u.order = "hold"
 		battle.emit("banner", {"text": "Siege of %s" % t.name, "sub": "%d turn%s to go" % [n, "s" if n > 1 else ""], "kind": "gold" if u.side == "A" else "red"})
 		battle.log_chron("%s laid siege to %s. The town falls in %d turn%s unless the besiegers are driven off." % [battle.chron_name(u), t.name, n, "s" if n > 1 else ""], "gold" if u.side == "A" else "bad")
 		_changed(t)
@@ -1146,7 +1150,7 @@ func join_town(t: Dictionary, side: String, how := "") -> void:
 	var c := cell(t)
 	var o := b.unit_at(c)
 	if o and o.side == "N":
-		o.side = side; o.ai = "" if side == "A" else "hold"; o.guard = 0 if side == "A" else 1; o.acted = true; o.order = "hold"
+		o.side = side; o.ai = "" if side == "A" else "hold"; o.guard = 0 if side == "A" else 1; o.acted = true; o.order = "with" if side == "A" else "hold"
 		o.fac = fac_of(side)
 		b.emit("turncoat", {"id": o.id})
 	if t.side == "N": t.of = side
@@ -1232,7 +1236,6 @@ func recruit(side: String, t: Dictionary, k: String) -> Unit:
 	var lv := maxi(1, 1 + (1 if _i(bb.get("barracks", 0)) >= 3 else 0) + (1 if _i(bb.get("gymnasion", 0)) else 0) + (1 if d.cls == "siege" and _i(bb.get("arsenal", 0)) else 0) \
 		+ Gifts.hire_lvl(self, side, t, k) + ((mini(3, b.turn / 7) + (1 if b.diff > 1.1 else -1 if b.diff < 0.9 else 0)) if side == "B" else 0))
 	var o := {"fac": fac, "lvl": lv}
-	if side == "A": o.order = "skirmish" if d.cls in ["missile", "skirm"] else "follow"
 	var u := b.mk_unit(k, side, h.q, h.r, o)
 	u.acted = true
 	if side == "A": b.log_chron("%s raised %s." % [t.name, u.name], "gold")
@@ -1254,6 +1257,7 @@ func send_envoys(u: Unit, t: Dictionary) -> bool:
 	var gain := Gifts.goodwill(self, "A", t, 34 + (8 if HexMap.dist(u, cell(t)) <= 1 else 0) + Battle.jround(maxf(0, u.lvl - 4) * 1.5))
 	t.env.A = _i(t.env.get("A", 0)) + 1
 	t.fav.A = _i(t.fav.get("A", 0)) + gain
+	t.erase("hit")      # it's forgiven, and your men leave the town alone again (Standing.courted)
 	t.fav.B = maxi(0, _i(t.fav.get("B", 0)) - 12)
 	b.emit("cell_text", {"i": _i(t.i), "text": "Goodwill +%d" % gain, "kind": "heal"})
 	b.log_chron("%s sent envoys and silver to %s. Goodwill is %d of 100." % [u.name, t.name, mini(100, _i(t.fav.A))], "gold")

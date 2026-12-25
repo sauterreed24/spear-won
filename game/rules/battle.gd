@@ -174,7 +174,7 @@ func mk_unit(t: String, side: String, q: int, r: int, o: Dictionary = {}) -> Uni
 	u.mor = float(d.mor); u.mor_max = float(d.mor)
 	u.facing = int(o.get("facing", 2 if side == "A" else 5))
 	u.order = o.get("order", rec.get("order", "") if rec else "")
-	if u.order == "": u.order = default_order(d)
+	if u.order == "": u.order = "with" if mode == "war" and side == "A" and not u.hero else default_order(d)
 	u.kills = int(rec.get("kills", 0)) if rec else 0
 	u.guard = int(o.get("guard", 0)); u.home = Vector2i(q, r); u.ai = o.get("ai", "")
 	if rec:
@@ -1213,13 +1213,16 @@ func end_player_turn() -> void:
 		if u.paid >= 0: u.acted = true
 		elif not u.acted and not u.hero and not u.king and not u.routed and not u.unseen: pend.append(u)
 	if pend.size():
+		# what the screen showed they would do is what they do
+		var going: Dictionary = Standing.plan(self) if mode == "war" else {}
 		phase = "drill"
 		emit("banner", {"text": "Standing orders", "sub": "%d compan%s on standing orders" % [pend.size(), "ies" if pend.size() > 1 else "y"]})
 		for u in pend:
 			if over: break
 			if not u.alive() or (mode == "war" and WarPursuit.owed(self, u)): continue
 			await _breath()
-			await ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order, -1, true)
+			if mode == "war": await Standing.act(self, u, going.get(u.id, {}), true)
+			else: await ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order, -1, true)
 			if mode == "war":
 				if await _settled(): return
 			elif Army.on(self) and check_end(): return
@@ -1589,6 +1592,8 @@ func ai_extra(u: Unit, h: Cell, t: Unit, fc: Dictionary) -> float:
 	return s
 
 var _order := {}              ## what the plan wants of the company that is thinking (Plan.order)
+var going_alone := false      ## is the company that is thinking one of ours on "advance" in War (Standing)
+var standing := []            ## what Standing.plan last worked out: [the field it was for, {unit id: {go, strike}}]
 var _only: Unit = null        ## a challenged company thinks of nobody but the man who called it out
 
 var shun := {}                ## hexes our companies on standing orders keep off (the bot sets it when it has read a plan)
@@ -1685,7 +1690,7 @@ func _thought(u: Unit, beh: String, mv_ov: int) -> Dictionary:
 	# the player's standing orders don't start a fight with a company that is only watching
 	if u.side == "A":
 		var keep: Array[Unit] = []
-		for f in foes: if f.ai != "watch": keep.append(f)
+		for f in foes: if f.ai != "watch" and (not going_alone or Standing.may_strike(self, "advance", f)): keep.append(f)
 		foes = keep
 	if _only: foes = [_only] as Array[Unit]
 	if foes.is_empty(): return {}
@@ -1820,50 +1825,15 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1, slow := false) -> void:
 	var siege: bool = P.siege
 	if not best:
 		if beh == "hold": ShipVolley.step_off(self, u); _stand(u, foes); return
-		var goal = null
-		if beh == "follow" and P.hero: goal = P.hero
-		else:
-			var md := 1e9
-			for f in foes:
-				var dd := HexMap.dist(my_hex, f) + (-2 if f.hero else 0)
-				if dd < md: md = dd; goal = f
-			if u.goal_q > -9999: goal = map.hex_at(u.goal_q, u.goal_r)
-			elif told.is_empty() and KingSpear.party(self, u): goal = KingSpear.cell(self)
-			else:
-				var tents := Army.errand(self, u, P.rg)
-				if tents: goal = tents
-		if siege and beh != "follow":
-			var gd := 1e9
-			for g in map.cells:
-				if g.has_gate() and g.gate_side != u.side and HexMap.dist(my_hex, g) < gd: gd = HexMap.dist(my_hex, g); goal = g
+		var goal = _goal_of(u, beh, P)
 		if goal == null: return
 		var rg2: Dictionary = move_range(u, mv_ov) if siege else P.rg
-		var want := range_of(u).y if siege and beh != "follow" else 0
-		var big_side := not (u.boss or turn > 14 or side_units(u.side).size() <= 4)
-		var bh := my_hex
-		var bd := 1e9
 		# walking distance, so a company finds the ford instead of standing on the bank opposite its target
 		if slow: await _breath()
 		var walk := walk_field(u, goal if goal is Cell else hex_of(goal))
 		if slow: await _breath()
 		if slow and (beh == "skirmish" or siege): await _threats_slowly(u); await _breath()
-		var own: Dictionary = scenario.pulls(u) if scenario else {}
-		var hot: Dictionary = threats(u) if beh == "skirmish" or siege else {}
-		for k in rg2:
-			var h: Cell = rg2[k].h
-			var gdist: float = float(HexMap.dist(h, goal))
-			# engines want a firing distance, which is measured in a straight line; everyone else walks
-			if not siege and walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
-			var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h) - float(own.get(h.i, 0.0)) * 0.15 + peril(u, h) * 0.15
-			if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
-			if beh == "skirmish" or siege:
-				for f in foes:
-					if HexMap.dist(h, f) <= 1: dd += 4
-				if u.side == "A" or big_side: dd += hot.get(h.i, 0) * (0.3 if siege else 1.6)
-			if siege:
-				for f in foes:
-					if HexMap.dist(h, f) <= 2: dd += 1.5
-			if dd < bd: bd = dd; bh = h
+		var bh := _march_hex(u, beh, P, goal, rg2, walk)
 		if slow: await _breath()
 		if bh != my_hex: move_unit(u, bh, rg2)
 		_stand(u, foes)
@@ -1890,6 +1860,67 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1, slow := false) -> void:
 			if slow: await _breath()
 			await ai_unit(u, beh, u.mv / 2, slow)
 		elif u.has_tr("away") and not u.routed: _fall_back(u, foes)
+
+## whom or what a company with nobody in reach makes for: a Unit, a Cell, or null
+func _goal_of(u: Unit, beh: String, P: Dictionary) -> Variant:
+	var my_hex: Cell = P.my_hex
+	var goal = null
+	if beh == "follow" and P.hero: goal = P.hero
+	else:
+		var md := 1e9
+		for f in P.foes:
+			var dd := HexMap.dist(my_hex, f) + (-2 if f.hero else 0)
+			if dd < md: md = dd; goal = f
+		if u.goal_q > -9999: goal = map.hex_at(u.goal_q, u.goal_r)
+		elif _order.is_empty() and KingSpear.party(self, u): goal = KingSpear.cell(self)
+		else:
+			var tents := Army.errand(self, u, P.rg)
+			if tents: goal = tents
+	if P.siege and beh != "follow":
+		var gd := 1e9
+		for g in map.cells:
+			if g.has_gate() and g.gate_side != u.side and HexMap.dist(my_hex, g) < gd: gd = HexMap.dist(my_hex, g); goal = g
+	return goal
+
+## and how far it gets on the way there this turn. walk: walk_field to the goal
+func _march_hex(u: Unit, beh: String, P: Dictionary, goal: Variant, rg2: Dictionary, walk: Dictionary) -> Cell:
+	var my_hex: Cell = P.my_hex
+	var foes: Array = P.foes
+	var siege: bool = P.siege
+	var want := range_of(u).y if siege and beh != "follow" else 0
+	var big_side := not (u.boss or turn > 14 or side_units(u.side).size() <= 4)
+	var bh := my_hex
+	var bd := 1e9
+	var own: Dictionary = scenario.pulls(u) if scenario else {}
+	var hot: Dictionary = threats(u) if beh == "skirmish" or siege else {}
+	for k in rg2:
+		var h: Cell = rg2[k].h
+		var gdist: float = float(HexMap.dist(h, goal))
+		# engines want a firing distance, which is measured in a straight line; everyone else walks
+		if not siege and walk.has(h.i) and walk.has(my_hex.i): gdist = walk[h.i]
+		var dd := absf(gdist - want) - terr_def(h, u) * 1.5 - ground_pref(u, h) - float(own.get(h.i, 0.0)) * 0.15 + peril(u, h) * 0.15
+		if beh == "follow" and HexMap.dist(h, goal) < 1: dd += 3
+		if beh == "skirmish" or siege:
+			for f in foes:
+				if HexMap.dist(h, f) <= 1: dd += 4
+			if u.side == "A" or big_side: dd += hot.get(h.i, 0) * (0.3 if siege else 1.6)
+		if siege:
+			for f in foes:
+				if HexMap.dist(h, f) <= 2: dd += 1.5
+		if dd < bd: bd = dd; bh = h
+	return bh
+
+## what one of ours on "advance" in War would do with its turn, without doing it (Standing.will_do): {go: Cell, strike: id or -1}
+func would_do(u: Unit, beh: String) -> Dictionary:
+	var here := hex_of(u)
+	going_alone = true
+	var P = ai_pick(u, beh)
+	going_alone = false
+	if not P: return {"go": here, "strike": -1}
+	if P.best and P.best.has("t"): return {"go": P.best.h, "strike": P.best.t.id}
+	var goal = _goal_of(u, beh, P)
+	if goal == null: return {"go": here, "strike": -1}
+	return {"go": _march_hex(u, beh, P, goal, move_range(u) if P.siege else P.rg, walk_field(u, goal if goal is Cell else hex_of(goal))), "strike": -1}
 
 ## the special orders that are a strike, and the ones among them that need the enemy next to you
 const STRIKES := ["rush", "wedge", "trample", "fire", "volley", "pin", "shove"]
