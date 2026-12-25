@@ -379,7 +379,7 @@ func _spread_plates(delta: float) -> void:
 		if b.mode == "war":
 			# a name gives way to the companies: a little up, and where that isn't enough it waits until they've gone
 			var on := not under.any(func(o: Rect2) -> bool: return o.intersects(r)) and not set_down.any(func(o: Rect2) -> bool: return o.grow(-2.0).intersects(r))
-			var a := lerpf(l.modulate.a, 1.0 if on else 0.0, k if l.has_meta("placed") else 1.0)
+			var a := lerpf(l.modulate.a, 1.0 if on else 0.0, minf(1.0, k * 3.0) if l.has_meta("placed") else 1.0)
 			if absf(a - l.modulate.a) > 0.002: l.modulate.a = a; l.outline_modulate.a = a * 0.9
 			for s: Node in l.get_children(): if s is Sprite3D: (s as Sprite3D).visible = a > 0.4
 			if not on: l.set_meta("placed", true); continue

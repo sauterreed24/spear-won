@@ -402,7 +402,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 		if war:
 			t.set_meta("words", t.tooltip_text)
 			t.tooltip_text = ""
-			t.mouse_entered.connect(func() -> void: hover_tip("[b]%s[/b]" % str(t.get_meta("words")).replace("\n", "[/b]\n").trim_suffix("[/b]"), t))
+			t.mouse_entered.connect(func() -> void: hover_tip("[b]%s[/b]\n%s" % [str(t.get_meta("words")).get_slice("\n", 0), str(t.get_meta("words")).get_slice("\n", 1)], t))
 			t.mouse_exited.connect(func() -> void: if _hov_over == t: hover_tip(""))
 		var order := Standing.of(u) if war and not u.hero else ""
 		var hurt := hp <= HURT
@@ -772,7 +772,7 @@ func _fit_actions(room: float) -> void:
 	if l.is_empty(): return
 	# the whole names, and if they won't go in the short ones. Only when those won't either do the words go
 	for k: String in ["_full", "_short"]:
-		for b in l: for m: String in ["name", "wide", "half"]: b.set_meta(m, b.get_meta(m + k))
+		for b in l: for m: String in ["says", "wide", "half"]: b.set_meta(m, b.get_meta(m + k))
 		if _row_of(l, ORDER_W, ORDER_PX[-1]) <= room: break
 	var most := 0.0
 	for b in l: most = maxf(most, float(b.get_meta("wide")))
@@ -789,7 +789,7 @@ func _fit_actions(room: float) -> void:
 	if bare: tall = 72.0 if l.any(func(b: Button) -> bool: return str(b.get_meta("cost")) != "") else 54.0
 	for b in l:
 		var wide := w if bare else _wide(b, w, px)
-		b.text = str(b.get_meta("cost" if bare else "name"))
+		b.text = str(b.get_meta("cost" if bare else "says"))
 		b.set_meta("bare", bare)
 		b.tooltip_text = "" if bare else str(b.get_meta("why"))
 		b.clip_text = bare           # so that its width is ours to say: a cost is always short enough
@@ -848,8 +848,9 @@ func set_actions(list: Array) -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.custom_minimum_size = Vector2(92, 72)
 		var why := str(a[3]) if a.size() > 3 else ""
-		b.set_meta("name_full", str(a[0]))
-		b.set_meta("name_short", short_of(a[0]))
+		b.set_meta("name", str(a[0]))
+		b.set_meta("says_full", str(a[0]))
+		b.set_meta("says_short", short_of(a[0]))
 		b.set_meta("cost", cost_of(a[0]))
 		b.set_meta("why", UIKit.tip((a[0] + ". " + why) if why != "" else a[0]) if a.size() <= 5 else "")
 		if a.size() > 5:
@@ -866,7 +867,7 @@ func set_actions(list: Array) -> void:
 			b.add_child(n)
 		actions.add_child(b)
 		for k: String in ["_short", "_full"]:
-			b.text = b.get_meta("name" + k)
+			b.text = b.get_meta("says" + k)
 			b.set_meta("wide" + k, ceilf(b.get_combined_minimum_size().x))
 			b.set_meta("half" + k, _half(b.text, b.get_theme_font("font")))
 		b.set_meta("rim", b.get_theme_stylebox("normal").get_minimum_size().x + 2.0)
