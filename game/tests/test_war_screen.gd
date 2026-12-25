@@ -343,3 +343,28 @@ func test_a_lost_company_is_one_line() -> void:
 	await v.play(b.take_events())
 	assert_string_contains(v.general._herald_l.text, u.name.trim_prefix("The "))
 	await wait_process_frames(2)
+
+func test_the_view_stays_for_a_quiet_march_and_goes_to_somebody_new() -> void:
+	var b := _two()
+	var v := _view(b)
+	await wait_process_frames(2)
+	b.phase = "enemy"
+	var o := G.far(b, "B")
+	var m := G.mid(b)
+	var step := func(c: Cell) -> Array:
+		var was := [o.q, o.r]
+		b.place_unit(o, c)
+		return [{"e": "move", "id": o.id, "path": [was, [c.q, c.r]], "facing": 0}]
+	b.take_events()
+	v._sync()
+	var eye: Vector3 = v.rig._goal_target
+	var quiet: Array = b.map.cells.filter(func(c: Cell) -> bool: return c.t == "plain" and HexMap.dist(c, m) > 7 and b.unit_at(c) == null \
+		and not (b.scenario as War).state.towns.any(func(t: Dictionary) -> bool: return t.side == "A" and HexMap.dist((b.scenario as War).cell(t), c) <= 3))
+	v._computer = true          # as while a turn is played out
+	await v.play(step.call(quiet[0]))
+	v._computer = false
+	assert_eq(v.rig._goal_target, eye, "nobody watched him go")
+	var by: Cell = b.map.within(m, 4).filter(func(c: Cell) -> bool: return b.unit_at(c) == null and HexMap.dist(c, m) == 4)[0]
+	assert_true(v._news(step.call(by)[0]), "he is by our men for the first time")
+	assert_false(v._news({"e": "move", "id": o.id, "path": [[by.q, by.r]]}), "and only once")
+	await wait_process_frames(2)
