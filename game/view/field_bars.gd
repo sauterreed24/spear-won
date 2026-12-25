@@ -315,6 +315,8 @@ func wagon_at(c: Cell) -> Baggage:
 func _make_ready() -> void:
 	if _making or v.preview or DisplayServer.get_name() == "headless": return
 	_making = true
+	# who they are is written down first: a fight can be over and its bar gone while this waits for its pictures
+	var kits: Array[String] = []
 	for x: Bar in bars.values():
 		for s in 2:
 			for id: int in x.ids[s]:
@@ -324,11 +326,12 @@ func _make_ready() -> void:
 					var k := Crowd.emptied(str(m.kit))
 					if k == "" or _ready_kits.has(k): continue
 					_ready_kits[k] = true
-					for l: String in Crowd.LODS + ["@dot"]:
-						await v.own_picture()
-						if not is_inside_tree(): return
-						Crowd.mesh(k + l)
-					if not is_instance_valid(n): break
+					kits.append(k)
+	for k in kits:
+		for l: String in Crowd.LODS + ["@dot"]:
+			await v.own_picture()
+			if not is_inside_tree(): return
+			Crowd.mesh(k + l)
 	_making = false
 
 ## once behind the curtain: the wagon, and the signs under the bar of will

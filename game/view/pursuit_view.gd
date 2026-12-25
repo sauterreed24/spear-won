@@ -17,6 +17,9 @@ static func _near(b: Battle) -> Array[Unit]: return WarPursuit.near(b) if b.mode
 ## the hex the camp or the wagons stand on
 static func _prize(b: Battle) -> Cell: return WarPursuit.wagon(b) if b.mode == "war" else Army.camp(b, "B")
 
+## In War: somebody of ours is on the wagons. He may still strike from there, and then it's over
+static func got_it(b: Battle) -> bool: return b.mode == "war" and bool(b.scenario.state.chase.get("got", false))
+
 static func choose(b: Battle, k: String) -> void:
 	if b.mode != "war": Pursuit.choose(b, k); return
 	WarPursuit.choose(b, k)
@@ -33,8 +36,9 @@ static func call_off(v: BattleView) -> void:
 static func line(b: Battle) -> String:
 	if b.mode == "war":
 		if key(b) == "baggage":
+			if got_it(b): return "The baggage is ours"
 			var m := _near(b).size()
-			return "March onto their wagons. %s" % ("Nobody can reach them now" if m == 0 else "One company can" if m == 1 else "%d companies can" % m)
+			return "Their wagons are out of reach" if m == 0 else "March onto their wagons. %s" % ("One company can" if m == 1 else "%d companies can" % m)
 		var got := int(b.scenario.state.chase.caught)
 		var more := left_to_catch(b)
 		return "%s. %s" % ["Nobody caught yet" if got == 0 else "%d caught" % got, "The rest are out of reach" if more == 0 else "%d still in reach" % more]
@@ -50,8 +54,11 @@ static func spent(b: Battle) -> bool:
 	return left_to_catch(b) == 0 if key(b) == "ride" else _near(b).is_empty()
 
 ## End turn, worded for it
-static func button(b: Battle) -> String: return "Call them in" if key(b) == "ride" else "Turn back"
+static func button(b: Battle) -> String:
+	if got_it(b): return "Carry on"
+	return "Call them in" if key(b) == "ride" else "Turn back"
 static func button_why(b: Battle) -> String:
+	if got_it(b): return "The pursuit is over. Your turn goes on."
 	if b.mode == "war": return "End the pursuit. Your turn goes on, and whoever is still running gets away." if key(b) == "ride" else "Leave the wagons. Your turn goes on."
 	return "End the pursuit and the battle with it. Whoever is still running gets away." if b.pursuit.k == "ride" else "Leave the camp alone and end the battle."
 
@@ -124,7 +131,7 @@ static func point_out(v: BattleView, k: String) -> void:
 				v.field.mark(b.hex_of(x[0]), "move", LAYER)
 		"camp", "baggage":
 			var c := _prize(b)
-			if c == null: return
+			if c == null or got_it(b): return
 			v.field.mark(c, "dest", LAYER)
 			for u in _near(b): v.field.mark(b.hex_of(u), "move", LAYER)
 
@@ -148,6 +155,7 @@ static func strike(v: BattleView, u: Unit, t: Unit) -> bool:
 static func told(v: BattleView) -> bool:
 	if not running(v.b): return false
 	v._autosave()
+	if got_it(v.b): return true
 	if spent(v.b): v.hud.banner("Nobody left in reach" if key(v.b) == "ride" else "The wagons are out of reach", "%s when you're ready" % button(v.b), "gold") if v.b.mode == "war" else v.hud.banner("Nobody left in reach" if v.b.pursuit.k == "ride" else "The camp is out of reach", "%s when you're ready" % button(v.b), "gold")
 	return true
 

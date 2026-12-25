@@ -227,6 +227,17 @@ func test_the_choice_the_turn_and_calling_them_in() -> void:
 	assert_eq(v.hud.end_btn.text, "End turn")
 	assert_eq(v.fields.wagons.size(), 0, "and the wagons are gone with it")
 
+func test_the_line_when_somebody_is_on_the_wagons() -> void:
+	var b := _field()
+	_break(b)
+	G.beside(b, b.side_units("A")[0], WarPursuit.wagon(b))
+	assert_true(WarPursuit.choose(b, "baggage"))
+	assert_string_contains(PursuitView.line(b), "wagons")
+	b.order_move(WarPursuit.near(b)[0], WarPursuit.wagon(b))
+	assert_true(PursuitView.running(b), "he may still strike from there")
+	assert_eq(PursuitView.line(b), "The baggage is ours")
+	assert_eq(PursuitView.button(b), "Carry on")
+
 func test_what_he_does_about_ours_is_said() -> void:
 	var b := _field()
 	var v := _view(b)
