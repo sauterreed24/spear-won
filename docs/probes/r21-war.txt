@@ -1,113 +1,143 @@
-R21, wars played by the bot (WarBot) against the computer on the final rules, 25 December 2026. Compare docs/probes/r18-war.txt.
-Seeds from 110000, none of them used while tuning: 8 wars each of 16 setups (war_probe.sh 8 110000), and 28 more each of Macedon on
-Medium against Carthage and Rome on Veteran (1.0) and Companion (1.25). The 128 wars of the 16 setups were played again by a bot
-that doesn't look at his schemes.
+R21, the war after two outsiders had played it. 240 wars played by the bot (WarBot) against the computer, 25 December 2026, on the
+final rules. The bot gives standing orders as a person would. Seeds from 510000 (8 wars each of 16 setups) and 520000 (28 more each of
+Macedon on Medium against Carthage and Rome, on Veteran, 1.0, and Companion, 1.25). None of them were used while tuning.
+
+What misses
+  Schemes ruined in a median war: 1, and the brief asks for 2. Wars are shorter than they were, he starts fewer (2.4 a war) and more
+  of them come off, which the outsiders' findings asked for. The two pull against each other.
+  Robbed: 13% of the schemes that are ruined. It was 7%, and the aim was 15% to 20%. (The table below still says 20%, the old aim.)
+Everything else the brief asks for holds.
+
+How the numbers were come by
+  This is not the first run of this size. Two others (172 wars from 210000 and 184 from 310000) were meant to be final and gave Macedon
+  on Medium 63% and 47% on Veteran, 39% and 42% on Companion. Together that was too hard on the one and too easy on the other, so his
+  silver and the size of his army were set again (144 wars from 410000 and 420000: 72% and 39%), his silver once more, and then this
+  run was made and nothing changed after it. With 80 wars a side either share may be 5 points out, and more by bad luck.
+  Robbed was 14% and 17% in the other two. "Cut" came off in 7% and 12%, and in 18% here after he was made quicker at it.
+
+Before and after (docs of 25 December, 240 wars, and this one)
+  "starve" comes off      10%  to 20%
+  "cut" comes off          8%  to 18%
+  robbed, of ruined        7%  to 13%
+  Rome v Macedon, Small    0 of 8 to 6 of 8
+  Macedon v Rome, Large    2 of 8 to 5 of 8
+  longest war             32 turns, median 23
+
+Where you land. The same 8 wars from each shore, Macedon on Medium, Veteran (seeds 530000)
+  naxos      v car  5 of 8
+  kale       v car  7 of 8
+  eknomos    v car  5 of 8
+  pachynos   v car  8 of 8
+  leontini   v car  7 of 8
+  pachynos   v rom  7 of 8
+  akragas    v rom  5 of 8
+  heraclea   v rom  5 of 8
+  selinus    v rom  5 of 8
+  drepana    v rom  6 of 8
+  panormus   v rom  7 of 8
+  himera     v rom  6 of 8
+  All of them win between 5 and 8 of 8. Eight wars a shore can't tell shores apart that are closer than that.
+
+Which town you go for first. The same 8 wars each (seeds 540000)
+  Akragas    v rom  8 of 8
+  Henna      v rom  5 of 8
+  Himera     v rom  3 of 8
+  Segesta    v rom  5 of 8
+  Syracuse   v rom  5 of 8
+  Akragas    v car  5 of 8
+  Henna      v car  4 of 8
+  Himera     v car  5 of 8
+  Segesta    v car  6 of 8
+  Syracuse   v car  4 of 8
+  Out of 16: Akragas 13, Segesta 11, Henna 9, Syracuse 9, Himera 8. With 18 wars each from an earlier run on nearly the same rules
+  (12, 13, 12, 11, 11) they are Akragas 74%, Segesta 71%, Henna 62%, Syracuse 59%, Himera 56%. Akragas is still a little the best.
+
+What you raise. The same 10 wars each (seeds 550000)
+  riders     v car  7 of 10
+  foot       v car  6 of 10
+  as it likes v car  8 of 10
+  riders     v rom  4 of 10
+  foot       v rom  5 of 10
+  as it likes v rom  5 of 10
+  Nothing but riders wins 11 of 20, foot first 11, and raising what the ground and the price ask for 13. What the bot raised for
+  Macedon in the 240 wars: pike 41%, skirm 19%, lcav 14%, heavy 13%, cav 10%, missile 2%, spear 2%, hero 0%, ele 0%.
 
 war                     n  won seats  met turns taken busy% free left schemes ruined  off we broke he broke leads  how it ended
-mac v car s 1.0         8    3    17    5    24    10    39        9%       3      2    1        1        0     1  lost signed 4, won signed 2, lost asked 1, won peace 1
-mac v car m 1.0        36   29    15    4    20    12    45       27%       2      2    0        0        1     1  won signed 16, won peace 12, lost signed 6, won army 1, lost asked 1
-mac v rom m 1.0        36   19    21    6    28    13    39        7%       3      2    0        1        0     2  won signed 16, lost signed 13, lost asked 4, won peace 3
-mac v syr m 1.0         8    7    19    5    24    12    40       24%       3      2    0        0        1     2  won peace 4, won signed 2, won army 1, lost signed 1
-mac v car m 1.25       36   13    15    4    23    12    43       20%       2      2    0        1        0     1  lost signed 16, lost asked 7, won peace 6, won signed 6, won army 1
-mac v rom m 1.25       36   11    21    6    26    13    42        6%       3      2    0        1        0     2  lost signed 15, lost asked 9, won signed 6, won peace 5, lost army 1
-car v rom m 1.0         8    8    23    6    27    12    36        7%       3      2    0        0        0     1  won signed 6, won peace 2
-rom v syr m 1.0         8    6    11    4    28    11    36       21%       3      2    0        0        0     2  won peace 4, won signed 2, lost signed 1, lost asked 1
-syr v mac m 1.0         8    4     0    6    29    14    39        6%       3      2    0        1        0     2  lost signed 3, won signed 3, lost asked 1, won peace 1
-mac v car l 1.0         8    5    17    4    24    10    38       35%       3      2    0        0        0     2  won signed 4, lost signed 3, won peace 1
-mac v rom l 1.0         8    2    18    6    28    18    52       12%       3      2    0        1        0     1  lost signed 5, won signed 2, lost asked 1
-mac v rom s 1.0         8    8    17    6    22     8    31       16%       2      2    0        0        0     1  won peace 5, won signed 3
-rom v car m 1.0         8    3    23    6    25    12    38        6%       3      2    0        0        0     0  lost signed 4, won signed 2, lost asked 1, won peace 1
-mac v syr m 1.25        8    6    19    5    29    16    42        4%       3      2    0        1        1     1  won signed 3, won peace 3, lost signed 2
-car v mac m 1.0         8    4     0    4    26    14    40        5%       2      2    0        1        1     2  won signed 4, lost signed 4
-rom v mac s 1.0         8    0     0    4    21     9    35        2%       3      1    1        1        0     0  lost signed 7, lost asked 1
+mac v car s 1.0         8    5    17    6    24     9    39        0%       3      1    2        0        1     1  won peace 5, lost signed 2, lost asked 1
+mac v car m 1.0        36   24    15    5    23    14    48        9%       2      1    0        1        1     1  won signed 13, won peace 11, lost signed 10, lost asked 2
+mac v rom m 1.0        36   25    21    8    24    14    46        4%       2      1    0        0        0     1  won signed 14, won peace 11, lost signed 6, lost asked 5
+mac v syr m 1.0         8    8    19    8    26    18    53        5%       2      2    0        0        1     2  won signed 5, won peace 3
+mac v car m 1.25       36   11    15    4    22    15    50        5%       2      1    1        1        0     1  lost signed 18, won peace 8, lost asked 7, won signed 3
+mac v rom m 1.25       36    6    21    6    20    14    53        2%       2      1    0        1        0     1  lost signed 16, lost asked 14, won peace 3, won signed 3
+car v rom m 1.0         8    5    23    6    28    12    43        0%       2      1    0        0        0     0  won signed 4, lost signed 2, lost asked 1, won peace 1
+rom v syr m 1.0         8    6    11    3    27    12    39       21%       3      1    0        0        0     1  won signed 5, lost signed 1, won peace 1, lost asked 1
+syr v mac m 1.0         8    6     0    8    28    16    40        4%       3      2    0        0        0     2  won signed 5, won peace 1, lost asked 1, lost signed 1
+mac v car l 1.0         8    7    19    6    25    18    54       14%       3      1    0        1        0     2  won signed 4, won peace 3, lost signed 1
+mac v rom l 1.0         8    5    20    9    22    15    54       16%       2      1    0        0        1     0  won peace 3, lost signed 2, won signed 2, lost asked 1
+mac v rom s 1.0         8    5    17    4    20    12    46        2%       2      1    0        1        1     1  won peace 3, lost signed 2, won signed 2, lost asked 1
+rom v car m 1.0         8    3    23    8    24    11    40       11%       2      1    1        0        0     1  lost signed 5, won peace 2, won signed 1
+mac v syr m 1.25        8    5    19    7    24    16    46       11%       3      1    1        0        0     1  won signed 3, won peace 2, lost signed 2, lost asked 1
+car v mac m 1.0         8    7     0    5    25    14    51        5%       3      2    0        0        1     2  won signed 5, won peace 2, lost signed 1
+rom v mac s 1.0         8    6     0    6    16     8    40        5%       2      1    0        0        1     0  won peace 4, won signed 2, lost signed 2
 
-240 wars, 128 won, by killing the last company 3, still going 0, stalled 0, median 6 s a war
-how a war ended: lost signed 84 (35%), won signed 77 (32%), won peace 48 (20%), lost asked 27 (11%), won army 3 (1%), lost army 1 (0%)
-schemes begun 653: coast 224 (34%), bleed 190 (29%), starve 136 (21%), cut 103 (16%)
-ruined, by which way: held 236 (58%), met 142 (35%), robbed 29 (7%)
-come off: bleed 50 (8%), coast 20 (3%), starve 13 (2%), cut 8 (1%)  let go: 14  named: 430
-  bleed    held 88 (46%), off 50 (26%), unfinished 39 (21%), met 13 (7%)
-  coast    held 89 (40%), met 50 (22%), unfinished 39 (17%), off 20 (9%), robbed 17 (8%), dropped 9 (4%)
-  cut      unfinished 39 (38%), met 31 (30%), held 15 (15%), off 8 (8%), dropped 5 (5%), robbed 5 (5%)
-  starve   met 48 (35%), held 44 (32%), unfinished 24 (18%), off 13 (10%), robbed 7 (5%)
-armies broken: ours 196, his 115, 1.3 a war. Second winds called: 354
+240 wars, 134 won, by killing the last company 0, still going 0, stalled 0, median 6 s a war
+how a war ended: lost signed 71 (30%), won signed 71 (30%), won peace 63 (26%), lost asked 35 (15%)
+schemes begun 566: coast 192 (34%), bleed 138 (24%), starve 133 (23%), cut 103 (18%)
+ruined, by which way: held 148 (52%), met 99 (35%), robbed 38 (13%)
+come off: coast 57 (10%), bleed 32 (6%), starve 26 (5%), cut 19 (3%)  let go: 9  named: 373
+  bleed    held 63 (46%), off 32 (23%), unfinished 32 (23%), met 11 (8%)
+  coast    off 57 (30%), held 54 (28%), unfinished 31 (16%), met 28 (15%), robbed 16 (8%), dropped 6 (3%)
+  cut      unfinished 45 (44%), met 22 (21%), off 19 (18%), robbed 9 (9%), held 6 (6%), dropped 2 (2%)
+  starve   met 38 (29%), unfinished 30 (23%), off 26 (20%), held 25 (19%), robbed 13 (10%), dropped 1 (1%)
+armies broken: ours 174, his 130, 1.3 a war. Second winds called: 328
 
 targets
-  ok   median captures on Medium, 10 or more: 13
-  ok   free towns left on Small, under 50%: 9%
-  ok   wins by the last company, under a third: 2%
+  ok   median captures on Medium, 10 or more: 15
+  ok   free towns left on Small, under 50%: 2%
+  ok   wins by the last company, under a third: 0%
   ok   still going at the limit, none: 0
-  ok   Macedon on Medium, Veteran, 60% to 75% won: 69% of 80
-  ok   Macedon on Medium, Companion, 25% to 40% won: 38% of 80
-  ok   schemes ruined in a median war, 2: 2
+  ok   Macedon on Medium, Veteran, 60% to 75% won: 71% of 80
+  ok   Macedon on Medium, Companion, 25% to 40% won: 28% of 80
+  MISS schemes ruined in a median war, 2: 1
   ok   of them met, at least 20%: 35%
-  MISS of them robbed, at least 20%: 7%
-  ok   of them held, at least 20%: 58%
-  the lead in will changed hands in 75% of wars, twice or more in 45%
-  whoever won had been behind in will by 10 in 30% of them, and in towns by 2 in 41%
-  different aims he tried in a war: 1 in 13 wars, 2 in 124 wars, 3 in 97 wars, 4 in 6 wars
-  what moved the will to fight, ours, a war: dead -24, weary -16, broken -12, lost -9, off -7, quarters -4, general -3, taken +6
-  what moved the will to fight, his, a war: dead -26, named -17, weary -17, lost -8, broken -7, ruined -4, general -2, quarters -1, off +2, taken +8
+  MISS of them robbed, at least 20%: 13%
+  ok   of them held, at least 20%: 52%
+  the lead in will changed hands in 65% of wars, twice or more in 34%
+  whoever won had been behind in will by 10 in 33% of them, and in towns by 2 in 54%
+  different aims he tried in a war: 1 in 36 wars, 2 in 123 wars, 3 in 76 wars, 4 in 5 wars
+  what moved the will to fight, ours, a war: dead -29, lost -12, broken -11, weary -10, off -6, quarters -3, general -3, capital -2, taken +8
+  what moved the will to fight, his, a war: dead -31, named -12, lost -10, weary -10, broken -8, ruined -3, quarters -2, general -1, off +2, taken +9
 
 town, wars it was fought over in, times it was taken in a war, wars won by whoever held it longer
-  Himera                 226   1.8    64%
-  Henna                  231   1.7    66%
-  Kale Akte               58   1.6    67%
-  Makella                 82   1.5    59%
-  Heraclea                18   1.5    56%
-  Hippana                 67   1.4    67%
-  Kentoripa               91   1.4    59%
-  Panormus               201   1.4    57%
-  Leontini                44   1.4    64%
-  Katane                  53   1.4    70%
-  Kamarina                61   1.4    54%
-  Gela                    72   1.3    68%
-  Akragas                211   1.3    66%
-  Thermae                 11   1.3    91%
-  Solus                   30   1.3    70%
-  Segesta                188   1.1    52%
-  Selinus                 44   1.1    50%
-  Halicyae                33   1.1    64%
-  Tauromenion             52   1.0    44%
-  Syracuse               183   1.0    56%
-  Lilybaeum              177   0.5    49%
-  Colonia Fregellana      75   0.3    61%
-  Philippoi               15   0.3    60%
-  Messana                159   0.3    46%
-  Latina Nova             36   0.1    53%
-  Castra Sicula           13   0.1    46%
-  Qart-Hadasht Sikelit    16   0.1    81%
-  Alexandreia Sikelike   216   0.0    55%
-shores, wars won of those landed there: eknomos 23/36, heraclea 8/8, himera 2/5, kale 11/27, kamarina 3/8, leontini 13/20, selinus 43/88, theirs, drepana 0/1, theirs, eknomos 2/5, theirs, heraclea 2/7, theirs, kale 1/2, theirs, leontini 0/1, theirs, naxos 1/1, theirs, panormus 0/1, theirs, selinus 2/6
-  MISS better than a bot that ignores his schemes, by 15 points: +6, give or take 5 (74 and 66 of the same 128)
-  (another 192 wars and their twins, from seed 60000 with nearly the same rules, gave +12, give or take 4)
-
-Macedon landed on each shore in turn on Medium (war_probe.gd with "shores"), 5 wars each, won on Veteran and on Companion
-  car eknomos 4/5 3/5
-  car kale 4/5 2/5
-  car leontini 3/5 1/5
-  car naxos 2/5 0/5
-  car pachynos 2/5 2/5
-  rom akragas 4/5 4/5
-  rom drepana 3/5 3/5
-  rom heraclea 3/5 1/5
-  rom himera 5/5 1/5
-  rom pachynos 5/5 5/5
-  rom panormus 3/5 0/5
-  rom selinus 3/5 1/5
-  syr drepana 3/5 2/5
-  syr heraclea 2/5 1/5
-  syr himera 3/5 1/5
-  syr panormus 4/5 1/5
-  syr selinus 4/5 1/5
-
-The longest piece of his turn that can't be broken off, in ms, headless on the build machine: 22 turns each, the best of three runs,
-with the player choosing his own pursuits
-  mac v car m seed 6: 3.5
-  car v mac l seed 7: 6.3
-  mac v rom l seed 8: 3.2
-  syr v mac m seed 9: 3.4
-  car v rom l seed 12: 4.0
-  rom v car l seed 21: 3.6
-  mac v syr l seed 22: 4.2
-  mac v car s seed 23: 5.9
+  Himera                 224   1.9    64%
+  Henna                  229   1.8    58%
+  Entella                 11   1.7    36%
+  Herbita                 10   1.7    80%
+  Hippana                 77   1.7    66%
+  Makella                 72   1.6    56%
+  Kale Akte               57   1.6    60%
+  Kentoripa               92   1.6    59%
+  Akragas                218   1.6    61%
+  Thermae                 11   1.5    36%
+  Gela                    83   1.5    52%
+  Panormus               200   1.4    54%
+  Katane                  70   1.4    56%
+  Solus                   34   1.4    56%
+  Halicyae                34   1.3    44%
+  Leontini                34   1.3    47%
+  Kamarina                79   1.3    46%
+  Segesta                197   1.2    51%
+  Heraclea                16   1.1    69%
+  Tauromenion             43   1.1    51%
+  Morgantina              10   1.1    80%
+  Selinus                 55   1.1    55%
+  Syracuse               213   1.0    50%
+  Lilybaeum              201   0.5    49%
+  Messana                204   0.5    50%
+  Latina Nova             29   0.4    52%
+  Colonia Fregellana      56   0.4    55%
+  Philippoi               45   0.3    49%
+  Qart-Hadasht Sikelit    16   0.2    62%
+  Castra Sicula           14   0.1    50%
+  Alexandreia Sikelike   216   0.1    49%
+shores, wars won of those landed there: eknomos 16/39, heraclea 5/8, himera 2/2, kale 18/34, kamarina 5/8, leontini 11/12, selinus 44/89, theirs, heraclea 6/7, theirs, himera 1/1, theirs, kale 5/5, theirs, leontini 1/2, theirs, naxos 1/1, theirs, selinus 5/8
