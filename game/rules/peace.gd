@@ -4,8 +4,9 @@ extends RefCounted
 ## powers, and the truce you can buy with a town.
 ##
 ## He sends a herald at the start of your turn when his will first reaches 40, and again at 20. You sign or refuse. You can
-## ask him yourself when your will is under 60, and that is a loss. At 0 a side signs at once. The winner has 100 less the
-## loser's will to spend.
+## ask him yourself when your will is under 60, and that is a loss. At 0 a side signs at once. What the winner has to spend
+## is a share of everything on the table: a third when he's as worn out as the loser, more the more will he has left over
+## him, and never enough for all of it.
 ##
 ## War.state.peace: {asked: the marks at which his herald still has to come, herald: is one waiting, refused: how many
 ## times, truce: turns left of one, gave: has a town been given up this war, terms: what was signed, {} until it is,
@@ -51,12 +52,28 @@ static func fresh() -> Dictionary: return {"asked": ASKS_AT.duplicate(), "herald
 
 static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func _name(w: War, side: String) -> String: return War.FAC[w.fac_of(side)].n
-static func _him(w: War) -> String: return DB.boss(War.FAC[w.state.foe].boss).n
+static func _him(w: War) -> String: return w.leader("B")
 
 # ------------------------------------------------------------------ the terms
 
+const NARROW := 1.0 / 3.0      ## the share of everything on the table a winner can pay for when both sides are worn out alike
+const CRUSHING := 0.8          ## and when he's as fresh as the day he landed
+const MOST := 110              ## however much there is on the table
+const STONE := 5               ## the terms are priced in fives
+
+## everything he could ask for, added up
+static func table(w: War, winner: String) -> int:
+	var n := TRIBUTE + HOSTAGES + price(w, winner, "oath")
+	for t: Dictionary in towns(w, winner): n += price(w, winner, "town", t)
+	return n
+
+## what the winner has to spend. The more will he has left over the loser's, the bigger his share of the table, and it is
+## never the whole of it
 static func budget(w: War, winner: String) -> int:
-	return Will.START - Will.of(w, _foe(winner)) + (CONGRESS if Gifts.has(w, winner, "Gela") else 0)
+	var ahead := clampf((Will.of(w, winner) - Will.of(w, _foe(winner))) / float(Will.START), 0.0, 1.0)
+	var all := table(w, winner)
+	var n := int(all * lerpf(NARROW, CRUSHING, ahead)) + (CONGRESS if Gifts.has(w, winner, "Gela") else 0)
+	return clampi(n / STONE * STONE, TOWN, clampi(all - 2 * TOWN, TOWN, MOST))
 
 ## is this the town the loser would start his next war in
 static func is_seat(w: War, side: String, t: Dictionary) -> bool:

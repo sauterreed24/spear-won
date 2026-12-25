@@ -2946,6 +2946,10 @@ func _actions() -> Array:
 			var ec := w.envoy_cost(tt)
 			out.append(["Envoys to %s · %s" % [tt.name, War.dr(ec)], func(): war_do(func(): w.send_envoys(u, tt), "envoys"), w.gold("A") >= ec,
 				"Gifts and promises. Goodwill %d of 100. At 100 the town joins you." % mini(100, int(tt.fav.get("A", 0))), "envoy"])
+	if b.mode == "war" and not u.acted and not (b.scenario as War).pay_town(u).is_empty():
+		var wp := b.scenario as War
+		var no := wp.can_pay(u)
+		out.append(["Buy the gates · %s" % War.dr(wp.pay_cost("A")), func(): war_do(func(): wp.pay_gates(u), "pay"), no == "", "Silver for somebody inside %s. The militia goes home and the town is yours. The next one will ask %s more. %s" % [wp.pay_town(u).name, War.dr(War.PAY_MORE), no], "envoy"])
 	if u.hero and not u.acted:
 		var g := Duel.can_start(b, u)
 		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard", "duel"])

@@ -9,7 +9,7 @@ extends RefCounted
 ## what each shore gives. The key is what the state keeps
 const SHORES := {
 	"naxos": {"n": "Naxos", "gift": "Etna's timber. Buildings at the beach cost a third less"},
-	"kale": {"n": "Kale Akte", "gift": "Settlers. The first city you found is free"},
+	"kale": {"n": "Kale Akte", "gift": "Settlers. Your first city is free. It starts as a town with a market, and a company to hold it"},
 	"eknomos": {"n": "Eknomos", "gift": "Farmland. The capital pays 200 more a turn"},
 	"kamarina": {"n": "Kamarina", "gift": "Marsh on two sides of the beach"},
 	"pachynos": {"n": "Pachynos", "gift": "An early start. 1,000 more in the chest"},

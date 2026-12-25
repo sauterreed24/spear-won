@@ -361,14 +361,14 @@ static func line(w: War, moment: String, args := {}) -> Dictionary:
 	var t: String = L[(War._i(w.state.talk.get("from", 0)) * 2 + _count(w, moment)) % L.size()]
 	var c := _who(w, moment)
 	var more := {"H": w.battle.hero_name, "me": w.battle.hero_name, "him": DB.boss(foe(w)).n, "towns": _list(args.get("towns", [])), "means": MEANS.get(args.get("kind", ""), "")}
-	return {"c": c, "n": _name(w, c), "t": t.format(args.merged(more, true))}
+	return {"c": "captain" if c == foe(w) and w.taken_general("B") else c, "n": _name(w, c), "t": t.format(args.merged(more, true))}
 
 static func _name(w: War, c: String) -> String:
 	match c:
 		"officer": return str(w.state.officer) if str(w.state.officer) != "" else "A captured officer"
 		"captain": return "Captain"
 		"alexander": return "Alexander"
-	return w.battle.hero_name if c == lead(w) else str(DB.boss(c).n)
+	return w.battle.hero_name if c == lead(w) else w.leader("B") if c == foe(w) else str(DB.boss(c).n)
 
 static func _list(names: Array) -> String: return " and ".join(names)
 

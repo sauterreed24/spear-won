@@ -29,7 +29,7 @@ Macedon opens at sea with Menon, two phalanxes, hypaspists, Agrianians, archers 
 | Shore | Gift | Small | Medium | Large |
 |---|---|---|---|---|
 | Naxos | Etna's timber. Buildings at the beach cost a third less | [19,5] C18 | [21,5] C20 | [26,7] C25 |
-| Kale Akte | Settlers. The first city you found is free | [15,4] C14 | [16,4] C15 | [19,5] C19 |
+| Kale Akte | Settlers. Your first city is free, a town with a market and a company to hold it | [15,4] C14 | [16,4] C15 | [19,5] C19 |
 | Eknomos | Farmland. The capital pays 200 more a turn | [11,11] C13, [10,11] R15 | [12,13] C14 | [15,15] C17 R20 |
 | Kamarina | Marsh on two sides of the beach | [14,13] C17 | none | [20,18] C23 R17 |
 | Pachynos | An early start. 1,000 more in the chest | [18,15] C22 R13 | [19,17] C23 R15 | [25,20] C29 R18 |
@@ -53,7 +53,7 @@ Whoever holds the town has the gift, him included. It sleeps while the town is b
 
 | Town | Its one thing | Hook |
 |---|---|---|
-| Akragas* | Horses. Riders cost half here, two levels up, no stables | `unit_cost`, `recruitable`, `recruit` |
+| Akragas* | Horses. Riders cost half here, a level up, no stables. Each one bought puts the price up for a while | `unit_cost`, `recruitable`, `recruit` |
 | Henna* | Grain. None of your companies goes hungry anywhere | Hunger loop |
 | Syracuse* | The arsenal. Stone-throwers at half price, no workshop | As Akragas |
 | Panormus* | The harbour. Voyages from it take one turn and cost nothing | `Sea.landings`, `fare` |

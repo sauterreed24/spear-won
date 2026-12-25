@@ -126,6 +126,8 @@ func test_each_scheme_comes_off_when_nobody_answers_it() -> void:
 			for u: Unit in men.slice(1): b.place_unit(u, T._free_cell_near(b, b.hex_of(men[0])))
 			for u: Unit in men: u.hp = 4.0
 		for i in Scheme.LONGEST[size] + Scheme.SLACK + 1:
+			# nor for want of men, when he has killed the few we have
+			if kind != "bleed" and Will.army(w, "A") < 2: _raise(b, "hoplite", "A", w.cap_cell("A"), 1)
 			_let_go(b)
 			if _told(b, "off").size(): off = true; break
 			if S.stage == "done" or b.over: break
@@ -209,13 +211,15 @@ func test_he_settles_on_the_first_once_he_has_an_army() -> void:
 	b.start()
 	b.end_player_turn()
 	assert_eq(b.scenario.state.scheme.stage, "rest")
-	while b.turn < Scheme.FIRST:
+	while b.turn < Scheme.first(b.scenario):
 		b.end_player_turn()
 		assert_eq(b.scenario.state.scheme.kind, "", "an errand at the most")
 	b.events.clear()
 	b.end_player_turn()
 	var S: Dictionary = b.scenario.state.scheme
-	assert_eq([S.stage, int(S.since), int(S.march)], ["prepare", Scheme.FIRST, Scheme.FIRST + Scheme.PREPARE])
+	assert_between(int(S.since), Scheme.FIRST, Scheme.SETTLED_BY)
+	assert_true(b.scenario.held("B") >= Scheme.SETTLED or int(S.since) == Scheme.SETTLED_BY, "towns come first")
+	assert_eq([S.stage, int(S.march)], ["prepare", int(S.since) + Scheme.prepares(S.kind)])
 	var L := _told(b, "prepare")
 	assert_eq(L.size(), 1)
 	assert_eq(L[0].kind, "", "nobody has told the player what it is")
@@ -552,7 +556,7 @@ func test_hostages_from_the_last_war_talk() -> void:
 		if not _settled(b, "starve", "m"): continue
 		var S: Dictionary = w.state.scheme
 		assert_eq(Scheme.goods(w).kind, "starve" if mine else "canvas")
-		assert_eq(int(S.march) - int(S.since), Scheme.PREPARE - (0 if mine else 1))
+		assert_eq(int(S.march) - int(S.since), Scheme.prepares(S.kind) - (0 if mine else 1))
 		assert_eq(S.called, "right" if mine else "")
 
 # ------------------------------------------------------------------ what it does to you

@@ -3,9 +3,11 @@ extends RefCounted
 ## A player for War mode, for tests and balance runs. It plays by what a player can see. It lands where the towns are good
 ## and the enemy isn't near, moves its army as one body to the town that is worth most for the distance, sends a rider to
 ## look at what he is preparing and answers it: meet him, send two or three companies round to rob the town he left, or put
-## men in the town he wants. It stays away from a square nobody has looked at, and from an open gate. It spends
-## the chest, courts free towns, founds a city now and then, and signs a peace that is worth signing. The fighting itself is
-## the battle bot's (Bot). It keeps nothing in its head from one turn to the next, so a war goes on the same after loading.
+## men in the town he wants. Its men have the three orders anybody's have (Standing): the army stays with the general and he
+## goes where it is wanted, whoever is sent anywhere else is marched there by hand and paid for in command, and garrisons
+## hold. It stays away from a square nobody has looked at, and from an open gate. It spends
+## the chest, courts free towns, founds a city now and then, and signs a peace that is worth signing. The general's own
+## fighting is the battle bot's (Bot). It keeps nothing in its head from one turn to the next, so a war goes on the same after loading.
 
 const BESIDE := 2               ## the body keeps this near its leader
 const NEAR_HOME := 5            ## he is this near the capital, so somebody stays in it
@@ -30,6 +32,9 @@ var raised := 0
 var envoys := 0
 ## look at his schemes and answer them. Off, it plays as if he had none, to measure what they are worth
 var reads := true
+## for the probe: the town it goes for before any other, and what it raises: "" what is worth most, "riders" or "foot"
+var first := ""
+var taste := ""
 var off := {}                   # places nobody stops at this turn: beside a town he may be waiting behind
 var leans := {}                 # town -> how much more it's worth to us than usual, with his scheme as it stands
 ## which answers it gave, for the probe: {answer: turns}
@@ -49,9 +54,10 @@ func turn() -> void:
 	_campaign()
 	_statecraft()
 	if b.over: return
-	_go_round()
-	if reads: _grab()
-	tactics.turn()
+	_enter()
+	if not b.over: _buy()
+	if reads and not b.over: _grab()
+	if not b.over: _fight()
 
 # ------------------------------------------------------------------ talking
 
@@ -124,7 +130,10 @@ func _spend() -> void:
 				if w.gold("A") < c + 60: continue
 				if DB.unit(k).cls in ["skirm", "missile"] and nl >= (army.size() + 1) / 3.0: continue
 				var same := army.filter(func(u): return u.t == k).size()
-				var v := c * maxf(0.3, 1.0 - 0.12 * same)
+				# what it's worth, not what it costs here: a bargain is a bargain, and a dear one isn't
+				var worth := float(DB.unit(k).cost) * (1.0 + 0.1 * Gifts.hire_lvl(w, "A", t, k))
+				var v := worth * maxf(0.3, 1.0 - 0.12 * same) * clampf(worth / maxf(1.0, c), 0.5, 1.4)
+				if taste != "" and (DB.unit(k).cls in Gifts.RIDERS) != (taste == "riders"): v -= 1000.0
 				if v > bv: bv = v; best = k
 			if best == "" or not w.recruit("A", t, best): break
 			raised += 1
@@ -156,8 +165,11 @@ func _campaign() -> void:
 	leans = {}
 	off = {}
 	tactics.with = [] as Array[Unit]
+	lead = null
+	towns = {}
 	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and not w.state.broken.has(u.id))
 	var stay: Array[Unit] = []
+	for u in free: u.order = "with"
 	for u in b.side_units("A"): u.goal_q = -9999; u.goal_r = -9999
 	# whoever is besieging a town sits on it
 	for u in free.duplicate():
@@ -170,9 +182,7 @@ func _campaign() -> void:
 		var home := _home_for(u)
 		if home == null: continue
 		free.erase(u)
-		u.order = "hold" if b.hex_of(u) == home else "advance"
-		if u.order == "hold": stay.append(u)
-		else: _send(u, home)
+		_post(u, home, stay)
 	for t: Dictionary in _worth_guarding(his):
 		if free.size() <= BODY and not t.cap or free.is_empty(): break
 		var u := _nearest(free, w.cell(t))
@@ -181,8 +191,11 @@ func _campaign() -> void:
 	var plan := _answer_scheme(free, his, stay) if reads else {}
 	if reads: _look(free)
 	for u in stay: _sit(u)
-	# engines go with the body and are nobody's idea of a leader
-	var body: Array = free.filter(func(u: Unit) -> bool: return u.cls != "siege")
+	# the army is whoever is with the general. The rest are on their way to him by themselves, but for those who mind a
+	# town nobody needs to mind, and those he fetches out. Engines are nobody's idea of a leader
+	var h := b.hero_of("A")
+	var body: Array = free.filter(func(u: Unit) -> bool: return u.cls != "siege" and (h == null or HexMap.dist(u, h) <= WITH_HIM))
+	if body.size() < PARTY and h: body = free.filter(func(u: Unit) -> bool: return u.cls != "siege")
 	if body.is_empty(): return
 	tactics.with.assign(body)
 	var goal: Cell = plan.get("goal")
@@ -205,10 +218,20 @@ func _campaign() -> void:
 		party.append(u)
 	for u: Unit in party: body.erase(u); free.erase(u)
 	tactics.with.assign(body)
-	var at := [_march(free, body, goal), goal]
-	if party.size(): at += [_march(party, party, other), other]
+	lead = _halt(body, goal)
+	towns[goal.i] = true
+	var at := [lead, goal]
+	for u: Unit in free: if Standing.keeps_town(b, u): _send(u, lead)
+	if party.size():
+		var stop := _halt(party, other)
+		towns[other.i] = true
+		at += [stop, other]
+		# close to it they are told to go at them, and until then somebody has to march them
+		for u: Unit in party:
+			if HexMap.dist(u, other) <= SET_LOOSE and w.town_at(other).get("side", "") == "N": u.order = "advance"
+			else: u.order = "hold"; _send(u, stop)
 	# nobody runs off after somebody else's quarrel
-	for h in b.map.cells: if not at.any(func(c: Cell) -> bool: return HexMap.dist(h, c) <= LEASH): b.shun[h.i] = true
+	for c in b.map.cells: if not at.any(func(x: Cell) -> bool: return HexMap.dist(c, x) <= LEASH): b.shun[c.i] = true
 
 ## a town of ours to get well in, with nobody in it
 func _home_for(u: Unit) -> Cell:
@@ -230,15 +253,12 @@ func _worth_guarding(his: Array) -> Array:
 	return out + L.slice(0, GUARDS)
 
 func _post(u: Unit, c: Cell, stay: Array[Unit]) -> void:
-	if b.hex_of(u) == c: stay.append(u)
-	else: u.order = "advance"; _send(u, c)
-
-## somebody who stays where he is, and strikes from there if there's anyone to strike
-func _sit(u: Unit) -> void:
 	u.order = "hold"
-	if not b.can_order(u): return
-	if b.targets_from(u, b.hex_of(u)).size() and b.cp >= b.cost(u): b.pay(u); b.ai_unit(u, "hold"); b.after_action()
-	else: b.order_wait(u)
+	if b.hex_of(u) == c: stay.append(u)
+	else: _send(u, c)
+
+## somebody who stays where he is, and strikes from there by himself if there's anyone worth striking
+func _sit(u: Unit) -> void: u.order = "hold"
 
 ## the town worth most for the way there
 func _best_town(body: Array, never: Array, free_only := false) -> Cell:
@@ -246,6 +266,10 @@ func _best_town(body: Array, never: Array, free_only := false) -> Cell:
 	var few := free_only or body.size() < BODY
 	var L: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A" and not (t.side == "B" and Peace.truce(w)) and not War._i(t.i) in never and (t.siege.is_empty() or t.siege.side != "A") and (not few or t.side == "N"))
 	if L.is_empty() or at == null: return null
+	if first != "" and not free_only:
+		for t: Dictionary in w.state.towns:
+			if t.name == first and t.side == "A": first = ""
+			elif t.name == first and t in L: return w.cell(t)
 	_sort(L, func(t: Dictionary) -> float:
 		var c := w.cell(t)
 		var guards := b.side_units("B").filter(func(e: Unit) -> bool: return not e.routed and HexMap.dist(e, c) <= 2)
@@ -288,20 +312,11 @@ func _landing_to_meet(body: Array) -> Cell:
 	var u := _nearest(body, port)
 	return port if HexMap.dist(u, port) - 1 <= u.mv / 2 else null
 
-## everybody a place near the leader's next halt, which it gives back. When they're there, somebody goes into the town
-func _march(all: Array, body: Array, goal: Cell) -> Cell:
-	var lead := Scheme.slowest(body, goal)
-	var walk := b.walk_field(lead, goal)
-	var at := Scheme.step(w, body, lead, walk)
-	var there := HexMap.dist(at, goal) <= BESIDE
-	var c := goal if there else at
-	var places := Scheme.places(w, body, c, there, walk)
-	for u: Unit in all:
-		u.order = "skirmish" if u.cls == "missile" else "advance"
-		var to: Cell = b.map.cells[places[u.id]] if places.has(u.id) else goal
-		if off.has(to.i): to = _off_it(to, u)
-		_send(u, to)
-	return c
+## where a body of men making for this place should be by the end of the turn: as far on as most of them can keep up
+func _halt(body: Array, goal: Cell) -> Cell:
+	var u := Scheme.slowest(body, goal)
+	var at := Scheme.step(w, body, u, b.walk_field(u, goal))
+	return _off_it(at, u) if off.has(at.i) else at
 
 ## the nearest place to this one that isn't beside a town we're keeping away from
 func _off_it(c: Cell, u: Unit) -> Cell:
@@ -310,6 +325,11 @@ func _off_it(c: Cell, u: Unit) -> Cell:
 		if off.has(h.i) or h.edge or h.cost() >= 99 or h.t == "town" or (b.unit_at(h) and b.unit_at(h) != u): continue
 		if off.has(best.i) or HexMap.dist(h, c) * 10 + HexMap.dist(h, u) < HexMap.dist(best, c) * 10 + HexMap.dist(best, u): best = h
 	return best
+
+const WITH_HIM := 6             ## companies this near the general are his army
+const SET_LOOSE := 4            ## a party this near its town goes at the militia by itself
+var lead: Cell = null           ## where the general wants to be when the turn ends
+var towns := {}                 ## the towns somebody is out to take: {cell index: true}
 
 const LEASH := 3                ## nobody strikes farther than this from where the body is going
 
@@ -426,20 +446,134 @@ func _traps(men: Array, his: Array, base: Cell, k: float) -> bool:
 ## nobody stops beside this town or strikes at anything from there
 func _keep_off(base: Cell) -> void: for h in b.map.within(base, Scheme.BITES): off[h.i] = true; b.shun[h.i] = true
 
-## a march that would stop there is stopped short or led round it, by hand
-func _go_round() -> void:
-	if off.is_empty(): return
-	for u in b.side_units("A"):
-		if u.goal_q == -9999 or not b.can_order(u) or b.cp < b.cost(u) or b.targets_from(u, b.hex_of(u)).size(): continue
+# ------------------------------------------------------------------ giving the orders
+
+## an open town within reach of somebody's march is worth more than any blow
+func _enter() -> void:
+	for t: Dictionary in w.state.towns:
+		if t.side == "A" or (t.side == "B" and Peace.truce(w)) or not t.siege.is_empty() and t.siege.side == "A": continue
+		var c := w.cell(t)
+		if b.unit_at(c) != null or off.has(c.i) or (t.side == "N" and not towns.has(c.i) and w.town_worth("A", t) <= 0): continue
+		var best: Unit = null
+		for u in b.side_units("A"):
+			if u.hero or not b.can_order(u) or b.cp < b.cost(u) or u.cls == "siege" or HexMap.dist(u, c) > u.mv or not Gifts.besieges(w, u, t) or b.in_contact(u): continue
+			if Standing.keeps_town(b, u) and w.town_at(b.hex_of(u)).cap: continue
+			if not b.move_range(u).has(c.i): continue
+			if best == null or b.cost(u) * 100 - u.hp < b.cost(best) * 100 - best.hp: best = u
+		if best == null: continue
+		b.order_move(best, c)
+		if b.over: return
+		if b.can_order(best): b.finish_unit(best)
+
+## a militia that would cost too much blood is paid to go home, when there's silver lying idle
+func _buy() -> void:
+	for t: Dictionary in w.towns_of("N"):
+		var c := w.cell(t)
+		if not towns.has(c.i) or b.unit_at(c) == null or w.gold("A") < w.pay_cost("A") + IDLE or Standing.courted(w, t): continue
+		for u in b.side_units("A"):
+			if u.hero or not b.can_order(u) or b.cp < b.cost(u) or w.pay_town(u) != t or w.can_pay(u) != "": continue
+			b.pay(u)
+			if w.pay_gates(u): return
+
+const IDLE := 200               ## silver it keeps back for wages and men before it buys anybody
+
+## the best blows for the command there is, then the general, then whoever has to be marched somewhere
+func _fight() -> void:
+	var h := b.hero_of("A")
+	tactics._commands(h)
+	# he leads the way when there's nobody about to stop him, so that the rest can close up on him as the turn ends
+	var alone := h == null or b.nearest_dist(h, b.side_units("B").filter(func(e: Unit) -> bool: return not e.routed)) > FOES
+	if alone and h and lead: _ride(h)
+	if b.over: return
+	_blows()
+	if b.over: return
+	if h and h.alive() and b.can_order(h) and not h.acted: tactics.hero_turn(h)
+	if b.over: return
+	if b.mom >= 3 and b.cp < 2 and Commands.why_not(b, "press") == "": Commands.use(b, "press"); _blows()
+	if not b.over: _by_hand()
+
+const FOES := 6                 ## with one of his this near the general minds himself
+
+## the general goes on to the next halt, or as near it as he can be without being caught there
+func _ride(h: Unit) -> void:
+	if not b.can_order(h): return
+	var rg := b.move_range(h)
+	var walk := b.walk_field(h, lead)
+	var best := b.hex_of(h)
+	var bs := 1e9
+	for i: int in rg:
+		var c: Cell = rg[i].h
+		if off.has(i) or not walk.has(i) or (c.t == "town" and w.town_at(c).get("side", "") != "A"): continue
+		var s: float = walk[i] + b.threat_at(h, c) * 2.0
+		if s < bs: bs = s; best = c
+	# with a town's militia in reach he can as well strike a blow himself
+	if best != b.hex_of(h): b.order_move(h, best)
+	if b.over or not b.can_order(h): return
+	for d in b.targets_from(h, b.hex_of(h)):
+		var f := b.forecast(h, d, b.hex_of(h))
+		if d.side == "N" and towns.has(w.cell(Standing.town_of(w, d)).i if Standing.town_of(w, d).size() else -1) and h.hp - (f.c.dmg if f.c else 0.0) > h.maxhp * 0.6: b.order_attack(h, d, b.hex_of(h)); break
+	if b.can_order(h): b.finish_unit(h)
+
+## whom a company could strike this turn and what that is worth: {u, d, h, s}, {} when nothing is
+func _best_blow(u: Unit) -> Dictionary:
+	var out := {}
+	if u.hero or not b.can_order(u) or b.cp < b.cost(u) or u.cls == "siege" and u.moved_now: return out
+	var rg: Dictionary = {b.hex_of(u).i: {"h": b.hex_of(u)}} if u.cls == "siege" or Standing.keeps_town(b, u) else b.move_range(u)
+	var foes := b._foes_of("A").filter(func(d: Unit) -> bool:
+		if d.ai == "watch" or HexMap.dist(u, d) > u.mv + u.rng.y + 1: return false
+		if d.side != "N": return not Peace.truce(w)
+		var t := Standing.town_of(w, d)
+		return t.size() > 0 and towns.has(War._i(t.i)) and not Standing.courted(w, t))
+	if foes.is_empty(): return out
+	var hot := b.threats(u)
+	for i: int in rg:
+		if off.has(i) or (b.shun.has(i) and i != b.hex_of(u).i): continue
+		var c: Cell = rg[i].h
+		for d in b.targets_from(u, c, foes):
+			var f := b.forecast_with(u, d, c, {})
+			var s: float = Standing.gain(d, f) - (f.c.dmg if f.c else 0.0) * 0.9 + f.a.flank * 8.0 + b.terr_def(c, u) * 20.0 - hot.get(i, 0) * (8.0 if Standing._far(u) else 2.0) - f.die_p * 60.0
+			if d.side == "N" and not Standing.pays(u, d, f): s -= 15.0
+			if out.is_empty() or s > out.s: out = {"u": u, "d": d, "h": c, "s": s}
+	return out
+
+const WORTH_IT := 8.0           ## a blow worth less than this isn't worth the command
+
+func _blows() -> void:
+	var all := []
+	for u in b.side_units("A"): var x := _best_blow(u); if x.size() and x.s > WORTH_IT: all.append(x)
+	while all.size() and b.cp > 0 and not b.over:
+		all.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			var p: float = x.s / maxi(1, b.cost(x.u))
+			var q: float = y.s / maxi(1, b.cost(y.u))
+			return p > q or (p == q and x.u.id < y.u.id))
+		var x: Dictionary = all.pop_front()
+		# the last blow may have changed it
+		var now := _best_blow(x.u)
+		if now.is_empty() or now.s <= WORTH_IT: continue
+		if now.s < x.s - 1.0 and all.size(): all.append(now); continue
+		b.order_attack(now.u, now.d, now.h)
+
+## whoever has somewhere to be and has to be told: the capital first, then the longest way
+func _by_hand() -> void:
+	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and u.goal_q != -9999 and b.can_order(u) and not Standing._besieging(b, u))
+	var cap := w.cap_cell("A")
+	var rank := func(u: Unit) -> int: return (0 if cap and u.goal_q == cap.q and u.goal_r == cap.r else 100 if u.order == "with" else 50) * 10 - HexMap.dist(u, b.map.hex_at(u.goal_q, u.goal_r)) + b.cost(u) * 20
+	men.sort_custom(func(x: Unit, y: Unit) -> bool: return rank.call(x) < rank.call(y) or (rank.call(x) == rank.call(y) and x.id < y.id))
+	for u: Unit in men:
+		if b.cp < b.cost(u): continue
+		var goal := b.map.hex_at(u.goal_q, u.goal_r)
 		var rg := b.move_range(u)
-		if not rg.keys().any(func(i: int) -> bool: return off.has(i)): continue
-		var walk := b.walk_field(u, b.map.hex_at(u.goal_q, u.goal_r))
+		var walk := b.walk_field(u, goal)
 		var best := b.hex_of(u)
-		var bs := 1e9
+		var bs: float = walk.get(best.i, 200.0) + b.threat_at(u, best) * 0.7
 		for i: int in rg:
-			if off.has(i) or not walk.has(i): continue
-			if walk[i] < bs: bs = walk[i]; best = rg[i].h
-		if best != b.hex_of(u): b.order_move(u, best)
+			var c: Cell = rg[i].h
+			if off.has(i) or (c.t == "town" and c != goal): continue
+			var s: float = walk.get(i, 200.0) + b.threat_at(u, c) * 0.7
+			if s < bs: bs = s; best = c
+		if best == b.hex_of(u): continue
+		b.order_move(u, best)
+		if b.over: return
 		if b.can_order(u): b.finish_unit(u)
 
 ## his stores lie open and enough of ours can be beside them this turn: they go there, whatever else they were told
@@ -448,23 +582,23 @@ func _grab() -> void:
 	var base: Cell = b.map.cells[War._i(w.state.scheme.base)]
 	var need := Scheme.robbers(w)
 	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and u.cls != "siege" and not w.state.broken.has(u.id))
-	var there := men.filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= 1)
+	var there := men.filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= Scheme.ROB_NEAR)
 	var stay := there.slice(0, need)
 	var go := []
 	var taken := {}
 	for u: Unit in men:
 		if stay.size() + go.size() >= need: break
-		if u in there or not b.can_order(u) or b.cp < b.cost(u) or HexMap.dist(u, base) > u.mv + 1: continue
+		if u in there or not b.can_order(u) or b.cp < b.cost(u) or HexMap.dist(u, base) > u.mv + Scheme.ROB_NEAR: continue
 		var rg := b.move_range(u)
 		var best: Cell = null
 		for i: int in rg:
 			var h: Cell = rg[i].h
-			if HexMap.dist(h, base) > 1 or taken.has(i) or (b.unit_at(h) and b.unit_at(h) != u): continue
+			if HexMap.dist(h, base) > Scheme.ROB_NEAR or taken.has(i) or (b.unit_at(h) and b.unit_at(h) != u): continue
 			if best == null or b.threat_at(u, h) < b.threat_at(u, best): best = h
 		if best: go.append([u, best]); taken[best.i] = true
 	if stay.size() + go.size() < need: return
 	_count("grab")
-	for u: Unit in stay: _sit(u)
+	for u: Unit in stay: _sit(u); u.goal_q = -9999; u.goal_r = -9999
 	for x: Array in go:
 		if not x[0].alive() or not b.can_order(x[0]) or b.cp < b.cost(x[0]): continue
 		b.order_move(x[0], x[1])
@@ -520,14 +654,29 @@ func _count(what: String) -> void: answers[what] = answers.get(what, 0) + 1
 func _statecraft() -> void:
 	var h := b.hero_of("A")
 	if not h or not b.can_order(h): return
+	if Gifts.settles(w, "A") and _settle_them(h): return
 	var hx := b.hex_of(h)
-	if War._i(w.state.founded) < 2 and w.can_found_at(hx) and w.gold("A") > w.found_cost("A") + 400:
+	if War._i(w.state.founded) < 2 and w.can_found_at(hx) and w.gold("A") >= (w.found_cost("A") + 400 if w.found_cost("A") else 0):
 		if w.order_found(h): return
 	for t in w.envoy_towns(h):
 		if w.gold("A") > w.envoy_cost(t) + 150:
 			if w.send_envoys(h, t):
 				envoys += 1
 				return
+
+## the settlers from Kale Akte want land. The general rides to the best of it he can reach and gives it to them there
+func _settle_them(h: Unit) -> bool:
+	var rg := b.move_range(h)
+	var best: Cell = null
+	var bs := -1e9
+	for i: int in rg:
+		var c: Cell = rg[i].h
+		if not w.can_found_at(c) or b.threat_at(h, c) > 0: continue
+		var s := b.map.neighbors(c).filter(func(n: Cell) -> bool: return n.t in ["plain", "meadow", "farm"]).size() + (2 if w.is_coast(c) else 0)
+		if s > bs: bs = s; best = c
+	if best == null: return false
+	if best != b.hex_of(h): b.order_move(h, best)
+	return not b.over and w.order_found(h)
 
 ## a war it has won is over, and the terms are still to be written
 func settle() -> void:
