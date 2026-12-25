@@ -8,7 +8,7 @@ signal picked(i: int)
 
 const GAIN := Color("#eabd45")
 const COST := Color("#e5a184")
-const ICON := {"ride": "hoof", "camp": "coins", "go": "envoy"}
+const ICON := {"ride": "hoof", "camp": "coins", "baggage": "wagon", "go": "envoy"}
 
 var view: BattleView
 var list: Array = []
@@ -20,6 +20,7 @@ var _guard: PressGuard
 
 ## [{k, n, gain, cost, foot, ok}]: the words on the three cards
 static func words(b: Battle) -> Array:
+	if b.mode == "war": return _war_words(b)
 	var out := []
 	var goers := Pursuit.near_camp(b).size()
 	for x: Dictionary in Pursuit.choices(b):
@@ -43,14 +44,43 @@ static func words(b: Battle) -> Array:
 		out.append(o)
 	return out
 
+## the same three in War, with its prizes
+static func _war_words(b: Battle) -> Array:
+	var out := []
+	var w := b.scenario as War
+	var f := WarPursuit.field(b)
+	var can := WarPursuit.matches(b)
+	var run := WarPursuit.prey(b).size()
+	var goers := WarPursuit.near(b).size()
+	var lord := ""
+	for x: Array in can: if Fields._lord(x[1]): lord = x[1].name
+	for x: Dictionary in WarPursuit.choices(b):
+		var o := {"k": x.k, "n": x.n, "ok": x.ok, "gain": "", "cost": "", "foot": x.why}
+		match str(x.k):
+			"ride":
+				o.gain = "Whoever you strike is gone for good, and their general is taken alive."
+				o.cost = "Those who strike drop to %d morale." % WarPursuit.BLOWN
+				if x.ok: o.foot = "You can reach %d of the %d running%s" % [can.size(), run, ". %s is one of them" % lord if lord != "" else ""]
+			"baggage":
+				o.gain = "%s drachmae and one of their officers." % War.dr(WarPursuit.BAGGAGE)
+				o.cost = "Everyone running gets home."
+				if x.ok: o.foot = "One of your companies can get there" if goers == 1 else "%d of your companies can get there" % goers
+			"go":
+				o.gain = "%s drachmae in ransom, and %d goodwill in every free town." % [War.dr(WarPursuit.LET_GO), WarPursuit.GOODWILL]
+				o.cost = "Everyone running gets home."
+				o.foot = "They'll be in order again in %d turns" % (Fields.RALLY_ROME if w.fac_of(f.broke) == "rom" else Fields.RALLY) if w.towns_of(f.broke).size() else "They have no town left to run to"
+		out.append(o)
+	return out
+
 ## puts the three up and gives back the key of the one picked. A bot takes the first that is open
 static func ask(v: BattleView) -> String:
 	# who can catch whom, then what the cards say, then the cards: a picture for each
 	if DisplayServer.get_name() != "headless":
-		Pursuit.matches(v.b)
+		PursuitView._matches(v.b)
 		await v.get_tree().process_frame
 	var l := words(v.b)
 	if DisplayServer.get_name() != "headless": await v.get_tree().process_frame
+	if v.b.mode == "war" and not v.hud.auto: PursuitView.look(v)
 	if v.hud.auto: return l.filter(func(x: Dictionary) -> bool: return x.ok)[0].k
 	var c := PursuitCards.new()
 	c.view = v
@@ -67,7 +97,11 @@ func _ready() -> void:
 	var h := view.hud
 	if h._clear_tw: h._clear_tw.kill()       # they were on their way back from the last blow
 	# out of sight, and out of the pointer's way: a panel nobody can see mustn't swallow a click
-	for x: Control in [h.card, h.actp, h.ord, h.roll, h.tip, h.forecast, h.chron, h.warn]:
+	var war := view.b.mode == "war"
+	var away: Array[Control] = [h.card, h.actp, h.ord, h.roll, h.tip, h.forecast, h.chron, h.warn]
+	if war:
+		for x: Control in [view.war_ui, view.fields, view.prompts]: if x: away.append(x)
+	for x: Control in away:
 		_bare.append([x, 1.0])
 		x.modulate.a = 0.0
 		_hush(x)
@@ -75,13 +109,13 @@ func _ready() -> void:
 	_log_was = h.log_btn.disabled
 	h.log_btn.disabled = true
 	h.hover_tip("")
-	h.turn_l.text = "The battle is won"
+	h.turn_l.text = "The pursuit" if war else "The battle is won"
 	h.obj_l.text = ""
 	_head = VBoxContainer.new()
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.add_theme_constant_override("separation", 0)
 	add_child(_head)
-	for x: Array in [["Their army is broken", 32, UIKit.GOLD], ["You have one turn to use it", 18, UIKit.CREAM]]:
+	for x: Array in [["Their army is broken", 32, UIKit.GOLD], ["You have one free turn to use it" if war else "You have one turn to use it", 18, UIKit.CREAM]]:
 		var l := UIKit.title(x[0], x[1], x[2]) if x[1] > 20 else UIKit.label(x[0], x[1], x[2])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

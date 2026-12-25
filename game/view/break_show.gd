@@ -24,20 +24,46 @@ var _words: Array = []
 var _hud: Array = []
 var _due: Array = []              ## [when, company, man]: still to throw his shield down
 var _litter: Litter
+var war := false
+var _music := ""
 
 static var whole := false         ## a test asks for the whole scene where there is no screen to show it on
 
 static func quick(v: BattleView) -> bool:
 	return v.preview or v.hud == null or not whole and (DisplayServer.get_name() == "headless" or v.hud.auto)
 
-## how many of the events after "break" belong to it
+## how many of the events after "break" belong to it. In War everybody else's turn follows on, so only those who broke are
+## in it, and those who had run from them and come back to look
 static func reach(evs: Array, from: int) -> int:
 	var k := from
+	if from > 0 and evs[from - 1].has("field"):
+		var who := {int(evs[from - 1].general): true}
+		for ring: Array in evs[from - 1].rings: for id: Variant in ring: who[int(id)] = true
+		while k < evs.size() and (evs[k].e in ["chron", "rally"] or evs[k].e in ["move", "face"] and who.has(int(evs[k].id))): k += 1
+		return k
 	while k < evs.size() and evs[k].e in WITH: k += 1
 	return k
 
+## whoever is told to run twice (the rules move him off the wagons) runs once, all the way
+static func one_run(after: Array) -> Array:
+	var out := []
+	var had := {}
+	for x: Dictionary in after:
+		if x.e == "move" and had.has(int(x.id)):
+			var m: Dictionary = had[int(x.id)]
+			m.path = m.path + x.path.slice(1)
+			m.facing = x.facing
+			continue
+		if x.e == "move": x = x.duplicate(); had[int(x.id)] = x
+		out.append(x)
+	return out
+
 ## seconds between one ring and the next, so that a big army doesn't take longer than a small one
 static func gap(rings: int) -> float: return minf(GAP, MOST / maxi(1, rings))
+
+## in War it happens more than once and there's a war waiting: the same scene, quicker
+const WAR_GAP := 0.22
+const WAR_MOST := 1.6
 
 static func title(side_: String) -> String: return "Their army breaks" if side_ == "B" else "Our army breaks"
 
@@ -46,19 +72,26 @@ static func fate(e: Dictionary) -> Array:
 		"fell": ["%s is dead" % e.name, "He stood his ground when the others ran"]}[e.fate]
 
 static func play(v: BattleView, e: Dictionary, after: Array) -> void:
+	after = one_run(after)
+	if v.fields: v.fields.broke(int(e.field))
 	if quick(v):
 		for ring: Array in e.rings:
 			for id: Variant in ring: if v.nodes.has(int(id)): v.nodes[int(id)].set_routed(true); empty_hands(v.nodes[int(id)])
 		var moves := after.filter(func(x: Dictionary) -> bool: return x.e == "move")
 		if moves.size(): await v._play_together(moves)
 		for x: Dictionary in after: if x.e != "move": await v._play_one(x)
+		if v.fields and int(e.at) >= 0: v.fields.leave(int(e.field), str(e.side), int(e.at), false)
 		return
+	# after ours has run the view goes back to where it was. After theirs it stays, since what to do about it comes next
+	var from := {"t": v.rig._goal_target, "d": v.rig._goal_dist, "y": v.rig._goal_yaw}
 	var show := BreakShow.new()
+	show.war = v.b.mode == "war"
 	v.add_child(show)
 	await show._run(v, e, after)
 	if is_instance_valid(show):
 		show._put_back()          # now, and not at the end of the frame: the cards are about to clear the panels away
 		show.queue_free()
+	if v.fields and e.side == "A" and v.is_inside_tree(): v._saved_view = from
 
 # ------------------------------------------------------------------ shields
 
@@ -78,11 +111,29 @@ static func strip(n: UnitNode, m: Dictionary) -> bool:
 	var dye: Color = (c.blist[h >> 16] as Crowd.Batch).color[h & 0xffff]
 	c.remove(h)
 	m.h = c.add(k, dye, dye.a, int(n.info.id))
+	m.had = [m.kit, m.role]
 	m.kit = k
 	m.role = -1
 	c.place(m.h, at)
 	c.play(m.h, "ride" if n.riders else "idle_free", 0.0, randf())
 	return true
+
+## In order again: whoever threw his shield and spear away has been given others
+static func arm(n: UnitNode) -> void:
+	if n.crowd == null or n.beasts: return
+	for m: Dictionary in n.men:
+		if not m.has("had") or not m.alive or m.has("gone"): continue
+		var c := n.crowd
+		var h := int(m.h)
+		var at := c.transform_of(h)
+		var dye: Color = (c.blist[h >> 16] as Crowd.Batch).color[h & 0xffff]
+		c.remove(h)
+		m.kit = m.had[0]
+		m.role = m.had[1]
+		m.erase("had")
+		m.h = c.add(m.kit, dye, dye.a, int(n.info.id))
+		c.place(m.h, at)
+		n._do(m, n._rest(m), randf() * 0.3)
 
 ## The shields a broken army leaves on the ground: they fly from the arm, turn over once and lie where they fall
 class Litter:
@@ -173,6 +224,10 @@ func _begin(v: BattleView, e: Dictionary) -> void:
 	var tw := create_tween().set_parallel()
 	tw.tween_method(_fade_plates, 0.0, 1.0, 0.5)
 	for x: Array in _hud: tw.tween_property(x[0], "modulate:a", 0.0, 0.4)
+	if war and v.war_ui:
+		_hud.append([v.war_ui, v.war_ui.modulate.a])
+		tw.tween_property(v.war_ui, "modulate:a", 0.0, 0.4)
+	_music = str(Audio.get("_want"))
 	hush()
 	var men := 0
 	for ring: Array in e.rings:
@@ -206,6 +261,9 @@ func _put_back() -> void:
 	if is_instance_valid(v) and v.is_inside_tree():
 		v.rig.enabled = _was.on
 		v.rig.ease_k = 5.0
+		if war:
+			Audio.music(_music)
+			Audio.ambience(0.55, 0.45)
 
 func _exit_tree() -> void: _put_back()
 
@@ -237,26 +295,28 @@ func _run(v: BattleView, e: Dictionary, after: Array) -> void:
 	v.hud.banner(title(side), "They're throwing down their shields", "gold" if side == "B" else "red")
 	Audio.sfx("wind_gust", Vector3.INF, -2.0)
 	_draw_up(all, chief)
-	await _pause(0.9)
-	var each := gap(e.rings.size())
+	await _pause(0.6 if war else 0.9)
+	var each := minf(WAR_GAP, WAR_MOST / maxi(1, e.rings.size())) if war else gap(e.rings.size())
 	for ring: Array in e.rings:
 		for id: Variant in ring: if v.nodes.has(int(id)): _throw_down(v.nodes[int(id)])
 		await _pause(each)
-	await _pause(0.5)
+	await _pause(0.3 if war else 0.5)
 	if chief: _turn_to(chief, all)
-	await _pause(1.1 if chief else 0.3)
+	await _pause((0.6 if war else 1.1) if chief else 0.3)
 	var left := [0]
 	if after.any(func(x: Dictionary) -> bool: return x.e == "move"): Audio.sfx("men_running", _middle(all), 2.0)
 	for x: Dictionary in after:
 		if x.e == "move": _flee(x, left)
 		elif x.e == "chron": v.hud.chron_add(v.b.turn, x.txt, x.cls)
-	await _pause(1.0)
+		elif x.e == "rally": v._play_one(x)
+	await _pause(0.5 if war else 1.0)
+	if war and int(e.at) >= 0: v.fields.leave(int(e.field), side, int(e.at))
 	for x: Dictionary in after:
 		if x.e != "general": continue
 		await general(v, x)
 		await _pause(1.4)
 	while left[0] > 0 and is_inside_tree(): await get_tree().process_frame
-	await _pause(0.6)
+	await _pause(0.3 if war else 0.6)
 	_skip = true
 	_drop_due()
 
@@ -341,16 +401,20 @@ func _flee(e: Dictionary, left: Array) -> void:
 static func general(v: BattleView, e: Dictionary) -> void:
 	var n: UnitNode = v.nodes.get(int(e.id))
 	var say := fate(e)
+	var taker := "A"
+	var lost := v.b.mode == "war" and v.b.unit_by_id(int(e.id)) != null and v.b.unit_by_id(int(e.id)).side == "A"
+	if lost: say = ["%s is taken" % e.name, "They have him, and the war goes on without him"]; taker = "B"
+	var tone := "red" if lost else "gold"
 	if n == null or quick(v):
 		if n and e.fate == "fell": n.fall_all()
 		if n and e.fate != "fell": v._lift(int(e.id))
 		elif n: v.nodes.erase(int(e.id)); n.queue_free()
-		if v.hud: v.hud.banner(say[0], say[1], "gold")
+		if v.hud: v.hud.banner(say[0], say[1], tone)
 		return
 	v.nodes.erase(int(e.id))
 	n.hp = 0.0                 # nobody brings his spear down at the sight of him now
 	n.ring.visible = false; n.bar_bg.visible = false; n.bar_fill.visible = false
-	v.hud.banner(say[0], say[1], "gold")
+	v.hud.banner(say[0], say[1], tone)
 	match str(e.fate):
 		"fell":
 			Audio.sfx("body", n.position)
@@ -359,7 +423,8 @@ static func general(v: BattleView, e: Dictionary) -> void:
 		"taken":
 			empty_hands(n)
 			Audio.sfx("shields_down", n.position, -4.0)
-			_bring_in(v, n)
+			if v.b.mode == "war": _lead_off(v, n, taker)
+			else: _bring_in(v, n)
 
 static func _go(v: BattleView, n: UnitNode, to: Vector3, mps: float) -> void:
 	var from := n.position
@@ -398,9 +463,16 @@ static func _strike_off(v: BattleView, n: UnitNode) -> void:
 	v.nodes[id] = n
 	v._lift(id)
 
-static func _bring_in(v: BattleView, n: UnitNode) -> void:
+## a war goes on over the same ground for thirty turns, so he is brought in and then he's gone
+static func _lead_off(v: BattleView, n: UnitNode, by: String) -> void:
+	await _bring_in(v, n, by)
+	if not v.is_inside_tree(): return
+	await v.wait(1.6)
+	if is_instance_valid(n): _strike_off(v, n)
+
+static func _bring_in(v: BattleView, n: UnitNode, whose := "A") -> void:
 	var by: UnitNode = null
-	for u in v.b.side_units("A"):
+	for u in v.b.side_units(whose):
 		var o: UnitNode = v.nodes.get(u.id)
 		if o and (by == null or o.position.distance_to(n.position) < by.position.distance_to(n.position)): by = o
 	if by == null: return

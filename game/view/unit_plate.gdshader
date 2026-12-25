@@ -94,7 +94,7 @@ void fragment() {
 			vec2 q = vec2(fract(at) * w, px.y - 28.0);
 			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, 20.0), 4.0);
 			// good news on dark glaze, bad news on red
-			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
+			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 || id > 8 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
 			over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
 			over(d, ground, smoothstep(aa, -aa, b + 1.3));
 			float f = float(id);

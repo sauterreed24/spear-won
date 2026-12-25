@@ -4,7 +4,7 @@ extends RefCounted
 ## power signs whatever the other side writes (Peace). The first time a side falls under WIND_AT it gets its second wind:
 ## three companies and some silver come by sea, and the sails show a turn ahead. From turn WEARY both sides tire a little
 ## more each turn, so that no war lasts past turn 35.
-## War.state.will: {A, B}. War.state.wind: {A: {used: has it been called for, turn: when they land, -1 until the sails are
+## War.state.will: {A, B}. War.state.will_log: note_down. War.state.wind: {A: {used: has it been called for, turn: when they land, -1 until the sails are
 ## seen, port: the town they're making for, as a cell index, -1 once it's over, ids: the companies aboard}, B: ...}
 
 const START := 100
@@ -49,8 +49,19 @@ static func add(w: War, side: String, n: int, why: String) -> void:
 	var was: Dictionary = S.will.duplicate()
 	S.will[side] = clampi(of(w, side) + n, 0, START)
 	if S.will[side] == was[side]: return
+	note_down(S.will_log, w.battle.turn, side, why, S.will[side] - was[side])
 	w.battle.emit("will", {"A": S.will.A, "B": S.will.B, "was": was, "side": side, "why": why})
 	if of(w, side) < WIND_AT and of(w, side) > 0: S.wind[side].used = true
+
+const TOLD := 8            ## how many of the last changes are kept, for whoever points at the bar
+
+## the last things that moved either side's will: [[turn, side, why, how much], ...], the newest last. The same thing twice
+## in a turn is one line
+static func note_down(l: Array, turn_: int, side: String, why: String, n: int) -> void:
+	for x: Array in l:
+		if int(x[0]) == turn_ and x[1] == side and x[2] == why: x[3] = int(x[3]) + n; return
+	l.append([turn_, side, why, n])
+	if l.size() > TOLD: l.pop_front()
 
 ## the start of a side's turn: weariness, three quarters of the towns, the second wind
 static func turn(w: War, side: String) -> void:

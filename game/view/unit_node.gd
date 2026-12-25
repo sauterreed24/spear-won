@@ -1265,7 +1265,7 @@ func glide_plate(k: float) -> void:
 func set_morale(k: float) -> void:
 	_plate.set_shader_parameter("morale", clampf(k, 0.0, 1.0))
 
-const TAGS := ["wall", "ready", "pinned", "duped", "taunted", "braced", "tired", "waver", "acted"]
+const TAGS := ["wall", "ready", "pinned", "duped", "taunted", "braced", "tired", "waver", "acted", "broken1", "broken2", "broken3"]
 var _tags: Array[String] = []
 
 ## small chips over the plate, four at the most, bad news first
@@ -1273,7 +1273,7 @@ func set_status(tags: Array[String]) -> void:
 	if tags == _tags: return
 	_tags = tags.duplicate()
 	var ids: Array[int] = []
-	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired"]:       # "acted" has no sign of its own: the whole plate goes dim
+	for t: String in ["broken1", "broken2", "broken3", "pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired"]:       # "acted" has no sign of its own: the whole plate goes dim
 		if t in tags and ids.size() < 4: ids.append(TAGS.find(t))
 	_plate.set_shader_parameter("chip_n", ids.size())
 	ids.resize(4)
@@ -1416,7 +1416,7 @@ func way_out() -> float:
 
 func set_routed(on: bool) -> void:
 	routed = on
-	if not on: gaze = 0.0
+	if not on: gaze = 0.0; BreakShow.arm(self)
 	if beasts:
 		for m in men:
 			m.yaw = randf_range(-0.6, 0.6) if on else randf_range(-0.06, 0.06)
