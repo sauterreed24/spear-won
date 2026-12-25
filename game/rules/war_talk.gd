@@ -7,7 +7,7 @@ extends RefCounted
 ##   WarTalk.line(w, moment, args) -> {c: whose portrait, t: the words, n: his name}, or {} when nobody has anything to say
 ## The same line comes back however often it is asked for within a turn, so a screen can be drawn again.
 ##   WarTalk.say(w, moment, args) puts it over the speaker's head on the field (event "word"). The rules do this themselves
-## for everything that happens on the field (SAID_BY). The screens ask for the rest with line(): the landing, the supper,
+## for everything that happens on the field. The screens ask for the rest with line(): the landing, the supper,
 ## and the table.
 ##
 ## The first word of a war for anybody but Macedon: begin

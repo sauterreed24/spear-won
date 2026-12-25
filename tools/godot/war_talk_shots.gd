@@ -2,7 +2,7 @@ extends Node
 ## Pictures of what is said in War, and of its three lessons, in a war the bot has played up to that point. Usage, from game/:
 ## OUT=dir xvfb-run -a -s "-screen 0 1366x768x24" godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1366x768 -s ../tools/godot/play_by_hand_run.gd
 ## with BODY set to this file's full path. SEED, ME, FOE and SIZE choose the war, and WANT is any of these with commas
-## between: canvas, goods, break, wind, over (his scheme, however it ended), herald
+## between: canvas, goods, break, beaten (his army), wind, over (his scheme, however it ended), herald, ashore
 var out := OS.get_environment("OUT")
 func env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) else d
 func _ready() -> void: _go()
@@ -14,6 +14,7 @@ func shot(n: String) -> void:
 	print("shot ", n)
 	get_viewport().disable_3d = true        # the field is only drawn for the picture, or his turn takes minutes without a graphics card
 func war() -> Battle:
+	Landing.by_itself = env("ME", "mac") == "mac"      # an enemy Macedon lands while you watch
 	var b := War.create(env("ME", "mac"), env("FOE", "car"), env("SIZE", "m"), 1.0, int(env("SEED", "11")))
 	b.auto = true
 	b.start()
@@ -27,6 +28,8 @@ func fits(want: String, e: Dictionary) -> bool:
 		"break": return e.e == "break"
 		"wind": return e.e == "sails" and e.what == "wind" or (e.e == "banner" and str(e.text).begins_with("Sails making"))
 		"herald": return e.e == "herald"
+		"ashore": return e.e == "spear_in"
+		"beaten": return e.e == "break" and e.side == "B"
 	return false
 func _go() -> void:
 	await get_tree().process_frame
