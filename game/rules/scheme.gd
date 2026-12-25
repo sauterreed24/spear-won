@@ -33,7 +33,10 @@ const FIRST := 4                ## and on this one he settles on his first schem
 const FIRST_LANDED := 5         ## or on this one, if he has just come ashore
 const PREPARE := 3              ## turns he prepares
 const WAITS := 2                ## turns he puts the march off for want of men, before he drops it
-const DEADLINE := {"s": 5, "m": 6, "l": 7}
+const DEADLINE := {"s": 6, "m": 7, "l": 8}     ## turns he has, or as many as he reckons it takes when that's more
+const LONGEST := {"s": 7, "m": 9, "l": 11}     ## and he won't start on anything he reckons takes longer than this
+const SLACK := 1                ## he plans on being done this many turns inside it, since something always goes wrong
+const PATIENCE := 3             ## and this long he lies in wait before he gives a trap up
 const SHARE := 0.6              ## of the companies in the field that march
 const LEAST := 3
 const MOST := 9
@@ -53,7 +56,7 @@ const SHY := 4                  ## the screen falls back when two of yours are t
 const THREAT := 5               ## a town of his with a company of yours this near wants a garrison
 const RELIEF := 5               ## how far the force goes to save a town while it prepares
 const CUT_FROM := 3             ## towns you must hold before there's anything to cut
-const TOO_MANY := 1.0           ## he doesn't march at towns with more of your strength by them than this, as a share of what he'd send
+const TOO_MANY := 1.5           ## he doesn't march at towns with more of your strength by them than this, as a share of what he'd send
 const ROUND := 2                ## half steps he would go round to keep WATCHED hexes from a company of yours, and for all of them together
 const ROUND_MOST := 8
 const WATCHED := 2              ## how near the way there, or the town at the end of it, your men count
@@ -113,6 +116,7 @@ static func fresh() -> Dictionary:
 
 static func _s(w: War) -> Dictionary: return w.state.scheme
 static func _c(w: War, i: int) -> Cell: return w.battle.map.cells[i]
+static func longest(w: War) -> int: return LONGEST.get(w.state.size, LONGEST.m)
 static func deadline(w: War) -> int: return DEADLINE.get(w.state.size, DEADLINE.m)
 ## has he a scheme under way (an errand is none)
 static func live(w: War) -> bool: return _s(w).kind != "" and _s(w).stage in ["prepare", "march", "hold"]
@@ -342,7 +346,7 @@ static func _settle(w: War, p: Dictionary) -> void:
 	w.state.erase("looted")      # he has used the garrison lists he took with your baggage (WarPursuit)
 	var quick := 1 if War._i(S.n) == 0 and _hostages(w) == "B" else 0
 	S.merge({"kind": p.kind, "stage": "prepare", "since": b.turn, "march": b.turn + PREPARE - quick, "due": 0, "base": p.base, "targets": p.targets, "seen": false, "spied": false,
-		"called": "", "ringed": false, "next": "", "sprung": 0, "waited": 0, "lost": 0, "n": War._i(S.n) + 1, "weak": false}, true)
+		"called": "", "ringed": false, "next": "", "sprung": 0, "waited": 0, "lost": 0, "n": War._i(S.n) + 1, "weak": false, "need": int(p.get("need", 0))}, true)
 	if War._i(S.learn.engine): _bring_an_engine(w)
 	var town: String = w.town_at(_c(w, p.base)).name
 	_tell(w, "prepare")
@@ -460,7 +464,7 @@ static func _barred(w: War, far: Dictionary, way: Array) -> bool:
 	return _might(_ours(w).filter(func(u: Unit) -> bool: return way.any(func(c: Cell) -> bool: return HexMap.dist(u, c) <= WATCHED))) > float(far.force) * TOO_MANY
 
 ## these two towns in the better order, with the base he'd start from, or {} when he can't have both inside the deadline.
-## "The deadline counts from the turn he marches", and the last of it is the turn he holds them through
+## The deadline counts from the turn he marches, and the last of it is the turn he holds them through
 static func _fits(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases: Array) -> Dictionary:
 	var best := {}
 	for pair: Array in [[x, y], [y, x]]:
@@ -469,10 +473,10 @@ static func _fits(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases: 
 		var a := War._i(pair[0].i)
 		var z := War._i(pair[1].i)
 		var one: int = await _legs(w, far, War._i(base.i), a)
-		if one > deadline(w): continue
+		if one > longest(w): continue
 		var two: int = one + await _legs(w, far, a, z)
 		var need := maxi(one + _taking(w, pair[0]), two + _taking(w, pair[1]))
-		if need <= deadline(w) and (best.is_empty() or need < best.need) and not _barred(w, far, _way(w, far, War._i(base.i), a) + _way(w, far, a, z)): best = {"targets": [a, z], "base": War._i(base.i), "need": need}
+		if need <= longest(w) and (best.is_empty() or need < best.need) and not _barred(w, far, _way(w, far, War._i(base.i), a) + _way(w, far, a, z)): best = {"targets": [a, z], "base": War._i(base.i), "need": need}
 	return best
 
 static func _lay(w: War, kind: String, far: Dictionary) -> Dictionary:
@@ -580,7 +584,7 @@ static func _by_sea(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases
 		var way: Dictionary = ways.get(War._i(t.i), {})
 		if on_foot > WALKS and way.is_empty(): return {}
 		need = maxi(need, (on_foot if on_foot <= WALKS else War._i(way.turns) + 1) + _taking(w, t))
-	return {"targets": [War._i(x.i), War._i(y.i)], "base": home.i, "need": need} if need <= deadline(w) else {}
+	return {"targets": [War._i(x.i), War._i(y.i)], "base": home.i, "need": need} if need <= longest(w) else {}
 
 ## the shores near these towns that ships from `home` can reach: {town cell index: {turns, shores: {cell index: way}}}
 static func _voyages(w: War, home: Cell, towns: Array) -> Dictionary:
@@ -667,7 +671,7 @@ static func _go(w: War) -> void:
 			_rest(w)
 		else: S.march = b.turn + 1
 		return
-	S.stage = "march"; S.since = b.turn; S.march = b.turn; S.due = b.turn + deadline(w)
+	S.stage = "march"; S.since = b.turn; S.march = b.turn; S.due = b.turn + (PATIENCE if S.kind == "bleed" else maxi(deadline(w), War._i(S.get("need", 0)) + SLACK))
 	# whoever never turned up isn't part of it
 	for u in with_role(w, "strike"): if not u in there: S.roles[u.id] = "garrison"
 	_tell(w, "march", {"n": there.size()})
