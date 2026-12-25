@@ -456,7 +456,7 @@ func _him() -> void:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(vb)
 	var word := heart(will)
-	vb.add_child(UIKit.title(word[0], 24, word[1]))
+	vb.add_child(UIKit.title(("%s, %s" % [power, word[0].to_lower()]) if they else word[0], 20 if they else 24, word[1]))
 	vb.add_child(UIKit.meter(will / 100.0, _foe_col(), 8))
 	if gone > 0: vb.add_child(MenScreen.text("Off the field, wounded. Back in %d turn%s." % [gone, "s" if gone > 1 else ""], 15, UIKit.GREEN))
 	# what you know, and nothing about what you don't
@@ -467,8 +467,8 @@ func _him() -> void:
 	var says := []
 	if not live: says.append("Nothing that anybody has seen.")
 	else:
-		if known: _planned(S.kind)
-		elif Scheme.out(w): says.append("His men are on the road from %s and nobody can tell you why." % base)
+		if known: _planned(S.kind, they)
+		elif Scheme.out(w): says.append(("Their" if they else "His") + " men are on the road from %s and nobody can tell you why." % base)
 		else: says.append("Something is under canvas in the square at %s. Get a company within %d hexes and you'll see what it is." % [base, Scheme.sight(w)])
 		if S.ringed:
 			var names: Array = S.targets.map(func(i: Variant) -> String: return w.town_at(view.b.map.cells[int(i)]).name)
@@ -476,7 +476,7 @@ func _him() -> void:
 		if S.spied and not Scheme.out(w): says.append("[b]%d[/b] companies march on turn [b]%d[/b]." % [Scheme.spy(w).n, War._i(S.march)])
 		if Scheme.out(w):
 			if known and S.kind != "bleed": says.append("%s until turn [b]%d[/b] to do it." % ["They have" if they else "He has", War._i(S.due)])
-			says.append("[b]%d[/b] of your companies next to %s could carry off his stores." % [Scheme.robbers(w), base])
+			says.append("[b]%d[/b] of your companies next to %s could carry off %s stores." % [Scheme.robbers(w), base, "their" if they else "his"])
 	var pr: Dictionary = S.prize
 	if pr.size():
 		says.append("[color=#e08a70]%s.[/color] Take back %s and that's over." % [Scheme.OFF[pr.kind], " or ".join(pr.targets.map(func(i: Variant) -> String: return w.town_at(view.b.map.cells[int(i)]).name))])
@@ -491,7 +491,7 @@ func _him() -> void:
 
 func _idle(they: bool) -> String: return "They have nothing under way" if they else "He has nothing under way"
 
-func _planned(k: String) -> void:
+func _planned(k: String, they := false) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
 	_body.add_child(hb)
@@ -501,7 +501,7 @@ func _planned(k: String) -> void:
 	vb.add_theme_constant_override("separation", 0)
 	hb.add_child(vb)
 	vb.add_child(UIKit.title(Scheme.NAMES[k], 18, UIKit.CREAM))
-	vb.add_child(MenScreen.text(Scheme.TELLS[k], 15, UIKit.MUTED))
+	vb.add_child(MenScreen.text(Scheme.TELLS[k].replace("He wants", "They want") if they else Scheme.TELLS[k], 15, UIKit.MUTED))
 
 ## the treaty this war began with, a line for each term, from the side of whoever is reading it
 static func sworn(T: Dictionary, me: String) -> Array:
@@ -718,7 +718,8 @@ func _quiet(t: Dictionary) -> bool:
 
 ## what a restless town will do and what stops it. War says it itself where it can
 func unrest_words(t: Dictionary) -> String:
-	if w.has_method("unrest_word"): return str(w.call("unrest_word", t))
+	var said := str(w.call("unrest_word", w.cell(t))) if w.has_method("unrest_word") else ""
+	if said != "": return said.trim_suffix(".") + "."
 	var n := War._i(t.unrest)
 	var left := "%d more turn%s" % [n, "s" if n > 1 else ""]
 	if t.cap: return "Restless for %s, and pays half until then." % left
@@ -747,22 +748,22 @@ static func brief(war: War) -> String:
 		if Will.sails(war, side): return "%s for %s" % ["Sails" if side == "B" else "Your ships", war.town_at(war.battle.map.cells[War._i(war.state.wind[side].port)]).name]
 	return ""
 
-## is he down to the last company he has, with no way to raise another
+## is he down to the last company he has
 static func lasts(war: War) -> bool:
 	if war.state.why != "" or not war.state.landing.is_empty(): return false
 	var n := war.battle.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "").size() + Sea.ships(war, "B").size()
-	return n == 1 and not war.can_muster("B")
+	return n == 1
 
 ## what is moving the will of either side most as things stand now, in a line, for the tip on the bar
 static func will_now(war: War) -> String:
 	var foe: String = War.FAC[war.state.foe].n
 	var need := war.need()
 	var of := WarTale._num(war.state.towns.size())
-	if lasts(war): return "%s is down to its last company. Destroy it and the war is over." % foe
+	if lasts(war): return "%s is down to its last company. Destroy it and %s has no army." % [foe, foe]
 	for side: String in ["A", "B"]:
 		if war.held(side) < need: continue
 		var n := WarTale._num(war.held(side))
 		return "You hold %s towns of %s, so %s loses %d a turn." % [n, of, foe, -Will.QUARTERS] if side == "A" else "%s holds %s towns of %s, so you lose %d a turn." % [foe, n, of, -Will.QUARTERS]
 	if war.battle.turn >= Will.WEARY: return "Everybody is tired of the war. Both sides lose %d next turn." % (war.battle.turn + 2 - Will.WEARY)
 	var more := need - war.held("A")
-	return "Nothing is wearing it down by itself. Take %s more town%s and %s loses %d a turn." % [WarTale._num(more), "" if more == 1 else "s", foe, -Will.QUARTERS]
+	return "Nothing wears it down every turn yet. Take %s more town%s and %s loses %d a turn." % [WarTale._num(more), "" if more == 1 else "s", foe, -Will.QUARTERS]

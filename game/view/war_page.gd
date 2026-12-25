@@ -54,11 +54,11 @@ func _words() -> void:
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(hb)
 		var big: bool = l.k == "turn"
-		var h := UIKit.title(l.h, _px(18), UIKit.GOLD if big else UIKit.TERRA)
+		var h := UIKit.title(l.h, _px(19), UIKit.GOLD if big else UIKit.TERRA)
 		h.custom_minimum_size.x = 76 * _k
-		h.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		h.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hb.add_child(h)
-		var x := UIKit.label(l.x, _px(19 if big else 17), Color("#f3d79a") if big else UIKit.CREAM)
+		var x := UIKit.label(l.x, _px(20 if big else 18), Color("#f3d79a") if big else UIKit.CREAM)
 		x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(x)

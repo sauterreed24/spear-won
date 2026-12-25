@@ -1455,6 +1455,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.3)
 		"treasury":
 			if war_ui: war_ui.refresh()
+		"last_company": hud.banner(str(e.text).get_slice(". ", 0) if e.side == "A" or not war_ui else WarPanel.brief(war_ui.w), str(e.text).get_slice(". ", 1), "red" if e.side == "A" else "gold")
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n and not preview:

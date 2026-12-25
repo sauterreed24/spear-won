@@ -990,6 +990,7 @@ func show_tip(c: Cell) -> void:
 
 func _build_chron() -> void:
 	chron = PanelContainer.new()
+	chron.mouse_force_pass_scroll_events = false       # the wheel reads on, and leaves the map where it is
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	chron.add_child(sc)

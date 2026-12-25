@@ -85,7 +85,7 @@ static func how(w: War) -> String:
 	var him: String = DB.boss(War.FAC[w.state.foe].boss).n if not WarTalk.away(w) else foe
 	var end: Dictionary = w.state.end
 	match str(w.state.why):
-		"peace": return "%s asked for peace with %s of %d towns left, and you gave it." % [him, _num(War._i(end.get("B", 0))), War._i(end.get("of", w.state.towns.size()))]
+		"peace": return "%s asked for peace with %s of %s towns left, and you gave it." % [him, _num(War._i(end.get("B", 0))), _num(War._i(end.get("of", w.state.towns.size())))]
 		"asked": return "You asked for peace and %s set the terms." % him
 		"army":
 			if won: return "You destroyed the last company %s had, and it couldn't pay for another." % foe
@@ -94,10 +94,11 @@ static func how(w: War) -> String:
 	for x: Array in w.state.will_log: if x[1] == ("B" if won else "A") and int(x[3]) < 0: last = str(x[2])
 	var held := _num(War._i(end.get("A" if won else "B", 0)))
 	var of := _num(War._i(end.get("of", w.state.towns.size())))
+	if not last in ["capital", "nowhere"] and w.held("B" if won else "A") == 0: last = "nowhere"
 	var why: String = {"capital": "when its capital fell" if won else "when your capital fell", "broken": "when its army broke" if won else "when your army broke", "lost": "when another town fell",
 		"quarters": "with %s of the %s towns in %s hands" % [held, of, "your" if won else "his"], "dead": "with its companies going down one by one" if won else "with your companies going down one by one",
 		"general": "when its general was carried off" if won else "when you were carried off the field", "ruined": "when his last scheme came to nothing", "named": "when you saw through his last scheme",
-		"off": "when his scheme came off", "weary": "because everyone was tired of it", "nowhere": "with no town left to fight from"}.get(last, "")
+		"off": "when his scheme came off", "weary": "because everyone was tired of it", "nowhere": "with no town left"}.get(last, "")
 	return ("%s gave up %s." % [foe, why] if won else "Your side gave up %s." % why) if why != "" else ("%s has had enough." % foe if won else "Your men have had enough.")
 
 ## the towns you marched into or won over, in the order they came: [[turn, name]]
@@ -130,6 +131,15 @@ static func page(w: War) -> Array:
 	var all := lines(w)
 	var turned: Array = all.filter(func(l: Dictionary) -> bool: return l.get("turn", false))
 	var plots: Array = all.filter(func(l: Dictionary) -> bool: return not l.get("turn", false))
+	var lost: String = "B" if w.state.peace.by == "A" else "A"
+	var x: Dictionary = _of(w).worst.get(lost, {})
+	# the worst of it was one of his schemes, or your seeing through one
+	if turned.is_empty() and x.size():
+		var on: Array = plots.filter(func(l: Dictionary) -> bool: return War._i(l.t) == War._i(x.t))
+		if x.why == "named": turned = [{"t": War._i(x.t), "x": "The war turned when you said what he was planning, and you were right."}]
+		elif on.size():
+			turned = [{"t": War._i(x.t), "x": on[0].x + " The war turned there."}]
+			plots.erase(on[0])
 	if turned.size(): out.append({"h": "Turn %d" % turned[0].t, "x": turned[0].x, "k": "turn"})
 	if plots.size(): out.append({"h": "Turn %d" % plots.back().t, "x": plots.back().x, "k": ""})
 	var got := taken(w)

@@ -25,7 +25,7 @@ static func tell(w: War, k: String) -> Dictionary:
 	var purse := func(n: int) -> String: return War.dr(mini(n, maxi(0, w.gold("A"))))
 	match k:
 		"merc": return {"b": "An Oscan captain has walked down to %s with three hundred men. Their last employer stopped paying them, and he'd like to work for you." % at,
-			"d": ["1,200 drachmae. You get Campanian Swords, level 3, at %s. They draw %s a turn." % [at, War.dr(w.wage_of("campanian", "cam", "A"))], "It costs nothing and nothing comes of it."]}
+			"d": ["1,200 drachmae. You get Campanian Swords, level 3. They draw %s a turn in wages." % [War.dr(w.wage_of("campanian", "cam", "A"))], "It costs nothing and nothing comes of it."]}
 		"grain": return {"b": "Three merchantmen from Naucratis are in the harbour at %s with wheat for the army. The grain dealers there would buy the lot." % at,
 			"d": ["You get 800 drachmae.", "Every company gets back 15% of its strength and 25 morale."]}
 		"omen": return {"b": "At dawn an eagle came down on the right of the camp at %s and took a hare. %s Yours wants a bull sacrificed to be sure." % [at, "The seer Aristander would have called it a sign." if w.state.pfac == "mac" else "Any seer would call it a sign."],
@@ -33,7 +33,7 @@ static func tell(w: War, k: String) -> Dictionary:
 		"plague": return {"b": "Fever has broken out in the lower town at %s, and the soldiers have been drinking there. The physicians want money for herbs and to burn the bedding." % at,
 			"d": ["%s drachmae, and nobody else falls ill." % purse.call(60), "It costs nothing. Each of your companies has 1 chance in 3 of losing a quarter of its strength."]}
 		"deserters": return {"b": "A company of %s's soldiers came over to %s last night. They haven't been paid in months and want to serve you instead." % [War.FAC[w.state.foe].n, at],
-			"d": ["500 drachmae. You get %s, level 3, at %s. They draw %s a turn." % [DB.unit(War.ARMY[w.state.foe][0]).n, at, War.dr(w.wage_of(War.ARMY[w.state.foe][0], w.state.pfac, "A"))],
+			"d": ["500 drachmae. You get %s, level 3. They draw %s a turn in wages." % [DB.unit(War.ARMY[w.state.foe][0]).n, War.dr(w.wage_of(War.ARMY[w.state.foe][0], w.state.pfac, "A"))],
 				"Their old commander pays you up to 400 drachmae for them, if he has it."]}
 		"spy":
 			var his := w.cap_town("B")

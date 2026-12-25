@@ -129,7 +129,8 @@ func test_the_build_list_never_moves_and_a_mistake_can_be_undone_in_its_row() ->
 	p.refresh()
 	assert_eq(_titles(p), rich, "and with something built")
 	var b: Button = p._body.find_children("Back", "Button", true, false)[0]
-	b.pressed.emit()
+	b.pressed.emit.call_deferred()
+	await wait_process_frames(2)
 	await wait_until(func() -> bool: return not v.busy, 10.0)
 	await wait_physics_frames(6)
 	assert_eq([w.gold("A"), War._i(w.bld(t).market)], [900, 0])
@@ -313,12 +314,11 @@ func test_the_tip_on_the_bar_says_what_is_moving_it() -> void:
 func test_the_last_company() -> void:
 	var w := _war()
 	assert_false(WarPanel.lasts(w))
-	w.state.gold.B = -500
-	var men: Array = w.battle.side_units("B")
+	var men: Array = w.battle.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "")
 	for u: Unit in men.slice(1): w.battle.remove_unit(u)
-	if men[0].boss != "": men[0].boss = ""
 	assert_true(WarPanel.lasts(w))
 	assert_string_contains(WarPanel.brief(w), "one company left")
+	assert_string_contains(WarPanel.will_now(w), "last company")
 
 func test_the_skills_dont_speak_of_the_campaign_in_war() -> void:
 	for k: String in DB.data().skills:
@@ -346,3 +346,33 @@ func test_a_full_purse_stays_on_one_line() -> void:
 		assert_almost_eq(v.war_ui.bar.position.y, v.hud.top.position.y, 1.0, "beside the turn at %s" % vs)
 		assert_lt(v.war_ui.bar.size.y, 62.0)
 		assert_lt(v.war_ui.bar.position.x + v.war_ui.bar.size.x, v.hud.tools.position.x)
+
+func test_a_scheme_can_be_what_turned_the_war() -> void:
+	var w := _war("rom", "mac")
+	w.battle.turn = 7
+	WarTale.scheme(w, "starve", "off")
+	Will.add(w, "A", -18, "off")
+	w.state.peace.by = "B"
+	var P := WarTale.page(w)
+	assert_eq([P[0].k, P[0].h], ["turn", "Turn 7"])
+	assert_string_contains(P[0].x, "Macedon meant to starve your capital")
+	assert_eq(P.filter(func(l: Dictionary) -> bool: return "starve" in l.x).size(), 1, "told once")
+
+func test_the_wheel_over_a_page_leaves_the_map_alone() -> void:
+	var w := _war()
+	var v: BattleView = await _view(w)
+	get_tree().root.size = Vector2i(1366, 768)
+	v.war_ui.open_town(w.cap_town("A"))
+	await wait_process_frames(4)
+	v.rig.enabled = true
+	var was: float = v.rig._goal_dist
+	for at: Vector2 in [v.war_ui.side.get_global_rect().get_center(), v.war_ui.bar.get_global_rect().get_center(), Vector2(900, 420)]:
+		if at.x == 900.0: assert_eq(v.rig._goal_dist, was)
+		for i in 30:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			ev.pressed = true
+			ev.position = at
+			ev.global_position = at
+			get_viewport().push_input(ev)
+	assert_ne(v.rig._goal_dist, was, "out on the map it still works")
