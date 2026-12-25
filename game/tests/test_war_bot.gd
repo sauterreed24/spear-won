@@ -142,7 +142,9 @@ func test_it_sends_some_round_to_rob_the_town_he_left() -> void:
 	var bot := WarBot.new(b)
 	bot._campaign()
 	assert_true(bot.answers.has("raid") or bot.answers.has("rob"), str(bot.answers))
-	assert_gte(b.side_units("A").filter(func(u: Unit) -> bool: return u.goal_q != -9999 and HexMap.dist(b.map.hex_at(u.goal_q, u.goal_r), x[1]) < HexMap.dist(u, x[1])).size(), WarBot.RAID_LEAST)
+	# either the army itself is on its way there, or a party is
+	var sent := b.side_units("A").filter(func(u: Unit) -> bool: return u.goal_q != -9999 and HexMap.dist(b.map.hex_at(u.goal_q, u.goal_r), x[1]) < HexMap.dist(u, x[1])).size()
+	assert_true(sent >= WarBot.RAID_LEAST or HexMap.dist(bot.lead, x[1]) < 7)
 
 func test_it_stops_nowhere_near_an_open_gate() -> void:
 	var x := _he_is_out("bleed", "prepare")

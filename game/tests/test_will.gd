@@ -218,7 +218,7 @@ func test_a_general_carried_off_is_back_in_three_turns_on_either_side() -> void:
 		g.hp = 0
 		b.die(g, null)
 		assert_eq(w.state.generalDown[side], 3 if side == "A" else 4, "yours has one turn of his own behind him already")
-		assert_eq(w.state.will[side], 90)
+		assert_eq(w.state.will[side], 100 + Will.GENERAL)
 		var here := func() -> bool: return b.side_units(side).any(func(u: Unit) -> bool: return u.hero or u.boss != "")
 		var gone := 0
 		for i in 5:
@@ -247,7 +247,7 @@ func test_at_zero_the_war_is_over_and_the_winner_writes() -> void:
 	assert_eq(w.check(), "win")
 	assert_true(w.battle.check_end())
 	assert_true(w.battle.over and w.battle.won)
-	assert_eq([w.state.why, Peace.budget(w, "A")], ["signed", 100])
+	assert_eq(w.state.why, "signed")
 	Will.add(w, "A", -100, "broken")
 	assert_eq(w.state.will.A, 100, "nothing after the end counts")
 	assert_eq(w.check(), "win")

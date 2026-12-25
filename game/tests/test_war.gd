@@ -179,6 +179,10 @@ func test_destroying_the_enemy_army_wins_once_they_cannot_raise_another() -> voi
 	w.state.generalDown.B = 2
 	assert_eq(w.check(), "", "and a general who is only carried off comes back")
 	w.state.generalDown.B = -1
+	assert_eq(w.check(), "", "he is told, and has a turn to do something about it")
+	assert_string_contains(Will.warning(w, "B"), "has no army")
+	w.state.last.B.rose = true
+	b.turn += 2
 	assert_eq(w.check(), "win")
 	assert_eq(str(w.state.why), "army")
 	assert_eq(w.state.will.B, 0)
@@ -197,6 +201,8 @@ func test_it_cuts_both_ways() -> void:
 	w.state.generalDown.A = 3
 	assert_eq(w.check(), "", "no war is lost while the general is coming back")
 	w.state.generalDown.A = 0
+	assert_eq(w.check(), "", "and none without a turn's warning")
+	b.turn += 1
 	assert_eq(w.check(), "lose"); assert_eq(str(w.state.why), "army")
 	assert_false(Peace.owed(w))
 	assert_true(w.state.peace.terms.oath, "Ptolemy writes the terms, and asks for the oath first")

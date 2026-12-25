@@ -582,18 +582,18 @@ func _grab() -> void:
 	var base: Cell = b.map.cells[War._i(w.state.scheme.base)]
 	var need := Scheme.robbers(w)
 	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and u.cls != "siege" and not w.state.broken.has(u.id))
-	var there := men.filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= 1)
+	var there := men.filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= Scheme.ROB_NEAR)
 	var stay := there.slice(0, need)
 	var go := []
 	var taken := {}
 	for u: Unit in men:
 		if stay.size() + go.size() >= need: break
-		if u in there or not b.can_order(u) or b.cp < b.cost(u) or HexMap.dist(u, base) > u.mv + 1: continue
+		if u in there or not b.can_order(u) or b.cp < b.cost(u) or HexMap.dist(u, base) > u.mv + Scheme.ROB_NEAR: continue
 		var rg := b.move_range(u)
 		var best: Cell = null
 		for i: int in rg:
 			var h: Cell = rg[i].h
-			if HexMap.dist(h, base) > 1 or taken.has(i) or (b.unit_at(h) and b.unit_at(h) != u): continue
+			if HexMap.dist(h, base) > Scheme.ROB_NEAR or taken.has(i) or (b.unit_at(h) and b.unit_at(h) != u): continue
 			if best == null or b.threat_at(u, h) < b.threat_at(u, best): best = h
 		if best: go.append([u, best]); taken[best.i] = true
 	if stay.size() + go.size() < need: return

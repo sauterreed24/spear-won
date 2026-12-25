@@ -5,7 +5,7 @@ extends RefCounted
 ## He prepares in one town, in the open. Then his strike force marches as one body, at the pace of its slowest company,
 ## takes two towns and holds them. It comes off when he has held both through a full turn. It is ruined when the force is
 ## broken (met), when he still lacks a town at the deadline (held), or when his stores are carried off from the town he left
-## (robbed): more of your companies beside it than he has there, or the town itself taken. Whichever it
+## (robbed): more of your companies within 2 hexes than he has beside it, or the town itself taken. Whichever it
 ## was, he corrects that mistake next time.
 ##
 ## War.state.scheme: {kind: "" / "cut" / "starve" / "coast" / "bleed", stage: "rest" / "prepare" / "march" / "hold" /
@@ -92,8 +92,9 @@ const RUINED := Will.RUINED              ## his will
 const RUINED_NAMED := Will.NAMED       ## when you had named it
 const OFF_YOU := Will.HURT
 const OFF_HIM := Will.CAME_OFF
-const ROBBERS := 2              ## companies of yours beside his base that can carry off the stores, if he hasn't as many there
-const ROB_GOLD := 100           ## in tens of drachmae
+const ROBBERS := 2              ## companies of yours by his base that can carry off the stores, if he hasn't as many beside it
+const ROB_NEAR := 2             ## and this near it is near enough to drive the carts away
+const ROB_GOLD := 150           ## in tens of drachmae
 const ROB_SUP := ["kit", "wine"]
 # what it does to you, if it comes off, until you take one of the towns back
 const CUT_PAY := 0.5            ## what a town beyond the cut pays
@@ -1121,7 +1122,7 @@ static func scout(w: War) -> void:
 static func _open_to_robbers(w: War) -> bool:
 	if not out(w) or _s(w).kind == "bleed": return false
 	var base := _c(w, War._i(_s(w).base))
-	return _ours(w).filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege" and HexMap.dist(u, base) <= 1).size() >= robbers(w)
+	return _ours(w).filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege" and HexMap.dist(u, base) <= ROB_NEAR).size() >= robbers(w)
 
 ## how many it takes
 static func robbers(w: War) -> int:

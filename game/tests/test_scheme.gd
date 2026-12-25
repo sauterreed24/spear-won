@@ -209,13 +209,15 @@ func test_he_settles_on_the_first_once_he_has_an_army() -> void:
 	b.start()
 	b.end_player_turn()
 	assert_eq(b.scenario.state.scheme.stage, "rest")
-	while b.turn < Scheme.FIRST:
+	while b.turn < Scheme.first(b.scenario):
 		b.end_player_turn()
 		assert_eq(b.scenario.state.scheme.kind, "", "an errand at the most")
 	b.events.clear()
 	b.end_player_turn()
 	var S: Dictionary = b.scenario.state.scheme
-	assert_eq([S.stage, int(S.since), int(S.march)], ["prepare", Scheme.FIRST, Scheme.FIRST + Scheme.PREPARE])
+	assert_between(int(S.since), Scheme.FIRST, Scheme.SETTLED_BY)
+	assert_true(b.scenario.held("B") >= Scheme.SETTLED or int(S.since) == Scheme.SETTLED_BY, "towns come first")
+	assert_eq([S.stage, int(S.march)], ["prepare", int(S.since) + Scheme.PREPARE])
 	var L := _told(b, "prepare")
 	assert_eq(L.size(), 1)
 	assert_eq(L[0].kind, "", "nobody has told the player what it is")

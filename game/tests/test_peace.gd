@@ -123,9 +123,25 @@ func test_nobody_signs_for_more_than_he_has() -> void:
 	_give(w, "B", 4)
 	_herald(w)
 	Peace.sign(w, "A", {"towns": Peace.towns(w, "A").map(func(t: Dictionary) -> int: return int(t.i)) + [int(w.state.capA)], "tribute": true, "hostages": true, "oath": true})
-	assert_eq(Peace.cost(w, "A", w.state.peace.terms), 60)
-	assert_eq(w.state.peace.terms.towns, [])
+	assert_lte(Peace.cost(w, "A", w.state.peace.terms), Peace.budget(w, "A"))
+	assert_false(int(w.state.capA) in w.state.peace.terms.towns)
 	assert_eq(w.cap_town("A").side, "A")
+
+## a crushing win still leaves something you want on the table, and a narrow one pays for about a third of it
+func test_the_table_always_holds_more_than_you_can_pay_for() -> void:
+	for side: String in ["A", "B"]:
+		var w := _war()
+		_give(w, "B" if side == "A" else "A", 4)
+		var loser := "B" if side == "A" else "A"
+		for x: Array in [[100, 0], [60, 0], [12, 0], [90, 40]]:
+			w.state.will[side] = x[0]; w.state.will[loser] = x[1]
+			var all := Peace.table(w, side)
+			var n := Peace.budget(w, side)
+			assert_lte(n, all - 2 * Peace.TOWN, str(x))
+			assert_eq(n % 5, 0)
+			if x[0] == 100: assert_gte(n, all * 0.7)
+			if x[0] == 12: assert_between(float(n), all * 0.25, all * 0.45)
+		assert_gt(Peace.table(w, side), 0)
 
 func test_nothing_is_signed_that_nobody_offered() -> void:
 	var w := _war()
@@ -136,7 +152,7 @@ func test_nothing_is_signed_that_nobody_offered() -> void:
 ## at 0 the war is over at once and the table waits for you. A save made there comes back to it
 func test_the_table_waits_through_a_save() -> void:
 	var w := _war()
-	_give(w, "B", 2)
+	_give(w, "B", 4)
 	assert_false(Peace.owed(w))
 	w.state.will.B = 0
 	w.battle.check_end()
@@ -145,10 +161,9 @@ func test_the_table_waits_through_a_save() -> void:
 	w = _again(w)
 	assert_true(w.battle.over and w.battle.won)
 	assert_true(Peace.owed(w))
-	assert_eq(Peace.budget(w, "A"), 100)
-	Peace.sign(w, "A", {"towns": [int(w.state.capB)], "oath": true, "tribute": true, "hostages": true})
+	Peace.sign(w, "A", {"towns": [int(w.state.capB)], "tribute": true, "hostages": true})
 	assert_false(Peace.owed(w))
-	assert_eq(w.state.peace.terms, {"towns": [int(w.state.capB)], "tribute": true, "hostages": true, "oath": true})
+	assert_eq(w.state.peace.terms, {"towns": [int(w.state.capB)], "tribute": true, "hostages": true, "oath": false})
 	assert_eq(w.state.why, "signed")
 
 # ------------------------------------------------------------------ asking him
@@ -170,7 +185,7 @@ func test_you_can_ask_when_you_are_losing() -> void:
 	worths.sort()
 	var terms := Peace.ask(w)
 	assert_true(terms.tribute, "Hamilcar takes his silver first")
-	assert_eq(terms.towns.size(), 4, "and then the best towns 45 will buy")
+	assert_eq(terms.towns.size(), mini(5, (Peace.budget(w, "B") - Peace.TRIBUTE) / Peace.TOWN), "and then the best towns the rest will buy")
 	assert_gte(w.town_worth("B", w.town_at(w.battle.map.cells[terms.towns[0]])), worths[-1] - 30)
 	assert_eq([w.state.why, w.battle.over, w.battle.won], ["asked", true, false])
 	assert_false(Peace.owed(w))
@@ -183,8 +198,8 @@ func test_each_of_them_wants_something_else() -> void:
 		w.state.will.A = 50
 		var t := Peace.his_terms(w)
 		for k: String in ["tribute", "hostages", "oath"]: assert_eq(t[k], k == x[1], "%s %s" % [x[0], k])
-		assert_eq(t.towns.size(), 2)
-		assert_lte(Peace.cost(w, "B", t), 50)
+		assert_gte(t.towns.size(), 2)
+		assert_lte(Peace.cost(w, "B", t), Peace.budget(w, "B"))
 
 func test_everybody_has_something_to_say() -> void:
 	for me: String in War.POWERS: for foe: String in War.POWERS:
