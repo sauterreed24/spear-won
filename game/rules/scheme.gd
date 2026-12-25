@@ -62,6 +62,7 @@ const ROUND := 2                ## half steps he would go round to keep WATCHED 
 const ROUND_MOST := 8
 const WATCHED := 2              ## how near the way there, or the town at the end of it, your men count
 const STARVES := 3              ## he shuts off two of this many towns, the ones nearest your capital
+const OUT_OF_REACH := 4         ## turns to the first town. Men who march longer than that through country that isn't his starve on the way
 const PAIRS := 4                ## pairs of towns he looks at closely before giving an aim up
 const FIGHT := 1                ## turns he allows for a town with a company in it
 const ERRAND := 6               ## turns he gives an errand
@@ -480,11 +481,11 @@ static func _fits(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases: 
 		var a := War._i(pair[0].i)
 		var z := War._i(pair[1].i)
 		var one: int = await _legs(w, far, War._i(base.i), a)
-		if one > longest(w): continue
+		if one > OUT_OF_REACH: continue
 		var quiet := _nearest(w, bases.filter(func(t: Dictionary) -> bool: return t in far.quiet), w.cell(pair[0]))
 		if quiet.size() and quiet != base:
 			var way: int = await _legs(w, far, War._i(quiet.i), a)
-			if way + await _legs(w, far, a, z) + maxi(_taking(w, pair[0]), _taking(w, pair[1])) <= longest(w): base = quiet; one = way
+			if way <= OUT_OF_REACH and way + await _legs(w, far, a, z) + maxi(_taking(w, pair[0]), _taking(w, pair[1])) <= longest(w): base = quiet; one = way
 		var two: int = one + await _legs(w, far, a, z)
 		var need := maxi(one + _taking(w, pair[0]), two + _taking(w, pair[1]))
 		if need <= longest(w) and (best.is_empty() or need < best.need) and not _barred(w, far, _way(w, far, War._i(base.i), a) + _way(w, far, a, z)): best = {"targets": [a, z], "base": War._i(base.i), "need": need}
@@ -1051,6 +1052,13 @@ static func order(w: War, u: Unit) -> Dictionary:
 		if town == null: for n in b.map.within(goal, CLOSE): if n.i in S.targets and not _held(w, n.i): town = n; break
 		if town and not _held(w, town.i) and b.unit_at(town) == null and (to == town.i or _had_his_turn(w, town.i)): return {"beh": "advance", "i": town.i, "leash": 0, "face": true}
 	return {"beh": "advance", "i": to, "leash": CLOSE, "face": true}
+
+## whom can this company strike at. On the march his force leaves the militia of towns it hasn't come for alone.
+## Battle.targets_from asks
+static func in_reach(w: War, u: Unit, list: Variant) -> Variant:
+	var S := _s(w)
+	if u.side != "B" or S.stage != "march" or S.kind in ["", "bleed"] or S.roles.get(u.id, "") != "strike": return list
+	return (list if list != null else w.battle.units).filter(func(o: Unit) -> bool: return o.side != "N" or w.battle.hex_of(o).i in S.targets)
 
 static func _had_his_turn(w: War, town: int) -> bool:
 	for id: int in _s(w).posts:

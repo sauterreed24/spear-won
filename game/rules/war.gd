@@ -1217,6 +1217,8 @@ func recruit(side: String, t: Dictionary, k: String) -> Unit:
 	var cost := unit_cost(k, fac, bb, side, t)
 	if gold(side) < cost: return null
 	var h := b.free_near(cell(t))
+	# (his own men crowd round Messana on its spit of land, and he can't think to move them out of the way first)
+	if not h and side == "B" and _spots(cell(t), 1).size(): h = _spots(cell(t), 1)[0]
 	if not h: return null
 	state.gold[side] = gold(side) - cost
 	var d := DB.unit(k)

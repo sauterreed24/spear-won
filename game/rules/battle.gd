@@ -386,7 +386,7 @@ func range_of(u: Unit, from: Cell = null) -> Vector2i:
 func targets_from(u: Unit, h: Cell, list = null) -> Array[Unit]:
 	var rg := range_of(u, h)
 	var out: Array[Unit] = []
-	if mode == "war": list = Peace.in_reach(scenario, u, list)
+	if mode == "war": list = Scheme.in_reach(scenario, u, Peace.in_reach(scenario, u, list))
 	for o in (list if list != null else units):
 		if not o.alive() or o.side == u.side or (o.unseen and u.side == "B"): continue
 		if u.cls == "siege" and u.moved_now and u.side != "": continue
