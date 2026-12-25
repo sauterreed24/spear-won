@@ -71,11 +71,17 @@ static func turn(w: War, side: String) -> void:
 	if side == "A" and b.turn >= WEARY:
 		if b.turn == WEARY:
 			b.emit("banner", {"text": "The men want to go home", "sub": "Both sides lose will every turn now, and more each time", "kind": ""})
+			WarTalk.say(w, "weary")
 			b.log_chron("The men have started talking about home, on both sides. Will drops every turn from now on and nothing gives it back.", "bad")
 		for s: String in ["A", "B"]: add(w, s, WEARY - 1 - b.turn, "weary")
 	if w.held(_foe(side)) >= w.need():
 		add(w, side, QUARTERS, "quarters")
-		if side == "A": b.log_chron("%s holds %d of the %d towns, and your men know it. That costs you will every turn." % [War.FAC[w.fac_of("B")].n, w.held("B"), w.state.towns.size()], "bad")
+		var T: Dictionary = w.state.talk.get_or_add("quarters", {})
+		var told := War._i(T.get(side, 0)) >= b.turn - 1 and T.has(side)
+		T[side] = b.turn
+		# said once, when it starts
+		if told: pass
+		elif side == "A": b.log_chron("%s holds %d of the %d towns, and your men know it. That costs you will every turn." % [War.FAC[w.fac_of("B")].n, w.held("B"), w.state.towns.size()], "bad")
 		else: b.log_chron("You hold %d of the %d towns. That costs %s will every turn." % [w.held("A"), w.state.towns.size(), War.FAC[w.fac_of("B")].n], "good")
 	_wind(w, side)
 
@@ -123,6 +129,7 @@ static func _sighted(w: War, side: String) -> void:
 	Sea.reinforce(w, side, WIND[fac].map(func(k: String) -> Array: return [k, w.levy_lvl()]), x.port)
 	x.ids = Sea.ships(w, side).filter(func(s: Dictionary) -> bool: return s.get("wind", false)).map(func(s: Dictionary) -> int: return War._i(s.id))
 	b.emit("banner", {"text": "Sails making for %s" % t.name, "sub": "Three companies from %s, ashore next turn" % WIND_FROM[fac], "kind": "gold" if side == "A" else "red"})
+	WarTalk.say(w, "wind_ours" if side == "A" else "wind_his", {"town": t.name})
 	b.log_chron("Ships from %s are making for %s with three companies and 1,000 drachmae. %s" % [WIND_FROM[fac], t.name,
 		"Keep the enemy away from the harbour." if side == "A" else "They land next turn unless one of your companies stands beside every port they have."], "gold" if side == "A" else "foe")
 

@@ -47,15 +47,6 @@ const TERMS := {
 ## what each of them asks for first when he writes the terms. After that he takes towns
 const WANTS := {"car": ["tribute"], "rom": ["hostages"], "mac": ["oath"], "syr": []}
 
-## what they say when they come to ask. The first is for the king, the second for anybody else
-const ASKS := {
-	"car": ["I told the Council you were a story sailors tell. Now I have to go home and explain.", "I told the Council it would be over by the harvest. Now I have to go home and explain."],
-	"rom": ["Rome doesn't ask. I'm here, though.", "Rome doesn't ask. I'm here, though."],
-	"mac": ["He says he's been dead, and he didn't care for this any better.", "He says he's been dead, and he didn't care for this any better."],
-	"syr": ["Half of Syracuse will want me dead for this.", "Half of Syracuse will want me dead for this."]}
-const KING_ASKS := "I turned back once for a river. I can do it for you."
-const KING_HAD := "You had me at %s. I was watching the wrong road for two days."
-
 static func fresh() -> Dictionary: return {"asked": ASKS_AT.duplicate(), "herald": false, "refused": 0, "truce": 0, "gave": false, "terms": {}, "by": ""}
 
 static func _foe(side: String) -> String: return "B" if side == "A" else "A"
@@ -212,15 +203,10 @@ static func turn(w: War) -> void:
 
 ## what is said when he comes: [{c: who, t: the line}]
 static func herald_lines(w: War) -> Array:
-	var king: bool = w.state.pfac == "mac"
-	var out := [{"c": War.FAC[w.state.foe].boss, "t": ASKS[w.state.foe][0 if king else 1]}]
-	if king and had(w) != "": out.append({"c": "alexander", "t": KING_HAD % had(w)})
-	return out
+	return [WarTalk.line(w, "herald"), WarTalk.line(w, "had")].filter(func(l: Dictionary) -> bool: return l.size() > 0)
 
 ## what is said when you go to him
-static func ask_lines(w: War) -> Array:
-	if w.state.pfac == "mac": return [{"c": "alexander", "t": KING_ASKS}]
-	return [{"c": w.state.lead, "t": ASKS[w.state.pfac][0 if w.state.foe == "mac" else 1]}]
+static func ask_lines(w: War) -> Array: return [WarTalk.line(w, "ask")]
 
 ## the town his scheme caught you at, if one came off and still holds
 static func had(w: War) -> String:
@@ -305,6 +291,7 @@ static func give_up(w: War, t: Dictionary) -> void:
 	Will.add(w, "B", Will.GIVEN, "given")
 	w._changed(t)
 	Gifts.taken(w, null, t, "A")
+	WarTalk.say(w, "give", {"town": t.name})
 	b.emit("banner", {"text": "%s goes to %s" % [t.name, _name(w, "B")], "sub": "A truce for %d turns" % TRUCE, "kind": ""})
 	w._log("%s given to %s for a truce" % [t.name, _name(w, "B")])
 	b.log_chron("You gave %s to %s. There's a truce for %d turns. Attack them or march into one of their towns and it's over." % [t.name, _name(w, "B"), TRUCE], "gold")

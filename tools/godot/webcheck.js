@@ -27,16 +27,20 @@ const srv = http.createServer((q, r) => {
   p.on('pageerror', e => { if (!quit) errs.push(String(e)); console.log(secs(), quit ? 'after the scene quit:' : 'page error:', String(e.stack).split('\n').slice(0, 3).join(' ')); });
   // ears: what the engine sends to the speakers. Its effects have been started and never heard before now, with no error to show for it
   await p.addInitScript(() => {
-    window.EARS = { plays: 0, loud: 0 };
+    window.EARS = { plays: 0, loud: 0, by: {} };
+    // a scene that prints "HEAR something" gets how loud it was from there on ("war_ears" does)
+    let now = '';
+    const log = console.log;
+    console.log = (...a) => { const m = /^HEAR (.+)/.exec(String(a[0])); if (m) EARS.by[now = m[1]] = 0; return log(...a); };
     let first = null;
     const connect = AudioNode.prototype.connect, start = AudioBufferSourceNode.prototype.start;
     AudioNode.prototype.connect = function (to, ...a) {
       if (to === this.context.destination) {
         first = first || this.context;            // the engine makes its own before the page makes one for the music
         if (this.context === first) {
-          const an = this.context.createAnalyser(), buf = new Float32Array(2048);
+          const an = this.context.createAnalyser(), buf = new Float32Array(an.fftSize = 32768);    // the last 0.7 s, as a slow machine only looks now and then
           connect.call(this, an);
-          setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) EARS.loud = Math.max(EARS.loud, Math.abs(x)); }, 40);
+          setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) { EARS.loud = Math.max(EARS.loud, Math.abs(x)); if (now) EARS.by[now] = Math.max(EARS.by[now], Math.abs(x)); } }, 40);
         }
       }
       return connect.call(this, to, ...a);
@@ -65,6 +69,8 @@ const srv = http.createServer((q, r) => {
     }
     const ears = await p.evaluate(() => EARS);
     console.log('effects started:', ears.plays, 'loudest:', ears.loud.toFixed(3));
+    for (const k in ears.by) console.log('  heard', k + ':', ears.by[k].toFixed(3));
+    for (const k in ears.by) if (ears.by[k] < 0.005) throw new Error(k + ' is played and nothing is heard');
     if (!ears.plays || ears.loud < 0.005) throw new Error('the effects are started but nothing is heard');
   } catch (e) { ok = false; console.log('stopped at', secs(), String(e).split('\n')[0]); }
   console.log('errors:', errs.length ? errs.slice(0, 10).join('\n') : 'none');

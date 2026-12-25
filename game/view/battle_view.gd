@@ -141,6 +141,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	general = GeneralShow.new(self)
 	add_child(general)
 	hud.notes = [prompts, general._note] as Array[Control]
+	hud.far_voices = b.mode == "war"
 	if b.mode == "war":
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
@@ -1149,6 +1150,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look"]):
 		_pull_back()
 		await wait(0.3)
+	if b.mode == "war": WarSound.heard(self, e)
 	if general:
 		await general.before(e)
 		if e.e in GeneralShow.EVENTS: await general.play(e); return
@@ -3201,8 +3203,10 @@ func _teach() -> void:
 	var A := b.side_units("A")
 	if b.mode == "war":
 		var w := b.scenario as War
-		prompts.ask("money")
+		if Peace.offers(w): prompts.ask("herald")
+		if Fields.any(b): prompts.ask("armybreak")
 		if Scheme.goods(w).kind != "" and Scheme.can_name(w): prompts.ask("canvas")
+		prompts.ask("money")
 		if b.turn >= 2: prompts.ask("towns")
 		if b.turn >= 3: prompts.ask("siege")
 		if b.turn >= 3 and w.gold("A") >= 150: prompts.ask("spend")

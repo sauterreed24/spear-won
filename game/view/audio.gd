@@ -216,6 +216,9 @@ func hush(secs := 0.35) -> void:
 func stop(n: String, secs := 0.25) -> void:
 	for p: Node in _pool + _flat: if _name.get(p, "") == n: _let_go(p, secs)
 
+## was it started in the last so many seconds? Two things on the screen may both want it for the same moment
+func lately(n: String, secs: float) -> bool: return Time.get_ticks_msec() - int(_last.get(n, -100000)) < int(secs * 1000.0)
+
 func playing(n: String) -> bool:
 	for p: Node in _pool + _flat: if _name.get(p, "") == n and p.playing and not _going.has(p): return true
 	return false

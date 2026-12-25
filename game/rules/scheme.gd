@@ -97,17 +97,6 @@ const CUT_PAY := 0.5            ## what a town beyond the cut pays
 const COAST_PAY := 10           ## more from each of his ports, in tens of drachmae
 const STARVE_NEAR := 6          ## companies this near your capital go hungry
 
-const SAY := {
-	"hamilcar": {"met": "That was the Council's money lying out there.", "held": "They wouldn't open the gate, and I ran out of days.", "robbed": "He went to the shop while I was at his door."},
-	"postumius": {"met": "Count who's left. We go again.", "held": "Next time we bring something for the wall.", "robbed": "Who was watching the stores? Bring him here."},
-	"ptolemy": {"met": "I've had better mornings.", "held": "He sat still. I didn't think he had it in him.", "robbed": "That's how I'd have done it."},
-	"sosistratus": {"met": "Get them inside the walls. Any walls.", "held": "He won't come out. I wouldn't either.", "robbed": "They let him in? They let me in too, once."}}
-const MENON := {
-	"canvas": "He's got something under canvas at %s. Send a rider and we'll know.",
-	"cut": "Nobody buys forty mules to stay on the coast road.",
-	"starve": "Those carts are empty. He means to fill them somewhere.",
-	"coast": "He's caulking hulls. Watch the ports.",
-	"bleed": "Nothing in the square and the gate's open. I don't like it."}
 const HOW := {"met": "You broke the men he sent", "held": "He ran out of days", "robbed": "You took his stores while he was out"}
 const OFF := {"cut": "Your towns beyond the cut pay half and can't raise men", "starve": "Your capital pays nothing and the men near it go hungry",
 	"coast": "Your ships can't put to sea", "bleed": "Your army walked into it"}
@@ -173,15 +162,6 @@ static func middle(w: War, men: Array) -> Cell:
 	var r := 0.0
 	for u: Unit in men: q += u.q; r += u.r
 	return w.battle.map.hex_round(q / men.size(), r / men.size())
-
-static func _word(w: War, who: String, text: String) -> void:
-	var b := w.battle
-	if who == "his":
-		var g := general(w)
-		if g: b.emit("word", {"id": g.id, "c": g.boss, "text": text})
-		return
-	var h := b.hero_of("A")
-	if h: b.emit("word", {"id": h.id, "c": w.state.lead if str(w.state.lead) != "" else "menon", "text": text})
 
 ## what the screen may be told: the kind only when the player knows it
 static func _tell(w: War, what: String, more := {}) -> void:
@@ -273,7 +253,8 @@ static func _ruin(w: War, how: String) -> void:
 	b.emit("banner", {"text": "His scheme is ruined", "sub": HOW[how], "kind": "gold"})
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
 		"robbed": "You got into his stores at %s while his men were out, and carried off %s drachmae" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
-	_word(w, "his", SAY[War.FAC[w.state.foe].boss][how])
+	# the bait is another matter: either nobody took it, or his men were beaten round it
+	WarTalk.say(w, how if S.kind != "bleed" or how != "held" else "met" if War._i(S.sprung) else "untaken")
 	# (a trap nobody walked into costs him no more for having been guessed)
 	var dear: bool = S.called == "right" and not (S.kind == "bleed" and War._i(S.sprung) == 0 and how == "held")
 	Will.add(w, "B", RUINED_NAMED if dear else RUINED, "named" if dear else "ruined")
@@ -292,6 +273,7 @@ static func _comes_off(w: War) -> void:
 	WarTale.scheme(w, S.kind, "off")
 	b.emit("banner", {"text": "His scheme has come off", "sub": OFF[S.kind], "kind": "red"})
 	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), OFF[S.kind]], "bad")
+	WarTalk.say(w, "off_trap" if S.kind == "bleed" else "off")
 	Will.add(w, "A", OFF_YOU, "off")
 	Will.add(w, "B", OFF_HIM, "off")
 
@@ -365,7 +347,7 @@ static func _settle(w: War, p: Dictionary) -> void:
 		# his hostages talk
 		S.called = "right"; S.ringed = true; S.seen = true
 		_tell(w, "named", {"right": true})
-	else: _word(w, "ours", MENON.canvas % town)
+	else: WarTalk.say(w, "canvas", {"town": town})
 
 ## who took hostages at the end of the last war between the two, "" for nobody
 static func _hostages(w: War) -> String:
@@ -1094,7 +1076,7 @@ static func scout(w: War) -> void:
 		S.seen = true
 		_tell(w, "seen")
 		b.log_chron("Your scouts got a look at %s. %s" % [w.town_at(base).name, TELLS[S.kind]], "gold")
-		_word(w, "ours", MENON[S.kind])
+		WarTalk.say(w, S.kind)
 	if _open_to_robbers(w): _ruin(w, "robbed"); return
 	if S.kind == "bleed" and War._i(S.sprung) == 0 and S.stage in ["prepare", "march"] and with_role(w, "strike").size() >= LEAST and _near_us(w, base, BITES) > 0:
 		S.sprung = b.turn; S.lost = 0

@@ -122,6 +122,8 @@ static func land(w: War, key: String) -> bool:
 		u.acted = true
 		w.battle.text(u, "Landed under their spears", "warn")
 	w.battle.emit("spear_in", {"i": h.i})
+	# (not in a war that begins with everybody ashore)
+	if not by_itself: WarTalk.say(w, "heads" if L.side == "A" else "ashore")
 	return true
 
 ## what this shore gives once, as the spear goes in
@@ -180,6 +182,7 @@ static func sails(w: War) -> void:
 	var place: String = SHORES[L.key].n
 	w.battle.emit("sails", {"i": int(L.i), "what": "land"})
 	w.battle.emit("banner", {"text": "Sails off %s" % place, "sub": "Six companies. They'll be ashore after your next turn", "kind": "red"})
+	WarTalk.say(w, "sails")
 	w.battle.log_chron("The lookouts count six sails making for %s. Macedon lands there after your next turn." % place, "bad")
 
 ## and the landing, as Macedon's turn COMES begins. War.ai_turn calls it

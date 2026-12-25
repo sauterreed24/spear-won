@@ -72,3 +72,10 @@ func test_the_one_exception_is_the_quotation() -> void:
 	var c := []
 	_check("here", "Ptolemy says: he is dead", c, true)
 	assert_eq(c.size(), 1)
+
+## the War lines hold places for names, which the reading above skips over, and nobody speaks in colons
+func test_what_is_said_in_war() -> void:
+	var out := []
+	var names := {"town": "Gela", "towns": "Gela and Henna", "him": "Hamilcar", "me": "Menon", "H": "Menon", "means": "take the coast"}
+	for x: Array in WarTalk.all(): _check("war_talk %s %s" % [x[0], x[1]], str(x[2]).format(names), out, true)
+	assert_eq(out, [])

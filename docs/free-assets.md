@@ -21,7 +21,7 @@ Blender is free (GPL; what you make with it belongs to you). It installs on the 
 | Animals as a starting point (horse) | [Quaternius Ultimate Animated Animals](https://quaternius.com/packs/ultimateanimatedanimals.html) | CC0 | Same as above |
 | Interface icons | [game-icons.net](https://game-icons.net), 126 of them in `game/data/icons.json` | CC BY 3.0. Free for paid games, but the artists have to be credited (title screen, Credits) | Yes (npm) |
 | Fonts | Marcellus SC, Alegreya Sans | SIL Open Font License | Already in the game |
-| Music and sound | The web build's own music and sound | Already cleared for the web build | Already in the repo |
+| Music and sound | The web build's own music and sound, and effects made from those and from nothing by the scripts in `tools/audio` | Already cleared for the web build, or ours | Already in the repo |
 
 Optional, still free, but needs Reed's own account and a shared folder: Megascans on Fab (free since November 2026, Fab Standard licence). Not needed to start.
 

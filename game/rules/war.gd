@@ -22,7 +22,7 @@ const FAC := {
 		"minus": ["Mercenaries cost 40% more to keep and turn sour fastest when pay is late.", "Few citizens fight. The Sacred Band is small and slow to replace."],
 		"hist": "A Phoenician colony that grew into a trading empire. Two suffetes and a council of rich families run it. It hires most of its soldiers and has the best fleet in the west."},
 	"rom": {"n": "Rome", "motto": "Citizens in arms", "hall": "Curia", "temple": "Temple of Mars", "inc": 1.0, "found": 0.75, "unique": ["forum"], "boss": "postumius", "levy": 0.85, "levy_pay": 0.8,
-		"plus": ["Legionaries are citizen levies. They cost 15% less to raise and 20% less to keep.", "Broken companies rally at the start of their turn if no enemy is next to them.", "The maniples. A line company can step through a tired one for no command and strike the same turn.", "The scutum. Hastati, principes and triarii take 15% less from missiles.", "New colonies cost 25% less to found."],
+		"plus": ["Legionaries are citizen levies. They cost 15% less to raise and 20% less to keep.", "Broken companies rally at the start of their turn if no enemy is next to them, and a broken army is in order again a turn sooner.", "The maniples. A line company can step through a tired one for no command and strike the same turn.", "The scutum. Hastati, principes and triarii take 15% less from missiles.", "New colonies cost 25% less to found."],
 		"minus": ["Poor horse. Equites only, with no elephants or heavy cavalry.", "The legion is still new in 322 BC and has few veterans."],
 		"hist": "A republic of farmers, four years into a long war with the Samnites. In this story Rome crosses to Sicily nearly sixty years early."},
 	"syr": {"n": "Syracuse", "motto": "City of Dionysius", "hall": "Bouleuterion", "temple": "Temple of Athena", "inc": 1.1, "found": 1.0, "unique": ["arsenal"], "boss": "sosistratus", "walls": 0.7,
@@ -178,7 +178,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}}
+		"took": false, "end": {}, "talk": WarTalk.fresh()}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -303,10 +303,10 @@ func lose_text() -> String:
 func intro_text() -> String:
 	var p: String = state.pfac
 	var him: String = FAC[state.foe].n
-	var here := "Your ships are off the coast."
-	if SEAT.has(p): here = "You hold %s%s." % [SEAT[p], "" if SEAT[p] == FAC[p].n else " for " + FAC[p].n]
-	elif cap_cell("A"): here = "You came ashore at %s and %s is your capital." % [Landing.SHORES[state.shore.key].n, cap_town("A").name]
-	return here + " The war ends when one side has no will left to fight it. Take towns, break armies in the field and spoil what %s is planning, and in the end they'll ask you for peace. Every town and army you lose costs you the same. Towns pay drachmae every turn and every company draws wages." % him
+	var here := "The ships are off the coast. Where do we go ashore?"
+	if SEAT.has(p): here = "We hold %s%s." % [SEAT[p], "" if SEAT[p] == FAC[p].n else " for " + FAC[p].n]
+	elif cap_cell("A"): here = "We're ashore at %s, and %s is our capital." % [Landing.SHORES[state.shore.key].n, cap_town("A").name]
+	return here + " We wear %s down until they ask for peace. Take their towns, break their armies in the field and spoil whatever they're planning. Everything we lose wears us down the same way." % him
 
 func relink() -> void:
 	if _i(state.get("v", 0)) < VERSION: _bring_up_to_date()
@@ -324,7 +324,7 @@ func relink() -> void:
 		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -1110,6 +1110,7 @@ func _lost(t: Dictionary, was: String) -> void:
 	if was == "B": state.took = true
 	Will.add(self, was, Will.CAPITAL, "capital")
 	move_court(was)
+	WarTalk.say(self, "seat" if was == "B" else "court", {"town": t.name})
 	var to := cap_town(was)
 	if to.is_empty(): return
 	battle.emit("banner", {"text": "%s has fallen" % t.name, "sub": "%s now holds its court at %s" % [FAC[fac_of(was)].n, to.name], "kind": "red" if was == "A" else "gold"})
@@ -1168,6 +1169,7 @@ func on_death(d: Unit) -> void:
 		state.generalDown[d.side] = DOWN + (0 if battle.turn_side == d.side else 1)
 		battle.emit("banner", {"text": "%s is carried from the field" % d.name, "sub": "He comes back in %d turns" % DOWN, "kind": "red" if mine else "gold"})
 		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad" if mine else "good")
+		WarTalk.say(self, "our_general" if mine else "their_general")
 		Will.add(self, d.side, Will.GENERAL, "general")
 	elif d.t != "militia": Will.add(self, d.side, Will.DEAD, "dead")
 	Scheme.fell(self, d)

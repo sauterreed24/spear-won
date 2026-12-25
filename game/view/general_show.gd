@@ -598,7 +598,7 @@ func play(e: Dictionary) -> void:
 func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t, "turn": v.b.turn})
 
 ## is somebody's line up, or about to be? A lesson waits for it
-func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05
+func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05 or (v.b.mode == "war" and is_instance_valid(v.hud._bub))
 
 ## one line at a time over the head of whoever says it, and nobody waits for it. It isn't said over a lesson: it waits
 ## until that is put away, and is let go if the turn it was about has passed meanwhile
@@ -610,9 +610,11 @@ func _speak() -> void:
 	var n: UnitNode = v.nodes.get(int(w.id))
 	var u := v.b.unit_by_id(int(w.id))
 	if n == null or u == null: return
-	_free_at = Time.get_ticks_msec() + int(READ * 1000.0 / clampf(v.spd, 1.0, 2.0))
+	# the long ones stay up long enough to be read
+	var read := maxf(READ, str(w.t).length() * 0.042)
+	_free_at = Time.get_ticks_msec() + int(read * 1000.0 / clampf(v.spd, 1.0, 2.0))
 	var up := 6.2 if u.cls == "ele" else 4.4
-	v.hud.shout(w.c, w.n, w.t, n, func() -> Vector3: return n.global_position + Vector3(0, up, 0))
+	v.hud.shout(w.c, w.n, w.t, n, func() -> Vector3: return n.global_position + Vector3(0, up, 0), maxf(3.4, read + 0.4))
 
 ## a scene is on with the orders and the cards put away: a line said now would be read by nobody
 func _filming() -> bool: return v.hud.modulate.a < 0.9 or v.has_node("BreakShow")

@@ -328,6 +328,7 @@ static func _second_wind(w: War, side: String, coming: Array) -> void:
 	var b := w.battle
 	var mine := side == "A"
 	var at := {}
+	var home := []
 	for s: Dictionary in coming:
 		s.left = War._i(s.left) - 1
 		if s.left > 0: b.emit("sail", {"id": War._i(s.id)}); continue
@@ -335,7 +336,7 @@ static func _second_wind(w: War, side: String, coming: Array) -> void:
 		w.state.ships.erase(s)
 		if t.is_empty():
 			b.emit("sail", {"id": War._i(s.id)})
-			b.log_chron("Every port had an enemy beside it. %s turned back, and they won't try again." % str(s.unit.name), "bad" if mine else "good")
+			home.append(str(s.unit.name))
 			continue
 		var h := b.free_near(w.cell(t))
 		var u := Unit.from_dict(s.unit)
@@ -344,6 +345,7 @@ static func _second_wind(w: War, side: String, coming: Array) -> void:
 		b.occ[h.i] = u
 		at[t.name] = at.get(t.name, 0) + 1
 		b.emit("ashore", b.unit_view(u))
+	if home.size(): b.log_chron("Every port had an enemy beside it. %s turned for home and won't try again." % ("The relief" if home.size() > 1 else home[0]), "bad" if mine else "good")
 	for n: String in at:
 		b.log_chron("%d compan%s landed at %s to join %s." % [at[n], "ies" if at[n] > 1 else "y", n, "you" if mine else War.FAC[w.fac_of(side)].n], "good" if mine else "bad")
 

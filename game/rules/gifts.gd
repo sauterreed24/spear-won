@@ -209,6 +209,7 @@ static func taken(w: War, u: Unit, t: Dictionary, _was: String) -> void:
 		var here := b.unit_at(w.cell(t))
 		g.men = here.id if here and here.t == "militia" and here.side == t.side else -1
 		g.men_due = b.turn + MEN_BACK
+	if t.side == "A": WarTalk.say(w, "gift", {"town": t.name})
 	if g.got.has(t.name): return
 	if t.name == "Segesta":
 		g.got.Segesta = t.side

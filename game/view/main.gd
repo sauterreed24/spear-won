@@ -617,6 +617,7 @@ func _start_war(cfg: Dictionary) -> void:
 	Landing.by_itself = false      # their Macedon lands while you watch, and yours where you say
 	# a war that is started again keeps the treaty it began with, which has been struck out of the file by now
 	var sworn: Dictionary = cfg.treaty if cfg.has("treaty") else Peace.take(cfg.pfac, cfg.foe)
+	WarTalk.another_war()
 	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn)
 	bt.take_events()
 	if not await _war_view(bt): return
@@ -626,7 +627,7 @@ func _start_war(cfg: Dictionary) -> void:
 	if not await _still_here(1.6): return
 	var lead: String = w.state.lead
 	var lines := []
-	if lead != "": lines.append({"c": lead, "t": War.LEAD_DESC[cfg.pfac]})
+	if lead != "": lines.append(WarTalk.line(w, "begin"))
 	lines.append({"c": lead if lead != "" else "menon", "t": w.intro_text()})
 	var sworn_l := WarPanel.sworn(sworn, cfg.pfac)
 	if sworn_l.size(): lines.append({"c": lead if lead != "" else "menon", "t": "The last peace still counts. " + " ".join(sworn_l)})
@@ -712,6 +713,11 @@ func _capture(args: Array) -> void:
 		return
 	if what == "perf":
 		await _perf(out)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "war_ears":
+		await _war_ears(out)
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
@@ -942,6 +948,28 @@ func _sea_shots(out: String) -> void:
 	view.rig.look_at_point(view.sea.ship_pos(us[0].id), 48)
 	await _frames(25)
 	await _shot(out + "/sea-sail.png")
+
+## each of War's own sounds as its event would play it, on the screen and off it, for webcheck.js to listen to
+func _war_ears(out: String) -> void:
+	camp = Campaign.create()
+	Landing.by_itself = true
+	var bt := War.create("mac", "car", "s", 1.0, 11, "Menon")
+	bt.take_events()
+	if not await _war_view(bt): return
+	await _frames(20)
+	await _shot(out + "/war-ears.png")
+	var here := (bt.scenario as War).cap_cell("A").i
+	var far := (bt.scenario as War).cap_cell("B").i
+	view.rig.look_at_point(view.field.cell_pos(bt.map.cells[here]), 60)
+	view.rig.snap()
+	await _frames(5)
+	get_viewport().disable_3d = true        # nothing to look at, and a browser drawing without a graphics card hardly gets round to anything else
+	for x: Array in [["mules, off the screen", {"e": "scheme", "what": "prepare", "kind": "", "i": far}, 3.5], ["canvas", {"e": "scheme", "what": "seen", "kind": "cut", "i": here}, 2.5],
+			["sails, then the spear", {"e": "spear_in", "i": here}, 5.0], ["herald", {"e": "herald"}, 3.5], ["pen, then the seal", {"e": "peace"}, 3.5]]:
+		print("HEAR %s" % x[0])
+		await get_tree().create_timer(0.3).timeout
+		WarSound.heard(view, x[1])
+		await get_tree().create_timer(x[2]).timeout
 
 func _war_shots(out: String) -> void:
 	_war_setup({"seed": 4242})

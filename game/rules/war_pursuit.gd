@@ -183,6 +183,7 @@ static func _taken(b: Battle, a: Unit, d: Unit) -> void:
 	w.state.generalDown[d.side] = -1
 	b.emit("general", {"id": d.id, "name": d.name, "fate": "taken"})
 	b.log_chron("%s took %s alive. He's out of the war." % [b.chron_name(a), d.name], "gold" if a.side == "A" else "bad")
+	WarTalk.say(w, "their_general_taken" if d.side == "B" else "our_general_taken")
 	Will.add(w, d.side, Will.GENERAL, "general")
 
 ## a march ended here (Battle.arrived)

@@ -241,6 +241,7 @@ static func _break(b: Battle, f: Dictionary, side: String) -> void:
 	f.at = _baggage(b, f, side, g)
 	b.emit("break", {"side": side, "field": f.id, "at": f.at, "general": g.id if g else 0, "rings": Army.rings(b, side, f), "name": g.name if g else ""})
 	b.log_chron("Their army broke and ran%s." % _near(w, f.at) if side == "B" else "Our army broke and ran%s." % _near(w, f.at), "gold" if side == "B" else "bad")
+	WarTalk.say(w, "their_army" if side == "B" else "our_army")
 	var back := b.turn + (RALLY_ROME if w.fac_of(side) == "rom" else RALLY)
 	for u in run:
 		u.routed = true
