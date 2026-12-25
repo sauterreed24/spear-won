@@ -617,6 +617,7 @@ func _start_war(cfg: Dictionary) -> void:
 	Landing.by_itself = cfg.pfac == "mac"      # their Macedon lands while you watch. False for yours too, once you can choose a shore
 	# a war that is started again keeps the treaty it began with, which has been struck out of the file by now
 	var sworn: Dictionary = cfg.treaty if cfg.has("treaty") else Peace.take(cfg.pfac, cfg.foe)
+	WarTalk.another_war()
 	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn)
 	bt.take_events()
 	if not await _war_view(bt): return

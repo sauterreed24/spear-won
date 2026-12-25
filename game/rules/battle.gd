@@ -785,9 +785,8 @@ func die(d: Unit, src: Unit) -> void:
 			if not o.alive() or o.side != d.side: continue
 			if not lord: o.mor -= 35
 			elif HexMap.dist(o, d) > 2 and (not war_lord or (beside.size() and beside[d.side].ids.has(o.id))): o.mor -= Army.LORD_FAR
-	if d.boss:
-		if war_lord: emit("banner", {"text": d.name + " is carried from the field", "sub": "He comes back in %d turns" % War.DOWN, "kind": "gold"})
-		else: emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
+	# (in War he's carried off, and War.on_death says so)
+	if d.boss and not war_lord: emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
 	if src and src.alive() and src.rec is Dictionary and not src.hero and d.boss and not src.rec.has("epi"):
 		src.rec.epi = "Bane of " + DB.boss(d.boss).n
 		src.rec.name = str(src.rec.get("name", src.d.n)) + ", " + src.rec.epi
