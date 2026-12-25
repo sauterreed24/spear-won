@@ -84,7 +84,7 @@ const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
 	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 0.7], "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "silver": [1.15, 1.1, 1.25], "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "silver": [1.15, 1.1, 1.25], "more": 3, "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
 	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
@@ -799,9 +799,9 @@ func income(side: String) -> int:
 
 ## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
 ## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
-const HIS_SILVER := [30, 150, 220]
+const HIS_SILVER := [30, 165, 245]
 
-## the most companies he keeps in the field, by the size of the island
+## the most companies he keeps in the field, by the size of the island. Rome keeps a few more (PERS)
 const HIS_MOST := {"s": 14, "m": 18, "l": 20}
 
 const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
@@ -1515,7 +1515,7 @@ func ai_turn() -> void:
 			break
 		# (his scheme buys the engines, when it has learned it wants one)
 		var avail := recruitable(fac, bb, t, "B").filter(func(k: String) -> bool: return DB.unit(k).cls != "siege")
-		var cap := mini(int(HIS_MOST[state.size]), 7 + b.turn / 2 + mine.size() * 2)
+		var cap := mini(int(HIS_MOST[state.size]) + int(P.get("more", 0)), 7 + b.turn / 2 + mine.size() * 2)
 		if avail.is_empty() or b.side_units("B").size() >= cap: continue
 		if net_income("B") < -25 and gold("B") < 300: continue
 		# weigh what the enemy fields: horse against archers, spears against horse
