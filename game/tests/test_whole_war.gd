@@ -177,8 +177,12 @@ func test_a_broken_strike_force_ruins_the_scheme_once() -> void:
 		var was: int = w.state.will.B
 		assert_true(WarPursuit.choose(b, "ride"))
 		for x: Array in WarPursuit.matches(b).duplicate(): if x[1].alive() and b.can_order(x[0]): b.order_attack(x[0], x[1], x[2])
+		var caught := b.events.filter(func(e: Dictionary) -> bool: return e.e == "will" and e.why == "dead").size()
 		if WarPursuit.running(b): WarPursuit.done(b)
-		assert_eq(int(w.state.will.B), was, "the pursuit costs him men and no more will")
+		# (changed on purpose: every company lost costs a side 1 of its will now, and those ridden down are lost)
+		assert_gt(caught, 0)
+		assert_eq(int(w.state.will.B), was + caught * Will.DEAD, "the pursuit costs him what those men were worth and nothing for the scheme")
+		was = w.state.will.B
 		assert_eq(b.events.filter(func(e: Dictionary) -> bool: return e.e == "scheme" and e.what == "ruined").size(), 1)
 		Scheme._judge(w)
 		assert_eq(int(w.state.will.B), was)
