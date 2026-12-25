@@ -17,6 +17,7 @@ var bars := {}                   ## field id -> Bar
 var wagons := {}                 ## field id -> Baggage: what broken armies have left behind
 var _ready_kits := {}
 var _making := false
+var _back := {}                  ## the view as it was before it went to look at the wagons
 
 class Bar:
 	extends Control
@@ -244,7 +245,10 @@ func _changed() -> bool:
 func _mind_the_top() -> void:
 	if v.war_ui and is_instance_valid(v.war_ui.bar):
 		var r := v.war_ui.bar.get_global_rect()
-		v.hud.army.after = r.end.x if v.war_ui.visible and r.position.y < v.hud.top.position.y + v.hud.top.size.y - 4.0 else 0.0
+		var to: float = r.end.x if v.war_ui.visible and r.position.y < v.hud.top.position.y + v.hud.top.size.y - 4.0 else 0.0
+		if absf(to - v.hud.army.after) < 0.5: return
+		v.hud.army.after = to
+		v.hud._place_army(get_viewport_rect().size)       # in the same picture, not the next
 
 # ------------------------------------------------------------------ what happens
 

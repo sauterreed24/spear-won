@@ -1878,7 +1878,7 @@ func _hover_words(sp: Vector2) -> void:
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
 	if general: t += general.words(o)
-	if fields: t += FieldBars.about(b, o)
+	if fields and chase == "": t += FieldBars.about(b, o)
 	hud.hover_tip(t + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there

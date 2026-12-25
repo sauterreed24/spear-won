@@ -131,7 +131,11 @@ static func _can_go(b: Battle) -> Array[Unit]:
 	return hunters(b).filter(func(u: Unit) -> bool: return ask or not u.acted)
 
 ## who could end a march on the wagon this turn, the nearest first
-static func near(b: Battle) -> Array[Unit]: return _nearest(_how_near(b, _can_go(b)))
+static func near(b: Battle) -> Array[Unit]:
+	if _chase(b).is_empty(): return [] as Array[Unit]
+	var now := hash([b.seen_now(), _chase(b).stage, _chase(b).field])
+	if b.by_wagon.is_empty() or b.by_wagon[0] != now: b.by_wagon = [now, _nearest(_how_near(b, _can_go(b)))]
+	return b.by_wagon[1]
 
 ## company -> what the way to the wagons costs it, for those of these who can be there
 static func _how_near(b: Battle, some: Array[Unit]) -> Dictionary:

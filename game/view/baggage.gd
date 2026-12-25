@@ -25,6 +25,10 @@ func _ready() -> void:
 	var sacks := _part("wagon_spill")
 	var p := position + way * 2.05 - side * 0.3
 	_set_down(sacks, p, way.rotated(Vector3.UP, 0.7))
+	# it stands among houses and trees and is no bigger than a cart is, so it says what it is
+	var name_ := v._place_name("Their baggage" if whose == "B" else "Our baggage", UIKit.GOLD if whose == "B" else Color("#ff9d86"), 40)
+	name_.reparent(self, false)
+	name_.position = Vector3(0, 3.4, 0)
 
 func _part(k: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

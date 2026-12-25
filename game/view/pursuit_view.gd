@@ -98,6 +98,7 @@ static func _dress_war(v: BattleView) -> void:
 	var h := v.hud
 	if running(v.b):
 		h.set_meta("chase", true)
+		if h.hold_btn: h.hold_btn.visible = false        # it would stand the hunters down with everybody else
 		top(h, v.b)
 		_button(v)
 		marks(v)
@@ -140,7 +141,7 @@ static func tip(v: BattleView, u: Unit, o: Unit) -> String:
 static func strike(v: BattleView, u: Unit, t: Unit) -> bool:
 	if not Pursuit.catches(v.b, u, t): return false
 	var at := v.b.attack_spot(u, t, v.moved)
-	if at: v._do_attack(u, t, at)
+	if at: v.hud.hover_tip(""); v._do_attack(u, t, at)
 	return true
 
 ## in the place of "All orders given": says when there's nothing left to do. True while the pursuit is on
@@ -227,7 +228,11 @@ static func war_event(v: BattleView, e: Dictionary) -> void:
 			if ours: look(v); v.general.herald("Ride them down. Everyone in that fight may go, for nothing" if e.k == "ride" else "March one company onto the wagons, for nothing")
 			else:
 				v.general.herald("They come after our men" if e.k == "ride" else "They let our men run and go for the baggage")
-				if e.k == "baggage" and bag: await v._follow(bag.position)
+				if e.k == "baggage" and bag:
+					# and there it stays until somebody has been through them
+					v.fields._back = v._saved_view if v._saved_view.size() else {"t": v.rig._goal_target, "d": v.rig._goal_dist, "y": v.rig._goal_yaw}
+					v._saved_view = {}
+					v.rig.look_at_point(bag.position, minf(v.rig._goal_dist, 30.0))
 			await v.wait(0.9)
 		"end":
 			var t := ""
@@ -249,6 +254,7 @@ static func war_event(v: BattleView, e: Dictionary) -> void:
 			v.general.herald(t)
 			if v.fields: v.fields.clear_away(int(e.field))
 			await v.wait(0.9)
+			if v.fields and v.fields._back.size(): v._saved_view = v.fields._back; v.fields._back = {}
 
 ## A company catches another. Horsemen go through it at the gallop and rein in beyond; men on foot run into its back;
 ## those with bows and javelins shoot it down as it runs. The "die" that follows finds nobody standing

@@ -53,14 +53,15 @@ static func _war_words(b: Battle) -> Array:
 	var run := WarPursuit.prey(b).size()
 	var goers := WarPursuit.near(b).size()
 	var lord := ""
-	for x: Array in can: if Fields._lord(x[1]): lord = x[1].name
+	for u in WarPursuit.prey(b): if Fields._lord(u): lord = u.name
+	var near_him: bool = can.any(func(x: Array) -> bool: return Fields._lord(x[1]))
 	for x: Dictionary in WarPursuit.choices(b):
 		var o := {"k": x.k, "n": x.n, "ok": x.ok, "gain": "", "cost": "", "foot": x.why}
 		match str(x.k):
 			"ride":
-				o.gain = "Whoever you strike is gone for good, and their general is taken alive."
+				o.gain = "Whoever you strike is gone for good%s." % (", and %s is taken alive if you strike him" % lord if lord != "" else "")
 				o.cost = "Those who strike drop to %d morale." % WarPursuit.BLOWN
-				if x.ok: o.foot = "You can reach %d of the %d running%s" % [can.size(), run, ". %s is one of them" % lord if lord != "" else ""]
+				if x.ok: o.foot = "You can reach %d of the %d running%s" % [can.size(), run, ". %s is one of them" % lord if near_him else ""]
 			"baggage":
 				o.gain = "%s drachmae and one of their officers." % War.dr(WarPursuit.BAGGAGE)
 				o.cost = "Everyone running gets home."
@@ -77,6 +78,8 @@ static func ask(v: BattleView) -> String:
 	# who can catch whom, then what the cards say, then the cards: a picture for each
 	if DisplayServer.get_name() != "headless":
 		PursuitView._matches(v.b)
+		await v.get_tree().process_frame
+		PursuitView._near(v.b)
 		await v.get_tree().process_frame
 	var l := words(v.b)
 	if DisplayServer.get_name() != "headless": await v.get_tree().process_frame
