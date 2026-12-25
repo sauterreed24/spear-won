@@ -654,6 +654,7 @@ func _count(what: String) -> void: answers[what] = answers.get(what, 0) + 1
 func _statecraft() -> void:
 	var h := b.hero_of("A")
 	if not h or not b.can_order(h): return
+	if Gifts.settles(w, "A") and _settle_them(h): return
 	var hx := b.hex_of(h)
 	if War._i(w.state.founded) < 2 and w.can_found_at(hx) and w.gold("A") >= (w.found_cost("A") + 400 if w.found_cost("A") else 0):
 		if w.order_found(h): return
@@ -662,6 +663,20 @@ func _statecraft() -> void:
 			if w.send_envoys(h, t):
 				envoys += 1
 				return
+
+## the settlers from Kale Akte want land. The general rides to the best of it he can reach and gives it to them there
+func _settle_them(h: Unit) -> bool:
+	var rg := b.move_range(h)
+	var best: Cell = null
+	var bs := -1e9
+	for i: int in rg:
+		var c: Cell = rg[i].h
+		if not w.can_found_at(c) or b.threat_at(h, c) > 0: continue
+		var s := b.map.neighbors(c).filter(func(n: Cell) -> bool: return n.t in ["plain", "meadow", "farm"]).size() + (2 if w.is_coast(c) else 0)
+		if s > bs: bs = s; best = c
+	if best == null: return false
+	if best != b.hex_of(h): b.order_move(h, best)
+	return not b.over and w.order_found(h)
 
 ## a war it has won is over, and the terms are still to be written
 func settle() -> void:
