@@ -352,3 +352,30 @@ func test_what_can_be_taken_back() -> void:
 	G.beside(b, u, w.cell(t))
 	assert_false(b.order_move(u, w.cell(t)))
 	assert_eq([t.side, int(w.state.peace.truce)], ["A", 0])
+
+# ------------------------------------------------------------------ in small pieces
+
+## what he means to do, worked out a few blows at a time, is what he'd have settled on in one go. And a whole turn of his
+## with a breath between one thing and the next ends where it would have ended without
+func test_a_war_thought_out_in_pieces_is_the_same_war() -> void:
+	for x: Array in [["mac", "car", 6], ["rom", "syr", 8]]:
+		var b := _war(x[0], x[1], "m", x[2])
+		var z := _war(x[0], x[1], "m", x[2])
+		var breaths := [0]
+		for t in 14:
+			if b.over: break
+			WarBot.new(b).turn(); WarBot.new(z).turn()
+			if not b.over:
+				b.compute_intent()
+				var straight := JSON.stringify(b.intent)
+				b.breathe = func() -> void: breaths[0] += 1
+				b.intent = Battle._no_intent()
+				assert_true(await b.compute_intent_slowly(func() -> bool: return false))
+				assert_eq(JSON.stringify(b.intent), straight, "%s v %s, turn %d" % [x[0], x[1], b.turn])
+				await b.end_player_turn(); z.end_player_turn()
+				b.breathe = Callable()
+			b.events.clear(); z.events.clear()
+			var s := differ(b, z)
+			assert_eq(s, "", "%s v %s, turn %d" % [x[0], x[1], b.turn])
+			if s != "": break
+		assert_gt(breaths[0], 500)

@@ -1212,10 +1212,14 @@ func end_player_turn() -> void:
 			if not u.alive() or (mode == "war" and WarPursuit.owed(self, u)): continue
 			await _breath()
 			await ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order, -1, true)
-			if (Army.on(self) or mode == "war") and check_end(): return
+			if mode == "war":
+				if await _settled(): return
+			elif Army.on(self) and check_end(): return
 	if mode == "war" and not over:
-		# an army of his that breaks as our turn ends is ours to go after before he moves
+		# an army of his that breaks as our turn ends is ours to go after before he moves. While it runs nobody has the turn
+		phase = "drill"
 		Fields.turn_over(self, "A")
+		if await _settled(): return
 		phase = "player"
 		if check_end() or WarPursuit.asking(self): return
 	mom = mini(6, mom + cp); cp = 0
@@ -1239,7 +1243,8 @@ func _sallies(side: String) -> bool:
 func _habit(u: Unit, sally: bool) -> String:
 	return u.ai if u.ai != "" else "guard" if u.guard and not sally else "skirmish" if (u.cls == "missile" or u.cls == "skirm") else "advance"
 
-## check_end on his turn: an army that has just broken runs before anything else happens
+## check_end on his turn, and while ours go by their standing orders: an army that has just broken runs before anything else
+## happens
 func _settled() -> bool:
 	if check_end(): return true
 	if fleeing.is_empty(): return false
@@ -1940,6 +1945,9 @@ func compute_intent_slowly(stale: Callable) -> bool:
 		for e in units.duplicate():
 			await _breath()
 			if stale.call(): return false
+			if mode == "war":
+				if not await _read_mind_slowly(e, out, stale): return false
+				continue
 			var was := intent
 			intent = _no_intent()
 			_read_mind(e, out, mind)
@@ -2059,23 +2067,67 @@ func _will(e: Unit) -> String:
 func _read_mind(e: Unit, out: Dictionary, mind: Dictionary) -> void:
 	if mind.cmd.get("k", "") == "sortie" and e.id in mind.cmd.ids: return
 	# the men he has thought of already have struck by now, each from his own side
-	var had := {}
-	for id: int in out.sides: var o := unit_by_id(id); had[o] = o.sides; o.sides = out.sides[id]
+	var had := _his_count(out)
 	_as_he_will(mind, func() -> void:
 		_order = Plan.order(self, e)
 		var beh := _will(e)
 		var P = ai_pick(e, beh) if beh != "" else null
 		if P and beh != "hold" and _order.is_empty() and KingSpear.goes(self, e, P): P.best = KingSpear.blow(self, e, P)
 		_order = {}
-		if not P or not P.best or not P.best.has("t"): return
-		var t: Unit = P.best.t
-		var fc := forecast(e, t, P.best.h)
-		if scenario and scenario.harmless(e, t, P.best.h): fc.a.dmg = 0
-		var hi := jround(fc.a.dmg * 1.08)
-		out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
-		if not fc.ranged: out.sides[t.id] = out.sides.get(t.id, 0) | 1 << HexMap.dir_to(hex_of(t), P.best.h)
-		out.hits[t.id] = out.hits.get(t.id, 0) + hi)
+		_note_blow(e, P, out))
 	for o: Unit in had: o.sides = had[o]
+
+## the sides ours will have been struck from by the time he thinks of this one. Gives back what they were
+func _his_count(out: Dictionary) -> Dictionary:
+	var had := {}
+	for id: int in out.sides: var o := unit_by_id(id); had[o] = o.sides; o.sides = out.sides[id]
+	return had
+
+func _note_blow(e: Unit, P: Variant, out: Dictionary) -> void:
+	if not P or not P.best or not P.best.has("t"): return
+	var t: Unit = P.best.t
+	var fc := forecast(e, t, P.best.h)
+	if scenario and scenario.harmless(e, t, P.best.h): fc.a.dmg = 0
+	var hi := jround(fc.a.dmg * 1.08)
+	out.list.append({"e": e.id, "t": t.id, "q": P.best.h.q, "r": P.best.h.r, "dmg": fc.a.dmg, "hi": hi, "ranged": fc.ranged})
+	if not fc.ranged: out.sides[t.id] = out.sides.get(t.id, 0) | 1 << HexMap.dir_to(hex_of(t), P.best.h)
+	out.hits[t.id] = out.hits.get(t.id, 0) + hi
+
+## the same for War, where one company can have the whole island to think about: a few blows at a time, with everything put
+## back for the pictures in between. False when the field has changed meanwhile
+func _read_mind_slowly(e: Unit, out: Dictionary, stale: Callable) -> bool:
+	_order = Plan.order(self, e)
+	var order := _order
+	var beh := _will(e)
+	_order = {}
+	if beh == "": return true
+	for how: String in ["taunt", "drawn", "plain"]:
+		var c := {}
+		var settled := false
+		for bit in 1 << 30:
+			if bit:
+				await _breath()
+				if stale.call(): return false
+			var had := _his_count(out)
+			var was := intent
+			intent = _no_intent()
+			_order = order
+			var x := _pose(e, how, beh)
+			var more := false
+			if x.size():
+				if bit: _weigh(c, THOUGHT)
+				else: c = _thought(e, x.beh, -1)
+				more = c.size() > 0 and c.at < c.keys.size()
+				var r = null if more else _made_up(c)
+				settled = _unpose_thought(e, x, r) and not more
+				_order = {}
+				if settled: _note_blow(e, r, out)
+			_order = {}
+			intent = was
+			for o: Unit in had: o.sides = had[o]
+			if not more: break
+		if settled: break
+	return true
 
 func _sum_up(out: Dictionary) -> void:
 	Bolting.foresee(self, out)

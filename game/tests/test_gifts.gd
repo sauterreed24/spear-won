@@ -67,6 +67,7 @@ func test_every_town_has_words_and_a_picture_of_its_own() -> void:
 	var seen := {}
 	for p: Array in War.PLACES:
 		assert_ne(Gifts.line(p[0]), "", p[0])
+		assert_eq(Gifts.icon(p[0]), Icons.of_town(p[0]))
 		assert_true(icons.has(Gifts.icon(p[0])), "%s: no picture %s" % [p[0], Gifts.icon(p[0])])
 		assert_false(seen.has(Gifts.icon(p[0])), "%s: the same picture as %s" % [p[0], seen.get(Gifts.icon(p[0]))])
 		seen[Gifts.icon(p[0])] = p[0]

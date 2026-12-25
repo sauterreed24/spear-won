@@ -119,8 +119,8 @@ static func worth(w: War, side: String, t: Dictionary) -> int:
 	return w.town_income(t, side) + (WORTH_GREAT if t.name in GREAT else WORTH) + (WORTH_COAST if w.is_coast(w.cell(t)) else 0) + (WORTH_CAPITAL if t.cap else 0)
 
 static func line(name: String) -> String: return TOWNS.get(name, "")
-## its picture in data/icons.json
-static func icon(name: String) -> String: return Icons.of_town(name) if TOWNS.has(name) else ""
+## its picture in data/icons.json. Icons.of_town says the same, but the rules don't reach into the view
+static func icon(name: String) -> String: return "gift_" + name.to_lower().replace(" ", "_") if TOWNS.has(name) else ""
 
 ## what your envoys saw at Segesta, "" until they've looked or once the silver is gone
 static func count(w: War) -> String:
