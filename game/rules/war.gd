@@ -802,7 +802,7 @@ func income(side: String) -> int:
 const HIS_SILVER := [30, 160, 200]
 
 ## the most companies he keeps in the field, by the size of the island
-const HIS_MOST := {"s": 14, "m": 18, "l": 22}
+const HIS_MOST := {"s": 14, "m": 18, "l": 20}
 
 const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
 

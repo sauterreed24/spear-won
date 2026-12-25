@@ -929,11 +929,13 @@ static func _march(w: War, men: Array) -> Cell:
 	_stand_round(w, go, next if HexMap.dist(at, next) <= CLOSE else at, HexMap.dist(at, next) <= CLOSE, walk)
 	return at
 
-## who sets the pace: one of the slowest, and among those the one in the middle of them on the way to `goal`. If it were the
-## hindmost, an army would turn round for every company raised behind it
+## who sets the pace: one of the slowest, and among those the one in the middle of them on the way to `goal`, not counting
+## whoever is still coming up from behind. If it were the hindmost, an army would turn round for every company raised
 static func slowest(men: Array, goal: Cell) -> Unit:
 	var pace: int = men.reduce(func(n: int, u: Unit) -> int: return mini(n, u.mv), 99)
 	var feet := men.filter(func(u: Unit) -> bool: return u.mv == pace)
+	var front: int = feet.reduce(func(n: int, u: Unit) -> int: return mini(n, HexMap.dist(u, goal)), 99)
+	feet = feet.filter(func(u: Unit) -> bool: return HexMap.dist(u, goal) <= front + STRAGGLER / 2)
 	feet.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(x, goal) < HexMap.dist(y, goal) or (HexMap.dist(x, goal) == HexMap.dist(y, goal) and x.id < y.id))
 	return feet[feet.size() / 2]
 
