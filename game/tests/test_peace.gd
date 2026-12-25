@@ -258,6 +258,7 @@ func test_you_break_it_by_striking_him_or_walking_in() -> void:
 		var b := w.battle
 		var t: Dictionary = _give(w, "A", 1)[0]
 		Peace.give_up(w, t)
+		b.auto = false      # a player may. The bot keeps its word (test_whole_war)
 		var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return not x.hero and x.rng.y == 1)[0]
 		if how == "strike":
 			var e: Unit = b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "")[0]

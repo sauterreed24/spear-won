@@ -3,11 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bac4b1xi3j143"
-valid=false
+path="res://.godot/imported/rom.webp-92efa57c7dde1e031ddd5fd67bca4f65.ctex"
+metadata={
+"vram_texture": false
+}
 
 [deps]
 
 source_file="res://assets/powers/rom.webp"
+dest_files=["res://.godot/imported/rom.webp-92efa57c7dde1e031ddd5fd67bca4f65.ctex"]
 
 [params]
 

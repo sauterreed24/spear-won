@@ -1017,9 +1017,10 @@ func _general_back(side: String) -> void:
 	if n <= 0: return
 	state.generalDown[side] = n - 1
 	if n > 1: return
-	var h := battle.free_near(cap_cell(side)) if cap_cell(side) else null
-	if h == null: state.generalDown[side] = 1; return
-	var u := _general_at(side, h)
+	# beside it, or as near as his own men leave room
+	var at := _spots(cap_cell(side), 1) if cap_cell(side) else [] as Array[Cell]
+	if at.is_empty(): state.generalDown[side] = 1; return
+	var u := _general_at(side, at[0])
 	battle.emit("banner", {"text": "%s is back" % u.name, "sub": "", "kind": "gold" if side == "A" else "red"})
 	if side == "B": battle.log_chron("%s is on his feet again and back with his army." % u.name, "foe")
 

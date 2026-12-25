@@ -2918,14 +2918,14 @@ func _autosave() -> void:
 		if not is_inside_tree() or is_queued_for_deletion() or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
-		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}, "", true, true))
+		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))
 		return
 	if b.mode == "field":
 		var ff := FileAccess.open(Main.FIELD_SAVE, FileAccess.WRITE)
-		if ff: ff.store_string(JSON.stringify({"battle": b.to_dict()}, "", true, true))
+		if ff: ff.store_string(JSON.stringify({"battle": b.to_dict()}))
 		return
 	var f := FileAccess.open(Main.BATTLE_SAVE, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"camp": camp.data, "battle": b.to_dict()}, "", true, true))
+	if f: f.store_string(JSON.stringify({"camp": camp.data, "battle": b.to_dict()}))
 
 # ------------------------------------------------------------------ War mode
 

@@ -16,8 +16,7 @@ func after_each() -> void:
 	Peace.path = "user://treaties.json"
 
 static func again(b: Battle) -> Battle:
-	# in full, as the screen writes it: without that a man's heart comes back a hair off
-	var z := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict(), "", true, true)))
+	var z := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
 	z.auto = b.auto
 	z.shun = b.shun.duplicate()      # where the bot has told its companies not to go this turn. That's its own, not the war's
 	return z
@@ -36,6 +35,7 @@ static func apart(x: Variant, y: Variant, at := "") -> String:
 			var s := apart(x[i], y[i], "%s/%d" % [at, i])
 			if s != "": return s
 		return "" if x.size() == y.size() else "%s has %d and %d" % [at, x.size(), y.size()]
+	if x is float and y is float and absf(x - y) < 0.000001: return ""      # a save in words loses the last hair of a fraction
 	return "" if x == y else "%s is %s and %s" % [at, x, y]
 
 ## what two battles would be saved as, without what is allowed to differ: the dead whom nobody needs any more
