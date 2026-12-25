@@ -711,7 +711,7 @@ static func _town(f: Field, batch: Batch, lms: Array) -> void:
 	var done := {}
 	var r := RandomNumberGenerator.new()
 	for c in f.map.cells:
-		if c.t != "town" or big_of(c) != "": continue
+		if c.t != "town" or big_of(c) != "" or c.has_meta("tents"): continue      # a camp that is still tents (LandingView)
 		var ctr := f.map.world(c)
 		var style := style_of(c)
 		for k in 6:

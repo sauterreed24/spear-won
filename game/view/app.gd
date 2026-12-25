@@ -10,4 +10,5 @@ func _exit_tree() -> void:
 	StandardNode.release()
 	PlanSigns.release()
 	PlanTablet.release()
+	SquareView.release()
 	Fx.release()

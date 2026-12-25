@@ -117,3 +117,11 @@ func _sail(o: Dictionary, to: Transform3D, sec: float) -> void:
 ## where a company's ship is on the map, for the camera
 func ship_pos(id: int) -> Vector3:
 	return (_by_id[id].node.get_meta("base") as Transform3D).origin if _by_id.has(id) else Vector3.INF
+
+## relief seen off the coast: the ships are drawn already (show_ships), and this goes and looks at them
+func sighted(i: int, w: War) -> void:
+	var v := get_parent() as BattleView
+	show_ships(w)
+	Audio.sfx("horn", _water(i), -3.0)
+	v.rig.look_at_point(field.cell_pos(field.map.cells[i]), 52.0)
+	await v.wait(1.8)

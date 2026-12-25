@@ -2,7 +2,8 @@ class_name PlanTablet
 extends PanelContainer
 ## The wax tablet: five small drawings, scratched with a stylus, of what the enemy general might be up to. Pick the one
 ## you think he has in mind. It lies at the right of the screen, where the forecast lies, so the field can still be read.
-## His companies are cut in red clay, ours in cream.
+## His companies are cut in red clay, ours in cream. In War there are four, one for each of his schemes, with what he would
+## have lying in the square for it in the corner.
 
 signal picked(k: String)
 signal closed
@@ -70,13 +71,36 @@ func _init() -> void:
 static func stakes() -> String:
 	return "[color=#8fcf6a]Right:[/color] +1 momentum, and breaking the plan costs his army %d, not %d. If he springs it we lose %d, not %d.\n[color=#ff9a72]Wrong:[/color] he gets 1 momentum." % [Plan.PRICE_READ, Plan.PRICE, Plan.SHOCK_READ, Plan.SHOCK]
 
+## what naming his scheme is worth in War. `out`: he has marched already
+static func war_stakes(out: bool) -> String:
+	return "[color=#8fcf6a]Right:[/color] his road and the towns he wants are marked, and ruining it costs him three times as much.\n[color=#ff9a72]Wrong:[/color] %s." % ("he gets a turn longer to do it" if out else "he marches a turn sooner")
+
+var _war := false
+
+## the four schemes. There's no room left over in two rows of two, so what gives each away is said under them
+func open_war(out: bool) -> void:
+	_war = true
+	_fill(Scheme.choices(), [])
+	_grid.get_parent().add_child(_tell)
+	_grid.get_parent().move_child(_tell, 2)
+	_tell.custom_minimum_size = Vector2(PIC.x * 2 + 7, 44)
+	_stakes.text = war_stakes(out)
+	_show()
+
 ## `tried`: the ones he has already used up today, which he won't try again
 func open(tried: Array = []) -> void:
+	_fill(Plan.choices(), tried)
+	_grid.add_child(_tell)
+	_show()
+
+func _fill(list: Array, tried: Array) -> void:
 	for c in _grid.get_children():
 		_grid.remove_child(c)
 		if c != _tell: c.queue_free()
-	for x: Dictionary in Plan.choices(): _grid.add_child(_leaf(x, x.k in tried))
-	_grid.add_child(_tell)
+	for x: Dictionary in list: _grid.add_child(_leaf(x, x.k in tried))
+	if _tell.get_parent(): _tell.get_parent().remove_child(_tell)
+
+func _show() -> void:
 	_say("")
 	_read = ""
 	visible = true
@@ -92,7 +116,7 @@ func close() -> void:
 	visible = false
 	closed.emit()
 
-func _say(t: String) -> void: _tell.text = t if t != "" else "You get one guess for each plan. %s a drawing to see what gives it away." % ("Tap" if touch else "Point at")
+func _say(t: String) -> void: _tell.text = t if t != "" else "You get one guess for each %s. %s a drawing to see what gives it away." % ["scheme" if _war else "plan", "Tap" if touch else "Point at"]
 
 func _leaf(x: Dictionary, tried: bool) -> Button:
 	var bt := Button.new()
@@ -154,6 +178,38 @@ static func _go(d: String, tip: Vector2, from: Vector2, col := CUT, dash := fals
 static func _tree(x: float, y: float, s := 1.0) -> String:
 	return '<g transform="translate(%.1f %.1f) scale(%.2f)" fill="none" stroke="%s" stroke-width="1.8" stroke-linecap="round"><path d="M 0 13 L 0.5 3"/><path d="M -8 5 C -13 1 -9 -5 -6 -6 C -6 -13 5 -13 6 -7 C 12 -6 12 3 7 5 C 3 7 -4 7 -8 5 Z"/><path d="M -3 -3 L 1 -5 M 2 1 L 5 -1"/></g>' % [x, y, s, DIM]
 
+## what lies in front of the town for each scheme, scratched about the middle of the drawing, some sixty wide
+static func goods(k: String, col := CUT) -> String:
+	var line := 'fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' % col
+	var full := 'fill="%s" fill-opacity="0.35" stroke="%s" stroke-width="2.6" stroke-linejoin="round"' % [col, col]
+	match k:
+		"cut":
+			return '<path %s d="M -20 -3 C -16 -8 8 -8 14 -6 L 23 -17 L 23 -25 L 27 -19 L 36 -11 L 33 -6 L 25 -8 C 22 0 20 4 15 5 L 16 20 M 10 5 L 9 20 M -13 4 L -15 20 M -8 5 L -8 20 M -20 -3 C -20 3 -15 5 -8 5 C 0 6 8 6 15 5 M -20 -3 L -25 9"/>' % line + \
+				'<path %s d="M -12 -14 C -12 -20 8 -20 9 -14 L 8 1 C 6 5 -10 5 -11 1 Z"/><path %s d="M -4 -18 L -4 3 M 3 -18 L 3 3"/>' % [full, line]
+		"starve":
+			return '<path %s d="M -28 -10 L 16 -10 L 13 5 L -25 5 Z M -16 -10 L -15 5 M -5 -10 L -5 5 M 6 -10 L 5 5 M 14 3 L 37 12"/><circle cx="-6" cy="10" r="11" fill="none" stroke="%s" stroke-width="3"/><path %s d="M -6 -1 L -6 21 M -17 10 L 5 10"/>' % [line, col, line]
+		"coast":
+			return '<path %s d="M -29 -4 C -26 9 -16 13 0 13 C 16 13 25 8 30 -8 L 35 -17 L 30 -8 L -29 -4 C -35 -10 -32 -18 -26 -17"/><path %s d="M -16 -4 L -14 11 M -4 -5 L -4 13 M 9 -6 L 8 12 M -20 13 L -25 23 M 17 12 L 22 23 M -34 23 L 34 23"/>' % [full, line]
+		"bleed":
+			return '<path %s d="M -34 22 L -34 -14 L -29 -14 L -29 -19 L -24 -19 L -24 -14 L -19 -14 L -19 22 Z M 34 22 L 34 -14 L 29 -14 L 29 -19 L 24 -19 L 24 -14 L 19 -14 L 19 22 Z"/><path %s d="M -19 -6 C -10 -16 10 -16 19 -6 M -19 -4 L -11 2 L -11 26 L -19 22 M 19 -4 L 11 2 L 11 26 L 19 22"/>' % [full, line]
+	return '<path %s d="M -34 20 C -31 0 -22 -6 -12 -5 C -6 -20 12 -20 17 -6 C 27 -6 32 4 34 20 Z"/><path %s d="M -12 -5 C -14 4 -14 12 -13 20 M 17 -6 C 15 4 16 12 18 20 M 2 -17 C 0 -4 0 8 2 20 M -30 8 C -12 13 12 13 31 8"/>' % [full, line]
+
+## the same in a dark round with a red edge, to hang beside the name of the town
+static func badge(k: String) -> Texture2D:
+	if _cache.has("badge_" + k): return _cache["badge_" + k]
+	var img := Image.new()
+	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96"><circle cx="48" cy="48" r="44" fill="#1c1310" fill-opacity="0.92" stroke="#ff5a3c" stroke-width="5"/><g transform="translate(47.5 47) scale(0.92)">%s</g></svg>' % goods(k, "#ffe2b0"), 1.5)
+	img.generate_mipmaps()
+	_cache["badge_" + k] = ImageTexture.create_from_image(img)
+	return _cache["badge_" + k]
+
+## a town cut in the wax: a square of wall with a tower on it. `ring`: he wants this one
+static func _town(x: float, y: float, col: String, ring := false) -> String:
+	return '<g transform="translate(%.1f %.1f)"><path d="M -8 7 L -8 -4 L -3 -4 L -3 -9 L 3 -9 L 3 -4 L 8 -4 L 8 7 Z" fill="%s" fill-opacity="0.55" stroke="%s" stroke-width="1.7" stroke-linejoin="round"/>%s</g>' % [x, y, col, col,
+		'<circle r="14.5" cy="-0.5" fill="none" stroke="%s" stroke-width="2.2"/>' % HIS if ring else ""]
+
+static func _small(k: String) -> String: return '<g transform="translate(29 25) scale(0.62)">%s</g>' % goods(k)
+
 static func svg(k: String) -> String:
 	var s := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158 102" width="158" height="102">'
 	# the wax is never quite smooth
@@ -189,4 +245,26 @@ static func svg(k: String) -> String:
 			for x: float in [88.0, 113.0, 138.0]: s += _men(x, 20, HIS)
 			for x: float in [82.0, 107.0, 132.0]: s += _men(x, 70, OURS, -90)
 			s += _go("M 42 60 C 50 60 58 64 64 68", Vector2(66, 69), Vector2(56, 63))
+		"cut":
+			# the island, and the road through the middle of it broken in two places
+			s += '<path d="M 50 34 C 78 24 118 26 149 14 C 152 40 146 70 138 92 C 104 86 74 72 50 60 Z" fill="none" stroke="%s" stroke-width="1.8" stroke-linejoin="round"/>' % DIM
+			s += _small(k) + _town(62, 47, OURS) + _town(89, 43, HIS, true) + _town(121, 54, HIS, true) + _town(134, 80, OURS)
+			s += _go("M 32 48 C 40 78 66 82 84 65", Vector2(86, 63), Vector2(76, 71), HIS)
+		"starve":
+			# his men on both the towns that feed ours
+			s += _small(k) + _town(118, 50, OURS) + _town(80, 30, HIS, true) + _town(82, 76, HIS, true)
+			for x: Array in [[97, 35, 106, 42], [98, 70, 107, 62]]: s += '<path d="M %d %d L %d %d" stroke="%s" stroke-width="2" stroke-dasharray="3 3.4" stroke-linecap="round"/>' % (x + [DIM])
+			for x: float in [134.0, 141.0, 148.0]: s += '<path d="M %.0f 60 L %.0f 47 M %.0f 51 l 3 -4 M %.0f 51 l -3 -4" stroke="%s" stroke-width="1.5" stroke-linecap="round"/>' % [x, x, x, x, DIM]
+			s += _go("M 34 44 C 40 62 50 72 60 75", Vector2(64, 76), Vector2(53, 72), HIS)
+		"coast":
+			s += '<path d="M 8 76 C 34 58 52 70 74 58 C 96 46 118 58 150 34" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round"/>' % DIM
+			for p: Vector2 in [Vector2(40, 88), Vector2(96, 78), Vector2(130, 74), Vector2(70, 92)]: s += '<path d="M %.0f %.0f q 4 -4 8 0 q 4 4 8 0" fill="none" stroke="%s" stroke-width="1.4" stroke-linecap="round"/>' % [p.x, p.y, DIM]
+			s += _small(k) + _town(80, 40, HIS, true) + _town(128, 28, HIS, true)
+			s += _go("M 20 82 C 42 70 58 82 74 68", Vector2(77, 65), Vector2(66, 75), HIS)
+		"bleed":
+			# the open gate, ours going in, and his lying in wait on both sides of it
+			s += '<g transform="translate(82 40) scale(0.85)">%s</g>' % goods(k)
+			for x: float in [30.0, 134.0]: s += _men(x, 34, HIS, 0 if x < 80 else 180, 18, 9, true) + _men(x, 56, HIS, 0 if x < 80 else 180, 18, 9, true)
+			s += _men(82, 90, OURS, -90)
+			s += _go("M 82 80 C 83 70 81 62 82 52", Vector2(82, 49), Vector2(82, 62), OURS)
 	return s + '</svg>'
