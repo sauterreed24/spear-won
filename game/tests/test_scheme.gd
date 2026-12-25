@@ -73,7 +73,7 @@ func _war(kind: String, size: String, seed_v := 5) -> Battle:
 			for u in b.side_units("B"): if u.boss == "": b.place_unit(u, T._free_cell_near(b, w.cell(ours[2])))
 			for u in b.side_units("A"): for x in b.side_units("B"): if HexMap.dist(u, x) <= 1: b.place_unit(x, T._free_cell_near(b, w.cap_cell("B")))
 	b.start()
-	b.turn = 2
+	b.turn = Scheme.FIRST
 	w.state.scheme.next = kind
 	b.events.clear()
 	return b
@@ -125,7 +125,7 @@ func test_each_scheme_comes_off_when_nobody_answers_it() -> void:
 			_beside(b, men[0], b.map.cells[int(S.base)])
 			for u: Unit in men.slice(1): b.place_unit(u, T._free_cell_near(b, b.hex_of(men[0])))
 			for u: Unit in men: u.hp = 4.0
-		for i in Scheme.DEADLINE[size] + 1:
+		for i in Scheme.LONGEST[size] + Scheme.SLACK + 1:
 			_let_go(b)
 			if _told(b, "off").size(): off = true; break
 			if S.stage == "done" or b.over: break
@@ -175,7 +175,7 @@ func test_each_scheme_can_be_ruined_by_running_him_out_of_days() -> void:
 			b.place_unit(guard, home)
 			for x: Unit in [u, guard]: x.maxhp = 90000; x.hp = 90000; x.atk = 0
 		var how := ""
-		for i in Scheme.DEADLINE[size] + Scheme.WAITS:
+		for i in Scheme.LONGEST[size] + Scheme.SLACK + Scheme.WAITS + 1:
 			# (nor do they run, however many of his stand round them)
 			for x in b.side_units("A"): if x.maxhp == 90000: x.firm = true; x.mor = x.mor_max
 			_let_go(b)
@@ -202,16 +202,20 @@ func test_each_scheme_but_the_trap_can_be_ruined_by_robbing_the_town_he_left() -
 
 # ------------------------------------------------------------------ how he goes about it
 
-func test_he_settles_on_the_first_on_turn_two() -> void:
+## (changed on purpose: he used to start on turn 2 with five companies, and it always came to nothing)
+func test_he_settles_on_the_first_once_he_has_an_army() -> void:
 	var b := War.create("car", "rom", "m", 1.0, 21)
 	b.auto = true
 	b.start()
 	b.end_player_turn()
 	assert_eq(b.scenario.state.scheme.stage, "rest")
+	while b.turn < Scheme.FIRST:
+		b.end_player_turn()
+		assert_eq(b.scenario.state.scheme.kind, "", "an errand at the most")
 	b.events.clear()
 	b.end_player_turn()
 	var S: Dictionary = b.scenario.state.scheme
-	assert_eq([S.stage, int(S.since), int(S.march)], ["prepare", 2, 2 + Scheme.PREPARE])
+	assert_eq([S.stage, int(S.since), int(S.march)], ["prepare", Scheme.FIRST, Scheme.FIRST + Scheme.PREPARE])
 	var L := _told(b, "prepare")
 	assert_eq(L.size(), 1)
 	assert_eq(L[0].kind, "", "nobody has told the player what it is")
@@ -298,6 +302,8 @@ func test_he_puts_right_whatever_went_wrong_last_time() -> void:
 		var w := b.scenario as War
 		var S: Dictionary = w.state.scheme
 		_raise(b, "punicCav", "B", w.cap_cell("B"), 3)
+		# three quarters of them march, so it takes a good many before three can be spared to ride ahead
+		_raise(b, "libyan", "B", w.cap_cell("B"), 4)
 		S.learn = {"screen": int(how == "met"), "base": int(how == "robbed"), "engine": int(how == "held")}
 		_let_go(b, 700)
 		if S.stage != "prepare": fail_test("he has settled on nothing"); continue
@@ -357,6 +363,96 @@ func test_no_scheme_goes_on_in_a_truce() -> void:
 	assert_eq([w.state.scheme.kind, w.state.scheme.stage], ["", "rest"])
 	assert_eq(Scheme.goods(w).kind, "")
 
+## "goes at the pace of the slowest" used to mean waiting for the hindmost, and an army turned round whenever a company was
+## raised behind it
+func test_an_army_on_the_road_never_turns_back_for_the_men_behind_it() -> void:
+	var b := _war("starve", "l")
+	var w := b.scenario as War
+	var seat := w.cap_cell("B")
+	for u in b.side_units("B"): if u.boss == "": b.remove_unit(u)
+	var to := w.cell(_near(w, "B")[-1])
+	var men := _raise(b, "libyan", "B", b.map.hex_round((seat.q * 2 + to.q) / 3.0, (seat.r * 2 + to.r) / 3.0), 5)
+	var walk := b.walk_field(men[0], to)
+	var lead := Scheme.slowest(men, to)
+	var before := HexMap.dist(Scheme.step(w, men, lead, walk), to)
+	men.append_array(_raise(b, "libyan", "B", seat, 5))
+	lead = Scheme.slowest(men, to)
+	assert_lt(HexMap.dist(lead, to), HexMap.dist(seat, to) - 3, "none of the new ones leads")
+	var at := Scheme.step(w, men, lead, walk)
+	assert_lte(walk[at.i], walk[b.hex_of(lead).i], "he goes on or he waits")
+	assert_lte(absi(HexMap.dist(at, to) - before), 3)
+
+func test_he_goes_round_your_army_where_there_is_a_way_round() -> void:
+	var b := _war("starve", "m")
+	var w := b.scenario as War
+	var u: Unit = Scheme._field(w)[0]
+	var to := w.cap_cell("A")
+	assert_eq(Scheme._walk(w, u, to, {}), b.walk_field(u, to), "with nobody about it's the ordinary way")
+	var far := {"u": u, "from": {to.i: Scheme._walk(w, u, to, {})}, "force": 50.0}
+	var road := Scheme._way(w, far, b.hex_of(u).i, to.i)
+	assert_eq([(road[0] as Cell).i, (road[-1] as Cell).i], [b.hex_of(u).i, to.i])
+	var half: Cell = road[road.size() / 2]
+	_raise(b, "hoplite", "A", half, 5)
+	assert_true(Scheme._barred(w, far, road), "five companies on the road are too many for him")
+	var wary := Scheme._wary(w)
+	assert_eq(int(wary[half.i]), Scheme.ROUND_MOST)
+	assert_gt(float(Scheme._walk(w, u, to, wary)[b.hex_of(u).i]), float(far.from[to.i][b.hex_of(u).i]))
+
+func test_a_harbour_nobody_would_miss_is_no_scheme() -> void:
+	var b := _war("coast", "l")
+	var w := b.scenario as War
+	var ours := Scheme.packs(w, "A")
+	_let_go(b)
+	var S: Dictionary = w.state.scheme
+	assert_eq(S.kind, "coast")
+	assert_true(S.targets.any(func(i: int) -> bool:
+		var c: Cell = b.map.cells[i]
+		return _town(w, i).side == "A" or HexMap.dist(c, w.cap_cell("A")) <= Scheme.MISSED or HexMap.dist(c, Scheme.middle(w, ours[0])) <= Scheme.MISSED), str(S.targets.map(func(i: int) -> Array: return [_town(w, i).name, _town(w, i).side, HexMap.dist(b.map.cells[i], w.cap_cell("A")), HexMap.dist(b.map.cells[i], Scheme.middle(w, ours[0]))])))
+
+func test_more_of_ours_than_his_beside_the_town_he_left_carry_off_the_stores() -> void:
+	var b := _war("starve", "m")
+	var w := b.scenario as War
+	if not _marched(b, "starve", "m"): return
+	var S: Dictionary = w.state.scheme
+	var base: Cell = b.map.cells[int(S.base)]
+	for u in b.side_units("B"): if HexMap.dist(u, base) <= 1: b.place_unit(u, T._free_cell_near(b, w.cap_cell("B")))
+	b.place_unit(_raise(b, "libyan", "B", base, 1)[0], base)
+	assert_eq(Scheme.robbers(w), 2)
+	var men := _raise(b, "prodromoi", "A", w.cap_cell("A"), 2)
+	var gold := w.gold("A")
+	for k in 2:
+		for u: Unit in men.slice(0, k + 1): if HexMap.dist(u, base) > 1:
+			b.place_unit(u, b.map.neighbors(base).filter(func(h: Cell) -> bool: return h.cost() < 99 and b.unit_at(h) == null)[0])
+		b.events.clear()
+		Scheme.scout(w)
+		assert_eq(_told(b, "ruined").size(), k, "%d of ours beside it" % (k + 1))
+	assert_eq([S.stage, int(S.learn.base)], ["done", 1])
+	assert_eq(w.gold("A"), gold + Scheme.ROB_GOLD)
+	assert_eq(_town(w, base.i).side, "B", "the town is still his")
+
+func test_a_trap_nobody_walks_into_costs_him_no_more_for_being_guessed() -> void:
+	var b := _war("bleed", "m")
+	var w := b.scenario as War
+	if not _settled(b, "bleed", "m"): return
+	assert_true(Scheme.name_it(w, "bleed"))
+	w.state.scheme.stage = "march"
+	Scheme._ruin(w, "held")
+	assert_eq(int(w.state.will.B), Will.START + Scheme.RUINED)
+
+func test_his_field_army_has_a_limit_and_is_not_all_slingers() -> void:
+	var b := War.create("mac", "car", "m", 1.0, 8)
+	var w := b.scenario as War
+	b.auto = true
+	b.start()
+	for i in 10:
+		w.state.gold.B = 900
+		w.state.will = Will.fresh()
+		for u in b.side_units("A"): u.order = "hold"
+		b.end_player_turn()
+		var men := b.side_units("B").filter(func(u: Unit) -> bool: return u.guard == 0)
+		assert_lte(b.side_units("B").size(), int(War.HIS_MOST.m) + 6, "turn %d" % b.turn)
+		assert_lte(men.filter(func(u: Unit) -> bool: return u.cls in ["missile", "skirm"]).size(), ceili((men.size() + 1) * War.HIS_LIGHT) + 1)
+
 # ------------------------------------------------------------------ finding out
 
 func test_the_canvas_comes_off_when_somebody_ends_a_turn_near_enough() -> void:
@@ -381,7 +477,7 @@ func test_what_stands_in_the_square_is_always_the_truth() -> void:
 		assert_eq(Scheme.goods(b.scenario).kind, kind)
 		assert_true(Scheme.TELLS.has(kind) and Scheme.NAMES.has(kind))
 
-func test_naming_it_right_rings_the_towns_and_doubles_what_it_costs_him() -> void:
+func test_naming_it_right_rings_the_towns_and_makes_it_cost_him_more() -> void:
 	var b := _war("starve", "m")
 	var w := b.scenario as War
 	if not _settled(b, "starve", "m"): return

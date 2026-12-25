@@ -148,6 +148,16 @@ func test_it_stops_nowhere_near_an_open_gate() -> void:
 	var x := _he_is_out("bleed", "prepare")
 	var b: Battle = x[0]
 	var bot := WarBot.new(b)
+	# (his army is behind it. A gate with nobody behind it is only a town)
+	_raise(b, "libyan", "B", b.map.within(x[1], 3).filter(func(h: Cell) -> bool: return HexMap.dist(h, x[1]) == 3 and h.cost() < 99 and not h.edge and b.unit_at(h) == null)[0], 14)
 	bot.turn()
 	assert_true(bot.off.has((x[1] as Cell).i))
 	for u in b.side_units("A"): assert_gt(HexMap.dist(u, x[1]), Scheme.BITES, "%s stopped by the bait" % u.name)
+
+func test_it_springs_a_trap_that_is_too_weak_for_it() -> void:
+	var x := _he_is_out("bleed", "prepare")
+	var b: Battle = x[0]
+	var bot := WarBot.new(b)
+	bot._campaign()
+	assert_true(bot.answers.has("spring"), str(bot.answers))
+	assert_false(bot.off.has((x[1] as Cell).i))

@@ -461,6 +461,8 @@ static func _way(w: War, far: Dictionary, a: int, z: int) -> Array:
 		if best == null or walk[best.i] >= walk.get(at.i, 1e9): break
 		at = best
 		out.append(at)
+	# (the step into a town counts for nothing, so the search ends beside it)
+	if at.i != z and HexMap.dist(at, _c(w, z)) == 1: out.append(_c(w, z))
 	return out
 
 ## is there more of your army along this way than he would care to meet

@@ -63,6 +63,20 @@ func test_a_fallen_town_costs_him_and_pays_you() -> void:
 	w._revolt(free, "x", "y")
 	assert_eq(free.of, "N")
 
+func test_every_company_lost_costs_one_and_a_towns_militia_nothing() -> void:
+	var b := War.create("mac", "car", "m", 1.0, 4)
+	var w := b.scenario as War
+	b.auto = true
+	b.start()
+	for side: String in ["A", "B"]:
+		var h := T._free_cell_near(b, w.cap_cell(side))
+		for kind: String in ["militia", "hoplite"]:
+			var was: int = w.state.will[side]
+			var u := b.mk_unit(kind, side, h.q, h.r, {"fac": w.fac_of(side)})
+			u.hp = 0
+			b.die(u, null)
+			assert_eq(int(w.state.will[side]) - was, Will.DEAD if kind == "hoplite" else 0, "%s of %s" % [kind, side])
+
 func test_a_fallen_capital_costs_thirty_and_the_court_moves() -> void:
 	var w := _war()
 	var b := w.battle
