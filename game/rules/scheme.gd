@@ -269,6 +269,7 @@ static func _ruin(w: War, how: String) -> void:
 			if n < Battle.SUP_MAX: b.sup[k] = War._i(b.sup.get(k, 0)) + 1
 		b.emit("treasury", {})
 	_tell(w, "ruined", {"how": how})
+	WarTale.scheme(w, S.kind, how)
 	b.emit("banner", {"text": "His scheme is ruined", "sub": HOW[how], "kind": "gold"})
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
 		"robbed": "You got into his stores at %s while his men were out, and carried off %s drachmae" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
@@ -288,6 +289,7 @@ static func _comes_off(w: War) -> void:
 	if S.kind != "bleed": S.prize = {"kind": S.kind, "targets": S.targets.duplicate()}
 	S.stage = "done"; S.since = b.turn; S.until = b.turn + 1
 	_tell(w, "off")
+	WarTale.scheme(w, S.kind, "off")
 	b.emit("banner", {"text": "His scheme has come off", "sub": OFF[S.kind], "kind": "red"})
 	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), OFF[S.kind]], "bad")
 	Will.add(w, "A", OFF_YOU, "off")
