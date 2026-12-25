@@ -211,6 +211,25 @@ func test_the_last_company_is_told_of_and_the_capital_takes_up_arms() -> void:
 		b.turn += 2
 		assert_eq(w.check(), "lose" if side == "A" else "win")
 
+## whoever's turn the last of them falls in, that side has the whole of its own next turn before the war can end
+func test_the_side_with_no_army_gets_a_turn_of_its_own() -> void:
+	for side: String in ["A", "B"]: for when: String in ["A", "B"]:
+		var w := _war("rom", "car")
+		var b := w.battle
+		for u in b.units.duplicate(): if u.side == side: b.remove_unit(u)
+		for t: Dictionary in w.towns_of(side): t.siege = {"side": Will._foe(side), "t": 0}
+		w.state.generalDown[side] = -1
+		w.state.gold[side] = 0
+		w.state.last[side].rose = true
+		b.turn = 9; b.turn_side = when
+		assert_eq(w.check(), "", "%s falls in %s's turn" % [side, when])
+		var had := 0
+		while w.check() == "" and had < 3:
+			if b.turn_side == "B": b.turn += 1
+			b.turn_side = Will._foe(b.turn_side)
+			if b.turn_side == side: had += 1; assert_eq(w.check(), "", "not while it is its turn")
+		assert_eq(had, 1, "%s falls in %s's turn" % [side, when])
+
 func test_a_prisoner_commands_nobody() -> void:
 	var w := _war("rom", "mac")
 	assert_eq(w.leader("B"), "Ptolemy")
@@ -223,12 +242,12 @@ func test_a_prisoner_commands_nobody() -> void:
 
 func test_he_goes_for_towns_early() -> void:
 	var got := 0
-	for s in [700, 701, 702, 703]:
+	for s in range(700, 708):
 		var b := War.create("mac", "rom", "m", 1.0, s)
 		b.auto = true
 		var r := WarBot.new(b).play(7)
 		got += r.foe_towns
-	assert_gte(got, 8, "two towns or more by turn 7, one war with another")
+	assert_gte(got, 16, "two towns or more by turn 7, one war with another")
 
 ## you've run ahead, so he comes for the towns you left with nobody in them, and never for one with an army by it
 func test_he_answers_a_player_who_runs_ahead() -> void:

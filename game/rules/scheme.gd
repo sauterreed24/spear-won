@@ -34,6 +34,7 @@ const OPENS := 2                ## from this turn he sends his men after free to
 const FIRST := 3                ## and on this one he settles on his first scheme, once there's an army to do it with
 const SETTLED := 3              ## and towns enough: he goes round the free towns in small parties until he holds this many
 const SETTLED_BY := 6           ## or until this turn
+const STILL_HOME := 2           ## or this many turns more, when he has nothing but his capital
 const LOOSE := 3                ## companies in the biggest party he sends while he does
 const FIRST_LANDED := 4         ## or on this one, if he has just come ashore
 const PREPARE := 3              ## turns he prepares
@@ -51,6 +52,7 @@ const HOT := 2                  ## a town of his with this many of yours this ne
 const FEW := 6                  ## with fewer than this in the field he has no screen
 const PARTY := 2                ## companies he spares for the free town next door while the rest are busy with a scheme
 const PARTY_FAR := 8            ## how far from a town of his it may be
+const FARTHER := 4              ## and this much farther in the opening, when they have nothing else to do
 const CLOSE := 2                ## everyone keeps this near the leader
 const STRAGGLER := 8            ## whoever is farther behind than this isn't waited for
 const SPENT := 0.3              ## a company with less of its men than this leaves the strike force
@@ -205,7 +207,7 @@ static func turn(w: War) -> void:
 ## the turn he settles on his first scheme. Towns come first, unless he has been told what to try
 static func first(w: War) -> int:
 	var from := FIRST_LANDED if w.state.shore.get("side", "") == "B" else FIRST
-	return from if War._i(_s(w).n) > 0 or str(_s(w).next) != "" or w.held("B") >= SETTLED or w.held("N") == 0 else maxi(from, SETTLED_BY)
+	return from if War._i(_s(w).n) > 0 or str(_s(w).next) != "" or w.held("B") >= SETTLED or w.held("N") == 0 else maxi(from, SETTLED_BY + (STILL_HOME if w.held("B") <= 1 else 0))
 
 ## is he still going round the free towns
 static func opening(w: War) -> bool: return War._i(_s(w).n) == 0 and _s(w).kind == "" and w.battle.turn < first(w) and w.held("N") > 0
@@ -771,7 +773,9 @@ static func _muster(w: War) -> void:
 	if not out_now: screen = clampi(N - most - party - 2, 0, screen)
 	for u: Unit in fast.slice(0, screen): S.roles[u.id] = "screen"; free.erase(u)
 	if not out_now:
-		_by_nearness(free, home, func(u: Unit) -> int: return (-6 if was.get(u.id, "") == "strike" else 0) + (10 if u.hp < u.maxhp * 0.5 else 0) + (6 if _held_fast(w, u) else 0))
+		# in the opening the men already on the road to the town go on to it, and nobody is called home to set out again
+		var from := _c(w, War._i(S.targets[0])) if loose and S.targets.size() else home
+		_by_nearness(free, from, func(u: Unit) -> int: return (-6 if was.get(u.id, "") == "strike" else 0) + (10 if u.hp < u.maxhp * 0.5 else 0) + (6 if _held_fast(w, u) else 0) - (6 if loose and S.targets.size() and War._i(was_at.get(u.id, -1)) == War._i(S.targets[0]) else 0))
 		for u: Unit in free.slice(0, most): S.roles[u.id] = "strike"
 		free = free.slice(most)
 	# then the towns, the ones that matter most first
@@ -825,7 +829,7 @@ static func _next_door(w: War, asked := []) -> Dictionary:
 		if i in _s(w).targets or i in asked or (not t.siege.is_empty() and t.siege.side == "A") or _near_us(w, w.cell(t), CLOSE) > 1: continue
 		var far := HexMap.dist(w.cell(_nearest(w, w.towns_of("B"), w.cell(t))), w.cell(t))
 		var s := w.town_worth("B", t) * 0.1 - far * 4.0 - _taking(w, t) * 4.0
-		if far <= PARTY_FAR and s > bs: bs = s; best = t
+		if far <= PARTY_FAR + (FARTHER if opening(w) else 0) and s > bs: bs = s; best = t
 	return best
 
 const BEHIND_BY := 2            ## towns fewer than you

@@ -126,6 +126,8 @@ func test_each_scheme_comes_off_when_nobody_answers_it() -> void:
 			for u: Unit in men.slice(1): b.place_unit(u, T._free_cell_near(b, b.hex_of(men[0])))
 			for u: Unit in men: u.hp = 4.0
 		for i in Scheme.LONGEST[size] + Scheme.SLACK + 1:
+			# nor for want of men, when he has killed the few we have
+			if kind != "bleed" and Will.army(w, "A") < 2: _raise(b, "hoplite", "A", w.cap_cell("A"), 1)
 			_let_go(b)
 			if _told(b, "off").size(): off = true; break
 			if S.stage == "done" or b.over: break

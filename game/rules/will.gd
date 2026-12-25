@@ -180,7 +180,7 @@ static func warning(w: War, side: String) -> String:
 	if n > 1: return ""
 	var who: String = War.FAC[w.fac_of(side)].n
 	if n == 1: return "One company left. If it goes, you have no army." if side == "A" else "One company left. If it goes, %s has no army." % who
-	if side == "A": return "You have no companies. Raise one this turn or the war is over."
+	if side == "A": return "You have no companies. The war ends with this turn unless you raise one."
 	return "%s has no army. If it can't raise one by next turn, the war is over." % who
 
 ## has this side had its turn's warning, so that losing the last of its men can end the war. Told once each time it comes to that
@@ -193,8 +193,12 @@ static func _last_warning(w: War, side: String) -> bool:
 		# (a power that starts small is told nothing before it has fought)
 		w.battle.emit("last_company", {"side": side, "text": warning(w, side)})
 		w.battle.log_chron(warning(w, side), "bad" if side == "A" else "gold")
-	# a whole turn of its own has to go by
-	return w.battle.turn > War._i(x.warned) + (0 if w.battle.turn_side == side or side == "A" else 1)
+		# its next turn that starts from its beginning, counted in half turns
+		x.last = _half(w) + (1 if w.battle.turn_side != side else 2)
+	# and that one goes by whole before the war can end
+	return _half(w) > War._i(x.get("last", 0))
+
+static func _half(w: War) -> int: return w.battle.turn * 2 + int(w.battle.turn_side == "B")
 
 const ROSE := 2            ## companies a capital can arm when there's no army left, once a war
 const ROSE_WITH := {"car": "libyan", "rom": "hastati", "syr": "hoplite", "mac": "phalanx"}

@@ -203,6 +203,8 @@ func test_it_cuts_both_ways() -> void:
 	w.state.generalDown.A = 0
 	assert_eq(w.check(), "", "and none without a turn's warning")
 	b.turn += 1
+	assert_eq(w.check(), "", "which it has the whole of")
+	b.turn_side = "B"
 	assert_eq(w.check(), "lose"); assert_eq(str(w.state.why), "army")
 	assert_false(Peace.owed(w))
 	assert_true(w.state.peace.terms.oath, "Ptolemy writes the terms, and asks for the oath first")
