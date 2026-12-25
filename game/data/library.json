@@ -187,12 +187,13 @@
    "b": "In 359 BC Macedon was a poor northern kingdom of shepherds and horse-breeders, and the Greeks to the south hardly counted it as Greek. Philip II changed that in twenty-three years. He gave the infantry the long sarissa and drilled them into a professional phalanx. He turned the nobles into the Companion cavalry and took the gold mines of Mount Pangaion. By 338 he had beaten Athens and Thebes at Chaeronea.\n\nHis son Alexander, king at twenty, crossed into Asia in 334 with about 37,000 men. In eleven years he beat the Persian Empire in three great battles, took Tyre and Gaza, was hailed as pharaoh in Egypt, crossed the Hindu Kush and fought his way to the river Beas in the Punjab. There his worn-out army refused to go any further.\n\nBy 323 the empire ran from the Adriatic to the Indus and from the Danube to the Nile. Macedonian officers and Persian satraps governed it side by side. The army and the king held it together.",
    "h": "",
    "a": "",
-   "pl": "[b]In War mode.[/b] Macedon has the best heavy cavalry and the best phalanx in the world, paid for with the treasure of Persia. Its pikemen are Macedonian levies and cost less than the elite companies. The Gymnasion trains every new company one level higher. New cities cost less, because Philip and Alexander founded them by the dozen. If you play Macedon, you hold Heraclea under the officer you named. If you play anyone else, Ptolemy leads the Macedonian army against you.",
+   "pl": "[b]In War mode.[/b] Macedon has the best heavy cavalry and the best phalanx in the world, paid for with the treasure of Persia. Its pikemen are Macedonian levies and cost less than the elite companies. The Gymnasion trains every new company one level higher. New cities cost less, because Philip and Alexander founded them by the dozen. Macedon starts at sea with no town at all. If you play it, you choose where the army lands under the officer you named. If you play anyone else, Ptolemy brings it ashore against you.",
    "rel": [
     "alexander",
     "phalanx",
     "companions",
-    "pelium"
+    "pelium",
+    "landing"
    ],
    "por": ""
   },
@@ -226,7 +227,9 @@
     "lilybaeum",
     "halycus",
     "elymians",
-    "motya"
+    "motya",
+    "solus",
+    "selinus"
    ],
    "por": ""
   },
@@ -254,11 +257,12 @@
    "b": "In 322 BC Rome was a tough, ambitious city in central Italy, and not yet a power anywhere else. Gauls had sacked it around 390. Between 340 and 338 it broke the Latin League and gave the members Roman citizenship or alliance. In 322 it was four years into a long war with the Samnites, the hill peoples of the southern Apennines. Its worst humiliation in that war came the next year, at the Caudine Forks.\n\nRome was governed by two consuls elected each year, a Senate of former magistrates, and the assemblies of the people. Its army was a militia of citizen farmers who served when called. During the Samnite wars it changed from a Greek-style phalanx into the flexible legion of maniples. These were lines of small units that could open and close, fighting in the order of [i]hastati[/i], [i]principes[/i] and [i]triarii[/i].\n\nRome had almost no navy until 311, but it knew Carthage well. The two cities signed treaties in 509 and 348 BC dividing up their trade, and they were on friendly terms in 322.",
    "h": "",
    "a": "",
-   "pl": "[b]In War mode.[/b] Levies cost less to raise and to keep, and routed Roman companies rally where others would run. Roman cavalry is weak, and Rome gets no bonus from the sea. The legions here are a little early, since the full manipular system is better attested somewhat after 322. Rome holding Messana is alternate history. The Romans first crossed to Sicily in 264 BC to help Messana, and that started the First Punic War.",
+   "pl": "[b]In War mode.[/b] Levies cost less to raise and to keep, and routed Roman companies rally where others would run. Roman cavalry is weak, and Rome gets no bonus from the sea. The legions here are a little early, since the full manipular system is better attested somewhat after 322. Rome holding part of Sicily is alternate history. The Romans first crossed to Sicily in 264 BC to help Messana, and that started the First Punic War.",
    "rel": [
     "postumius",
     "legion",
-    "livy"
+    "livy",
+    "messana"
    ],
    "por": ""
   },
@@ -273,7 +277,9 @@
    "pl": "",
    "rel": [
     "eryx",
-    "punicsicily"
+    "punicsicily",
+    "segesta",
+    "entella"
    ],
    "por": "akestes"
   },
@@ -287,7 +293,9 @@
    "a": "",
    "pl": "",
    "rel": [
-    "syracuse"
+    "syracuse",
+    "kaleakte",
+    "agyrion"
    ],
    "por": ""
   },
@@ -502,7 +510,7 @@
    "sub": "Consul of Rome in 334 and 321 BC",
    "b": "In 321, as consul with Titus Veturius, Postumius marched two Roman armies into the narrow pass of the Caudine Forks to relieve a town said to be under siege. The Samnite general Gavius Pontius had set a trap. Both ends of the pass were blocked, and the Romans surrendered. Every soldier was stripped of his arms and armour and made to walk under a yoke of spears.\n\nBack in Rome, Postumius told the Senate that the peace he had sworn didn’t bind the Roman people, and offered to be handed over to the Samnites in chains. The Samnites wouldn’t take him.",
    "h": "",
-   "a": "In War mode he leads Rome’s armies in Sicily.",
+   "a": "In War mode he leads Rome’s armies in Sicily. The real Postumius wasn’t consul in 322, and no Roman army had been to Sicily.",
    "pl": "",
    "rel": [
     "rome"
@@ -533,7 +541,7 @@
    "b": "When Dionysius of Syracuse destroyed Motya in 397, the survivors were moved to Cape Lilybaeum, the westernmost point of Sicily, a day’s sail from Africa. Carthage made it the best-defended fortress it had on the island. On the landward side there was a wall with many towers and a ditch that Diodorus says was sixty cubits wide, about 27 metres. The harbours were guarded by shoals that only local pilots knew.\n\nDionysius tried to take it in 368 and failed. Pyrrhus besieged it for two months in 277 and gave up. Rome besieged it for nine years in the First Punic War and never took it by force. Carthage handed it over in the peace of 241.",
    "h": "",
    "a": "This time Alexander is outside the walls, with Diades and his engines.\n\nThe climbers come from a real night in 327. The men holding the Sogdian Rock told Alexander to come back with winged soldiers. Three hundred of his climbed it in the dark with iron tent pegs and flax ropes. Arrian says about thirty fell. At dawn the rest waved linen from the top, and the garrison gave up.",
-   "pl": "[b]The climbers.[/b] Before the first turn you can send one company of foot up the wall. It loses a tenth of its strength and gets in on turn 4, unseen. Show the flags and his army loses 15 morale, and his companies near them are shaken. Or keep hidden, get beside the gate and open it from turn 5. That costs him 12 more than breaking it down would. A blow gives them away. So does the daylight, on turn 8.",
+   "pl": "[b]The climbers.[/b] Before the first turn you can send one company of foot up the wall. It loses a tenth of its strength and gets in on turn 4, unseen. Show the flags and his army loses 15 morale, and his companies near them are shaken. Or keep hidden, get beside the gate and open it from turn 5. That costs him 12 more than breaking it down would. A blow gives them away. So does the daylight, on turn 8.\n\n[b]In War mode.[/b] The ditch makes a siege of Lilybaeum two turns longer, and engines don’t shorten it.",
    "rel": [
     "motya",
     "hamilcar",
@@ -566,8 +574,8 @@
    "sub": "The island city in the lagoon",
    "b": "A Phoenician town on a small island in the lagoon north of Lilybaeum, joined to the shore by a causeway. In 398 BC Dionysius of Syracuse built a mole out to the island, brought up siege towers six storeys high and his engineers’ new catapults, and stormed it. The defenders fought for it street by street and house by house. Motya was never rebuilt as a city, and its people moved to Lilybaeum.",
    "h": "",
-   "a": "",
-   "pl": "",
+   "a": "In this story there is a town on the island again. The real one lay empty in 322.",
+   "pl": "[b]In War mode.[/b] The causeway is narrow. Only one company a turn can strike into Motya.",
    "rel": [
     "lilybaeum",
     "siege"
@@ -579,12 +587,14 @@
    "cat": "places",
    "t": "Panormus",
    "sub": "Modern Palermo",
-   "b": "The Greeks called it Panormos, “all harbour”, for its sheltered bay. The Phoenicians who lived there called it Ziz, and that name is on its coins. By the fourth century it was the largest Punic city in Sicily and the centre of Carthaginian power on the north coast.",
+   "b": "The Greeks called it Panormos, “all harbour”, for its sheltered bay. The Phoenicians who lived there called it Ziz, and that name is on its coins. By the fourth century it was the largest Punic city in Sicily and the centre of Carthaginian power on the north coast.\n\nIn 480 the Carthaginian general Hamilcar brought his fleet in here out of a storm and said that the war was already won. He was killed soon after, at Himera.",
    "h": "",
    "a": "",
-   "pl": "",
+   "pl": "[b]In War mode.[/b] Voyages from Panormus take one turn, wherever they go, and cost nothing.",
    "rel": [
-    "punicsicily"
+    "punicsicily",
+    "himera",
+    "ships"
    ],
    "por": ""
   },
@@ -609,12 +619,378 @@
    "cat": "places",
    "t": "The City of Syracuse",
    "sub": "Ortygia, Achradina and Epipolae",
-   "b": "The old town of Syracuse was on the island of Ortygia, between the Great Harbour and the Small Harbour, joined to the mainland by a causeway. The city spread over the mainland quarters of Achradina, Tyche and Neapolis. Behind them Dionysius I walled in the whole limestone plateau of Epipolae, twenty-seven kilometres of wall. At the plateau’s western tip he built the fortress of Euryalus, with deep ditches cut in the rock and tunnels for sorties. You can still walk through its ruins.",
+   "b": "The old town of Syracuse was on the island of Ortygia, between the Great Harbour and the Small Harbour, joined to the mainland by a causeway. The city spread over the mainland quarters of Achradina, Tyche and Neapolis. Behind them Dionysius I walled in the whole limestone plateau of Epipolae, twenty-seven kilometres of wall. At the plateau’s western tip he built the fortress of Euryalus, with deep ditches cut in the rock and tunnels for sorties. You can still walk through its ruins.\n\nIn 399 Dionysius brought in craftsmen from Italy, Greece and even Carthage’s own towns, and paid prizes for the best work. They made him the first catapults, which shot bolts. The ones that threw stones came later, from Philip’s engineers and Alexander’s.",
    "h": "",
    "a": "",
-   "pl": "",
+   "pl": "[b]In War mode.[/b] The arsenal builds stone-throwers for whoever holds the city, at half price and with no workshop.",
    "rel": [
+    "syracuse",
+    "siege"
+   ],
+   "por": ""
+  },
+  {
+   "id": "akragas",
+   "cat": "places",
+   "t": "Akragas",
+   "sub": "The Latin Acragas, modern Agrigento",
+   "b": "One of the richest Greek cities in the west. It grew rich on wine and olives, which it sold to Carthage, and built a row of temples along its southern ridge. It was also famous for horses. When Exaenetus won the footrace at Olympia in 412 his city brought him home behind three hundred pairs of white ones, and Diodorus says favourite racehorses were given tombs of their own.\n\nIn 406 a Carthaginian army cut off its grain ships and the people walked out by night. The city was resettled later in the century, under Timoleon.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Whoever holds Akragas can raise his own riders there for half the price, with no stables, and they come two levels up.",
+   "rel": [
+    "punicsicily",
+    "cavalry",
+    "supply"
+   ],
+   "por": ""
+  },
+  {
+   "id": "henna",
+   "cat": "places",
+   "t": "Henna",
+   "sub": "Modern Enna, in the middle of the island",
+   "b": "A town on a high rock with broad ploughland all round it. The Sicilians said wheat was grown here before anywhere else, a gift from Demeter. Her daughter Kore was picking flowers in a meadow below the town when Hades came up out of the ground and carried her off. Diodorus says the flowers smelled so sweet that hunting dogs lost the scent of their quarry.\n\nDionysius of Syracuse got the town only by treachery.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] While you hold Henna none of your companies goes hungry, however far it is from your towns. The same goes for the enemy.",
+   "rel": [
+    "supply",
+    "sicels"
+   ],
+   "por": ""
+  },
+  {
+   "id": "messana",
+   "cat": "places",
+   "t": "Messana",
+   "sub": "Modern Messina, on the strait",
+   "b": "The city stands on the narrow water between Sicily and Italy, with a harbour shaped like a hook. Its old name was Zancle, a sickle. Thucydides thought the currents of the strait were what Homer meant by Charybdis.\n\nIn 396 the Carthaginian general Himilco came for Messana first. He wanted its harbour, which Diodorus says could hold six hundred ships, so that no help could reach Syracuse from Italy or Greece. He took the city and knocked it down. Dionysius built it up again.",
+   "h": "",
+   "a": "The tolls are invented. So is a war for Sicily in which the Roman army is already on the island.",
+   "pl": "[b]In War mode.[/b] No enemy ship can pass within three hexes of Messana, so a port inside that water can’t send anyone out. The town also pays 100 drachmae more a turn.",
+   "rel": [
+    "ships",
+    "rome",
+    "mercs"
+   ],
+   "por": ""
+  },
+  {
+   "id": "himera",
+   "cat": "places",
+   "t": "Himera",
+   "sub": "On the north coast",
+   "b": "In 480 Gelon of Syracuse beat a great Carthaginian army here, on the same day as Salamis according to the Greeks. In 414 the Spartan Gylippus beached his ships at Himera on his way to save Syracuse from Athens. The city armed his sailors and sent about a thousand men with him.\n\nCarthage came back in 409 and levelled the place. Nobody rebuilt it. Two years later Carthage founded a new town a few miles to the west, beside the hot springs. That was Thermae. The story went that nymphs had opened the springs for Heracles when he was tired, and people went on calling the baths Himeraean.",
+   "h": "",
+   "a": "In this story people have gone back to Himera and the springs are theirs. The real town was still a ruin in 322, and the baths belonged to Thermae.",
+   "pl": "[b]In War mode.[/b] A company in or beside Himera gets back 40 strength at the start of its turn.",
+   "rel": [
+    "thermae",
+    "punicsicily"
+   ],
+   "por": ""
+  },
+  {
+   "id": "segesta",
+   "cat": "places",
+   "t": "Segesta",
+   "sub": "The Elymian town that fooled Athens",
+   "b": "Segesta wanted Athens to fight its war against Selinus. In the winter before 415 Athenian envoys came to see whether it could pay. They were shown the treasure in the temple at Eryx and then asked to dinner in one house after another, and every table was covered in gold and silver plate. The envoys went home and told Athens about it.\n\nWhen the fleet arrived the next summer there were thirty talents. The dinner plate had been borrowed from the towns round about and carried from house to house ahead of the guests.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] The first side to take Segesta gets 3,000 drachmae. In about one war in three the silver is borrowed again and there is only 600. Send an envoy before you march and he’ll count it for you.",
+   "rel": [
+    "elymians",
+    "eryx",
+    "selinus",
+    "money"
+   ],
+   "por": ""
+  },
+  {
+   "id": "gela",
+   "cat": "places",
+   "t": "Gela",
+   "sub": "The town of the congress",
+   "b": "Settlers from Rhodes and Crete founded Gela on a long hill by the south coast, above a plain famous for its wheat. In 424, after three years of war, the Greek cities of Sicily sent envoys here. Hermocrates of Syracuse told them that Athens was waiting for them to wear each other out. They made peace, and the Athenian fleet had to go home.\n\nThe playwright Aeschylus died at Gela in 456. His epitaph said he had fought at Marathon and left out the plays.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] If you hold Gela when the war ends you have 15 more to spend on terms at the peace table.",
+   "rel": [
+    "syracuse",
+    "money"
+   ],
+   "por": ""
+  },
+  {
+   "id": "selinus",
+   "cat": "places",
+   "t": "Selinus",
+   "sub": "The westernmost Greek city",
+   "b": "The people of Selinus built some of the biggest temples in the Greek world. The stone came from quarries a few miles away, now called the Cave di Cusa, and you can still see column drums there cut halfway out of the rock.\n\nHannibal, grandson of the general who died at Himera, took the city in 409 after nine days. The masons are thought to have downed tools when they heard he was coming. Selinus was never more than a small town after that, under Carthage.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] While you hold Selinus, walls and buildings cost a third less in all your towns.",
+   "rel": [
+    "segesta",
+    "punicsicily"
+   ],
+   "por": ""
+  },
+  {
+   "id": "katane",
+   "cat": "places",
+   "t": "Katane",
+   "sub": "Modern Catania, under Etna",
+   "b": "The lawgiver Charondas came from Katane. Aristotle says he wrote laws for his own city and for the other Chalcidian towns of Italy and Sicily. They were among the first in Greek to be written down.\n\nEtna has buried the fields here more than once. Strabo noticed that the ash ruins the land for a while and afterwards makes it the best in the country for vines.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Towns you take while you hold Katane are never restless, so they pay and raise men from the first turn.",
+   "rel": [
+    "syracuse",
+    "sicels"
+   ],
+   "por": ""
+  },
+  {
+   "id": "leontini",
+   "cat": "places",
+   "t": "Leontini",
+   "sub": "Gorgias’s town",
+   "b": "In 427 Leontini was losing a war with Syracuse and sent Gorgias to ask Athens for help. Nobody there had heard speaking like his, with its rhymes and balanced phrases, and Athens sent ships. He stayed on in Greece to teach, grew rich, and is supposed to have lived past a hundred.\n\nThe town sits inland above the best wheat land in the east. Timoleon moved its people to Syracuse around 339, and in 322 there wasn’t much left of it.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Envoys cost half while you hold Leontini.",
+   "rel": [
+    "syracuse",
+    "gifts"
+   ],
+   "por": ""
+  },
+  {
+   "id": "tauromenion",
+   "cat": "places",
+   "t": "Tauromenion",
+   "sub": "Modern Taormina",
+   "b": "A town on a crag over the sea north of Etna. One winter night Dionysius of Syracuse climbed it in the snow, with no moon, and got inside the first line of wall. The Sicels who lived there threw him back down the cliff, and he barely got away.\n\nIn 344 its ruler Andromachus was the first man in Sicily to open his gates to Timoleon. His son Timaeus wrote the history of the island that later writers used and complained about.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Enemy companies have to stop on any hex beside Tauromenion.",
+   "rel": [
+    "sicels",
     "syracuse"
+   ],
+   "por": ""
+  },
+  {
+   "id": "kamarina",
+   "cat": "places",
+   "t": "Kamarina",
+   "sub": "The town with the marsh",
+   "b": "“Don’t move Kamarina” was a Greek proverb. The town had a marsh beside it that brought fever, and the people asked Delphi if they should drain it. The oracle told them to leave it alone. They drained it, and the next enemy walked in over the dry ground. Virgil knew the saying and his ancient commentators tell the story. How much of it happened nobody knows.\n\nSyracuse, Carthage and Gela each emptied or refilled the town at one time or another.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Enemies who attack from the marsh round Kamarina hit a quarter softer. Whoever holds the town can drain it. After that it pays 150 drachmae more a turn, and the marsh is gone for the rest of the war.",
+   "rel": [
+    "ground",
+    "gela"
+   ],
+   "por": ""
+  },
+  {
+   "id": "morgantina",
+   "cat": "places",
+   "t": "Morgantina",
+   "sub": "Wine country in the hills",
+   "b": "A Sicel town that became Greek. After the peace of 424 Kamarina paid Syracuse for it in silver. It had a grape of its own, the Murgentina, which later did so well around Pompeii that people there called it the Pompeian. Pliny the Elder lists it among the good ones.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Morgantina sends one wine to your baggage every three turns, if there’s room for it.",
+   "rel": [
+    "sicels",
+    "supply"
+   ],
+   "por": ""
+  },
+  {
+   "id": "entella",
+   "cat": "places",
+   "t": "Entella",
+   "sub": "The town the Campanians kept",
+   "b": "In 404 a band of Campanian mercenaries, paid off by Dionysius of Syracuse, talked their way into this Elymian town as guests. One night they killed the men, married the women and kept the place. They were still there sixty years later. Carthage besieged them in 345. After Timoleon took the town he put fifteen of Carthage’s friends to death and gave the rest their freedom.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Whoever holds Entella can hire a company of Campanians there for 800 drachmae.",
+   "rel": [
+    "mercs",
+    "elymians"
+   ],
+   "por": ""
+  },
+  {
+   "id": "agyrion",
+   "cat": "places",
+   "t": "Agyrion",
+   "sub": "Agyris’s town, and Diodorus’s",
+   "b": "Heracles passed through with Geryon’s cattle, and the people showed visitors his footprints in the rock, and the cattle’s. In the 390s the town had a tyrant called Agyris, the most powerful man in Sicily after Dionysius. When a Carthaginian army camped nearby in 392 his men, who knew every path, laid ambushes and took its food wagons until it was starving.\n\nMost of what we know about ancient Sicily comes from Diodorus, who was born here in the first century BC. He mentions his home town often.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Enemy companies within four hexes of Agyrion go hungry, even beside their own towns.",
+   "rel": [
+    "supply",
+    "sicels"
+   ],
+   "por": ""
+  },
+  {
+   "id": "kentoripa",
+   "cat": "places",
+   "t": "Kentoripa",
+   "sub": "Modern Centuripe, opposite Etna",
+   "b": "A Sicel town on a high ridge above the river Simeto. You can see half the east of the island from it. In 413 its people were among the Sicels who held the passes against an army marching to relieve Syracuse, and killed about eight hundred men.",
+   "h": "",
+   "a": "A lookout post for the whole army is this game’s idea.",
+   "pl": "[b]In War mode.[/b] From Kentoripa you can make out the enemy’s base from nine hexes away. If he holds the town, your men have to get within two.",
+   "rel": [
+    "sicels",
+    "tauromenion"
+   ],
+   "por": ""
+  },
+  {
+   "id": "kaleakte",
+   "cat": "places",
+   "t": "Kale Akte",
+   "sub": "The Fair Shore",
+   "b": "The name means “fair shore”. In 494 the people of Zancle invited Ionians to come and settle it. The Ionians got as far as Zancle, found the men away at a siege and moved in there.\n\nThe Sicel leader Ducetius did found a town on it, around 446. He had been beaten by Syracuse and sent to live in Corinth. He came back saying that an oracle had told him to settle the Fair Shore, which Diodorus says he made up, and Sicels came to join him.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] While you hold Kale Akte every free town away from the coast warms to you by 8 goodwill a turn. If Macedon lands on this shore, the first city it founds is free.",
+   "rel": [
+    "sicels",
+    "gifts"
+   ],
+   "por": ""
+  },
+  {
+   "id": "herbita",
+   "cat": "places",
+   "t": "Herbita",
+   "sub": "Archonides’s town",
+   "b": "A Sicel town in the northern hills. Dionysius besieged it in 403, got nowhere and made peace. Its ruler Archonides then had a town full of mercenaries, stragglers and poor men with nothing to do, so he took them down to the coast and founded a new city, Halaesa.\n\nNobody is sure where Herbita was.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] While you hold Herbita any of your companies can found a city, not only your officer, and it costs half.",
+   "rel": [
+    "sicels",
+    "kaleakte"
+   ],
+   "por": ""
+  },
+  {
+   "id": "hippana",
+   "cat": "places",
+   "t": "Hippana",
+   "sub": "A hill town in Sican country",
+   "b": "A small walled town high in the hills between Panormus and Akragas. It had a theatre that may be one of the oldest on the island. The Romans stormed it in 258, during the First Punic War, and it was never lived in again. Its likely site is a mountain in the west of the island, though the name hasn’t been found there.",
+   "h": "",
+   "a": "Guides from Hippana who know every pass are invented.",
+   "pl": "[b]In War mode.[/b] Hills cost your companies no more to cross than open ground while you hold Hippana.",
+   "rel": [
+    "sicels",
+    "ground"
+   ],
+   "por": ""
+  },
+  {
+   "id": "makella",
+   "cat": "places",
+   "t": "Makella",
+   "sub": "A small town that was hard to take",
+   "b": "Makella was a hill town somewhere behind Panormus, though its exact place is still argued over. In the First Punic War it held out against a long Roman siege, and the consul Gaius Duilius stormed it in 260. Rome thought enough of that to carve the town’s name on his column in the Forum.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] The first company to take Makella goes up a level.",
+   "rel": [
+    "panormus",
+    "siege"
+   ],
+   "por": ""
+  },
+  {
+   "id": "heracleaminoa",
+   "cat": "places",
+   "t": "Heraclea Minoa",
+   "sub": "Where Dion landed",
+   "b": "Greeks said that Minos of Crete had come to this coast after Daedalus and died here, which is where the second name comes from. In the fourth century it was a Carthaginian town, by the river that marked the border.\n\nIn 357 Dion landed here with a few ships to turn his nephew Dionysius II out of Syracuse. The Carthaginian commander was a friend of his and let him rest his men. Dion had also brought five thousand spare suits of armour, and he armed volunteers all along the road.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] While you hold Heraclea your first gift to any free town counts double. If Macedon lands on this shore, the two nearest free towns start at 40 goodwill.",
+   "rel": [
+    "halycus",
+    "syracuse",
+    "gifts"
+   ],
+   "por": ""
+  },
+  {
+   "id": "solus",
+   "cat": "places",
+   "t": "Solus",
+   "sub": "The third Phoenician town",
+   "b": "When the Greeks came, Thucydides says, the Phoenicians drew back to three towns, Motya, Panormus and Solus. Solus lay near a headland east of Panormus. It stood by Carthage in 397, and the next year someone betrayed it to Dionysius. In 307 the soldiers Agathocles had left behind in Africa made peace with Carthage and were given homes there.",
+   "h": "",
+   "a": "A watch on the headland that spoils landings is invented.",
+   "pl": "[b]In War mode.[/b] Enemies who land within six hexes of Solus can’t do anything that turn.",
+   "rel": [
+    "punicsicily",
+    "panormus"
+   ],
+   "por": ""
+  },
+  {
+   "id": "thermae",
+   "cat": "places",
+   "t": "Thermae",
+   "sub": "Agathocles’s birthplace",
+   "b": "Carthage founded Thermae in 407 beside the hot springs west of ruined Himera, and Greeks from Himera were soon living there too. Agathocles was born here in 361. Diodorus tells a story that his father asked Delphi about the child and was told he would bring great misfortune on Carthage and all Sicily. The town is still a spa, and still called Termini.",
+   "h": "",
+   "a": "Buying a gate is invented. Agathocles did it more than once in his own wars.",
+   "pl": "[b]In War mode.[/b] Once in a war, whoever holds Thermae can pay 500 drachmae to have the gates opened of an enemy town within eight hexes. The town must have no walls and nobody in it, and a capital can’t be bought.",
+   "rel": [
+    "agathocles",
+    "himera"
+   ],
+   "por": ""
+  },
+  {
+   "id": "halicyae",
+   "cat": "places",
+   "t": "Halicyae",
+   "sub": "A town that looked after itself",
+   "b": "An inland town of the west. It stood by Carthage in 397, made terms with Dionysius when he came with an army, and went back to Carthage in the same war. Thucydides names a people very like it among those who ambushed the men marching to Syracuse in 413.\n\nWhere it stood isn’t certain.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Halicyae turns out a militia company of its own for whoever holds it. If the company is lost another comes three turns later, and it costs nothing to raise.",
+   "rel": [
+    "elymians",
+    "kentoripa"
+   ],
+   "por": ""
+  },
+  {
+   "id": "iaitas",
+   "cat": "places",
+   "t": "Iaitas",
+   "sub": "The rock above the Panormus road",
+   "b": "A hill town on a table of rock 850 metres up, with cliffs on most sides. Gylippus took it in 414 on his march to Syracuse. Pyrrhus came for it in the 270s because it was the key to Panormus from inland.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] Only men on foot can besiege or take Iaitas. Riders, chariots, elephants and engines can’t get up there.",
+   "rel": [
+    "panormus",
+    "siege"
    ],
    "por": ""
   },
@@ -757,7 +1133,24 @@
    "rel": [
     "alexander",
     "macedon",
-    "companions"
+    "companions",
+    "landing"
+   ],
+   "por": ""
+  },
+  {
+   "id": "landing",
+   "cat": "war",
+   "t": "Landing in Sicily",
+   "sub": "Where Macedon comes ashore",
+   "b": "An army that came to Sicily by sea needed a beach, water, and a town nearby that would sell it food. Gylippus put in at Himera in 414, and the town gave him arms and men. Timoleon slipped past a Carthaginian squadron in 344 and landed below Tauromenion, whose ruler let him in. Dion made for Pachynos, the south-east corner, in 357. His pilot begged him to land there. He sailed on, a storm blew him to Africa, and he came ashore at Heraclea.\n\nAthens did it by a trick in 415. It let Syracuse hear that the camp at Katane was easy meat, and while the Syracusans marched there by night the fleet sailed round into their Great Harbour.",
+   "h": "",
+   "a": "Macedon never came to Sicily. What each shore gives is made up too, though some of it leans on something real. The armour at Heraclea is Dion’s, the stone at Selinus was left lying in 409, and Sicily’s ship timber came from Etna.",
+   "pl": "[b]In War mode.[/b] Macedon holds no town when the war begins. If you play Macedon you choose a shore, and the beach where the spear goes in becomes your capital. Each shore gives you something for the whole war, or something once. If you play anyone else, the lookouts see Macedon’s sails on the first turn and tell you which shore they’re making for. You have a turn to meet them. A company that lands beside one of yours loses 20 morale and can’t act that turn.",
+   "rel": [
+    "macedon",
+    "spearwon",
+    "ships"
    ],
    "por": ""
   },
@@ -892,9 +1285,12 @@
    "b": "The standard Greek warship was the trireme. It was about 37 metres long, with 170 rowers in three tiers, and built to ram. According to Aristotle, as Pliny quotes him, the Carthaginians invented the “four”, the quadrireme. Dionysius of Syracuse invented the “five”, the quinquereme. Both had more men to each oar and decks big enough for marines and catapults.\n\nThe thousand ships of Alexander’s Last Plans were to be bigger than triremes. The galleys you see beached at Lilybaeum and patrolling the coasts are his fours and fives.",
    "h": "",
    "a": "",
-   "pl": "",
+   "pl": "[b]In War mode.[/b] A company in or beside one of your coastal towns can take ship and land on a far shore a turn or two later. It costs 200 drachmae for men on foot and more for horses and engines. Enemy coastal towns send boats out at ships that pass near them. The first time a side’s will falls under 50, three companies come to it from home by sea. The sails are seen a turn ahead, and an enemy company beside the harbour sends them on to the next one. If every port has one beside it they go home.",
    "rel": [
-    "lastplans"
+    "lastplans",
+    "panormus",
+    "messana",
+    "landing"
    ],
    "por": ""
   },
@@ -956,10 +1352,12 @@
    "b": "Sicily was full of small towns that changed sides when it suited them. Greek, Sicel, Elymian and Punic communities lived side by side, and in every war both sides sent envoys round the towns as busily as they sent armies. Carthage, with more silver than anyone, often found it cheaper to pay a town than to storm it.\n\nPhilip of Macedon is supposed to have said he could take any fortress if a donkey loaded with gold could get up to the gate. Plutarch and Cicero both report the remark, and Philip spent a great deal of gold that way.",
    "h": "",
    "a": "",
-   "pl": "[b]In the game.[/b] In War mode, with your officer within three hexes of a free town, you can send envoys. Each mission costs more than the last and adds goodwill. At 100 the town joins you with its militia. The enemy sends envoys too, Carthage more than anyone. Attacking a town you are courting costs you most of the goodwill you have built there.",
+   "pl": "[b]In the game.[/b] In War mode, with your officer within three hexes of a free town, you can send envoys. Each mission costs more than the last and adds goodwill. At 100 the town joins you with its militia. The enemy sends envoys too, Carthage more than anyone. Attacking a town you are courting costs you most of the goodwill you have built there.\n\nEvery town also has one thing of its own to give whoever holds it, him included. Hover over a town to see what it is. A town that is besieged, restless or cut off from its capital gives nothing until that’s over.",
    "rel": [
     "money",
-    "punicsicily"
+    "punicsicily",
+    "segesta",
+    "leontini"
    ],
    "por": ""
   },

@@ -2253,7 +2253,7 @@ func _plan_voyage(u: Unit, h: Cell) -> void:
 	_marks()
 	field.mark(h, "dest", "range")
 	sea.show_ships(w, 0.0, way)
-	var t := "Ashore in [b]%s[/b]. The fare is [b]%s[/b] drachmae.\n" % ["a turn" if int(way.turns) == 1 else "%d turns" % int(way.turns), War.dr(Sea.fare(u))]
+	var t := "Ashore in [b]%s[/b]. The fare is [b]%s[/b] drachmae.\n" % ["a turn" if int(way.turns) == 1 else "%d turns" % int(way.turns), War.dr(Sea.fare(u, w))]
 	if way.towns.size():
 		var names: Array = way.towns.map(func(i: int) -> String: return w.town_at(b.map.cells[i]).name)
 		t += "[color=#ffb070]Boats from %s will catch you on the way. You'd lose about [b]%d[/b] strength.[/color]\n" % [" and ".join(names), Battle.jround(u.hp * float(way.loss))]
@@ -2828,14 +2828,14 @@ func _actions() -> Array:
 	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders", "hold"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)
-		out.append(["Take ship · %s" % War.dr(Sea.fare(u)), func(): _take_ship(u), wy == "", wy if wy != "" else "Sail from this town and land on another shore. It takes a turn or two.", "ship"])
-	if u.hero and b.mode == "war" and not u.acted:
+		out.append(["Take ship · %s" % War.dr(Sea.fare(u, b.scenario as War)), func(): _take_ship(u), wy == "", wy if wy != "" else "Sail from this town and land on another shore. It takes a turn or two.", "ship"])
+	if b.mode == "war" and not u.acted and (u.hero or Gifts.founds(b.scenario as War, u)):
 		var w := b.scenario as War
 		var fc := w.found_cost("A")
 		var here := b.hex_of(u)
 		var why := "" if w.can_found_at(here) else "Stand on open ground at least 3 hexes from any town"
 		if why == "" and w.gold("A") < fc: why = "Costs %s drachmae" % War.dr(fc)
-		out.append(["Found a city · %s" % War.dr(fc), func(): war_do(func(): w.order_found(u), "found"), why == "", "Found a city where %s stands. It pays and recruits like any town. %s" % [b.hero_name, why], "city"])
+		out.append(["Found a city · %s" % War.dr(fc), func(): war_do(func(): w.order_found(u), "found"), why == "", "Found a city where %s stands. It pays and recruits like any town. %s" % [u.name, why], "city"])
 		for t in w.envoy_towns(u):
 			var tt: Dictionary = t
 			var ec := w.envoy_cost(tt)

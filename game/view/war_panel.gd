@@ -314,7 +314,7 @@ func _raise_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
 		var beats := FieldSetup._beats(d.cls)
 		if beats != "": v.add_child(MenScreen.text(beats, 15, UIKit.GREEN))
 		v.add_child(MenScreen.text("Draws %s a turn in wages." % War.dr(w.wage_of(k, fac, "A")), 15, UIKit.MUTED))
-	var lk := w.locked(fac, bb)
+	var lk := w.locked(fac, bb).filter(func(x: Array) -> bool: return not x[0] in w.recruitable(fac, bb, t, "A"))      # some towns hire them anyway
 	if lk.size():
 		_body.add_child(UIKit.title("Not yet", 18, UIKit.MUTED))
 		for x in lk:

@@ -86,6 +86,7 @@ func test_income_and_upkeep_match_the_web_formulas() -> void:
 	for row in WEB_MONEY:
 		var b := T.war_money(row[0], row[1], row[2])
 		var w := b.scenario as War
+		w.memo.on = {"A": {}, "B": {}}      # the web build's towns had no gifts, and Messana's is money
 		var want: Dictionary = row[3]
 		var got := {"incA": w.income("A"), "incB": w.income("B"), "paidB": w.income_paid("B"), "upA": w.upkeep("A"), "upB": w.upkeep("B"), "netA": w.net_income("A"), "netB": w.net_income("B")}
 		for k in want:
@@ -266,7 +267,8 @@ func test_the_whole_army_turns_up() -> void:
 				var foe := "car" if pf != "car" else "rom"
 				var b := War.create(pf, foe, size, 1.0, 800 + sd)
 				for side: String in ["A", "B"]:
-					var want: Array = War.ARMY[pf if side == "A" else foe]
+					var want: Array = War.ARMY[pf if side == "A" else foe].duplicate()
+					if (b.scenario as War).state.shore.get("key", "") == "leontini" and pf == "mac" and side == "A": want.append(Landing.EXILES[0])
 					var got := b.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and u.boss == "").size()
 					if got != want.size(): fail_test("%s v %s, %s map %d: side %s has %d companies of %d" % [pf, foe, size, 800 + sd, side, got, want.size()]); return
 	pass_test("nobody was left behind")
