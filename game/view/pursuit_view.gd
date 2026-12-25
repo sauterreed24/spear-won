@@ -229,7 +229,7 @@ static func event(v: BattleView, e: Dictionary) -> void:
 static func war_event(v: BattleView, e: Dictionary) -> void:
 	var ours: bool = e.side == "A"
 	var bag: Baggage = v.fields.wagons.get(int(e.field)) if v.fields else null
-	if e.what in ["start", "end"]: await v._let_finish(4.5)       # one voice at a time
+	if e.what in ["start", "end"]: await v._let_finish(5.0)       # one voice at a time
 	match str(e.what):
 		"start":
 			if e.k == "go": return

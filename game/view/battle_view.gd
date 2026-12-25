@@ -1501,7 +1501,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
 				await wait(1.5)
 				return
-			if b.mode == "war" and b.phase != "player": await _let_finish(3.0)      # his turn can wait while a man finishes
+			if b.mode == "war" and b.phase != "player": await _let_finish(5.0)      # his turn can wait while a man finishes
 			hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
 			await wait(1.1)
 		"say":
@@ -1528,7 +1528,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				var news := {}
 				var sky := ""
 				if b.mode == "war":
-					await _let_finish(4.0)
+					await _let_finish(5.0)
 					news = morning(_dawn)
 					for x: Dictionary in _dawn: if x.get("what", "") == "weather": sky = str(x.text)
 					_dawn = []
@@ -2443,6 +2443,7 @@ func _after() -> void:
 	while PursuitView.asking(b) and not b.over:
 		_autosave()       # closing the game here loses neither the victory nor the choice
 		_sync()
+		if b.mode == "war": await _let_finish(5.0)
 		PursuitView.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
 	if b.mode == "war" and not b.over and b.phase == "player":
@@ -2455,7 +2456,7 @@ func _after() -> void:
 				if parts.size() > 1: sub = "You gain %s drachmae" % parts[1].trim_prefix("+") if parts[1].begins_with("+") else "Costs %s drachmae" % parts[1]
 				ops.append([parts[0], sub])
 			_autosave()       # closing the game here loses neither the turn nor the choice
-			await _let_finish(4.0)
+			await _let_finish(5.0)
 			var i := await hud.choose(pe.t, pe.b, ops)
 			var said := (b.scenario as War).resolve_event(i)
 			await play(b.take_events())

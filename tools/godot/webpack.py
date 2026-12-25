@@ -3,12 +3,12 @@
 
   tools/godot/webpack.py <folder with index.html, index.pck, ...>
 
-Splits index.pck in two: boot.pck (everything the menu needs) and art.pck (what battlefields are made of, fetched while
+Splits index.pck in two: boot.pck (everything the menu needs, and boot.small, the same squeezed) and art.pck (what battlefields are made of, fetched while
 the player is at the menu), copies the music and the title picture beside them, and writes sizes and fingerprints into
 index.html. It also mends how the engine starts a sound (below). index.pck stays: the check that a build starts runs it
 whole; it is not part of the page.
 """
-import hashlib, os, re, shutil, struct, sys
+import gzip, hashlib, os, re, shutil, struct, sys
 
 SFX = "assets/audio/sfx/"
 ART = ("assets/units/", "assets/powers/", "assets/horses/", "assets/elephants/", "assets/machines/", "assets/crew/", "assets/env/", SFX)
@@ -63,6 +63,10 @@ assert flags & 2, "offsets in this pack are not counted from its file base"
 boot_size, boot_hash = write(os.path.join(out, "boot.pck"), [f for f in files if f[0] not in art and f[0] not in page_has])
 art_size, art_hash = write(os.path.join(out, "art.pck"), [f for f in files if f[0] in art])
 
+# the page fetches this one and opens it up itself (shell.html); a browser too old to do that fetches boot.pck as it is
+small = gzip.compress(open(os.path.join(out, "boot.pck"), "rb").read(), 9, mtime=0)
+open(os.path.join(out, "boot.small"), "wb").write(small)
+
 # The engine hands a sound that has a place on the field to the browser before it has worked out how loud it is. It then
 # runs silent until the next picture, which takes the edge off every blow, and on a slow machine swallows short ones whole.
 # Such a sound now waits for its first real volume. Each of these must be in the engine's file exactly once.
@@ -87,7 +91,7 @@ build = hashlib.sha256()
 for f in ("index.wasm", "index.js", "boot.pck", "art.pck", "title.webp"): build.update(open(os.path.join(out, f), "rb").read())
 page = os.path.join(out, "index.html")
 html = open(page).read()
-for k, v in {"SW_BUILD": build.hexdigest()[:12], "SW_BOOT_SIZE": str(boot_size), "SW_ART_SIZE": str(art_size), "SW_BOOT_HASH": boot_hash, "SW_ART_HASH": art_hash}.items():
+for k, v in {"SW_BUILD": build.hexdigest()[:12], "SW_BOOT_SIZE": str(boot_size), "SW_BOOT_SMALL": str(len(small)), "SW_ART_SIZE": str(art_size), "SW_BOOT_HASH": boot_hash, "SW_ART_HASH": art_hash}.items():
     assert k in html, k + " is not in the page"
     html = html.replace(k, v)
 was = "engine.copyToFS('/boot.pck', b);"
@@ -95,4 +99,4 @@ assert html.count(was) == 1, "the page starts the game some other way now"
 html = html.replace(was, was + """
 	for (let turn = 0; turn < 3; turn++) try { const r = await fetch('title.webp?v=SW_BUILD'); if (!r.ok) throw new Error('no picture'); engine.copyToFS('/title.webp', new Uint8Array(await r.arrayBuffer())); break; } catch (e) { /* the menu is dark behind its words */ }""".replace("SW_BUILD", build.hexdigest()[:12]))
 open(page, "w").write(html)
-print("menu %.1f MB, art %.1f MB" % (boot_size / 1e6, art_size / 1e6))
+print("menu %.2f MB (%.2f as sent), art %.1f MB" % (boot_size / 1e6, len(small) / 1e6, art_size / 1e6))

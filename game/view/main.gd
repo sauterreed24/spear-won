@@ -656,6 +656,8 @@ func _on_war_finished(won: bool) -> void:
 	var b := v.b
 	var w := b.scenario as War
 	Audio.sting("victory" if won else "defeat")
+	await v._let_finish(5.0)
+	if not is_instance_valid(v) or v != view: return
 	# the terms, unless they were agreed before it ended. The save stays until yours are signed
 	if won and Peace.owed(w):
 		v._autosave()

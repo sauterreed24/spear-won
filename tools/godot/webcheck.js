@@ -2,6 +2,7 @@
 //   node tools/godot/webcheck.js <out-dir> [seconds-limit] ["capture mode ..."]
 // With a capture mode ("map byrsa", "draw", "carthage") the page starts in that scene instead, and a picture
 // is taken each time the scene says it has one, so screens deep in the campaign get checked in a browser too.
+// WAR=x,y starts a War for Sicily from the title instead, by clicking its button there (at 1280x720).
 // Serves build/web (or the folder in SITE), waits on the page (not on fixed sleeps), and exits 1 on any console error.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -62,10 +63,17 @@ const srv = http.createServer((q, r) => {
     await p.goto(`http://localhost:${srv.address().port}/`);
     await p.waitForFunction(() => { return window.SW && SW.shown; }, null, { timeout: left() });
     await p.waitForTimeout(2500); await shot('web-title');
+    if (process.env.WAR) {                       // a War instead: past the page of choices, over the water and ashore
+      await p.mouse.click(190, 320); await p.waitForTimeout(+process.env.WARWAIT || 90000); await shot('web-war-choices');
+      const [x, y] = process.env.WAR.split(',').map(Number);
+      await p.mouse.click(x, y); await p.waitForFunction(() => SW.fields > 0, null, { timeout: left() }); await p.waitForTimeout(6000); await shot('web-war-sea');
+      for (const n of [1, 2, 3, 4]) { await p.mouse.click(300, 400); await p.waitForTimeout(20000); await shot('web-war-shore-' + n); }
+    } else {
     await p.keyboard.press('Enter'); await p.waitForTimeout(600); await shot('web-how-hard'); await p.keyboard.press('Enter'); await p.waitForTimeout(3000);   // new campaign, Veteran
     await shot('web-opening');
     await p.keyboard.press('Escape'); await p.waitForTimeout(1500); await shot('web-letter');     // past the film
     await p.mouse.click(640, 482); await p.waitForFunction(() => SW.fields > 0, null, { timeout: left() }); await p.waitForTimeout(4000); await shot('web-battle');
+    }
     }
     const ears = await p.evaluate(() => EARS);
     console.log('effects started:', ears.plays, 'loudest:', ears.loud.toFixed(3));

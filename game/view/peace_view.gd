@@ -75,7 +75,7 @@ static func callers(v: BattleView) -> void:
 	var war := v.b.scenario as War
 	if v.hud.auto or v.b.auto or not waiting(v.b): return
 	v._autosave()             # closing the game here loses neither of them
-	await v._let_finish(4.0)
+	await v._let_finish(5.0)
 	if not v.is_inside_tree(): return
 	if Peace.offers(war):
 		var said := await _over(v, "herald")

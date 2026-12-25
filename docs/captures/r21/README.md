@@ -1,0 +1,10 @@
+# R21: the War for Sicily
+
+Before: a War opened on a map with a paragraph of advice, nobody told you what the enemy was up to, and it ended when one side ran out. Now Alexander comes in by sea and you choose the beach. The enemy buys for one big move at a time and you can find out what it is and spoil it. Armies that meet in the open can break, and you choose how to chase them. When a side has lost the will to go on, somebody comes to your table and the two of you divide the map.
+
+Filmed at 1366x768 by software on a machine with no graphics chip, so these show how it looks and not how fast it runs. The numbered war pictures come from whole wars the test player fought from the first turn to the signing.
+
+- **war-1 to war-2:** the king off the shore, and the city he founds where you told him to land.
+- **war-3 to war-5:** two armies met with the bar that counts their nerve, his next move drawn on the ground, and the choice when a beaten army runs.
+- **war-6 to war-9:** a herald, both kinds of table, and the last page of a war that was lost.
+- **landing-, stores-, naming-, gift- and peace- pictures:** the same things closer up, each staged for the camera.
