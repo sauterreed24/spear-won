@@ -21,9 +21,9 @@ const KINDS := ["cut", "starve", "coast", "bleed"]
 const NAMES := {"cut": "Cut the island in two", "starve": "Starve the capital", "coast": "Take the coast", "bleed": "Bleed your army"}
 ## what stands in the square for each, for the wax tablet
 const TELLS := {
-	"cut": "Mules with packs. He wants the two towns your inland roads run through.",
-	"starve": "Empty grain carts. He wants two of the towns nearest your capital.",
-	"coast": "Hulls drawn up on the shore. He wants two of your harbours.",
+	"cut": "Mules with packs. He wants two inland towns that would cut your roads. Free ones count.",
+	"starve": "Empty grain carts. He wants two of the towns nearest your capital, yours or free.",
+	"coast": "Hulls drawn up on the shore. He wants two harbours, yours or free ones.",
 	"bleed": "Nothing in the square, and the gate stands open. He wants you to come in."}
 ## what each of them likes best
 const FAVOURITE := {"car": "coast", "rom": "starve", "mac": "cut", "syr": "bleed"}
@@ -32,6 +32,9 @@ const WEIGHT := 20.0
 
 const OPENS := 2                ## from this turn he sends his men after free towns
 const FIRST := 3                ## and on this one he settles on his first scheme, once there's an army to do it with
+const SETTLED := 3              ## and towns enough: he goes round the free towns in small parties until he holds this many
+const SETTLED_BY := 6           ## or until this turn
+const LOOSE := 3                ## companies in the biggest party he sends while he does
 const FIRST_LANDED := 4         ## or on this one, if he has just come ashore
 const PREPARE := 3              ## turns he prepares
 const WAITS := 1                ## turns he puts the march off for want of men, before he drops it
@@ -104,7 +107,7 @@ const OFF := {"cut": "Your towns beyond the cut pay half and can't raise men", "
 static func fresh() -> Dictionary:
 	return {"kind": "", "stage": "rest", "since": 0, "march": 0, "due": 0, "base": -1, "targets": [], "roles": {}, "posts": {}, "lead": -1,
 		"seen": false, "spied": false, "called": "", "ringed": false, "tried": {}, "learn": {"screen": 0, "engine": 0, "base": 0}, "next": "", "prize": {}, "sprung": 0,
-		"until": 0, "waited": 0, "lost": 0, "n": 0, "weak": false}
+		"until": 0, "waited": 0, "lost": 0, "n": 0, "weak": false, "seen_on": -1, "shy": [], "shy_for": -1}
 
 # ------------------------------------------------------------------ small questions
 
@@ -186,15 +189,23 @@ static func turn(w: War) -> void:
 	_forget_the_dead(w)
 	_judge(w)
 	await b._breath()
-	var from := FIRST_LANDED if w.state.shore.get("side", "") == "B" else FIRST
+	var from := first(w)
 	if S.stage in ["rest", "done"] and b.turn > War._i(S.until) and b.turn >= OPENS: await _choose(w, b.turn < from)
 	# the free town he went for in the meantime can wait
-	elif S.stage == "march" and S.kind == "" and b.turn == from: await _choose(w)
+	elif S.stage == "march" and S.kind == "" and War._i(S.n) == 0 and b.turn >= from: await _choose(w)
 	if S.stage == "prepare" and b.turn >= War._i(S.march): await _go(w)
 	await b._breath()
 	await _muster(w)
 	await b._breath()
 	await _post(w)
+
+## the turn he settles on his first scheme. Towns come first, unless he has been told what to try
+static func first(w: War) -> int:
+	var from := FIRST_LANDED if w.state.shore.get("side", "") == "B" else FIRST
+	return from if War._i(_s(w).n) > 0 or str(_s(w).next) != "" or w.held("B") >= SETTLED or w.held("N") == 0 else maxi(from, SETTLED_BY)
+
+## is he still going round the free towns
+static func opening(w: War) -> bool: return War._i(_s(w).n) == 0 and _s(w).kind == "" and w.battle.turn < first(w) and w.held("N") > 0
 
 static func _forget_the_dead(w: War) -> void:
 	var S := _s(w)
@@ -222,7 +233,8 @@ static func _judge(w: War) -> void:
 		elif b.turn >= War._i(S.due) or not _held(w, War._i(S.base)): _ruin(w, "held")
 	elif _all_held(w):
 		if S.stage != "hold": S.stage = "hold"; S.since = b.turn
-		elif b.turn > War._i(S.since): _comes_off(w)
+		# (not on the very turn your scouts first saw what it was)
+		elif b.turn > War._i(S.since) and b.turn > War._i(S.get("seen_on", -1)): _comes_off(w)
 	else:
 		S.stage = "march"
 		if b.turn >= War._i(S.due): _ruin(w, "held")
@@ -274,7 +286,7 @@ static func _comes_off(w: War) -> void:
 	b.emit("banner", {"text": "His scheme has come off", "sub": OFF[S.kind], "kind": "red"})
 	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), OFF[S.kind]], "bad")
 	WarTalk.say(w, "off_trap" if S.kind == "bleed" else "off")
-	Will.add(w, "A", OFF_YOU, "off")
+	Will.add(w, "A", Will.HURT_NAMED if S.called == "right" else OFF_YOU, "off")
 	Will.add(w, "B", OFF_HIM, "off")
 
 # ------------------------------------------------------------------ choosing
@@ -382,12 +394,15 @@ static func _legs(w: War, far: Dictionary, a: int, z: int) -> int:
 	return ceili((v + 1.0) * 2.0 / maxf(1.0, far.u.mv))
 
 ## how much he'd give not to pass by each hex, in half steps, for your companies near it: {cell index: half steps}
-static func _wary(w: War) -> Dictionary:
+static func _wary(w: War, at: Variant = null) -> Dictionary:
 	var out := {}
-	for u in _ours(w):
-		if u.hero or u.guard != 0: continue
-		for h in w.battle.map.within(w.battle.hex_of(u), WATCHED): out[h.i] = mini(ROUND_MOST, out.get(h.i, 0) + ROUND)
+	for i: int in (at if at != null else _whereabouts(w)):
+		for h in w.battle.map.within(_c(w, i), WATCHED): out[h.i] = mini(ROUND_MOST, out.get(h.i, 0) + ROUND)
 	return out
+
+## the cells your companies stand on
+static func _whereabouts(w: War) -> Array:
+	return _ours(w).filter(func(u: Unit) -> bool: return not u.hero and u.guard == 0).map(func(u: Unit) -> int: return w.battle.hex_of(u).i)
 
 ## Battle.walk_field, but the way goes round your army where there's a way round
 static func _walk(w: War, u: Unit, goal: Cell, wary: Dictionary) -> Dictionary:
@@ -717,11 +732,14 @@ static func _muster(w: War) -> void:
 	if base < 0 and w.held("B"): base = War._i(w.towns_of("B")[0].i)
 	var guards := _to_guard(w, base) if base >= 0 else []
 	await b._breath()
-	var next_door := _next_door(w) if N >= FEW else {}
+	var loose := opening(w)
+	var next_door := _next_door(w) if N >= FEW or loose else {}
 	var foe := packs(w, "A")
 	var before := _reserve(w, base, foe) if base >= 0 else -1
 	await b._breath()
 	var was: Dictionary = S.roles.duplicate()
+	var was_at: Dictionary = S.get("sent", {})
+	S.sent = {}
 	S.roles = {}
 	for s: Dictionary in Sea.ships(w, "B"): if was.has(War._i(s.id)): S.roles[War._i(s.id)] = was[War._i(s.id)]
 	if base < 0: return
@@ -738,14 +756,14 @@ static func _muster(w: War) -> void:
 		var u := b.unit_at(_c(w, i))
 		if u in free: S.roles[u.id] = "garrison"; S.posts[u.id] = i; free.erase(u)
 	# the two fastest ride ahead
-	var screen := 0 if N < FEW else SCREEN + War._i(S.learn.screen)
+	var screen := 0 if N < FEW or loose else SCREEN + War._i(S.learn.screen)
 	var fast := free.filter(func(u: Unit) -> bool: return u.mv >= 10)
 	fast.sort_custom(func(x: Unit, y: Unit) -> bool:
 		var a := x.mv + (3 if was.get(x.id, "") == "screen" else 0)
 		var z := y.mv + (3 if was.get(y.id, "") == "screen" else 0)
 		return a > z or (a == z and x.id < y.id))
 	var party := PARTY if next_door.size() and not out_now else 0
-	var most := clampi(int((N - party) * SHARE), LEAST, MOST)
+	var most := LOOSE if loose else clampi(int((N - party) * SHARE), LEAST, MOST)
 	# nobody rides ahead of a force that would be too small for it
 	if not out_now: screen = clampi(N - most - party - 2, 0, screen)
 	for u: Unit in fast.slice(0, screen): S.roles[u.id] = "screen"; free.erase(u)
@@ -766,14 +784,16 @@ static func _muster(w: War) -> void:
 		free.remove_at(0)
 	# two of whoever is left take the free town next door, and two more the next one
 	var asked := []
-	while next_door.size() and free.size() >= PARTY - (1 if out_now else 0) and free.size() > 0:
-		_by_nearness(free, w.cell(next_door), func(_u: Unit) -> int: return 0)
-		for u: Unit in free.slice(0, PARTY): S.roles[u.id] = "garrison"; S.posts[u.id] = War._i(next_door.i)
+	# (one is enough for a town with nobody in it. Foot goes to one that has to be stormed)
+	while next_door.size() and free.size() >= (PARTY if b.unit_at(w.cell(next_door)) else 1):
+		var held := b.unit_at(w.cell(next_door)) != null
+		_by_nearness(free, w.cell(next_door), func(u: Unit) -> int: return (4 if held and not u.cls in Battle.INF else 0) - (4 if War._i(was_at.get(u.id, -1)) == War._i(next_door.i) else 0))
+		for u: Unit in free.slice(0, PARTY): S.roles[u.id] = "garrison"; S.posts[u.id] = War._i(next_door.i); S.sent[u.id] = War._i(next_door.i)
 		free = free.slice(PARTY)
 		asked.append(War._i(next_door.i))
 		next_door = _next_door(w, asked)
 	# whoever is over goes with the force while it's still at home
-	while not out_now and free.size() and with_role(w, "strike").size() < MOST: S.roles[free[0].id] = "strike"; free.remove_at(0)
+	while not out_now and not loose and free.size() and with_role(w, "strike").size() < MOST: S.roles[free[0].id] = "strike"; free.remove_at(0)
 	if free.is_empty(): return
 	# and the rest are his reserve. It stands before the town of his your army is nearest to, out of the way of the others
 	var at := _c(w, before)
@@ -794,13 +814,18 @@ static func _reserve(w: War, base: int, foe: Array) -> int:
 static func _next_door(w: War, asked := []) -> Dictionary:
 	var best := {}
 	var bs := -1e9
-	for t: Dictionary in w.towns_of("N"):
+	# behind in towns, he goes for the ones you've left with hardly anybody in them too
+	var L: Array = w.towns_of("N")
+	if w.held("A") - w.held("B") >= BEHIND_BY and not Peace.truce(w): L = L + w.towns_of("A").filter(func(t: Dictionary) -> bool: return not t.cap)
+	for t: Dictionary in L:
 		var i := War._i(t.i)
 		if i in _s(w).targets or i in asked or (not t.siege.is_empty() and t.siege.side == "A") or _near_us(w, w.cell(t), CLOSE) > 1: continue
 		var far := HexMap.dist(w.cell(_nearest(w, w.towns_of("B"), w.cell(t))), w.cell(t))
 		var s := w.town_worth("B", t) * 0.1 - far * 4.0 - _taking(w, t) * 4.0
 		if far <= PARTY_FAR and s > bs: bs = s; best = t
 	return best
+
+const BEHIND_BY := 2            ## towns fewer than you
 
 static func _by_nearness(list: Array[Unit], c: Cell, plus: Callable) -> void:
 	var far := {}
@@ -916,7 +941,10 @@ static func _march(w: War, men: Array) -> Cell:
 	# the same man leads as long as he's one of the slowest. Another might know another road, and they'd go back and forth
 	var lead := slowest(go, next)
 	for u: Unit in go: if u.id == War._i(S.lead) and u.mv == lead.mv: lead = u
-	var walk := _walk(w, lead, next, _wary(w))
+	# he settles on a way round your army once for each town and keeps to it. Weighed afresh every turn, he'd go to and fro
+	# between two roads for as long as you did
+	if War._i(S.get("shy_for", -1)) != next.i: S.shy_for = next.i; S.shy = _whereabouts(w)
+	var walk := _walk(w, lead, next, _wary(w, S.shy))
 	S.lead = lead.id
 	await b._breath()
 	var at := step(w, go, lead, walk)
@@ -1075,7 +1103,7 @@ static func scout(w: War) -> void:
 	var base := _c(w, War._i(S.base))
 	var far := sight(w)
 	if not S.seen and _near_us(w, base, far) > 0:
-		S.seen = true
+		S.seen = true; S.seen_on = b.turn
 		_tell(w, "seen")
 		b.log_chron("Your scouts got a look at %s. %s" % [w.town_at(base).name, TELLS[S.kind]], "gold")
 		WarTalk.say(w, S.kind)
@@ -1164,13 +1192,28 @@ static func name_it(w: War, kind: String) -> bool:
 	var S := _s(w)
 	var right: bool = kind == S.kind
 	S.called = "right" if right else "wrong"
-	if right: S.ringed = true
+	if right:
+		S.ringed = true
+		# he has them both already: your men know what to look for, and he has to hold them through one turn more
+		if S.stage == "hold": S.since = b.turn
 	elif S.stage == "prepare": S.march = maxi(b.turn, War._i(S.march) - 1)
 	else: S.due = War._i(S.due) + 1
 	_tell(w, "named", {"right": right, "said": kind})
-	b.log_chron("You said he means to %s, and you were right. Ruin it now and it costs him three times as much." % _means(kind) if right else
+	b.log_chron("You said he means to %s, and you were right. Ruin it and it costs him three times as much. If it comes off, it costs you half. %s" % [_means(kind), about(w)] if right else
 		"You said he means to %s. He doesn't, and now he knows you're guessing. %s" % [_means(kind), "He marches a turn sooner." if S.stage == "prepare" else "He has a turn longer."], "good" if right else "bad")
 	return right
+
+## where the scheme stands, in a line, once you know which towns he's after. "" before that
+static func about(w: War) -> String:
+	var S := _s(w)
+	if not live(w) or not S.ringed: return ""
+	var names: Array = S.targets.map(func(i: int) -> String: return w.town_at(_c(w, i)).name)
+	if S.kind == "bleed": return "Keep your men away from %s." % names[0]
+	if _all_held(w): return "He holds %s. Take one back before he has held them for a turn." % " and ".join(names)
+	var said: Array = S.targets.map(func(i: int) -> String:
+		var t := w.town_at(_c(w, i))
+		return t.name + {"A": ", which is yours", "B": ", which he holds", "N": ", which is free"}[t.side])
+	return "He's after %s%s." % [" and ".join(said), " until turn %d" % War._i(S.due) if War._i(S.due) > 0 else ""]
 
 ## why no spy can be sent now, or ""
 static func why_no_spy(w: War) -> String:

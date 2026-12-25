@@ -2,9 +2,11 @@ extends SceneTree
 ## Plays whole wars with the bot on both sides' behalf and says what kind of war it was: how far apart the seats are,
 ## when the armies first met, how often towns changed hands, how it ended and how long it took. Also his schemes (begun,
 ## ruined and by which way, come off), armies broken and whose, and how the will to fight went up and down.
-## godot --headless --path . -s tools/war_probe.gd -- <pfac> <foe> <size> <diff> <first seed> <count> [turn limit] [blind, tell or shores]
+## godot --headless --path . -s tools/war_probe.gd -- <pfac> <foe> <size> <diff> <first seed> <count> [turn limit] [words]
 ## With "shores" your Macedon lands on each shore in turn, by the seed, and not on the one the bot likes best.
 ## With "tell" it prints the chronicle as it goes (without every single blow), with the will of both sides at each turn.
+## "shore:selinus", "first:Henna" and "raise:riders" (or raise:foot) say where it lands, which town it goes for first and
+## what it raises. A space in a name is written _.
 ## With "blind" the bot plays as if he had no schemes, to see what answering them is worth.
 ## One line of JSON for each war, each starting with WAR. tools/godot/war_probe.sh runs many at once and adds them up.
 
@@ -12,8 +14,11 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var most := int(a[6]) if a.size() > 6 else 40
 	Landing.by_itself = false      # their Macedon is seen off the coast and lands on turn 2, as in the game
-	var blind: bool = a.size() > 7 and a[7] == "blind"
-	var tell: bool = a.size() > 7 and a[7] == "tell"
+	var words: Array = a.slice(7)
+	var blind := "blind" in words
+	var tell := "tell" in words
+	var said := {}      # shore:selinus, first:Henna, raise:riders
+	for x: String in words: if ":" in x: said[x.get_slice(":", 0)] = x.get_slice(":", 1).replace("_", " ")
 	for k in int(a[5]):
 		var t0 := Time.get_ticks_msec()
 		var s := int(a[4]) + k
@@ -22,11 +27,13 @@ func _init() -> void:
 		b.auto = true
 		if not w.state.landing.is_empty() and w.state.landing.side == "A":
 			var all: Array = Landing.offer(w)
-			Landing.land(w, all[s % all.size()].key if a.size() > 7 and a[7] == "shores" else Landing.bot_pick(w))
+			Landing.land(w, said.shore if said.has("shore") else all[s % all.size()].key if "shores" in words else Landing.bot_pick(w))
 		var bot := WarBot.new(b)
 		bot.reads = not blind
+		bot.first = said.get("first", "")
+		bot.taste = said.get("raise", "")
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")) if w.cap_cell("A") and w.cap_cell("B") else 0, "takes": 0, "take_turns": 0, "met": 0, "stall": false, "blind": blind,
-			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}}
+			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}, "first": "", "raised": {}, "said": said}
 		var free0 := {}
 		var ever := {}
 		var was := {}
@@ -38,6 +45,8 @@ func _init() -> void:
 		o.gap = gap
 		var led := 0
 		b.start()
+		var known := {}
+		for u in b.side_units("A"): known[u.id] = true
 		while not b.over and b.turn <= most:
 			var t1 := b.turn
 			bot.turn()
@@ -85,8 +94,10 @@ func _init() -> void:
 			if lead != 0: led = lead
 			b.events.clear()
 			var n := 0
+			for u in b.side_units("A"): if not known.has(u.id): known[u.id] = true; o.raised[u.cls] = int(o.raised.get(u.cls, 0)) + 1
 			for t in w.state.towns:
 				var i := int(t.i)
+				if o.first == "" and was.get(i, "") != "A" and was.has(i) and t.side == "A": o.first = t.name
 				# (what the terms handed over on the last turn was nobody's capture)
 				if was.has(i) and was[i] != t.side and (not b.over or was[i] == "N"): n += 1; ever[i] = true; o.town_takes[t.name] = int(o.town_takes.get(t.name, 0)) + 1
 				if t.side != "N":

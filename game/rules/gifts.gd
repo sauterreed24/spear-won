@@ -12,7 +12,7 @@ extends RefCounted
 
 ## the hover words. The first eight are the great towns
 const TOWNS := {
-	"Akragas": "Horses. Riders cost half here and come two levels up, with no stables",
+	"Akragas": "Horses. Riders cost half here and come a level up, with no stables. Each one you buy puts the price up for a while",
 	"Henna": "Grain. None of your companies goes hungry anywhere",
 	"Syracuse": "The arsenal. Stone-throwers at half price, with no workshop",
 	"Panormus": "The harbour. Voyages from here take one turn and cost nothing",
@@ -53,7 +53,10 @@ const WORTH_CAPITAL := 30
 const RIDERS := ["cav", "lcav"]
 const NOT_ON_FOOT := ["cav", "lcav", "chariot", "ele", "siege"]
 const HORSES_K := 0.5              ## Akragas
-const HORSES_LVL := 2
+const HORSES_LVL := 1
+const HORSES_UP := 0.25            ## of a rider's full price, for each one bought lately
+const HORSES_MOST := 1.25          ## and it never goes over this much of it
+const HORSES_FALL := 2             ## turns it takes the price to come down again by one of them
 const ENGINES_K := 0.5             ## Syracuse
 const STRAIT := 3                  ## Messana: hexes of water shut to the other side
 const STRAIT_PAY := 10
@@ -271,10 +274,24 @@ static func buy_gate(w: War, side: String, t: Dictionary) -> bool:
 ## what a company costs in this town, as a share of its price. t is {} when no town is meant
 static func hire_k(w: War, side: String, t: Dictionary, kind: String) -> float:
 	var d := DB.unit(kind)
-	if d.cls in RIDERS and _here(w, side, t, "Akragas"): return HORSES_K
+	if d.cls in RIDERS and _here(w, side, t, "Akragas"): return minf(HORSES_MOST, HORSES_K + HORSES_UP * herd(w))
 	if d.cls == "siege" and _here(w, side, t, "Syracuse"): return ENGINES_K
 	if kind == "campanian" and _here(w, side, t, "Entella"): return float(CAMPANIANS) / float(d.cost)
 	return 1.0
+
+## how many riders Akragas has sold lately, to anybody. One is forgotten every HORSES_FALL turns
+static func herd(w: War) -> int:
+	var h: Array = w.state.gifts.get("herd", [0, 0])
+	return maxi(0, War._i(h[0]) - (w.battle.turn - War._i(h[1])) / HORSES_FALL)
+
+## a company has been raised here
+static func hired(w: War, side: String, t: Dictionary, kind: String) -> void:
+	if DB.unit(kind).cls in RIDERS and _here(w, side, t, "Akragas"):
+		var n := herd(w)
+		var h: Array = w.state.gifts.get("herd", [0, 0])
+		# (the turns already waited for the next one to be forgotten aren't lost)
+		var odd := (w.battle.turn - War._i(h[1])) % HORSES_FALL if n else 0
+		w.state.gifts.herd = [n + 1, w.battle.turn - odd]
 
 ## kinds that can be raised here whatever has been built
 static func hires(w: War, side: String, t: Dictionary) -> Array:

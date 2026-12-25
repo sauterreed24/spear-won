@@ -11,12 +11,13 @@ const START := 100
 const LOST := -5           ## a town of yours has fallen
 const TAKEN := 3           ## you have taken one
 const CAPITAL := -30       ## your capital has fallen. It counts instead of LOST
-const GENERAL := -10       ## your general has been carried off or taken
+const GENERAL := -12       ## your general has been carried off or taken
 const BROKEN := -15        ## an army of yours broke in the field
-const DEAD := -1           ## a company of yours has been destroyed. (A town's own militia doesn't count)
+const DEAD := -2           ## a company of yours has been destroyed. (A town's own militia doesn't count)
 const RUINED := -6         ## his scheme was ruined, and what it costs him when you had named it. Finding out what he is up to is what pays
 const NAMED := -18
 const HURT := -18          ## his scheme came off: what it costs you, and what it gives him
+const HURT_NAMED := -9     ## and what it costs you when you had said what it was. Your men had been told
 const CAME_OFF := 10
 const QUARTERS := -8       ## the other side holds three quarters of the towns as your turn starts
 const SENT_AWAY := -5      ## you refused his herald
@@ -151,7 +152,7 @@ static func verdict(w: War) -> String:
 		if not S.landing.is_empty(): return ""
 		var how := {}
 		for side: String in ["A", "B"]:
-			if nobody(w, side): how[side] = "nobody"
+			if _last_warning(w, side) and nobody(w, side): how[side] = "nobody"
 			elif w.held(side) == 0 and Sea.ships(w, side).is_empty(): how[side] = "nowhere"
 			if how.has(side): add(w, side, -START, how[side])
 		if of(w, "A") > 0 and of(w, "B") > 0: return ""
@@ -162,6 +163,59 @@ static func verdict(w: War) -> String:
 ## nobody in the field or at sea and no way to raise anyone. A general who has been carried off comes back, so he counts
 static func nobody(w: War, side: String) -> bool:
 	return w.battle.side_units(side).is_empty() and War._i(w.state.generalDown[side]) <= 0 and Sea.ships(w, side).is_empty() and not w.can_muster(side)
+
+# -- a side down to its last company. War.state.last: {A: {warned: the turn it was told, -1 when it has more, rose: has its
+# capital armed the townsmen already}, B: ...}
+
+static func fresh_last() -> Dictionary: return {"A": {"warned": -1, "rose": false}, "B": {"warned": -1, "rose": false}}
+
+## how many companies this side has, at sea or on land. The general isn't one
+static func army(w: War, side: String) -> int:
+	return w.battle.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and u.boss == "").size() + Sea.ships(w, side).size()
+
+## what the screen says when a side is down to its last company or has none, "" otherwise
+static func warning(w: War, side: String) -> String:
+	if w.state.why != "" or not w.state.landing.is_empty(): return ""
+	var n := army(w, side)
+	if n > 1: return ""
+	var who: String = War.FAC[w.fac_of(side)].n
+	if n == 1: return "One company left. If it goes, you have no army." if side == "A" else "One company left. If it goes, %s has no army." % who
+	if side == "A": return "You have no companies. Raise one this turn or the war is over."
+	return "%s has no army. If it can't raise one by next turn, the war is over." % who
+
+## has this side had its turn's warning, so that losing the last of its men can end the war. Told once each time it comes to that
+static func _last_warning(w: War, side: String) -> bool:
+	var x: Dictionary = w.state.last[side]
+	var n := army(w, side)
+	if n > 1: x.warned = -1; return false
+	if War._i(x.warned) < 0:
+		x.warned = w.battle.turn
+		# (a power that starts small is told nothing before it has fought)
+		w.battle.emit("last_company", {"side": side, "text": warning(w, side)})
+		w.battle.log_chron(warning(w, side), "bad" if side == "A" else "gold")
+	# a whole turn of its own has to go by
+	return w.battle.turn > War._i(x.warned) + (0 if w.battle.turn_side == side or side == "A" else 1)
+
+const ROSE := 2            ## companies a capital can arm when there's no army left, once a war
+const ROSE_WITH := {"car": "libyan", "rom": "hastati", "syr": "hoplite", "mac": "phalanx"}
+
+## the start of a side's turn: with no army left and the capital still its own, the townsmen take up arms. They're paid
+## for with whatever is in the chest
+static func rise(w: War, side: String) -> void:
+	var x: Dictionary = w.state.last[side]
+	var cap := w.cap_town(side)
+	if x.rose or not w.state.landing.is_empty() or w.state.why != "" or army(w, side) > 0 or cap.is_empty() or not cap.siege.is_empty(): return
+	var b := w.battle
+	x.rose = true
+	var at := w._spots(w.cell(cap), ROSE)
+	if b.unit_at(w.cell(cap)) == null: at.push_front(w.cell(cap))
+	var fac := w.fac_of(side)
+	for h: Cell in at.slice(0, ROSE):
+		var o := b.mk_unit(ROSE_WITH[fac], side, h.q, h.r, {"fac": fac, "lvl": 1})
+		w.state.gold[side] = maxi(0, w.gold(side) - w.unit_cost(o.t, fac, w.bld(cap), side, cap))
+	x.warned = -1
+	b.emit("banner", {"text": "%s takes up arms" % cap.name, "sub": "%s has raised its townsmen" % War.FAC[fac].n, "kind": "gold" if side == "A" else "red"})
+	b.log_chron("With no army left, %s armed the men of %s." % [War.FAC[fac].n, cap.name], "good" if side == "A" else "foe")
 
 ## who has won when one side's will is gone. If both are, whoever holds more towns, then whoever has more companies left
 static func winner(w: War) -> String:

@@ -178,7 +178,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "last": Will.fresh_last()}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -285,9 +285,19 @@ func objective() -> String:
 
 func enemy_name() -> String: return FAC[state.foe].n + " moves"
 
+## who takes over when a general has been taken prisoner. None of them is anybody the baggage carts turn up (WarPursuit.OFFICERS)
+const SECOND := {"mac": "Antigenes", "car": "Carthalo", "rom": "Marcus Fulvius", "syr": "Echekrates"}
+
+## has this side's general been taken for the rest of the war
+func taken_general(side: String) -> bool: return _i(state.generalDown[side]) < 0
+## who commands this side now, by name
+func leader(side: String) -> String:
+	if taken_general(side): return SECOND[fac_of(side)]
+	return battle.hero_name if side == "A" else str(DB.boss(FAC[state.foe].boss).n)
+
 ## how it ended, for the last screen. win_text is for a war you won, lose_text for the other kind
 func win_text() -> String:
-	var him: String = DB.boss(FAC[state.foe].boss).n
+	var him: String = leader("B")
 	match str(state.why):
 		"peace": return "%s asked for peace and you gave it to him." % him
 		"army": return "%s has nobody left in the field and no way to raise anyone." % FAC[state.foe].n
@@ -297,7 +307,7 @@ func lose_text() -> String:
 	var how := "Your men have had enough of this war, and so has everyone who pays for it."
 	match str(state.why):
 		"army": how = "You have no companies left in the field, and no money to raise more."
-		"asked": how = "You asked for peace, and %s set the terms." % DB.boss(FAC[state.foe].boss).n
+		"asked": how = "You asked for peace, and %s set the terms." % leader("B")
 	return " ".join([how] + Peace.words(self))
 
 func intro_text() -> String:
@@ -327,7 +337,7 @@ func relink() -> void:
 		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -883,10 +893,22 @@ func cell_heal(u: Unit, h: Cell) -> int:
 ## the scutum: Roman levies take 15% less from missiles
 func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
 	var k := Scheme.hit(self, a, mods)
+	var soft := streets(a, d, ranged)
+	if soft < 1.0:
+		mods.append(["In the streets", soft])
+		k *= soft
 	if ranged and d.fac == "rom" and d.t in LEVY:
 		mods.append(["Scutum", 0.85])
 		return k * 0.85
 	return k
+
+const STREETS_HORSE := 0.5      ## what is left of a rider's blow at a militia in its own streets
+const STREETS_SHOT := 0.65      ## and of a volley
+
+## a militia fights from its own streets and roofs. Horse can't ride there and shots don't carry, so it takes foot
+func streets(a: Unit, d: Unit, ranged: bool) -> float:
+	if d.side != "N" or d.t != "militia" or a.cls == "siege" or battle.hex_of(d).t != "town": return 1.0
+	return STREETS_SHOT if ranged else STREETS_HORSE if a.cls in ["cav", "lcav", "chariot"] else 1.0
 
 ## striking at him ends a truce. And gifts in one hand and a sword in the other: attacking a free town's militia ruins the goodwill bought there
 func on_attack(a: Unit, d: Unit) -> void:
@@ -945,19 +967,19 @@ func on_turn(_t: int, side: String) -> void:
 		else:
 			b.emit("cell_text", {"i": _i(t.i), "text": "Siege: %d more turn%s" % [_i(t.siege.left), "s" if _i(t.siege.left) > 1 else ""]})
 			emit_town(t)
-	# restless towns may throw out a garrison that is not there
+	# restless towns may throw out a garrison that is not there. The first turn nobody is there is the warning
 	for t in state.towns:
 		if t.side != side or _i(t.unrest) <= 0 or _i(t.capT) == b.turn: continue
+		var bare: bool = not watched(t) and not t.cap
+		var warned: bool = t.has("bare")
 		t.unrest = _i(t.unrest) - 1
-		var c := cell(t)
-		var here := b.unit_at(c)
-		var near := false
-		for n in b.map.neighbors(c):
-			var o := b.unit_at(n)
-			if o and o.side == side: near = true
-		if not (here and here.side == side) and not near and not t.cap and b.rng.randf() < 0.12:
-			_revolt(t, "%s revolts" % t.name, "%s threw out %s and declared itself free." % [t.name, FAC[fac_of(side)].n])
+		if not bare or _i(t.unrest) <= 0 and not warned: t.erase("bare")
+		elif not warned:
+			t.bare = b.turn
+			if side == "A": b.log_chron("Nobody is keeping an eye on %s. It may revolt next turn." % t.name, "bad")
+		elif b.rng.randf() < REVOLT: _revolt(t, "%s revolts" % t.name, "%s threw out %s and declared itself free." % [t.name, FAC[fac_of(side)].n])
 		_changed(t)
+	_starving(side)
 	Sea.turn(self, side)
 	# supply: armies far from their own towns go hungry
 	var hungry := 0
@@ -971,6 +993,112 @@ func on_turn(_t: int, side: String) -> void:
 	if hungry and side == "A":
 		b.log_chron("%d compan%s more than %d hexes from your towns. Hunger cost them strength and morale." % [hungry, "ies were" if hungry > 1 else "y was", SUPPLY_R], "bad")
 	await _turn_start(side)
+
+const REVOLT := 0.25            ## the odds, each turn after the warning
+
+## is there a company of its own side in this town or beside it
+func watched(t: Dictionary, but: Unit = null) -> bool:
+	return battle.map.within(cell(t), 1).any(func(h: Cell) -> bool: var o := battle.unit_at(h); return o != null and o != but and o.side == t.side)
+
+## what a screen says of a town that may revolt, "" for any other
+func unrest_word(h: Cell) -> String:
+	var t := town_at(h)
+	if t.is_empty() or t.side == "N" or t.cap or _i(t.unrest) <= 0: return ""
+	var n := _i(t.unrest)
+	if not watched(t): return "Nobody is watching %s. It may revolt %s" % [t.name, "next turn" if t.has("bare") else "in 2 turns"]
+	return "Restless for %d more turn%s. Keep a company in it or beside it" % [n, "s" if n > 1 else ""]
+
+## what to say before this company marches there: the town it would leave with nobody to watch it. "" when there's none
+func leaving_word(u: Unit, to: Cell) -> String:
+	if u == null or to == null: return ""
+	for t: Dictionary in state.towns:
+		if t.side != u.side or t.cap or _i(t.unrest) <= 0 or HexMap.dist(u, cell(t)) > 1 or HexMap.dist(to, cell(t)) <= 1: continue
+		if not watched(t, u): return "%s is restless. With nobody there it may revolt" % t.name
+	return ""
+
+# ------------------------------------------------------------------ ways into a free town
+
+const STARVE := 3               ## turns two companies have to sit beside a free town before it opens its gates
+const STARVE_MEN := 2
+const PAY := 180                ## what the gates cost, in tens of drachmae, and how much more each time a side has paid
+const PAY_MORE := 60
+
+func _beside(side: String, c: Cell) -> Array[Unit]:
+	return battle.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and u.boss == "" and not u.routed and u.cls != "siege" and HexMap.dist(u, c) <= 1)
+
+## the start of a side's turn: the free towns it has shut in eat what they have left
+func _starving(side: String) -> void:
+	for t: Dictionary in state.towns:
+		if t.side != "N":
+			t.erase("ring")
+			continue
+		var c := cell(t)
+		var men := _beside(side, c)
+		var here := battle.unit_at(c)
+		var mine: bool = t.has("ring") and t.ring.side == side
+		if men.size() < STARVE_MEN or here == null or here.side != "N":
+			if mine: t.erase("ring")
+			continue
+		if t.has("ring") and not mine and _beside(t.ring.side, c).size() >= STARVE_MEN: continue
+		t.ring = {"side": side, "n": (_i(t.ring.n) if mine else 0) + 1}
+		var left := STARVE - _i(t.ring.n)
+		if left > 0:
+			battle.emit("cell_text", {"i": _i(t.i), "text": "Food for %d more turn%s" % [left, "s" if left > 1 else ""]})
+			if left == STARVE - 1 and side == "A": battle.log_chron("%s is shut in. It has food for %d more turns." % [t.name, left], "gold")
+			continue
+		_open_up(men[0], t, "%s ran out of bread and opened its gates." % t.name)
+
+## the militia goes home and the town is `u`'s side's, taken without a blow
+func _open_up(u: Unit, t: Dictionary, why: String) -> void:
+	var men := battle.unit_at(cell(t))
+	if men and men.side == "N":
+		battle.withdraw([men])
+	t.erase("ring")
+	battle.log_chron(why, "good" if u.side == "A" else "bad")
+	_capture(u, t, "N", false)
+
+func pay_cost(side: String) -> int: return PAY + PAY_MORE * _i(state.paid.get(side, 0))
+
+## the free town this company could buy the gates of, {} when it's beside none
+func pay_town(u: Unit) -> Dictionary:
+	if u == null or u.routed or u.side == "N": return {}
+	for t: Dictionary in state.towns: if t.side == "N" and HexMap.dist(u, cell(t)) <= 1: return t
+	return {}
+
+## "" or why the gates can't be bought
+func can_pay(u: Unit) -> String:
+	if pay_town(u).is_empty(): return "Stand beside a free town first"
+	if gold(u.side) < pay_cost(u.side): return "Costs %s drachmae" % dr(pay_cost(u.side))
+	return ""
+
+## somebody inside is paid, the gates open and the militia goes home. The next town has heard, and asks for more
+func pay_gates(u: Unit) -> bool:
+	if can_pay(u) != "" or u.side == "A" and not battle.can_order(u): return false
+	var t := pay_town(u)
+	state.gold[u.side] = gold(u.side) - pay_cost(u.side)
+	state.paid[u.side] = _i(state.paid.get(u.side, 0)) + 1
+	_open_up(u, t, "Somebody in %s took the silver, and the gates were open by morning." % t.name)
+	if u.side == "A":
+		battle.emit("treasury", {})
+		if not battle.over: battle.finish_unit(u)
+	else: u.acted = true
+	return true
+
+## the ways into a free town, for its card: [{k, n, d}]
+func ways_in(t: Dictionary) -> Array:
+	if t.get("side", "") != "N": return []
+	var held := battle.unit_at(cell(t)) != null
+	var out := []
+	var walls := _i(bld(t).get("walls", 0))
+	if held:
+		out.append({"k": "storm", "n": "Storm it", "d": "Use foot. Horse hits half as hard in the streets, and shots a third less"})
+		var n := _i(t.ring.n) if t.has("ring") and t.ring.side == "A" else 0
+		out.append({"k": "starve", "n": "Starve it", "d": "Food for %d more turn%s. Keep two companies beside it" % [STARVE - n, "s" if STARVE - n > 1 else ""] if n else "Two companies beside it for %d turns and it opens its gates" % STARVE})
+	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s" % [walls, "s" if walls > 1 else ""]})
+	else: out.append({"k": "walk", "n": "March in", "d": "Nobody guards it and it has no walls"})
+	out.append({"k": "court", "n": "Court it", "d": "Envoys cost %s from within 3 hexes. At 100 goodwill it joins you, militia and all" % dr(envoy_cost(t))})
+	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it. The next town will ask %s more" % [dr(pay_cost("A")), dr(PAY_MORE)]})
+	return out
 
 ## does this company eat tonight? Every rule about hunger is here
 func supplied(u: Unit) -> bool:
@@ -1025,6 +1153,7 @@ func _turn_start(side: String) -> void:
 			_revolt(t, "%s throws out its oligarchs" % t.name, "%s threw out the oligarchs of the Six Hundred." % t.name)
 	Gifts.turn(self, side)
 	Will.turn(self, side)
+	Will.rise(self, side)
 	if side == "A": Peace.turn(self)
 	if side == "B": await ai_turn()
 	if side == "A": _maybe_event()
@@ -1232,6 +1361,7 @@ func recruit(side: String, t: Dictionary, k: String) -> Unit:
 	if not h and side == "B" and _spots(cell(t), 1).size(): h = _spots(cell(t), 1)[0]
 	if not h: return null
 	state.gold[side] = gold(side) - cost
+	Gifts.hired(self, side, t, k)
 	var d := DB.unit(k)
 	var lv := maxi(1, 1 + (1 if _i(bb.get("barracks", 0)) >= 3 else 0) + (1 if _i(bb.get("gymnasion", 0)) else 0) + (1 if d.cls == "siege" and _i(bb.get("arsenal", 0)) else 0) \
 		+ Gifts.hire_lvl(self, side, t, k) + ((mini(3, b.turn / 7) + (1 if b.diff > 1.1 else -1 if b.diff < 0.9 else 0)) if side == "B" else 0))
@@ -1483,6 +1613,8 @@ func resolve_event(i: int) -> String:
 
 # ------------------------------------------------------------------ the enemy power
 
+const SPARE := 150              ## in tens of drachmae, over and above what he keeps for wages, before he buys anybody's gates
+
 func _reserve(P: Dictionary) -> float: return maxf(0, upkeep("B") * 2 * float(P.resK))
 
 func _wishlist(b: Dictionary, P: Dictionary, fac: String) -> Array:
@@ -1552,6 +1684,7 @@ func ai_turn() -> void:
 				if unit_cost(k, fac, bb, "B", t) <= gold("B") - keep and (best == "" or score[k] > score[best]): best = k
 			if best == "" or not recruit("B", t, best): break
 			rep.raised += 1
+			for k in avail: score[k] -= 0.6 if k == best else 0.0
 	if b.turn >= 6 and b.turn % int(P.found_every) == 0 and gold("B") > found_cost("B") + 300:
 		await b._breath()
 		var spots := []
@@ -1560,11 +1693,17 @@ func ai_turn() -> void:
 			if not can_found_at(h) or b.unit_at(h) or (capA and HexMap.dist(h, capA) <= 6): continue
 			if mine.any(func(t): return HexMap.dist(cell(t), h) <= 6): spots.append(h)
 		if spots.size() and found_city("B", spots[b.rng.randi_range(0, spots.size() - 1)]): rep.founded += 1
+	# with silver to spare he buys a gate his men are standing at
+	for t: Dictionary in towns_of("N"):
+		if gold("B") - pay_cost("B") < _reserve(P) + SPARE or b.unit_at(cell(t)) == null: continue
+		var men := _beside("B", cell(t))
+		if men.size(): pay_gates(men[0]); break
 	await b._breath()
 	await Scheme.turn(self)
 	rep.orders = state.scheme.posts.size()
 	# the enemy courts the free towns too; a merchant city does it most
-	var neu: Array = towns_of("N")
+	# (but not one his own men have been sent to take)
+	var neu: Array = towns_of("N").filter(func(x: Dictionary) -> bool: return not _i(x.i) in state.scheme.targets and not _i(x.i) in state.scheme.posts.values())
 	if neu.size() and b.rng.randf() < float(P.court):
 		var capB := cap_cell("B")
 		if capB: neu.sort_custom(func(x, y): return HexMap.dist(cell(x), capB) < HexMap.dist(cell(y), capB))

@@ -32,6 +32,9 @@ var raised := 0
 var envoys := 0
 ## look at his schemes and answer them. Off, it plays as if he had none, to measure what they are worth
 var reads := true
+## for the probe: the town it goes for before any other, and what it raises: "" what is worth most, "riders" or "foot"
+var first := ""
+var taste := ""
 var off := {}                   # places nobody stops at this turn: beside a town he may be waiting behind
 var leans := {}                 # town -> how much more it's worth to us than usual, with his scheme as it stands
 ## which answers it gave, for the probe: {answer: turns}
@@ -52,6 +55,7 @@ func turn() -> void:
 	_statecraft()
 	if b.over: return
 	_enter()
+	if not b.over: _buy()
 	if reads and not b.over: _grab()
 	if not b.over: _fight()
 
@@ -126,7 +130,10 @@ func _spend() -> void:
 				if w.gold("A") < c + 60: continue
 				if DB.unit(k).cls in ["skirm", "missile"] and nl >= (army.size() + 1) / 3.0: continue
 				var same := army.filter(func(u): return u.t == k).size()
-				var v := c * maxf(0.3, 1.0 - 0.12 * same)
+				# what it's worth, not what it costs here: a bargain is a bargain, and a dear one isn't
+				var worth := float(DB.unit(k).cost) * (1.0 + 0.1 * Gifts.hire_lvl(w, "A", t, k))
+				var v := worth * maxf(0.3, 1.0 - 0.12 * same) * clampf(worth / maxf(1.0, c), 0.5, 1.4)
+				if taste != "" and (DB.unit(k).cls in Gifts.RIDERS) != (taste == "riders"): v -= 1000.0
 				if v > bv: bv = v; best = k
 			if best == "" or not w.recruit("A", t, best): break
 			raised += 1
@@ -259,6 +266,10 @@ func _best_town(body: Array, never: Array, free_only := false) -> Cell:
 	var few := free_only or body.size() < BODY
 	var L: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A" and not (t.side == "B" and Peace.truce(w)) and not War._i(t.i) in never and (t.siege.is_empty() or t.siege.side != "A") and (not few or t.side == "N"))
 	if L.is_empty() or at == null: return null
+	if first != "" and not free_only:
+		for t: Dictionary in w.state.towns:
+			if t.name == first and t.side == "A": first = ""
+			elif t.name == first and t in L: return w.cell(t)
 	_sort(L, func(t: Dictionary) -> float:
 		var c := w.cell(t)
 		var guards := b.side_units("B").filter(func(e: Unit) -> bool: return not e.routed and HexMap.dist(e, c) <= 2)
@@ -454,6 +465,18 @@ func _enter() -> void:
 		if b.over: return
 		if b.can_order(best): b.finish_unit(best)
 
+## a militia that would cost too much blood is paid to go home, when there's silver lying idle
+func _buy() -> void:
+	for t: Dictionary in w.towns_of("N"):
+		var c := w.cell(t)
+		if not towns.has(c.i) or b.unit_at(c) == null or w.gold("A") < w.pay_cost("A") + IDLE or Standing.courted(w, t): continue
+		for u in b.side_units("A"):
+			if u.hero or not b.can_order(u) or b.cp < b.cost(u) or w.pay_town(u) != t or w.can_pay(u) != "": continue
+			b.pay(u)
+			if w.pay_gates(u): return
+
+const IDLE := 200               ## silver it keeps back for wages and men before it buys anybody
+
 ## the best blows for the command there is, then the general, then whoever has to be marched somewhere
 func _fight() -> void:
 	var h := b.hero_of("A")
@@ -632,7 +655,7 @@ func _statecraft() -> void:
 	var h := b.hero_of("A")
 	if not h or not b.can_order(h): return
 	var hx := b.hex_of(h)
-	if War._i(w.state.founded) < 2 and w.can_found_at(hx) and w.gold("A") > w.found_cost("A") + 400:
+	if War._i(w.state.founded) < 2 and w.can_found_at(hx) and w.gold("A") >= (w.found_cost("A") + 400 if w.found_cost("A") else 0):
 		if w.order_found(h): return
 	for t in w.envoy_towns(h):
 		if w.gold("A") > w.envoy_cost(t) + 150:
