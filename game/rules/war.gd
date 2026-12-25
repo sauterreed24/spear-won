@@ -82,13 +82,13 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.95, "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.0, "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
-	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "court": 0.4},
+	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
-	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "found_every": 6, "inc": 1.15, "court": 0.35},
+	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "found_every": 6, "inc": 1.05, "court": 0.35},
 }
 
 ## the war throws up choices between turns
@@ -783,7 +783,7 @@ func town_income(t: Dictionary, side := "") -> int:
 	g *= float(FAC[fac].inc)
 	if has_skill(side, "t1"): g *= 1.15
 	if has_skill(side, "t5"): g += 10
-	g = Battle.jround(g) + Gifts.pays(self, side, t)
+	g = (Battle.jround(g) + Gifts.pays(self, side, t) + Scheme.pays(self, side, t)) * Scheme.income_k(self, t)
 	# a restless or besieged town pays half
 	if _i(t.unrest) > 0: g *= 0.5
 	if not t.siege.is_empty(): g *= 0.5
@@ -794,12 +794,16 @@ func income(side: String) -> int:
 	for t in towns_of(side): g += town_income(t)
 	return g
 
+## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
+## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
+const HIS_SILVER := [0, 30, 60]
+
 ## the computer's treasury bonus: the difficulty, evened out between commanders whose armies cost more to field
 func ai_inc_k() -> float:
 	var d := battle.diff
 	return (1.2 if d > 1 else d * 1.2) * float(PERS[state.foe].get("inc", 1.0))
 
-func income_paid(side: String) -> int: return Battle.jround(income(side) * (ai_inc_k() if side == "B" else 1.0))
+func income_paid(side: String) -> int: return Battle.jround(income(side) * ai_inc_k()) + int(HIS_SILVER[1 + signi(roundi((battle.diff - 1.0) * 10))]) if side == "B" else income(side)
 func net_income(side: String) -> int: return income_paid(side) - Battle.jround(upkeep(side))
 
 func req_met(reqs: Array, b: Dictionary) -> bool:
@@ -821,6 +825,7 @@ func can_muster(side: String) -> bool:
 
 func recruitable(fac: String, b: Dictionary, t := {}, side := "") -> Array:
 	var out := []
+	if Scheme.beyond(self, t): return out
 	for row in UNITS.get(fac, []):
 		if req_met(row[1], b): out.append(row[0])
 	if side != "": for k: String in Gifts.hires(self, side, t): if not k in out: out.append(k)
@@ -857,11 +862,12 @@ func cell_heal(u: Unit, h: Cell) -> int:
 	return h.heal() + Gifts.heal(self, u, h)
 
 ## the scutum: Roman levies take 15% less from missiles
-func dmg_mult(_a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
+func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
+	var k := Scheme.hit(self, a, mods)
 	if ranged and d.fac == "rom" and d.t in LEVY:
 		mods.append(["Scutum", 0.85])
-		return 0.85
-	return 1.0
+		return k * 0.85
+	return k
 
 ## striking at him ends a truce. And gifts in one hand and a sword in the other: attacking a free town's militia ruins the goodwill bought there
 func on_attack(a: Unit, d: Unit) -> void:
@@ -948,6 +954,7 @@ func on_turn(_t: int, side: String) -> void:
 ## does this company eat tonight? Every rule about hunger is here
 func supplied(u: Unit) -> bool:
 	if Gifts.feeds(self, u) or Sea.fed(self, u): return true
+	if Scheme.starves(self, u): return false
 	return _nearest_own_town(u) <= SUPPLY_R and not Gifts.starves(self, u)
 
 func _nearest_own_town(u: Unit) -> int:
@@ -1145,6 +1152,7 @@ func on_death(d: Unit) -> void:
 		battle.emit("banner", {"text": "%s is carried from the field" % d.name, "sub": "He comes back in %d turns" % DOWN, "kind": "red" if mine else "gold"})
 		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad" if mine else "good")
 		Will.add(self, d.side, Will.GENERAL, "general")
+	Scheme.fell(self, d)
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))
 		if not t.is_empty(): emit_town(t)
@@ -1178,6 +1186,7 @@ func build_town(side: String, t: Dictionary, k: String) -> bool:
 func can_recruit(t: Dictionary, k: String) -> String:
 	if t.side != "A": return "Not your town"
 	var b := bld(t)
+	if Scheme.beyond(self, t): return "Cut off from your capital"
 	if not k in recruitable(fac_of("A"), b, t, "A"): return "Needs " + req_text(_reqs(fac_of("A"), k), fac_of("A"))
 	if gold("A") < unit_cost(k, fac_of("A"), b, "A", t): return "Not enough drachmae"
 	if not battle.free_near(cell(t)): return "No room by the town"
@@ -1487,7 +1496,8 @@ func ai_turn() -> void:
 				rep.built += 1
 				emit_town(t)
 			break
-		var avail := recruitable(fac, bb, t, "B")
+		# (his scheme buys the engines, when it has learned it wants one)
+		var avail := recruitable(fac, bb, t, "B").filter(func(k: String) -> bool: return DB.unit(k).cls != "siege")
 		var cap := 7 + b.turn / 2 + mine.size() * 2
 		if avail.is_empty() or b.side_units("B").size() >= cap: continue
 		if net_income("B") < -25 and gold("B") < 300: continue
@@ -1522,7 +1532,7 @@ func ai_turn() -> void:
 		if spots.size() and found_city("B", spots[b.rng.randi_range(0, spots.size() - 1)]): rep.founded += 1
 	await b._breath()
 	await Scheme.turn(self)
-	rep.orders = b.side_units("B").filter(func(u): return u.goal_q != -9999 or u.ai == "hold").size()
+	rep.orders = state.scheme.posts.size()
 	# the enemy courts the free towns too; a merchant city does it most
 	var neu: Array = towns_of("N")
 	if neu.size() and b.rng.randf() < float(P.court):
