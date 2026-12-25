@@ -217,7 +217,7 @@ func test_he_settles_on_the_first_once_he_has_an_army() -> void:
 	var S: Dictionary = b.scenario.state.scheme
 	assert_between(int(S.since), Scheme.FIRST, Scheme.SETTLED_BY)
 	assert_true(b.scenario.held("B") >= Scheme.SETTLED or int(S.since) == Scheme.SETTLED_BY, "towns come first")
-	assert_eq([S.stage, int(S.march)], ["prepare", int(S.since) + Scheme.PREPARE])
+	assert_eq([S.stage, int(S.march)], ["prepare", int(S.since) + Scheme.prepares(S.kind)])
 	var L := _told(b, "prepare")
 	assert_eq(L.size(), 1)
 	assert_eq(L[0].kind, "", "nobody has told the player what it is")
@@ -554,7 +554,7 @@ func test_hostages_from_the_last_war_talk() -> void:
 		if not _settled(b, "starve", "m"): continue
 		var S: Dictionary = w.state.scheme
 		assert_eq(Scheme.goods(w).kind, "starve" if mine else "canvas")
-		assert_eq(int(S.march) - int(S.since), Scheme.PREPARE - (0 if mine else 1))
+		assert_eq(int(S.march) - int(S.since), Scheme.prepares(S.kind) - (0 if mine else 1))
 		assert_eq(S.called, "right" if mine else "")
 
 # ------------------------------------------------------------------ what it does to you

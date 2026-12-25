@@ -115,6 +115,8 @@ static func fresh() -> Dictionary:
 static func _s(w: War) -> Dictionary: return w.state.scheme
 static func _c(w: War, i: int) -> Cell: return w.battle.map.cells[i]
 static func longest(w: War) -> int: return LONGEST.get(w.state.size, LONGEST.m)
+## mules and packs are ready a turn sooner than siege carts and hulls
+static func prepares(kind: String) -> int: return PREPARE - int(kind == "cut")
 static func deadline(w: War) -> int: return DEADLINE.get(w.state.size, DEADLINE.m)
 ## has he a scheme under way (an errand is none)
 static func live(w: War) -> bool: return _s(w).kind != "" and _s(w).stage in ["prepare", "march", "hold"]
@@ -350,7 +352,7 @@ static func _settle(w: War, p: Dictionary) -> void:
 	var S := _s(w)
 	w.state.erase("looted")      # he has used the garrison lists he took with your baggage (WarPursuit)
 	var quick := 1 if War._i(S.n) == 0 and _hostages(w) == "B" else 0
-	S.merge({"kind": p.kind, "stage": "prepare", "since": b.turn, "march": b.turn + PREPARE - quick, "due": 0, "base": p.base, "targets": p.targets, "seen": false, "spied": false,
+	S.merge({"kind": p.kind, "stage": "prepare", "since": b.turn, "march": b.turn + prepares(p.kind) - quick, "due": 0, "base": p.base, "targets": p.targets, "seen": false, "spied": false,
 		"called": "", "ringed": false, "next": "", "sprung": 0, "waited": 0, "lost": 0, "n": War._i(S.n) + 1, "weak": false, "need": int(p.get("need", 0))}, true)
 	if War._i(S.learn.engine): _bring_an_engine(w)
 	var town: String = w.town_at(_c(w, p.base)).name
@@ -536,7 +538,7 @@ static func _lay_cut(w: War, far: Dictionary) -> Dictionary:
 			# inland towns, unless only a town on the coast will do it (there are few inland on a small island)
 			var inland := int(not w.is_coast(w.cell(L[i]))) + int(not w.is_coast(w.cell(L[j])))
 			var base := _nearest(w, w.towns_of("B"), w.cell(L[i]))
-			rows.append([n * 10 + inland * 12 - HexMap.dist(w.cell(L[i]), w.cell(L[j])) - HexMap.dist(w.cell(base), w.cell(L[i])) + (15 if _s(w).weak and _weakest(w) in [L[i], L[j]] else 0), i, j])
+			rows.append([n * 10 + inland * 12 - HexMap.dist(w.cell(L[i]), w.cell(L[j])) - 2 * maxi(HexMap.dist(w.cell(base), w.cell(L[i])), HexMap.dist(w.cell(base), w.cell(L[j]))) + (15 if _s(w).weak and _weakest(w) in [L[i], L[j]] else 0), i, j])
 	return await _first_that_fits(w, far, rows, L, far.bases)
 
 static func _first_that_fits(w: War, far: Dictionary, rows: Array, L: Array, bases: Array) -> Dictionary:
@@ -687,7 +689,7 @@ static func _go(w: War) -> void:
 			_rest(w)
 		else: S.march = b.turn + 1
 		return
-	S.stage = "march"; S.since = b.turn; S.march = b.turn; S.due = b.turn + (PATIENCE if S.kind == "bleed" else maxi(deadline(w), War._i(S.get("need", 0)) + SLACK))
+	S.stage = "march"; S.since = b.turn; S.march = b.turn; S.due = b.turn + (PATIENCE if S.kind == "bleed" else maxi(deadline(w), War._i(S.get("need", 0)) + SLACK) + int(S.kind == "cut"))
 	# whoever never turned up isn't part of it
 	for u in with_role(w, "strike"): if not u in there: S.roles[u.id] = "garrison"
 	_tell(w, "march", {"n": there.size()})
