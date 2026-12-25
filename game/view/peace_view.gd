@@ -124,7 +124,8 @@ static func _supper(v: BattleView, war: War) -> void:
 	await t.answered
 	if is_instance_valid(v) and v.hud.modal == t: v.hud.modal = null
 
-static func his_name(war: War) -> String: return DB.boss(War.FAC[war.state.foe].boss).n
+## (with him a prisoner it is his second who comes)
+static func his_name(war: War) -> String: return war.leader("B")
 static func power(war: War) -> String: return War.FAC[war.state.foe].n
 
 ## a press is meant for this page once the page has been up for a moment. After that you can be as quick as you like about it
@@ -217,7 +218,7 @@ func _left_man() -> Dictionary:
 	return MEN.get(w.state.lead, MEN.menon)
 
 func _right_man() -> Dictionary:
-	return GUESTS[w.state.foe] if mode == "supper" else MEN.get(War.FAC[w.state.foe].boss, MEN.menon)
+	return GUESTS[w.state.foe] if mode == "supper" or WarTalk.away(w) else MEN.get(War.FAC[w.state.foe].boss, MEN.menon)
 
 ## a man in pieces, so he can talk and look about
 func _make_man(side: int) -> void:
@@ -294,7 +295,7 @@ func _heading() -> String:
 func _lines() -> Array:
 	if mode == "supper": return [[0, WarTalk.line(w, "officer").t]]
 	var out := []
-	for l: Dictionary in Peace.ask_lines(w) if mode == "ask" else Peace.herald_lines(w): out.append([1 if l.c == War.FAC[w.state.foe].boss else 0, l.t])
+	for l: Dictionary in Peace.ask_lines(w) if mode == "ask" else Peace.herald_lines(w): out.append([1 if l.c in [War.FAC[w.state.foe].boss, "deputy"] else 0, l.t])
 	if mode == "ask": out.append([1, WarTalk.line(w, "his_terms").t])
 	return out
 
@@ -550,7 +551,7 @@ class IslandMap extends Control:
 			var at := at_geo(w.geo(w.cell(t)), size)
 			for pl: Array in War.PLACES: if pl[0] == t.name: at = at_geo(Vector2(pl[1], pl[2]), size)
 			if not Geometry2D.is_point_in_polygon(at, coast): at = at.move_toward(size * 0.5, size.x * 0.02)
-			towns.append({"i": War._i(t.i), "t": t, "at": at, "on": view.mode != "supper" and War._i(t.i) in open})
+			towns.append({"i": War._i(t.i), "t": t, "at": at, "on": not view.mode in ["supper", "end"] and War._i(t.i) in open})
 		for x: Dictionary in towns:
 			var box := PackedVector2Array([Vector2(-60, -60), Vector2(size.x + 60, -60), size + Vector2(60, 60), Vector2(-60, size.y + 60)])
 			for o: Dictionary in towns: if o != x: box = _nearer(box, x.at, o.at)
@@ -643,11 +644,11 @@ class IslandMap extends Control:
 		for x: Dictionary in towns:
 			var got: bool = x.i in view.terms.towns
 			var named: bool = view.mode == "supper" and x.i in view.lit
-			var seat: bool = view.mode != "supper" and Peace.is_seat(view.w, "B" if view.mine() else "A", x.t)
+			var seat: bool = not view.mode in ["supper", "end"] and Peace.is_seat(view.w, "B" if view.mine() else "A", x.t)
 			var c: Vector2 = x.at
 			if named: draw_arc(c, r * 2.4, 0, TAU, 40, UIKit.GOLD, 2.6 * view._k, true)
 			if seat: draw_rect(Rect2(c - Vector2(r, r) * 1.45, Vector2(r, r) * 2.9), VaseInk.K); draw_rect(Rect2(c - Vector2(r, r) * 1.15, Vector2(r, r) * 2.3), UIKit.CREAM)
-			else: draw_circle(c, r * 1.35, VaseInk.K, true, -1, true); draw_circle(c, r, UIKit.CREAM if x.on or named else Color("#a8967c"), true, -1, true)
+			else: draw_circle(c, r * 1.35, VaseInk.K, true, -1, true); draw_circle(c, r, UIKit.CREAM if x.on or named or view.mode == "end" else Color("#a8967c"), true, -1, true)
 			if got: draw_circle(c, r * 0.55, VaseInk.K, true, -1, true)
 			# what it would cost, before you press
 			if x.i == over and x.on and not got and view.mine() and view._pile:
@@ -656,7 +657,7 @@ class IslandMap extends Control:
 					var o := view._pile._by_town(x.i, j, n) - position
 					draw_circle(o, 6.5 * view._k, Color(VaseInk.K, 0.75), true, -1, true)
 					Pebbles.socket(self, o, 5.0 * view._k)
-			var col := UIKit.CREAM if x.on or named else Color(UIKit.MUTED, 0.75)
+			var col := UIKit.CREAM if x.on or named or view.mode == "end" else Color(UIKit.MUTED, 0.75)
 			if x.i == over and x.on: col = UIKit.GOLD
 			var at: Vector2 = x.spot.position + Vector2(0, px * 0.95)
 			draw_string_outline(UIKit.bold_font, at, x.t.name, HORIZONTAL_ALIGNMENT_LEFT, -1, px, roundi(5 * view._k), Color(VaseInk.K, 0.85))

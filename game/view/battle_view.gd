@@ -1547,6 +1547,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.3)
 		"treasury":
 			if war_ui: war_ui.refresh()
+		"last_company": hud.banner(str(e.text).get_slice(". ", 0) if e.side == "A" or not WarPanel.lasts(b.scenario as War) else WarPanel.brief(b.scenario as War), str(e.text).get_slice(". ", 1), "red" if e.side == "A" else "gold")
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
 			if n and not preview:
@@ -2177,6 +2178,7 @@ func _hex_words(c: Cell) -> void:
 	var could := could_fall(sel, c)
 	if could != "": t += "\n" + could
 	elif _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
+	if war_ui and war_ui.w.leaving_word(sel, c) != "": t += "\n[color=#e08a70]%s[/color]" % war_ui.w.leaving_word(sel, c)
 	if sel.king and _runs.has(c.i): t += "\n[color=#eabd45]He could charge from here%s[/color]" % ("" if int(_runs[c.i].hits) < 2 else ", through %d companies" % int(_runs[c.i].hits))
 	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
@@ -2704,7 +2706,9 @@ func _after() -> void:
 		var pe: Dictionary = (b.scenario as War).pending_event()
 		if not pe.is_empty():
 			var ops := []
-			for o in pe.o:
+			for n in pe.o.size():
+				var o: Variant = pe.o[n]
+				if pe.d.size() > n: ops.append([str(o).get_slice(" · ", 0), pe.d[n]]); continue
 				var parts := str(o).split(" · ")
 				var sub := ""
 				if parts.size() > 1: sub = "You gain %s drachmae" % parts[1].trim_prefix("+") if parts[1].begins_with("+") else "Costs %s drachmae" % parts[1]

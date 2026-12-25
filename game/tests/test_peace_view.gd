@@ -122,7 +122,7 @@ func test_the_last_page_tells_the_schemes_and_the_turning_point() -> void:
 	assert_string_contains(L[0].x, "cut the island in two. You broke the men he sent.")
 	assert_string_contains(L[1].x, ", and did.")
 	assert_string_contains(L[2].x, "near Henna")
-	var page := "\n".join(Main.war_story(w, true))
+	var page := "\n".join(Main.war_story(w))
 	assert_string_contains(page, "hostages")
 	assert_lt(page.split("\n").size(), 14, "a few lines")
 	var again := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))

@@ -22,10 +22,13 @@ func _buttons(n: Node) -> Array:
 	return n.find_children("*", "Button", true, false)
 
 func test_every_choice_fits_every_screen() -> void:
+	var w := War.create("mac", "car", "m", 1.0, 5).scenario as War
 	for size: Vector2i in [Vector2i(1676, 900), Vector2i(1366, 640), Vector2i(1024, 500), Vector2i(480, 860)]:
 		var h := _hud(size)
 		var all := []
-		for k in War.EVENTS: all.append([War.EVENTS[k].t, War.EVENTS[k].b, War.EVENTS[k].o.map(func(o: String) -> Array: return [o, "Costs 1,200 drachmae"])])
+		for k: String in War.EVENTS:
+			var x := WarEvents.tell(w, k)
+			all.append([War.EVENTS[k].t, x.b, range(x.d.size()).map(func(i: int) -> Array: return [War.EVENTS[k].o[i], x.d[i]])])
 		var traits: Array = DB.data().traits.keys()
 		for i in range(0, traits.size() - 1, 2):
 			all.append(["Agrianian Javelins reached level 6", "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.",

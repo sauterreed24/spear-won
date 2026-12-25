@@ -205,7 +205,7 @@ func _get_tooltip(at: Vector2) -> String: return UIKit.tip(_about(at))
 
 func _about(at: Vector2) -> String:
 	if b == null: return ""
-	if war: return will_words(ceili(_val[0]), ceili(_val[1]), War.FAC[b.scenario.state.foe].n, _told)
+	if war: return will_words(ceili(_val[0]), ceili(_val[1]), War.FAC[b.scenario.state.foe].n, _told, WarPanel.will_now(b.scenario as War))
 	var p := at - _pic.position
 	return (his_hand(b) if p.y > 10.0 and p.x > WIDE - Foe.MAX * PIP - 10.0 and Foe.on(b) else words())
 
@@ -230,8 +230,8 @@ func words() -> String:
 const LATELY := 5                ## how many of the last reasons are said
 
 ## the will of the two powers, and what has moved it lately, the newest first
-static func will_words(ours: int, theirs: int, foe: String, told: Array) -> String:
-	var out := "The will to go on with the war. Ours is %d of 100, and %s's is %d. Whoever comes to 0 signs what the other writes." % [ours, foe, theirs]
+static func will_words(ours: int, theirs: int, foe: String, told: Array, now := "") -> String:
+	var out := (now + "\n\n" if now != "" else "") + "The will to go on with the war. Ours is %d of 100, and %s's is %d. Whoever comes to 0 signs what the other writes." % [ours, foe, theirs]
 	var l := told.slice(maxi(0, told.size() - LATELY))
 	l.reverse()
 	var last := {"A": "\n\nOurs, lately", "B": "\n\n%s's, lately" % foe}

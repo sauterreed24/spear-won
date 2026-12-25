@@ -125,7 +125,8 @@ func refresh() -> void:
 	head.add_child(UIKit.title("War for Sicily", 36 if not small else 26))
 	# what was signed the last time these two fought counts when this war starts, so it stands where the aim does
 	var sworn := WarPanel.sworn(Peace.treaty(pfac, foe), pfac)
-	var how := UIKit.label(HOW if sworn.is_empty() else "Sworn at the last peace. " + " ".join(sworn), 17, UIKit.MUTED if sworn.is_empty() else UIKit.GOLD)
+	var other := waiting(pfac, foe) if sworn.is_empty() else ""
+	var how := UIKit.label(other if other != "" else HOW if sworn.is_empty() else "Sworn at the last peace. " + " ".join(sworn), 17, UIKit.MUTED if sworn.is_empty() else UIKit.GOLD)
 	how.name = "How"
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	how.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -155,6 +156,13 @@ func refresh() -> void:
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_body.add_child(sp)
 	_strip(small)
+
+## a peace you signed with somebody else keeps until you fight him again, and does nothing in this war
+static func waiting(me: String, him: String) -> String:
+	for k: String in War.POWERS:
+		if k in [me, him] or Peace.treaty(me, k).is_empty(): continue
+		return "What was sworn between you and %s doesn't count against %s. It keeps until you fight %s again." % [War.FAC[k].n, War.FAC[him].n, War.FAC[k].n]
+	return ""
 
 func _gap() -> Control:
 	var c := Control.new()
