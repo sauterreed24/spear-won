@@ -123,7 +123,10 @@ func refresh() -> void:
 	head.add_theme_constant_override("separation", 24)
 	_body.add_child(head)
 	head.add_child(UIKit.title("War for Sicily", 36 if not small else 26))
-	var how := UIKit.label(HOW, 17, UIKit.MUTED)
+	# what was signed the last time these two fought counts when this war starts, so it stands where the aim does
+	var sworn := WarPanel.sworn(Peace.treaty(pfac, foe), pfac)
+	var how := UIKit.label(HOW if sworn.is_empty() else "Sworn at the last peace. " + " ".join(sworn), 17, UIKit.MUTED if sworn.is_empty() else UIKit.GOLD)
+	how.name = "How"
 	how.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	how.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

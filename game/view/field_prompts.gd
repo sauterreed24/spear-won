@@ -149,7 +149,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"overwall":
 			return "Once, from a hex beside the wall, the king can jump down inside. For %d turns he takes half of any blow and every enemy within %d hexes goes for him. If none of ours is beside him by the end of the second turn he is carried off hurt. Choose him and press Over the wall." % [Leap.TURNS, Leap.PULL]
 		"canvas":
-			return "When their general gets a scheme ready, what he needs for it lies in front of one of his towns, under canvas. End a turn with a company within %d hexes and you'll see what it is. Then %s the town and say what he's after." % [Scheme.SCOUT, click.to_lower()]
+			return "When their general gets a scheme ready, what he needs for it lies in front of one of his towns, under canvas. End a turn with a company within %d hexes and you'll see what it is. Then %s the town and say what he's after." % [Scheme.sight(v.square.w), click.to_lower()]
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":

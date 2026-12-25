@@ -185,7 +185,6 @@ func threaten(n: float) -> float:
 # ------------------------------------------------------------------ where they hang
 
 func _process(d: float) -> void:
-	_mind_the_top()
 	if _still() and _changed(): sync()
 	if bars.is_empty(): return
 	var cam := v.rig.cam
@@ -240,15 +239,6 @@ func _changed() -> bool:
 		if x == null or x.going or x.val[0] != float(f.shown[0]) or x.val[1] != float(f.shown[1]) or x.ids[0].size() != f.A.ids.size() or x.ids[1].size() != f.B.ids.size(): return true
 	if lie != wagons.size(): return true
 	return bars.values().filter(func(x: Bar) -> bool: return not x.going).size() != n
-
-## the chest and the towns are at the top as well, and the bar of will hangs beside or under them
-func _mind_the_top() -> void:
-	if v.war_ui and is_instance_valid(v.war_ui.bar):
-		var r := v.war_ui.bar.get_global_rect()
-		var to: float = r.end.x if v.war_ui.visible and r.position.y < v.hud.top.position.y + v.hud.top.size.y - 4.0 else 0.0
-		if absf(to - v.hud.army.after) < 0.5: return
-		v.hud.army.after = to
-		v.hud._place_army(get_viewport_rect().size)       # in the same picture, not the next
 
 # ------------------------------------------------------------------ what happens
 

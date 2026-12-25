@@ -83,8 +83,8 @@ func _layout() -> void:
 	var pad := 10.0
 	top.position = Vector2(pad, pad)
 	top.size = Vector2.ZERO
-	threat_btn.text = "" if vs.x < 1100 else "Danger"
-	log_btn.text = "" if vs.x < 1100 else "Chronicle"
+	threat_btn.text = "" if _slim or vs.x < 1100 else "Danger"
+	log_btn.text = "" if _slim or vs.x < 1100 else "Chronicle"
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
 	obj_l.visible = not narrow
@@ -234,12 +234,22 @@ var army: ArmyBar                ## both armies' heart, and his general's hand, 
 func under() -> float: return maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0
 func _place_army(vs: Vector2) -> void:
 	if not army.visible: return
-	var left := maxf(top.position.x + top.size.x, army.after) + 8.0
+	var left := maxf(top.position.x + top.size.x, war_end) + 8.0
 	var right := tools.position.x - 8.0
 	if army.war: army.fit(right - left)
 	var w := army.size.x
 	if right - left >= w: army.position = Vector2(clampf((vs.x - w) * 0.5, left, right - w), 10.0)
 	else: army.position = Vector2(maxf(4.0, (vs.x - w) * 0.5), maxf(top.position.y + top.size.y, tools.position.y + tools.size.y) + 6.0)
+
+var war_end := 0.0               ## where War's treasury ends, when it stands on the same line
+## War needs the room on the top line for its treasury, so the small switches there are only their pictures
+func slim(on: bool) -> void:
+	if _slim == on: return
+	_slim = on
+	for t: Button in [threat_btn, log_btn]: t.text = ""
+	top.size = Vector2.ZERO
+	_place_tools()
+var _slim := false
 
 var foe_l: HBoxContainer         ## the enemy general's momentum
 var _foe_n: Label
@@ -519,7 +529,8 @@ func set_top(b: Battle, objective: String) -> void:
 	_mom = b.mom
 	pips.queue_redraw()
 	laurels.queue_redraw()
-	obj_l.text = objective
+	obj_l.text = objective if b.mode != "war" or b.over else WarPanel.brief(b.scenario as War)
+	top.tooltip_text = UIKit.tip(objective) if b.mode == "war" else ""
 	# War has no plans yet, so what he holds there is only what the spear brought him
 	foe_l.visible = b.foe_mom > 0 and not Army.on(b)
 	if foe_l.visible and b.foe_mom != _foe_mom:
@@ -1186,7 +1197,7 @@ func clear_of(r: Rect2) -> Vector2:
 ## learn their width a picture after they are written and are measured far too tall before that, so its place is
 ## worked out again in every picture (_process), never once and for all
 func _place_modal() -> void:
-	if not is_instance_valid(modal): return
+	if not is_instance_valid(modal) or modal is PeaceView: return
 	var vs := get_viewport_rect().size
 	var w := minf(620.0, vs.x - 24.0)
 	modal.custom_minimum_size.x = w

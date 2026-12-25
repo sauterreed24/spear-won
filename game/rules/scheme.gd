@@ -269,6 +269,7 @@ static func _ruin(w: War, how: String) -> void:
 			if n < Battle.SUP_MAX: b.sup[k] = War._i(b.sup.get(k, 0)) + 1
 		b.emit("treasury", {})
 	_tell(w, "ruined", {"how": how})
+	WarTale.scheme(w, S.kind, how)
 	b.emit("banner", {"text": "His scheme is ruined", "sub": HOW[how], "kind": "gold"})
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
 		"robbed": "You got into his stores at %s while his men were out, and carried off %s drachmae" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
@@ -288,6 +289,7 @@ static func _comes_off(w: War) -> void:
 	if S.kind != "bleed": S.prize = {"kind": S.kind, "targets": S.targets.duplicate()}
 	S.stage = "done"; S.since = b.turn; S.until = b.turn + 1
 	_tell(w, "off")
+	WarTale.scheme(w, S.kind, "off")
 	b.emit("banner", {"text": "His scheme has come off", "sub": OFF[S.kind], "kind": "red"})
 	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), OFF[S.kind]], "bad")
 	Will.add(w, "A", OFF_YOU, "off")
@@ -1078,13 +1080,16 @@ static func hit(w: War, a: Unit, mods: Array) -> float:
 
 # ------------------------------------------------------------------ what happens to it
 
+## how near his base one of your companies has to end a turn to see what's in the square
+static func sight(w: War) -> int: return LOOKOUT if Gifts.has(w, "A", "Kentoripa") else LOOKED_OUT if Gifts.has(w, "B", "Kentoripa") else SCOUT
+
 ## the player's turn is over: has any company of his ended it near enough to see the square, or in the trap
 static func scout(w: War) -> void:
 	var b := w.battle
 	var S := _s(w)
 	if not live(w): return
 	var base := _c(w, War._i(S.base))
-	var far := LOOKOUT if Gifts.has(w, "A", "Kentoripa") else LOOKED_OUT if Gifts.has(w, "B", "Kentoripa") else SCOUT
+	var far := sight(w)
 	if not S.seen and _near_us(w, base, far) > 0:
 		S.seen = true
 		_tell(w, "seen")

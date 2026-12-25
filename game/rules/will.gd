@@ -50,6 +50,7 @@ static func add(w: War, side: String, n: int, why: String) -> void:
 	S.will[side] = clampi(of(w, side) + n, 0, START)
 	if S.will[side] == was[side]: return
 	note_down(S.will_log, w.battle.turn, side, why, S.will[side] - was[side])
+	if n < 0: WarTale.blow(w, side, War._i(was[side]) - War._i(S.will[side]), why)
 	w.battle.emit("will", {"A": S.will.A, "B": S.will.B, "was": was, "side": side, "why": why})
 	if of(w, side) < WIND_AT and of(w, side) > 0: S.wind[side].used = true
 

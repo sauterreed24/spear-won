@@ -106,7 +106,7 @@ func lesson(v: BattleView, w: War) -> void:
 	v._teach()
 	v.rig.look_at_point(v.field.cell_pos(w.battle.map.cells[int(Scheme.goods(w).i)]), 52.0)
 	await calm(v)
-	v.hud.hover_tip(v.square.words(v.square._base()))
+	v.hud.hover_tip(v.war_ui.town_words(v.square._base()))
 	await shot("lesson")
 	get_tree().quit()
 

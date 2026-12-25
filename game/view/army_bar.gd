@@ -24,7 +24,6 @@ const SLIM := 196.0              ## in War the chest is up there too, and the ba
 
 var b: Battle
 var war := false                 ## is it will that it shows
-var after := 0.0                 ## how far along the top of the screen something else reaches (the chest, in War)
 var fields: FieldBars            ## in War: whose half a blow being weighed up is hatched on
 var _told: Array = []            ## Will.note_down, as far as the screen has shown it
 var mom := 0

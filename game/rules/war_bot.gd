@@ -320,7 +320,7 @@ func _look(free: Array[Unit]) -> void:
 	var g := Scheme.goods(w)
 	if g.kind != "canvas" or free.size() < SCOUTS: return
 	var base: Cell = b.map.cells[War._i(g.i)]
-	var far := Scheme.LOOKOUT if Gifts.has(w, "A", "Kentoripa") else Scheme.LOOKED_OUT if Gifts.has(w, "B", "Kentoripa") else Scheme.SCOUT
+	var far := Scheme.sight(w)
 	if free.any(func(u: Unit) -> bool: return HexMap.dist(u, base) <= far): return
 	var men := free.filter(func(u: Unit) -> bool: return u.cls != "siege")
 	men.sort_custom(func(x: Unit, y: Unit) -> bool:

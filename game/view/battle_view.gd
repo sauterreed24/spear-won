@@ -681,10 +681,16 @@ func resume() -> void:
 	busy = false
 	view_lines(true)
 	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)
+	# saved at the table with the war won and nothing signed: straight back to it
+	if b.over and b.mode == "war":
+		_refresh()
+		hud.all_over(true, true)
+		finished.emit(true)
+		return
 	if not PursuitView.resume(self): hud.banner("Turn %d" % b.turn, "The battle goes on")
 	_refresh()
 	# a choice that was waiting when the battle was saved is asked again
-	if b.phase == "player" and b.mode == "war" and not (b.scenario as War).pending_event().is_empty(): await _after()
+	if b.phase == "player" and b.mode == "war" and (not (b.scenario as War).pending_event().is_empty() or PeaceView.waiting(b)): await _after()
 	if PursuitView.asking(b): await _after()
 
 # ------------------------------------------------------------------ companies on the field
@@ -1880,7 +1886,9 @@ func _hover_words(sp: Vector2) -> void:
 		var about := royal.words(c) + feats.words(c) + (fields.hex_words(c) if fields else "")
 		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
 		if about == "": about = pieces.words(c)
-		if about == "" and square and (sel == null or not rg.has(c.i if c else -1)): about = square.words(c)
+		if about == "" and war_ui and (sel == null or not rg.has(c.i if c else -1)):
+			about = war_ui.town_words(c)
+			if square: about += square.base_words(c, about != "")
 		if about != "": hud.hover_tip(about); _hov_key = ""
 		else: _hex_words(c if sel and mode == "move" and not moved else null)
 		return
@@ -2403,6 +2411,7 @@ func _after() -> void:
 			var said := (b.scenario as War).resolve_event(i)
 			await play(b.take_events())
 			if said != "": hud.banner(said.split(".")[0], "", "gold")
+		await PeaceView.callers(self)
 	busy = false
 	_refresh()
 	if b.phase == "player" and not b.over:
@@ -2953,18 +2962,21 @@ func _duel(h: Unit, g: Unit) -> void:
 	busy = false
 	await _after()
 
-## the player has the field, or is being asked something that is part of it
-func _can_save() -> bool: return b.phase == "player" or Pursuit.asking(b) or landing != null and landing.choosing
+## is there nothing here to come back to. A war you've won is still open until its terms are signed, and the player may be
+## asked something that is part of it: the pursuit, or the shore he lands on
+func _closed() -> bool:
+	if b.over: return b.mode != "war" or not Peace.owed(b.scenario as War)
+	return b.phase != "player" and not PursuitView.asking(b) and not (landing != null and landing.choosing)
 
 func _autosave() -> void:
-	if preview or b.over or not _can_save(): return
+	if preview or _closed(): return
 	# writing it all down takes a picture to itself
 	if DisplayServer.get_name() != "headless":
 		for i in 40:
 			await get_tree().process_frame
 			if not is_inside_tree() or not _read_now and _panels_due < Engine.get_process_frames(): break
 		if is_inside_tree(): await own_picture()
-		if not is_inside_tree() or is_queued_for_deletion() or b.over or not _can_save(): return
+		if not is_inside_tree() or is_queued_for_deletion() or _closed(): return
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
 		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))

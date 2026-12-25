@@ -171,7 +171,7 @@ func test_his_stores_lie_in_front_of_his_town_and_say_what_he_means() -> void:
 		v.square.put(i, k)
 		assert_gt(v.square._store.get_child_count(), 1, k)
 		assert_eq(v.square.sign.kind, k, "and a drawing of it over the town")
-		assert_ne(v.square.words(v.b.map.cells[i]), "")
+		assert_ne(v.war_ui.town_words(v.b.map.cells[i]), "")
 	assert_eq(v.square._beasts.size(), 0, "the mules went when the canvas came back")
 	v.square.put(i, "")
 	assert_null(v.square._store)
@@ -216,7 +216,7 @@ func test_the_name_of_a_town_carries_its_gift() -> void:
 	v._war_dress(int(far.i))
 	v.square.sync()
 	assert_lt(v.square._pics[int(far.i)].gift.modulate.a, free.a, "dim while it sleeps")
-	assert_string_contains(v.square.words(w.cell(far)), Gifts.asleep(w, far))
+	assert_string_contains(v.war_ui.town_words(w.cell(far)), Gifts.asleep(w, far))
 
 func test_roads_that_lead_nowhere_are_grey() -> void:
 	var v: BattleView = await _view("car", "rom", true)

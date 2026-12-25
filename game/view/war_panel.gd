@@ -1,21 +1,23 @@
 class_name WarPanel
 extends Control
 ## War mode's hand on the treasury, laid over the live map: the treasury bar under the top bar, and one
-## side panel at a time for a town (build, raise, buy supplies, send envoys), the list of towns, or the
-## general's skills. Every order goes through the War rules, then the battle view plays what happened.
+## side panel at a time for a town (its gift, build, raise, buy supplies, send envoys), the list of towns, the
+## man you're fighting, or your general's skills. Every order goes through the War rules, then the battle view plays what happened.
 
 var view: BattleView
 var w: War
 var bar: PanelContainer
 var _gold: RichTextLabel
-var _towns_l: RichTextLabel
+var _towns_btn: Button               ## how many towns are yours, his and free. Pressed, it lists them
+var _counts: RichTextLabel
+var _him_btn: Button                 ## his face: what you know of him, a spy, a word about peace
 var _gen_btn: Button
 var side: PanelContainer
 var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _head: Label
 var _sub: Label
-var page := ""          ## "" | town | list | general
+var page := ""          ## "" | town | list | him | general
 var town_i := -1
 var tab := "build"
 
@@ -39,12 +41,23 @@ func _ready() -> void:
 	_gold.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_gold.mouse_filter = Control.MOUSE_FILTER_PASS
 	hb.add_child(_gold)
-	_towns_l = UIKit.rich(17)
-	_towns_l.fit_content = true
-	_towns_l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	hb.add_child(_towns_l)
-	for l: Control in [_gold, _towns_l]: l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hb.add_child(UIKit.button("Towns", func(): Audio.sfx("click"); _toggle("list"), 16))
+	_gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_towns_btn = UIKit.button("", func() -> void: Audio.sfx("click"); _toggle("list"), 16)
+	hb.add_child(_towns_btn)
+	_counts = UIKit.rich(17)
+	_counts.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_counts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_counts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_counts.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_counts.offset_left = 10
+	_towns_btn.add_child(_counts)
+	_him_btn = UIKit.button("", func() -> void: Audio.sfx("click"); _toggle("him"), 16)
+	_him_btn.custom_minimum_size = Vector2(46, 38)
+	var face := UIKit.Portrait.new(War.FAC[w.state.foe].boss, him(), 34)
+	face.position = Vector2(6, 2)
+	face.size = Vector2(34, 34)
+	_him_btn.add_child(face)
+	hb.add_child(_him_btn)
 	_gen_btn = UIKit.button("General", func(): Audio.sfx("click"); _toggle("general"), 16)
 	hb.add_child(_gen_btn)
 	side = PanelContainer.new()
@@ -91,7 +104,8 @@ func _layout() -> void:
 	# beside the turn and the aim where there is room, under them where there isn't
 	var beside := false
 	if view.hud:
-		var free := view.hud.tools.position.x - (view.hud.top.position.x + view.hud.top.size.x) - pad * 2
+		view.hud.slim(true)
+		var free: float = view.hud.tools.position.x - (view.hud.top.position.x + view.hud.top.size.x) - pad * 2
 		beside = bar.size.x > 0.0 and bar.size.x <= free
 		view.hud.roll_shown = not is_open()
 		if beside: th = view.hud.top.position.y
@@ -103,6 +117,11 @@ func _layout() -> void:
 	for ch: Control in hb.get_children(): one += ch.get_combined_minimum_size().x
 	hb.custom_minimum_size.x = minf(ceilf(one), vs.x - pad * 2 - 16)
 	bar.size = Vector2.ZERO
+	if view.hud:
+		var end := bar.position.x + bar.size.x if beside else 0.0
+		if absf(end - view.hud.war_end) >= 0.5:
+			view.hud.war_end = end
+			view.hud._place_army(vs)       # the bar of will hangs beside or under it, in the same picture
 	if view.hud and not beside: view.hud.roll_top = bar.position.y + bar.size.y + pad
 	elif view.hud: view.hud.roll_top = maxf(bar.position.y + bar.size.y, view.hud.top.position.y + view.hud.top.size.y) + pad
 	var sw := minf(440.0, vs.x - pad * 2)
@@ -154,9 +173,11 @@ func refresh() -> void:
 	var up := Battle.jround(w.upkeep("A"))
 	_gold.text = "[color=#eabd45][b]%s[/b][/color] dr.   [color=%s]%s%s a turn[/color]" % [War.dr(w.gold("A")), "#8fcf6a" if net >= 0 else "#e0475a", "+" if net >= 0 else "", War.dr(net)]
 	_gold.tooltip_text = "Your towns pay %s drachmae a turn. Your companies draw %s in wages. If the chest runs dry, every company loses morale." % [War.dr(inc), War.dr(up)]
-	var fc := Color(DB.fac(w.state.foe).css)
-	_towns_l.text = "Towns [b]%d[/b] of %d   [color=#%s]%s %d[/color]   Free %d" % [w.held("A"), w.state.towns.size(), fc.to_html(false), War.FAC[w.state.foe].n, w.held("B"), w.held("N")]
-	_towns_l.tooltip_text = "Hold %d towns at the start of three turns running to win." % w.need()
+	var foe: String = War.FAC[w.state.foe].n
+	_counts.text = "Towns  [color=#eabd45][b]%d[/b][/color]  [color=#%s][b]%d[/b][/color]  [color=#bfae92]%d[/color]" % [w.held("A"), _foe_col().to_html(false), w.held("B"), w.held("N")]
+	_towns_btn.custom_minimum_size = Vector2(ceilf(UIKit.body_font.get_string_size("Towns  %d  %d  %d" % [w.held("A"), w.held("B"), w.held("N")], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) + 28, 38)
+	_towns_btn.tooltip_text = UIKit.tip("%d of the %d towns are yours, %s has %d and %d are free. Whoever has %d makes the other lose will every turn." % [w.held("A"), w.state.towns.size(), foe, w.held("B"), w.held("N"), w.need()])
+	_him_btn.tooltip_text = UIKit.tip("%s. What you know about him, spies, and peace" % him())
 	_gen_btn.text = "General" + (" (%d)" % view.b.sp if view.b.sp > 0 else "")
 	if view.b.sp > 0: _gen_btn.add_theme_color_override("font_color", UIKit.GOLD)
 	else: _gen_btn.remove_theme_color_override("font_color")
@@ -167,6 +188,7 @@ func refresh() -> void:
 	match page:
 		"town": _town()
 		"list": _list()
+		"him": _him()
 		"general": _general()
 
 func _note(text: String, col := UIKit.MUTED, size := 15) -> void:
@@ -256,6 +278,7 @@ func _town() -> void:
 	bits.append(["wall", "Walls, level %d" % wl if wl else "No walls", UIKit.CREAM if wl else UIKit.MUTED])
 	if War._i(t.unrest) > 0: bits.append(["shout", "Unrest, %d more turn%s" % [War._i(t.unrest), "s" if War._i(t.unrest) > 1 else ""], Color("#ffb070")])
 	if not t.siege.is_empty(): bits.append(["fire", "Besieged by %s, %d turn%s left" % [War.FAC[w.fac_of(t.siege.side)].n, War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""], UIKit.RED])
+	_gift(t)
 	_facts(bits)
 	if t.side == "N":
 		_free_town(t)
@@ -266,15 +289,147 @@ func _town() -> void:
 		for k in bb:
 			if War.BLD.has(k) and War._i(bb[k]) > 0 and k != "hall": built.append("%s %d" % [w.bld_name(k, fac), War._i(bb[k])])
 		if built.size(): _note("Scouts report: " + ", ".join(built) + ".")
+		if t in Gifts.gates(w, "A"):
+			_row("Buy the gate", War.dr(Gifts.GATE_COST), "A man in Thermae knows a man in %s. The town is yours in the morning. It works once." % t.name, "" if w.gold("A") >= Gifts.GATE_COST else "Not enough drachmae", func() -> void:
+				view.war_do(func() -> void: Gifts.buy_gate(w, "A", t), "envoys"), "bribe")
 		return
 	var tabs := [["build", "Build"], ["raise", "Raise"]]
 	if War._i(bb.get("market", 0)) > 0: tabs.append(["agora", "Agora"])
 	if tab == "info": tab = "build"
 	_tabs(tabs)
 	match tab:
-		"build": _build_tab(t, bb, fac)
+		"build":
+			_build_tab(t, bb, fac)
+			_other(t)
 		"raise": _raise_tab(t, bb, fac)
 		"agora": _agora_tab(t)
+
+## what the town gives whoever holds it, before anything else about it: its picture and a line. Dim while it sleeps
+func _gift(t: Dictionary) -> void:
+	var text := Gifts.line(t.name)
+	if text == "": return
+	var shut := Gifts.asleep(w, t) if t.side != "N" else ""
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UIKit.box(Color("#3a2712") if shut == "" else Color("#1c1411"), Color(UIKit.GOLD, 0.65 if shut == "" else 0.2), 1, 8, 8))
+	_body.add_child(p)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	p.add_child(hb)
+	var pic := UIKit.tile(Icons.of_town(t.name), 56, UIKit.GOLD if shut == "" else Color("#7d6d5b"))
+	hb.add_child(pic)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(vb)
+	vb.add_child(UIKit.title(text.get_slice(". ", 0), 18, UIKit.CREAM if shut == "" else UIKit.MUTED))
+	if ". " in text: vb.add_child(MenScreen.text(text.substr(text.find(". ") + 2) + ".", 15, UIKit.CREAM if shut == "" else UIKit.MUTED))
+	if shut != "": vb.add_child(MenScreen.text(shut + ".", 15, Color("#e58a72")))
+	if t.name == "Segesta" and Gifts.count(w) != "": vb.add_child(MenScreen.text(Gifts.count(w), 15, UIKit.GOLD))
+
+## and at the foot of the page, what you can do with a town once
+func _other(t: Dictionary) -> void:
+	var marsh: bool = t.name == "Kamarina" and not w.state.gifts.drained
+	var give := Peace.can_give(w, t)
+	if not marsh and (t.cap or w.state.peace.gave): return
+	_body.add_child(UIKit.title("The town itself", 18, UIKit.MUTED))
+	if marsh:
+		_row("Drain the marsh", "", "It pays %s a turn from then on, whoever has the town. The marsh won't slow anybody again." % War.dr(Gifts.DRAINED_PAY), Gifts.cant_drain(w, "A"), func() -> void:
+			view.war_do(func() -> void: Gifts.drain(w, "A"), "build"), "gift_kamarina")
+	if not t.cap and not w.state.peace.gave:
+		_row("Give up this town", "", "%s takes it, drops what he's planning and leaves you alone for %d turns. Once in a war." % [him(), Peace.TRUCE], give, func() -> void:
+			if view.busy: return
+			var i := await view.hud.choose("Give %s to %s?" % [t.name, War.FAC[w.state.foe].n], "", [["Give it to him", "A truce for %d turns. Attack him in that time and your men will think less of you." % Peace.TRUCE, "swap"], ["Keep it", "", "city"]])
+			if i == 0: view.war_do(func() -> void: Peace.give_up(w, t), "envoys"), "swap")
+
+# ------------------------------------------------------------------ the man you're fighting
+
+func him() -> String: return DB.boss(War.FAC[w.state.foe].boss).n
+func _foe_col() -> Color: return Color(DB.fac(w.state.foe).css).lightened(0.15)
+
+## how much fight a side has left, in a word: [the word, its colour]
+static func heart(n: int) -> Array:
+	if n > 75: return ["Eager", Color("#f0a046")]
+	if n > 50: return ["Steady", UIKit.CREAM]
+	if n > 25: return ["Tired", Color("#cdbd9f")]
+	return ["Wants to go home", UIKit.GREEN]
+
+func _him() -> void:
+	_head.text = him()
+	_head.add_theme_color_override("font_color", _foe_col())
+	_sub.text = "%s. Fights for %s" % [DB.boss(War.FAC[w.state.foe].boss).title, War.FAC[w.state.foe].n]
+	var S: Dictionary = w.state.scheme
+	var will := Will.of(w, "B")
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	hb.mouse_filter = Control.MOUSE_FILTER_PASS
+	hb.tooltip_text = UIKit.tip("His will to fight is %d out of 100. He sends a herald at 40 and at 20, and signs anything at 0." % will)
+	_body.add_child(hb)
+	hb.add_child(UIKit.Portrait.new(War.FAC[w.state.foe].boss, him(), 92))
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+	var word := heart(will)
+	vb.add_child(UIKit.title(word[0], 24, word[1]))
+	vb.add_child(UIKit.meter(will / 100.0, _foe_col(), 8))
+	var gone := War._i(w.state.generalDown.B)
+	if gone: vb.add_child(MenScreen.text("Your prisoner, for the rest of this war." if gone < 0 else "Off the field, wounded. Back in %d turn%s." % [gone, "s" if gone > 1 else ""], 15, UIKit.GREEN))
+	# what you know, and nothing about what you don't
+	_body.add_child(UIKit.title("What he's planning", 18, UIKit.GOLD))
+	var known := Scheme.known(w)
+	var live := Scheme.live(w)
+	var base: String = w.town_at(view.b.map.cells[War._i(S.base)]).get("name", "") if War._i(S.base) >= 0 else ""
+	var says := []
+	if not live: says.append("Nothing that anybody has seen.")
+	else:
+		if known: _planned(S.kind)
+		elif Scheme.out(w): says.append("His men are on the road from %s and nobody can tell you why." % base)
+		else: says.append("Something is under canvas in the square at %s. Get a company within %d hexes and you'll see what it is." % [base, Scheme.sight(w)])
+		if S.ringed:
+			var names: Array = S.targets.map(func(i: Variant) -> String: return w.town_at(view.b.map.cells[int(i)]).name)
+			says.append("He's after [b]%s[/b]." % Peace._list(names))
+		if S.spied and not Scheme.out(w): says.append("[b]%d[/b] companies march on turn [b]%d[/b]." % [Scheme.spy(w).n, War._i(S.march)])
+		if Scheme.out(w):
+			if known and S.kind != "bleed": says.append("He has until turn [b]%d[/b] to do it." % War._i(S.due))
+			says.append("[b]%d[/b] of your companies next to %s could carry off his stores." % [Scheme.robbers(w), base])
+	var pr: Dictionary = S.prize
+	if pr.size():
+		says.append("[color=#e08a70]%s.[/color] Take back %s and that's over." % [Scheme.OFF[pr.kind], " or ".join(pr.targets.map(func(i: Variant) -> String: return w.town_at(view.b.map.cells[int(i)]).name))])
+	if says.size(): _rich("\n".join(says), 16)
+	_row("Send a spy", War.dr(Scheme.SPY), "He finds out which turn they march and how many of them.", Scheme.why_no_spy(w) if w.gold("A") >= Scheme.SPY or not live or S.spied else "Not enough drachmae", func() -> void:
+		view.war_do(func() -> void: Scheme.spy(w), "buy"), "eye")
+	var no := Peace.can_ask(w)
+	_row("Ask him for peace", "", "He names his terms and you see them before you sign. It loses you the war." if no == "" else "", no, func() -> void: close(); PeaceView.beg(view), "envoy")
+	if w.state.treaty.size():
+		_body.add_child(UIKit.title("What was sworn last time", 18, UIKit.MUTED))
+		for x: String in sworn(w.state.treaty, w.state.pfac): _note(x, UIKit.CREAM)
+
+func _planned(k: String) -> void:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	_body.add_child(hb)
+	hb.add_child(UIKit.tile({"cut": "swap", "starve": "wheat", "coast": "ship", "bleed": "blood"}[k], 44, UIKit.RED))
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 0)
+	hb.add_child(vb)
+	vb.add_child(UIKit.title(Scheme.NAMES[k], 18, UIKit.CREAM))
+	vb.add_child(MenScreen.text(Scheme.TELLS[k], 15, UIKit.MUTED))
+
+## the treaty this war began with, a line for each term, from the side of whoever is reading it
+static func sworn(T: Dictionary, me: String) -> Array:
+	var out := []
+	if T.is_empty(): return out
+	var mine: bool = T.by == me
+	var other: String = War.FAC[T.of if mine else T.by].n
+	var names: Array = T.get("towns", [])
+	if names.size(): out.append(("%s remember%s you kindly." if mine else "%s remember%s them and not you.") % [Peace._list(names), "s" if names.size() == 1 else ""])
+	if T.get("tribute", false): out.append("%s pays you 1,500 drachmae." % other if mine else "You pay %s 1,500 drachmae." % other)
+	if T.get("hostages", false): out.append("You hold hostages, so you'll know his first scheme." if mine else "They hold hostages from you.")
+	if T.get("oath", false): out.append("Their general swore to stay at home." if mine else "Your general swore to come late.")
+	return out
 
 const BLD_ICON := {"hall": "city", "market": "coins", "barracks": "shield", "stables": "cavalry", "workshop": "catapult", "walls": "wall", "temple": "temple",
 	"gymnasion": "boots", "harbour": "ship", "mercs": "bribe", "forum": "column", "arsenal": "anvil"}
@@ -352,12 +507,13 @@ func _free_town(t: Dictionary) -> void:
 func _list() -> void:
 	_head.text = "Towns of Sicily"
 	_head.add_theme_color_override("font_color", UIKit.GOLD)
-	_sub.text = "%d of %d are yours. Hold %d to win." % [w.held("A"), w.state.towns.size(), w.need()]
+	_sub.text = "%d of %d are yours. Hold %d and their will drops every turn." % [w.held("A"), w.state.towns.size(), w.need()]
 	for sd in ["A", "B", "N"]:
 		var ts := w.towns_of(sd)
 		if ts.is_empty(): continue
 		var name: String = "Yours" if sd == "A" else War.FAC[w.state.foe].n if sd == "B" else "Free towns"
 		_body.add_child(UIKit.title(name, 18, UIKit.GOLD if sd == "A" else Color(DB.fac(w.fac_of(sd)).css).lightened(0.2)))
+		ts.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.cap and not y.cap)
 		for t in ts:
 			var bits := []
 			if t.cap: bits.append("capital")
@@ -365,7 +521,8 @@ func _list() -> void:
 			if War._i(t.unrest) > 0: bits.append("unrest")
 			if not t.siege.is_empty(): bits.append("besieged")
 			var tt: Dictionary = t
-			_row(t.name, War.dr(w.town_income(t)) if sd == "A" else "", _cap(", ".join(bits)), "", func(): open_town(tt), "crown" if t.cap else "city")
+			if not t.cap and Gifts.line(t.name) != "": bits.push_front(Gifts.line(t.name).get_slice(". ", 0))
+			_row(t.name, War.dr(w.town_income(t)) if sd == "A" else "", _cap(", ".join(bits)), "", func(): open_town(tt), "crown" if t.cap else Icons.of_town(t.name) if Gifts.line(t.name) != "" else "city")
 
 static func _cap(s: String) -> String: return s.left(1).to_upper() + s.substr(1) + ("." if s != "" else "")
 
@@ -427,3 +584,35 @@ func _general() -> void:
 
 var _pick := ""
 var hall: Control
+
+# ------------------------------------------------------------------ on the map
+
+## what the pointer over a town says: whose it is, its walls, what it gives and what's wrong with it
+func town_words(c: Cell) -> String:
+	var t: Dictionary = w.town_at(c) if c else {}
+	if t.is_empty(): return ""
+	var col := UIKit.GOLD if t.side == "A" else _foe_col() if t.side == "B" else UIKit.CREAM
+	var who: String = "Yours" if t.side == "A" else War.FAC[w.state.foe].n if t.side == "B" else "Free"
+	var out := "[color=#%s][b]%s[/b][/color]   %s%s" % [col.to_html(false), t.name, who, ", the capital" if t.cap else ""]
+	var wl := War._i(w.bld(t).get("walls", 0))
+	var bits := ["Walls %d" % wl if wl else "No walls"]
+	if t.side == "A": bits.append("%s a turn" % War.dr(w.town_income(t)))
+	if t.side == "N": bits.append("goodwill %d, theirs %d" % [mini(100, War._i(t.fav.get("A", 0))), mini(100, War._i(t.fav.get("B", 0)))])
+	if t.siege.size(): bits.append("[color=#e08a70]falls in %d turn%s[/color]" % [War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""])
+	out += "\n[color=#bfae92]%s[/color]" % ", ".join(bits)
+	var gift := Gifts.line(t.name)
+	if gift != "":
+		var shut := Gifts.asleep(w, t) if t.side != "N" else ""
+		out += "\n[color=#%s]%s[/color]" % ["eabd45" if shut == "" else "8a7a62", _fold(gift, 52)]
+		if shut != "": out += "\n[color=#e58a72]%s[/color]" % shut
+	return out
+
+static func _fold(t: String, n: int) -> String: return UIKit.tip(t, n)
+
+## the top line has room for a few words, and only when something won't wait
+static func brief(war: War) -> String:
+	if not war.state.landing.is_empty(): return war.objective()
+	if Peace.truce(war): return "Truce, %d turn%s" % [War._i(war.state.peace.truce), "s" if War._i(war.state.peace.truce) > 1 else ""]
+	for side: String in ["B", "A"]:
+		if Will.sails(war, side): return "%s for %s" % ["Sails" if side == "B" else "Your ships", war.town_at(war.battle.map.cells[War._i(war.state.wind[side].port)]).name]
+	return ""

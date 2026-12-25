@@ -482,19 +482,6 @@ func asks(c: Cell) -> bool:
 	var home := w.cap_cell("B")
 	return is_base(c) or home != null and home.i == c.i
 
-func words(c: Cell) -> String:
-	if c == null: return ""
-	var t := w.town_at(c)
-	var out := ""
-	if t.size():
-		var whose: String = "a free town" if t.side == "N" else "their capital" if t.side == "B" and t.cap else War.FAC[t.own].n if t.side == "B" else "your capital" if t.cap else "yours"
-		out = "[b]%s[/b]  %s" % [t.name, whose]
-		var gift := Gifts.line(t.name)
-		if gift != "": out += "\n" + gift
-		var why := Gifts.asleep(w, t) if t.side != "N" else ""
-		if why != "": out += "\n[color=#e08a70]%s[/color]" % why
-	return out + base_words(c, out != "")
-
 const LIES := {
 	"canvas": "Stores under canvas. End a turn within %d hexes and you'll see what they are",
 	"cut": "Mules with packs", "starve": "Empty grain carts", "coast": "Hulls on the slips", "bleed": "Nothing in the square, and the gate stands open"}
@@ -503,7 +490,7 @@ func base_words(c: Cell, more := true) -> String:
 	var t := ""
 	if is_base(c):
 		var kind := _what.get_slice("/", 1)
-		t = "[color=#ff9d86]%s[/color]" % (LIES[kind] % Scheme.SCOUT if kind == "canvas" else LIES[kind])
+		t = "[color=#ff9d86]%s[/color]" % (LIES[kind] % Scheme.sight(w) if kind == "canvas" else LIES[kind])
 		if Scheme.out(w): t += "\n%d of your companies beside the town would carry off his stores" % Scheme.robbers(w)
 	if asks(c): t += ("\n" if t != "" else "") + "[color=#eabd45]%s to say what he's after[/color]" % ("Tap" if v.touch else "Click")
 	return ("\n" if more else "") + t
