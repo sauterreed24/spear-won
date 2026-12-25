@@ -81,11 +81,12 @@ const srv = http.createServer((q, r) => {
       await p.mouse.move(...shore); await p.waitForTimeout(2000);
       await until(() => SW.turn, 'the king never got ashore', shore); await p.waitForTimeout(6000); await shot('web-war-turn-1');
       // on through TURNS turns of it: End turn is pressed until the next one comes, and whatever is asked in between is answered
-      const turns = +process.env.TURNS || 4, choice = [[640, 330], [640, 420], [640, 500], [640, 560]];
+      const turns = +process.env.TURNS || 4, choice = [340, 365, 390, 415, 440, 465, 490].map(y => [640, y]);   // nearer together than a button is tall, or both answers can be missed for ever
       for (let from = 1, i = 0; from < 1 + turns; i++) {
         if (left() <= 0) throw new Error('the war stood still on turn ' + from);
         await p.mouse.click(1193, 677, { delay: 300 }); await p.waitForTimeout(5000);
-        if (i % 4 === 3) await p.mouse.click(...choice[(i >> 2) % 4], { delay: 300 });
+        if (i === 24) await shot('web-war-waiting-on-turn-' + from);        // it's taking its time: what is on the screen?
+        if (i % 2) await p.mouse.click(...choice[(i >> 1) % choice.length], { delay: 300 });
         const now = await p.evaluate(() => SW.turn);
         if (now > from) { from = now; i = 0; console.log(secs(), 'turn', now); await p.waitForTimeout(4000); await shot('web-war-turn-' + now); }
       }
@@ -101,7 +102,7 @@ const srv = http.createServer((q, r) => {
     for (const k in ears.by) console.log('  heard', k + ':', ears.by[k].toFixed(3));
     for (const k in ears.by) if (ears.by[k] < 0.005) throw new Error(k + ' is played and nothing is heard');
     if (!ears.plays || ears.loud < 0.005) throw new Error('the effects are started but nothing is heard');
-  } catch (e) { ok = false; console.log('stopped at', secs(), String(e).split('\n')[0]); }
+  } catch (e) { ok = false; console.log('stopped at', secs(), String(e).split('\n')[0]); await shot('web-stopped').catch(() => {}); }
   console.log('errors:', errs.length ? errs.slice(0, 10).join('\n') : 'none');
   await b.close(); srv.close(); process.exit(ok && !errs.length ? 0 : 1);
 })();
