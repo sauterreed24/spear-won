@@ -32,7 +32,7 @@ const OPENS := 2                ## from this turn he sends his men after free to
 const FIRST := 4                ## and on this one he settles on his first scheme, once there's an army to do it with
 const FIRST_LANDED := 5         ## or on this one, if he has just come ashore
 const PREPARE := 3              ## turns he prepares
-const WAITS := 2                ## turns he puts the march off for want of men, before he drops it
+const WAITS := 1                ## turns he puts the march off for want of men, before he drops it
 const DEADLINE := {"s": 6, "m": 7, "l": 8}     ## turns he has, or as many as he reckons it takes when that's more
 const LONGEST := {"s": 7, "m": 9, "l": 11}     ## and he won't start on anything he reckons takes longer than this
 const SLACK := 1                ## he plans on being done this many turns inside it, since something always goes wrong
@@ -41,6 +41,7 @@ const SHARE := 0.75             ## of the companies in the field that march
 const LEAST := 3
 const MOST := 10
 const FACE := 2                 ## a company with one of yours this near is held in the fight it's in. Anybody else marches on out of it
+const QUIET := 5                ## and he'd sooner have none of yours this near while he does it
 const HOT := 2                  ## a town of his with this many of yours this near isn't one to prepare in
 const FEW := 6                  ## with fewer than this in the field he has no screen
 const PARTY := 2                ## companies he spares for the free town next door while the rest are busy with a scheme
@@ -332,6 +333,8 @@ static func _choose(w: War, early := false) -> void:
 	far.force = _force(men)
 	far.wary = _wary(w)
 	for t: Dictionary in w.towns_of("B"): if t.siege.is_empty() and _near_us(w, w.cell(t), HOT) < HOT and await _can_gather(w, far, men, t): far.bases.append(t)
+	# he'd rather lay in his stores somewhere your army isn't
+	far.quiet = far.bases.filter(func(t: Dictionary) -> bool: return _near_us(w, w.cell(t), QUIET) == 0)
 	for k: String in _order_of_choice(w):
 		await b._breath()
 		var p: Dictionary = await _lay(w, k, far)
@@ -474,6 +477,10 @@ static func _fits(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases: 
 		var z := War._i(pair[1].i)
 		var one: int = await _legs(w, far, War._i(base.i), a)
 		if one > longest(w): continue
+		var quiet := _nearest(w, bases.filter(func(t: Dictionary) -> bool: return t in far.quiet), w.cell(pair[0]))
+		if quiet.size() and quiet != base:
+			var way: int = await _legs(w, far, War._i(quiet.i), a)
+			if way + await _legs(w, far, a, z) + maxi(_taking(w, pair[0]), _taking(w, pair[1])) <= longest(w): base = quiet; one = way
 		var two: int = one + await _legs(w, far, a, z)
 		var need := maxi(one + _taking(w, pair[0]), two + _taking(w, pair[1]))
 		if need <= longest(w) and (best.is_empty() or need < best.need) and not _barred(w, far, _way(w, far, War._i(base.i), a) + _way(w, far, a, z)): best = {"targets": [a, z], "base": War._i(base.i), "need": need}
@@ -1140,7 +1147,7 @@ static func name_it(w: War, kind: String) -> bool:
 	elif S.stage == "prepare": S.march = maxi(b.turn, War._i(S.march) - 1)
 	else: S.due = War._i(S.due) + 1
 	_tell(w, "named", {"right": right, "said": kind})
-	b.log_chron("You said he means to %s, and you were right. Ruin it now and it costs him double." % _means(kind) if right else
+	b.log_chron("You said he means to %s, and you were right. Ruin it now and it costs him three times as much." % _means(kind) if right else
 		"You said he means to %s. He doesn't, and now he knows you're guessing. %s" % [_means(kind), "He marches a turn sooner." if S.stage == "prepare" else "He has a turn longer."], "good" if right else "bad")
 	return right
 
