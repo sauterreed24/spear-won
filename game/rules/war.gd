@@ -804,6 +804,8 @@ const HIS_SILVER := [0, 30, 60]
 ## the most companies he keeps in the field, by the size of the island
 const HIS_MOST := {"s": 13, "m": 17, "l": 21}
 
+const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
+
 ## the computer's treasury bonus: the difficulty, evened out between commanders whose armies cost more to field
 func ai_inc_k() -> float:
 	var d := battle.diff
@@ -1525,7 +1527,11 @@ func ai_turn() -> void:
 			var few := b.side_units("B").size() < 6 + b.turn / 4
 			var keep := _reserve(P) if n else 0.0 if few else _reserve(P) * 0.5
 			var best := ""
+			# he'd sooner save up than send out an army of slingers
+			var men := b.side_units("B")
+			var light := men.filter(func(u: Unit) -> bool: return u.cls in ["missile", "skirm"]).size() >= (men.size() + 1) * HIS_LIGHT
 			for k in avail:
+				if light and DB.unit(k).cls in ["missile", "skirm"]: continue
 				if unit_cost(k, fac, bb, "B", t) <= gold("B") - keep and (best == "" or score[k] > score[best]): best = k
 			if best == "" or not recruit("B", t, best): break
 			rep.raised += 1

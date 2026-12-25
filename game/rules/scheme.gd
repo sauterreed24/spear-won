@@ -43,6 +43,8 @@ const PARTY := 2                ## companies he spares for the free town next do
 const PARTY_FAR := 8            ## how far from a town of his it may be
 const CLOSE := 2                ## everyone keeps this near the leader
 const STRAGGLER := 8            ## whoever is farther behind than this isn't waited for
+const SPENT := 0.3              ## a company with less of its men than this leaves the strike force
+const WAIT := 2.0               ## how much the leader minds each hex the others are left behind by, shared out among them
 const AT_BASE := 3              ## this near the base counts as there
 const SCREEN := 2               ## companies in his screen, and how far ahead they ride
 const AHEAD := 3
@@ -50,6 +52,11 @@ const SHY := 4                  ## the screen falls back when two of yours are t
 const THREAT := 5               ## a town of his with a company of yours this near wants a garrison
 const RELIEF := 5               ## how far the force goes to save a town while it prepares
 const CUT_FROM := 3             ## towns you must hold before there's anything to cut
+const TOO_MANY := 1.0           ## he doesn't march at towns with more of your strength by them than this, as a share of what he'd send
+const ROUND := 2                ## half steps he would go round to keep WATCHED hexes from a company of yours, and for all of them together
+const ROUND_MOST := 8
+const WATCHED := 2              ## how near the way there, or the town at the end of it, your men count
+const STARVES := 3              ## he shuts off two of this many towns, the ones nearest your capital
 const PAIRS := 4                ## pairs of towns he looks at closely before giving an aim up
 const FIGHT := 1                ## turns he allows for a town with a company in it
 const ERRAND := 6               ## turns he gives an errand
@@ -302,13 +309,15 @@ static func _choose(w: War) -> void:
 	if men.size() < LEAST or w.held("B") == 0: return
 	men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.mv < y.mv or (x.mv == y.mv and x.id < y.id))
 	# how far everything is from everywhere, for the slowest feet he has, worked out a town at a time as it's asked
-	var far := {"u": men[0], "from": {}}
+	var far := {"u": men[0], "from": {}, "wary": {}}
 	if Peace.truce(w):
 		# he keeps his word, and uses the time on the free towns
 		if w.held("N"): await _errand(w, far)
 		return
 	S.weak = War._i(w.state.get("looted", 0)) > 0
 	far.bases = []
+	far.force = _force(men)
+	far.wary = _wary(w)
 	for t: Dictionary in w.towns_of("B"): if t.siege.is_empty() and _near_us(w, w.cell(t), HOT) < HOT and await _can_gather(w, far, men, t): far.bases.append(t)
 	for k: String in _order_of_choice(w):
 		await b._breath()
@@ -360,10 +369,38 @@ static func _legs(w: War, far: Dictionary, a: int, z: int) -> int:
 	if a == z: return 0
 	if not far.from.has(z):
 		await w.battle._breath()
-		far.from[z] = w.battle.walk_field(far.u, _c(w, z))
+		far.from[z] = _walk(w, far.u, _c(w, z), far.wary)
 	var v: float = far.from[z].get(a, 999.0)
 	# the last step is onto a town, which the field counts as nothing
 	return ceili((v + 1.0) * 2.0 / maxf(1.0, far.u.mv))
+
+## how much he'd give not to pass by each hex, in half steps, for your companies near it: {cell index: half steps}
+static func _wary(w: War) -> Dictionary:
+	var out := {}
+	for u in _ours(w):
+		if u.hero or u.guard != 0: continue
+		for h in w.battle.map.within(w.battle.hex_of(u), WATCHED): out[h.i] = mini(ROUND_MOST, out.get(h.i, 0) + ROUND)
+	return out
+
+## Battle.walk_field, but the way goes round your army where there's a way round
+static func _walk(w: War, u: Unit, goal: Cell, wary: Dictionary) -> Dictionary:
+	var b := w.battle
+	var out := {goal.i: 0.0}
+	var rings: Array = [[goal]]
+	var at := 0
+	while at < rings.size():
+		for c: Cell in rings[at]:
+			if out[c.i] * 2.0 < at: continue
+			var sc := 0 if c == goal else b.step_cost(u, c)
+			if sc >= 99: continue
+			var to: int = at + sc + (0 if c == goal else wary.get(c.i, 0))
+			while rings.size() <= to: rings.append([])
+			for n in b.map.neighbors(c):
+				if to / 2.0 < out.get(n.i, 1e9):
+					out[n.i] = to / 2.0
+					rings[to].append(n)
+		at += 1
+	return out
 
 static func _siege(w: War, t: Dictionary) -> int:
 	var walls := War._i(w.bld(t).get("walls", 0))
@@ -385,6 +422,34 @@ static func _nearest(w: War, list: Array, c: Cell) -> Dictionary:
 	for t: Dictionary in list: if best.is_empty() or HexMap.dist(w.cell(t), c) < HexMap.dist(w.cell(best), c): best = t
 	return best
 
+static func _might(men: Array) -> float:
+	var s := 0.0
+	for u: Unit in men: s += u.hp * (u.atk + u.def) * 0.01
+	return s
+
+## what he could send, for weighing against your army: his best companies, as many as would march
+static func _force(men: Array) -> float:
+	var L := men.duplicate()
+	L.sort_custom(func(x: Unit, y: Unit) -> bool: return _might([x]) > _might([y]))
+	return _might(L.slice(0, clampi(int(L.size() * SHARE), LEAST, MOST)))
+
+## the way between two towns he has asked about, as cells (_legs has worked out how far everything is from z)
+static func _way(w: War, far: Dictionary, a: int, z: int) -> Array:
+	var walk: Dictionary = far.from.get(z, {})
+	var at := _c(w, a)
+	var out := [at]
+	while at.i != z:
+		var best: Cell = null
+		for n in w.battle.map.neighbors(at): if walk.has(n.i) and (best == null or walk[n.i] < walk[best.i]): best = n
+		if best == null or walk[best.i] >= walk.get(at.i, 1e9): break
+		at = best
+		out.append(at)
+	return out
+
+## is there more of your army along this way than he would care to meet
+static func _barred(w: War, far: Dictionary, way: Array) -> bool:
+	return _might(_ours(w).filter(func(u: Unit) -> bool: return way.any(func(c: Cell) -> bool: return HexMap.dist(u, c) <= WATCHED))) > float(far.force) * TOO_MANY
+
 ## these two towns in the better order, with the base he'd start from, or {} when he can't have both inside the deadline.
 ## "The deadline counts from the turn he marches", and the last of it is the turn he holds them through
 static func _fits(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases: Array) -> Dictionary:
@@ -398,7 +463,7 @@ static func _fits(w: War, far: Dictionary, x: Dictionary, y: Dictionary, bases: 
 		if one > deadline(w): continue
 		var two: int = one + await _legs(w, far, a, z)
 		var need := maxi(one + _taking(w, pair[0]), two + _taking(w, pair[1]))
-		if need <= deadline(w) and (best.is_empty() or need < best.need): best = {"targets": [a, z], "base": War._i(base.i), "need": need}
+		if need <= deadline(w) and (best.is_empty() or need < best.need) and not _barred(w, far, _way(w, far, War._i(base.i), a) + _way(w, far, a, z)): best = {"targets": [a, z], "base": War._i(base.i), "need": need}
 	return best
 
 static func _lay(w: War, kind: String, far: Dictionary) -> Dictionary:
@@ -460,7 +525,11 @@ static func _lay_starve(w: War, far: Dictionary) -> Dictionary:
 		var a := HexMap.dist(w.cell(x), cap)
 		var z := HexMap.dist(w.cell(y), cap)
 		return a < z or (a == z and War._i(x.i) < War._i(y.i)))
-	return await _fits(w, far, L[0], L[1], far.bases) if L.size() > 1 else {}
+	for pair: Array in [[0, 1], [0, 2], [1, 2]]:
+		if pair[1] >= mini(L.size(), STARVES): continue
+		var p: Dictionary = await _fits(w, far, L[pair[0]], L[pair[1]], far.bases)
+		if p.size(): return p
+	return {}
 
 static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 	var bases: Array = far.bases.filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)))
@@ -635,7 +704,8 @@ static func _muster(w: War) -> void:
 	# whoever was in it stands idle for a turn once it's over
 	if S.stage == "done" and b.turn <= War._i(S.until): out_now = true
 	if out_now:
-		for u in men: if was.get(u.id, "") == "strike": S.roles[u.id] = "strike"; free.erase(u)
+		# (whoever has lost most of his men drops out of it and goes back)
+		for u in men: if was.get(u.id, "") == "strike" and u.hp >= u.maxhp * SPENT: S.roles[u.id] = "strike"; free.erase(u)
 	# the towns a scheme won stay in good hands
 	if prize_on(w): for i: int in S.prize.targets:
 		var u := b.unit_at(_c(w, i))
@@ -821,19 +891,29 @@ static func _march(w: War, men: Array) -> Cell:
 	# the same man leads as long as he's one of the slowest. Another might know another road, and they'd go back and forth
 	var lead := slowest(go, next)
 	for u: Unit in go: if u.id == War._i(S.lead) and u.mv == lead.mv: lead = u
+	var walk := _walk(w, lead, next, _wary(w))
+	if lead.id != War._i(S.lead):
+		# at the start it's whoever is in the middle of them, so that nobody has to come back to him
+		var feet := go.filter(func(u: Unit) -> bool: return u.mv == lead.mv)
+		feet.sort_custom(func(x: Unit, y: Unit) -> bool:
+			var a: float = walk.get(b.hex_of(x).i, 200.0)
+			var z: float = walk.get(b.hex_of(y).i, 200.0)
+			return a < z or (a == z and x.id < y.id))
+		lead = feet[feet.size() / 2]
 	S.lead = lead.id
-	var walk := b.walk_field(lead, next)
 	await b._breath()
 	var at := step(w, go, lead, walk)
-	# boxed in where he stands: somebody else leads, or the whole force would wait for him
-	var rest := go.duplicate()
-	while at == b.hex_of(lead) and HexMap.dist(at, next) > CLOSE and rest.size() > 1:
-		rest.erase(lead)
-		lead = slowest(rest, next)
-		walk = b.walk_field(lead, next)
-		await b._breath()
-		at = step(w, go, lead, walk)
-		S.lead = lead.id
+	# he can't get on from where he stands, though the others are up with him: for this turn they go by somebody else who is
+	# near him, or the whole force would wait
+	if at == b.hex_of(lead) and HexMap.dist(at, next) > CLOSE:
+		var best := at
+		for u: Unit in go:
+			if u == lead or u.mv != lead.mv or HexMap.dist(u, lead) > CLOSE * 2: continue
+			await b._breath()
+			var h := step(w, go, u, walk)
+			if walk.get(h.i, 200.0) < walk.get(best.i, 200.0): best = h
+		at = best
+	await b._breath()
 	_stand_round(w, go, next if HexMap.dist(at, next) <= CLOSE else at, HexMap.dist(at, next) <= CLOSE, walk)
 	return at
 
@@ -844,20 +924,21 @@ static func slowest(men: Array, goal: Cell) -> Unit:
 		if u.mv < lead.mv or (u.mv == lead.mv and (HexMap.dist(u, goal) > HexMap.dist(lead, goal) or (HexMap.dist(u, goal) == HexMap.dist(lead, goal) and u.id < lead.id))): lead = u
 	return lead
 
-## the hex the leader gets to this turn: as far along as leaves everyone able to close up on him. Either side's body of men
-## can ask
+## the hex the leader gets to this turn: as far along as leaves half of them or more able to close up on him. He may wait for
+## the rest, but he never turns back for them, or the whole force would go to and fro. Either side's body of men can ask
 static func step(w: War, men: Array, lead: Unit, walk: Dictionary) -> Cell:
 	var rg := w.battle.move_range(lead)
 	var best := w.battle.hex_of(lead)
+	var here: float = walk.get(best.i, 200.0)
 	var bs := 1e9
 	for k: int in rg:
 		var h: Cell = rg[k].h
-		if h.t == "town" and walk.get(k, 1.0) != 0.0: continue
+		if (h.t == "town" and walk.get(k, 1.0) != 0.0) or walk.get(k, 200.0) > here: continue
 		var late := 0
 		for u: Unit in men:
 			var d := HexMap.dist(u, h)
 			if u != lead and d <= STRAGGLER: late += maxi(0, d - CLOSE - u.mv / 2)
-		var s: float = walk.get(k, 200.0) + late * 4.0
+		var s: float = walk.get(k, 200.0) + late * WAIT / men.size()
 		if s < bs: bs = s; best = h
 	return best
 
