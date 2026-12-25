@@ -51,7 +51,8 @@ static func fresh() -> Dictionary: return {"asked": ASKS_AT.duplicate(), "herald
 
 static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func _name(w: War, side: String) -> String: return War.FAC[w.fac_of(side)].n
-static func _him(w: War) -> String: return DB.boss(War.FAC[w.state.foe].boss).n
+## who comes to talk: his general, or whoever is left when you have him
+static func _him(w: War) -> String: return _name(w, "B") if War._i(w.state.generalDown.B) < 0 else DB.boss(War.FAC[w.state.foe].boss).n
 
 # ------------------------------------------------------------------ the terms
 
@@ -166,7 +167,7 @@ static func words(w: War) -> Array:
 	if names.size(): out.append("%s %s %s." % [_list(names), "go" if names.size() > 1 else "goes", "to you" if mine else "to " + _name(w, "B")])
 	if T.tribute: out.append("%s 1,500 drachmae when the next war starts." % ("%s pays" % _name(w, "B") if mine else "You pay"))
 	if T.hostages: out.append("%s sends hostages." % _name(w, "B") if mine else "You send hostages.")
-	if T.oath: out.append("%s swears to stay out of the next war." % _him(w) if mine else "%s swears to come late to the next war." % w.battle.hero_name)
+	if T.oath: out.append("%s swears to stay out of the next war." % DB.boss(War.FAC[w.state.foe].boss).n if mine else "%s swears to come late to the next war." % w.battle.hero_name)
 	if out.is_empty(): out.append("Nobody owes anybody anything.")
 	return out
 

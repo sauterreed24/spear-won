@@ -18,9 +18,11 @@ extends RefCounted
 ## A captured officer:        officer (the king or your leader asks), where {towns}, next {kind} (he answers)
 ## At the table:              herald (he asks for peace), had (the king, when a scheme of his came off, {} otherwise), sign (you),
 ##   signed (him, when it's done), refuse (you), ask (you go to him), his_terms (his answer)
+## Word he sends you by herald, the morning after (WarTalk.morning, one a turn at most): begun, to_met, to_held, to_robbed,
+##   to_untaken, to_off, to_trap {town: where his stores were, aim: the towns he was after}
 ##
 ## War.state.talk: {from: how many wars came before this one, turn, A, B: lines said this turn by each side, gifts: [towns
-## remarked on], every moment used: [how many times, the turn it was last asked for]}
+## remarked on], due: {m, town, aim, turn} the word on its way to you, every moment used: [how many times, the turn it was last asked for]}
 
 const MOST := 2                  ## lines a turn from either side. A town's gift isn't worth a second one
 const ENEMY := ["met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
@@ -263,6 +265,49 @@ const HIS := {
 		"signed": ["There. Now I have to get home before the news does.", "Put my name first. They'll want to know who to blame.", "I'll have the stone cut small."],
 		"his_terms": ["I won't make a speech. I've had to sit through too many.", "Syracuse has seen worse terms than these. I've got some of them at home.", "Sign it and go, before the assembly thinks of something else."]}}
 
+## what he sends to say to you, by a herald
+const WORD := {
+	"hamilcar": {
+		"begun": ["The Council has voted me more silver. I'd sooner you heard that from me than from a spy.", "I have bought everything there was to buy at {town}. Come and look at the bill.", "My clerks are working late. You'll have seen the lamps at {town}."],
+		"to_met": ["Take up your dead, and let me take up mine. After that I owe you a harder day.", "That was well fought. I've told the Council so, and they didn't thank me for it."],
+		"to_held": ["Whoever holds {aim} for you is worth his pay. Tell him I said it.", "I've called my men back from {aim}. They were hired by the day."],
+		"to_robbed": ["The clerk you took at {town} has a wife in Carthage. Send him back when you can spare him.", "I've counted what you left me at {town}. It didn't take long."],
+		"to_untaken": ["You didn't care for the open gate at {town}. I'd have kept my men out of it too.", "My men lay three nights in a ditch at {town} for you. They'd like to know who warned you."],
+		"to_off": ["I hold {aim} now and nobody inside was harmed. You have my word on it.", "I mean to trade at {aim}. Your merchants can come and go as they did before."],
+		"to_trap": ["Your men at {town} were brave about it. Come for your dead tomorrow. Nobody will shoot.", "I left a gate open at {town} and your men came in. I'm sorry about the ones in front."]},
+	"postumius": {
+		"begun": ["I have a few months of my year left and a use for them. You'll see it before long.", "I don't hide things well. There's work going on at {town}, and you'll find out what it is.", "My men have been told to be ready. I'd want to be told, so I'm telling you."],
+		"to_met": ["You beat them fairly. I have more, and they've asked to come.", "I knew most of those men by name. I'd be glad of a day to bury them."],
+		"to_held": ["Your men at {aim} stood where they were put. I made mine take a good look at them.", "I said I'd have {aim} by now. I was wrong about your men."],
+		"to_robbed": ["My stores at {town} were badly guarded and you saw it. The tribune has been spoken to.", "My soldiers are eating barley because of you. They ask me every day when they can call on you."],
+		"to_untaken": ["You didn't come in at {town}. I've sent the men back to their tents and I think the better of you.", "The gate at {town} is shut again. I won't try that on you a second time."],
+		"to_off": ["I told my men we'd have {aim}, and we have. Your wounded are being looked after.", "We're digging in at {aim}. I expect you'll come. I would."],
+		"to_trap": ["Your men at {town} were surrounded and it still took us all day. You can tell their families that.", "I'd sooner have met you in the open. Your dead at {town} are under a guard until you send for them."]},
+	"ptolemy": {
+		"begun": ["I'm told you've been asking what is under the canvas at {town}. It's cheese.", "The king sends his regards. He's in a very good mood, and I'd worry about that if I were you.", "There's a great deal of carting going on at {town}. I only mention it because you'll have noticed."],
+		"to_met": ["The king wants to know who led your men. I said I'd ask.", "I've had to write down that you beat us. I used a short sentence."],
+		"to_held": ["I'm writing this war down, and I'll have to put in that you held {aim}.", "We've gone home from {aim}. The king says he never wanted it, and nearly kept a straight face."],
+		"to_robbed": ["If you've found a box of letters at {town}, they're private. Keep the wine.", "I've seen that done to Persians. I'd never had it done to me."],
+		"to_untaken": ["It took me two days to make the gate at {town} look careless. I thought you'd like to know.", "Nobody came to {town}. We'd swept the road and everything."],
+		"to_off": ["We have {aim}. The king thinks it was all his own idea, so please don't mention me.", "We're in {aim}. The people have been very polite, and I've had the well looked at."],
+		"to_trap": ["It's an old trick, the one at {town}. I'd rather hoped you knew it.", "Your dead at {town} have been washed. Send who you like for them, nobody will trouble him."]},
+	"sosistratus": {
+		"begun": ["The Six Hundred have agreed on something for once. You won't enjoy it.", "Half of Syracuse knows what I'm doing at {town}. I'm surprised nobody has sold it to you.", "I made a speech about you and they cheered. Now I have to do something."],
+		"to_met": ["There'll be funerals in the city all week. Tell your men they fought well.", "You broke the best I had out there. It's a large city, and I'll find others."],
+		"to_held": ["I promised them {aim} and you wouldn't let go of it. Who commands there? I'd like him myself.", "My men are back from {aim} and they speak well of yours. I've asked them to do it indoors."],
+		"to_robbed": ["My stores at {town} are on your tables. I've told the assembly it was rats.", "Somebody opened a door for you at {town}. I know his family. Don't pay him twice."],
+		"to_untaken": ["You stayed out of {town}. The Athenians wouldn't have.", "You saw an open gate and thought about it first. We could use you in the assembly."],
+		"to_off": ["From today {aim} will vote with Syracuse. Nobody was thrown out of his house.", "I was cheered on the quay for {aim}. It doesn't happen often, so I thought I'd tell you."],
+		"to_trap": ["They'd shut the gate at {town} before I could say stop. You can come for your dead.", "I'm not proud of what we did at {town}. The city is, and I have to live there."]}}
+## which of his moments he sends word about
+const SENDS := {"canvas": "begun", "met": "to_met", "held": "to_held", "robbed": "to_robbed", "untaken": "to_untaken", "off": "to_off", "off_trap": "to_trap"}
+
+## one of his officers at the table, when he can't be there himself
+const DEPUTY := {
+	"herald": ["You have {him}, so they sent me. We'd like to know what you want for peace.", "Nobody has slept since you took {him}. The men want to go home and so do I.", "{him} would have put this better. We've had enough."],
+	"signed": ["I'll take it back to them. Nobody will argue.", "I've never signed anything before. Is that all there is to it?", "Will you let {him} go home now?"],
+	"his_terms": ["We want {him} back first. The rest is written down.", "{him} wrote these before you took him. I haven't changed anything.", "I was told to read it out slowly and not to argue."]}
+
 ## the officer from the baggage, answering
 const OFFICER := {
 	"where": ["He wants {towns}. I was to bring up the bread.", "{towns}. I saw it on his map.", "He never tells us why. He told us where, though. {towns}."],
@@ -324,6 +369,8 @@ static func foe(w: War) -> String: return War.FAC[w.state.foe].boss
 static func _choices(w: War, moment: String, args: Dictionary) -> Array:
 	var mac: bool = w.state.pfac == "mac"
 	if moment in WAR_ONLY_MAC and not mac: return []
+	if WORD.hamilcar.has(moment): return WORD[foe(w)][moment]
+	if DEPUTY.has(moment) and away(w): return DEPUTY[moment]
 	if moment in ENEMY:
 		var L: Dictionary = HIS[foe(w)]
 		return L[moment + "_other"] if not mac and L.has(moment + "_other") else L.get(moment, [])
@@ -334,7 +381,12 @@ static func _choices(w: War, moment: String, args: Dictionary) -> Array:
 	var M: Dictionary = OURS.get(moment, {})
 	return M.get(lead(w), M.get("any", []))
 
+## he is your prisoner, or he swore to stay at home, so somebody else has to do his talking
+static func away(w: War) -> bool: return War._i(w.state.generalDown.B) < 0
+
 static func _who(w: War, moment: String) -> String:
+	if DEPUTY.has(moment) and away(w): return "deputy"
+	if WORD.hamilcar.has(moment): return foe(w)
 	if moment in ENEMY: return foe(w)
 	if moment in OFFICER: return "officer"
 	if w.state.pfac == "mac" and moment in KINGS: return "alexander"
@@ -367,6 +419,7 @@ static func _name(w: War, c: String) -> String:
 	match c:
 		"officer": return str(w.state.officer) if str(w.state.officer) != "" else "A captured officer"
 		"captain": return "Captain"
+		"deputy": return "An officer of %s" % War.FAC[w.state.foe].n
 		"alexander": return "Alexander"
 	return w.battle.hero_name if c == lead(w) else str(DB.boss(c).n)
 
@@ -377,6 +430,7 @@ static func _list(names: Array) -> String: return " and ".join(names)
 ## say it on the field, over whoever says it. False when there's nobody to say it, or enough has been said this turn
 static func say(w: War, moment: String, args := {}) -> bool:
 	if w.state.why != "" and not moment in ENEMY: return false
+	_send(w, moment)
 	if not w.state.has("talk"): w.state.talk = fresh()
 	var T: Dictionary = w.state.talk
 	if War._i(T.get("turn", 0)) != w.battle.turn: T.turn = w.battle.turn; T.A = 0; T.B = 0
@@ -395,6 +449,33 @@ static func say(w: War, moment: String, args := {}) -> bool:
 	w.battle.emit("word", {"id": u.id, "c": l.c, "text": l.t})
 	return true
 
+# ------------------------------------------------------------------ by herald
+
+## something of his has begun or ended, and he'll have a word to say to you about it in the morning
+static func _send(w: War, moment: String) -> void:
+	if not SENDS.has(moment): return
+	var S: Dictionary = w.state.scheme
+	var names: Array = S.targets.map(func(i: Variant) -> Dictionary: return w.town_at(w.battle.map.cells[int(i)]))
+	# the town he didn't get, when he was kept out of one
+	if moment == "held": names = names.filter(func(t: Dictionary) -> bool: return t.get("side", "") != "B").slice(0, 1)
+	var base := w.town_at(w.battle.map.cells[War._i(S.base)]) if War._i(S.base) >= 0 else {}
+	if not w.state.has("talk"): w.state.talk = fresh()
+	w.state.talk.due = {"m": SENDS[moment], "town": base.get("name", ""), "aim": _list(names.map(func(t: Dictionary) -> String: return t.get("name", ""))), "turn": w.battle.turn}
+
+## the start of your turn. A herald come to ask for peace says enough for one morning
+static func morning(w: War) -> void:
+	var T: Dictionary = w.state.get("talk", {})
+	var due: Dictionary = T.get("due", {})
+	if due.is_empty(): return
+	T.erase("due")
+	if w.state.why != "" or away(w) or Peace.offers(w) or War._i(due.turn) < w.battle.turn - 1: return
+	var l := line(w, due.m, {"town": due.town if due.town != "" else "?", "aim": due.aim if due.aim != "" else "?"})
+	var u := _speaker(w, "A", due.m)
+	# a line that wants a name it hasn't got is better not said
+	if l.is_empty() or " ?" in l.t or l.t.begins_with("?") or u == null: return
+	w.battle.emit("word", {"id": u.id, "c": l.c, "text": "%s sends word. “%s”" % [l.n, l.t]})
+	w.battle.log_chron("%s sent you word by a herald. “%s”" % [l.n, l.t], "foe")
+
 static func _speaker(w: War, side: String, _moment: String) -> Unit:
 	var b := w.battle
 	if side == "B":
@@ -411,6 +492,8 @@ static func all() -> Array:
 	for m: String in OURS: for who: String in OURS[m]: for t: String in OURS[m][who]: out.append([who, m, t])
 	for m: String in KING: for t: String in KING[m]: out.append(["alexander", m, t])
 	for who: String in HIS: for m: String in HIS[who]: for t: String in HIS[who][m]: out.append([who, m, t])
+	for who: String in WORD: for m: String in WORD[who]: for t: String in WORD[who][m]: out.append([who, m, t])
+	for m: String in DEPUTY: for t: String in DEPUTY[m]: out.append(["deputy", m, t])
 	for m: String in OFFICER: for t: String in OFFICER[m]: out.append(["officer", m, t])
 	for town: String in GIFT: for t: String in GIFT[town]: out.append([town, "gift", t])
 	for t: String in BORROWED: out.append(["Segesta", "gift", t])

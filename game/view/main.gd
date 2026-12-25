@@ -669,23 +669,23 @@ func _on_war_finished(won: bool) -> void:
 	if v != view: return
 	DirAccess.remove_absolute(WAR_SAVE)
 	var S: Dictionary = w.state
-	var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
-	var k := await _modal(head, war_story(w, won), ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
-	if k == 0: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
+	var done := Deeds.war(b, won)
+	var again := false
+	var vs := get_viewport().get_visible_rect().size
+	if vs.x >= 900.0 and vs.y >= 480.0:
+		var c := _root_ui()
+		again = await WarPage.show_over(c, w, done) == "again"
+		c.queue_free()
+	else:
+		var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
+		again = await _modal(head, war_story(w, done), ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED) == 0
+	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
 	else: _title()
 
-## the last page of a war: how it ended, what happened on the way, what was signed, and the count
-static func war_story(w: War, won: bool) -> Array:
-	var b := w.battle
-	var signed := "%s has had enough, and %s signed what you put in front of him." % [War.FAC[w.state.foe].n, PeaceView.his_name(w)]
-	var out := [(signed if w.state.why == "signed" else w.win_text()) if won else w.lose_text().trim_suffix(" ".join(Peace.words(w))).strip_edges()]
-	var told := WarTale.lines(w).map(func(l: Dictionary) -> String:
-		return "[color=%s][b]Turn %d[/b][/color]   %s" % ["#8fcf6a" if l.good else "#e0806a", l.t, l.x if not l.get("turn", false) else "[color=#f3d79a]%s[/color]" % l.x])
-	if told.size(): out.append("\n".join(told))
-	if Peace.words(w).size(): out.append("[color=#eabd45][b]The terms[/b][/color]   " + " ".join(Peace.words(w)))
-	out.append("[color=#bfae92]%d turns. You held %d of %d towns at the end. %d of their companies destroyed and %d of yours.[/color]" % [b.turn, w.held("A"), w.state.towns.size(), b.slain, b.lost])
-	var deeds: Array = Deeds.report(Deeds.war(b, won), "War")
-	if deeds.size(): out.append("\n".join(deeds))
+## the same page (WarPage) in plain words, for a screen too small to paint it on
+static func war_story(w: War, done := []) -> Array:
+	var out := [WarTale.how(w), "\n".join(WarTale.page(w).map(func(l: Dictionary) -> String: return "[color=#eabd45][b]%s[/b][/color]   %s" % [l.h, l.x])), "[color=#bfae92]%s[/color]" % WarPage.count(w)]
+	if done.size(): out.append("\n".join(Deeds.report(done, "War")))
 	return out
 
 static func _honour(ok: bool) -> String:

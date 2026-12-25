@@ -2450,7 +2450,9 @@ func _after() -> void:
 		var pe: Dictionary = (b.scenario as War).pending_event()
 		if not pe.is_empty():
 			var ops := []
-			for o in pe.o:
+			for n in pe.o.size():
+				var o: Variant = pe.o[n]
+				if pe.d.size() > n: ops.append([str(o).get_slice(" · ", 0), pe.d[n]]); continue
 				var parts := str(o).split(" · ")
 				var sub := ""
 				if parts.size() > 1: sub = "You gain %s drachmae" % parts[1].trim_prefix("+") if parts[1].begins_with("+") else "Costs %s drachmae" % parts[1]

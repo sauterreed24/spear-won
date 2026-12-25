@@ -3,7 +3,7 @@ extends RefCounted
 ## What the last page of a War has to tell: his schemes and how each of them ended, and the blow that decided it. It is
 ## noted as it happens, because the chronicle forgets the beginning of a long war.
 ## War.state.tale: {schemes: [{t: turn, k: kind, how: "met" / "held" / "robbed" / "off"}], worst: {A, B: {t, n: will lost,
-## why, at: where or who}}}
+## why, at: where or who}}, fell: the best company you lost {t, n, lvl, kills, cap: its captain, at: the nearest town}}
 
 const MOST := 4                ## schemes told on the page. The first of them are left out when there are more
 
@@ -55,3 +55,90 @@ static func _turning(w: War, lost: String, x: Dictionary) -> String:
 		"broken": return "The war turned%s, when %s army broke and ran." % [" near " + x.at if x.at != "" else "", "his" if his else "your"]
 		"general": return "The war turned when %s was taken off the field." % (DB.boss(War.FAC[w.state.foe].boss).n if his else w.battle.hero_name)
 	return "The war turned when %s fell." % x.at if x.at != "" else "The war turned when a town fell."
+
+# ------------------------------------------------------------------ the last page
+
+const CAPTAINS := {"car": ["Himilco", "Adherbal", "Bodashtart", "Maharbal", "Carthalo", "Eshmunazar", "Abdmelqart"], "rom": ["Q. Caedicius", "L. Volumnius", "T. Sicinius", "M. Laetorius", "C. Oppius", "Sp. Furius"]}
+
+## War.on_death says a company is gone. The best of yours is remembered, with the man who led it
+static func fell(w: War, d: Unit) -> void:
+	if d.side != "A" or d.hero or d.t == "militia": return
+	var was: Dictionary = _of(w).get("fell", {})
+	if was.size() and [War._i(was.kills), War._i(was.lvl)] > [d.kills, d.lvl]: return
+	var names: Array = CAPTAINS.get(d.fac, Company.FOLK[Company.FOLK_OF.get(d.t, "mac" if d.fac == "mac" else "sic")][0])
+	_of(w).fell = {"t": w.battle.turn, "n": d.name, "lvl": d.lvl, "kills": d.kills, "cap": names[d.id % names.size()], "at": _near(w, d)}
+
+static func _near(w: War, d: Unit) -> String:
+	var best := ""
+	var far := 6
+	for t: Dictionary in w.state.towns:
+		var n := HexMap.dist(d, w.cell(t))
+		if n < far: far = n; best = t.name
+	return best
+
+static func _num(n: int) -> String: return Company._num(n) if n <= 10 else ["eleven", "twelve", "thirteen", "fourteen", "fifteen"][n - 11] if n <= 15 else str(n)
+
+## how the war was settled, in a sentence
+static func how(w: War) -> String:
+	var won: bool = w.state.peace.by == "A"
+	var foe: String = War.FAC[w.state.foe].n
+	var him: String = DB.boss(War.FAC[w.state.foe].boss).n if not WarTalk.away(w) else foe
+	var end: Dictionary = w.state.end
+	match str(w.state.why):
+		"peace": return "%s asked for peace with %s of %d towns left, and you gave it." % [him, _num(War._i(end.get("B", 0))), War._i(end.get("of", w.state.towns.size()))]
+		"asked": return "You asked for peace and %s set the terms." % him
+		"army":
+			if won: return "You destroyed the last company %s had, and it couldn't pay for another." % foe
+			return "Your last company is gone and there was no money to raise another."
+	var last := ""
+	for x: Array in w.state.will_log: if x[1] == ("B" if won else "A") and int(x[3]) < 0: last = str(x[2])
+	var held := _num(War._i(end.get("A" if won else "B", 0)))
+	var of := _num(War._i(end.get("of", w.state.towns.size())))
+	var why: String = {"capital": "when its capital fell" if won else "when your capital fell", "broken": "when its army broke" if won else "when your army broke", "lost": "when another town fell",
+		"quarters": "with %s of the %s towns in %s hands" % [held, of, "your" if won else "his"], "dead": "with its companies going down one by one" if won else "with your companies going down one by one",
+		"general": "when its general was carried off" if won else "when you were carried off the field", "ruined": "when his last scheme came to nothing", "named": "when you saw through his last scheme",
+		"off": "when his scheme came off", "weary": "because everyone was tired of it", "nowhere": "with no town left to fight from"}.get(last, "")
+	return ("%s gave up %s." % [foe, why] if won else "Your side gave up %s." % why) if why != "" else ("%s has had enough." % foe if won else "Your men have had enough.")
+
+## the towns you marched into or won over, in the order they came: [[turn, name]]
+static func taken(w: War) -> Array:
+	var out := []
+	var had := {}
+	for s: String in w.state.log:
+		var body := s.get_slice(": ", 1)
+		var mine: String = War.FAC[w.state.pfac].n
+		for mark: String in [" taken by " + mine, " joined " + mine]:
+			if not mark in body: continue
+			var n := body.get_slice(mark, 0)
+			if had.has(n): continue
+			had[n] = true
+			out.append([int(s.trim_prefix("Turn ").get_slice(":", 0)), n])
+	return out
+
+## the company of yours that destroyed most, still in the field or not
+static func best(w: War) -> Dictionary:
+	var out := {}
+	for u in w.battle.side_units("A"):
+		if not u.hero and u.kills > 0 and (out.is_empty() or [u.kills, u.lvl] > [out.kills, out.lvl]): out = {"n": u.name, "kills": u.kills, "lvl": u.lvl, "alive": true}
+	var f: Dictionary = _of(w).get("fell", {})
+	if f.size() and War._i(f.kills) > War._i(out.get("kills", 0)): out = {"n": f.n, "kills": War._i(f.kills), "lvl": War._i(f.lvl), "alive": false}
+	return out
+
+## the war on one page: [{h: a word or two in front, x: the words, k: "turn" for the turning point}]
+static func page(w: War) -> Array:
+	var out := []
+	var all := lines(w)
+	var turned: Array = all.filter(func(l: Dictionary) -> bool: return l.get("turn", false))
+	var plots: Array = all.filter(func(l: Dictionary) -> bool: return not l.get("turn", false))
+	if turned.size(): out.append({"h": "Turn %d" % turned[0].t, "x": turned[0].x, "k": "turn"})
+	if plots.size(): out.append({"h": "Turn %d" % plots.back().t, "x": plots.back().x, "k": ""})
+	var got := taken(w)
+	if got.size() == 1: out.append({"h": "Towns", "x": "You took %s on turn %d." % [got[0][1], got[0][0]], "k": ""})
+	elif got.size(): out.append({"h": "Towns", "x": "You took %s, %s first on turn %d and %s last on turn %d." % [_num(got.size()), got[0][1], got[0][0], got[-1][1], got[-1][0]], "k": ""})
+	var b := best(w)
+	if b.size(): out.append({"h": "Best", "x": "The %s, level %d. They destroyed %s of his companies%s." % [b.n, b.lvl, _num(b.kills), "" if b.alive else " before they were lost themselves"], "k": ""})
+	var f: Dictionary = _of(w).get("fell", {})
+	if War._i(w.state.generalDown.A) < 0 and Peace.due(w, "oath") != "B": out.append({"h": "Lost", "x": "%s was taken alive and is still their prisoner." % w.battle.hero_name, "k": ""})
+	elif f.size(): out.append({"h": "Lost", "x": "%s, captain of the %s, killed with his men%s on turn %d." % [f.cap, f.n, " near " + f.at if f.at != "" else "", War._i(f.t)], "k": ""})
+	if Peace.words(w).size(): out.append({"h": "Terms", "x": " ".join(Peace.words(w)), "k": ""})
+	return out

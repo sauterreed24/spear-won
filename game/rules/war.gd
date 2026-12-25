@@ -91,24 +91,16 @@ const PERS := {
 	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "found_every": 6, "inc": 1.05, "court": 0.35},
 }
 
-## the war throws up choices between turns
+## the war throws up choices between turns. WarEvents has the words that go with each, resolve_event what comes of them
 const EVENTS := {
-	"merc": {"t": "A Campanian captain at the gate", "b": "An Oscan captain has walked in from the hills with three hundred men. Their last employer stopped paying them. He wants 1,200 drachmae to sign on with you.",
-		"o": ["Hire them · 1,200", "Send them away"]},
-	"grain": {"t": "Grain ships from Egypt", "b": "Three merchantmen from Naucratis are in your harbour with wheat for the army. The town’s grain dealers offer 800 drachmae for the lot.",
-		"o": ["Sell the cargo · +800", "Feed the army"]},
-	"omen": {"t": "An eagle on the right", "b": "At dawn an eagle came down on the right of the camp and took a hare. %s Yours wants a bull sacrificed to be sure.",
-		"o": ["Sacrifice a bull · 300", "Eagles eat hares"]},
-	"plague": {"t": "Fever in the lower town", "b": "Fever has broken out in one of your towns. The physicians want 600 drachmae for herbs and to burn the bedding.",
-		"o": ["Pay the physicians · 600", "Let it run its course"]},
-	"deserters": {"t": "Deserters from the enemy", "b": "A company of enemy soldiers crossed the lines last night. They haven’t been paid in months and want to serve you instead.",
-		"o": ["Take them in · 500", "Send them back in chains"]},
-	"spy": {"t": "A spy in the enemy treasury", "b": "A clerk in the enemy treasury will open the strongroom for 400 drachmae. He says he can smuggle out a third of what’s inside.",
-		"o": ["Pay him · 400", "Spies are bad luck"]},
-	"storm": {"t": "Weather from the west", "b": "The fishermen are hauling their boats high up the beach. They say a storm is coming in off the sea and it will last for days.",
-		"o": ["Batten down"]},
-	"veteran": {"t": "A veteran asks to retire", "b": "An old file leader wants to retire on a plot of land. Twenty years in the ranks, every wound in front. The men want to see what you do.",
-		"o": ["Give him land · 400", "Refuse"]},
+	"merc": {"t": "A Campanian captain at the gate", "o": ["Hire them · 1,200", "Send them away"]},
+	"grain": {"t": "Grain ships from Egypt", "o": ["Sell the cargo · +800", "Feed the army"]},
+	"omen": {"t": "An eagle on the right", "o": ["Sacrifice a bull · 300", "Eagles eat hares"]},
+	"plague": {"t": "Fever in the lower town", "o": ["Pay the physicians · 600", "Let it run its course"]},
+	"deserters": {"t": "Deserters from the enemy", "o": ["Take them in · 500", "Send them back in chains"]},
+	"spy": {"t": "A spy in the enemy treasury", "o": ["Pay him · 400", "Spies are bad luck"]},
+	"storm": {"t": "Weather from the west", "o": ["Batten down"]},
+	"veteran": {"t": "A veteran asks to retire", "o": ["Give him land · 400", "Refuse"]},
 }
 
 # ------------------------------------------------------------------ the island
@@ -178,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh()}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "bought": []}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -324,7 +316,7 @@ func relink() -> void:
 		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "bought"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -722,7 +714,6 @@ func held(side: String) -> int: return towns_of(side).size()
 func has_skill(side: String, k: String) -> bool: return side == "A" and battle.has_skill(k)
 
 func bld_name(k: String, fac: String) -> String:
-	if k == "hall": return FAC[fac].hall if FAC.has(fac) else BLD.hall.n
 	if k == "temple": return FAC[fac].temple if FAC.has(fac) else BLD.temple.n
 	return BLD[k].n
 
@@ -1020,7 +1011,7 @@ func _turn_start(side: String) -> void:
 			_revolt(t, "%s throws out its oligarchs" % t.name, "%s threw out the oligarchs of the Six Hundred." % t.name)
 	Gifts.turn(self, side)
 	Will.turn(self, side)
-	if side == "A": Peace.turn(self)
+	if side == "A": Peace.turn(self); WarTalk.morning(self)
 	if side == "B": await ai_turn()
 	if side == "A": _maybe_event()
 
@@ -1172,6 +1163,7 @@ func on_death(d: Unit) -> void:
 		WarTalk.say(self, "our_general" if mine else "their_general")
 		Will.add(self, d.side, Will.GENERAL, "general")
 	elif d.t != "militia": Will.add(self, d.side, Will.DEAD, "dead")
+	WarTale.fell(self, d)
 	Scheme.fell(self, d)
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))
@@ -1186,7 +1178,7 @@ func can_build(t: Dictionary, k: String) -> String:
 	if not bld_allowed(k, fac, cell(t)): return "Not here"
 	var lv := _i(b.get(k, 0))
 	if lv >= BLD[k].cost.size() - 1: return "Complete"
-	if lv >= bld_max(k, b): return "Needs a bigger town" if k == "hall" else "Raise the %s first" % bld_name("hall", fac)
+	if lv >= bld_max(k, b): return "Needs a bigger town" if k == "hall" else "Raise the council house first"
 	if gold("A") < bld_cost(k, lv + 1, fac, "A", t): return "Not enough drachmae"
 	return ""
 
@@ -1199,6 +1191,7 @@ func build_town(side: String, t: Dictionary, k: String) -> bool:
 	if gold(side) < c: return false
 	state.gold[side] = gold(side) - c
 	b[k] = lv + 1
+	WarWorks.note(self, side, t, k, c)
 	if side == "A": battle.log_chron("%s: %s raised to %s." % [t.name, bld_name(k, fac), BLD.hall.lv[lv] if k == "hall" else "level %d" % (lv + 1)], "gold")
 	emit_town(t)
 	return true
@@ -1235,6 +1228,7 @@ func recruit(side: String, t: Dictionary, k: String) -> Unit:
 	if side == "A": o.order = "skirmish" if d.cls in ["missile", "skirm"] else "follow"
 	var u := b.mk_unit(k, side, h.q, h.r, o)
 	u.acted = true
+	WarWorks.used(self, t, "raise")
 	if side == "A": b.log_chron("%s raised %s." % [t.name, u.name], "gold")
 	return u
 
@@ -1345,6 +1339,7 @@ func buy_sup(t: Dictionary, k: String) -> bool:
 	if not can_buy_sup(t, k): return false
 	state.gold.A = gold("A") - _i(DB.data().supplies[k].cost)
 	battle.sup[k] = _i(battle.sup.get(k, 0)) + 1
+	WarWorks.used(self, t, "buy")
 	return true
 
 # ------------------------------------------------------------------ the general's skills
@@ -1377,6 +1372,7 @@ func _maybe_event() -> void:
 
 func _event_ok(k: String) -> bool:
 	var g := gold("A")
+	if not WarEvents.fits(self, k): return false
 	match k:
 		"merc": return g >= 120
 		"omen": return g >= 30
@@ -1387,14 +1383,13 @@ func _event_ok(k: String) -> bool:
 		"veteran": return battle.side_units("A").any(func(u): return not u.hero and u.lvl >= 3)
 	return true
 
-## the event waiting for the player: {id, t, b, o}
+## the event waiting for the player: {id, t, b, o, d: what each answer comes to}
 func pending_event() -> Dictionary:
 	var k: String = state.get("pending", "")
 	if k == "": return {}
 	var E: Dictionary = EVENTS[k]
-	var body: String = E.b
-	if k == "omen": body = body % ("The seer Aristander would have called it a sign." if state.pfac == "mac" else "Any seer would call it a sign.")
-	return {"id": k, "t": E.t, "b": body, "o": E.o}
+	var x := WarEvents.tell(self, k)
+	return {"id": k, "t": E.t, "b": x.b, "o": E.o, "d": x.d}
 
 func bot_event_pick() -> int:
 	match str(state.pending):

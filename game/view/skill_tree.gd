@@ -17,6 +17,7 @@ var hero_name := "Menon"
 var pick := ""
 var _sure := false         ## asked whether to hand every point back, and waiting for the answer
 var hot := ""
+var war := false                 ## in War nobody marches to the next battle of a campaign, so the cards don't speak of it
 var _board: Control
 var _info: VBoxContainer
 
@@ -130,6 +131,15 @@ func redraw() -> void:
 	_board.queue_redraw()
 	_details()
 
+## what a skill does, without what it only does in the campaign
+static func _in_war(d: String) -> String:
+	var out := []
+	for s: String in d.trim_suffix(".").split(". "):
+		if s.begins_with("In the campaign"): continue
+		s = s.trim_prefix("In War, ").trim_suffix(", in camp and in war")
+		out.append(s.left(1).to_upper() + s.substr(1))
+	return ". ".join(out) + "."
+
 static func why_shut(k: String, kn: Array) -> String:
 	var S := DB.skill(k)
 	if S.get("ex", "") in kn: return "Closed. You chose %s." % DB.skill(S.ex).n
@@ -154,7 +164,7 @@ func _details() -> void:
 	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_child(hd)
 	_info.add_child(UIKit.label("Command. Costs %d momentum" % int(S.cost) if S.has("act") else "Always on", 15, Color("#8cc8f0") if S.has("act") else UIKit.GREEN))
-	var d := UIKit.label(str(S.d).replace("Menon", hero_name), 17)
+	var d := UIKit.label((_in_war(S.d) if war else str(S.d)).replace("Menon", hero_name), 17)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.add_child(d)
 	if S.has("ex") and st != "have" and not S.ex in kn: _wrap("You can have this or %s, never both." % DB.skill(S.ex).n, UIKit.TERRA)
