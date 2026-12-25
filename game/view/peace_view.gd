@@ -20,12 +20,12 @@ const MEN := {
 	"alexander": {"hair": "king", "dress": "chiton", "band": "#efe2c6", "lined": 1},
 	"menon": {"hair": "short", "beard": 1, "dress": "linen"},
 	"hamilcar": {"hair": "curls", "beard": 3, "dress": "cloak", "cloak": "#6a2a4c", "band": "#eabd45", "heavy": 1},
-	"postumius": {"hair": "short", "beard": 0, "dress": "cloak", "cloak": "#8a3524", "lined": 1, "grey": 1},
-	"sosistratus": {"hair": "curls", "beard": 2, "dress": "cloak", "cloak": "#1f5666", "band": "#efe2c6"},
+	"postumius": {"hair": "short", "beard": 0, "dress": "cloak", "cloak": "#8a3524", "lined": 1},
+	"sosistratus": {"hair": "curls", "beard": 2, "dress": "cloak", "cloak": "#1f5666", "band": "#efe2c6", "grey": 1},
 	"ptolemy": {"hair": "curls", "beard": 1, "dress": "linen", "cloak": "#6a2a4c"},
 }
 ## the officers who are asked to supper, by their power
-const GUESTS := {"car": {"hair": "curls", "beard": 2, "dress": "chiton"}, "rom": {"hair": "short", "beard": 0, "dress": "linen"},
+const GUESTS := {"car": {"hair": "curls", "beard": 2, "dress": "linen"}, "rom": {"hair": "short", "beard": 0, "dress": "linen"},
 	"syr": {"hair": "curls", "beard": 1, "dress": "chiton"}, "mac": {"hair": "long", "beard": 0, "dress": "linen"}}
 const SEALS := {"tribute": "coins", "hostages": "c_hero", "oath": "scroll"}
 const FREE := Color("#4b3d31")
@@ -335,7 +335,7 @@ func hint(text := "") -> void:
 	if not is_instance_valid(_hint): return
 	if text == "":
 		match mode:
-			"herald", "win": text = "Take what you want off the map and off the table. When the pebbles run out he gets up."
+			"herald", "win": text = "Take towns off the map and terms off the table. Everything costs pebbles, and this is all he'll give."
 			"ask": text = "This is what he wants. Accept it and the war is lost."
 			"lost": text = "He'll hold you to it when you meet again."
 	_hint.text = text
@@ -396,6 +396,7 @@ func pick_town(i: int) -> void:
 	elif not Peace.towns(w, "A").any(func(t: Dictionary) -> bool: return War._i(t.i) == i): return
 	elif _stones("town", town_of(i)) > left(): _too_dear(); return
 	else: terms.towns.append(i)
+	tell_town(i)
 	Audio.sfx("click")
 	refresh()
 
@@ -403,6 +404,7 @@ func pick(term: String) -> void:
 	if not mine() or _done: return
 	if not terms[term] and _stones(term) > left(): _too_dear(); return
 	terms[term] = not terms[term]
+	hint(Peace.TERMS[term].d)
 	Audio.sfx("coin_cup" if term == "tribute" else "click")
 	refresh()
 
@@ -474,9 +476,9 @@ func _questions() -> void:
 	for c in _row.get_children(): c.queue_free()
 	var live := Scheme.live(w)
 	_row.position = p(183, 596)
-	_push("Where is he going?", "where", true, "The towns he's after are ringed on your map." if live else "He's planning nothing yet, so there's no telling.")
+	_push("Where is %s going?" % his_name(w), "where", true, "The towns he's after are ringed on your map." if live else "He's planning nothing yet, so there's no telling.")
 	_push("What will he try after this?", "next", true, "He tells you what the next scheme will be.")
-	for b in _row.get_children(): (b as Button).custom_minimum_size.x = 330 * _k
+	for b in _row.get_children(): (b as Button).custom_minimum_size.x = 350 * _k
 	(_row.get_child(_row.get_child_count() - 2) as Button).disabled = not live
 	_hint.position = p(183, 560)
 	hint("He'll answer one of them. After that he's a guest.")
@@ -515,7 +517,7 @@ class IslandMap extends Control:
 			var at := at_geo(w.geo(w.cell(t)), size)
 			for pl: Array in War.PLACES: if pl[0] == t.name: at = at_geo(Vector2(pl[1], pl[2]), size)
 			if not Geometry2D.is_point_in_polygon(at, coast): at = at.move_toward(size * 0.5, size.x * 0.02)
-			towns.append({"i": War._i(t.i), "t": t, "at": at, "on": War._i(t.i) in open})
+			towns.append({"i": War._i(t.i), "t": t, "at": at, "on": view.mode != "supper" and War._i(t.i) in open})
 		for x: Dictionary in towns:
 			var box := PackedVector2Array([Vector2(-60, -60), Vector2(size.x + 60, -60), size + Vector2(60, 60), Vector2(-60, size.y + 60)])
 			for o: Dictionary in towns: if o != x: box = _nearer(box, x.at, o.at)
@@ -614,6 +616,13 @@ class IslandMap extends Control:
 			if seat: draw_rect(Rect2(c - Vector2(r, r) * 1.45, Vector2(r, r) * 2.9), VaseInk.K); draw_rect(Rect2(c - Vector2(r, r) * 1.15, Vector2(r, r) * 2.3), UIKit.CREAM)
 			else: draw_circle(c, r * 1.35, VaseInk.K, true, -1, true); draw_circle(c, r, UIKit.CREAM if x.on or named else Color("#a8967c"), true, -1, true)
 			if got: draw_circle(c, r * 0.55, VaseInk.K, true, -1, true)
+			# what it would cost, before you press
+			if x.i == over and x.on and not got and view.mine() and view._pile:
+				var n := view._stones("town", x.t)
+				for j in n:
+					var o := view._pile._by_town(x.i, j, n) - position
+					draw_circle(o, 6.5 * view._k, Color(VaseInk.K, 0.75), true, -1, true)
+					Pebbles.socket(self, o, 5.0 * view._k)
 			var col := UIKit.CREAM if x.on or named else Color(UIKit.MUTED, 0.75)
 			if x.i == over and x.on: col = UIKit.GOLD
 			var at: Vector2 = x.spot.position + Vector2(0, px * 0.95)

@@ -386,7 +386,7 @@ func _him() -> void:
 		if S.ringed:
 			var names: Array = S.targets.map(func(i: Variant) -> String: return w.town_at(view.b.map.cells[int(i)]).name)
 			says.append("He's after [b]%s[/b]." % Peace._list(names))
-		if S.spied and not Scheme.out(w): says.append("They march on turn [b]%d[/b], %d companies of them." % [War._i(S.march), Scheme.spy(w).n])
+		if S.spied and not Scheme.out(w): says.append("[b]%d[/b] companies march on turn [b]%d[/b]." % [Scheme.spy(w).n, War._i(S.march)])
 		if Scheme.out(w):
 			if known and S.kind != "bleed": says.append("He has until turn [b]%d[/b] to do it." % War._i(S.due))
 			says.append("[b]%d[/b] of your companies next to %s could carry off his stores." % [Scheme.robbers(w), base])
@@ -509,6 +509,7 @@ func _list() -> void:
 		if ts.is_empty(): continue
 		var name: String = "Yours" if sd == "A" else War.FAC[w.state.foe].n if sd == "B" else "Free towns"
 		_body.add_child(UIKit.title(name, 18, UIKit.GOLD if sd == "A" else Color(DB.fac(w.fac_of(sd)).css).lightened(0.2)))
+		ts.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.cap and not y.cap)
 		for t in ts:
 			var bits := []
 			if t.cap: bits.append("capital")
@@ -516,7 +517,7 @@ func _list() -> void:
 			if War._i(t.unrest) > 0: bits.append("unrest")
 			if not t.siege.is_empty(): bits.append("besieged")
 			var tt: Dictionary = t
-			if not t.cap and Gifts.line(t.name) != "": bits.append(Gifts.line(t.name).get_slice(". ", 0))
+			if not t.cap and Gifts.line(t.name) != "": bits.push_front(Gifts.line(t.name).get_slice(". ", 0))
 			_row(t.name, War.dr(w.town_income(t)) if sd == "A" else "", _cap(", ".join(bits)), "", func(): open_town(tt), "crown" if t.cap else Icons.of_town(t.name) if Gifts.line(t.name) != "" else "city")
 
 static func _cap(s: String) -> String: return s.left(1).to_upper() + s.substr(1) + ("." if s != "" else "")

@@ -673,7 +673,8 @@ func _on_war_finished(won: bool) -> void:
 ## the last page of a war: how it ended, what happened on the way, what was signed, and the count
 static func war_story(w: War, won: bool) -> Array:
 	var b := w.battle
-	var out := [w.win_text() if won else w.lose_text().trim_suffix(" ".join(Peace.words(w))).strip_edges()]
+	var signed := "%s has had enough, and %s signed what you put in front of him." % [War.FAC[w.state.foe].n, PeaceView.his_name(w)]
+	var out := [(signed if w.state.why == "signed" else w.win_text()) if won else w.lose_text().trim_suffix(" ".join(Peace.words(w))).strip_edges()]
 	var told := WarTale.lines(w).map(func(l: Dictionary) -> String:
 		return "[color=%s][b]Turn %d[/b][/color]   %s" % ["#8fcf6a" if l.good else "#e0806a", l.t, l.x if not l.get("turn", false) else "[color=#f3d79a]%s[/color]" % l.x])
 	if told.size(): out.append("\n".join(told))
