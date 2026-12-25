@@ -1495,8 +1495,10 @@ func _ground_now() -> int:
 	if mode == "war": h = h * 31 + (scenario as War).going()
 	for i: int in occ:
 		var o: Unit = occ[i]
-		# (added up, so that it doesn't matter in what order they came there)
-		if o: h += hash([i, o.id, o.side, o.routed, o.unseen])
+		if o == null: continue
+		var x := hash([i, o.id, o.side, o.routed, o.unseen])
+		# (in War they are added up, so that it doesn't matter in what order they came there)
+		h = h + x if mode == "war" else h * 31 + x
 	for c in map.cells: if c.fire > 0 or c.gate_side != "": h = h * 31 + hash([c.i, c.fire, c.gate_side, c.gate_hp])
 	return h
 
@@ -1523,12 +1525,12 @@ func _threats_slowly(u: Unit) -> void:
 		await _breath()
 	if _reach_now(_threatens(u)) == now: _threats[u.side] = [now, m]
 
-## adds one to every hex this company could strike. What it could strike is kept for as long as the ground is the same: each
-## man of his who thinks may know of others of ours, since some are hidden from him, and only the adding up differs
+## adds one to every hex this company could strike. In War what it could strike is kept for as long as the ground is the
+## same: each man of his who thinks may know of others of ours, since some are hidden from him, and only the adding up differs
 func _count_reach(f: Unit, m: Dictionary, ground: int) -> void:
 	var now := hash([ground, _stands_now(f)])
 	var had: Array = _strikes.get(f.id, [0, {}])
-	if had[0] != now: had = [now, _could_strike(f)]; _strikes[f.id] = had
+	if had[0] != now or mode != "war": had = [now, _could_strike(f)]; _strikes[f.id] = had
 	for i in had[1]: m[i] = m.get(i, 0) + 1
 
 func _could_strike(f: Unit) -> Dictionary:
