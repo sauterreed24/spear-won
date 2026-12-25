@@ -58,6 +58,7 @@ static func _him(w: War) -> String: return w.leader("B")
 
 const NARROW := 1.0 / 3.0      ## the share of everything on the table a winner can pay for when both sides are worn out alike
 const CRUSHING := 0.8          ## and when he's as fresh as the day he landed
+const MOST := 110              ## however much there is on the table
 const STONE := 5               ## the terms are priced in fives
 
 ## everything he could ask for, added up
@@ -72,7 +73,7 @@ static func budget(w: War, winner: String) -> int:
 	var ahead := clampf((Will.of(w, winner) - Will.of(w, _foe(winner))) / float(Will.START), 0.0, 1.0)
 	var all := table(w, winner)
 	var n := int(all * lerpf(NARROW, CRUSHING, ahead)) + (CONGRESS if Gifts.has(w, winner, "Gela") else 0)
-	return clampi(n / STONE * STONE, TOWN, maxi(TOWN, all - 2 * TOWN))
+	return clampi(n / STONE * STONE, TOWN, clampi(all - 2 * TOWN, TOWN, MOST))
 
 ## is this the town the loser would start his next war in
 static func is_seat(w: War, side: String, t: Dictionary) -> bool:

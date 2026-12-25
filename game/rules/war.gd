@@ -815,7 +815,7 @@ func income(side: String) -> int:
 const HIS_SILVER := [30, 120, 220]
 
 ## the most companies he keeps in the field, by the size of the island. Rome keeps a few more (PERS)
-const HIS_MOST := {"s": 14, "m": 16, "l": 17}
+const HIS_MOST := {"s": 14, "m": 16, "l": 15}
 
 const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
 

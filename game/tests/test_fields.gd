@@ -300,7 +300,7 @@ func test_down_to_the_last_it_breaks_and_the_war_goes_on() -> void:
 	assert_false(elsewhere.routed, "only those who were there")
 	assert_eq(T.invariants(b), [])
 
-func test_six_of_seven_is_enough_and_five_with_the_general_and_a_few_flank_blows() -> void:
+func test_five_of_seven_is_enough_and_four_with_the_general_and_a_few_flank_blows() -> void:
 	for lord: bool in [false, true]:
 		var a := _fight(7, 7)
 		var b: Battle = a[0]
@@ -310,7 +310,7 @@ func test_six_of_seven_is_enough_and_five_with_the_general_and_a_few_flank_blows
 		while f.broke == "":
 			G.kill(b, a[2][n]); n += 1
 			b.check_end()
-		assert_eq(n, 5 if lord else 6)
+		assert_eq(n, 4 if lord else 5)
 
 func test_next_to_nothing_left_at_the_end_of_a_turn_is_nothing() -> void:
 	for side: String in ["A", "B"]:
