@@ -457,7 +457,7 @@ func _process(_d: float) -> void:
 ## the drawing over the town, and room for it among the name bars
 func _hold_up() -> void:
 	var c := _base()
-	var on := c != null and not v.b.over and not v.hud.dialogue_open() and not v.hud.modal and v.rig.shoulder_k < 0.1 and v.rig.cam.current
+	var on := c != null and not v.b.over and not v.hud.dialogue_open() and not v.hud.modal and v.rig.shoulder_k < 0.1 and v.rig.cam.current and v.war_ui.hall == null
 	if on:
 		var p := v.field.cell_pos(c) + Vector3(0, 8.0, 0)      # over the name
 		var vs := v.get_viewport().get_visible_rect().size
@@ -466,6 +466,7 @@ func _hold_up() -> void:
 			var at := v.rig.cam.unproject_position(p) - Vector2(Sign.D * 0.5, Sign.TALL)
 			on = Rect2(Vector2(-10, v.hud.under() - 40), vs + Vector2(0, 40)).has_point(at + Vector2(Sign.D * 0.5, Sign.D * 0.5))
 			sign.position = at.max(Vector2(4, v.hud.under()))
+			if v.war_ui.side.visible and v.war_ui.side.get_global_rect().intersects(Rect2(sign.position, sign.size)): on = false
 	sign.visible = on
 	if v.landing and v.landing.choosing: return
 	v.kept.clear()

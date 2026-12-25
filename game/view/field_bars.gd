@@ -35,7 +35,7 @@ class Bar:
 
 	func _init(id_: int, foe_: Color) -> void:
 		id = id_
-		foe = ArmyBar.theirs(foe_)
+		foe = UnitNode.sides.get("B", ArmyBar.theirs(foe_))
 		name = "Field%d" % id
 		size = Vector2(WIDE, TALL)
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -74,7 +74,7 @@ class Bar:
 			var bit := func(a: float, z: float, col: Color, y_: float, h_: float) -> void:
 				if z > a: draw_rect(Rect2(minf(from + way * a, from + way * z), y_, z - a, h_), col)
 			bit.call(0.0, full, Color(0, 0, 0, 0.6), y, h)
-			var col := ArmyBar.OURS if s == 0 else foe
+			var col: Color = UnitNode.sides.get("A", ArmyBar.OURS) if s == 0 else foe
 			if val[s] <= LOW: col = col.lightened(0.25)
 			var now: float = full * val[s] / 100.0
 			bit.call(now, full * was[s] / 100.0, Color("#f6e2b8", 0.85), y, h)
@@ -191,7 +191,7 @@ func _process(d: float) -> void:
 	var vs := get_viewport_rect().size
 	var top := v.hud.under() + 2.0
 	# in among the men with the panels put away, there is only the fight to look at
-	var away: bool = v.hud._cleared or v.b.over or v.drawing or (v.hud.modal != null and v.hud.modal)
+	var away: bool = v.hud._cleared or v.b.over or v.drawing or (v.hud.modal != null and v.hud.modal) or (v.war_ui != null and v.war_ui.hall != null)
 	for id: int in bars.keys():
 		var x: Bar = bars[id]
 		x.step(d)
@@ -210,6 +210,8 @@ func _process(d: float) -> void:
 				lo.y = minf(lo.y, at.y)
 				sum += at.x
 				n += 1
+		# with a page open at the side the fight behind it can wait
+		if n > 0 and v.war_ui and v.war_ui.side.visible and v.war_ui.side.get_global_rect().has_point(Vector2(sum / n, maxf(top, lo.y))): n = 0
 		var on := n > 0 and not away
 		if on != x.visible:
 			x.visible = on

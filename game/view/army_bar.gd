@@ -155,7 +155,7 @@ func _paint() -> void:
 	_pic.draw_rect(Rect2(0, y, w, h), Color(0, 0, 0, 0.6))
 	for s in 2:
 		var full := mid - 3.0
-		var col := OURS if s == 0 else theirs(_foe)
+		var col: Color = UnitNode.sides.get("A", OURS) if s == 0 else UnitNode.sides.get("B", theirs(_foe))
 		var now: float = full * _val[s] / 100.0
 		var was: float = full * _was[s] / 100.0
 		if s == 0:

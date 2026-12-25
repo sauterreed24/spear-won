@@ -237,6 +237,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_moved = 999
 		return
 	if ev is InputEventMouseButton:
+		# a wheel turned over a list or a page belongs to that, also once it has come to its end
+		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and get_viewport().gui_get_hovered_control() != null: return
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed: zoom(0.88, ev.position); return
 		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed: zoom(1.13, ev.position); return
 		if ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
