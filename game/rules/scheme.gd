@@ -86,8 +86,7 @@ const RUINED := Will.RUINED              ## his will
 const RUINED_NAMED := Will.NAMED       ## when you had named it
 const OFF_YOU := Will.HURT
 const OFF_HIM := Will.CAME_OFF
-const ROBBERS := 2              ## companies of yours beside his base that can carry off the stores
-const LEFT_THERE := 1           ## if no more than this many of his are there
+const ROBBERS := 2              ## companies of yours beside his base that can carry off the stores, if he hasn't as many there
 const ROB_GOLD := 100           ## in tens of drachmae
 const ROB_SUP := ["kit", "wine"]
 # what it does to you, if it comes off, until you take one of the towns back
@@ -1082,13 +1081,17 @@ static func scout(w: War) -> void:
 		b.emit("banner", {"text": "It was a trap", "sub": "They were waiting behind %s" % w.town_at(base).name, "kind": "red"})
 		b.log_chron("You came up to %s and his army was behind it. His men hit 25%% harder this turn." % w.town_at(base).name, "bad")
 
-## he's out, and two of your companies have got to the town he left, with no more than one of his there to stop them. They
-## needn't take the town. The stores are lying in the open
+## he's out, and more of your companies are at the town he left than he has there to stop them. They needn't take the town.
+## The stores are lying in the open
 static func _open_to_robbers(w: War) -> bool:
 	if not out(w) or _s(w).kind == "bleed": return false
 	var base := _c(w, War._i(_s(w).base))
-	return _ours(w).filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege" and HexMap.dist(u, base) <= 1).size() >= ROBBERS \
-		and w.battle.side_units("B").filter(func(u: Unit) -> bool: return not u.routed and HexMap.dist(u, base) <= 1).size() <= LEFT_THERE
+	return _ours(w).filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege" and HexMap.dist(u, base) <= 1).size() >= robbers(w)
+
+## how many it takes
+static func robbers(w: War) -> int:
+	var base := _c(w, War._i(_s(w).base))
+	return maxi(ROBBERS, 1 + w.battle.side_units("B").filter(func(u: Unit) -> bool: return not u.routed and u.boss == "" and HexMap.dist(u, base) <= 1).size())
 
 ## an army has broken in a field. Fields calls it
 static func broke(w: War, f: Dictionary, side: String) -> void:

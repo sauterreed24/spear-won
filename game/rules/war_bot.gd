@@ -50,6 +50,7 @@ func turn() -> void:
 	_statecraft()
 	if b.over: return
 	_go_round()
+	if reads: _grab()
 	tactics.turn()
 
 # ------------------------------------------------------------------ talking
@@ -346,8 +347,7 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	var g := Scheme.goods(w)
 	# nobody walks into a square he hasn't looked at, with an army of his standing by it that could make him sorry. It may be
 	# a trap
-	if g.kind == "canvas" and Scheme.rings(w).is_empty():
-		if not _traps(free, his, b.map.cells[War._i(g.i)], EVEN): return {}
+	if g.kind == "canvas" and Scheme.rings(w).is_empty() and _traps(free, his, b.map.cells[War._i(g.i)], EVEN):
 		_keep_off(b.map.cells[War._i(g.i)])
 		return {"not": [War._i(g.i)]}
 	if g.kind == "": return {}
@@ -367,7 +367,8 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	if men.is_empty(): return {}
 	var at := Scheme.middle(w, men)
 	var want: Array = Scheme.rings(w).map(func(i: int) -> Cell: return b.map.cells[i])
-	var gone := Scheme.out(w)
+	# (everybody hears of it when an army marches out of a town. Nobody does when one lies down behind it)
+	var gone: bool = Scheme.out(w) and w.state.scheme.kind != "bleed"
 	var inside := his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= 1).size()
 	var L := Scheme.packs(w, "B")
 	var army: Array = L[0] if L.size() else []
@@ -395,7 +396,8 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 		return {"goal": base}
 	if meet:
 		_count("meet")
-		return {"goal": b.hex_of(_nearest(army, at))}
+		out["goal"] = b.hex_of(_nearest(army, at))
+		return out
 	# two companies in the town of ours he's nearly at, one behind the wall and one beside it
 	_sort(want, func(c: Cell) -> float: return -HexMap.dist(where, c))
 	for c: Cell in want:
@@ -439,6 +441,35 @@ func _go_round() -> void:
 			if walk[i] < bs: bs = walk[i]; best = rg[i].h
 		if best != b.hex_of(u): b.order_move(u, best)
 		if b.can_order(u): b.finish_unit(u)
+
+## his stores lie open and enough of ours can be beside them this turn: they go there, whatever else they were told
+func _grab() -> void:
+	if not Scheme.out(w) or w.state.scheme.kind == "bleed" or Peace.truce(w): return
+	var base: Cell = b.map.cells[War._i(w.state.scheme.base)]
+	var need := Scheme.robbers(w)
+	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and u.cls != "siege" and not w.state.broken.has(u.id))
+	var there := men.filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= 1)
+	var stay := there.slice(0, need)
+	var go := []
+	var taken := {}
+	for u: Unit in men:
+		if stay.size() + go.size() >= need: break
+		if u in there or not b.can_order(u) or b.cp < b.cost(u) or HexMap.dist(u, base) > u.mv + 1: continue
+		var rg := b.move_range(u)
+		var best: Cell = null
+		for i: int in rg:
+			var h: Cell = rg[i].h
+			if HexMap.dist(h, base) > 1 or taken.has(i) or (b.unit_at(h) and b.unit_at(h) != u): continue
+			if best == null or b.threat_at(u, h) < b.threat_at(u, best): best = h
+		if best: go.append([u, best]); taken[best.i] = true
+	if stay.size() + go.size() < need: return
+	_count("grab")
+	for u: Unit in stay: _sit(u)
+	for x: Array in go:
+		if not x[0].alive() or not b.can_order(x[0]) or b.cp < b.cost(x[0]): continue
+		b.order_move(x[0], x[1])
+		if b.over: return
+		if b.can_order(x[0]): b.finish_unit(x[0])
 
 ## some of the body to take the town he prepared in while his army is out of it. Until he marches they wait a little way off.
 ## Fills `party` and gives back where it goes, null when it isn't worth it or nobody can be spared
