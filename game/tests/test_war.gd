@@ -91,7 +91,7 @@ func test_income_and_upkeep_match_the_web_formulas() -> void:
 		var got := {"incA": w.income("A"), "incB": w.income("B"), "paidB": w.income_paid("B"), "upA": w.upkeep("A"), "upB": w.upkeep("B"), "netA": w.net_income("A"), "netB": w.net_income("B")}
 		# (what he's paid isn't the web build's any more. Since R21 his people at home send him silver however many towns he
 		# has, and each commander's share was set by playing whole wars, so the web's two numbers for it are replaced here)
-		want.paidB = roundi(want.incB * [0.8, 1.0, 1.0][1 + signi(roundi((float(row[2]) - 1.0) * 10))] * 1.2 * float(War.PERS[row[1]].inc)) + roundi(War.HIS_SILVER[1 + signi(roundi((float(row[2]) - 1.0) * 10))] * float({"car": 0.85, "rom": 1.15}.get(row[1], 1.0)))
+		want.paidB = roundi(want.incB * [0.8, 1.0, 1.0][1 + signi(roundi((float(row[2]) - 1.0) * 10))] * 1.2 * float(War.PERS[row[1]].inc)) + roundi(War.HIS_SILVER[1 + signi(roundi((float(row[2]) - 1.0) * 10))] * float(War.PERS[row[1]].get("silver", [1.0, 1.0, 1.0])[1 + signi(roundi((float(row[2]) - 1.0) * 10))]))
 		want.netB = want.paidB - Battle.jround(want.upB)
 		for k in want:
 			assert_almost_eq(float(got[k]), float(want[k]), 0.0001, "%s v %s %s" % [row[0], row[1], k])
