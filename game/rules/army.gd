@@ -10,6 +10,9 @@ extends RefCounted
 ## Battle.army: {on, A and B: {ledger, ft, fn: the last turn it was struck from the side and how often, gen: the turn
 ## its general fell, thin: fights to its last company}, camps: {side: {i: cell index, lost}}, purse: drachmae taken
 ## in the battle (in tens, as in the war chest), broke: the side that broke, how, shown: [A, B] as last announced}
+##
+## In War there are many fights at once and each keeps count for itself (Fields). Whatever here takes `f` asks about that
+## fight alone when it's given one, and about everybody on the field when it isn't.
 
 const LOSS := 70.0           ## what losing the whole army would cost
 const ROUTED := 0.7            ## a company that has run counts for this much of its strength, until it rallies
@@ -75,13 +78,15 @@ static func counts(u: Unit) -> bool:
 
 ## all the strength it has had on this field. Companies certain to come are part of his army, so losing the first of
 ## them can't break it before they're here
-static func _whole(b: Battle, side: String) -> float:
+static func _whole(b: Battle, side: String, f := {}) -> float:
+	if f.size(): return Fields.joined(f, side)
 	var all := 0.0
 	for u in b.units: if u.side == side and counts(u): all += u.maxhp
 	if side == "B" and b.scenario: for x: Array in b.scenario.coming(): all += strength(x[0], x[1])
 	return all
 
-static func _raw(b: Battle, side: String) -> float:
+static func _raw(b: Battle, side: String, f := {}) -> float:
+	if f.size(): return Fields.raw(b, f, side)
 	var lost := 0.0
 	for u in b.units:
 		if u.side != side or not counts(u): continue
@@ -98,26 +103,37 @@ static func strength(t: String, lvl: int) -> float:
 	var d := DB.unit(t)
 	return float(d.hp) + (lvl - 1) * (4.0 + float(d.gr[0]) / 25.0)
 
-static func morale(b: Battle, side: String) -> float: return clampf(_raw(b, side), 0.0, 100.0) if on(b) else 100.0
+static func morale(b: Battle, side: String, f := {}) -> float: return clampf(_raw(b, side, f), 0.0, 100.0) if on(b) or f.size() else 100.0
+
+## what is written down about a side: its ledger, and when it was last struck from the side
+static func _book(b: Battle, side: String, f: Dictionary) -> Dictionary: return f[side] if f.size() else b.army[side]
+## what losing the whole of an army costs it
+static func _loss(f: Dictionary) -> float: return Fields.LOSS if f.size() else LOSS
+## does this company count for anything in the fight
+static func _in(u: Unit, f: Dictionary) -> bool: return float(f[u.side].ids.get(u.id, 0.0)) > 0.0 if f.size() else counts(u)
+
 
 ## [ours, theirs] in whole numbers. It reads 0 only when that army is broken
-static func bar(b: Battle) -> Array: return [ceili(morale(b, "A")), ceili(morale(b, "B"))]
+static func bar(b: Battle, f := {}) -> Array: return [ceili(morale(b, "A", f)), ceili(morale(b, "B", f))]
 
-static func fielded(b: Battle, side: String) -> int:
+static func fielded(b: Battle, side: String, f := {}) -> int:
+	if f.size(): return Fields.came(f, side)
 	var n := 0
 	for u in b.units: if u.side == side and counts(u): n += 1
 	return n
 
-static func fighting(b: Battle, side: String) -> int:
+static func fighting(b: Battle, side: String, f := {}) -> int:
+	if f.size(): return Fields.standing(b, f, side)
 	var n := 0
 	for u in b.units: if u.side == side and (u.alive() or u.hid) and not u.routed and counts(u): n += 1
 	return n
 
-static func general(b: Battle, side: String) -> Unit:
-	for u in b.units: if u.side == side and u.alive() and (u.boss != "" or u.hero): return u
+static func general(b: Battle, side: String, f := {}) -> Unit:
+	for u in b.units: if u.side == side and u.alive() and (u.boss != "" or u.hero) and (f.is_empty() or f[side].ids.has(u.id)): return u
 	return null
 
-static func broken(b: Battle, side: String) -> bool:
+static func broken(b: Battle, side: String, f := {}) -> bool:
+	if f.size(): return fielded(b, side, f) > 0 and (_raw(b, side, f) <= 0.0 or _spent(b, side, f))
 	if not on(b): return false
 	var all := fielded(b, side)
 	if all == 0: return side == "A" or general(b, side) == null
@@ -127,10 +143,11 @@ static func broken(b: Battle, side: String) -> bool:
 	return _spent(b, side)
 
 ## down to the last company it had, or the last but one for an army of any size
-static func _spent(b: Battle, side: String) -> bool: return fighting(b, side) <= (0 if b.army[side].thin or fielded(b, side) < THIN else 1)
+static func _spent(b: Battle, side: String, f := {}) -> bool: return fighting(b, side, f) <= (0 if _book(b, side, f).get("thin", false) or fielded(b, side, f) < THIN else 1)
 
 ## tell the screen when either number has changed
-static func note(b: Battle) -> void:
+static func note(b: Battle, f := {}) -> void:
+	if f.size(): Fields.note(b, f); return
 	if not on(b): return
 	var now := bar(b)
 	if now == b.army.shown: return
@@ -139,11 +156,11 @@ static func note(b: Battle) -> void:
 	b.emit("army", {"A": now[0], "B": now[1], "was": was})
 
 ## the end of either side's turn: an army with next to nothing left doesn't stand about waiting for the last blow
-static func falter(b: Battle) -> void:
-	if not on(b) or Pursuit.on(b): return
+static func falter(b: Battle, f := {}) -> void:
+	if f.is_empty() and (not on(b) or Pursuit.on(b)): return
 	for s: String in ["A", "B"]:
-		var left := _raw(b, s)
-		if left > 0.0 and left <= FAINT and fielded(b, s) > 0: hit(b, s, left + 0.5, "faint")
+		var left := _raw(b, s, f)
+		if left > 0.0 and left <= FAINT and fielded(b, s, f) > 0: hit(b, s, left + 0.5, "faint", 0, f)
 
 ## for the bar: what an army breaks at, and when that is about to happen to one of them
 static func words_breaks(b: Battle) -> String:
@@ -155,38 +172,44 @@ static func words_breaks(b: Battle) -> String:
 # ------------------------------------------------------------------ what is done to it
 
 ## something other than losses that costs an army morale (or gives it some, below nothing)
-static func hit(b: Battle, side: String, n: float, why: String, id := 0) -> void:
-	if not on(b) or n == 0.0: return
-	b.army[side].ledger = float(b.army[side].ledger) + n
-	b.emit("ledger", {"side": side, "n": n, "why": why, "id": id})
-	note(b)
+static func hit(b: Battle, side: String, n: float, why: String, id := 0, f := {}) -> void:
+	if n == 0.0 or (f.is_empty() and not on(b)): return
+	var book := _book(b, side, f)
+	book.ledger = float(book.ledger) + n
+	var e := {"side": side, "n": n, "why": why, "id": id}
+	if f.size(): e.field = f.id
+	b.emit("ledger", e)
+	note(b, f)
 
 ## a blow from the side or from behind, seen by the whole line
 static func flanked(b: Battle, d: Unit) -> void:
-	if not on(b) or not b.army.has(d.side): return
-	var s: Dictionary = b.army[d.side]
+	var f := Fields.of(b, d)
+	if f.is_empty() and (not on(b) or not b.army.has(d.side)): return
+	var s := _book(b, d.side, f)
 	if int(s.ft) != b.turn: s.ft = b.turn; s.fn = 0
 	if int(s.fn) * FLANK >= FLANK_MAX: return
 	s.fn = int(s.fn) + 1
-	hit(b, d.side, FLANK, "flank", d.id)
+	hit(b, d.side, FLANK, "flank", d.id, f)
 
 ## what this blow is likely to take off the other army's bar, by its forecast: {n: points to be expected, most: points if
 ## it destroys them, p: how likely it is to break that army, breaks: it all but certainly does, may: it might, ends: whatever else it does, they'll break when this turn is over}.
 ## What breaking his plan would add is counted only when we have named the plan
 static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var out := {"n": 0, "most": 0, "p": 0.0, "breaks": false, "may": false, "ends": false}
-	if not on(b) or not b.army.has(d.side) or Pursuit.on(b): return out
-	var s: Dictionary = b.army[d.side]
-	var was := _raw(b, d.side)
+	var fld := Fields.of(b, d)
+	if fld.is_empty() and (not on(b) or not b.army.has(d.side) or Pursuit.on(b)): return out
+	var s := _book(b, d.side, fld)
+	var was := _raw(b, d.side, fld)
+	var many := fielded(b, d.side, fld)
 	var side := FLANK if f.a.flank and (int(s.ft) != b.turn or int(s.fn) * FLANK < FLANK_MAX) else 0
-	var part := LOSS * d.maxhp / maxf(1.0, _whole(b, d.side)) if counts(d) else 0.0
+	var part := _loss(fld) * (float(fld[d.side].ids[d.id]) if fld.size() else float(d.maxhp)) / maxf(1.0, _whole(b, d.side, fld)) if _in(d, fld) else 0.0
 	var runs: bool = not d.routed and not d.firm and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank, f.a.press) <= 0.0
 	# [what it costs, are they out of the fight] if the blow destroys them, and if it doesn't
 	var dead := side + part * (1.0 - ROUTED if d.routed else 1.0) + Plan.would_cost(b, d, true, f.a.flank > 0)
-	if d.boss != "": dead += clampf(was - dead - LORD_FLOOR, 0.0, LORD)
+	if d.boss != "" or (d.hero and fld.size()): dead += clampf(was - dead - LORD_FLOOR, 0.0, LORD)
 	var hurt := side + (part * ROUTED if runs else 0.0) + Plan.would_cost(b, d, runs, f.a.flank > 0)
-	var least := 0 if s.thin or fielded(b, d.side) < THIN else 1
-	var last: bool = counts(d) and not d.routed and fighting(b, d.side) - 1 <= least and not (d.side == "B" and b.scenario and b.scenario.coming().size())
+	var least := 0 if s.get("thin", false) or many < THIN else 1
+	var last: bool = _in(d, fld) and not d.routed and fighting(b, d.side, fld) - 1 <= least and not (fld.is_empty() and d.side == "B" and b.scenario and b.scenario.coming().size())
 	var p := 0.0
 	if was - dead <= 0.0 or last: p += f.kill_p
 	if was - hurt <= 0.0 or (last and runs): p += 1.0 - f.kill_p
@@ -205,12 +228,13 @@ static func toll_words(t: Dictionary) -> String:
 	return "About %d off their army." % t.n if t.n > 0 else ""
 
 ## what the general's death would cost his army now
-static func lord_price(b: Battle, side: String) -> float: return clampf(_raw(b, side) - LORD_FLOOR, 0.0, LORD)
+static func lord_price(b: Battle, side: String, f := {}) -> float: return clampf(_raw(b, side, f) - LORD_FLOOR, 0.0, LORD)
 
 static func lord_fell(b: Battle, d: Unit) -> void:
-	if not on(b): return
-	b.army[d.side].gen = b.turn
-	hit(b, d.side, lord_price(b, d.side), "king" if d.king else "general", d.id)
+	var f := Fields.of(b, d)
+	if f.is_empty() and not on(b): return
+	_book(b, d.side, f).gen = b.turn
+	hit(b, d.side, lord_price(b, d.side, f), "king" if d.king else "general", d.id, f)
 
 # ------------------------------------------------------------------ camps
 
@@ -272,11 +296,13 @@ static func pulls(b: Battle, u: Unit) -> Dictionary:
 
 ## a blow is worth more when it takes the heart out of an army: a company that will run, or one struck from the side
 static func worth(b: Battle, u: Unit, t: Unit, fc: Dictionary) -> float:
-	if not on(b) or not counts(t): return 0.0
+	var f := Fields.of(b, t)
+	if f.is_empty() and not on(b) or not _in(t, f): return 0.0
 	if t.routed: return -12.0
 	var s := 0.0
 	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve() + fc.a.press * b.PRESS_HEART) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
-	if fc.a.flank and (int(b.army[t.side].ft) != b.turn or int(b.army[t.side].fn) * FLANK < FLANK_MAX): s += 4.0
+	var book := _book(b, t.side, f)
+	if fc.a.flank and (int(book.ft) != b.turn or int(book.fn) * FLANK < FLANK_MAX): s += 4.0
 	var home := camp(b, u.side)
 	if home and HexMap.dist(b.hex_of(t), home) <= 2: s += 10.0
 	return s
@@ -301,9 +327,9 @@ static func errand(b: Battle, u: Unit, rg: Dictionary) -> Cell:
 
 ## the order in which an army goes: the company with the least heart among those in contact, then its neighbours, ring
 ## by ring, and last whoever is touching nobody. [[unit ids], ...]
-static func rings(b: Battle, side: String) -> Array:
+static func rings(b: Battle, side: String, f := {}) -> Array:
 	var left: Array[Unit] = []
-	for u in b.side_units(side): if u.boss == "" and not u.hero and not u.king: left.append(u)
+	for u in b.side_units(side): if u.boss == "" and not u.hero and not u.king and (f.is_empty() or f[side].ids.has(u.id)): left.append(u)
 	if left.is_empty(): return []
 	var first: Unit = null
 	for u in left:
