@@ -25,7 +25,7 @@ Claude Code updates this file at the start of each milestone.
 
 Measured against `docs/probes/r18-war.txt`, over at least 60 wars.
 
-Steps: [x] writers' room and design (`docs/r21-the-war-for-sicily.md`), [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r21-war.txt`), [ ] screens, [ ] talk and Library, [ ] random clicks, outsider, smoothness, captures, merge.
+Steps: [x] writers' room and design (`docs/r21-the-war-for-sicily.md`), [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r21-war.txt`), [x] screens, [x] talk and Library, [x] random clicks and two outsiders, [ ] their faults fixed (standing orders, dark ground, crowded fights, a Rome that sits still, the same opening every time), [ ] smoothness, a fresh outsider, captures, merge.
 
 ## R20. A general across the field (done Dec 24)
 
