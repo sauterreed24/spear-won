@@ -757,8 +757,10 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0
 
 func die(d: Unit, src: Unit) -> void:
 	if d.king and King.saved(self, src): return
-	if d.hero and d.side == "A": log_chron("%s fell." % d.name, "bad")
-	elif d.boss: log_chron("%s was carried off the field." % d.name if mode == "war" else "%s fell." % d.name, "gold")
+	# (in War he comes back, and War.on_death says when)
+	if mode == "war" and (d.boss != "" or d.hero and d.side == "A"): pass
+	elif d.hero and d.side == "A": log_chron("%s fell." % d.name, "bad")
+	elif d.boss: log_chron("%s fell." % d.name, "gold")
 	remove_unit(d)
 	emit("die", {"id": d.id, "boss": d.boss != "", "by": src.id if src else 0})
 	if d.king: King.fell(self, src)

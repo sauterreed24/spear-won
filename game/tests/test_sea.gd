@@ -119,7 +119,9 @@ func test_ships_are_saved() -> void:
 
 func test_the_enemy_raids_an_open_town() -> void:
 	var sailed := 0
-	for s in 3:
+	# (he sends ships only for a scheme that needs them, so it takes a few wars to see it)
+	for s in 10:
+		if sailed: break
 		var b := _war(40 + s)
 		var w := b.scenario as War
 		for i in 14:
@@ -127,7 +129,7 @@ func test_the_enemy_raids_an_open_town() -> void:
 			_next(b)
 			sailed += int(w.state.ai.get("sailed", 0))
 			assert_eq(T.invariants(b), [])
-	gut.p("companies the enemy put to sea in three wars: %d" % sailed)
+	gut.p("companies the enemy put to sea: %d" % sailed)
 	assert_gt(sailed, 0)
 
 func test_every_town_can_be_reached_on_foot() -> void:

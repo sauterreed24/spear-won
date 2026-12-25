@@ -22,7 +22,7 @@ const NAMES := {"cut": "Cut the island in two", "starve": "Starve the capital", 
 ## what stands in the square for each, for the wax tablet
 const TELLS := {
 	"cut": "Mules with packs. He wants the two towns your inland roads run through.",
-	"starve": "Empty grain carts. He wants the two towns nearest your capital.",
+	"starve": "Empty grain carts. He wants two of the towns nearest your capital.",
 	"coast": "Hulls drawn up on the shore. He wants two of your harbours.",
 	"bleed": "Nothing in the square, and the gate stands open. He wants you to come in."}
 ## what each of them likes best

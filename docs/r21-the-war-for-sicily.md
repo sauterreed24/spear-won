@@ -9,11 +9,11 @@ Money is in drachmae (the code counts tens). "He" is the enemy power. Every numb
 
 ## 1. The map
 
-| Size | Grid | Towns | Shore to his seat, at least | Scheme deadline |
+| Size | Grid | Towns | Shore to his seat, at least | Scheme deadline, or a turn more than he reckons it takes |
 |---|---|---|---|---|
-| Small | 24x18 (was 20x15) | 8 | 13 | 5 turns |
-| Medium | 26x20 | 11 | 14 | 6 |
-| Large | 32x24 | 15 (sometimes 14) | 17 | 7 |
+| Small | 24x18 (was 20x15) | 8 | 13 | 6 turns |
+| Medium | 26x20 | 11 | 14 | 7 |
+| Large | 32x24 | 15 (sometimes 14) | 17 | 8 |
 
 - Towns are at least 3 hexes apart. Seats are Lilybaeum, Messana and Syracuse. Heraclea is an ordinary town and Macedon has no seat.
 - With Macedon in the war, reserve its legal shores first, then deal towns at least 2 hexes from each. The starred towns in section 3 come first, then the rest shuffled.
@@ -86,29 +86,29 @@ One-off gifts (Segesta, Makella) pay as the town is taken. Build the starred eig
 
 ## 4. His schemes
 
-`rules/scheme.gd`, one scheme at a time, in `state.scheme`. He settles on the first on turn 2, or turn 3 if he has just landed.
+`rules/scheme.gd`, one scheme at a time, in `state.scheme`. He settles on the first on turn 3, or turn 4 if he has just landed. Before that he takes free towns.
 
 **His armies.**
 - **Garrisons:** one at his seat, one in the base, and one in a town of his you're within 5 hexes of, starting with the one worth most.
 - **Screen:** his two fastest, 3 hexes ahead of the strike force on the side of your nearest army. It falls back from a fight.
-- **Strike force:** 60% of the field companies, at least 3 and at most 7. His general stays at the seat until his will is under 60, then rides with it.
+- **Strike force:** three quarters of the field companies, at least 3 and at most 10. Whoever has less than 30% of its men left drops out. His general stays at the seat until his will is under 60, then rides with it.
 - With fewer than six in the field, drop the screen, then the third garrison.
 
 **Steps**
-1. **Prepare, 3 turns.** He picks his targets and a **base**: his own town nearest the first target. The strike force and recruits gather there and goods pile up in the square. With fewer than 3 he waits, 2 turns at most, then drops it.
-2. **March.** Everyone keeps within 2 hexes of a leader and goes at the pace of the slowest. If a fight opens, those in it use the ordinary AI until it closes, and the clock runs.
+1. **Prepare, 3 turns.** He picks his targets and a **base**: his own town nearest the first target. The strike force and recruits gather there and goods pile up in the square. With fewer than 3 he waits a turn, then drops it. He waits a turn for stragglers too.
+2. **March.** Everyone keeps within 2 hexes of a leader and goes at the pace of the slowest. They never turn back, they go round your army where there's a way round, and they leave the militia of other towns alone. Those with one of yours within 2 hexes in an open fight use the ordinary AI, and the rest march on.
 3. **Take and hold.** One company stays in the first target and the rest go on to the second. It **comes off** when he has held all targets through one full turn. The deadline counts from the turn he marches.
 
-He only picks a scheme whose march, sieges and turn of holding fit the deadline. If none fits, the strike force takes the nearest free town and the square is empty.
+He only picks a scheme he reckons takes 7, 9 or 11 turns at most, with the first town within 4 turns' march, and with no more than one and a half times what he'd send standing on the way. If none fits, the strike force takes the nearest free town and the square is empty.
 
 | Aim | In the square | Targets | If it comes off, until you retake one |
 |---|---|---|---|
 | Cut the island in two | Mules with packs | The two inland towns that cut off most of your towns. You must hold 3 or more | Yours beyond the cut pay half, raise nobody and lose their gifts |
-| Starve the capital | Empty grain carts | The two towns nearest your capital, free or yours | Your capital pays nothing, and your companies within 6 of it go hungry |
-| Take the coast | Hulls drawn up on the shore | Two ports, free or yours. Up to 4 companies go by ship, 2 to each. In a storm, or with no way by sea, they march | You can't put to sea, and each of his ports pays 100 more |
+| Starve the capital | Empty grain carts | Two of the three towns nearest your capital, free or yours | Your capital pays nothing, and your companies within 6 of it go hungry |
+| Take the coast | Hulls drawn up on the shore | Two ports, free or yours, one of them yours or within 8 hexes of your army or capital. Up to 4 companies go by ship, 2 to each. In a storm, or with no way by sea, they march | You can't put to sea, and each of his ports pays 100 more |
 | Bleed your army | Nothing, and the gate stands open | Your biggest group of 3 or more. The base is the weak town nearest it, with one company inside. The rest wait 3 hexes behind | See below |
 
-**Bleed.** It springs when a company of yours ends a turn within 1 hex of the bait: his men deal +25% for his next turn. It comes off if your army breaks there, or you lose two companies, within 3 turns. If nobody bites by the deadline it has failed.
+**Bleed.** It springs when a company of yours ends a turn within 1 hex of the bait: his men deal +25% for his next turn. It comes off if your army breaks there, or you lose two companies, within 3 turns. If nobody bites within 3 turns it has failed, and that costs him no more for having been named.
 
 **Habits.** Hamilcar favours the coast, Postumius starves you, Ptolemy cuts the island, Sosistratus bleeds you. The favourite has weight 40, the others 20.
 
@@ -118,13 +118,13 @@ He only picks a scheme whose march, sieges and turn of holding fit the deadline.
 - **Scouts.** End a turn with any company within 4 hexes of the base and the canvas is off. The square never lies. *Can I spare the horse?*
 - **Spies.** 600, once a scheme, from the face card: the turn he marches and how many go.
 - **A captured officer** (section 5). At supper the king asks him one thing. *Where* rings the targets, *What next* names the scheme after this one.
-- **Name it.** Once a scheme, click his seat for the wax tablet with four drawings. Right: his road is drawn in red, the targets are ringed, and ruining it costs him double. Wrong: he marches a turn sooner, or gets a turn longer if he's already out.
+- **Name it.** Once a scheme, click his seat for the wax tablet with four drawings. Right: his road is drawn in red, the targets are ringed, and ruining it costs him three times as much. Wrong: he marches a turn sooner, or gets a turn longer if he's already out.
 
 ### Ruining it
 
 - **Meet him.** Break the strike force, or leave it with fewer than 2 companies.
 - **Hold it.** Keep one target out of his hands until the deadline.
-- **Rob him.** Take the base after he marches. You get 1,000 and 2 supplies, and nobody is guarding what he went for. For bleed the bait is the base, so only the first two work.
+- **Rob him.** After he marches, end a turn with two companies in or beside the base, and more than he has there. Taking it does as well. You get 1,000 and 2 supplies, and nobody is guarding what he went for. For bleed the bait is the base, so only the first two work.
 
 The strike force then stands idle for his next turn. That's your opening. Then he picks an aim he hasn't tried and corrects the last mistake: met, his screen is three companies. Held, he brings a stone-thrower. Robbed, two companies stay at the base. After all four he goes back to the one that came closest. After one that came off he leaves a company in each target and rests a turn.
 
@@ -159,8 +159,9 @@ R20's bar at top centre shows each power's will, from 100 and never above. Numbe
 | Capital lost | -30 instead. The court moves to your town of most worth |
 | Field army broken | -15 |
 | General carried off or taken | -10 |
-| Scheme ruined / ruined after you named it | -8 / -16 for him |
-| Scheme comes off | You -12, him +8 |
+| Scheme ruined / ruined after you named it | -6 / -18 for him |
+| A company lost (not a town's militia) | -1 |
+| Scheme comes off | You -18, him +10 |
 | Three quarters of the towns held against you at your turn's start | -8 |
 
 At 0 you sign. A side with no town and no ships at sea, or nobody left and no means to raise anyone, goes to 0 at once. Taking a capital or three quarters of the towns no longer wins by itself.

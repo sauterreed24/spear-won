@@ -284,7 +284,11 @@ func test_after_a_ruin_he_stands_idle_a_turn_and_tries_something_else() -> void:
 	for u in Scheme.with_role(w, "strike"): ids[u.id] = 1.0
 	Scheme.broke(w, {"A": {"ids": {}}, "B": {"ids": ids}}, "B")
 	assert_eq([S.stage, S.learn.screen], ["done", 1])
+	# (men enough round our capital that his reserve can't end the war meanwhile)
+	for u in _raise(b, "hoplite", "A", w.cap_cell("A"), 5): u.maxhp = 9000; u.hp = 9000; u.atk = 0
+	# (and his men well away from them: whoever has one of ours in front of him is still in a fight, scheme or no scheme)
 	var men := Scheme.with_role(w, "strike")
+	for u in men: b.place_unit(u, T._free_cell_near(b, w.cap_cell("B")))
 	var at := men.map(func(u: Unit) -> int: return b.hex_of(u).i)
 	var turn := b.turn
 	_let_go(b)

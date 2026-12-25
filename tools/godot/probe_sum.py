@@ -67,8 +67,12 @@ if kind == "war":
         if r["shore"]: k = ("" if r["p"] == "mac" else "theirs, ") + r["shore"]; t[k][0] += r["win"]; t[k][1] += 1
     print("shores, wars won of those landed there:", ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(t.items())))
     if blind:
-        x = 100 * len(wins) / len(rows) - 100 * sum(r["win"] for r in blind) / len(blind)
-        ok("better than a bot that ignores his schemes, by 15 points", f"{x:+.0f} ({sum(r['win'] for r in blind)}/{len(blind)} without)", x >= 15)
+        # the same wars, by setup and seed
+        same = lambda r: (r["p"], r["f"], r["size"], r["diff"], r["seed"])
+        saw = {same(r): r["win"] for r in rows}
+        pairs = [(saw[same(r)], r["win"]) for r in blind if same(r) in saw]
+        n = max(1, len(pairs)); a, b = sum(p[0] for p in pairs), sum(p[1] for p in pairs)
+        ok("better than a bot that ignores his schemes, by 15 points", f"{100 * (a - b) / n:+.0f}, give or take {100 * sum(p[0] != p[1] for p in pairs) ** 0.5 / n:.0f} ({a} and {b} of the same {len(pairs)})", a - b >= 0.15 * n)
 else:
     pct = lambda a, b: f"{100 * a / max(1, b):.0f}%"
     for r in rows: by.setdefault(r["key"], []).append(r)
