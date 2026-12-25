@@ -124,12 +124,15 @@ func test_his_general_is_back_after_three_turns() -> void:
 	var g := G.put(b, "B", 0, -2, "hoplite", {"boss": "hamilcar"})
 	G.kill(b, g)
 	var t := b.turn
+	# (War counts the days for both sides, so that nobody counts them twice)
+	var w := b.scenario as War
 	for i in 3:
 		assert_null(Army.general(b, "B"), "turn %d" % b.turn)
 		Fields.turn(b, "B")
+		w._general_back("B")
 		b.turn += 1
 	assert_null(Army.general(b, "B"))
-	Fields.turn(b, "B")
+	w._general_back("B")
 	assert_eq(b.turn - t, 3)
 	var back := Army.general(b, "B")
 	assert_not_null(back)
@@ -139,7 +142,7 @@ func test_his_general_is_back_after_three_turns() -> void:
 func test_a_taken_general_never_comes_back() -> void:
 	var b := G.war()
 	b.scenario.state.generalDown.B = -1
-	for i in 6: Fields.turn(b, "B")
+	for i in 6: Fields.turn(b, "B"); (b.scenario as War)._general_back("B")
 	assert_null(Army.general(b, "B"))
 	assert_eq(b.scenario.state.generalDown.B, -1)
 

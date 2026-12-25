@@ -9,6 +9,7 @@ extends SceneTree
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var most := int(a[6]) if a.size() > 6 else 40
+	Landing.by_itself = false      # their Macedon is seen off the coast and lands on turn 2, as in the game
 	var blind: bool = a.size() > 7 and a[7] == "blind"
 	for k in int(a[5]):
 		var t0 := Time.get_ticks_msec()
@@ -42,6 +43,7 @@ func _init() -> void:
 						var x := b.unit_by_id(int(e.a))
 						var y := b.unit_by_id(int(e.d))
 						if x and y and x.side != "N" and y.side != "N": o.met = t1
+					"sails": if e.what == "wind": o.wind += 1
 					"break": if e.has("field"): o.broke[e.side] += 1
 					"scheme":
 						# his kind is blank in the event until you've seen it. The state has it
@@ -60,7 +62,8 @@ func _init() -> void:
 			var n := 0
 			for t in w.state.towns:
 				var i := int(t.i)
-				if was.has(i) and was[i] != t.side: n += 1; ever[i] = true
+				# (what the terms handed over on the last turn was nobody's capture)
+				if was.has(i) and was[i] != t.side and (not b.over or was[i] == "N"): n += 1; ever[i] = true
 				was[i] = t.side
 			o.takes += n
 			if n: o.take_turns += 1

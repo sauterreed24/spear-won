@@ -87,11 +87,11 @@ static func ports(w: War, side: String) -> Array:
 		return p > q or (p == q and War._i(x.i) < War._i(y.i)))
 	return out
 
-## is an enemy company standing in or beside this port
+## is an enemy company standing in or beside this port, or does he hold the only way in to it
 static func shut(w: War, side: String, t: Dictionary) -> bool:
 	var c := w.cell(t)
 	var o := w.battle.unit_at(c)
-	return (o != null and o.side == _foe(side) and not o.routed) or Sea.held_beach(w, c, side) != null
+	return (o != null and o.side == _foe(side) and not o.routed) or Sea.held_beach(w, c, side) != null or Sea._shut_in(w, side, c)
 
 ## the lookouts see them. Sea has the ships, brings them in at the start of the side's next turn, and settles where, or
 ## whether, they can land

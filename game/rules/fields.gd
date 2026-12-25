@@ -17,7 +17,6 @@ const GAP := 2                 ## whoever ends a turn this close to somebody in 
 const AWAY := 5                ## a company farther than this from all of theirs, with nobody of its own between, has left it
 const QUIET := 2               ## turns without a blow before everybody gives it up
 const LOSS := 110.0            ## what losing all of an army costs it. War has no camps and no spear to take, so more than the story's 70
-const WILL := -15              ## what a broken army costs the power it belonged to
 const RALLY := 3               ## turns before broken companies are in order again
 const RALLY_ROME := 2
 const HEART := 40.0            ## and the morale they have then
@@ -288,7 +287,7 @@ static func run_off(b: Battle, slow := true) -> void:
 			flee(b, u, gone, u.mv + Army.LIGHTER if Pursuit.quarters(u) > 1 else maxi(2, u.mv / 2))
 			gone.append(u)
 		_clear(b, f)
-		Will.add(b.scenario, side, WILL, "broken")
+		Will.add(b.scenario, side, Will.BROKEN, "broken")
 		Scheme.broke(b.scenario, f, side)
 
 ## nobody who is running stops by the wagons
@@ -349,13 +348,12 @@ static func homeward(b: Battle, side: String) -> Dictionary:
 
 # ------------------------------------------------------------------ the turn
 
-## a side's turn begins: its broken companies come together or go home for good, and a general who was carried off is
-## back. When it's ours the fights nobody has struck a blow in for QUIET turns are over
+## a side's turn begins: its broken companies come together or go home for good. When it's ours the fights nobody has
+## struck a blow in for QUIET turns are over
 static func turn(b: Battle, side: String) -> void:
 	var w := b.scenario as War
 	if w == null: return
 	if side == "A": for f: Dictionary in open(b): if b.turn - int(f.last) > QUIET: _close(b, f, "quiet")
-	if side == "B": _general_back(w)
 	_rally(w, side)
 
 static func _rally(w: War, side: String) -> void:
@@ -382,21 +380,3 @@ static func _rally(w: War, side: String) -> void:
 static func _so_many(w: War, side: String, n: int) -> String:
 	var whose := "of ours" if side == "A" else "of %s's" % War.FAC[w.fac_of(side)].n
 	return "%s %s that broke" % ["One company" if n == 1 else "%d companies" % n, whose]
-
-## A general struck down in a fight is carried off, on either side. Ours comes back in War._turn_start. This is his
-static func lord_down(b: Battle, d: Unit) -> void:
-	if d.side != "B": return
-	b.scenario.state.generalDown.B = War.DOWN + (1 if b.turn_side == "A" else 0)
-
-static func _general_back(w: War) -> void:
-	var n := int(w.state.generalDown.B)
-	if n <= 0: return
-	w.state.generalDown.B = n - 1
-	if n > 1: return
-	var b := w.battle
-	var at := w._muster_cell("B")
-	var h := b.free_near(at) if at else null
-	if h == null: w.state.generalDown.B = 1; return
-	var k: String = War.FAC[w.state.foe].boss
-	var u := b.mk_unit(DB.boss(k).base, "B", h.q, h.r, {"boss": k, "fac": w.state.foe})
-	b.log_chron("%s is on his feet again." % u.name, "foe")

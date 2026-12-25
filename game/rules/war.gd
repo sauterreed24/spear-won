@@ -24,7 +24,7 @@ const FAC := {
 	"rom": {"n": "Rome", "motto": "Citizens in arms", "hall": "Curia", "temple": "Temple of Mars", "inc": 1.0, "found": 0.75, "unique": ["forum"], "boss": "postumius", "levy": 0.85, "levy_pay": 0.8,
 		"plus": ["Legionaries are citizen levies. They cost 15% less to raise and 20% less to keep.", "Broken companies rally at the start of their turn if no enemy is next to them.", "The maniples. A line company can step through a tired one for no command and strike the same turn.", "The scutum. Hastati, principes and triarii take 15% less from missiles.", "New colonies cost 25% less to found."],
 		"minus": ["Poor horse. Equites only, with no elephants or heavy cavalry.", "The legion is still new in 322 BC and has few veterans."],
-		"hist": "A republic of farmers, deep in a long war with the Samnites. In 321 BC a whole Roman army will surrender at the Caudine Forks. In this story Rome crosses to Sicily nearly sixty years early."},
+		"hist": "A republic of farmers, four years into a long war with the Samnites. In this story Rome crosses to Sicily nearly sixty years early."},
 	"syr": {"n": "Syracuse", "motto": "City of Dionysius", "hall": "Bouleuterion", "temple": "Temple of Athena", "inc": 1.1, "found": 1.0, "unique": ["arsenal"], "boss": "sosistratus", "walls": 0.7,
 		"plus": ["The Great Harbour and the best farmland in Sicily. Income is 10% higher.", "Walls cost 30% less. Dionysius walled in the whole plateau above the city.", "The Arsenal of Dionysius. Siege engines cost 30% less and start a level higher. His engineers built the first catapults here in 399 BC.", "Hoplites, peltasts and Syracusan horse."],
 		"minus": ["The Six Hundred are hated. A town with no garrison can revolt any turn.", "No elephants and few elite troops."],
@@ -351,6 +351,9 @@ func fingerprint() -> int:
 	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce)])
 	for t: Dictionary in state.towns: h = h * 31 + hash(t.side) + (0 if t.siege.is_empty() else 7 + _i(t.siege.left) * 2 + int(t.siege.side == "A"))
 	return h
+
+## what of all this changes how far anybody can go or strike: who has which gift, and a truce
+func going() -> int: return hash([memo.get("on", {}), Peace.truce(self)])
 
 ## his scheme says where his companies go. Plan.order asks
 func told(u: Unit) -> Dictionary: return Scheme.order(self, u)

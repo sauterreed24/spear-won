@@ -812,7 +812,6 @@ func die(d: Unit, src: Unit) -> void:
 	if d.side == "A" and d.rec is Dictionary and not d.hero: lost_own += 1
 	if d.side == "B": slain += 1
 	if lord: Army.lord_fell(self, d)
-	if war_lord: Fields.lord_down(self, d)
 	Army.note(self)
 	if scenario: scenario.on_death(d)
 
@@ -1063,6 +1062,7 @@ func start() -> void:
 
 func start_turn(side: String) -> void:
 	turn_side = side
+	_look_again()
 	var hero := hero_of(side)
 	var rad := cmd_radius() if side == "A" else 3
 	# what we did to the other side lasts for their turn and no longer
@@ -1186,6 +1186,7 @@ func _breath() -> void:
 ## the player is done: companies with standing orders act, then the enemy moves, then the next turn begins
 func end_player_turn() -> void:
 	follow = {}
+	_look_again()
 	if Pursuit.on(self) and not over:
 		# the turn after the break is the last one. Nobody chose: they are let go
 		if Pursuit.asking(self): Pursuit.choose(self, "go")
@@ -1413,7 +1414,7 @@ func boss_commits(u: Unit) -> bool:
 
 func boss_turn(b: Unit) -> void:
 	run_boss_queue()
-	if Foe.on(self): return
+	if Foe.on(self) or (mode == "war" and Peace.truce(scenario)): return
 	var ab: Array = DB.boss(b.boss).abil
 	b.bt += 1
 	if "storm" in ab and b.bt % 2 == 0:
@@ -1464,6 +1465,10 @@ func threats(u: Unit) -> Dictionary:
 		_threat_map = _threats_now(u, foes)
 	return _threat_map
 
+## In War what the last man saw is forgotten after every order and at the turn of the sides. It is kept by where the other
+## side stands and by nothing else, so a war that had just been loaded could think again and settle on something different
+func _look_again() -> void: if mode == "war": _threat_key = ""
+
 func _threatens(u: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for o in units:
@@ -1474,6 +1479,7 @@ func _threatens(u: Unit) -> Array[Unit]:
 ## gates. Not the blows already struck or what he plans, or it would be counted afresh for every man of his who thinks
 func _reach_now(foes: Array[Unit]) -> int:
 	var h := hash([turn, weather, has_skill("s1"), foe.get("shut", -1), scenario.shut() if scenario else -1, lair.keys()])
+	if mode == "war": h = h * 31 + (scenario as War).going()
 	for i: int in occ:
 		var o: Unit = occ[i]
 		if o: h = h * 31 + hash([i, o.id, o.side, o.routed, o.unseen])
@@ -2254,11 +2260,13 @@ func order_move(u: Unit, h: Cell) -> bool:
 	if not can_order(u) or not pay(u): return false
 	var before := world_sig(u)
 	move_unit(u, h, move_range(u))
+	_look_again()
 	if u.away or not u.alive(): finish_unit(u); return false
 	return world_sig(u) == before
 
 func order_undo(u: Unit, origin: Cell) -> void:
 	place_unit(u, origin)
+	_look_again()
 	cp += maxi(0, u.paid); u.paid = -1; u.moved_now = false; u.charged = false
 	emit("move", {"id": u.id, "path": [[origin.q, origin.r]], "facing": u.facing, "snap": true})
 
@@ -2385,6 +2393,7 @@ func finish_unit(u: Unit) -> void:
 	after_action()
 
 func after_action() -> void:
+	_look_again()
 	run_boss_queue()
 	if scenario: scenario.after_action()
 	if Pursuit.on(self): Pursuit.after(self); return

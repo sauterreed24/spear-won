@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4aeiwli7f0qm"
-path="res://.godot/imported/car.webp-3de131ff4e95d347b9e7e0a0e47dfc0c.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/powers/car.webp"
-dest_files=["res://.godot/imported/car.webp-3de131ff4e95d347b9e7e0a0e47dfc0c.ctex"]
 
 [params]
 

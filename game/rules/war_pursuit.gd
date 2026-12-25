@@ -33,9 +33,9 @@ static func field(b: Battle) -> Dictionary:
 	return Fields.by_id(b, int(c.field)) if c.size() else {}
 
 ## is the choice waiting for the player
-static func asking(b: Battle) -> bool: var c := _chase(b); return c.size() > 0 and c.stage == "ask" and c.side == "A"
+static func asking(b: Battle) -> bool: var c := _chase(b); return c.size() > 0 and c.stage == "ask" and c.side == "A" and not b.over
 ## has he chosen, and are his companies still at it
-static func running(b: Battle) -> bool: var c := _chase(b); return c.size() > 0 and c.stage == "run" and c.side == "A"
+static func running(b: Battle) -> bool: var c := _chase(b); return c.size() > 0 and c.stage == "run" and c.side == "A" and not b.over
 
 ## who may go: everybody on the winning side who was in that field, but not a company sitting in a town it is besieging
 static func hunters(b: Battle) -> Array[Unit]:

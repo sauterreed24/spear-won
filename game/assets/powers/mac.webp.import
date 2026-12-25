@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl8t86hlhnw86"
-path="res://.godot/imported/mac.webp-73bf49694afec9f1e9b643be83f6d561.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/powers/mac.webp"
-dest_files=["res://.godot/imported/mac.webp-73bf49694afec9f1e9b643be83f6d561.ctex"]
 
 [params]
 

@@ -33,7 +33,7 @@ if kind == "war":
     for r in rows:
         for w in r["ways"]: c[w[0]][w[2] or "unfinished"] += 1
     for k, v in sorted(c.items()): print(f"  {k:8}", line(v, sum(v.values())))
-    print(f"armies broken: ours {sum(r['broke']['A'] for r in rows)}, his {sum(r['broke']['B'] for r in rows)}, {sum(sum(r['broke'].values()) for r in rows) / max(1, len(rows)):.1f} a war")
+    print(f"armies broken: ours {sum(r['broke']['A'] for r in rows)}, his {sum(r['broke']['B'] for r in rows)}, {sum(sum(r['broke'].values()) for r in rows) / max(1, len(rows)):.1f} a war. Second winds called: {sum(r['wind'] for r in rows)}")
     # what docs/r21-the-war-for-sicily.md asks of it
     ok = lambda name, x, good: print(f"  {'ok  ' if good else 'MISS'} {name}: {x}")
     size = lambda s: [r for r in rows if r["size"] == s]

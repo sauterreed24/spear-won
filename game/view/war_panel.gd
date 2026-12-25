@@ -377,7 +377,8 @@ func _general() -> void:
 	var down := War._i(w.state.generalDown.A)
 	var st := "Level %d" % (h.lvl if h else War._i(w.state.hero.lvl))
 	if lead != "": st = "%s, %s" % [DB.boss(lead).title, st.to_lower()]
-	if down: st += ". Back in %d turn%s" % [down, "s" if down > 1 else ""]
+	if down > 0: st += ". Back in %d turn%s" % [down, "s" if down > 1 else ""]
+	elif down < 0: st += ". Taken, and out of this war"
 	var vs := get_viewport_rect().size
 	hall = ColorRect.new()
 	(hall as ColorRect).color = Color(0, 0, 0, 0.6)

@@ -46,16 +46,11 @@ static func why_not(w: War, u: Unit) -> String:
 	var p := port(w, u)
 	if p.is_empty(): return "Stand in or beside one of your coastal towns"
 	if w.battle.weather == "storm" and not _sickle(w, u.side, p): return "No captain will put out in a storm"
-	if _ports_lost(w, u.side): return "He holds the ports. Take one of them back first"
+	if Scheme.shut_in(w, u.side): return "He holds the ports. Take one of them back first"
 	if w.battle.in_contact(u): return "The enemy is too close to load the ships"
 	if _shut_in(w, u.side, w.cell(p)): return "Messana has shut the strait"
 	if w.gold(u.side) < fare(u, w): return "Costs %s drachmae" % War.dr(fare(u, w))
 	return ""
-
-## his scheme for the coast came off, and he still has both ports. You take one back to sail again
-static func _ports_lost(w: War, side: String) -> bool:
-	var P: Dictionary = w.state.scheme.prize
-	return side == "A" and str(P.get("kind", "")) == "coast" and P.get("targets", []).all(func(i: Variant) -> bool: return w.town_at(w.battle.map.cells[War._i(i)]).get("side", "") == "B")
 
 ## which enemy towns can reach each sea hex with their boats: cell index -> town indexes
 static func _watched(w: War, side: String) -> Dictionary:

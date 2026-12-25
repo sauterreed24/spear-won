@@ -3,15 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmgjos3jx6f37"
-path="res://.godot/imported/syr.webp-36e2fa26186a08676a5e4d65085bd0cb.ctex"
-metadata={
-"vram_texture": false
-}
+valid=false
 
 [deps]
 
 source_file="res://assets/powers/syr.webp"
-dest_files=["res://.godot/imported/syr.webp-36e2fa26186a08676a5e4d65085bd0cb.ctex"]
 
 [params]
 

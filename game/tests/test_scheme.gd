@@ -24,6 +24,7 @@ func _give(w: War, t: Dictionary, side: String) -> void:
 	w.cell(t).own = t.own
 	var u := w.battle.unit_at(w.cell(t))
 	if u and u.side != side: w.battle.remove_unit(u)
+	Gifts.refresh(w)
 
 ## free towns nearest to one of the two seats first
 func _near(w: War, side: String) -> Array:
@@ -58,6 +59,8 @@ func _war(kind: String, size: String, seed_v := 5) -> Battle:
 			for t: Dictionary in ours.slice(0, 4): _give(w, t, "A")
 			for t: Dictionary in ours.slice(4, 7): _give(w, t, "B")
 			for u in b.side_units("B"): if u.boss == "": b.place_unit(u, T._free_cell_near(b, w.cell(ours[5])))
+			# three of ours would be an army, and his would leave the scheme to break it (Fields)
+			for u: Unit in b.side_units("A").filter(func(x: Unit) -> bool: return not x.hero).slice(2): b.remove_unit(u)
 		"bleed":
 			# a town of his a short way from our army, which is out in the field
 			_give(w, ours[2], "B")
@@ -162,6 +165,7 @@ func test_each_scheme_can_be_ruined_by_running_him_out_of_days() -> void:
 			var u := b.unit_at(c)
 			if u: b.place_unit(u, T._free_cell_near(b, c))
 			_give(w, _town(w, S.targets[-1]), "A")
+			_raise(b, "hoplite", "A", w.cap_cell("A"), 2)      # the first two may be dead by now
 			u = b.side_units("A").filter(func(x: Unit) -> bool: return not x.hero)[0]
 			b.place_unit(u, c)
 			# and somebody sits in our capital, or the war is over first
@@ -466,6 +470,8 @@ func test_what_each_of_them_does_lasts_until_you_take_a_town_back() -> void:
 	assert_eq(w.town_income(cap), 0)
 	var u: Unit = b.side_units("A")[0]
 	b.place_unit(u, T._free_cell_near(b, w.cap_cell("A")))
+	# (whoever holds Henna goes hungry nowhere, whatever he has done)
+	for t: Dictionary in w.state.towns: if t.name == "Henna" and t.side == "A": _give(w, t, "N")
 	assert_false(w.supplied(u))
 	var port: Dictionary = w.towns_of("B").filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)))[0]
 	port.unrest = 0
@@ -528,7 +534,6 @@ func test_a_war_saved_in_any_stage_goes_on_the_same() -> void:
 		for i in 7:
 			if b.over: break
 			var z := _again(b)
-			b._threat_key = ""      # what Battle.threats remembers from before isn't in a save, and can be a little out of date
 			_let_go(b); _let_go(z)
 			var one := JSON.stringify(JSON.parse_string(JSON.stringify(b.scenario.state)), "", true)
 			var two := JSON.stringify(JSON.parse_string(JSON.stringify(z.scenario.state)), "", true)

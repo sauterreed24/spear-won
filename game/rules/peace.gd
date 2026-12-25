@@ -34,6 +34,7 @@ const GOODWILL := 60           ## where a town in the treaty starts the next war
 const LATE := 4                ## the turn your general comes when the oath was yours
 const RAISES := 2              ## companies he raises when you send his herald away
 const TRUCE := 4               ## turns
+const CONGRESS := 15           ## more to spend for whoever holds Gela
 
 ## what is on the table, for whoever writes the terms
 const TERMS := {
@@ -63,7 +64,8 @@ static func _him(w: War) -> String: return DB.boss(War.FAC[w.state.foe].boss).n
 
 # ------------------------------------------------------------------ the terms
 
-static func budget(w: War, winner: String) -> int: return Will.START - Will.of(w, _foe(winner))
+static func budget(w: War, winner: String) -> int:
+	return Will.START - Will.of(w, _foe(winner)) + (CONGRESS if Gifts.has(w, winner, "Gela") else 0)
 
 ## is this the town the loser would start his next war in
 static func is_seat(w: War, side: String, t: Dictionary) -> bool:
@@ -184,9 +186,10 @@ static func _list(names: Array) -> String:
 
 static func offers(w: War) -> bool: return w.state.why == "" and bool(w.state.peace.herald)
 
-## is anybody still fighting, or running from it. Nobody talks until that's over
+## is anybody still fighting, or running from it, or has an army broken that nobody has gone after yet. Nobody talks until
+## that's over. A field stays in the list until it is
 static func _fighting(w: War) -> bool:
-	return not w.state.chase.is_empty() or w.state.fields.any(func(f: Dictionary) -> bool: return str(f.get("broke", "")) == "")
+	return not w.state.chase.is_empty() or not w.state.fields.is_empty()
 
 ## the start of your turn, once everything else has been settled
 static func turn(w: War) -> void:
@@ -301,6 +304,7 @@ static func give_up(w: War, t: Dictionary) -> void:
 	Scheme.drop(w)
 	Will.add(w, "B", Will.GIVEN, "given")
 	w._changed(t)
+	Gifts.taken(w, null, t, "A")
 	b.emit("banner", {"text": "%s goes to %s" % [t.name, _name(w, "B")], "sub": "A truce for %d turns" % TRUCE, "kind": ""})
 	w._log("%s given to %s for a truce" % [t.name, _name(w, "B")])
 	b.log_chron("You gave %s to %s. There's a truce for %d turns. Attack them or march into one of their towns and it's over." % [t.name, _name(w, "B"), TRUCE], "gold")
@@ -313,16 +317,21 @@ static func broken(w: War) -> void:
 	w.battle.log_chron("You broke the truce with %s." % _name(w, "B"), "bad")
 	Will.add(w, "A", Will.TRUCE, "truce")
 
-## who can this company strike at. In a truce his men leave yours alone, and yours do the same unless you order it yourself.
+## does this company keep the truce whatever it has been told
+static func _keeps(w: War, u: Unit) -> bool:
+	return truce(w) and u.side != "N" and (u.side == "B" or w.battle.phase != "player" or w.battle.auto)
+
+## who can this company strike at. In a truce his men leave yours alone, and yours do the same unless you order it yourself
+## (the bot never does: it gave a town for this).
 ## Battle.targets_from asks, so the danger display knows it too
 static func in_reach(w: War, u: Unit, list: Variant) -> Variant:
-	if not truce(w) or u.side == "N" or (u.side == "A" and w.battle.phase == "player"): return list
+	if not _keeps(w, u): return list
 	return (list if list != null else w.battle.units).filter(func(o: Unit) -> bool: return o.side == "N")
 
 ## and the towns it can't march into: {cell index: true}
 static func closed(w: War, u: Unit) -> Dictionary:
 	var out := {}
-	if not truce(w) or u.side == "N" or (u.side == "A" and w.battle.phase == "player"): return out
+	if not _keeps(w, u): return out
 	for t: Dictionary in w.towns_of(_foe(u.side)): out[War._i(t.i)] = true
 	return out
 

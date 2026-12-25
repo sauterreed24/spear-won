@@ -615,7 +615,9 @@ func _start_war(cfg: Dictionary) -> void:
 	camp = Campaign.create()
 	diff = float(cfg.diff)
 	Landing.by_itself = cfg.pfac == "mac"      # their Macedon lands while you watch. False for yours too, once you can choose a shore
-	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), Peace.take(cfg.pfac, cfg.foe))
+	# a war that is started again keeps the treaty it began with, which has been struck out of the file by now
+	var sworn: Dictionary = cfg.treaty if cfg.has("treaty") else Peace.take(cfg.pfac, cfg.foe)
+	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn)
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
@@ -1860,7 +1862,7 @@ func _pause_menu() -> void:
 			"restart":
 				var S: Dictionary = view.b.scenario.state
 				DirAccess.remove_absolute(WAR_SAVE)
-				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1})
+				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1, "treaty": S.treaty})
 			"quit": _title()
 		return
 	if view.b.mode == "field":

@@ -68,10 +68,10 @@ const LOOKOUT := 9              ## Kentoripa in your hands
 const LOOKED_OUT := 2           ## and in his
 const SPY := 60                 ## in tens of drachmae
 # what it is worth
-const RUINED := -8              ## his will
-const RUINED_NAMED := -16       ## when you had named it
-const OFF_YOU := -12
-const OFF_HIM := 8
+const RUINED := Will.RUINED              ## his will
+const RUINED_NAMED := Will.NAMED       ## when you had named it
+const OFF_YOU := Will.HURT
+const OFF_HIM := Will.CAME_OFF
 const ROB_GOLD := 100           ## in tens of drachmae
 const ROB_SUP := ["kit", "wine"]
 # what it does to you, if it comes off, until you take one of the towns back

@@ -9,7 +9,6 @@ func _war(pfac: String, foe: String, size := "m", seed_v := 11) -> Battle:
 	return b
 
 func _turn(b: Battle, bot: WarBot) -> void:
-	b._threat_key = ""      # see test_scheme
 	bot.turn()
 	if not b.over: b.end_player_turn()
 

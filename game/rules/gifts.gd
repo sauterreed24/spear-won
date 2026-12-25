@@ -10,36 +10,36 @@ extends RefCounted
 ## Which gifts are awake is worked out in refresh() and kept in War.memo, because a march asks for every kind of ground.
 ## Whoever changes who holds a town, its siege, its unrest or the roads calls refresh() afterwards.
 
-## the hover words, and the picture (data/icons.json). The first eight are the great towns
+## the hover words. The first eight are the great towns
 const TOWNS := {
-	"Akragas": ["hoof", "Horses. Riders cost half here and come two levels up, with no stables"],
-	"Henna": ["wheat", "Grain. None of your companies goes hungry anywhere"],
-	"Syracuse": ["catapult", "The arsenal. Stone-throwers at half price, with no workshop"],
-	"Panormus": ["ship", "The harbour. Voyages from here take one turn and cost nothing"],
-	"Messana": ["lock", "The strait. No enemy ship passes within 3 hexes, and it pays 100 more a turn"],
-	"Himera": ["bandage", "Hot springs. A company in or beside the town heals 40 a turn"],
-	"Segesta": ["coins", "The treasury. 3,000 to the first who takes it, unless the silver is borrowed. An envoy can count it first"],
-	"Lilybaeum": ["wall", "The great ditch. Sieges take 2 turns more, and engines don't shorten them"],
-	"Gela": ["voice", "The congress of 424. 15 more to spend on terms at the peace table"],
-	"Selinus": ["pick", "The quarries. Walls and buildings cost a third less in all your towns"],
-	"Katane": ["scroll", "Charondas's laws. Towns you take are never restless"],
-	"Leontini": ["envoy", "Gorgias's town. Envoys cost half"],
-	"Tauromenion": ["hill", "The crag. Enemies must stop on any hex beside it"],
-	"Kamarina": ["pin", "The marsh. Attackers standing in it hit 25% softer. Drain it and it pays 150 a turn, but you lose the marsh for good"],
-	"Morgantina": ["wine", "Wine. One for your baggage every 3 turns"],
-	"Entella": ["sword", "Campanians. Hire them here for 800, whoever you are"],
-	"Agyrion": ["forest", "Agyris's ambushers. Enemies within 4 hexes go hungry"],
-	"Kentoripa": ["eye", "The lookout. You see his base from 9 hexes. While he holds it you must be within 2"],
-	"Kale Akte": ["banner", "Ducetius's Sicels. Free inland towns warm to you by 8 a turn"],
-	"Herbita": ["city", "Archonides the founder. Any company can found a city, at half price"],
-	"Hippana": ["boots", "The high passes. Hills cost your companies nothing extra"],
-	"Makella": ["star", "Hard to storm. The first company to take it goes up a level"],
-	"Heraclea": ["rally", "Dion's welcome. Your first gift to any free town counts double"],
-	"Solus": ["horn", "The headland. Enemies who land within 6 hexes can't act that turn"],
-	"Thermae": ["bribe", "Agathocles's birthplace. Once, 500 opens the gate of an enemy town within 8 hexes that has no walls and nobody in it"],
-	"Halicyae": ["recruit", "Its own men turn out. A free garrison comes back 3 turns after it's lost"],
-	"Iaitas": ["shield", "Sheer rock. Only foot can besiege it"],
-	"Motya": ["column", "The causeway. Only one company a turn can strike into it"],
+	"Akragas": "Horses. Riders cost half here and come two levels up, with no stables",
+	"Henna": "Grain. None of your companies goes hungry anywhere",
+	"Syracuse": "The arsenal. Stone-throwers at half price, with no workshop",
+	"Panormus": "The harbour. Voyages from here take one turn and cost nothing",
+	"Messana": "The strait. No enemy ship passes within 3 hexes, and it pays 100 more a turn",
+	"Himera": "Hot springs. A company in or beside the town heals 40 a turn",
+	"Segesta": "The treasury. 3,000 to the first who takes it, unless the silver is borrowed. An envoy can count it first",
+	"Lilybaeum": "The great ditch. Sieges take 2 turns more, and engines don't shorten them",
+	"Gela": "The congress of 424. 15 more to spend on terms at the peace table",
+	"Selinus": "The quarries. Walls and buildings cost a third less in all your towns",
+	"Katane": "Charondas's laws. Towns you take are never restless",
+	"Leontini": "Gorgias's town. Envoys cost half",
+	"Tauromenion": "The crag. Enemies must stop on any hex beside it",
+	"Kamarina": "The marsh. Attackers standing in it hit 25% softer. Drain it and it pays 150 a turn, but you lose the marsh for good",
+	"Morgantina": "Wine. One for your baggage every 3 turns",
+	"Entella": "Campanians. Hire them here for 800, whoever you are",
+	"Agyrion": "Agyris's ambushers. Enemies within 4 hexes go hungry",
+	"Kentoripa": "The lookout. You see his base from 9 hexes. While he holds it you must be within 2",
+	"Kale Akte": "Ducetius's Sicels. Free inland towns warm to you by 8 a turn",
+	"Herbita": "Archonides the founder. Any company can found a city, at half price",
+	"Hippana": "The high passes. Hills cost your companies nothing extra",
+	"Makella": "Hard to storm. The first company to take it goes up a level",
+	"Heraclea": "Dion's welcome. Your first gift to any free town counts double",
+	"Solus": "The headland. Enemies who land within 6 hexes can't act that turn",
+	"Thermae": "Agathocles's birthplace. Once, 500 opens the gate of an enemy town within 8 hexes that has no walls and nobody in it",
+	"Halicyae": "Its own men turn out. A free garrison comes back 3 turns after it's lost",
+	"Iaitas": "Sheer rock. Only foot can besiege it",
+	"Motya": "The causeway. Only one company a turn can strike into it",
 }
 ## the eight the rest of the island is measured against
 const GREAT := ["Akragas", "Henna", "Syracuse", "Panormus", "Messana", "Himera", "Segesta", "Lilybaeum"]
@@ -118,8 +118,9 @@ static func _here(w: War, side: String, t: Dictionary, town: String) -> bool: re
 static func worth(w: War, side: String, t: Dictionary) -> int:
 	return w.town_income(t, side) + (WORTH_GREAT if t.name in GREAT else WORTH) + (WORTH_COAST if w.is_coast(w.cell(t)) else 0) + (WORTH_CAPITAL if t.cap else 0)
 
-static func line(name: String) -> String: return TOWNS[name][1] if TOWNS.has(name) else ""
-static func icon(name: String) -> String: return TOWNS[name][0] if TOWNS.has(name) else ""
+static func line(name: String) -> String: return TOWNS.get(name, "")
+## its picture in data/icons.json
+static func icon(name: String) -> String: return Icons.of_town(name) if TOWNS.has(name) else ""
 
 ## what your envoys saw at Segesta, "" until they've looked or once the silver is gone
 static func count(w: War) -> String:
@@ -138,6 +139,7 @@ static func refresh(w: War) -> void:
 		if on[side].has("Tauromenion"):
 			for h in w.battle.map.neighbors(w.battle.map.cells[on[side].Tauromenion]): stop[_other(side)][h.i] = true
 	w.memo = {"on": on, "stops": stop}
+	w.battle.homes = {}      # and the way home for men who run (Fields)
 
 ## cells where this side's companies have to stop: {cell index: true}. Not to be changed by whoever asks
 static func stops(w: War, side: String) -> Dictionary: return w.memo.get("stops", {}).get(side, {})

@@ -56,12 +56,16 @@ func turn() -> void:
 
 ## whatever is waiting for a word from the player before anybody can march
 func _answer() -> void:
-	if WarPursuit.asking(b): WarPursuit.choose(b, "go")
+	if WarPursuit.asking(b): WarPursuit.play(b)
+	if b.over: return
 	if Peace.offers(w):
 		if _finish_him(): Peace.refuse(w)
 		else: Peace.sign(w, "A", _terms())
+	if b.over: return
+	# there is an officer of his at supper, and one thing to ask him
+	if str(w.state.officer) != "" and Scheme.live(w) and Scheme.rings(w).is_empty(): Scheme.ask(w, "where")
 	var mine := War._i(w.state.will.A)
-	if not b.over and mine < ASK_UNDER and mine + ASK_BEHIND <= War._i(w.state.will.B) and Peace.can_ask(w) == "": Peace.ask(w)
+	if mine < ASK_UNDER and mine + ASK_BEHIND <= War._i(w.state.will.B) and Peace.can_ask(w) == "": Peace.ask(w)
 
 ## his army has just been broken and his seat is a march away. There's more to be had than he is offering
 func _finish_him() -> bool:
@@ -75,9 +79,7 @@ func _finish_him() -> bool:
 func _terms() -> Dictionary:
 	var left := Peace.budget(w, "A")
 	var out := {"towns": [], "tribute": false, "hostages": false, "oath": false}
-	var L: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side == "B" or (t.side == "A" and t.get("of", "A") == "B"))
-	_sort(L, func(t: Dictionary) -> float: return w.town_worth("A", t))
-	for t: Dictionary in L:
+	for t: Dictionary in Peace.towns(w, "A"):
 		var p := Peace.price(w, "A", "town", t)
 		if p <= left: out.towns.append(War._i(t.i)); left -= p
 	if Peace.price(w, "A", "tribute") <= left: out.tribute = true
@@ -97,6 +99,8 @@ const PLAN := [["market", 1], ["barracks", 2], ["hall", 2], ["stables", 1], ["ma
 
 func _spend() -> void:
 	var fac: String = w.state.pfac
+	var gates := Gifts.gates(w, "A")
+	if gates.size() and w.gold("A") >= Gifts.GATE_COST + 60: Gifts.buy_gate(w, "A", gates[0])
 	for t in w.towns_of("A"):
 		var bb := w.bld(t)
 		for row in PLAN:
@@ -239,7 +243,7 @@ func _sit(u: Unit) -> void:
 func _best_town(body: Array, never: Array, free_only := false) -> Cell:
 	var at := Scheme.middle(w, body)
 	var few := free_only or body.size() < BODY
-	var L: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A" and not War._i(t.i) in never and (t.siege.is_empty() or t.siege.side != "A") and (not few or t.side == "N"))
+	var L: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A" and not (t.side == "B" and Peace.truce(w)) and not War._i(t.i) in never and (t.siege.is_empty() or t.siege.side != "A") and (not few or t.side == "N"))
 	if L.is_empty() or at == null: return null
 	_sort(L, func(t: Dictionary) -> float:
 		var c := w.cell(t)
@@ -478,6 +482,10 @@ func _statecraft() -> void:
 				envoys += 1
 				return
 
+## a war it has won is over, and the terms are still to be written
+func settle() -> void:
+	if Peace.owed(w): Peace.sign(w, "A", _terms())
+
 ## play the war out. Returns {win, over, stall, turns, towns, units, gold}
 func play(max_turns: int = 40) -> Dictionary:
 	b.auto = true
@@ -491,5 +499,6 @@ func play(max_turns: int = 40) -> Dictionary:
 		if not b.over: b.end_player_turn()
 		b.events.clear()
 		if not b.over and (b.turn != t0 + 1 or b.phase != "player"): stall = true; break
+	settle()
 	return {"win": b.won, "over": b.over, "stall": stall, "turns": b.turn, "towns": w.held("A"), "foe_towns": w.held("B"), "of": w.state.towns.size(),
 		"units": b.side_units("A").size(), "foe_units": b.side_units("B").size(), "gold": w.gold("A"), "why": w.state.why, "text": b.end_text}
