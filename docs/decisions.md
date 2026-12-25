@@ -550,3 +550,12 @@ What you see:
 - **Macedon chooses its beach on a bright morning, whatever hour the war is fought at.** It's the first look at the island. The hours go by in the dark moment while the camp is made.
 - **A town keeps its walls over a company and only its roofs go thin.** The men are a little harder to pick out in there, and they have their plates. A town cut down to its foot looked burnt.
 - **A march is drawn on the floor of its hex and not up the cliff behind it.**
+- **In War a company's plate is its badge from far off and shows its strength only close to.** Forty bars on one screen hid the men they were about.
+- **End turn counts the companies without orders and asks once.** It used to say how many would "move by themselves", which was wrong for the ones told to hold.
+- **The view stays where you left it while his army marches,** unless he strikes or takes something. Following every march made people lose their place.
+- **An army that's losing breaks sooner.** The pursuit is the best moment of a field battle and too few battles got that far.
+- **His extra silver differs for each power and grows more from Veteran to Companion.** The two felt alike, and Rome needs more men to be the danger it should be.
+- **Rain, storm and mist in War change the sky as well as the rules.** The line in the news was the only sign of them.
+- **The last page can be pressed after four seconds even by somebody clicking the whole time.** It guards against a stray click, and it had been locking impatient people out.
+- **The ring round the town he wants, and his road, are thin lines in War.** Broad ones ran up the cliffs like red walls.
+- **An empty wood in War keeps its crowns.** Only trees with men behind them go thin. The middle of the screen used to be a bare black patch under every look.
