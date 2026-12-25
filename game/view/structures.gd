@@ -222,7 +222,7 @@ static func town_ring(f: Field, c: Cell, walls: int, own: String, cap: bool) -> 
 			batch.add("wall_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(mid.x, y, mid.y), yaw, Vector3(dd.length() / 4.0 * 1.03, hs, 0.45)), Color(1.0, 0.99, 0.97, 0))
 			batch.add("tower_%s%s" % [style, "_lo" if lo else ""], _xf(Vector3(pa.x, _ground(f, pa) - 0.1, pa.y), yaw, Vector3(0.36, hs * 1.15, 0.36)), Color(1.0, 0.99, 0.97, 0))
 	var bp := w + Vector2(-0.95, -1.65)
-	_banner(batch, Vector3(bp.x, f.height_at(bp.x, bp.y), bp.y), 0.0, own, 1.15 if cap else 0.9)
+	_banner(batch, Vector3(bp.x, f.height_at(bp.x, bp.y), bp.y), 0.0, own, 1.15 if cap else 0.9, dye(own))
 	_commit(f, batch, root)
 	f.add_child(root)
 	return root
@@ -256,15 +256,21 @@ static func _xf(pos: Vector3, yaw: float, s := Vector3.ONE) -> Transform3D:
 static func _yaw_to(d: Vector2) -> float:
 	return atan2(-d.y, d.x)
 
+## the cloth of a town's flag in War: the dye its men wear and their plates are painted with
+static func dye(own: String) -> Color:
+	if own == "": return Color(0.85, 0.8, 0.7, 0)
+	var c := (UnitNode.CLOTH.get(own, Color("#8a7a5a")) as Color).lerp(Field.fac_color(own), 0.35).srgb_to_linear() * 1.25
+	return Color(c.r, c.g, c.b, 0)
+
 static func _fac_tint(own: String) -> Color:
 	if own == "": return Color(0.85, 0.8, 0.7, 0)
 	var c := Field.fac_color(own)
 	return Color(c.r, c.g, c.b, 0)
 
 ## a pole with a cloth in the faction's colour, its foot at p
-static func _banner(batch: Batch, p: Vector3, yaw: float, own: String, s := 1.0) -> void:
+static func _banner(batch: Batch, p: Vector3, yaw: float, own: String, s := 1.0, tint := Color(-1, 0, 0)) -> void:
 	batch.add("standard", _xf(p, yaw, Vector3.ONE * s))
-	batch.add("banner", _xf(p + Vector3(0, 3.88 * s, 0), yaw, Vector3.ONE * s), _fac_tint(own))
+	batch.add("banner", _xf(p + Vector3(0, 3.88 * s, 0), yaw, Vector3.ONE * s), _fac_tint(own) if tint.r < 0.0 else tint)
 
 ## a banner on its own, for a place that can change hands mid-battle
 static func flag(f: Field, p: Vector3, own: String, s: float, yaw := 0.0) -> Node3D:

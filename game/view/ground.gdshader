@@ -67,7 +67,7 @@ void fragment() {
 	vec4 ov = vec4(0.0);
 	if (min(e2.x, e2.y) > -0.5) {
 		ov = hex_overlay(wpos.xz, smoothstep(12.0, 22.0, dist), px, TIME);
-		ov.a *= smoothstep(-0.1, 0.02, wpos.y - water_y);
+		ov.a *= smoothstep(-0.1, 0.02, wpos.y - water_y) * on_floor(wpos);
 	}
 	ALBEDO = mix(col, ov.rgb * 0.25, ov.a);
 	EMISSION = ov.rgb * ov.a * mark_gain;

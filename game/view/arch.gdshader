@@ -19,6 +19,7 @@ uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = swa
 uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float gone = 0.0;            // 1 while we look over a general's shoulder: walls in the way go altogether
 uniform float film = 0.0;            // 1 while a film is on: the way to what it looks at is kept clear, and nothing else
+uniform float town = 0.0;            // 1 in War: a house over a company goes thin at the top and keeps its walls
 uniform float wet = 0.0;             // storm: darker, glossier
 uniform float sway = 0.0;            // wind on cloth (banners, awnings)
 uniform float windows = 0.0;        // dusk and night: lamplight in some of the windows and slits
@@ -78,6 +79,7 @@ vec3 unpack_n(vec4 t) {
 	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
 }
 
+const float WALLS = 2.3;     // in War a house keeps this much whole and goes thin above it: roofs and all, a town is still a town
 const float STUB = 0.9;      // how much of a wall is left standing in front of a company
 
 void fragment() {
@@ -88,7 +90,9 @@ void fragment() {
 	if (see_through > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
 		float g = foot;
 		float open = men_behind(wpos, CAMERA_POSITION_WORLD, g);
-		if (wpos.y > g + STUB) {
+		if (town > 0.5) {
+			if (wpos.y > foot + WALLS && thinned(smoothstep(0.25, 0.6, open) * 0.66, FRAGCOORD.xy)) discard;
+		} else if (wpos.y > g + STUB) {
 			// a much narrower band of dither than the leaves have: stone ends at an edge
 			if (thinned(smoothstep(0.3, 0.52, open), FRAGCOORD.xy)) discard;
 			raw = smoothstep(0.06, 0.3, open);

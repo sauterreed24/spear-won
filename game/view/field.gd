@@ -33,6 +33,7 @@ var warp := FastNoiseLite.new()   ## bends hex outlines so coasts and hillsides 
 var sun: DirectionalLight3D
 var env: WorldEnvironment
 var wx := "clear"                 ## weather: clear, mist, rain, storm
+var war := false                  ## the island of the War for Sicily: its own light, sea and marks. Set before build()
 var footprints: Array = []        ## landmarks levelled into the ground (Structures.footprints)
 var built: Structures.Built       ## gates, fire points
 var ridge := FastNoiseLite.new()  ## rocky crests on the mountains
@@ -729,7 +730,7 @@ func _build_cell_textures() -> void:
 	var info := Image.create_empty(map.cols, map.rows, false, Image.FORMAT_RGBA8)
 	for c in map.cells:
 		var g := 0.0 if c.t == "sea" or c.t == "mount" else 1.0
-		info.set_pixel(c.col, c.row, Color(g, 0, 0, 1))
+		info.set_pixel(c.col, c.row, Color(g, clampf(stand_h(c) / 40.0, 0.0, 1.0), 0, 1))
 	_info_tex = ImageTexture.create_from_image(info)
 	for mat in [_ground_mat]:
 		_apply_hex_uniforms(mat)
@@ -742,6 +743,7 @@ func _apply_hex_uniforms(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("cell_info", _info_tex)
 	mat.set_shader_parameter("map_size", Vector2(map.cols, map.rows))
 	mat.set_shader_parameter("hex_r", HexMap.HR)
+	mat.set_shader_parameter("lie_flat", 1.0 if war else 0.0)
 
 # ------------------------------------------------------------------ terrain mesh
 
@@ -1004,6 +1006,7 @@ func _build_water() -> void:
 	_water_mat.set_shader_parameter("max_depth", MAX_DEPTH)
 	_water_mat.set_shader_parameter("wave_tex", load("res://assets/env/water/water_normal.png"))
 	_water_mat.set_shader_parameter("macro_noise", load("res://assets/env/ground/macro_noise.png"))
+	_water_mat.set_shader_parameter("isle", war)
 	_apply_hex_uniforms(_water_mat)
 	water.material_override = _water_mat
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1016,6 +1019,7 @@ const SKIES := {
 	"dawn": "res://assets/env/sky/kloppenheim_06_puresky_2k.hdr",
 	"day": "res://assets/env/sky/kloofendal_43d_clear_puresky_2k.hdr",
 	"dusk": "res://assets/env/sky/belfast_sunset_puresky_2k.hdr",
+	"morning": "res://assets/env/sky/kloofendal_43d_clear_puresky_2k.hdr",
 	"night": "res://assets/env/sky/kloppenheim_02_puresky_2k.hdr",
 	"storm": "res://assets/env/sky/kloppenheim_01_puresky_1k.hdr",
 }
@@ -1047,6 +1051,70 @@ const SHADED := 0.7
 ## How much of their own colour the soldiers give back at each hour, over what the exposure asks for. At the Halycus the
 ## sun stands low behind the enemy, so every man on the field shows us his dark side
 const MEN_LIT := {"dusk": 4.4, "dawn": 1.8}
+
+## In War the camera looks north over the whole island for an hour at a time, so the sun is never beyond the land it
+## lights: it comes up in the south-east, stands in the south-west at noon and goes down in the west, and never lower than
+## lets a mountain show its rock. A third of the shade's light comes up off the pale ground, warm, as it does at noon in the
+## story. `morning` is the hour Macedon chooses its beach by. Gives back how brightly the fires burn.
+const WAR_LIT := 1.6
+func _war_hour(mood: String, e: Environment, pano: PanoramaSkyMaterial) -> float:
+	var az := 212.0
+	var fires := 0.0
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_sky_contribution = 0.6
+	sun.shadow_opacity = 0.9
+	match mood:
+		"day": e.ambient_light_energy = 0.72
+		"morning":
+			az = 138.0
+			_aim_sun(az, 47.0)
+			sun.light_color = Color("#ffedcc")
+			sun.light_energy = 2.6
+			e.ambient_light_color = Color("#d8bd92")
+			e.ambient_light_energy = 0.8
+			e.tonemap_exposure = 0.56
+			e.fog_light_color = Color("#c4d2dc")
+			e.fog_density = 0.0009
+			e.fog_height_density = 0.0
+			_grade(Color("#0d1420"), Color("#fff4e0"), 1.22, 1.06)
+		"dusk":
+			az = 244.0
+			_aim_sun(az, 27.0)
+			sun.light_color = Color("#ffa566")
+			sun.light_energy = 2.9
+			pano.energy_multiplier = 1.0
+			e.ambient_light_color = Color("#b88f86")
+			e.ambient_light_energy = 1.2
+			e.tonemap_exposure = 0.74
+			e.fog_light_color = Color("#b08a86")
+			e.fog_density = 0.0009
+			e.fog_light_energy = 0.9
+			e.fog_height_density = 0.0
+			_grade(Color("#130d20"), Color("#ffeed8"), 1.08, 1.06)
+			fires = 0.7
+		"storm":
+			az = 244.0 if tod == "dusk" else 200.0
+			_aim_sun(az, 34.0)
+			sun.light_energy = 2.4 if tod == "dusk" else 1.7
+			sun.shadow_opacity = 0.7
+			e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			e.ambient_light_color = Color("#8a93a6")
+			e.ambient_light_energy = 1.15
+			e.fog_height_density = 0.0
+			e.fog_density = 0.0022
+			e.tonemap_exposure = 1.15
+			_grade_sat = 0.86
+			fires = 0.8
+		_:
+			az = 116.0
+			_aim_sun(az, 29.0)
+			sun.light_color = Color("#ffc78e")
+			sun.light_energy = 2.8
+			e.ambient_light_color = Color("#cfae96")
+			e.ambient_light_energy = 0.8
+			e.tonemap_exposure = 0.64
+	e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - az)
+	return fires
 
 func _apply_grade(e: Environment) -> void:
 	e.adjustment_saturation = _grade_sat
@@ -1239,13 +1307,20 @@ func _build_light() -> void:
 			e.fog_height = 0.9
 			e.fog_height_density = 0.02
 			_grade(Color("#0c1222"), Color("#fff2de"), 1.18, 1.08)
+	if war: fire_k = _war_hour(mood, e, pano)
 	if wx == "rain":
 		wet = 0.7
 		pano.energy_multiplier *= 0.55
 		sun.light_energy *= 0.55
 		e.fog_density *= 2.2
 		_grade_sat *= 0.85
-	if wx == "mist" and mood != "dusk":
+		if war:
+			# the cloud that hides the sun is lit by it: the shade is grey, not dark
+			sun.light_energy *= 1.15
+			e.fog_density *= 0.6
+			e.ambient_light_energy *= 2.1
+			e.tonemap_exposure *= 1.2 if tod == "dusk" else 1.08
+	if wx == "mist" and (mood != "dusk" or war):
 		e.fog_density *= 2.5
 		e.fog_height_density = maxf(e.fog_height_density, 0.18)
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
@@ -1259,7 +1334,7 @@ func _build_light() -> void:
 	Crowd.fill = clampf(0.17 / e.tonemap_exposure, 0.05, 0.3)
 	Crowd.shade = clampf(SHADED / e.tonemap_exposure, 0.2, 2.0)
 	Crowd.sunward = sun.basis.z.normalized()
-	Crowd.lit = float(MEN_LIT.get("last" if mood == "storm" and tod == "dusk" else mood, 1.0))
+	Crowd.lit = float(MEN_LIT.get("last" if mood == "storm" and tod == "dusk" else mood, 1.0)) if not war else WAR_LIT
 	for m: ShaderMaterial in _over_mats(): m.set_shader_parameter("mark_gain", (1.0 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.55) / e.tonemap_exposure)
 	env = WorldEnvironment.new()
 	env.name = "Env"
@@ -1278,6 +1353,7 @@ func _build_fx(fire_k: float, wet: float) -> void:
 	_lights.clear()
 	_rain = null
 	Structures.set_param("wet", wet)
+	Structures.set_param("town", 1.0 if war else 0.0)
 	Structures.set_param("sway", 2.2 if wx == "storm" else 1.0)
 	Structures.set_param("windows", clampf(fire_k * 0.7, 0.0, 1.0))
 	for m: ShaderMaterial in _over_mats(): m.set_shader_parameter("wet_all", wet)
@@ -1653,8 +1729,12 @@ func _flush_marks() -> void:
 		_cell_img.set_pixel(c.col, c.row, Color.from_rgba8(bits[i] & 255, bits[i] >> 8, 0, 255))
 	_cell_tex.update(_cell_img)
 	_sight_orders = PackedVector2Array()
-	for i in bits: if int(bits[i]) & SIGHT_ORDERS: _sight_orders.append(_ctr[i])
+	# in War half the island can be marched to: a town stays whole for that, and opens only for the men in it
+	for i in bits: if int(bits[i]) & SIGHT_ORDERS and not (war and _by_town(map.cells[i])): _sight_orders.append(_ctr[i])
 	_sight_wait = 0.0
+
+func _by_town(c: Cell) -> bool:
+	return c.t == "town" or map.neighbors(c).any(func(n: Cell) -> bool: return n.t == "town")
 
 ## a hex draped on the ground, shrunk a little so neighbours read apart
 func fan(c: Cell) -> Mesh:
