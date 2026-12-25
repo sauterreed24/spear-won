@@ -142,6 +142,7 @@ static func page(w: War) -> Array:
 			plots.erase(on[0])
 	if turned.size(): out.append({"h": "Turn %d" % turned[0].t, "x": turned[0].x, "k": "turn"})
 	if plots.size(): out.append({"h": "Turn %d" % plots.back().t, "x": plots.back().x, "k": ""})
+	if turned.size() and plots.size() and War._i(turned[0].t) > War._i(plots.back().t): out.reverse()
 	var got := taken(w)
 	if got.size() == 1: out.append({"h": "Towns", "x": "You took %s on turn %d." % [got[0][1], got[0][0]], "k": ""})
 	elif got.size(): out.append({"h": "Towns", "x": "You took %s, %s first on turn %d and %s last on turn %d." % [_num(got.size()), got[0][1], got[0][0], got[-1][1], got[-1][0]], "k": ""})
