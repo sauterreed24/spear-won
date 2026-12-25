@@ -84,16 +84,35 @@ func test_no_name_on_an_order_is_cut_in_two() -> void:
 	for n in ["Hold", "Open lanes", "Shout", "Brace", "Shield wall", "Face", "Surgeon (2)", "Relieve Campanian Swords", "Relieve Pezhetairoi", "Relieve Hypaspists", "Relieve Pezhetairoi"]:
 		list.append([n, func(): pass, true, "", "hold"])
 	hud.set_actions(list)
-	for room in [1100.0, 900.0, 760.0]:
+	# R21: names used to go onto short buttons in two rows when they didn't fit. Now there is one row at any width
+	for room in [1400.0, 1100.0, 900.0, 760.0, 560.0]:
 		hud._fit_actions(room)
-		var tall := 0.0
+		var wide := 0.0
 		for b: Button in hud.actions.get_children():
 			var f := b.get_theme_font("font")
 			var px := b.get_theme_font_size("font_size")
 			for w: String in b.text.split(" "):
 				assert_lte(f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + b.get_theme_stylebox("normal").get_minimum_size().x, b.custom_minimum_size.x + 0.5, "%s in %s at %d" % [w, b.text, int(room)])
-			tall += b.custom_minimum_size.x + 6.0
-		if room >= 900.0: assert_lte(tall - 6.0, room, "in one row at %d" % int(room))
+			wide += b.custom_minimum_size.x + 6.0
+		assert_lte(wide - 6.0, room, "in one row at %d" % int(room))
+	var last: Button = hud.actions.get_children().back()
+	assert_eq(last.text, "", "at the narrowest it is a picture alone")
+	last.mouse_entered.emit()
+	assert_true(hud.hov.visible and "Relieve Pezhetairoi" in hud.hov_l.text, "and its name comes up over it")
+	last.mouse_exited.emit()
+	assert_false(hud.hov.visible)
+
+func test_an_order_that_is_only_a_picture_still_says_what_it_costs() -> void:
+	for x: Array in [["Take ship · 200", "200"], ["Found a city · 2,800", "2,800"], ["Envoys to Kale Akte · 600", "600"], ["Surgeon (2)", "2"], ["Charge · 7 left", "7"], ["Charge · none left", "none"], ["Hold", ""], ["Relieve Hypaspists", ""]]:
+		assert_eq(Hud.cost_of(x[0]), x[1], x[0])
+	var hud := Hud.new()
+	add_child_autofree(hud)
+	hud.set_actions(["Hold", "Face", "Surgeon (2)", "Wine and bread (2)", "Take ship · 200", "Found a city · 2,800"].map(func(n: String) -> Array: return [n, func(): pass, true, "Why.", "hold"]))
+	hud._fit_actions(390.0)
+	assert_eq(hud.actions.get_children().map(func(b: Button) -> String: return b.text), ["", "", "2", "2", "200", "2,800"])
+	hud._fit_actions(900.0)
+	assert_eq((hud.actions.get_child(5) as Button).text, "Found a city · 2,800", "and with room again the names are back")
+	assert_true("Why." in (hud.actions.get_child(5) as Button).tooltip_text)
 
 func test_the_last_thing_asked_of_the_panels_is_what_they_do() -> void:
 	var hud := Hud.new()

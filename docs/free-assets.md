@@ -19,7 +19,7 @@ Blender is free (GPL; what you make with it belongs to you). It installs on the 
 | More materials (bronze, linen, leather, terracotta) | [ambientCG](https://ambientcg.com) | CC0 | Yes |
 | Animations: walk, run, attack, hit, die, idle | [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), parts 1 and 2, free Standard tier only (the Pro tier is paid and not used) | CC0 | Site yes; the files download through itch.io, which still needs allowing when R3 reaches animation |
 | Animals as a starting point (horse) | [Quaternius Ultimate Animated Animals](https://quaternius.com/packs/ultimateanimatedanimals.html) | CC0 | Same as above |
-| Interface icons | [game-icons.net](https://game-icons.net), 88 of them in `game/data/icons.json` | CC BY 3.0. Free for paid games, but the artists have to be credited (title screen, Credits) | Yes (npm) |
+| Interface icons | [game-icons.net](https://game-icons.net), 126 of them in `game/data/icons.json` | CC BY 3.0. Free for paid games, but the artists have to be credited (title screen, Credits) | Yes (npm) |
 | Fonts | Marcellus SC, Alegreya Sans | SIL Open Font License | Already in the game |
 | Music and sound | The web build's own music and sound | Already cleared for the web build | Already in the repo |
 
