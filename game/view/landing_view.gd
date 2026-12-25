@@ -373,9 +373,10 @@ func open() -> void:
 func _frame_isle() -> void:
 	var pts: Array[Vector3] = []
 	for t: Dictionary in w.state.towns: pts.append(v.field.cell_pos(w.cell(t)))
-	for x: Dictionary in Landing.offer(w): pts.append(v.field.cell_pos(v.b.map.cells[int(x.i)]))
+	# the flags and their names as well, which stand up off the beach
+	for x: Dictionary in Landing.offer(w): pts.append(v.field.cell_pos(v.b.map.cells[int(x.i)])); pts.append(pts.back() + Vector3(0, 7.2, 0))
 	var vs := v.get_viewport().get_visible_rect().size
-	v.rig.fit(pts, Rect2(70, 118, vs.x - 140, vs.y - 118 - 60), 60.0, 170.0)
+	v.rig.fit(pts, Rect2(76, 116, vs.x - 152, vs.y - 116 - 44), 60.0, 190.0)
 	v.rig.snap()
 
 ## from looking one way to looking another with the horizon kept level
@@ -515,6 +516,8 @@ func _place_tags() -> void:
 		tag.visible = not v.rig.cam.is_position_behind(top)
 		if not tag.visible: continue
 		var p := v.rig.cam.unproject_position(top) - Vector2(tag.size.x * 0.5, tag.size.y)
+		# with the map pushed about, a name slides down from under the question at the top
+		if p.y < _head.get_rect().end.y + 4 and p.y + tag.size.y > 0 and p.x < _head.get_rect().end.x and p.x + tag.size.x > _head.position.x: p.y = _head.get_rect().end.y + 4
 		tag.position = p
 		v.kept.append(Rect2(p, tag.size))
 	if card.visible:

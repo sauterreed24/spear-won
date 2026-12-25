@@ -75,6 +75,8 @@ static func callers(v: BattleView) -> void:
 	var war := v.b.scenario as War
 	if v.hud.auto or v.b.auto or not waiting(v.b): return
 	v._autosave()             # closing the game here loses neither of them
+	await v._let_finish(4.0)
+	if not v.is_inside_tree(): return
 	if Peace.offers(war):
 		var said := await _over(v, "herald")
 		if said.k == "sign": Peace.sign(war, "A", said.terms)
@@ -124,6 +126,12 @@ static func _supper(v: BattleView, war: War) -> void:
 
 static func his_name(war: War) -> String: return DB.boss(War.FAC[war.state.foe].boss).n
 static func power(war: War) -> String: return War.FAC[war.state.foe].n
+
+## a press is meant for this page once the page has been up for a moment. After that you can be as quick as you like about it
+var _awake := false
+func meant() -> bool:
+	if not _awake: _awake = _guard.meant()
+	return _awake
 
 func mine() -> bool: return mode in ["herald", "win"]
 
@@ -377,7 +385,7 @@ func _make_terms() -> void:
 	hint()
 
 func _push(text: String, k: String, main: bool, tell: String) -> void:
-	var cb := func() -> void: if _guard.meant(): press(k)
+	var cb := func() -> void: if meant(): press(k)
 	var b := UIKit.main_button(text, cb, _px(21)) if main else UIKit.button(text, cb, _px(19))
 	b.custom_minimum_size = Vector2(230 if main else 190, 44) * _k
 	b.set_meta("k", k)
@@ -671,7 +679,7 @@ class IslandMap extends Control:
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if view.mine() and _open(i) else Control.CURSOR_ARROW
 			view.tell_town(i)
 			queue_redraw()
-		elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and view._guard.meant():
+		elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and view.meant():
 			var i := _under(ev.position)
 			if i >= 0: view.pick_town(i)
 
@@ -716,7 +724,7 @@ class Seal extends Control:
 			"oath": "%s comes late to your next war with him, and you start it a company short." % view.w.battle.hero_name}[term]
 
 	func _gui_input(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and view._guard.meant(): view.pick(term)
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and view.meant(): view.pick(term)
 
 	func n() -> int: return view._stones(term)
 	## where pebble number i of its price lies

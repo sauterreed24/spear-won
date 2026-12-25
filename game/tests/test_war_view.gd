@@ -247,3 +247,24 @@ func test_the_second_wind_is_seen_coming() -> void:
 	assert_true(evs.any(func(e: Dictionary) -> bool: return e.e == "sails" and e.what == "wind"))
 	await v.play(evs)
 	assert_eq(v.sea.ships.size(), Sea.ships(w, "B").size(), "a hull for each company on its way")
+
+func test_hostages_who_talk_put_his_scheme_on_the_screen() -> void:
+	var v: BattleView = await _view("car", "rom", true)
+	v.hud.auto = false
+	await v.square.told({"e": "scheme", "what": "named", "kind": "coast", "right": true, "i": 0})
+	assert_eq(v.hud.ban_t.text, "Your hostages talked")
+	assert_eq(v.hud.ban_s.text, Scheme.NAMES.coast)
+
+func test_a_morning_with_a_lot_of_news_has_one_banner_for_it() -> void:
+	var l := [{"text": "Storm", "kind": "", "what": "weather"}, {"text": "Gela taken by Rome", "kind": "red"}, {"text": "The men want to go home", "kind": "", "big": true}, {"text": "A herald from Rome", "kind": "gold", "what": "herald"}]
+	assert_eq(BattleView.morning(l).text, "The men want to go home", "what matters most")
+	assert_eq(BattleView.morning(l.slice(0, 2)).text, "Gela taken by Rome")
+	assert_eq(BattleView.morning([l[0], l[3]]), {}, "the weather goes under the turn's own and a herald comes in himself")
+	var v: BattleView = await _view("car", "rom", true)
+	v.hud.auto = false
+	for e: Dictionary in l: e.e = "banner"; e.dawn = true
+	await v.play(l)
+	assert_eq(v._dawn.size(), 4, "nothing is called out before the turn is")
+	await v.play([{"e": "turn", "side": "A", "n": 3}])
+	assert_eq(v.hud.ban_t.text, "The men want to go home")
+	assert_eq(v._dawn, [])

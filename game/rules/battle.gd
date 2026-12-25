@@ -83,8 +83,12 @@ var _threat_map: Dictionary = {}
 static func jround(x: float) -> int:
 	return int(floor(x + 0.5))
 
+## In War: everything between his turn and ours is settled in one go, and the news of it is told as one (BattleView). Never saved
+var dawn := false
+
 func emit(e: String, data: Dictionary = {}) -> void:
 	data.e = e
+	if dawn and e == "banner": data.dawn = true
 	events.append(data)
 
 func take_events() -> Array:
@@ -1105,7 +1109,9 @@ func start_turn(side: String) -> void:
 	if side == "A":
 		cp_max = cp_max_now(); cp = cp_max; phase = "player"
 		if mode == "war": Fields.turn(self, "A")
+		dawn = mode == "war"
 		if scenario: await scenario.on_turn(turn, "A")
+		dawn = false
 		if over or check_end(): return
 		emit("turn", {"side": "A", "n": turn})
 		await routed_flee("A")

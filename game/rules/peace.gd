@@ -198,7 +198,7 @@ static func turn(w: War) -> void:
 	P.asked = P.asked.filter(func(n: Variant) -> bool: return his > int(n))
 	P.herald = true
 	b.emit("herald", {})
-	b.emit("banner", {"text": "A herald from %s" % _name(w, "B"), "sub": "%s wants terms" % _him(w), "kind": "gold"})
+	b.emit("banner", {"text": "A herald from %s" % _name(w, "B"), "sub": "%s wants terms" % _him(w), "kind": "gold", "what": "herald"})
 	b.log_chron("%s sent a herald to ask for peace. You have %d to spend on terms." % [_him(w), budget(w, "A")], "gold")
 
 ## what is said when he comes: [{c: who, t: the line}]

@@ -342,12 +342,14 @@ static func _settle(w: War, p: Dictionary) -> void:
 	if War._i(S.learn.engine): _bring_an_engine(w)
 	var town: String = w.town_at(_c(w, p.base)).name
 	_tell(w, "prepare")
-	b.log_chron("Carts are going into %s, and whatever is in them is under canvas." % town, "foe")
 	if War._i(S.n) == 1 and _hostages(w) == "A":
 		# his hostages talk
+		b.log_chron("He's getting ready at %s. Your hostages say he means to %s." % [town, _means(S.kind)], "good")
 		S.called = "right"; S.ringed = true; S.seen = true
 		_tell(w, "named", {"right": true})
-	else: WarTalk.say(w, "canvas", {"town": town})
+	else:
+		b.log_chron("Carts are going into %s, and whatever is in them is under canvas." % town, "foe")
+		WarTalk.say(w, "canvas", {"town": town})
 
 ## who took hostages at the end of the last war between the two, "" for nobody
 static func _hostages(w: War) -> String:

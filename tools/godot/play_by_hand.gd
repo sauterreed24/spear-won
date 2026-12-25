@@ -63,6 +63,135 @@ func tap_at(v: BattleView, p: Vector3, up: float) -> void:
 	await fr(2)
 func tap_hex(v: BattleView, c: Cell) -> void: await tap_at(v, v.field.cell_pos(c), 0.0)
 func tap_unit(v: BattleView, u: Unit) -> void: await tap_at(v, v.nodes[u.id].position, 1.0)
+
+# ------------------------------------------------------------------ War
+
+const POWERS := ["mac", "car", "rom", "syr"]
+var _war_t := 0              ## when something was last brought about in the war being played
+var _named := 0              ## ways through the war, taken in turn: the second wind, his will, an officer and so on
+
+## the page to choose a war on, with the power asked for already picked
+func war_page(k: String) -> void:
+	var foes := POWERS.filter(func(x: String) -> bool: return x != k)
+	m._war_setup({"pfac": k, "foe": foes[rng.randi() % 3], "size": ["s", "s", "m"][rng.randi() % 3], "diff": 1.0})
+
+## the middle of a thing that is drawn and clicked rather than being a button, if nothing lies over it
+func open_at(p: Vector2, on: Control) -> bool:
+	var mv := InputEventMouseMotion.new(); mv.position = p; mv.global_position = p
+	get_viewport().push_input(mv, true)
+	var h := get_viewport().gui_get_hovered_control()
+	return h == on or h != null and on.is_ancestor_of(h)
+
+## a player's hands in a War: the landing, the tablet, the pursuit, and the table. True when that was this moment's click
+func war_step(v: BattleView, heads: Dictionary) -> bool:
+	var w := v.b.scenario as War
+	var b := v.b
+	if b.over and not v.has_meta("ended") and w.state.why != "": v.set_meta("ended", true); note(heads, "war ended: " + w.state.why)
+	if v.landing and v.landing.film:
+		if last != "the landing film": note(heads, "watched the landing"); last = "the landing film"
+		if rng.randf() < 0.01: last = "skip the film"; note(heads, last); click(Vector2(600, 300))
+		return true
+	if v.landing and v.landing.choosing:
+		var keys: Array = v.landing.tags.keys()
+		var k: String = keys[rng.randi() % keys.size()]
+		var tag: Control = v.landing.tags[k].tag
+		var p := tag.get_global_rect().get_center()
+		if not get_viewport().get_visible_rect().encloses(tag.get_global_rect()): bad("the shore %s has its name off the screen: %s" % [k, tag.get_global_rect()])
+		if not open_at(p, tag): bad("the shore %s can't be reached, %s is in the way" % [k, get_viewport().gui_get_hovered_control()]); return true
+		await fr(2)
+		if not is_instance_valid(v): return true
+		if v.landing.looked != k: bad("pointing at %s showed %s" % [k, v.landing.looked])
+		if v.landing.card.get_global_rect().intersects(tag.get_global_rect()): bad("the card lies over the shore it's about, %s" % k)
+		note(heads, "looked at a shore")
+		if rng.randf() < 0.4:
+			last = "land at " + k; note(heads, "landed"); click(p)
+			await fr(3)
+		return true
+	var t := v.hud.modal as PeaceView if is_instance_valid(v.hud.modal) and v.hud.modal is PeaceView else null
+	if t:
+		# it takes no notice of a press until nothing has been pressed for half a second
+		if not t.has_meta("met"): t.set_meta("met", true); note(heads, "table: " + t.mode); await get_tree().create_timer(0.7).timeout; return true
+		if t._done or t._map == null or not t.mine() or rng.randf() < 0.35: return false      # the buttons are pressed like any others
+		if rng.randf() < 0.6 and t._map.towns.size():
+			var x: Dictionary = t._map.towns[rng.randi() % t._map.towns.size()]
+			last = "ask for " + x.t.name
+			if not open_at(t._map.global_position + x.at, t._map): bad("%s can't be reached on the map at the table" % x.t.name)
+			click(t._map.global_position + x.at)
+		elif t._seals.size():
+			var s: Control = t._seals.values()[rng.randi() % t._seals.size()]
+			last = "ask for " + s.term
+			if not open_at(s.get_global_rect().get_center(), s): bad("%s can't be reached at the table" % s.term)
+			click(s.get_global_rect().get_center())
+		await fr(1)
+		if is_instance_valid(t) and t.left() < 0: bad("more was asked for than he'll give")
+		return true
+	if v.hud.modal or v.busy or b.over or b.phase != "player" or v.aim_k != "" or not b.turn_started: return false
+	if WarPursuit.running(b) and rng.randf() < 0.5:
+		var l := WarPursuit.matches(b) if PursuitView.key(b) == "ride" else WarPursuit.near(b).map(func(u: Unit) -> Array: return [u, null])
+		if l.size():
+			v._select(l[0][0]); await fr(3)
+			if not is_instance_valid(v) or v.sel == null: return true
+			if l[0][1]: last = "ride down " + l[0][1].name; note(heads, "sent after somebody"); await tap_unit(v, l[0][1])
+			elif WarPursuit.wagon(b): last = "march onto the wagons"; note(heads, "sent to the wagons"); await tap_hex(v, WarPursuit.wagon(b))
+			return true
+	if WarPursuit.running(b): return false
+	if rng.randf() < 0.012 and not (v.landing and v.landing.choosing):
+		last = "left the war and came back"; note(heads, last)
+		v._autosave()
+		if FileAccess.file_exists(Main.WAR_SAVE): m._continue_war(); await fr(8)
+		return true
+	if Peace.can_ask(w) == "" and rng.randf() < 0.06:
+		last = "ask him for peace"
+		if v.war_ui.page != "him": click(v.war_ui._him_btn.get_global_rect().get_center()); await fr(3)
+		if not is_instance_valid(v): return true
+		for x: Node in v.war_ui._body.get_children():
+			if x is Control and (x as Control).tooltip_text.begins_with("He names his terms"): v.war_ui._scroll.ensure_control_visible(x); await fr(2); click((x as Control).get_global_rect().get_center()); note(heads, last); break
+		return true
+	if Scheme.can_name(w) and not v.general.tablet.visible and v.sel == null and rng.randf() < 0.1:
+		last = "click his stores"
+		var i := int(Scheme.goods(w).i)
+		if i >= 0: await tap_hex(v, b.map.cells[i])
+		if is_instance_valid(v) and v.general.tablet.visible: note(heads, "the tablet came out")
+		return true
+	# a war has more in it than a few minutes of clicking gets to, so now and then the next thing is brought about, by the rules' own hands
+	if Time.get_ticks_msec() - _war_t < 9000 or v.landing and v.landing.due(): return false
+	_war_t = Time.get_ticks_msec()
+	_named += 1
+	match _named % 5:
+		0:
+			w.state.officer = "Himilco"
+			last = "an officer is brought in"
+		1:
+			if Will.of(w, "B") > 30: Will.add(w, "B", 38 - Will.of(w, "B"), "town")
+			last = "his will is low"
+		2:
+			var open: Array = w.state.fields.filter(func(f: Dictionary) -> bool: return f.broke == "")
+			if open.size(): open[0]["B" if rng.randf() < 0.7 else "A"].ledger = 200.0; last = "an army in War has had enough"
+			else: _fight(b); last = "two armies are put together"
+		3:
+			if Will.of(w, "A") > 50: Will.add(w, "A", 45 - Will.of(w, "A"), "town")
+			last = "our will is low"
+		4:
+			if rng.randf() < 0.5: Will.add(w, "B" if rng.randf() < 0.6 else "A", -100, "town"); last = "somebody's will is gone"
+	note(heads, last)
+	b.check_end()
+	v._simple(func() -> void: pass)
+	return true
+
+## three of ours and three of theirs, side by side, and the first blow struck
+func _fight(b: Battle) -> void:
+	var ours: Array = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and u.cls != "siege" and u.t != "militia").slice(0, 4)
+	var them: Array = b.side_units("B").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and u.cls != "siege" and u.t != "militia" and not Fields._lord(u)).slice(0, 4)
+	if ours.size() < 3 or them.size() < 3: return
+	var at: Cell = b.hex_of(ours[0])
+	var spots: Array = (b.scenario as War)._spots(at, 8)
+	for u: Unit in ours.slice(1) + them:
+		if spots.is_empty(): return
+		b.place_unit(u, spots.pop_front())
+	m.view._sync()
+	for a: Unit in ours: for d: Unit in them:
+		if HexMap.dist(a, d) == 1 and b.can_order(a): Fields.opened(b, a, d); return
+
 func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS; _go()
 func _go() -> void:
 	rng.seed = int(OS.get_environment("SEED")); seed(rng.seed)
@@ -83,7 +212,9 @@ func _go() -> void:
 	var talk := ""; var talk0 := 0; var quiet0 := Time.get_ticks_msec()
 	var fought: Battle = null; var broke := ""; var since := 0
 	BreakShow.whole = true       # an army breaks in full even with no screen
-	if OS.get_environment("CH") != "": start(OS.get_environment("CH")); await fr(10)
+	var war_as := OS.get_environment("CH") if OS.get_environment("CH") in POWERS else ""
+	if war_as != "": war_page(war_as); await fr(10)
+	elif OS.get_environment("CH") != "": start(OS.get_environment("CH")); await fr(10)
 	while (Time.get_ticks_msec() - t0) / 1000.0 < secs:
 		steps += 1
 		await fr(2)
@@ -91,13 +222,19 @@ func _go() -> void:
 		if v and v.preview or v == null:
 			# back at the title. With a chapter asked for, that is the one to be in
 			if OS.get_environment("CH") != "" and Time.get_ticks_msec() - quiet0 > 12000:
-				quiet0 = Time.get_ticks_msec(); start(OS.get_environment("CH")); continue
+				quiet0 = Time.get_ticks_msec()
+				if war_as != "": war_page(war_as); await fr(10)
+				else: start(OS.get_environment("CH"))
+				continue
 		else: quiet0 = Time.get_ticks_msec()
 		var S := get_viewport().get_visible_rect()
 		if v and not v.preview:
 			v.spd = 80.0
 			if v.b.turn != seen_t: seen_t = v.b.turn; turns += 1
 		if v and not v.hud: v = null
+		if v and not v.preview and v.b.mode == "war" and not get_tree().paused and not is_instance_valid(m._curtain):
+			if v.landing and (v.landing.film or v.landing.choosing): busy0 = 0; none0 = 0
+			if await war_step(v, heads): continue
 		var L := []
 		buttons(m, L)
 		var ok := []
@@ -151,7 +288,7 @@ func _go() -> void:
 		if fight and v.b != fought: fought = v.b; broke = ""; since = Time.get_ticks_msec()
 		if fight and not v.b.army.is_empty() and str(v.b.army.broke) != broke:
 			broke = str(v.b.army.broke); note(heads, "their army broke" if broke == "B" else "our army broke")
-		if fight and Pursuit.asking(v.b) and not v.busy and v.hud.has_node("PursuitCards"): note(heads, "the three cards (pictures)")
+		if fight and PursuitView.asking(v.b) and v.hud.has_node("PursuitCards"): note(heads, "the three cards (pictures)")
 		if fight and not v.busy and not v.hud.modal and v.b.turn_started and not v.b.over and not v.drawing and v.b.phase == "player" and rng.randf() < 0.012:
 			# he closes the game and opens it again
 			last = "left and came back"; note(heads, "reopened in the pursuit" if Pursuit.on(v.b) else "reopened")

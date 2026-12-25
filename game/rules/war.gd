@@ -1046,7 +1046,7 @@ func _weather_turn() -> void:
 	if k == b.weather: return
 	b.weather = k
 	var W := DB.weather(k)
-	b.emit("banner", {"text": W.n, "sub": str(W.get("tip", "")).split(".")[0], "kind": "gold" if k == "clear" else ""})
+	b.emit("banner", {"text": W.n, "sub": str(W.get("tip", "")).split(".")[0], "kind": "gold" if k == "clear" else "", "what": "weather"})
 	b.emit("weather", {"k": k})
 
 # ------------------------------------------------------------------ towns changing hands
@@ -1113,7 +1113,7 @@ func _lost(t: Dictionary, was: String) -> void:
 	WarTalk.say(self, "seat" if was == "B" else "court", {"town": t.name})
 	var to := cap_town(was)
 	if to.is_empty(): return
-	battle.emit("banner", {"text": "%s has fallen" % t.name, "sub": "%s now holds its court at %s" % [FAC[fac_of(was)].n, to.name], "kind": "red" if was == "A" else "gold"})
+	battle.emit("banner", {"text": "%s has fallen" % t.name, "sub": "%s now holds its court at %s" % [FAC[fac_of(was)].n, to.name], "big": true, "kind": "red" if was == "A" else "gold"})
 	battle.log_chron("%s was the capital of %s. The court has moved to %s." % [t.name, FAC[fac_of(was)].n, to.name], "bad" if was == "A" else "good")
 
 ## the court moves to the town of most worth it still holds. A side with none has no capital

@@ -341,6 +341,7 @@ func pump() -> void:
 	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing and not view.royal.throwing) or view.hud.dialogue_open(): return
 	# one thing at a time: a line said on the field is let finish, and _process asks again
 	if view.general and (view.general.speaking() or view.general.looking or view.general.tablet.visible): _again = true; return
+	if view.b.mode == "war" and (view.hud.bannering() or is_instance_valid(view.hud.modal)): _again = true; return
 	var k := _best()
 	if k == "": return
 	q.erase(k)

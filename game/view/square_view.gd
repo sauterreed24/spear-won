@@ -509,7 +509,8 @@ func told(e: Dictionary) -> void:
 			if e.what == "seen": Fx.of(v).dust(Fx.ground(_store.position), 5.0, 1.2)
 			await v.wait(1.7)
 		"named":
-			v.hud.banner("You've read him" if e.right else "That isn't it", Scheme.NAMES[e.said] if e.right else "Now he knows you're guessing", "gold" if e.right else "red")
+			# with his hostages in your camp it wasn't you who worked it out
+			v.hud.banner("Your hostages talked" if not e.has("said") else "You've read him" if e.right else "That isn't it", Scheme.NAMES[e.get("said", e.kind)] if e.right else "Now he knows you're guessing", "gold" if e.right else "red")
 			Audio.sfx("spear_won" if e.right else "rear", Vector3.INF, -3.0)
 
 ## his road and the towns he wants, in one picture

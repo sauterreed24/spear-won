@@ -1039,6 +1039,9 @@ func _build_banner() -> void:
 	ban.modulate.a = 0
 	add_child(ban)
 
+## is there one up, or on its way?
+func bannering() -> bool: return _ban_tw != null and _ban_tw.is_running()
+
 func banner(text: String, sub := "", kind := "") -> void:
 	ban_t.text = text
 	ban.size.y = 0

@@ -69,6 +69,18 @@ func sea(v: BattleView, w: War) -> void:
 	await shot("camp")
 	get_tree().quit()
 
+## the page to choose on, without the film before it
+func shores(v: BattleView, _w: War) -> void:
+	v.begin([])
+	await until(func() -> bool: return v.landing.film)
+	v.landing._skip = true
+	if OS.get_environment("LAID") != "": get_window().content_scale_size = Vector2i(get_window().size)
+	await until(func() -> bool: return v.landing.choosing)
+	await calm(v)
+	for k: String in v.landing.tags: print(k, " ", v.landing.tags[k].tag.get_global_rect(), " head ", v.landing._head.get_global_rect())
+	await shot("shores")
+	get_tree().quit()
+
 func theirs(v: BattleView, w: War) -> void:
 	v.begin([])
 	await until(func() -> bool: return v.landing.ships.ships.size() > 0)

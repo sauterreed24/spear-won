@@ -771,6 +771,28 @@ func _status(u: Unit, done: bool) -> Array[String]:
 
 # ------------------------------------------------------------------ event playback
 
+var _dawn: Array = []             ## War: the banners of the small hours, held until the turn is called
+var _sailed := false              ## the last thing shown was ships off a coast
+
+## the one piece of news worth a banner this morning. The weather goes under the turn's own, a herald is about to come in
+## himself, and the rest are in the chronicle
+static func morning(l: Array) -> Dictionary:
+	var worth := func(e: Dictionary) -> int: return (4 if e.get("big", false) else 0) + {"red": 2, "gold": 1}.get(e.get("kind", ""), 0)
+	var best := {}
+	for e: Dictionary in l:
+		if e.get("what", "") in ["weather", "herald"]: continue
+		if best.is_empty() or worth.call(e) > worth.call(best): best = e
+	return best
+
+## whoever is talking on the field gets to the end of it, within reason
+func _let_finish(most: float) -> void:
+	if DisplayServer.get_name() == "headless" and spd > 5.0: return
+	var t := 0.0
+	while t < most and (general and general.bubble_up() or hud.bannering()):
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		t += get_process_delta_time() * spd
+
 func wait(t: float) -> void:
 	await get_tree().create_timer(t / spd).timeout
 
@@ -1150,7 +1172,9 @@ func _play_one(e: Dictionary, follow := true) -> void:
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look"]):
 		_pull_back()
 		await wait(0.3)
-	if b.mode == "war": WarSound.heard(self, e)
+	if b.mode == "war":
+		WarSound.heard(self, e)
+		if e.e != "banner": _sailed = false
 	if general:
 		await general.before(e)
 		if e.e in GeneralShow.EVENTS: await general.play(e); return
@@ -1404,6 +1428,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"sails":
 			if e.what == "land": await landing.seen_off()
 			else: await sea.sighted(int(e.i), b.scenario as War)
+			_sailed = true
 		"town":
 			_war_dress(int(e.i))
 			if landing: landing.grow(int(e.i))
@@ -1468,6 +1493,14 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await wait(0.4)
 			await _arrow_rain(at)
 		"banner":
+			if e.get("dawn", false) and not hud.auto:
+				# what happened before our turn is told once the turn has been called, unless the view has just gone to look at it
+				_dawn.append(e)
+				if not _sailed: return
+				_dawn = []
+				hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
+				await wait(1.5)
+				return
 			hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
 			await wait(1.1)
 		"say":
@@ -1491,7 +1524,18 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if e.side == "A":
 				if crowd: crowd.thin_dead()
 				if landing: landing.come_on()
-				hud.banner("Turn %d" % int(e.n), "Your orders", "gold")
+				var news := {}
+				var sky := ""
+				if b.mode == "war":
+					await _let_finish(2.5)
+					news = morning(_dawn)
+					for x: Dictionary in _dawn: if x.get("what", "") == "weather": sky = str(x.text)
+					_dawn = []
+				hud.banner("Turn %d" % int(e.n), "Your orders" if sky == "" else sky, "gold")
+				if news.size():
+					await wait(1.4)
+					hud.banner(news.text, news.get("sub", ""), news.get("kind", ""))
+					await wait(0.5)
 				var hero := b.hero_of("A")
 				if b.turn == 1 and b.mode != "war" and not hud.auto:
 					await general.first_sight()
@@ -2409,6 +2453,7 @@ func _after() -> void:
 				if parts.size() > 1: sub = "You gain %s drachmae" % parts[1].trim_prefix("+") if parts[1].begins_with("+") else "Costs %s drachmae" % parts[1]
 				ops.append([parts[0], sub])
 			_autosave()       # closing the game here loses neither the turn nor the choice
+			await _let_finish(4.0)
 			var i := await hud.choose(pe.t, pe.b, ops)
 			var said := (b.scenario as War).resolve_event(i)
 			await play(b.take_events())

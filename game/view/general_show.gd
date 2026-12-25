@@ -598,13 +598,16 @@ func play(e: Dictionary) -> void:
 func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t, "turn": v.b.turn})
 
 ## is somebody's line up, or about to be? A lesson waits for it
-func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05 or (v.b.mode == "war" and is_instance_valid(v.hud._bub))
+func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05 or (v.b.mode == "war" and (bubble_up() or _words.size() > 0))
+
+func bubble_up() -> bool: return is_instance_valid(v.hud._bub)
 
 ## one line at a time over the head of whoever says it, and nobody waits for it. It isn't said over a lesson: it waits
 ## until that is put away, and is let go if the turn it was about has passed meanwhile
 func _speak() -> void:
 	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking or _filming(): return
 	if v.prompts and v.prompts.visible: return
+	if v.b.mode == "war" and (v.hud.bannering() or is_instance_valid(v.hud.modal) or v.hud.has_node("PursuitCards")): return
 	var w: Dictionary = _words.pop_front()
 	if int(w.turn) < v.b.turn - 1: return
 	var n: UnitNode = v.nodes.get(int(w.id))
