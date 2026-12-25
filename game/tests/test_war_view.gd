@@ -62,7 +62,11 @@ func test_the_war_opens_at_sea_and_waits_for_a_shore() -> void:
 
 func test_a_war_left_before_the_landing_goes_back_to_sea() -> void:
 	var v: BattleView = await _view()
-	var saved: Dictionary = JSON.parse_string(JSON.stringify(v.b.to_dict()))
+	DirAccess.remove_absolute(Main.WAR_SAVE)
+	v.begin([])
+	await wait_until(func() -> bool: v.landing._skip = true; return v.landing.choosing, 10.0)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Main.WAR_SAVE)).battle
+	DirAccess.remove_absolute(Main.WAR_SAVE)
 	var v2 := BattleView.new()
 	add_child_autofree(v2)
 	v2.setup(Battle.from_dict(saved), Campaign.create())

@@ -2939,15 +2939,18 @@ func _duel(h: Unit, g: Unit) -> void:
 	busy = false
 	await _after()
 
+## the player has the field, or is being asked something that is part of it
+func _can_save() -> bool: return b.phase == "player" or Pursuit.asking(b) or landing != null and landing.choosing
+
 func _autosave() -> void:
-	if preview or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
+	if preview or b.over or not _can_save(): return
 	# writing it all down takes a picture to itself
 	if DisplayServer.get_name() != "headless":
 		for i in 40:
 			await get_tree().process_frame
 			if not is_inside_tree() or not _read_now and _panels_due < Engine.get_process_frames(): break
 		if is_inside_tree(): await own_picture()
-		if not is_inside_tree() or is_queued_for_deletion() or b.over or (b.phase != "player" and not Pursuit.asking(b)): return
+		if not is_inside_tree() or is_queued_for_deletion() or b.over or not _can_save(): return
 	if b.mode == "war":
 		var wf := FileAccess.open(Main.WAR_SAVE, FileAccess.WRITE)
 		if wf: wf.store_string(JSON.stringify({"battle": b.to_dict()}))
