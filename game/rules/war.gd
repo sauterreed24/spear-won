@@ -799,10 +799,10 @@ func income(side: String) -> int:
 
 ## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
 ## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
-const HIS_SILVER := [20, 120, 160]
+const HIS_SILVER := [30, 160, 200]
 
 ## the most companies he keeps in the field, by the size of the island
-const HIS_MOST := {"s": 13, "m": 17, "l": 21}
+const HIS_MOST := {"s": 14, "m": 18, "l": 22}
 
 const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
 
