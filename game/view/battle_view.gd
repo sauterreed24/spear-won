@@ -1614,6 +1614,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				Audio.music("orders" if e.side == "A" else "carthage")
 			if e.side == "A":
 				if crowd: crowd.thin_dead()
+				if crowd and b.mode == "war": crowd.thin_dead()      # a war is fought over the same ground for turns on end
 				if landing: landing.come_on()
 				var news := {}
 				var sky := ""
@@ -3598,7 +3599,7 @@ func _teach_select(u: Unit) -> void:
 	if b.relief_targets(u).any(func(o: Unit) -> bool: return b.maniples(u, o)): prompts.ask("maniples")
 	if b.mode == "war":
 		prompts.ask("money")
-		if b.turn >= 3 and Sea.why_not(b.scenario as War, u) == "": prompts.ask("ships")
+		if b.turn >= 2 and not Sea.port(b.scenario as War, u).is_empty(): prompts.ask("ships")
 		if Sea.ships(b.scenario as War, "B").size(): prompts.ask("sails")
 		if u.hero: prompts.ask("found")
 		if u.hero and b.sp > 0: prompts.ask("skills")
@@ -3649,7 +3650,7 @@ func _teach() -> void:
 		var w := b.scenario as War
 		if Peace.offers(w): prompts.ask("herald")
 		if Fields.any(b): prompts.ask("armybreak")
-		if Scheme.goods(w).kind != "" and Scheme.can_name(w): prompts.ask("canvas")
+		if Scheme.goods(w).kind == "canvas" and Scheme.can_name(w): prompts.ask("canvas")
 		prompts.ask("money")
 		if b.turn >= 2: prompts.ask("towns")
 		if b.turn >= 3: prompts.ask("siege")

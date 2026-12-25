@@ -96,7 +96,7 @@ func _layout() -> void:
 	card.position = Vector2(pad, vs.y - card.get_combined_minimum_size().y - pad)
 	var fw := minf(360.0, vs.x - pad * 2)
 	forecast.custom_minimum_size.x = fw
-	fc_words.custom_minimum_size.x = fw - forecast.get_theme_stylebox("panel").get_minimum_size().x
+	fc_words.custom_minimum_size.x = fw - forecast.get_theme_stylebox("panel").get_minimum_size().x - 14.0      # room for the bar at the side, if there is one
 	forecast.size = Vector2(fw, 0)
 	if narrow: forecast.position = Vector2(pad, th + pad * 2 + 40)
 	else: forecast.position = Vector2(vs.x - fw - pad, th + pad * 2)
@@ -912,7 +912,10 @@ func _fit_forecast(foot: float) -> void:
 	var words := fc_words.get_combined_minimum_size().y
 	_fc_scroll.custom_minimum_size.y = 0.0
 	var rest := forecast.get_combined_minimum_size().y
-	_fc_scroll.custom_minimum_size.y = minf(words, maxf(60.0, foot - forecast.position.y - rest))
+	var room := maxf(60.0, foot - forecast.position.y - rest)
+	# no bar at the side while the words fit: it would take their width, and narrower words are taller ones
+	_fc_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if words <= room else ScrollContainer.SCROLL_MODE_AUTO
+	_fc_scroll.custom_minimum_size.y = minf(words, room)
 	forecast.size = Vector2(forecast.custom_minimum_size.x, 0.0)
 
 func hide_forecast() -> void:
