@@ -672,6 +672,7 @@ func view_enemy() -> void:
 
 ## carry on a saved battle
 func resume() -> void:
+	if landing and landing.due(): begin([]); return      # left while he was making up his mind where to land
 	busy = false
 	view_lines(true)
 	for c in b.chron.slice(maxi(0, b.chron.size() - 40)): hud.chron_add(int(c.t), c.txt, c.cls)

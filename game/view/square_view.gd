@@ -347,7 +347,7 @@ func _line(cells: Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for k in p.size() - 1:
 		var a := p[maxi(k - 1, 0)]; var d := p[mini(k + 2, p.size() - 1)]
-		for s in 10: out.append(p[k].cubic_interpolate(p[k + 1], a, d, s / 10.0))
+		for s in 6: out.append(p[k].cubic_interpolate(p[k + 1], a, d, s / 6.0))
 	out.append(p[-1])
 	return out
 
@@ -355,27 +355,30 @@ func _line(cells: Array) -> PackedVector2Array:
 func _ribbon(lines: Array, col: Color, wide: float, march: bool) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var on := func(p: Vector2, edge: float) -> void:
+	var on := func(p: Vector3, edge: float) -> void:
 		st.set_uv(Vector2(0, 0.74 + 0.34 * edge))
-		# over the bumps on either side of it, too, or a steep place would swallow it
-		var y := Field.WATER_Y
-		for d: Vector2 in [Vector2.ZERO, Vector2(wide, 0), Vector2(-wide, 0), Vector2(0, wide), Vector2(0, -wide)]: y = maxf(y, v.field.height_at(p.x + d.x, p.y + d.y))
-		st.add_vertex(Vector3(p.x, y + 0.2, p.y))
+		st.add_vertex(p)
+	var up := func(p: Vector2) -> float: return maxf(v.field.height_at(p.x, p.y), Field.WATER_Y)
 	for l: PackedVector2Array in lines:
+		# three points across it at each step, all as high as the highest, or a steep place would swallow one side
+		var rows: Array = []
+		for k in l.size():
+			var n := (l[mini(k + 1, l.size() - 1)] - l[maxi(k - 1, 0)]).normalized().orthogonal() * wide
+			var y: float = maxf(up.call(l[k]), maxf(up.call(l[k] + n), up.call(l[k] - n))) + 0.2
+			rows.append([Vector3(l[k].x, y, l[k].y), Vector3(l[k].x + n.x, y, l[k].y + n.y), Vector3(l[k].x - n.x, y, l[k].y - n.y)])
 		for k in l.size() - 1:
-			if march and (k % 5 > 2 or k > l.size() - 5): continue
-			var a := l[k]; var z := l[k + 1]
-			var na := (l[k + 1] - l[maxi(k - 1, 0)]).normalized().orthogonal() * wide
-			var nz := (l[mini(k + 2, l.size() - 1)] - a).normalized().orthogonal() * wide
-			for s: float in [-1.0, 1.0]:
-				on.call(a, 0.0); on.call(z, 0.0); on.call(z + nz * s, 1.0)
-				on.call(a, 0.0); on.call(z + nz * s, 1.0); on.call(a + na * s, 1.0)
+			if march and (k % 4 > 2 or k > l.size() - 4): continue
+			for s in [1, 2]:
+				on.call(rows[k][0], 0.0); on.call(rows[k + 1][0], 0.0); on.call(rows[k + 1][s], 1.0)
+				on.call(rows[k][0], 0.0); on.call(rows[k + 1][s], 1.0); on.call(rows[k][s], 1.0)
 		if march and l.size() > 6:
 			var tip := l[-1]
-			var d := (tip - l[-5]).normalized()
+			var d := (tip - l[-4]).normalized()
+			var y: float = maxf(up.call(tip), up.call(tip - d * 2.2)) + 0.25
+			var at := func(q: Vector2) -> Vector3: return Vector3(q.x, y, q.y)
 			var back := tip - d * 2.2
 			for s: float in [-1.0, 1.0]:
-				on.call(tip, 0.0); on.call(back + d * 0.5, 0.0); on.call(back + d.orthogonal() * 1.5 * s, 0.5)
+				on.call(at.call(tip), 0.0); on.call(at.call(back + d * 0.5), 0.0); on.call(at.call(back + d.orthogonal() * 1.5 * s), 0.5)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var mat := ShaderMaterial.new()

@@ -99,7 +99,7 @@ func _stand() -> void:
 	_plant(c)
 	_pitch(c)
 	var way := seaward(c)
-	for k in BEACHED.size(): _hull(_ashore(c, way, k), way * -1.0, FAR_HULL)
+	_beach(c, way)
 
 func _plant(c: Cell) -> void:
 	if spear == null:
@@ -158,6 +158,13 @@ func seaward(c: Cell) -> Vector3:
 
 ## places on the sand beside the camp: along the shore, and turned a little
 const BEACHED := [Vector2(-0.95, 0.0), Vector2(1.05, 0.06), Vector2(2.15, -0.05)]
+
+## the hulls that are left there, except one that would lie across ground where men stand
+func _beach(c: Cell, way: Vector3) -> void:
+	for k in BEACHED.size():
+		var p := _ashore(c, way, k)
+		var bow := p - way * 11.0 * FAR_HULL
+		if v.field.height_at(bow.x, bow.z) < Field.WATER_Y + 0.5 and v.field.height_at(p.x, p.z) < Field.WATER_Y: _hull(p, -way, FAR_HULL)
 
 ## where a hull comes to rest: as far in as it floats, and a little more
 func _ashore(c: Cell, way: Vector3, k: int) -> Vector3:
@@ -273,8 +280,17 @@ func _put_to_sea() -> void:
 	add_child(_ui)
 	eye.current = true
 	_shoulder(0.0)
+	_glare(0.0)
 	_bare(true)
 	_mast(false)
+
+## a hand over the eyes: down at the water the low sun is in the picture, and the sky would be nothing but white. 0 to 1,
+## and 1 is the field as it always is
+var _open_eye := -1.0
+func _glare(k: float) -> void:
+	var e := v.field.env.environment
+	if _open_eye < 0.0: _open_eye = e.tonemap_exposure
+	e.tonemap_exposure = _open_eye * lerpf(0.58, 1.0, k)
 
 var _bared: Array = []
 ## nothing written over the picture while it's a view and not a map: no name bars, no painted edges, no names of towns
@@ -300,13 +316,14 @@ func _bow(at := Vector3.ZERO) -> Vector3: return (ships.ships[0].get_meta("base"
 ## a pace behind him and to one side, looking where he looks
 func _shoulder(t: float) -> void:
 	var at := _bow(Vector3(-3.7 - t * 0.12, 2.15, -1.3))
-	eye.look_at_from_position(at, _bow(Vector3(30.0, 1.0, 9.0)), Vector3.UP)
+	eye.look_at_from_position(at, _bow(Vector3(30.0, 1.0, 16.0)), Vector3.UP)
 
 ## the whole of it, from the king in the bow to the first morning ashore. BattleView.begin waits for this before turn 1
 func open() -> void:
 	if ships.ships.is_empty() or v.hud.auto:
 		_clear_ships()
 		_bare(false)
+		_glare(1.0)
 		film = false
 		v.rig.cam.current = true
 		v.hud.visible = true
@@ -338,15 +355,17 @@ func open() -> void:
 		k = 1.0 if _skip else minf(1.0, k + d / RISES)
 		var e := smoothstep(0.0, 1.0, k)
 		if k > 0.5: _mast(true)
+		_glare(e)
 		_sail_on(_t, lerpf(1.0, FAR_HULL, e))
 		var z := v.rig.cam.global_transform
 		# first straight up behind him, and then away
 		var mid := a.origin + Vector3(0, 16, 30)
 		var p := a.origin.lerp(mid, e).lerp(mid.lerp(z.origin, e), e)
-		eye.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(z.basis.get_rotation_quaternion(), smoothstep(0.1, 0.9, e))), p)
+		eye.global_transform = Transform3D(_turned(a.basis, z.basis, smoothstep(0.1, 0.9, e)), p)
 		eye.fov = lerpf(42.0, v.rig.cam.fov, e)
 		eye.v_offset = v.rig.cam.v_offset * e
 	film = false
+	if is_instance_valid(_name): _name.queue_free()
 	_bare(false)
 	_bare(true, false)
 	v.rig.cam.current = true
@@ -361,6 +380,12 @@ func _frame_isle() -> void:
 	v.rig.fit(pts, Rect2(70, 118, vs.x - 140, vs.y - 118 - 60), 60.0, 170.0)
 	v.rig.snap()
 
+## from looking one way to looking another with the horizon kept level
+static func _turned(a: Basis, z: Basis, k: float) -> Basis:
+	var p := a.orthonormalized().get_euler(); var q := z.orthonormalized().get_euler()
+	return Basis.from_euler(Vector3(lerpf(p.x, q.x, k), lerp_angle(p.y, q.y, k), 0.0))
+
+var _name: Control
 func _title() -> void:
 	var l := UIKit.title("War for Sicily", 44)
 	var s := UIKit.label("%s against %s" % [War.FAC[w.state.pfac].n, War.FAC[w.state.foe].n], 20)
@@ -374,6 +399,7 @@ func _title() -> void:
 	vb.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	vb.position.y = 64
 	vb.theme = UIKit.theme
+	_name = vb
 	_ui.add_child(vb)
 	var tw := vb.create_tween()
 	vb.modulate.a = 0.0
@@ -395,6 +421,7 @@ func _input(e: InputEvent) -> void:
 func _choose() -> void:
 	_board()
 	choosing = true
+	v._autosave()
 	Audio.sfx("order", Vector3.INF, -6.0)
 	v.rig.enabled = true
 	v.rig.hovered.connect(_over)
@@ -650,6 +677,7 @@ func _run_in(key: String) -> void:
 		eye.look_at_from_position(_bow(Vector3(-3.1, 2.0, 1.45)), _bow(Vector3(2.0, 1.15, -0.1)).lerp(spot + Vector3(0, 1.4, 0), 0.62 + 0.1 * minf(1.0, t / RUN)), Vector3.UP)
 	stand.call(0.0)
 	_mast(false)
+	_glare(0.25)
 	_cut(0.0, 0.35)
 	_line("alexander", UIKit.char_name("alexander", v.b.hero_name), TROY)
 	var t := 0.0
@@ -670,6 +698,7 @@ func _run_in(key: String) -> void:
 			step = 2
 			spear.fly(hand.call(), spot, FLIES)
 	_mast(true)
+	_glare(1.0)
 	# from the beach: it comes down in front of us with the ships behind it
 	if not _skip:
 		var low := spot - way * 3.9 + along * 1.9
@@ -731,7 +760,7 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 			men = []
 		var z := v.rig.cam.global_transform
 		var p := a.origin.lerp(a.origin + Vector3(0, 14, 0), e).lerp(a.origin.lerp(z.origin, e), e)
-		eye.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(z.basis.get_rotation_quaternion(), e)), p)
+		eye.global_transform = Transform3D(_turned(a.basis, z.basis, e), p)
 		eye.fov = lerpf(fov, v.rig.cam.fov, e)
 		eye.v_offset = v.rig.cam.v_offset * e
 	if _skip: sail.call(99.0)
@@ -752,7 +781,7 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 func _leave(c: Cell) -> void:
 	_clear_ships()
 	var way := seaward(c)
-	for k in BEACHED.size(): _hull(_ashore(c, way, k), way * -1.0, FAR_HULL)
+	_beach(c, way)
 
 func _raise_camp(c: Cell) -> void:
 	_pitch(c)
@@ -760,7 +789,7 @@ func _raise_camp(c: Cell) -> void:
 	Fx.of(v).dust(Fx.ground(tents.position), 14.0, 2.4)
 	if _skip: return
 	tents.scale = Vector3(1, 0.02, 1)
-	create_tween().tween_property(tents, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.3)
+	create_tween().tween_property(tents, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(1.0)
 
 ## one of the companies that came, waiting a long way off until it's time to run up the beach
 func _muster(e: Dictionary) -> UnitNode:

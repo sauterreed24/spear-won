@@ -32,6 +32,7 @@ func test_the_war_opens_at_sea_and_waits_for_a_shore() -> void:
 	assert_eq(L.ships.ships.size(), LandingView.FLEET.size())
 	assert_true(L.eye.current, "the picture starts behind the king")
 	assert_false(v.hud.visible)
+	var bright := v.field.env.environment.tonemap_exposure
 	v.begin([])
 	L._skip = true
 	await wait_until(func() -> bool: L._skip = true; return L.choosing, 10.0)
@@ -50,12 +51,28 @@ func test_the_war_opens_at_sea_and_waits_for_a_shore() -> void:
 	await wait_until(func() -> bool: L._skip = true; return not v.busy, 20.0)
 	assert_eq(w.state.shore.key, key)
 	assert_true(v.b.turn_started)
+	assert_gt(v.field.env.environment.tonemap_exposure, bright, "the glare off the water is gone")
+	assert_almost_eq(v.field.env.environment.tonemap_exposure, L._open_eye, 0.001)
 	assert_true(v.hud.visible)
 	assert_true(v.rig.cam.current)
 	assert_not_null(L.spear, "his spear stands in the sand")
 	assert_not_null(L.tents, "and the camp is tents")
 	for u in v.b.side_units("A"): assert_lt(v.nodes[u.id].position.distance_to(v.field.cell_pos(v.b.hex_of(u))), 0.1, "%s is in his hex" % u.name)
 	assert_eq(L._crew.size(), 0, "nobody is left standing on the water")
+
+func test_a_war_left_before_the_landing_goes_back_to_sea() -> void:
+	var v: BattleView = await _view()
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(v.b.to_dict()))
+	var v2 := BattleView.new()
+	add_child_autofree(v2)
+	v2.setup(Battle.from_dict(saved), Campaign.create())
+	v2.resume()
+	await wait_until(func() -> bool: v2.landing._skip = true; return v2.landing.choosing, 10.0)
+	assert_true(v2.landing.choosing)
+	v2.landing._press(v2.landing.tags.keys()[0])
+	await wait_until(func() -> bool: v2.landing._skip = true; return not v2.busy, 20.0)
+	assert_true(v2.b.turn_started)
+	assert_eq(v2.b.turn, 1)
 
 func test_a_finger_reads_the_card_before_it_lands() -> void:
 	var v: BattleView = await _view()
@@ -97,7 +114,7 @@ func test_the_camp_becomes_a_city_and_is_there_again_after_loading() -> void:
 	v2.setup(b2, Campaign.create())
 	assert_not_null(v2.landing.spear)
 	assert_not_null(v2.landing.tents)
-	assert_eq(v2.landing.ships.ships.size(), LandingView.BEACHED.size())
+	assert_eq(v2.landing.ships.ships.size(), v.landing.ships.ships.size())
 	w.bld(w.town_at(c)).hall = 2
 	v._war_dress(c.i)
 	v.landing.grow(c.i)
@@ -118,7 +135,7 @@ func test_their_sails_lie_off_the_shore_a_turn_before() -> void:
 	assert_false(w.state.shore.is_empty())
 	assert_not_null(v.landing.spear)
 	assert_not_null(v.landing.tents)
-	assert_eq(v.landing.ships.ships.size(), LandingView.BEACHED.size())
+	assert_lt(v.landing.ships.ships.size(), 6, "the rest have pulled off")
 	for u in v.b.side_units("B"): if v.nodes.has(u.id): assert_lt(v.nodes[u.id].position.distance_to(v.field.cell_pos(v.b.hex_of(u))), 0.1)
 
 func test_a_landing_is_shown_as_one_thing() -> void:
