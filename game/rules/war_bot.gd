@@ -344,8 +344,10 @@ const LOOK_TURNS := 4.0
 ## what to do about the one he has in hand, from what we know: {goal: where the body goes} or {not: towns to keep out of}
 func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Dictionary:
 	var g := Scheme.goods(w)
-	# nobody walks into a square he hasn't looked at. It may be a trap
+	# nobody walks into a square he hasn't looked at, with an army of his standing by it that could make him sorry. It may be
+	# a trap
 	if g.kind == "canvas" and Scheme.rings(w).is_empty():
+		if not _traps(free, his, b.map.cells[War._i(g.i)], EVEN): return {}
 		_keep_off(b.map.cells[War._i(g.i)])
 		return {"not": [War._i(g.i)]}
 	if g.kind == "": return {}
@@ -353,6 +355,11 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	if not g.kind in ["", "canvas"] and Scheme.can_name(w): Scheme.name_it(w, g.kind)
 	var base: Cell = b.map.cells[War._i(g.i)]
 	if g.kind == "bleed" and War._i(w.state.scheme.sprung) == 0:
+		if not _traps(free, his, base, Scheme.TRAP_HIT):
+			# he's waiting for us with fewer men than it takes
+			_count("spring")
+			var near := his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= CLOSE)
+			return {"goal": b.hex_of(_nearest(near, base))} if near.size() >= Scheme.LEAST else {}
 		_count("wait")
 		_keep_off(base)
 		return {"not": [base.i]}
@@ -407,6 +414,10 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 				if beside.size(): _sort(beside, func(h: Cell) -> float: return b.terr_def(h, u) * 10 - HexMap.dist(h, u)); _post(u, beside[0], stay)
 		break
 	return out
+
+## has he an army by this town that would be too much for these, if it did `k` times what it usually does
+func _traps(men: Array, his: Array, base: Cell, k: float) -> bool:
+	return power(men) < power(his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= CLOSE)) * k
 
 ## nobody stops beside this town or strikes at anything from there
 func _keep_off(base: Cell) -> void: for h in b.map.within(base, Scheme.BITES): off[h.i] = true; b.shun[h.i] = true
