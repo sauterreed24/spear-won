@@ -76,7 +76,7 @@ static func _near(w: War, d: Unit) -> String:
 		if n < far: far = n; best = t.name
 	return best
 
-static func _num(n: int) -> String: return Company._num(n) if n <= 10 else ["eleven", "twelve", "thirteen", "fourteen", "fifteen"][n - 11] if n <= 15 else str(n)
+static func _num(n: int) -> String: return Company._num(n) if n <= 10 else "eleven" if n == 11 else "twelve" if n == 12 else str(n)
 
 ## how the war was settled, in a sentence
 static func how(w: War) -> String:
