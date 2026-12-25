@@ -149,20 +149,14 @@ class Litter:
 		multimesh.instance_count = most
 		multimesh.visible_instance_count = 0
 		multimesh.custom_aabb = AABB(Vector3(-300, -50, -300), Vector3(600, 200, 600))
-		var lit := StandardMaterial3D.new()
-		lit.vertex_color_use_as_albedo = true
-		lit.roughness = 0.7
-		lit.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material_override = lit
+		material_override = Fx.shield_paint()
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	func toss(from: Vector3, way: Vector3, dye: Color) -> void:
 		if n >= multimesh.instance_count: return
 		var a := randf() * TAU
 		var to := Fx.ground(from + way * randf_range(0.5, 1.9) + Vector3(cos(a), 0, sin(a)) * randf_range(0.3, 1.5))
-		to.y = maxf(to.y, Field.WATER_Y) + randf_range(0.04, 0.12)
-		var c := Color.from_hsv(dye.h, dye.s, dye.v * randf_range(0.8, 1.15))
-		if randf() < 0.25: c = Color(0.4, 0.3, 0.18)
-		multimesh.set_instance_color(n, c)
+		to.y += randf_range(0.04, 0.12)           # in a river that's the bed of it: they don't float
+		multimesh.set_instance_color(n, Fx.scuffed(dye))
 		up.append([n, from + Vector3(0, 1.15, 0), to, Vector3(randf_range(-0.34, 0.34), randf() * TAU, randf_range(-0.34, 0.34)), 0.0])
 		n += 1
 		multimesh.visible_instance_count = n

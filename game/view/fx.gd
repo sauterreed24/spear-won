@@ -64,12 +64,7 @@ func _init() -> void:
 	_puffs = _pool(QuadMesh.new(), PUFFS[Quality.get_level()], "res://view/fx.gdshader", 2)
 	_mats[0].set_shader_parameter("sheet", load("res://assets/units/fx.png"))
 	_shafts = _pool(_shaft_mesh(), SHAFTS, "res://view/fx_shaft.gdshader", 0)
-	var lit := StandardMaterial3D.new()
-	lit.vertex_color_use_as_albedo = true
-	lit.vertex_color_is_srgb = true
-	lit.roughness = 0.7
-	lit.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_litter = _pool(_shield_mesh(), SHIELDS, "", 0, lit)
+	_litter = _pool(_shield_mesh(), SHIELDS, "", 0, shield_paint())
 
 func now() -> float: return crowd.now() if crowd else _clock
 
@@ -108,6 +103,20 @@ static func _shaft_mesh() -> ArrayMesh:
 		quad.call(-s * 1.9 + z * 0.88, s * 1.9 + z * 0.88, s * 0.3 + z, -s * 0.3 + z, 1.0, 0.6 + turn * 0.25)
 		quad.call(-s * 3.2, s * 3.2, s * 1.4 + z * 0.17, -s * 1.4 + z * 0.17, 0.75, 1.0)
 	return st.commit()
+
+## what every shield lying on the ground is drawn with, whoever dropped it
+static func shield_paint() -> StandardMaterial3D:
+	var lit := StandardMaterial3D.new()
+	lit.vertex_color_use_as_albedo = true
+	lit.vertex_color_is_srgb = true
+	lit.roughness = 0.7
+	lit.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return lit
+
+## its owner's colour, scuffed and dusty: in clean paint they were the brightest things on the field. One in four is bare wood
+static func scuffed(tint: Color) -> Color:
+	if randf() < 0.25: return Color(0.3, 0.23, 0.14)
+	return Color.from_hsv(tint.h, tint.s * 0.7, minf(tint.v * randf_range(0.38, 0.6), 0.36))
 
 ## a shield lying face up: a shallow bowl with a rim and a painted ring
 static func _shield_mesh() -> ArrayMesh:
@@ -219,9 +228,7 @@ func drop_shield(p: Vector3, tint: Color, wait: float) -> void:
 	var a := randf() * TAU
 	p = ground(p + Vector3(cos(a), 0, sin(a)) * randf_range(0.4, 0.8))
 	if UnitNode.field_height.is_valid() and p.y < Field.WATER_Y + 0.3: return           # bronze and oak go to the bottom, and none lies in the wash
-	# scuffed and dusty: in clean paint they were the brightest things on the field
-	var c := Color.from_hsv(tint.h, tint.s * 0.7, minf(tint.v * randf_range(0.38, 0.6), 0.36))
-	if randf() < 0.25: c = Color(0.3, 0.23, 0.14)
+	var c := scuffed(tint)
 	var xf := Transform3D(Basis.from_euler(Vector3(randf_range(-0.22, 0.22), randf() * TAU, randf_range(-0.22, 0.22))), p + Vector3(0, 0.03, 0))
 	get_tree().create_timer(wait + 0.75).timeout.connect(func() -> void:
 		_litter.set_instance_transform(_shield, xf)

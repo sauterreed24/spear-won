@@ -562,3 +562,4 @@ What you see:
 - **Shields left on the field lie in their owner's colours, and none floats.** They were lit from below, so a river after a fight was full of black discs.
 - **The arrows of standing orders go straight from hex to hex.** Laid over the crags between them they looked like smoke.
 - **The words about a company go away when the pointer moves on to a button.** They used to follow it and stand over End turn.
+- **Shields on the ground are scuffed and dusty, and go to the bottom of a river.** In clean paint, a broken army's looked like pink domes floating by the bank.

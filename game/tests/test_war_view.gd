@@ -287,3 +287,15 @@ func test_a_dropped_shield_is_lit_from_above_and_none_floats() -> void:
 	await wait_seconds(0.2)
 	assert_eq(fx._dropped.size(), 1)
 	UnitNode.field_height = had
+
+func test_every_shield_on_the_ground_is_scuffed_whoever_dropped_it() -> void:
+	for dye: Color in [Color("#f08a24"), Color("#b8432c"), Color(1.6, 1.2, 0.9)]:
+		for i in 20: assert_lte(Fx.scuffed(dye).v, 0.361)
+	var l := BreakShow.Litter.new(4)
+	add_child_autofree(l)
+	assert_true((l.material_override as StandardMaterial3D).vertex_color_is_srgb, "a broken army's are drawn with the same paint")
+	var had := UnitNode.field_height
+	UnitNode.field_height = func(_x: float, _z: float) -> float: return -1.0
+	l.toss(Vector3.ZERO, Vector3.ZERO, Color.RED)
+	assert_lt((l.up[0][2] as Vector3).y, -0.5, "and one thrown in the river goes to the bottom")
+	UnitNode.field_height = had
