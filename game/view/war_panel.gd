@@ -156,7 +156,7 @@ func refresh() -> void:
 	_gold.tooltip_text = "Your towns pay %s drachmae a turn. Your companies draw %s in wages. If the chest runs dry, every company loses morale." % [War.dr(inc), War.dr(up)]
 	var fc := Color(DB.fac(w.state.foe).css)
 	_towns_l.text = "Towns [b]%d[/b] of %d   [color=#%s]%s %d[/color]   Free %d" % [w.held("A"), w.state.towns.size(), fc.to_html(false), War.FAC[w.state.foe].n, w.held("B"), w.held("N")]
-	_towns_l.tooltip_text = "Hold %d towns at the start of three turns running to win." % w.need()
+	_towns_l.tooltip_text = "With %d towns in one side's hands the other loses %d will every turn." % [w.need(), -Will.QUARTERS]
 	_gen_btn.text = "General" + (" (%d)" % view.b.sp if view.b.sp > 0 else "")
 	if view.b.sp > 0: _gen_btn.add_theme_color_override("font_color", UIKit.GOLD)
 	else: _gen_btn.remove_theme_color_override("font_color")
@@ -352,7 +352,7 @@ func _free_town(t: Dictionary) -> void:
 func _list() -> void:
 	_head.text = "Towns of Sicily"
 	_head.add_theme_color_override("font_color", UIKit.GOLD)
-	_sub.text = "%d of %d are yours. Hold %d to win." % [w.held("A"), w.state.towns.size(), w.need()]
+	_sub.text = "%d of %d are yours. Hold %d and their will drops every turn." % [w.held("A"), w.state.towns.size(), w.need()]
 	for sd in ["A", "B", "N"]:
 		var ts := w.towns_of(sd)
 		if ts.is_empty(): continue

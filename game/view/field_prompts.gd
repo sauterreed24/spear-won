@@ -13,14 +13,16 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
-const WAR := ["money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
+const WAR := ["canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
+## in War most prompts are the long version, since there is time to read. These come in the middle of things
+const SHORT := ["canvas", "armybreak", "herald"]
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
 const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
 	"ground": 2, "ability": 2, "woods": 2, "weather": 2, "standing": 2, "throwon": 2, "fatigue": 3, "supplies": 3, "chronicle": 99}
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["draw", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["draw", "herald", "armybreak", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
@@ -28,6 +30,7 @@ const TITLES := {
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
+	"canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
@@ -39,6 +42,9 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 	var g := Plan.general(b) if b else null
 	var him: String = g.name if g else "their general"
 	match k:
+		"canvas": return "He's buying for his next move. End a turn within %d hexes of %s and your men will see what's under the canvas." % [Scheme.SCOUT, _canvas(b)]
+		"armybreak": return "Each army here has a bar, and the one that runs out breaks and runs. Hit it from two sides, or behind, to get there sooner."
+		"herald": return "He's had enough. Sign and the war is over on your terms, or send his man home and try for more."
 		"draw": return "%s a company and then a blue hex to change where it stands, and press Begin battle when the line suits you." % click
 		"spear": return "The first of your companies to end a march on the spear lifts the whole army, and the farther you throw it the more momentum it's worth."
 		"king": return "Once a battle Alexander can charge straight through a line of the enemy, and the doctor thinks he has %d of those left in him for the whole campaign." % King.CHARGES
@@ -73,6 +79,12 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"bolting": return "An elephant hurt below half its strength bolts straight away from whoever hurt it, over anyone in its path, so mind which side you strike from."
 		"overwall": return "Once, from a hex beside the wall, the king can jump down inside, and if none of ours gets beside him within %d turns he's carried off hurt." % Leap.TURNS
 	return ""
+
+## the town whose square is covered
+static func _canvas(b: Battle) -> String:
+	var w: War = b.scenario as War if b and b.mode == "war" else null
+	var t: Dictionary = w.town_at(b.map.cells[int(w.state.scheme.base)]) if w and int(w.state.scheme.base) >= 0 else {}
+	return str(t.get("name", "the town"))
 
 ## the words of one prompt in the manual, for this battle. `b` may be null (the manual outside a battle)
 static func text(k: String, b: Battle, touch := false) -> String:
@@ -148,6 +160,12 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Hurt an elephant below half its strength and it bolts %d hexes straight away from whoever hurt it, over anyone in the way, ours or his. So mind which side you strike from. Rest the pointer on one you can reach and an arrow shows where it would go." % Bolting.RUN
 		"overwall":
 			return "Once, from a hex beside the wall, the king can jump down inside. For %d turns he takes half of any blow and every enemy within %d hexes goes for him. If none of ours is beside him by the end of the second turn he is carried off hurt. Choose him and press Over the wall." % [Leap.TURNS, Leap.PULL]
+		"canvas":
+			return "Now and then he picks a town of his and fills the square with stores, under canvas, for his next move. End a turn within %d hexes of it, or pay a spy, and you see what they are. Mules mean he wants the towns where your roads meet. Grain carts mean the towns round your capital, and hulls mean your ports. An empty square with the gate open is a trap. Break the force he sends, hold the towns he wants until he's out of days, or carry off the stores while he's away, and his will drops. It drops much further if you said beforehand what he was up to." % Scheme.SCOUT
+		"armybreak":
+			return "When %d companies or more a side come to blows, that fight gets a bar of its own with the heart left in both armies. Losing men, being struck from the side or behind and losing the general all drain it. The army that runs out breaks and runs, and whoever broke it gets one free turn to go after them, to take the baggage or to let them go. Broken companies are in order again in %d turns, and Romans in %d." % [Fields.NEED, Fields.RALLY, Fields.RALLY_ROME]
+		"herald":
+			return "Each side starts with %d will. Lost towns, broken armies and spoiled schemes wear it down, and three quarters of the towns in one side's hands costs the other %d every turn. When his is down to %d he sends a herald, and again at %d. Sign, and you write the terms with whatever will he has lost. Send the herald home and he raises %d companies, and your own men lose a little heart. If your will is under %d you can ask him instead, and then he writes them." % [Will.START, -Will.QUARTERS, Peace.ASKS_AT[0], Peace.ASKS_AT[1], Peace.RAISES, Peace.MAY_ASK]
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":
@@ -328,7 +346,7 @@ func pump() -> void:
 	_told = _now()
 	shown.append(k)
 	_head.text = TITLES[k]
-	var words := brief(k, view.b, view.touch) if view.b.mode != "war" else ""
+	var words := brief(k, view.b, view.touch) if view.b.mode != "war" or k in SHORT else ""
 	_body.text = words if words != "" else text(k, view.b, view.touch)
 	visible = true
 	Audio.sfx("click", Vector3.INF, -8.0)

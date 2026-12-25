@@ -572,7 +572,7 @@
    "cat": "places",
    "t": "Motya",
    "sub": "The island city in the lagoon",
-   "b": "A Phoenician town on a small island in the lagoon north of Lilybaeum, joined to the shore by a causeway. In 398 BC Dionysius of Syracuse built a mole out to the island, brought up siege towers six storeys high and his engineers’ new catapults, and stormed it. The defenders fought for it street by street and house by house. Motya was never rebuilt as a city, and its people moved to Lilybaeum.",
+   "b": "A Phoenician town on a small island in the lagoon north of Lilybaeum, joined to the shore by a causeway. In 397 BC Dionysius of Syracuse built a mole out to the island, brought up siege towers six storeys high and his engineers’ new catapults, and stormed it. The defenders fought for it street by street and house by house. Motya was never rebuilt as a city, and its people moved to Lilybaeum.",
    "h": "",
    "a": "In this story there is a town on the island again. The real one lay empty in 322.",
    "pl": "[b]In War mode.[/b] The causeway is narrow. Only one company a turn can strike into Motya.",
@@ -923,7 +923,7 @@
    "cat": "places",
    "t": "Heraclea Minoa",
    "sub": "Where Dion landed",
-   "b": "Greeks said that Minos of Crete had come to this coast after Daedalus and died here, which is where the second name comes from. In the fourth century it was a Carthaginian town, by the river that marked the border.\n\nIn 357 Dion landed here with a few ships to turn his nephew Dionysius II out of Syracuse. The Carthaginian commander was a friend of his and let him rest his men. Dion had also brought five thousand spare suits of armour, and he armed volunteers all along the road.",
+   "b": "Greeks said that Minos of Crete had come to this coast after Daedalus and died here, which is where the second name comes from. In the fourth century it was a Carthaginian town, by the river that marked the border.\n\nIn 357 Dion landed here with a few ships to turn his nephew Dionysius the Younger out of Syracuse. The Carthaginian commander was a friend of his and let him rest his men. Dion had also brought five thousand spare suits of armour, and he armed volunteers all along the road.",
    "h": "",
    "a": "",
    "pl": "[b]In War mode.[/b] While you hold Heraclea your first gift to any free town counts double. If Macedon lands on this shore, the two nearest free towns start at 40 goodwill.",
@@ -1143,7 +1143,7 @@
    "cat": "war",
    "t": "Landing in Sicily",
    "sub": "Where Macedon comes ashore",
-   "b": "An army that came to Sicily by sea needed a beach, water, and a town nearby that would sell it food. Gylippus put in at Himera in 414, and the town gave him arms and men. Timoleon slipped past a Carthaginian squadron in 344 and landed below Tauromenion, whose ruler let him in. Dion made for Pachynos, the south-east corner, in 357. His pilot begged him to land there. He sailed on, a storm blew him to Africa, and he came ashore at Heraclea.\n\nAthens did it by a trick in 415. It let Syracuse hear that the camp at Katane was easy meat, and while the Syracusans marched there by night the fleet sailed round into their Great Harbour.",
+   "b": "An army that came to Sicily by sea needed a beach, water, and a town nearby that would sell it food. Gylippus put in at Himera in 414, and the town gave him arms and men. Timoleon slipped past a Carthaginian squadron in 344 and landed below Tauromenion, whose ruler let him in. Dion made for Pachynos, the south-east corner, in 357. His pilot begged him to land there. He sailed on, a storm blew him to Africa, and he came ashore at Heraclea.\n\nAthens did it by a trick in 415. It let Syracuse hear that the camp at Katane was easy meat, and while the Syracusans were on the road to it the whole Athenian army sailed round by night into their Great Harbour.",
    "h": "",
    "a": "Macedon never came to Sicily. What each shore gives is made up too, though some of it leans on something real. The armour at Heraclea is Dion’s, the stone at Selinus was left lying in 409, and Sicily’s ship timber came from Etna.",
    "pl": "[b]In War mode.[/b] Macedon holds no town when the war begins. If you play Macedon you choose a shore, and the beach where the spear goes in becomes your capital. Each shore gives you something for the whole war, or something once. If you play anyone else, the lookouts see Macedon’s sails on the first turn and tell you which shore they’re making for. You have a turn to meet them. A company that lands beside one of yours loses 20 morale and can’t act that turn.",
@@ -1320,7 +1320,7 @@
    "b": "Infantry battles could go on for hours, and nobody can fight hand to hand that long. The front ranks pushed and stabbed, then fell back a pace to breathe. The lines drifted apart and closed again. Whoever had fresh men to feed into the gap usually won.\n\nThe Roman legion was built around this. Its three lines stood with gaps between the maniples. When the hastati in front were spent they fell back through those gaps and the principes took their place. If the principes failed, the veterans of the third line got up from behind their shields. Livy says that when things were desperate, Romans said the matter had come down to the triarii.\n\nA phalanx sixteen deep did the same job with depth. The men behind leaned on the men in front and stepped forward over the fallen.",
    "h": "",
    "a": "",
-   "pl": "[b]In the game.[/b] Every fight adds fatigue. At 50 a company is tired and fights 10% worse. At 80 it is exhausted. A fresh company standing next to one that is engaged can relieve it. They swap places, and the tired men fall back and get a little morale and breath back.\n\nIn story and single battles a company with no enemy within two hexes also gets some of its stragglers back each turn, up to seven tenths of its full strength. His companies do it too. Pull a mauled one out while there’s something left of it, and go after his before it has had time to rest.",
+   "pl": "[b]In the game.[/b] Every fight adds fatigue. At 50 a company is tired and fights 10% worse. At 80 it is exhausted. A fresh company standing next to one that is engaged can relieve it. They swap places, and the tired men fall back and get a little morale and breath back.\n\nIn story battles, single battles and the fights between armies in a war, a company with no enemy within two hexes also gets some of its stragglers back each turn, up to seven tenths of its full strength. His companies do it too. Pull a mauled one out while there’s something left of it, and go after his before it has had time to rest.",
    "rel": [
     "legion",
     "phalanx",
@@ -1357,7 +1357,25 @@
     "money",
     "punicsicily",
     "segesta",
-    "leontini"
+    "leontini",
+    "peaceterms"
+   ],
+   "por": ""
+  },
+  {
+   "id": "peaceterms",
+   "cat": "war",
+   "t": "How a War Ends",
+   "sub": "Heralds, terms and what was really signed",
+   "b": "Greek and Punic wars seldom ended with one side gone. They ended when somebody sent a herald. He carried a staff, nobody was allowed to touch him, and he asked what it would cost to stop.\n\nQuite a lot of the bills from Sicily survive. In 480 Gelon beat Carthage at Himera and asked for 2,000 talents of silver and two temples to keep the treaty in. In 405 it was Himilco who sent the herald, to Syracuse, though he was winning, because half his army had died of plague. The Greek towns he had beaten could go home, but they had to live without walls and pay tribute. In 396 he was the one in trouble, and he paid Dionysius 300 talents to look away while the citizens of Carthage slipped off by night. He left his allies on the beach.\n\nAfter the Crimissus, in 339 or 338, the two sides settled on a river for a border, the Halycus. In 314 a Hamilcar arranged a peace between Agathocles and the towns fighting him, and Carthage censured him for it.",
+   "h": "",
+   "a": "The terms you can write here are the usual ones of the time, land, silver, hostages and oaths. The prices are ours.",
+   "pl": "[b]In War mode.[/b] Each side starts with 100 will. Losing a town costs 5, a capital 30, a general 10 and a broken army 15. Taking a town gives back 3. If one side holds three quarters of the towns the other loses 8 every turn, and from turn 22 both sides tire. At 40 will the enemy sends a herald, and again at 20. At 0 he signs anything.\n\nYou have as much to spend on terms as he has lost will. A town costs 10, his seat 40, tribute 15, hostages 20, and his general’s oath 25, or 10 if you’re holding him. What you sign is kept, and your next war with the same power starts from it. You can ask him for peace yourself when your will is under 60, and then he writes the terms. Once in a war you can also give him a good town for four turns of truce.",
+   "rel": [
+    "money",
+    "halycus",
+    "armybreaks",
+    "undercanvas"
    ],
    "por": ""
   },
@@ -1376,7 +1394,25 @@
     "planheavy",
     "planreserve",
     "planwoods",
-    "armybreaks"
+    "armybreaks",
+    "undercanvas"
+   ],
+   "por": ""
+  },
+  {
+   "id": "undercanvas",
+   "cat": "plans",
+   "t": "A Square Full of Carts",
+   "sub": "What the enemy is buying, and what for",
+   "b": "Big moves in Sicily could be seen coming by anyone who looked at the right town. Somebody had to buy the mules.\n\n[b]Taking the coast.[/b] In 396 the Carthaginian general Himilco sailed for Messana to shut out help from Italy and Greece. The Messanians marched out to meet his army, and he sent two hundred ships past them to the city, which had hardly anyone left on its walls.\n\n[b]Starving a city.[/b] The year they besieged Akragas, 406, the Carthaginians ran short first. Then they caught the convoy bringing the city’s grain from Syracuse. Akragas was one of the richest places in the Greek world, and by midwinter its people had walked out of it.\n\n[b]Cutting the island up.[/b] After he beat Agathocles in 311, Hamilcar son of Gisgo left him sitting in Gela and went round the towns instead. He treated them kindly, and Kamarina, Leontini, Katane and Tauromenion came over one after another.\n\n[b]Bleeding an army.[/b] In 413 two or three thousand men were marching across the hills to help Syracuse. The Sicels lay in wait for them, as Athens had asked, and killed about eight hundred.",
+   "h": "",
+   "a": "Your enemies here use the same four ideas, though they never happened in one war. Who likes which one best is made up.",
+   "pl": "[b]In War mode.[/b] The enemy prepares in one of his towns for three turns with the goods under canvas. End a turn within four hexes, or pay a spy 600 drachmae, and you know what they are. Mules mean he wants the towns where your roads meet, empty grain carts the towns round your capital, and hulls two of your harbours. An empty square with the gate open is a trap.\n\nThen he marches. You can break the men he sends, or hold the towns until he runs out of days. You can also carry off his stores while he’s out, with more companies beside the town than he left in it. Any of them costs him 6 will, or 18 if you had said what he was up to. If it comes off it costs you 18.",
+   "rel": [
+    "planread",
+    "messana",
+    "akragas",
+    "kentoripa"
    ],
    "por": ""
   },
@@ -1471,12 +1507,13 @@
    "b": "Very few ancient armies were killed where they stood. They stopped believing in it and ran, and it could happen before a blow was struck. At Mantinea in 418 the Spartans walked toward the Argives in step, to the music of pipes. Thucydides says most of the men in front of them didn’t wait to find out. They gave way at once, and some were trampled by friends in a hurry to be gone. The losers had about eleven hundred dead and the Spartans about three hundred.\n\nKilling the general didn’t always settle it. Cyrus was killed at Cunaxa in 401, and Xenophon and the other Greeks on his right wing, who had won their part of the field, only heard about it the next morning. When Epaminondas fell at Mantinea in 362 the line in front of his men was already running. Xenophon says his foot soldiers stopped where they were and didn’t kill another man.",
    "h": "",
    "a": "Alexander led from the front rank and was wounded again and again. Most of the generals in this story have noticed what that costs, and they stay behind their men.",
-   "pl": "[b]In the game.[/b] The bar at the top is the heart left in each army. It goes down when companies are lost or run, when they’re hit from the side, when the camp is taken and when a plan goes wrong. The army that gets to nothing breaks, and that ends the battle. Bringing down the general shakes his men badly. It doesn’t win the day by itself. He keeps behind his line until he’s hurt, or his army is nearly finished, or he has a reason of his own to come out.",
+   "pl": "[b]In the game.[/b] The bar at the top is the heart left in each army. It goes down when companies are lost or run, when they’re hit from the side, when the camp is taken and when a plan goes wrong. The army that gets to nothing breaks, and that ends the battle. Bringing down the general shakes his men badly. It doesn’t win the day by itself. In story battles he keeps behind his line until he’s hurt, or his army is nearly finished, or he has a reason of his own to come out.\n\n[b]In War mode.[/b] When three companies or more a side come to blows, that fight gets a bar of its own, and the rest of the war goes on round it. The army that breaks costs its side 15 will. Its companies run for three turns before they’re in order again, two for Romans, and they come back with less heart than they had.",
    "rel": [
     "planread",
     "pursuit",
     "longfight",
-    "phalanx"
+    "phalanx",
+    "peaceterms"
    ],
    "por": ""
   },
@@ -1488,7 +1525,7 @@
    "b": "Most of the killing in an ancient battle was done after it had been decided, to men who had dropped their shields. The Spartans were known for not doing much of it. Thucydides says they fought long and stubbornly until the enemy ran and then kept the chase short. Plutarch says they thought it beneath a Greek to butcher men who had given up, and that it paid as well. People who knew they’d be let go were quicker to run.\n\nAlexander chased. After Gaugamela he rode until dark, rested the horses till midnight and then rode on for Arbela, hoping to catch Darius. He got there the next day and found his chariot and his money and no king.\n\nThe other temptation was the camp. In the winter of 316 the general Eumenes was holding his own against Antigonus when Antigonus’ horsemen went round through the dust and took his baggage. The Silver Shields had their families in it, and everything they had won in Asia. They handed Eumenes over to get it back.",
    "h": "",
    "a": "The marshals each have a view on it, and they’ll tell you.",
-   "pl": "[b]In the game.[/b] When his army breaks you have one more turn and one choice. Ride them down, and every two companies you catch in good order leave Carthage one short the next time you meet, two at most. One under half its strength counts for half as much. The companies that did the riding start the next battle tired of it. Take the camp for money and supplies. Or let them go for a ransom, and every army after that starts with a little less heart, because it has heard that running from you is safe.",
+   "pl": "[b]In the game.[/b] When his army breaks you have one more turn and one choice. Ride them down, and every two companies you catch in good order leave Carthage one short the next time you meet, two at most. One under half its strength counts for half as much. The companies that did the riding start the next battle tired of it. Take the camp for money and supplies. Or let them go for a ransom, and every army after that starts with a little less heart, because it has heard that running from you is safe.\n\n[b]In War mode.[/b] You get one free turn after his army breaks. Ride them down, and a company you catch is gone for good and a general you catch is out of the war. Go for the baggage, and there’s 1,500 drachmae in it and an officer who knows where he’s going next. Or let them go, and spend the turn where you like. He has the same choice when it’s your army that ran.",
    "rel": [
     "armybreaks",
     "customs",

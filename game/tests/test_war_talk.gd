@@ -141,3 +141,6 @@ func test_they_read_like_speech() -> void:
 	for m: String in WarTalk.OURS: for who: String in WarTalk.OURS[m]: assert_gte(WarTalk.OURS[m][who].size(), 2, m)
 	for who: String in WarTalk.HIS:
 		for m: String in HIS + ["herald", "signed", "his_terms"]: assert_eq(WarTalk.HIS[who][m].size(), 3, who + " " + m)
+
+func test_the_sounds_are_there() -> void:
+	for n: String in WarSound.ALL: assert_true(ResourceLoader.exists(Audio.DIR + "sfx/%s.ogg" % n), n)

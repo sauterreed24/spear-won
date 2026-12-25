@@ -1151,18 +1151,22 @@ func shout(face: String, who: String, words: String, over: Node3D, at: Callable,
 	tw.tween_property(_bub, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(_bub.queue_free)
 
+var far_voices := false       ## in War the man who is talking may be at the other end of the island, and is heard all the same
+
 func _place_bubble() -> void:
 	if not is_instance_valid(_bub): return
 	# the company he speaks for may leave the field before he has finished
 	if not is_instance_valid(_bub_over): _bub.queue_free(); _bub = null; return
 	var cam := get_viewport().get_camera_3d()
 	var p: Vector3 = _bub_at.call() if _bub_at.is_valid() else Vector3.INF
-	if not cam or p == Vector3.INF or cam.is_position_behind(p): _bub.visible = false; return
+	if not cam or p == Vector3.INF or (cam.is_position_behind(p) and not far_voices): _bub.visible = false; return
 	_bub.visible = true
 	_bub.size = Vector2.ZERO
 	var s := _bub.get_combined_minimum_size()
 	var vs := get_viewport_rect().size
 	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
+	# somebody behind us is heard from the bottom of the screen, on his own side of it
+	if cam.is_position_behind(p): q = Vector2(vs.x * (0.68 if cam.to_local(p).x > 0 else 0.24), vs.y - s.y - 150)
 	_bub.position = clear_of(Rect2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)), s.x, s.y))
 
 ## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
