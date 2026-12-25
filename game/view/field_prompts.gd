@@ -42,7 +42,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 	var g := Plan.general(b) if b else null
 	var him: String = g.name if g else "their general"
 	match k:
-		"canvas": return "He's buying for his next move. End a turn within %d hexes of %s and your men will see what's under the canvas." % [_sight(b), _canvas(b)]
+		"canvas": return "\"He's buying something at %s and keeping it under canvas. Click it and we'll guess. Spoil it and it costs him more than a lost battle.\"" % _canvas(b)
 		"armybreak": return "When two armies meet each of them has a bar, and the one that runs out breaks and runs. Hit it from two sides, or from behind, to get there sooner."
 		"herald": return "He's had enough. Sign and the war is over on your terms, or send his man home and try for more."
 		"draw": return "%s a company and then a blue hex to change where it stands, and press Begin battle when the line suits you." % click
@@ -330,14 +330,20 @@ func _notice() -> void:
 	if b.side_units("A").any(func(u: Unit) -> bool: return Army.counts(u) and u.hp < u.maxhp * 0.5): ask("breath")
 
 ## will this one come up as soon as it is asked for? The view keeps clear of where it will lie
-func due(k: String) -> bool: return not off() and not seen().has(k) and stage() >= int(FIRST.get(k, 0)) and not late(k) and _told != _now()
+func due(k: String) -> bool: return not off() and not seen().has(k) and stage() >= int(FIRST.get(k, 0)) and not late(k) and (_told != _now() or k in NOW)
 
 ## show the best of the prompts waiting, if it is the player's turn, the field is still and he hasn't had one this turn
+## these are about what is happening in front of him, so they come up though he has had his lesson for this turn
+const NOW := ["armybreak", "canvas"]
+var q_now: Array = []
+
 func pump() -> void:
 	if cur != "" or off(): return
 	_notice()
 	q = q.filter(func(k: String) -> bool: return not late(k))
-	if cur != "" or q.is_empty() or _told == _now() or _advised(): return
+	if _told == _now(): q_now = q.filter(func(k: String) -> bool: return k in NOW)
+	else: q_now = q
+	if cur != "" or q_now.is_empty() or _advised(): return
 	if view.busy or view.b.over or (view.b.phase != "player" and not view.drawing and not view.royal.throwing) or view.hud.dialogue_open(): return
 	# one thing at a time: a line said on the field is let finish, and _process asks again
 	if view.general and (view.general.speaking() or view.general.looking or view.general.tablet.visible): _again = true; return
@@ -360,7 +366,7 @@ func _best() -> String:
 	var first := view.b.mode != "war" and view.b.turn <= 1 and not view.drawing and not view.royal.throwing and not seen().has("select")
 	var best := ""
 	var at := 999
-	for k in q:
+	for k in q_now:
 		if first and k != "select": continue
 		var r := RANK.find(k)
 		if r < 0: r = RANK.size()
@@ -387,7 +393,7 @@ const KEYS := [
 	["T", "Show or hide threats"],
 	["Space", "Hurry the enemy's turn"],
 	["Right click", "Put aside a blow, then take back a march, then let go of a company"],
-	["Esc", "The same, or pause when nobody is chosen"],
+	["Esc", "Close a page, then the same as right click, and pause when there is nothing left to put away"],
 ]
 
 ## every prompt on one page, for the pause menu, sized for a screen of `vs`. Back calls `on_close`

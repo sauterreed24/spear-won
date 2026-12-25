@@ -96,6 +96,7 @@ func _layout() -> void:
 	card.position = Vector2(pad, vs.y - card.get_combined_minimum_size().y - pad)
 	var fw := minf(360.0, vs.x - pad * 2)
 	forecast.custom_minimum_size.x = fw
+	fc_words.custom_minimum_size.x = fw - forecast.get_theme_stylebox("panel").get_minimum_size().x - 14.0      # room for the bar at the side, if there is one
 	forecast.size = Vector2(fw, 0)
 	if narrow: forecast.position = Vector2(pad, th + pad * 2 + 40)
 	else: forecast.position = Vector2(vs.x - fw - pad, th + pad * 2)
@@ -135,12 +136,14 @@ func _process(_d: float) -> void:
 	var asz := actp.get_combined_minimum_size()
 	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
+	if forecast.visible and tip.visible and tip.get_global_rect().intersects(forecast.get_global_rect()): tip.visible = false
 	_place_army(vs)
 	hint.position = _beside(hint, under())
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
-		if is_instance_valid(_hov_over): hov.position = Vector2(clampf(_hov_over.global_position.x - global_position.x, 6.0, vs.x - hov.size.x - 6), actp.position.y - hov.size.y - 8)
+		if is_instance_valid(_hov_over) and _hov_over.get_parent() == roll: hov.position = Vector2(roll.global_position.x + roll.size.x + 8.0, clampf(_hov_over.global_position.y, 6.0, vs.y - hov.size.y - 6.0))
+		elif is_instance_valid(_hov_over): hov.position = Vector2(clampf(_hov_over.global_position.x - global_position.x, 6.0, vs.x - hov.size.x - 6), actp.position.y - hov.size.y - 8)
 	if dlg.visible:
 		dlg.size.y = 0
 		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
@@ -149,6 +152,7 @@ func _process(_d: float) -> void:
 		dlg.position.x = mid if narrow or not ord.visible or ord.modulate.a < 0.1 else maxf(pad, minf(mid, ord.position.x - pad - dlg.size.x))
 	var th := under()
 	if not narrow: forecast.position.y = th
+	_fit_forecast(ord.position.y - pad if not narrow else (card.position.y if card.visible else foot) - pad)
 	chron.position.y = th
 	warn.position = _beside(warn, maxf(th, hint.position.y + hint.size.y + pad) if hint.visible else th)
 	_place_bubble()
@@ -231,7 +235,7 @@ func _build_top() -> void:
 
 var army: ArmyBar                ## both armies' heart, and his general's hand, in the middle at the top
 ## the first free line under the bars at the top
-func under() -> float: return maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0
+func under() -> float: return maxf(maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0, roll_top)
 func _place_army(vs: Vector2) -> void:
 	if not army.visible: return
 	var left := maxf(top.position.x + top.size.x, war_end) + 8.0
@@ -364,9 +368,16 @@ var roll_top := 0.0
 
 ## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them
 func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
+	if is_instance_valid(_hov_over) and _hov_over.get_parent() == roll: hover_tip("")
 	for c in roll.get_children(): c.queue_free()
 	var n := 0
-	for u in b.side_units("A"):
+	var war := b.mode == "war"
+	var men := b.side_units("A")
+	# he comes first and the rest in the order they joined, so a tile is found where it was a moment ago
+	if war: men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.id < y.id if x.hero == y.hero else x.hero)
+	var dye: Color = (UnitNode.sides.get("A", Color("#4a2f7a")) as Color)
+	if UnitNode.sides.has("A"): dye = dye.darkened(0.45)
+	for u in men:
 		var can: bool = ready.call(u)
 		if can and not u.king: n += 1          # he does nothing unless he's told, so nobody has to be told to tell him
 		var t := Button.new()
@@ -375,7 +386,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 		t.icon = _sign(int(which.call(u)))
 		t.expand_icon = true
 		t.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var ground := Color("#4a2f7a") if not u.hero and not u.king else Color("#7a5514")
+		var ground := dye if war or not u.hero and not u.king else Color("#7a5514")
 		var rim := Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35)
 		if not can and u != sel: ground = Color(UIKit.GLAZE, 0.85)
 		var st := UIKit.box(ground, rim, 3 if u == sel else 2 if can else 1, 8, 7)
@@ -388,7 +399,20 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 		t.add_theme_color_override("icon_normal_color", UIKit.CREAM if can or u == sel else Color(UIKit.MUTED, 0.55))
 		t.tooltip_text = UIKit.tip("%s\nStrength %d of %d. %s" % [u.name, roundi(u.hp), u.maxhp, FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"])
 		var hp := u.hp / u.maxhp
+		if war:
+			t.set_meta("words", t.tooltip_text)
+			t.tooltip_text = ""
+			t.mouse_entered.connect(func() -> void: hover_tip("[b]%s[/b]\n%s" % [str(t.get_meta("words")).get_slice("\n", 0), str(t.get_meta("words")).get_slice("\n", 1)], t))
+			t.mouse_exited.connect(func() -> void: if _hov_over == t: hover_tip(""))
+		var order := Standing.of(u) if war and not u.hero else ""
+		var hurt := hp <= HURT
 		t.draw.connect(func() -> void:
+			if hurt:
+				# cut about: a notch out of the corner, the one mark a whole company never has
+				t.draw_colored_polygon(PackedVector2Array([Vector2(48, 0), Vector2(48, 19), Vector2(29, 0)]), UIKit.RED)
+				t.draw_line(Vector2(41, 3), Vector2(41, 10), Color.WHITE, 2.5)
+				t.draw_line(Vector2(41, 12), Vector2(41, 14), Color.WHITE, 2.5)
+			_order_sign(t, order)
 			t.draw_rect(Rect2(6, 38, 36, 5), Color(0, 0, 0, 0.7))
 			t.draw_rect(Rect2(6, 38, 36.0 * clampf(hp, 0.0, 1.0), 5), UIKit.GREEN if hp > 0.5 else UIKit.GOLD if hp > 0.25 else UIKit.RED))
 		var id := u.id
@@ -423,6 +447,15 @@ func _over_top(won: bool, war: bool) -> void:
 	turn_l.text = "The %s is %s" % ["war" if war else "battle", "won" if won else "lost"]
 	obj_l.text = ""
 
+const HURT := 0.5                ## with no more than this of its strength left a company is marked as cut about
+
+## how it goes about its turn untold, very small in the corner of its tile. Staying with the army is what they all do, so
+## that has no sign: a bar is Hold here and a chevron Go at them
+static func _order_sign(t: Control, order: String) -> void:
+	match order:
+		"hold": t.draw_rect(Rect2(5, 5, 9, 4), UIKit.CREAM)
+		"advance": t.draw_polyline(PackedVector2Array([Vector2(5, 4), Vector2(11, 8), Vector2(5, 12)]), UIKit.CREAM, 2.5, true)
+
 ## the same signs the plates over the companies carry
 static var _signs: Dictionary = {}
 static func _sign(i: int) -> Texture2D:
@@ -441,6 +474,22 @@ func _say_left() -> void:
 	var bright := on and (_ready_n == 0 or _loose == 0)
 	end_btn.add_theme_stylebox_override("normal", _end_box(Color("#a8651c") if bright else Color("#5a3216"), on))
 	end_btn.add_theme_stylebox_override("hover", _end_box(Color("#c07826") if bright else Color("#84491f"), on))
+
+## asked on the button itself, once: the next press is the answer. Whatever else he does takes the question back
+var asking_end := false
+func ask_end(n: int) -> void:
+	asking_end = true
+	end_btn.text = "%d command%s left.\nEnd the turn?" % [n, "" if n == 1 else "s"]
+	end_btn.add_theme_font_size_override("font_size", 16)
+	_left_l.text = ""
+	for k: String in ["normal", "hover"]: end_btn.add_theme_stylebox_override(k, _end_box(Color("#8c2f1c"), false))
+
+func calm_end() -> void:
+	if not asking_end: return
+	asking_end = false
+	end_btn.text = "End turn"
+	end_btn.add_theme_font_size_override("font_size", 22)
+	_say_left()
 
 func _end_box(c: Color, words: bool) -> StyleBoxFlat:
 	var s := UIKit.box(c, UIKit.GOLD, 2, 8, 10)
@@ -541,6 +590,7 @@ func set_top(b: Battle, objective: String) -> void:
 		foe_l.tooltip_text = UIKit.tip("He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
+	calm_end()
 	if b.over: _over_top(b.won, b.mode == "war")
 	elif Pursuit.on(b) or PursuitView.running(b): PursuitView.top(self, b)
 
@@ -617,6 +667,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	head.add_theme_constant_override("separation", 10)
 	card_box.add_child(head)
 	var side_col := Color(DB.fac(u.fac).css) if u.side != "A" else UIKit.GOLD if u.hero or u.king else Color("#b9a0ff")
+	if UnitNode.sides.has(u.side): side_col = (UnitNode.sides[u.side] as Color).lightened(0.3)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 0)
 	head.add_child(vb)
@@ -719,6 +770,10 @@ func _fit_actions(room: float) -> void:
 	var l: Array[Button] = []
 	for c in actions.get_children(): if not c.is_queued_for_deletion(): l.append(c as Button)
 	if l.is_empty(): return
+	# the whole names, and if they won't go in the short ones. Only when those won't either do the words go
+	for k: String in ["_full", "_short"]:
+		for b in l: for m: String in ["says", "wide", "half"]: b.set_meta(m, b.get_meta(m + k))
+		if _row_of(l, ORDER_W, ORDER_PX[-1]) <= room: break
 	var most := 0.0
 	for b in l: most = maxf(most, float(b.get_meta("wide")))
 	var w := most
@@ -734,7 +789,7 @@ func _fit_actions(room: float) -> void:
 	if bare: tall = 72.0 if l.any(func(b: Button) -> bool: return str(b.get_meta("cost")) != "") else 54.0
 	for b in l:
 		var wide := w if bare else _wide(b, w, px)
-		b.text = str(b.get_meta("cost" if bare else "name"))
+		b.text = str(b.get_meta("cost" if bare else "says"))
 		b.set_meta("bare", bare)
 		b.tooltip_text = "" if bare else str(b.get_meta("why"))
 		b.clip_text = bare           # so that its width is ours to say: a cost is always short enough
@@ -762,6 +817,16 @@ static func _half(t: String, f: Font) -> float:
 		best = minf(best, maxf(a, f.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x))
 	return (best if words.size() > 1 else f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x) / 60.0
 
+const SHORTER := {"Stay with the army": "With army", "Go at them": "Go at", "Hold here": "Hold here", "Take ship": "Ship", "Found a city": "Found", "Undo march": "Undo", "Shield wall": "Shields",
+	"Stand ready": "Ready", "Wine and bread": "Wine", "Lock shields": "Shields"}
+## the same order in fewer letters: the name of a company or a town goes first, since the pointer still says it
+static func short_of(label: String) -> String:
+	var cost := cost_of(label)
+	var t := label.get_slice(" · ", 0).trim_suffix(" (%s)" % cost)
+	if SHORTER.has(t): t = SHORTER[t]
+	else: for k: String in ["Envoys", "Relieve", "Step through", "Duel"]: if t.begins_with(k + " "): t = k; break
+	return t if cost == "" else t + " (%s)" % cost if label.ends_with(")") else "%s · %s" % [t, cost]
+
 ## what an order costs, or how many there are of it, out of its name: "Take ship · 200", "Surgeon (2)", "Charge · 7 left"
 static func cost_of(label: String) -> String:
 	if " · " in label: return label.get_slice(" · ", label.get_slice_count(" · ") - 1).trim_suffix(" left")
@@ -784,6 +849,8 @@ func set_actions(list: Array) -> void:
 		b.custom_minimum_size = Vector2(92, 72)
 		var why := str(a[3]) if a.size() > 3 else ""
 		b.set_meta("name", str(a[0]))
+		b.set_meta("says_full", str(a[0]))
+		b.set_meta("says_short", short_of(a[0]))
 		b.set_meta("cost", cost_of(a[0]))
 		b.set_meta("why", UIKit.tip((a[0] + ". " + why) if why != "" else a[0]) if a.size() <= 5 else "")
 		if a.size() > 5:
@@ -799,8 +866,10 @@ func set_actions(list: Array) -> void:
 			n.position = Vector2(8, 3)
 			b.add_child(n)
 		actions.add_child(b)
-		b.set_meta("wide", ceilf(b.get_combined_minimum_size().x))
-		b.set_meta("half", _half(b.text, b.get_theme_font("font")))
+		for k: String in ["_short", "_full"]:
+			b.text = b.get_meta("says" + k)
+			b.set_meta("wide" + k, ceilf(b.get_combined_minimum_size().x))
+			b.set_meta("half" + k, _half(b.text, b.get_theme_font("font")))
 		b.set_meta("rim", b.get_theme_stylebox("normal").get_minimum_size().x + 2.0)
 	actions.set_meta("room", -1.0)
 	actp.visible = list.size() > 0
@@ -820,7 +889,35 @@ func _build_forecast() -> void:
 	fc_box = VBoxContainer.new()
 	fc_box.add_theme_constant_override("separation", 6)
 	forecast.add_child(fc_box)
+	_fc_scroll = ScrollContainer.new()
+	_fc_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fc_box.add_child(_fc_scroll)
+	fc_words = VBoxContainer.new()
+	fc_words.add_theme_constant_override("separation", 6)
+	fc_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fc_scroll.add_child(fc_words)
 	forecast.visible = false
+
+var fc_words: VBoxContainer      ## what the panel says. It scrolls when the screen is too low for it, and the buttons under it never do
+var _fc_scroll: ScrollContainer
+
+## the last thing it said is taken out at once: what is only on its way out would still count toward the height of the next
+func _fc_clear() -> void:
+	for ch in fc_words.get_children(): fc_words.remove_child(ch); ch.queue_free()
+	for ch in fc_box.get_children(): if ch != _fc_scroll: fc_box.remove_child(ch); ch.queue_free()
+	_fc_scroll.scroll_vertical = 0
+
+## exactly as tall as what's in it, and never down over End turn: `foot` is as low as it may reach
+func _fit_forecast(foot: float) -> void:
+	if not forecast.visible: return
+	var words := fc_words.get_combined_minimum_size().y
+	_fc_scroll.custom_minimum_size.y = 0.0
+	var rest := forecast.get_combined_minimum_size().y
+	var room := maxf(60.0, foot - forecast.position.y - rest)
+	# no bar at the side while the words fit: it would take their width, and narrower words are taller ones
+	_fc_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if words <= room else ScrollContainer.SCROLL_MODE_AUTO
+	_fc_scroll.custom_minimum_size.y = minf(words, room)
+	forecast.size = Vector2(forecast.custom_minimum_size.x, 0.0)
 
 func hide_forecast() -> void:
 	forecast.visible = false
@@ -842,15 +939,15 @@ static func beyond(f: Dictionary) -> Array[String]:
 
 ## an order that wants a second look before it's given, in the forecast's place
 func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel", also := []) -> void:
-	for ch in fc_box.get_children(): ch.queue_free()
+	_fc_clear()
 	forecast.visible = true
 	army.threaten(0.0)
 	var hd := UIKit.title(title, 18, UIKit.GOLD)
 	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fc_box.add_child(hd)
+	fc_words.add_child(hd)
 	var r := UIKit.rich(16)
 	r.text = text
-	fc_box.add_child(r)
+	fc_words.add_child(r)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	fc_box.add_child(row)
@@ -891,12 +988,15 @@ func _fc_side(u: Unit, lose: float, col: Color) -> Control:
 	vb.add_child(bar)
 	return vb
 
-## f is Battle.forecast(); go is [label, callable]; alts is [[label, callable, icon, chosen, tooltip], ...]
+## f is Battle.forecast(); go is [label, callable, why it can't be paid for or ""]; alts is [[label, callable, icon, chosen, tooltip], ...]
 func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, cancel: Callable) -> void:
-	for ch in fc_box.get_children(): ch.queue_free()
+	_fc_clear()
 	forecast.visible = true
-	fc_box.add_child(_fc_side(d, minf(d.hp, f.a.dmg), Color(DB.fac(d.fac).css).lightened(0.2)))
-	fc_box.add_child(_fc_side(a, minf(a.hp, f.c.dmg) if f.c else 0.0, UIKit.GOLD if a.hero else Color("#c9b6ff")))
+	var ours := UIKit.GOLD if a.hero else Color("#c9b6ff")
+	var his := Color(DB.fac(d.fac).css).lightened(0.2)
+	if UnitNode.sides.has(d.side): his = (UnitNode.sides[d.side] as Color).lightened(0.25); ours = (UnitNode.sides.A as Color).lightened(0.35)
+	fc_words.add_child(_fc_side(d, minf(d.hp, f.a.dmg), his))
+	fc_words.add_child(_fc_side(a, minf(a.hp, f.c.dmg) if f.c else 0.0, ours))
 	var r := UIKit.rich(16)
 	var kp := roundi(f.kill_p * 100)
 	var t := "You deal [b]%d-%d[/b], %d%% critical\n" % [f.lo, f.hi, f.a.crit]
@@ -912,9 +1012,10 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
 	for x in beyond(f): t += x + "\n"
+	if str(f.get("fall", "")) != "": t += str(f.fall) + "\n"
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
 	r.text = t.strip_edges()
-	fc_box.add_child(r)
+	fc_words.add_child(r)
 	var mods: Array = f.a.mods
 	if mods.size():
 		var m := UIKit.rich(14)
@@ -923,7 +1024,7 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 			var k := float(md[1])
 			parts.append("[color=%s]%s %s[/color]" % ["#8fcf6a" if k > 1 else "#e0a080", md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))])
 		m.text = " · ".join(parts)
-		fc_box.add_child(m)
+		fc_words.add_child(m)
 	if alts.size():
 		var fl := HFlowContainer.new()
 		fl.add_theme_constant_override("h_separation", 6)
@@ -947,6 +1048,12 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		gb.add_theme_stylebox_override("hover", UIKit.box(Color("#983a22"), UIKit.GOLD, 2, 8, 11))
 		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(gb)
+		if go.size() > 2 and go[2] != "":
+			# what is missing stands on the button itself, where he is about to press
+			gb.disabled = true
+			gb.text = go[2]
+			gb.add_theme_font_size_override("font_size", 16)
+			gb.add_theme_stylebox_override("disabled", UIKit.box(Color("#2a211c"), Color(UIKit.MUTED, 0.5), 1, 8, 11))
 	row.add_child(UIKit.button("Cancel", cancel, 16))
 
 # ------------------------------------------------------------------ tile tip
