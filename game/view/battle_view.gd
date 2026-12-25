@@ -173,9 +173,10 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	Audio.ready_sounds()
 	await _breathe()
 	if DisplayServer.get_name() == "headless": return
-	var eye := rig.cam.global_transform
+	var cam: Camera3D = landing.eye if landing and landing.eye.current else rig.cam      # a war may open at sea
+	var eye := cam.global_transform
 	# the middle of the picture, which the rig sets lower than straight ahead: what is out of the picture is never drawn
-	var at := eye.origin - eye.basis.z * 14.0 + eye.basis.y * rig.cam.v_offset + eye.basis.x * rig.cam.h_offset
+	var at := eye.origin - eye.basis.z * 14.0 + eye.basis.y * cam.v_offset + eye.basis.x * cam.h_offset
 	var stage := Node3D.new()
 	add_child(stage)
 	for k: String in kits:
@@ -202,6 +203,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
 	if not preview: for x: Variant in [royal, general, pieces, feats]: x.warm(stage, at)
 	if square: square.warm(stage, at)
+	if landing: landing.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)

@@ -28,8 +28,8 @@ func _go() -> void:
 	var b := War.create(env("FAC", "mac"), env("FOE", "car"), env("SIZE", "m"), 1.0, int(env("SEED", "7")), "Menon", {})
 	b.take_events()
 	var w := b.scenario as War
-	if want in ["base", "naming"] and not w.state.landing.is_empty(): Landing.land(w, env("KEY", Landing.bot_pick(w))); b.take_events()
-	if want in ["base", "naming"]: await _play_on(b, w)
+	if want in ["base", "naming", "lesson"] and not w.state.landing.is_empty(): Landing.land(w, env("KEY", Landing.bot_pick(w))); b.take_events()
+	if want in ["base", "naming", "lesson"]: await _play_on(b, w)
 	var v := BattleView.new()
 	get_tree().root.add_child(v)
 	v.setup(b, Campaign.create())
@@ -78,6 +78,13 @@ func theirs(v: BattleView, w: War) -> void:
 	hush(v)
 	await calm(v)
 	await shot("sails-turn1")
+	v.rig.ease_k = 6.0
+	v._end_turn()
+	await until(func() -> bool: return not v.busy and w.battle.turn == 2)
+	hush(v)
+	v.rig.look_at_point(v.field.cell_pos(v.landing._shore), 60.0)
+	await calm(v)
+	await shot("sails-turn2")
 	v._end_turn()
 	await until(func() -> bool: return v.landing._lead == null)
 	for i in 9:
@@ -88,6 +95,19 @@ func theirs(v: BattleView, w: War) -> void:
 	v.rig.look_at_point(v.field.cell_pos(LandingView.camp_of(w)), 52.0)
 	await calm(v)
 	await shot("theirs-turn2")
+	get_tree().quit()
+
+## what a player sees who has never been told: the first lesson, and the words at the pointer
+func lesson(v: BattleView, w: War) -> void:
+	v.resume()
+	await until(func() -> bool: return not v.busy)
+	hush(v)
+	FieldPrompts.enabled = true
+	v._teach()
+	v.rig.look_at_point(v.field.cell_pos(w.battle.map.cells[int(Scheme.goods(w).i)]), 52.0)
+	await calm(v)
+	v.hud.hover_tip(v.square.words(v.square._base()))
+	await shot("lesson")
 	get_tree().quit()
 
 ## a war played until he is making ready, then his stores as they lie there, under canvas and as every kind
@@ -115,6 +135,7 @@ func _play_on(b: Battle, w: War) -> void:
 	await b.start()
 	while Scheme.goods(w).kind == "" and b.turn < 9: await b.end_player_turn()
 	b.take_events()
+	w.state.pending = ""
 	print("turn ", b.turn, " ", w.state.scheme)
 
 ## saying what he's after: the tablet, and then his road
@@ -133,7 +154,10 @@ func naming(v: BattleView, w: War) -> void:
 	await shot("named")
 	hush(v)
 	# two of ours cut off, to see their road and pictures go dim
-	for t: Dictionary in w.state.towns: if t.side == "N" and HexMap.dist(w.cell(t), w.cap_cell("A")) > 5: t.side = "A"; t.own = w.state.pfac; v._war_dress(int(t.i)); break
+	for t: Dictionary in w.state.towns:
+		if t.name in ["Akragas", "Kamarina"]: t.side = "A"; t.own = w.state.pfac
+		elif t.side == "N": t.side = "B"; t.own = w.state.foe
+		v._war_dress(int(t.i))
 	v._sync()
 	v.rig.frame_all()
 	await calm(v)

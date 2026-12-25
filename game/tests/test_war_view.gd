@@ -144,16 +144,18 @@ func test_his_stores_lie_in_front_of_his_town_and_say_what_he_means() -> void:
 	assert_ne(Scheme.goods(w).kind, "")
 	assert_not_null(v.square._store)
 	var town: Vector3 = v.field.cell_pos(v.b.map.cells[i])
-	assert_between(v.square._store.position.distance_to(town), HexMap.HR, HexMap.HR * 3.0, "beside it, where his men don't hide them")
+	assert_between(v.square._store.position.distance_to(town), HexMap.HR, HexMap.HR * 5.0, "near it")
+	assert_true(v.square._at < 0 or v.b.unit_at(v.b.map.cells[v.square._at]) == null, "and nobody stands on them")
 	for k: String in Scheme.KINDS + ["canvas"]:
 		v.square.put(i, k)
 		assert_gt(v.square._store.get_child_count(), 1, k)
-		assert_true(v.square._pics[i].has("badge"), "and a drawing of it by the name")
+		assert_eq(v.square.sign.kind, k, "and a drawing of it over the town")
 		assert_ne(v.square.words(v.b.map.cells[i]), "")
 	assert_eq(v.square._beasts.size(), 0, "the mules went when the canvas came back")
 	v.square.put(i, "")
 	assert_null(v.square._store)
-	assert_false(v.square._pics[i].has("badge"))
+	v.square._hold_up()
+	assert_false(v.square.sign.visible)
 
 func test_naming_his_scheme() -> void:
 	var v: BattleView = await _ready_war()
@@ -212,3 +214,15 @@ func test_roads_that_lead_nowhere_are_grey() -> void:
 		var way := v.square._way(int(x[0]), int(x[1]))
 		assert_eq(way.size() > 1, true)
 		assert_false(way.any(func(i: int) -> bool: return v.b.map.cells[i].t in ["sea", "mount"]))
+
+func test_the_second_wind_is_seen_coming() -> void:
+	var v: BattleView = await _view("car", "rom", true)
+	var w := v.b.scenario as War
+	var port: Dictionary = {}
+	for t: Dictionary in w.state.towns: if t.side == "B": port = t
+	v.b.take_events()
+	Sea.reinforce(w, "B", Will.WIND.rom.map(func(k: String) -> Array: return [k, 1]), int(port.i))
+	var evs := v.b.take_events()
+	assert_true(evs.any(func(e: Dictionary) -> bool: return e.e == "sails" and e.what == "wind"))
+	await v.play(evs)
+	assert_eq(v.sea.ships.size(), Sea.ships(w, "B").size(), "a hull for each company on its way")

@@ -99,7 +99,7 @@ func _stand() -> void:
 	_plant(c)
 	_pitch(c)
 	var way := seaward(c)
-	for k in BEACHED.size(): _hull(_ashore(c, way, k), way * -1.0, HULL)
+	for k in BEACHED.size(): _hull(_ashore(c, way, k), way * -1.0, FAR_HULL)
 
 func _plant(c: Cell) -> void:
 	if spear == null:
@@ -192,6 +192,11 @@ func _hull(p: Vector3, d: Vector3, s: float, rowed := false) -> Node3D:
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): m.material_override = ships._hull_mat
 	return n
 
+## the mast and ropes of the king's own ship: a rope runs down past his ear, so they're away while we stand behind him
+func _mast(on: bool) -> void:
+	for m: MeshInstance3D in ships.ships[0].find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == Structures.mesh("rig_war"): m.visible = on
+
 func _clear_ships() -> void:
 	for m in _crew: v.crowd.remove(int(m.h))
 	_crew.clear()
@@ -216,7 +221,7 @@ func _man(n: Node3D, king: bool, sd: int) -> void:
 		# two files on the deck, the first of them a few steps behind him
 		var h := v.crowd.add("hoplite_mac", UnitNode.CLOTH.mac, r.randf(), GROUP)
 		v.crowd.play(h, "idle", 0.0, r.randf() * 3.0)
-		var off := Vector3(2.2 - (i / 2) * 2.2 + r.randf_range(-0.3, 0.3), DECK, (0.85 if i % 2 else -0.85) + r.randf_range(-0.12, 0.12))
+		var off := Vector3(0.9 - (i / 2) * 2.2 + r.randf_range(-0.3, 0.3), DECK, (0.85 if i % 2 else -0.85) + r.randf_range(-0.12, 0.12))
 		_crew.append({"h": h, "ship": n, "off": off, "yaw": -PI * 0.5 + r.randf_range(-0.35, 0.35), "scl": r.randf_range(0.95, 1.02), "king": false})
 
 func _seat_men() -> void:
@@ -225,6 +230,21 @@ func _seat_men() -> void:
 		var s := n.global_transform.basis.get_scale().x / HULL
 		var turn := Basis(Vector3.UP, atan2(-n.global_basis.x.z, n.global_basis.x.x) + float(m.yaw))
 		v.crowd.place(int(m.h), Transform3D(turn.scaled(Vector3.ONE * float(m.scl) * s), n.global_transform * (m.off as Vector3)))
+
+## once behind the curtain: the pictures on the cards, the two faces, and the camp
+func warm(stage: Node3D, at: Vector3) -> void:
+	if w.state.landing.is_empty(): return
+	if due():
+		for k: String in Landing.shores(w): Icons.tex(Icons.of_shore(k), 48); Icons.tex(Icons.of_shore(k), 88)
+		for t: Dictionary in w.state.towns: Icons.tex(Icons.of_town(t.name), 44)
+		for c: String in ["alexander", "menon"]: Portraits.texture(c, 128)
+	for k: String in ["tent_0", "tent_1", "camp_gear"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Structures.mesh(k)
+		mi.material_override = Structures.material(false)
+		stage.add_child(mi)
+		mi.position = at
+		mi.scale = Vector3.ONE * 0.1
 
 func _process(_d: float) -> void:
 	_seat_men()
@@ -254,6 +274,7 @@ func _put_to_sea() -> void:
 	eye.current = true
 	_shoulder(0.0)
 	_bare(true)
+	_mast(false)
 
 var _bared: Array = []
 ## nothing written over the picture while it's a view and not a map: no name bars, no painted edges, no names of towns
@@ -316,6 +337,7 @@ func open() -> void:
 		_t += d
 		k = 1.0 if _skip else minf(1.0, k + d / RISES)
 		var e := smoothstep(0.0, 1.0, k)
+		if k > 0.5: _mast(true)
 		_sail_on(_t, lerpf(1.0, FAR_HULL, e))
 		var z := v.rig.cam.global_transform
 		# first straight up behind him, and then away
@@ -627,6 +649,7 @@ func _run_in(key: String) -> void:
 	var stand := func(t: float) -> void:
 		eye.look_at_from_position(_bow(Vector3(-3.1, 2.0, 1.45)), _bow(Vector3(2.0, 1.15, -0.1)).lerp(spot + Vector3(0, 1.4, 0), 0.62 + 0.1 * minf(1.0, t / RUN)), Vector3.UP)
 	stand.call(0.0)
+	_mast(false)
 	_cut(0.0, 0.35)
 	_line("alexander", UIKit.char_name("alexander", v.b.hero_name), TROY)
 	var t := 0.0
@@ -646,6 +669,7 @@ func _run_in(key: String) -> void:
 		if step == 1 and t > RUN - 0.35:
 			step = 2
 			spear.fly(hand.call(), spot, FLIES)
+	_mast(true)
 	# from the beach: it comes down in front of us with the ships behind it
 	if not _skip:
 		var low := spot - way * 3.9 + along * 1.9
@@ -676,9 +700,12 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 	if at and at != c: spear.stand(spear_spot(at))
 	v.rig.shoulder_k = 0.0
 	v.view_lines(true)
+	if not _skip: await v.own_picture()
 	_raise_camp(at if at else c)
 	for e: Dictionary in evs:
-		if e.e == "town": v._war_dress(int(e.i))
+		if e.e != "town": continue
+		if not _skip: await v.own_picture()
+		v._war_dress(int(e.i))
 	var come := evs.filter(func(e: Dictionary) -> bool: return e.e == "spawn")
 	var men: Array[UnitNode] = []
 	_bare(false)
@@ -725,7 +752,7 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 func _leave(c: Cell) -> void:
 	_clear_ships()
 	var way := seaward(c)
-	for k in BEACHED.size(): _hull(_ashore(c, way, k), way * -1.0, HULL)
+	for k in BEACHED.size(): _hull(_ashore(c, way, k), way * -1.0, FAR_HULL)
 
 func _raise_camp(c: Cell) -> void:
 	_pitch(c)
@@ -791,7 +818,10 @@ func seen_off() -> void:
 	offshore()
 	if _shore == null: return
 	Audio.sfx("horn", v.field.cell_pos(_shore), -3.0)
-	v.rig.look_at_point(v.field.cell_pos(_shore) + seaward(_shore) * 5.0, 48.0)
+	var pts: Array[Vector3] = [v.field.cell_pos(_shore), _lead.position + Vector3(0, 2, 0)]
+	for n in ships.ships: pts.append((n.get_meta("base") as Transform3D).origin)
+	v.rig.ease_k = 4.0
+	v.show_all(pts, 48.0)
 	await v.wait(2.0)
 
 ## how many of these events are the landing itself, which is shown as one scene: 0 when it doesn't start here

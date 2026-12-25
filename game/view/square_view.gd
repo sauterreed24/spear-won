@@ -9,7 +9,7 @@ extends Node3D
 const BIG := 1.3                 ## the stores are drawn a little large, like the men seen from up there
 const RED := Color("#ff4a30")
 const GREY := Color("#8e8b86")
-const LINEN := Color("#d9c9a6")
+const LINEN := Color("#fff0cc")
 const GROUP := 90072
 
 var v: BattleView
@@ -21,27 +21,62 @@ var _road: MeshInstance3D = null
 var _road_of := ""
 var _dead: MeshInstance3D = null
 var _dead_of := ""
-var _pics := {}                  ## town cell -> {gift, crown, badge}: what hangs beside its name
+var _pics := {}                  ## town cell -> {gift, crown}: what hangs beside its name
 var _ways := {}                  ## the road between two towns, as laid, by "a/b"
 var _at := -1                    ## the hex the stores lie in
+var sign: Sign = null            ## the drawing of them that hangs over the town
 static var _mat: StandardMaterial3D
 static var _mound: ArrayMesh
 
-static func release() -> void: _mat = null; _mound = null
+static func release() -> void: _mat = null; _mound = null; _cart = null; _coins.clear()
 
 func _init(view: BattleView) -> void:
 	v = view
 	w = v.b.scenario as War
 	name = "SquareView"
 
+## a round drawing with a point under it, over the town where his stores are. His men crowd round them, and from up there
+## it's this that says what they are
+class Sign extends Control:
+	const D := 60.0
+	const TALL := 74.0
+	var kind := "canvas"
+	var hot := false
+	func _init() -> void:
+		custom_minimum_size = Vector2(D, TALL)
+		size = custom_minimum_size
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mouse_entered.connect(func() -> void: hot = true; queue_redraw())
+		mouse_exited.connect(func() -> void: hot = false; queue_redraw())
+	func _draw() -> void:
+		draw_colored_polygon(PackedVector2Array([Vector2(D * 0.5 - 9, D - 5), Vector2(D * 0.5 + 9, D - 5), Vector2(D * 0.5, TALL)]), Color("#ff5a3c"))
+		draw_texture_rect(PlanTablet.badge(kind), Rect2(0, 0, D, D), false, Color(1.2, 1.15, 1.0) if hot else Color.WHITE)
+
 func _ready() -> void:
+	sign = Sign.new()
+	sign.visible = false
+	v.hud.add_child(sign)
+	v.hud.move_child(sign, 0)
+	sign.mouse_entered.connect(func() -> void: if not v.busy: v.hud.hover_tip(words(_base())))
+	sign.mouse_exited.connect(func() -> void: v.hud.hover_tip(""))
+	sign.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not v.busy and not v.b.over:
+			sign.accept_event()
+			v.hud.hover_tip("")
+			v._deselect()
+			v._war_tap(_base()))
 	# one mule nobody sees, so that the first real ones aren't modelled in the middle of a turn
 	var h := v.crowd.add("horse_bare", Color.WHITE, 0.4, GROUP)
 	v.crowd.place(h, Transform3D(Basis.from_scale(Vector3.ZERO), v.field.cell_pos(w.cell(w.state.towns[0]))))
 	for t: Dictionary in w.state.towns: hang(War._i(t.i))
 	sync()
 
+## the town he is making ready in, while there's anything to see there
+func _base() -> Cell: return v.b.map.cells[int(_what.get_slice("/", 0))] if _what != "" else null
+
 func _exit_tree() -> void:
+	if is_instance_valid(sign): sign.queue_free()
 	if is_instance_valid(v) and is_instance_valid(v.crowd): for h in _beasts: v.crowd.remove(h)
 	_beasts.clear()
 
@@ -56,42 +91,61 @@ func sync() -> void:
 
 func put(i: int, kind: String) -> void:
 	var key := "%d/%s" % [i, kind] if kind != "" and i >= 0 else ""
-	if key == _what: return
+	if key == _what and (_at < 0 or not _taken(v.b.map.cells[_at])): return
+	if key != _what: _at = -1
 	_what = key
 	for h in _beasts: v.crowd.remove(h)
 	_beasts.clear()
 	if _store: _store.queue_free(); _store = null
-	_at = -1
 	if key != "":
+		sign.kind = kind
+		sign.queue_redraw()
 		_store = Node3D.new()
 		add_child(_store)
 		var c: Cell = v.b.map.cells[i]
-		var way := _front(c, kind == "coast")
-		_store.position = v.field.cell_pos(c) + way * HexMap.HR * (2.35 if kind == "coast" else 1.95)
-		_store.rotation.y = atan2(way.x, way.z)      # its own +z looks out from the town
-		var on := v.field.cell_at_world(_store.position.x, _store.position.z)
-		_at = on.i if on and on.t != "town" else -1
-		call("_" + kind)
-	for t: int in _pics: _badge(t)
+		if kind == "coast" and _slip(c): pass
+		else:
+			var on := _yard(c)
+			_at = on.i if on else -1
+			_store.position = v.field.cell_pos(on if on else c)
+			_store.rotation.y = 0.0
+			_store.visible = on != null          # no room among his own men. The drawing over the town still says it
+		if _store.visible: call("_" + kind)
 
-## which way out of the town they lie: toward the eye, on open ground with nobody else's town on it. Hulls lie at the water
-func _front(c: Cell, wet: bool) -> Vector3:
-	var best := Vector3.BACK
+## does somebody stand there, so that the stores would be under their feet?
+func _taken(c: Cell) -> bool: return v.b.unit_at(c) != null or c.t == "town"
+
+## the nearest open ground to the town with nobody on it, and of those the one toward the eye
+func _yard(c: Cell) -> Cell:
+	var best: Cell = null
 	var top := -INF
-	for a: float in [90, 60, 120, 30, 150, 0, 180, -30, 210]:
-		var d := Vector3(cos(deg_to_rad(a)), 0, sin(deg_to_rad(a)))
-		var mark := d.z * 1.5
-		for side: float in [-1.0, 0.0, 1.0]:
-			var p := v.field.cell_pos(c) + d * HexMap.HR * 1.95 + d.cross(Vector3.UP) * side * 2.2
-			var on := v.field.cell_at_world(p.x, p.z)
-			var y := v.field.height_at(p.x, p.z)
-			if on == null or y < Field.WATER_Y + 0.05: mark -= 1.0
-			elif on.t in ["town", "mount", "fort", "wall"]: mark -= 1.6
-			elif on.t in ["forest", "hill", "river", "marsh"]: mark -= 0.6
-			var q := p + d * 5.0
-			if wet and y > Field.WATER_Y + 0.05 and v.field.height_at(q.x, q.z) < Field.WATER_Y: mark += 1.6
-		if mark > top: top = mark; best = d
+	for n: Cell in v.b.map.within(c, 2):
+		if n == c or _taken(n) or n.t in ["sea", "mount", "river", "wall", "fort", "gate"]: continue
+		var d := v.field.cell_pos(n) - v.field.cell_pos(c)
+		var mark := d.z / HexMap.HW - HexMap.dist(n, c) * 3.0 - (1.5 if n.t in ["forest", "hill", "marsh"] else 0.0)
+		if mark > top: top = mark; best = n
 	return best
+
+## hulls lie half in the water at the nearest shore, where nobody can stand on them. False when there's no shore near
+func _slip(c: Cell) -> bool:
+	var best := Vector3.ZERO
+	var top := -INF
+	for a in 24:
+		var d := Vector3(cos(TAU * a / 24.0), 0, sin(TAU * a / 24.0))
+		for k in range(4, 13):
+			var p := v.field.cell_pos(c) + d * k
+			if v.field.height_at(p.x, p.z) > Field.WATER_Y - 0.1: continue
+			var on := v.field.cell_at_world(p.x, p.z)
+			var open := 0
+			for m: float in [2.0, 4.0, 6.0]: if v.field.height_at(p.x + d.x * m, p.z + d.z * m) < Field.WATER_Y - 0.2: open += 1
+			var mark := d.z * 2.0 - k * 0.7 + open * 1.5 - (4.0 if on and _taken(on) else 0.0)
+			if mark > top: top = mark; best = Vector3(d.x, k, d.z)
+			break
+	if best == Vector3.ZERO: return false
+	_at = -1
+	_store.position = v.field.cell_pos(c) + Vector3(best.x, 0, best.z) * (best.y + 0.6)
+	_store.rotation.y = atan2(best.x, best.z)
+	return true
 
 func _ground(p: Vector3) -> Vector3:
 	var q := _store.transform * p
@@ -117,7 +171,7 @@ func _cut() -> void:
 		var p := _ground(Vector3(-2.7 + k * 1.35, 0, 0.45 if k % 2 else -0.6))
 		var yaw := _store.rotation.y + 0.25 + 0.12 * (k % 3)
 		var at := _store.transform * p
-		var h := v.crowd.add("horse_bare", [Color("#8d7a66"), Color("#6f5f50"), Color("#9b8c79")][k % 3], [0.62, 0.3, 0.8, 0.45, 0.7][k], GROUP)
+		var h := v.crowd.add("horse_bare", [Color("#8d7a66"), Color("#6f5f50"), Color("#9b8c79")][k % 3], [0.12, 0.05, 0.16, 0.26, 0.12][k], GROUP)
 		var s := BIG * 0.82
 		v.crowd.place(h, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * s), at))
 		v.crowd.play(h, "idle", 0.0, k * 0.7)
@@ -144,12 +198,36 @@ func _starve() -> void:
 		n.transform = Transform3D(Basis(Vector3.UP, [0.35, -0.1, -0.45][k] + PI) * Basis.from_scale(Vector3.ONE * BIG * 0.74), p)
 		var add := func(part: String, at: Vector3) -> void:
 			var mi := MeshInstance3D.new()
-			mi.mesh = WagonNode.part(part)
+			mi.mesh = empty_cart() if part == "wagon_body" else WagonNode.part(part)
 			mi.material_override = v.fleet._hull_mat
 			mi.position = at
 			n.add_child(mi)
 		add.call("wagon_body", Vector3.ZERO)
 		for z: float in WagonNode.AXLES: for x: float in [-1.0, 1.0]: add.call("wagon_wheel", Vector3(x * WagonNode.HALF, WagonNode.RADIUS, z))
+
+## the cart that is let go outside Eryx carries stones. This is the same one without them: whatever lies between its sides
+## above the boards is left out
+static var _cart: ArrayMesh
+static func empty_cart() -> ArrayMesh:
+	if _cart: return _cart
+	_cart = ArrayMesh.new()
+	var from := WagonNode.part("wagon_body")
+	for s in from.get_surface_count():
+		var a := from.surface_get_arrays(s)
+		var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var was: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var kept := PackedInt32Array()
+		for i in range(0, was.size(), 3):
+			var stone := false
+			var inside := true
+			for k in 3:
+				var q := p[was[i + k]]
+				if q.y > 0.87: stone = true
+				if absf(q.x) > 0.72 or q.z < -1.45: inside = false
+			if not (stone and inside): kept.append_array([was[i], was[i + 1], was[i + 2]])
+		a[Mesh.ARRAY_INDEX] = kept
+		_cart.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return _cart
 
 ## hulls on the slips
 func _coast() -> void:
@@ -157,12 +235,12 @@ func _coast() -> void:
 
 ## a gate with its doors thrown back and nobody at it
 func _bleed() -> void:
-	var s := 0.42
+	var s := 0.33
 	var st := Structures.style_of(v.b.map.cells[int(_what.get_slice("/", 0))])
-	var stone := Structures.material(false)
+	var stone := v.fleet._hull_mat          # never thinned out for the men behind it
 	_mesh(Structures.mesh("gate_" + st), Vector3(0, -0.1, -0.6), 0.0, Vector3.ONE * s, stone)
 	for x: float in [-1.0, 1.0]:
-		_mesh(Structures.mesh("door_intact"), Vector3(x * 1.05, 0, 0.55), (-1.9 if x < 0 else PI + 1.9), Vector3(1, 1, 1) * s * 1.05)
+		_mesh(Structures.mesh("door_intact"), Vector3(x * 0.83, 0, 0.32), (-1.9 if x < 0 else PI + 1.9), Vector3(1, 1, 1) * s * 1.05)
 
 ## sailcloth: a heap with folds in it, darker toward the ground and where the ropes lie. Six sides of it to a rope
 static func mound() -> ArrayMesh:
@@ -184,7 +262,7 @@ static func mound() -> ArrayMesh:
 		return [Vector3(cos(g) * out, y + (0.02 if rope else 0.0), sin(g) * out), c]
 	for r in rings:
 		for a in around:
-			for q: Array in [[r, a], [r, a + 1], [r + 1, a + 1], [r, a], [r + 1, a + 1], [r + 1, a]]:
+			for q: Array in [[r, a], [r + 1, a + 1], [r, a + 1], [r, a], [r + 1, a], [r + 1, a + 1]]:
 				var x: Array = at.call(q[0], q[1])
 				st.set_color(x[1])
 				st.set_smooth_group(0)
@@ -200,6 +278,10 @@ static func cloth() -> StandardMaterial3D:
 		_mat.vertex_color_use_as_albedo = true
 		_mat.vertex_color_is_srgb = true
 		_mat.roughness = 0.95
+		# sailcloth lets a little of the day through it, so it doesn't go blue in its own shade
+		_mat.emission_enabled = true
+		_mat.emission = Color("#6e5a38")
+		_mat.emission_energy_multiplier = 0.4
 		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _mat
 
@@ -227,7 +309,7 @@ func _way(a: int, z: int) -> Array:
 		if at == z: break
 		for n: Cell in m.neighbors(m.cells[at]):
 			if n.t in ["mount", "sea"]: continue
-			var c: float = cost[at] + (1.0 if n.t in ["road", "town", "ford", "bridge"] else 3.5)
+			var c: float = cost[at] + (1.0 if n.t in ["road", "town", "ford", "bridge"] else 6.0)
 			if c < float(cost.get(n.i, INF)):
 				cost[n.i] = c; from[n.i] = at
 				if not n.i in todo: todo.append(n.i)
@@ -275,7 +357,10 @@ func _ribbon(lines: Array, col: Color, wide: float, march: bool) -> MeshInstance
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var on := func(p: Vector2, edge: float) -> void:
 		st.set_uv(Vector2(0, 0.74 + 0.34 * edge))
-		st.add_vertex(Vector3(p.x, maxf(v.field.height_at(p.x, p.y), Field.WATER_Y) + 0.12, p.y))
+		# over the bumps on either side of it, too, or a steep place would swallow it
+		var y := Field.WATER_Y
+		for d: Vector2 in [Vector2.ZERO, Vector2(wide, 0), Vector2(-wide, 0), Vector2(0, wide), Vector2(0, -wide)]: y = maxf(y, v.field.height_at(p.x + d.x, p.y + d.y))
+		st.add_vertex(Vector3(p.x, y + 0.2, p.y))
 	for l: PackedVector2Array in lines:
 		for k in l.size() - 1:
 			if march and (k % 5 > 2 or k > l.size() - 5): continue
@@ -317,12 +402,21 @@ func hang(i: int) -> void:
 	var wide := (l.font if l.font else ThemeDB.fallback_font).get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
 	var x := {}
 	_pics[i] = x
-	x.wide = wide
-	x.left = wide * 0.5
-	if t.cap: x.crown = _pic(l, Icons.tex("crown", 96), 62.0, -x.left - 36.0); x.left += 66.0
-	if Icons.has(Icons.of_town(t.name)): x.gift = _pic(l, Icons.tex(Icons.of_town(t.name), 96), 54.0, -x.left - 34.0)
+	var left := wide * 0.5
+	if t.cap: x.crown = _pic(l, Icons.tex("crown", 96), 62.0, -left - 36.0); left += 66.0
+	if Icons.has(Icons.of_town(t.name)): x.gift = _pic(l, coin(Icons.of_town(t.name)), 72.0, -left - 42.0)
 	_tone(i)
-	_badge(i)
+
+## a gift's picture on a dark round, so that it reads over sea, rock and wood alike
+static var _coins := {}
+static func coin(id: String) -> Texture2D:
+	if _coins.has(id): return _coins[id]
+	var img := Image.new()
+	Icons.has(id)
+	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><circle cx="256" cy="256" r="238" fill="#20150e" fill-opacity="0.95" stroke="#ffffff" stroke-width="22"/><g transform="translate(66 66) scale(0.74)">%s</g></svg>' % Icons._d[id], 96.0 / 512.0)
+	img.generate_mipmaps()
+	_coins[id] = ImageTexture.create_from_image(img)
+	return _coins[id]
 
 func _pic(l: Label3D, tex: Texture2D, high: float, x: float) -> Sprite3D:
 	var s := Sprite3D.new()
@@ -343,22 +437,12 @@ func _tone(i: int) -> void:
 	var x: Dictionary = _pics.get(i, {})
 	if not x.has("gift") or not is_instance_valid(x.gift): return
 	var t := w.town_at(v.b.map.cells[i])
-	var tone := Color("#efe2c6") if t.side == "N" else Color(0.55, 0.53, 0.5, 0.45) if Gifts.asleep(w, t) != "" else UIKit.GOLD if t.side == "A" else (_label(i).modulate as Color)
+	var tone := Color("#fff6e0") if t.side == "N" else Color(0.62, 0.6, 0.57, 0.65) if Gifts.asleep(w, t) != "" else UIKit.GOLD if t.side == "A" else (_label(i).modulate as Color)
 	if (x.gift as Sprite3D).modulate != tone: (x.gift as Sprite3D).modulate = tone
 	if x.has("crown"): (x.crown as Sprite3D).modulate = _label(i).modulate
 
-## what lies in front of the town, as a drawing after its name
-func _badge(i: int) -> void:
-	var x: Dictionary = _pics.get(i, {})
-	var l := _label(i)
-	if x.is_empty() or l == null: return
-	var kind := _what.get_slice("/", 1) if _what != "" and int(_what.get_slice("/", 0)) == i else ""
-	if x.get("kind", "") == kind: return
-	x.kind = kind
-	if x.has("badge") and is_instance_valid(x.badge): x.badge.queue_free(); x.erase("badge")
-	if kind != "": x.badge = _pic(l, PlanTablet.badge(kind), 104.0, float(x.wide) * 0.5 + 62.0)
-
 func _process(_d: float) -> void:
+	_hold_up()
 	# the names are moved clear of each other (BattleView._spread_plates), and the pictures go with them
 	for i: int in _pics:
 		var l := _label(i)
@@ -366,6 +450,23 @@ func _process(_d: float) -> void:
 		for s in l.get_children():
 			var y := l.offset.y * float(s.get_meta("k", 1.0))
 			if absf((s as Sprite3D).offset.y - y) > 0.2: (s as Sprite3D).offset.y = y
+
+## the drawing over the town, and room for it among the name bars
+func _hold_up() -> void:
+	var c := _base()
+	var on := c != null and not v.b.over and not v.hud.dialogue_open() and not v.hud.modal and v.rig.shoulder_k < 0.1 and v.rig.cam.current
+	if on:
+		var p := v.field.cell_pos(c) + Vector3(0, 8.0, 0)      # over the name
+		var vs := v.get_viewport().get_visible_rect().size
+		on = not v.rig.cam.is_position_behind(p)
+		if on:
+			var at := v.rig.cam.unproject_position(p) - Vector2(Sign.D * 0.5, Sign.TALL)
+			on = Rect2(Vector2(-10, v.hud.under() - 40), vs + Vector2(0, 40)).has_point(at + Vector2(Sign.D * 0.5, Sign.D * 0.5))
+			sign.position = at.max(Vector2(4, v.hud.under()))
+	sign.visible = on
+	if v.landing and v.landing.choosing: return
+	v.kept.clear()
+	if on: v.kept.append(Rect2(sign.position, sign.size))
 
 # ------------------------------------------------------------------ what the pointer says
 
@@ -383,7 +484,7 @@ func words(c: Cell) -> String:
 	var t := w.town_at(c)
 	var out := ""
 	if t.size():
-		var whose: String = "a free town" if t.side == "N" else War.FAC[t.own].n + ("'s capital" if t.cap else "") if t.side == "B" else "your capital" if t.cap else "yours"
+		var whose: String = "a free town" if t.side == "N" else "their capital" if t.side == "B" and t.cap else War.FAC[t.own].n if t.side == "B" else "your capital" if t.cap else "yours"
 		out = "[b]%s[/b]  %s" % [t.name, whose]
 		var gift := Gifts.line(t.name)
 		if gift != "": out += "\n" + gift
@@ -434,8 +535,8 @@ func show_road() -> void:
 func warm(stage: Node3D, at: Vector3) -> void:
 	for k: String in Scheme.KINDS: PlanTablet.drawing(k); PlanTablet.badge(k)
 	PlanTablet.badge("canvas")
-	for m: Array in [[mound(), cloth()], [Structures.mesh("ship_cargo"), v.fleet._hull_mat], [WagonNode.part("wagon_body"), v.fleet._hull_mat], [WagonNode.part("wagon_wheel"), v.fleet._hull_mat],
-			[Structures.mesh("gate_G"), Structures.material(false)], [Structures.mesh("gate_P"), Structures.material(false)], [Structures.mesh("door_intact"), v.fleet._hull_mat]]:
+	for m: Array in [[mound(), cloth()], [Structures.mesh("ship_cargo"), v.fleet._hull_mat], [empty_cart(), v.fleet._hull_mat], [WagonNode.part("wagon_wheel"), v.fleet._hull_mat],
+			[Structures.mesh("gate_G"), v.fleet._hull_mat], [Structures.mesh("gate_P"), v.fleet._hull_mat], [Structures.mesh("door_intact"), v.fleet._hull_mat]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m[0]
 		mi.material_override = m[1]
