@@ -1620,7 +1620,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
 			if b.mode == "war": Fx.of(self).gather()
 			if e.side == "A":
-				if OS.has_feature("web"): JavaScriptBridge.eval("if (window.SW) SW.turn = %d" % b.turn, true)      # for tools/godot/webcheck.js
+				Art.tell("turn", b.turn)
 				if landing: landing.come_on()
 				var news := {}
 				var sky := ""

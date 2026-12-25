@@ -435,6 +435,8 @@ func _input(e: InputEvent) -> void:
 func _choose() -> void:
 	_board()
 	choosing = true
+	var where: Vector2 = get_viewport().get_screen_transform() * tags[Landing.bot_pick(w)].tag.get_global_rect().get_center()
+	Art.tell("shore", [where.x, where.y])
 	v._autosave()
 	Audio.sfx("order", Vector3.INF, -6.0)
 	v.rig.enabled = true

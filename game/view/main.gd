@@ -538,6 +538,7 @@ func _war_setup(cfg := {}) -> void:
 		c.seed = seed_v
 		DirAccess.remove_absolute(WAR_SAVE)
 		_start_war(c))
+	Art.tell("place", "choices")
 
 # ------------------------------------------------------------------ single battles
 

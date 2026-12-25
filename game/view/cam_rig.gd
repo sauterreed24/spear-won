@@ -152,8 +152,9 @@ func _process(delta: float) -> void:
 	dist = lerpf(dist, _goal_dist, k)
 	yaw = lerp_angle(yaw, _goal_yaw, k)
 	_apply()
-	# trees thin out in front of a fight seen close; from the overview there is no one fight to clear
-	RenderingServer.global_shader_parameter_set("focus_pt", _clear_at if _clear_goal == [_goal_target, _goal_dist, _goal_yaw] else target if dist < 42.0 else Vector3(0, -9999, 0))
+	# trees thin out in front of a fight seen close; from the overview there is no one fight to clear. In War the middle of
+	# the screen is as often an empty wood, and a wood without its crowns is a black hole: Field._see_men clears what hides men
+	RenderingServer.global_shader_parameter_set("focus_pt", _clear_at if _clear_goal == [_goal_target, _goal_dist, _goal_yaw] else target if dist < (24.0 if field and field.war else 42.0) else Vector3(0, -9999, 0))
 
 var _clear_at := Vector3.ZERO
 var _clear_goal := []

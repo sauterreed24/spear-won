@@ -70,18 +70,23 @@ const srv = http.createServer((q, r) => {
     console.log('the menu came from', fetched.join(' and '));
     if (!fetched.length || fetched.some(f => f !== (process.env.OLD ? 'boot.pck' : 'boot.small'))) throw new Error('the page fetched the wrong pack');
     if (process.env.OLD === 'title') { console.log('errors:', errs.length ? errs.join('\n') : 'none'); await b.close(); process.exit(errs.length ? 1 : 0); }
-    if (process.env.WAR) {                       // a War instead: past the page of choices, over the water and ashore
-      await p.mouse.click(190, 320); await p.waitForTimeout(+process.env.WARWAIT || 90000); await shot('web-war-choices');
-      const [x, y] = process.env.WAR.split(',').map(Number);
-      await p.mouse.click(x, y); await p.waitForFunction(() => SW.fields > 0, null, { timeout: left() }); await p.waitForTimeout(6000); await shot('web-war-sea');
-      for (const n of [1, 2, 3, 4]) { await p.mouse.click(300, 400); await p.waitForTimeout(20000); await shot('web-war-shore-' + n); }
-      // on through TURNS turns of the war: End turn is pressed until the next one comes, and whatever is asked in between is answered
-      const turns = +process.env.TURNS || 4, t = () => p.evaluate(() => SW.turn || 1), choice = [[640, 330], [640, 420], [640, 500], [640, 560]];
-      for (let from = await t(), i = 0; from < 1 + turns; i++) {
+    if (process.env.WAR) {                       // a War instead: past the page of choices, over the water, ashore and into it
+      const until = async (f, what, again) => {    // clicks again every so often: a slow machine can lose one
+        for (let i = 0; !await p.evaluate(f); i++) { if (left() <= 0) throw new Error(what); if (again && i % 10 === 0) await p.mouse.click(...again, { delay: 300 }); await p.waitForTimeout(3000); }
+      };
+      await until(() => SW.place === 'choices', 'the page of choices never came', [190, 320]); await p.waitForTimeout(3000); await shot('web-war-choices');
+      await p.evaluate(() => { SW.shore = SW.turn = 0; });
+      await until(() => SW.shore, 'nobody asked where to land', process.env.WAR.split(',').map(Number)); await p.waitForTimeout(3000); await shot('web-war-shores');
+      const shore = (await p.evaluate(() => SW.shore)).map(Math.round);
+      await p.mouse.move(...shore); await p.waitForTimeout(2000);
+      await until(() => SW.turn, 'the king never got ashore', shore); await p.waitForTimeout(6000); await shot('web-war-turn-1');
+      // on through TURNS turns of it: End turn is pressed until the next one comes, and whatever is asked in between is answered
+      const turns = +process.env.TURNS || 4, choice = [[640, 330], [640, 420], [640, 500], [640, 560]];
+      for (let from = 1, i = 0; from < 1 + turns; i++) {
         if (left() <= 0) throw new Error('the war stood still on turn ' + from);
-        await p.mouse.click(1190, 690); await p.waitForTimeout(5000);
-        if (i % 4 === 3) await p.mouse.click(...choice[(i >> 2) % 4]);
-        const now = await t();
+        await p.mouse.click(1193, 677, { delay: 300 }); await p.waitForTimeout(5000);
+        if (i % 4 === 3) await p.mouse.click(...choice[(i >> 2) % 4], { delay: 300 });
+        const now = await p.evaluate(() => SW.turn);
         if (now > from) { from = now; i = 0; console.log(secs(), 'turn', now); await p.waitForTimeout(4000); await shot('web-war-turn-' + now); }
       }
     } else {

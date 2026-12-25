@@ -119,9 +119,12 @@ func _go() -> void:
 		await _calm(v)
 		if env("MID", "") != "": await said.call("orders")
 		v._end_turn()
+		if v.hud.asking_end: v._end_turn()      # it asks once when there is command left over
 		await get_tree().process_frame
 	print("OVER ", b.over, " won ", b.won, " why ", w.state.why, " turn ", b.turn)
 	await until(func() -> bool: return m.view != v or is_instance_valid(v.hud.modal) and not v.hud.modal is PeaceView or v.busy == false and w.state.why != "" and not Peace.owed(w) and b.over)
+	# the last page comes once the table is put away
+	await until(func() -> bool: return m.find_children("*", "WarPage", true, false).size() > 0, 60.0)
 	await get_tree().create_timer(2.5).timeout
 	await shot("last")
 	get_tree().quit()

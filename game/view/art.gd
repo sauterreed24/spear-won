@@ -6,6 +6,10 @@ extends RefCounted
 
 static var _here := false
 
+## tells the page something about where the game has got to, as SW.<name>. Nothing in the game reads it: tools/godot/webcheck.js does
+static func tell(name_of: String, what: Variant) -> void:
+	if OS.has_feature("web"): JavaScriptBridge.eval("if (window.SW) SW.%s = %s" % [name_of, JSON.stringify(what)], true)
+
 static func here() -> bool:
 	if not _here: _here = not OS.has_feature("web") or ResourceLoader.exists("res://assets/env/ground/ground_albedo.webp")
 	return _here
