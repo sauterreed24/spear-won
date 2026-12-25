@@ -121,6 +121,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		return
 	rig.tapped.connect(_on_tap)
 	rig.hovered.connect(_on_hover)
+	rig.hovered.connect(func(_p: Vector2) -> void: _ground_tip = hud.hov_l.text if hud.hov.visible and get_viewport().gui_get_hovered_control() == null else "")
 	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
@@ -300,6 +301,7 @@ func _process(delta: float) -> void:
 			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
 	if b and not preview: _spread_plates(delta)
 	if war_ui: _page_on_top()
+	_off_the_ground()
 	if royal.throwing: royal.watch()
 	if is_instance_valid(royal.node): royal.node.choosing = not busy and (sel != null or aim_k != "")
 	if preview and preview_orbit:
@@ -2119,6 +2121,14 @@ func _on_hover(sp: Vector2) -> void:
 		for h in b.path_to(rg, c): field.mark(h, "path", "path")
 		field.mark(c, "dest", "path")
 
+## the words about whatever the pointer was on out in the field. Nothing tells the field when the pointer goes on to a button,
+## so they went along with it and stood over End turn
+var _ground_tip := ""
+func _off_the_ground() -> void:
+	if _ground_tip == "" or get_viewport().gui_get_hovered_control() == null: return
+	if hud.hov.visible and hud.hov_l.text == _ground_tip: hud.hover_tip("")
+	_ground_tip = ""; _hov_key = ""; _over = -1
+
 ## what the pointer is over, in a few words: who they are, and what a blow at them would do
 var _hov_key := ""
 func _hover_words(sp: Vector2) -> void:
@@ -2963,7 +2973,8 @@ func _painted(st: SurfaceTool) -> MeshInstance3D:
 	add_child(mi)
 	return mi
 
-## a flat arrow over the ground, from a little outside the one hex to a little inside the other
+## a flat arrow over the ground, from a little outside the one hex to a little inside the other. It goes straight from the
+## height of the one to the height of the other: laid over every crag between them it looked like smoke
 func _arrow(st: SurfaceTool, a: Vector3, z: Vector3, wide: float, col: Color) -> void:
 	var way := Vector3(z.x - a.x, 0, z.z - a.z)
 	var long := way.length()
@@ -2972,7 +2983,7 @@ func _arrow(st: SurfaceTool, a: Vector3, z: Vector3, wide: float, col: Color) ->
 	var side := way.cross(Vector3.UP) * wide
 	var at := func(d: float, k: float) -> Vector3:
 		var p := a + way * d + side * k
-		p.y = maxf(field.height_at(p.x, p.z), Field.WATER_Y) + 0.35
+		p.y = lerpf(maxf(a.y, Field.WATER_Y), maxf(z.y, Field.WATER_Y), d / long) + 0.35 + sin(PI * d / long) * long * 0.05
 		return p
 	var from := 1.5
 	var tip := long - 0.9

@@ -181,6 +181,24 @@ func test_the_arrows_show_what_will_be_done_and_change_nothing() -> void:
 	v._wishes(false)
 	assert_eq(v.wishes(), [])
 
+func test_a_companys_name_stays_in_the_field_when_the_pointer_goes_to_a_button() -> void:
+	var b := _two()
+	var v := _view(b)
+	await wait_process_frames(6)
+	var u: Unit = _his(b)[2]
+	var over := func(p: Vector2) -> void:
+		var mv := InputEventMouseMotion.new()
+		mv.position = p; mv.global_position = p; mv.relative = Vector2(1, 1)
+		get_viewport().push_input(mv, true)
+	over.call(v.rig.cam.unproject_position(v.nodes[u.id].position + Vector3(0, 1.0, 0)))
+	await wait_process_frames(3)
+	assert_true(v.hud.hov.visible, "his name comes up out in the field")
+	assert_eq(v._over, u.id)
+	over.call(v.hud.end_btn.get_global_rect().get_center())
+	await wait_process_frames(3)
+	assert_false(v.hud.hov.visible, "and doesn't follow the pointer on to End turn")
+	assert_eq(v._over, -1)
+
 func test_end_turn_asks_once_on_the_button() -> void:
 	var b := _two()
 	var v := _view(b)

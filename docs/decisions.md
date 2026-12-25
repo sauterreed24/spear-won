@@ -560,3 +560,5 @@ What you see:
 - **The ring round the town he wants, and his road, are thin lines in War.** Broad ones ran up the cliffs like red walls.
 - **An empty wood in War keeps its crowns.** Only trees with men behind them go thin. The middle of the screen used to be a bare black patch under every look.
 - **Shields left on the field lie in their owner's colours, and none floats.** They were lit from below, so a river after a fight was full of black discs.
+- **The arrows of standing orders go straight from hex to hex.** Laid over the crags between them they looked like smoke.
+- **The words about a company go away when the pointer moves on to a button.** They used to follow it and stand over End turn.
