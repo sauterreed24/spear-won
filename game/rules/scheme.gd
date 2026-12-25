@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## He prepares in one town, in the open. Then his strike force marches as one body, at the pace of its slowest company,
 ## takes two towns and holds them. It comes off when he has held both through a full turn. It is ruined when the force is
-## broken (met), when he still lacks a town at the deadline (held), or when the town he left is taken (robbed). Whichever it
+## broken (met), when he still lacks a town at the deadline (held), or when his stores are carried off from the town he left
+## (robbed): more of your companies beside it than he has there, or the town itself taken. Whichever it
 ## was, he corrects that mistake next time.
 ##
 ## War.state.scheme: {kind: "" / "cut" / "starve" / "coast" / "bleed", stage: "rest" / "prepare" / "march" / "hold" /
@@ -12,7 +13,8 @@ extends RefCounted
 ## [cell indexes], roles: {unit id: "strike" / "screen" / "garrison"}, posts: {unit id: cell index}, lead: unit id, seen,
 ## spied, called: "" / "right" / "wrong", ringed, tried: {kind: how near it came, 0 to 1}, learn: {screen, engine, base},
 ## next: kind, prize: {kind, targets}, sprung: turn, until: he does nothing up to and with this turn, waited: turns put off,
-## lost: companies of yours lost in the trap, n: schemes begun, weak: the next goes for your weakest town}
+## lost: companies of yours lost in the trap, n: schemes begun, weak: the next goes for your weakest town, need: turns he
+## reckoned it would take}
 ## A march with no kind is an errand: nothing fitted, so the force takes a free town and the square is empty.
 
 const KINDS := ["cut", "starve", "coast", "bleed"]

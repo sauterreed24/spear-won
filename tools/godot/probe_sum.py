@@ -48,6 +48,24 @@ if kind == "war":
     x = med([ruins(r) for r in rows]); ok("schemes ruined in a median war, 2", f"{x:.0f}", x >= 2)
     e = each(rows, "ruined"); n = max(1, sum(e.values()))
     for k in ("met", "robbed", "held"): ok(f"of them {k}, at least 20%", f"{100 * e[k] / n:.0f}%", e[k] >= 0.2 * n)
+    x = 100 * sum(r["leads"] > 0 for r in rows) / len(rows); print(f"  the lead in will changed hands in {x:.0f}% of wars, twice or more in {100 * sum(r['leads'] > 1 for r in rows) / len(rows):.0f}%")
+    # was whoever won ever behind: in will (their own and his are the first two of each turn's line) or in towns (the next two)
+    behind = lambda r, at, n: any((x[at + 1] - x[at]) * (1 if r["win"] else -1) >= n for x in r["line"])
+    print("  whoever won had been behind in will by 10 in {:.0f}% of them, and in towns by 2 in {:.0f}%".format(*(100 * sum(behind(r, at, n) for r in rows) / len(rows) for at, n in ((0, 10), (2, 2)))))
+    c = collections.Counter(len([k for k in r["begun"] if k]) for r in rows); print("  different aims he tried in a war:", ", ".join(f"{a} in {b} wars" for a, b in sorted(c.items())))
+    for s, name in (("A", "ours"), ("B", "his")):
+        w = each(rows, "why_will"); print(f"  what moved the will to fight, {name}, a war:", ", ".join(f"{k[2:]} {v / len(rows):+.0f}" for k, v in sorted(w.items(), key=lambda kv: kv[1]) if k[0] == s and abs(v) >= len(rows)))
+    print("\ntown, wars it was fought over in, times it was taken in a war, wars won by whoever held it longer")
+    t = collections.defaultdict(lambda: [0, 0, 0])
+    for r in rows:
+        for k, (a, b) in r["town_turns"].items():
+            if a != b: t[k][0] += 1; t[k][1] += r["town_takes"].get(k, 0); t[k][2] += (a > b) == r["win"]
+    for k, x in sorted(t.items(), key=lambda kv: -kv[1][1] / kv[1][0]):
+        if x[0] >= 10: print(f"  {k:22}{x[0]:4}{x[1] / x[0]:6.1f}{100 * x[2] / x[0]:6.0f}%")
+    t = collections.defaultdict(lambda: [0, 0])
+    for r in rows:
+        if r["shore"]: k = ("" if r["p"] == "mac" else "theirs, ") + r["shore"]; t[k][0] += r["win"]; t[k][1] += 1
+    print("shores, wars won of those landed there:", ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(t.items())))
     if blind:
         x = 100 * len(wins) / len(rows) - 100 * sum(r["win"] for r in blind) / len(blind)
         ok("better than a bot that ignores his schemes, by 15 points", f"{x:+.0f} ({sum(r['win'] for r in blind)}/{len(blind)} without)", x >= 15)
