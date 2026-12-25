@@ -218,9 +218,10 @@ func fall(p: Vector3, wait: float, big := false) -> void:
 func drop_shield(p: Vector3, tint: Color, wait: float) -> void:
 	var a := randf() * TAU
 	p = ground(p + Vector3(cos(a), 0, sin(a)) * randf_range(0.4, 0.8))
-	if wet(p): return           # bronze and oak go to the bottom
-	var c := Color.from_hsv(tint.h, tint.s, tint.v * randf_range(0.8, 1.15))
-	if randf() < 0.25: c = Color(0.4, 0.3, 0.18)
+	if UnitNode.field_height.is_valid() and p.y < Field.WATER_Y + 0.3: return           # bronze and oak go to the bottom, and none lies in the wash
+	# scuffed and dusty: in clean paint they were the brightest things on the field
+	var c := Color.from_hsv(tint.h, tint.s * 0.7, minf(tint.v * randf_range(0.38, 0.6), 0.36))
+	if randf() < 0.25: c = Color(0.3, 0.23, 0.14)
 	var xf := Transform3D(Basis.from_euler(Vector3(randf_range(-0.22, 0.22), randf() * TAU, randf_range(-0.22, 0.22))), p + Vector3(0, 0.03, 0))
 	get_tree().create_timer(wait + 0.75).timeout.connect(func() -> void:
 		_litter.set_instance_transform(_shield, xf)
