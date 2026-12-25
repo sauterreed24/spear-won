@@ -73,6 +73,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(field)
 	var tod: String = meta.get("tod", "dawn")
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
+	field.war = b.mode == "war"
+	if field.war: tod = LandingView.hour(b.scenario as War)
 	var done := [0.0]
 	CampView.mark_out(b)
 	LandingView.mark_out(b)
@@ -1522,8 +1524,10 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if not preview:
 				Audio.sfx("turn")
 				Audio.music("orders" if e.side == "A" else "carthage")
+			# the dead of War are cleared twice as fast: a heap of them on the road would pass for a company
+			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
+			if b.mode == "war": Fx.of(self).gather()
 			if e.side == "A":
-				if crowd: crowd.thin_dead()
 				if landing: landing.come_on()
 				var news := {}
 				var sky := ""

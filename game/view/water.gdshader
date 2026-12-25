@@ -17,6 +17,7 @@ uniform vec3 mid : source_color = vec3(0.05, 0.42, 0.48);
 uniform vec3 deep : source_color = vec3(0.03, 0.17, 0.32);
 uniform vec3 foam_col : source_color = vec3(0.92, 0.92, 0.88);
 uniform float wave_strength = 0.55;
+uniform bool isle = false;      // War's sea, seen all at once from far out: nothing in it may repeat, and it has no straight edges
 
 varying vec3 wpos;
 
@@ -33,10 +34,23 @@ void fragment() {
 	vec2 cuv = (wpos.xz - ctrl_rect.xy) * ctrl_rect.zw;
 	float edge = min(min(cuv.x, 1.0 - cuv.x), min(cuv.y, 1.0 - cuv.y));
 	float inside = smoothstep(0.0, 0.1, edge);
-	vec4 mn = texture(macro_noise, wpos.xz * 0.02 + vec2(t * 0.004, 0.0));
+	vec4 big = vec4(0.5);
+	vec2 mp = wpos.xz * 0.02;
+	if (isle) {
+		// one slow read, turned across the first, pushes the pattern about by more than its own width
+		big = texture(macro_noise, mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * wpos.xz * 0.0047 + 0.31);
+		mp = mat2(vec2(0.95, -0.31), vec2(0.31, 0.95)) * wpos.xz * 0.013 + (big.rg - 0.5) * 2.6;
+	}
+	vec4 mn = texture(macro_noise, mp + vec2(t * 0.004, 0.0));
 	vec4 mf = texture(macro_noise, wpos.xz * 0.11 - vec2(t * 0.006, t * 0.003));
 	float db = texture(ctrl_b, cuv + (mf.rg - 0.5) * 1.4 * ctrl_rect.zw).b;
 	float d = mix(max_depth, db * db * max_depth, inside);
+	if (isle) {
+		// the shelf round the island falls away in its own time, not along the edge of the map
+		vec2 q = cuv * 2.0 - 1.0;
+		float far = smoothstep(0.4, 0.86, sqrt(dot(q * q, q * q)) + (big.b - 0.45) * 0.4);
+		d = mix(d, max_depth, far * smoothstep(0.7, 1.7, d));
+	}
 
 	vec2 pgx = dFdx(wpos.xz);
 	vec2 pgy = dFdy(wpos.xz);
@@ -57,6 +71,7 @@ void fragment() {
 	vec3 col = mix(shallow, mid, smoothstep(0.1, 1.5, d));
 	col = mix(col, deep, smoothstep(1.4, 5.0, d));
 	float weed = smoothstep(0.52, 0.66, mf.b * 0.6 + mn.a * 0.4) * smoothstep(0.25, 0.9, d) * (1.0 - smoothstep(2.0, 4.5, d));
+	if (isle) weed = smoothstep(0.5, 0.72, mn.a * 0.75 + mf.b * 0.25) * smoothstep(0.3, 1.0, d) * (1.0 - smoothstep(1.8, 4.2, d)) * smoothstep(0.35, 0.6, big.a) * 0.8;
 	col = mix(col, vec3(0.012, 0.085, 0.085), weed * 0.6);
 	// the sun shines through the top of each wave
 	float crest = clamp(n2.x * 0.7 + n1.y * 0.9, 0.0, 1.0);

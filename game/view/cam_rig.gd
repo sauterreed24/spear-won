@@ -237,6 +237,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_moved = 999
 		return
 	if ev is InputEventMouseButton:
+		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and _on_a_list(): return
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed: zoom(0.88, ev.position); return
 		if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN and ev.pressed: zoom(1.13, ev.position); return
 		if ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
@@ -258,6 +259,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_pan_world(Vector2(-ev.relative.x, -ev.relative.y) * px)
 		elif _drag_btn == MOUSE_BUTTON_RIGHT:
 			_goal_yaw -= ev.relative.x * 0.008
+
+## a list that has come to its end lets the wheel through, and the map isn't what the player was turning it for
+func _on_a_list() -> bool:
+	var c: Node = get_viewport().gui_get_hovered_control()
+	while c is Control:
+		if c is ScrollContainer: return true
+		c = c.get_parent()
+	return false
 
 ## world point on the ground under a screen position
 func ground_at(sp: Vector2) -> Vector3:

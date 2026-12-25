@@ -546,3 +546,7 @@ What you see:
 - **The terms cost more than any winner can pay.** You get a third of the table after a narrow war and at most four fifths after a crushing one, so there is always something to give up.
 - **A restless town left empty warns you for one turn before it can revolt.** The odds after that went from 12% to 25%.
 - **A captured general is replaced by a named second.** Ptolemy was signing treaties from a cell.
+- **In War the sun always stands on our side of the mountains.** War borrowed the story's dusk, where the sun is low behind the far bank, and over an island seen from the south that left four pixels in ten of the land black. Dawn is now in the south-east and dusk in the west, both higher.
+- **Macedon chooses its beach on a bright morning, whatever hour the war is fought at.** It's the first look at the island. The hours go by in the dark moment while the camp is made.
+- **A town keeps its walls over a company and only its roofs go thin.** The men are a little harder to pick out in there, and they have their plates. A town cut down to its foot looked burnt.
+- **A march is drawn on the floor of its hex and not up the cliff behind it.**

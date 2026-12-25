@@ -223,7 +223,17 @@ func drop_shield(p: Vector3, tint: Color, wait: float) -> void:
 	get_tree().create_timer(wait + 0.75).timeout.connect(func() -> void:
 		_litter.set_instance_transform(_shield, xf)
 		_litter.set_instance_color(_shield, c)
+		_dropped.append(_shield)
 		_shield = (_shield + 1) % SHIELDS)
+
+var _dropped: Array[int] = []      ## shields that have fallen since the ground was last gone over, and before that
+var _lying: Array[int] = []
+
+## the shields that have lain here a while are gathered up (War, where the same ground is fought over for twenty turns)
+func gather() -> void:
+	for i in _lying: if not i in _dropped: _litter.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	_lying = _dropped
+	_dropped = []
 
 ## one shaft from p to q, there in `sec`; `stay` seconds stuck where it struck
 func shoot(p: Vector3, q: Vector3, sec: float, arc: float, long: float, thick: float, stay: float, col: Color, wait := 0.0) -> void:

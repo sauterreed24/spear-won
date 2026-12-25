@@ -70,6 +70,10 @@ static func is_camp(w: War, c: Cell) -> bool:
 	var t := w.town_at(c) if c else {}
 	return not t.is_empty() and War._i(w.bld(t).get("hall", 1)) < 2
 
+## the light to build the island in: a bright morning while the king chooses his beach, and then the war's own hour
+static func hour(w: War) -> String:
+	return "morning" if not w.state.landing.is_empty() and w.state.landing.side == "A" else str(w.state.get("tod", "day"))
+
 ## the houses are left off the camp when the field is built (Structures._town)
 static func mark_out(b: Battle) -> void:
 	if not wanted(b): return
@@ -103,8 +107,13 @@ func _plant(c: Cell) -> void:
 	if spear == null:
 		spear = SpearNode.make()
 		add_child(spear)
-		spear.set_own("A")          # Macedon's purple, whoever plays it
+		_dye()
 	spear.stand(spear_spot(c))
+
+## Macedon's purple, whoever plays it. Seen from as high up as this the story's dye turns pink in the sun
+func _dye() -> void:
+	spear.ours = [Color("#4a2a80"), SpearNode.OURS[1]]
+	spear.set_own("A")
 
 ## where in the hex it goes in: toward the water, clear of whoever stands in the middle
 func spear_spot(c: Cell) -> Vector3:
@@ -282,13 +291,13 @@ func _put_to_sea() -> void:
 	_bare(true)
 	_mast(false)
 
-## a hand over the eyes: down at the water the low sun is in the picture, and the sky would be nothing but white. 0 to 1,
-## and 1 is the field as it always is
+## a hand over the eyes: down at the water half the picture is sky, and it's brighter than the land. 0 to 1, and 1 is the
+## field as it always is
 var _open_eye := -1.0
 func _glare(k: float) -> void:
 	var e := v.field.env.environment
 	if _open_eye < 0.0: _open_eye = e.tonemap_exposure
-	e.tonemap_exposure = _open_eye * lerpf(0.58, 1.0, k)
+	e.tonemap_exposure = _open_eye * lerpf(0.88, 1.0, k)
 
 var _bared: Array = []
 ## nothing written over the picture while it's a view and not a map: no name bars, no painted edges, no names of towns
@@ -328,6 +337,7 @@ func open() -> void:
 		if v.war_ui: v.war_ui.visible = true
 		# nobody is watching: the shore with the most to it, and no film
 		Landing.land(w, Landing.bot_pick(w))
+		_to_his_hour()
 		await v.play(v.b.take_events())
 		return
 	due_done = true
@@ -495,7 +505,7 @@ func _standard(c: Cell) -> Node3D:
 	var batch := Structures.Batch.new()
 	var p := v.field.cell_pos(c)
 	batch.add("standard", Structures._xf(p, 0.0, Vector3.ONE * 1.7))
-	batch.add("banner", Structures._xf(p + Vector3(0, 3.88 * 1.7, 0), 0.0, Vector3.ONE * 1.7), Color(0.9, 0.3, 1.2, 0))
+	batch.add("banner", Structures._xf(p + Vector3(0, 3.88 * 1.7, 0), 0.0, Vector3.ONE * 1.7), Structures.dye("mac"))
 	Structures._commit(v.field, batch, root)
 	add_child(root)
 	return root
@@ -569,8 +579,8 @@ func _dim(near: Array) -> void:
 		if m.is_empty(): continue
 		var l: Label3D = m.back()
 		var on := near.is_empty() or near.any(func(x: Dictionary) -> bool: return int(x.i) == int(t.i))
-		l.modulate.a = 1.0 if on else 0.3
-		l.outline_modulate.a = 0.9 if on else 0.2
+		l.modulate.a = 1.0 if on else 0.9
+		l.outline_modulate.a = 0.9
 		for p: Node3D in l.get_children(): p.visible = on
 
 func _words(x: Dictionary) -> Control:
@@ -654,6 +664,12 @@ func _cut(to: float, secs: float) -> void:
 	tw.tween_property(_dark, "color:a", to, secs)
 	await tw.finished
 
+## the morning is over: from here on it's the hour this war is fought at. Done while the picture is dark
+func _to_his_hour() -> void:
+	v.field.set_mood(str(w.state.get("tod", "day")), v.b.weather)
+	_open_eye = -1.0
+	_glare(1.0)
+
 func _king() -> int:
 	for m in _crew: if m.king: return int(m.h)
 	return -1
@@ -666,7 +682,7 @@ func _run_in(key: String) -> void:
 	var way := seaward(c)
 	var along := way.cross(Vector3.UP)
 	var spot := spear_spot(c)
-	if spear == null: spear = SpearNode.make(); add_child(spear); spear.set_own("A")
+	if spear == null: spear = SpearNode.make(); add_child(spear); _dye()
 	spear.visible = false
 	await _cut(1.0, 0.3)
 	if not is_inside_tree(): return
@@ -777,9 +793,19 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 		eye.fov = lerpf(fov, v.rig.cam.fov, e)
 		eye.v_offset = v.rig.cam.v_offset * e
 	if _skip: sail.call(99.0)
+	# hours go by while the camp is made
+	if not _skip:
+		await _cut(1.0, 0.35)
+		if not is_inside_tree(): return
+	_to_his_hour()
+	_leave(c)
+	if not _skip:
+		for i in 2: await get_tree().process_frame
+		if not is_inside_tree(): return
+		await _cut(0.0, 0.5)
+		if not is_inside_tree(): return
 	film = false
 	_bare(false)
-	_leave(c)
 	v.rig.cam.current = true
 	v.rig.enabled = true
 	v._sync()
@@ -897,7 +923,7 @@ func theirs(evs: Array) -> void:
 		var tw := create_tween()
 		tw.tween_method(run, 0.0, 1.0, 2.0 / v.spd).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		await v.wait(1.1)
-	if spear == null: spear = SpearNode.make(); add_child(spear); spear.set_own("A")
+	if spear == null: spear = SpearNode.make(); add_child(spear); _dye()
 	await spear.fly(v.field.cell_pos(c) + way * 11.0 + Vector3(0, 2.6, 0), spot, 1.0 / v.spd)
 	Audio.sfx("war_spear", spot)
 	_raise_camp(c)
