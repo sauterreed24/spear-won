@@ -84,7 +84,7 @@ const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
 	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 0.75], "more": [0, 2, 0], "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "silver": [1.15, 1.25, 1.3], "more": [2, 4, 5], "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "silver": [1.15, 1.25, 1.25], "more": [2, 4, 4], "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
 	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
@@ -978,6 +978,7 @@ func on_turn(_t: int, side: String) -> void:
 			t.bare = b.turn
 			if side == "A": b.log_chron("Nobody is keeping an eye on %s. It may revolt next turn." % t.name, "bad")
 		elif b.rng.randf() < REVOLT: _revolt(t, "%s revolts" % t.name, "%s threw out %s and declared itself free." % [t.name, FAC[fac_of(side)].n])
+		if _i(t.unrest) <= 0: t.erase("bare")
 		_changed(t)
 	_starving(side)
 	Sea.turn(self, side)
@@ -1224,6 +1225,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	if stormed and _i(bb.get("walls", 0)) > 0: bb.walls = _i(bb.walls) - 1
 	t.unrest = Gifts.unrest(self, u.side, t, 2 if prev == "N" else 3)
 	t.capT = b.turn
+	t.erase("bare"); t.erase("hit"); t.erase("ring")
 	t.siege = {}
 	t.fav = {"A": 0, "B": 0}
 	b.emit("banner", {"text": "%s taken by %s" % [t.name, FAC[t.own].n], "kind": "gold" if u.side == "A" else "red"})

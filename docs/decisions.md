@@ -530,3 +530,18 @@ What you see:
 - **No king's charges in War.** With four to six field battles in a war, seven were never scarce, so they brought no decision.
 - **Small is now 24 by 18.** At 20 by 15 there were only three shores far enough from Syracuse to land on.
 - **Shores are fixed places and not any beach.** Each one can then offer something, and the ground can be made ready before the game starts drawing it.
+- **A company with no order stays with the army.** It used to go at the nearest enemy, so players lost horse and stone-throwers to choices they never made. Hold and Go at them are still there for whoever wants them.
+- **No company strikes a town's militia, or empties a town, unless you said so.** The preview runs the same code as the end of the turn, so what it says is what happens.
+- **He goes round the free towns in parties of two and three before his first scheme.** He used to call everybody home on turn 3 to prepare one, and sat at Messana behind his own reserve while you took the island.
+- **He settles on one road to a town and keeps to it.** Weighing your army afresh every turn sent him to and fro between the two coast roads.
+- **Two towns behind, he comes for the ones you left empty.** Running ahead now costs you garrisons. His money went down, not up.
+- **A militia fights from its own streets: horse hits half as hard there and shots a third less.** So a town is a choice between storming it with foot, sitting beside it for three turns, courting it, or paying 1,800.
+- **Each horse company bought at Akragas makes the next dearer by a quarter of its price, and one is forgotten every two turns.** The third in a row costs the full price, so Akragas is a good first town and no longer the only one.
+- **Kale Akte's free city comes as a town with a market and a company.** It was the weakest shore, and a bare village on turn 3 was worth less than the timber at Naxos.
+- **Naming a scheme he has already pulled off makes him hold it a turn longer and halves what it costs you.** Being right should always be worth something.
+- **His stores can be taken from two hexes away, by as many companies as he has beside them.** From one hex they were robbed in 7% of ruined schemes, since every company he raised there stood guard by accident.
+- **A side down to its last company is warned, and the capital arms two companies of townsmen once.** A war ended with three towns and a walled capital in his hands, and nobody saw it coming.
+- **A destroyed company costs 2 will and a lost general 12.** One point was too small to see on the bar. An army now breaks sooner, so more of the will goes in battles and less in tiredness.
+- **The terms cost more than any winner can pay.** You get a third of the table after a narrow war and at most four fifths after a crushing one, so there is always something to give up.
+- **A restless town left empty warns you for one turn before it can revolt.** The odds after that went from 12% to 25%.
+- **A captured general is replaced by a named second.** Ptolemy was signing treaties from a cell.

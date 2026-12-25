@@ -229,3 +229,21 @@ func test_he_goes_for_towns_early() -> void:
 		var r := WarBot.new(b).play(7)
 		got += r.foe_towns
 	assert_gte(got, 8, "two towns or more by turn 7, one war with another")
+
+## you've run ahead, so he comes for the towns you left with nobody in them, and never for one with an army by it
+func test_he_answers_a_player_who_runs_ahead() -> void:
+	var w := _war("mac", "rom")
+	var b := w.battle
+	for u in b.units.duplicate(): if u.side == "N": b.remove_unit(u)
+	for t: Dictionary in w.towns_of("N"): t.side = "A"; t.own = w.fac_of("A")
+	Gifts.refresh(w)
+	var near: Array = w.towns_of("A").filter(func(t: Dictionary) -> bool: return not t.cap and HexMap.dist(w.cell(t), w.cap_cell("B")) <= Scheme.PARTY_FAR)
+	assert_gt(near.size(), 0)
+	var t := Scheme._next_door(w)
+	assert_eq(t.get("side", ""), "A")
+	assert_false(t.cap)
+	for h: Cell in _beside(w, t).slice(0, 2): _put(w, "phalanx", h)
+	assert_ne(Scheme._next_door(w), t)
+	# level with you, he leaves yours to his schemes
+	for x: Dictionary in w.towns_of("A").slice(0, w.held("A") / 2): if not x.cap: x.side = "B"
+	assert_eq(Scheme._next_door(w), {})
