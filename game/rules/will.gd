@@ -13,6 +13,7 @@ const TAKEN := 3           ## you have taken one
 const CAPITAL := -30       ## your capital has fallen. It counts instead of LOST
 const GENERAL := -10       ## your general has been carried off or taken
 const BROKEN := -15        ## an army of yours broke in the field
+const DEAD := -1           ## a company of yours has been destroyed. (A town's own militia doesn't count)
 const RUINED := -8         ## his scheme was ruined, and what it costs him when you had named it
 const NAMED := -16
 const HURT := -12          ## his scheme came off: what it costs you, and what it gives him
@@ -29,7 +30,7 @@ const WIND := {"car": ["libyan", "libyan", "punicCav"], "rom": ["hastati", "hast
 const WIND_FROM := {"car": "Africa", "rom": "Italy", "syr": "Corinth", "mac": "Macedonia"}
 
 ## what the bar says about a change. Any other word that Will.add is given is shown as it stands
-const WHY := {"lost": "Town lost", "taken": "Town taken", "capital": "Capital lost", "general": "General down", "broken": "Army broken", "quarters": "Three quarters lost",
+const WHY := {"lost": "Town lost", "taken": "Town taken", "capital": "Capital lost", "general": "General down", "broken": "Army broken", "dead": "Company lost", "quarters": "Three quarters lost",
 	"weary": "Tired of the war", "refused": "Peace refused", "given": "Town given up", "truce": "Truce broken", "ruined": "Scheme ruined", "named": "Scheme named and ruined",
 	"off": "Scheme came off", "nobody": "Nobody left", "nowhere": "No town left"}
 

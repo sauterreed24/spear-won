@@ -373,9 +373,8 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	var out := {}
 	# the town he left is worth more than it was, if we can be in it before he's done
 	if (not gone or inside <= THIN) and not w.town_at(base).cap: out["raid"] = base
-	if gone and inside <= THIN and _turns(HexMap.dist(at, base), men) + Scheme._siege(w, w.town_at(base)) <= War._i(w.state.scheme.due) - b.turn + 1:
-		_count("rob")
-		leans[base.i] = ROB_LEAN
+	var rob: bool = gone and inside <= THIN and _turns(HexMap.dist(at, base), men) + Scheme._siege(w, w.town_at(base)) <= War._i(w.state.scheme.due) - b.turn + 1
+	if rob: leans[base.i] = ROB_LEAN
 	# and so is a free town he's after
 	for c: Cell in want:
 		if w.town_at(c).side == "N": _count("take"); leans[c.i] = TAKE_LEAN
@@ -384,6 +383,10 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 	if army.size() >= Scheme.LEAST and power(men) >= power(army) * MEET and HexMap.dist(at, where) <= CLOSE:
 		_count("meet")
 		return {"goal": b.hex_of(_nearest(army, at))}
+	# everybody to the town he left, if it's nearer than what he went for
+	if rob and want.all(func(c: Cell) -> bool: return HexMap.dist(at, base) <= HexMap.dist(at, c)):
+		_count("rob")
+		return {"goal": base}
 	# two companies in the town of ours he's nearly at, one behind the wall and one beside it
 	_sort(want, func(c: Cell) -> float: return -HexMap.dist(where, c))
 	for c: Cell in want:

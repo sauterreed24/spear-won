@@ -28,8 +28,9 @@ const FAVOURITE := {"car": "coast", "rom": "starve", "mac": "cut", "syr": "bleed
 const WEIGHT_FAVOURITE := 40.0
 const WEIGHT := 20.0
 
-const FIRST := 2                ## he settles on the first scheme on this turn
-const FIRST_LANDED := 3         ## or on this one, if he has just come ashore
+const OPENS := 2                ## from this turn he sends his men after free towns
+const FIRST := 4                ## and on this one he settles on his first scheme, once there's an army to do it with
+const FIRST_LANDED := 5         ## or on this one, if he has just come ashore
 const PREPARE := 3              ## turns he prepares
 const WAITS := 2                ## turns he puts the march off for want of men, before he drops it
 const DEADLINE := {"s": 5, "m": 6, "l": 7}
@@ -197,7 +198,9 @@ static func turn(w: War) -> void:
 	_judge(w)
 	await b._breath()
 	var from := FIRST_LANDED if w.state.shore.get("side", "") == "B" else FIRST
-	if S.stage in ["rest", "done"] and b.turn > War._i(S.until) and b.turn >= from: await _choose(w)
+	if S.stage in ["rest", "done"] and b.turn > War._i(S.until) and b.turn >= OPENS: await _choose(w, b.turn < from)
+	# the free town he went for in the meantime can wait
+	elif S.stage == "march" and S.kind == "" and b.turn == from: await _choose(w)
 	if S.stage == "prepare" and b.turn >= War._i(S.march): await _go(w)
 	_muster(w)
 	await b._breath()
@@ -260,7 +263,9 @@ static func _ruin(w: War, how: String) -> void:
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
 		"robbed": "You took %s and %s drachmae of stores while his men were out" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
 	_word(w, "his", SAY[War.FAC[w.state.foe].boss][how])
-	Will.add(w, "B", RUINED_NAMED if S.called == "right" else RUINED, "named" if S.called == "right" else "ruined")
+	# (a trap nobody walked into costs him no more for having been guessed)
+	var dear: bool = S.called == "right" and not (S.kind == "bleed" and War._i(S.sprung) == 0 and how == "held")
+	Will.add(w, "B", RUINED_NAMED if dear else RUINED, "named" if dear else "ruined")
 
 static func _means(kind: String) -> String:
 	return {"cut": "cut the island in two", "starve": "starve your capital", "coast": "take the coast", "bleed": "draw your army into a trap"}[kind]
@@ -301,7 +306,8 @@ static func _order_of_choice(w: War) -> Array:
 
 static func _weight(w: War, k: String) -> float: return WEIGHT_FAVOURITE if FAVOURITE[w.state.foe] == k else WEIGHT
 
-static func _choose(w: War) -> void:
+## early: it's too soon for a scheme, and he only looks for a free town to take
+static func _choose(w: War, early := false) -> void:
 	var b := w.battle
 	var S := _s(w)
 	_rest(w)
@@ -313,6 +319,9 @@ static func _choose(w: War) -> void:
 	if Peace.truce(w):
 		# he keeps his word, and uses the time on the free towns
 		if w.held("N"): await _errand(w, far)
+		return
+	if early:
+		await _errand(w, far)
 		return
 	S.weak = War._i(w.state.get("looted", 0)) > 0
 	far.bases = []
@@ -536,8 +545,14 @@ static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 	var L: Array = _prey(w).filter(func(t: Dictionary) -> bool: return w.is_coast(w.cell(t)))
 	if bases.is_empty() or L.size() < 2: return {}
 	var rows := []
+	# one of them has to be a harbour you'd miss: yours, or a free one you could be at in time. Two at the far end of the
+	# island he takes in the ordinary way of things
+	var ours := packs(w, "A")
+	var near: Array = ([w.cap_cell("A")] if w.cap_cell("A") else []) + ([middle(w, ours[0])] if ours.size() else [])
+	var missed := func(t: Dictionary) -> bool: return t.side == "A" or near.any(func(c: Cell) -> bool: return HexMap.dist(c, w.cell(t)) <= MISSED)
 	for i in L.size():
 		for j in range(i + 1, L.size()):
+			if not missed.call(L[i]) and not missed.call(L[j]): continue
 			var s := 0.0
 			for t: Dictionary in [L[i], L[j]]:
 				s += w.town_worth("B", t) + (WORTH_YOURS if t.side == "A" else 0) - DEAR * HexMap.dist(w.cell(t), w.cell(_nearest(w, bases, w.cell(t)))) + (60 if _s(w).weak and t == _weakest(w) else 0)
@@ -550,6 +565,7 @@ static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 	return {}
 
 const WORTH_YOURS := 40         ## a harbour of yours is worth this much more to him than a free one
+const MISSED := 8               ## a free harbour this near your army or your capital is one you could keep him out of
 const DEAR := 6                 ## and every hex of the way takes this off
 
 ## the same with ships, which go to both at once
