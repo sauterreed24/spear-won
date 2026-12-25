@@ -21,8 +21,6 @@ const KNOTS := 3.1                ## metres a second out there
 const RUN := 3.3                 ## the run in, from where we join it to the throw
 const FLIES := 1.35
 const CAMP_IN := 1.5
-const TROY := "I did this at Troy, from the boat. Tell them to stand back."
-const HEADS := "Mind your heads!"
 
 var v: BattleView
 var w: War
@@ -391,7 +389,12 @@ func _title() -> void:
 	var s := UIKit.label("%s against %s" % [War.FAC[w.state.pfac].n, War.FAC[w.state.foe].n], 20)
 	var vb := VBoxContainer.new()
 	vb.add_child(l); vb.add_child(s)
-	for x: Label in [l, s]:
+	var says := [l, s]
+	var sworn := WarPanel.sworn(w.state.treaty, w.state.pfac)
+	if sworn.size():
+		says.append(UIKit.label("The last peace still counts. " + " ".join(sworn), 18, UIKit.GOLD))
+		vb.add_child(says.back())
+	for x: Label in says:
 		x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		x.add_theme_constant_override("outline_size", 10)
 		x.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.03, 0.75))
@@ -404,7 +407,7 @@ func _title() -> void:
 	var tw := vb.create_tween()
 	vb.modulate.a = 0.0
 	tw.tween_property(vb, "modulate:a", 1.0, 0.7)
-	tw.tween_interval(3.0)
+	tw.tween_interval(3.0 if sworn.is_empty() else 4.5)
 	tw.tween_property(vb, "modulate:a", 0.0, 0.7)
 	tw.tween_callback(vb.queue_free)
 
@@ -605,7 +608,12 @@ static func gives(name: String) -> String: return Gifts.line(name).get_slice("."
 
 # ------------------------------------------------------------------ the run in
 
-## one line at a time at the foot of the picture. {c, n, t}
+## what the king or Menon has to say, out of War's own book of lines
+func _speak(moment: String) -> void:
+	var l := WarTalk.line(w, moment)
+	if l.size(): _line(l.c, l.n, l.t)
+
+## one line at a time at the foot of the picture
 func _line(face: String, who: String, t: String) -> void:
 	if is_instance_valid(_say): _say.queue_free()
 	if t == "": return
@@ -679,7 +687,8 @@ func _run_in(key: String) -> void:
 	_mast(false)
 	_glare(0.25)
 	_cut(0.0, 0.35)
-	_line("alexander", UIKit.char_name("alexander", v.b.hero_name), TROY)
+	_speak("spear")
+	Audio.sfx("war_sails", Vector3.INF, WarSound.HERE)
 	var t := 0.0
 	var king := _king()
 	var step := 0
@@ -692,7 +701,7 @@ func _run_in(key: String) -> void:
 		stand.call(t)
 		if step == 0 and t > RUN - 1.05:
 			step = 1
-			_line("menon", v.b.hero_name, HEADS)
+			_speak("heads")
 			if king >= 0: v.crowd.play(king, "throw_free")
 		if step == 1 and t > RUN - 0.35:
 			step = 2
@@ -715,6 +724,7 @@ func _run_in(key: String) -> void:
 			eye.look_at_from_position(low - way * 0.12 * u, spot + way * 5.0 + Vector3(0, 1.5, 0), Vector3.UP)
 			if step == 2 and u > FLIES + 0.15:
 				step = 3
+				Audio.sfx("war_spear", spot)
 				_line("", "", "")
 				for m in _crew: v.crowd.play(int(m.h), "cheer", randf() * 0.4)
 	_line("", "", "")
@@ -877,6 +887,7 @@ func theirs(evs: Array) -> void:
 		a.append((ships.ships[k].get_meta("base") as Transform3D).origin)
 		z.append(_ashore(c, way, k) if k < 3 else _aground(v.field.cell_pos(c) + along * (float(k) - 4.0) * 5.0, way) + way * 9.0)
 	Audio.sfx("horn", v.field.cell_pos(c))
+	Audio.sfx("war_sails", v.field.cell_pos(c))
 	var run := func(k: float) -> void:
 		for j in ships.ships.size(): _lie(ships.ships[j], a[j].lerp(z[j], k), -way, lerpf(FAR_HULL, HULL if j < 3 else FAR_HULL, k))
 	if ships.ships.size():
@@ -885,6 +896,7 @@ func theirs(evs: Array) -> void:
 		await v.wait(1.1)
 	if spear == null: spear = SpearNode.make(); add_child(spear); spear.set_own("A")
 	await spear.fly(v.field.cell_pos(c) + way * 11.0 + Vector3(0, 2.6, 0), spot, 1.0 / v.spd)
+	Audio.sfx("war_spear", spot)
 	_raise_camp(c)
 	for e: Dictionary in evs:
 		if e.e == "town": v._war_dress(int(e.i))

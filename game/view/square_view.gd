@@ -58,7 +58,7 @@ func _ready() -> void:
 	sign.visible = false
 	v.hud.add_child(sign)
 	v.hud.move_child(sign, 0)
-	sign.mouse_entered.connect(func() -> void: if not v.busy: v.hud.hover_tip(words(_base())))
+	sign.mouse_entered.connect(func() -> void: if not v.busy: v.hud.hover_tip(v.war_ui.town_words(_base()) + base_words(_base())))
 	sign.mouse_exited.connect(func() -> void: v.hud.hover_tip(""))
 	sign.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not v.busy and not v.b.over:

@@ -107,8 +107,6 @@ static func beg(v: BattleView) -> void:
 	v.busy = false
 	v._refresh()
 
-const TELLS_NEXT := {"cut": "He talked about the inland roads all winter.", "starve": "He keeps asking what your men eat.", "coast": "He's been counting ships.", "bleed": "He wants you to come to him. He's patient about it."}
-
 static func _supper(v: BattleView, war: War) -> void:
 	v.hud.hover_tip("")
 	var t := PeaceView.new()
@@ -117,9 +115,10 @@ static func _supper(v: BattleView, war: War) -> void:
 	v.hud.modal = t
 	v.hud.get_parent().add_child(t)
 	var k: String = await t.answered
+	# his name goes from the table's list of guests once he has answered, so what he says is asked for first
 	var got := Scheme.ask(war, k)
-	if k == "where": t.told("%s. That's where he sent the scouts." % Peace._list(got.names), got.targets)
-	else: t.told("After this one? %s" % TELLS_NEXT[got.kind], [], "Next he means to %s." % Scheme._means(got.kind))
+	if k == "where": t.told(WarTalk.line(war, "where", {"towns": got.names}).t, got.targets)
+	else: t.told(WarTalk.line(war, "next", {"kind": got.kind}).t, [])
 	await t.answered
 	if is_instance_valid(v) and v.hud.modal == t: v.hud.modal = null
 
@@ -285,9 +284,10 @@ func _heading() -> String:
 
 ## what is said, a line for each of them: [0 for you or 1 for him, the words]
 func _lines() -> Array:
-	if mode == "supper": return [[0, "Sit down, you've had a bad day. One question and then there's supper."]]
+	if mode == "supper": return [[0, WarTalk.line(w, "officer").t]]
 	var out := []
 	for l: Dictionary in Peace.ask_lines(w) if mode == "ask" else Peace.herald_lines(w): out.append([1 if l.c == War.FAC[w.state.foe].boss else 0, l.t])
+	if mode == "ask": out.append([1, WarTalk.line(w, "his_terms").t])
 	return out
 
 func _words() -> void:
@@ -437,14 +437,39 @@ func press(k: String) -> void:
 		s.scale = Vector2(1.7, 1.7) * _k
 		s.modulate.a = 0.0
 		_stage.add_child(s)
+		# you say it's done, the wax goes on, and he has the last word. A click hurries both of them along
+		Audio.sfx("war_pen", Vector3.INF, WarSound.HERE)
+		if mine():
+			say(0, WarTalk.line(w, "sign").t)
+			await _beat(1.7)
 		var tw := create_tween()
 		tw.tween_property(s, "modulate:a", 1.0, 0.08)
 		tw.parallel().tween_property(s, "scale", Vector2.ONE * _k, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		tw.tween_callback(func() -> void: Audio.sfx("thud"))
-		tw.tween_interval(0.8)
+		tw.tween_callback(func() -> void: Audio.sfx("war_seal", Vector3.INF, WarSound.HERE))
+		tw.tween_interval(0.25 if mine() else 0.8)
 		await tw.finished
+		if mine():
+			say(1, WarTalk.line(w, "signed").t)
+			await _beat(1.8)
+	elif k == "refuse":
+		for b in _row.get_children(): (b as Button).disabled = true
+		say(0, WarTalk.line(w, "refuse").t)
+		await _beat(2.0)
 	await leave()
 	answered.emit(k)
+
+var _hurry := false
+## long enough to read a line in, or until a click
+func _beat(secs: float) -> void:
+	_hurry = false
+	var t := 0.0
+	while t < secs and not _hurry and is_inside_tree():
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+		t += get_process_delta_time()
+
+func _input(ev: InputEvent) -> void:
+	if _done and ev is InputEventMouseButton and ev.pressed: _hurry = true
 
 func leave() -> void:
 	_done = true
