@@ -10,6 +10,7 @@ extends RefCounted
 ## for everything that happens on the field (SAID_BY). The screens ask for the rest with line(): the landing, the supper,
 ## and the table.
 ##
+## The first word of a war for anybody but Macedon: begin
 ## Ours, said on the field:   canvas, cut, starve, coast, bleed {town}; their_army, our_army; their_general, their_general_taken
 ##   {him}; our_general, our_general_taken {me}; wind_ours, wind_his {town}; sails; weary; give, seat, court {town}; gift {town}
 ## His, said on the field:    met, held, robbed, untaken, off, off_trap; ashore (Ptolemy, when Macedon is the enemy)
@@ -29,6 +30,16 @@ const WAR_ONLY_MAC := ["spear", "heads", "had"]
 # ------------------------------------------------------------------ ours. "menon" is Menon's own, "any" is for the other three
 
 const OURS := {
+	"begin": {
+		"hamilcar": [
+			"The Council wants the rest of the island, and doesn't want to hear what it costs.",
+			"I've run the west of this island for years. Now they'd like all of it by the autumn."],
+		"postumius": [
+			"I've got this army until my year runs out. That ought to be long enough.",
+			"They gave me two legions and one summer. Let's not stand about."],
+		"sosistratus": [
+			"Half the city wants me gone. A war will give them something else to talk about.",
+			"The Six Hundred voted for this war. They'll have forgotten that if I lose it."]},
 	"canvas": {"menon": [
 			"He's got something under canvas at {town}. Send a rider and we'll know.",
 			"Carts have been going into {town} all night, and nobody will say what's in them.",

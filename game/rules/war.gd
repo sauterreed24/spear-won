@@ -303,10 +303,10 @@ func lose_text() -> String:
 func intro_text() -> String:
 	var p: String = state.pfac
 	var him: String = FAC[state.foe].n
-	var here := "Your ships are off the coast. Choose where to come ashore."
-	if SEAT.has(p): here = "You hold %s%s." % [SEAT[p], "" if SEAT[p] == FAC[p].n else " for " + FAC[p].n]
-	elif cap_cell("A"): here = "You came ashore at %s and %s is your capital." % [Landing.SHORES[state.shore.key].n, cap_town("A").name]
-	return here + " Wear %s down until they ask for peace. Take their towns, break their armies in the field and spoil whatever they're planning. Everything you lose wears you down the same way." % him
+	var here := "The ships are off the coast. Where do we go ashore?"
+	if SEAT.has(p): here = "We hold %s%s." % [SEAT[p], "" if SEAT[p] == FAC[p].n else " for " + FAC[p].n]
+	elif cap_cell("A"): here = "We're ashore at %s, and %s is our capital." % [Landing.SHORES[state.shore.key].n, cap_town("A").name]
+	return here + " We wear %s down until they ask for peace. Take their towns, break their armies in the field and spoil whatever they're planning. Everything we lose wears us down the same way." % him
 
 func relink() -> void:
 	if _i(state.get("v", 0)) < VERSION: _bring_up_to_date()

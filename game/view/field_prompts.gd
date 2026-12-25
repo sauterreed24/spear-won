@@ -43,7 +43,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 	var him: String = g.name if g else "their general"
 	match k:
 		"canvas": return "He's buying for his next move. End a turn within %d hexes of %s and your men will see what's under the canvas." % [Scheme.SCOUT, _canvas(b)]
-		"armybreak": return "Each army here has a bar, and the one that runs out breaks and runs. Hit it from two sides, or behind, to get there sooner."
+		"armybreak": return "When two armies meet each of them has a bar, and the one that runs out breaks and runs. Hit it from two sides, or from behind, to get there sooner."
 		"herald": return "He's had enough. Sign and the war is over on your terms, or send his man home and try for more."
 		"draw": return "%s a company and then a blue hex to change where it stands, and press Begin battle when the line suits you." % click
 		"spear": return "The first of your companies to end a march on the spear lifts the whole army, and the farther you throw it the more momentum it's worth."

@@ -7,6 +7,7 @@ extends RefCounted
 
 const ALL := ["war_herald", "war_sails", "war_canvas", "war_mules", "war_spear", "war_pen", "war_seal"]
 const FAR := -9.0            ## how much quieter it is when it happens off the screen
+const HERE := -4.0           ## and when it happens at your own tent, right beside the ear
 const AGAIN := 5.0           ## seconds in which the same one isn't started twice
 
 static func heard(v: BattleView, e: Dictionary) -> void:
@@ -29,7 +30,7 @@ static func heard(v: BattleView, e: Dictionary) -> void:
 ## `i` is the cell it happens at, -1 for right here
 static func _at(v: BattleView, n: String, i: int) -> void:
 	if Audio.lately(n, AGAIN): return
-	if i < 0: Audio.sfx(n); return
+	if i < 0: Audio.sfx(n, Vector3.INF, HERE); return
 	var at := v.field.cell_pos(v.b.map.cells[i])
 	if v._on_screen(at): Audio.sfx(n, at, 3.0)
 	else: Audio.sfx(n, Vector3.INF, FAR)

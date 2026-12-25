@@ -568,7 +568,7 @@ func play(e: Dictionary) -> void:
 func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t, "turn": v.b.turn})
 
 ## is somebody's line up, or about to be? A lesson waits for it
-func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05
+func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05 or (v.b.mode == "war" and is_instance_valid(v.hud._bub))
 
 ## one line at a time over the head of whoever says it, and nobody waits for it. It isn't said over a lesson: it waits
 ## until that is put away, and is let go if the turn it was about has passed meanwhile
