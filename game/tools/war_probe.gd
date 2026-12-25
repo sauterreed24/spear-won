@@ -2,7 +2,8 @@ extends SceneTree
 ## Plays whole wars with the bot on both sides' behalf and says what kind of war it was: how far apart the seats are,
 ## when the armies first met, how often towns changed hands, how it ended and how long it took. Also his schemes (begun,
 ## ruined and by which way, come off), armies broken and whose, and how the will to fight went up and down.
-## godot --headless --path . -s tools/war_probe.gd -- <pfac> <foe> <size> <diff> <first seed> <count> [turn limit] [blind or tell]
+## godot --headless --path . -s tools/war_probe.gd -- <pfac> <foe> <size> <diff> <first seed> <count> [turn limit] [blind, tell or shores]
+## With "shores" your Macedon lands on each shore in turn, by the seed, and not on the one the bot likes best.
 ## With "tell" it prints the chronicle as it goes (without every single blow), with the will of both sides at each turn.
 ## With "blind" the bot plays as if he had no schemes, to see what answering them is worth.
 ## One line of JSON for each war, each starting with WAR. tools/godot/war_probe.sh runs many at once and adds them up.
@@ -19,7 +20,9 @@ func _init() -> void:
 		var b := War.create(a[0], a[1], a[2], float(a[3]), s)
 		var w := b.scenario as War
 		b.auto = true
-		if not w.state.landing.is_empty() and w.state.landing.side == "A": Landing.land(w, Landing.bot_pick(w))
+		if not w.state.landing.is_empty() and w.state.landing.side == "A":
+			var all: Array = Landing.offer(w)
+			Landing.land(w, all[s % all.size()].key if a.size() > 7 and a[7] == "shores" else Landing.bot_pick(w))
 		var bot := WarBot.new(b)
 		bot.reads = not blind
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")) if w.cap_cell("A") and w.cap_cell("B") else 0, "takes": 0, "take_turns": 0, "met": 0, "stall": false, "blind": blind,
