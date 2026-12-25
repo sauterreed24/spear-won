@@ -208,7 +208,8 @@ static func turn(w: War) -> void:
 	# the free town he went for in the meantime can wait
 	elif S.stage == "march" and S.kind == "" and b.turn == from: await _choose(w)
 	if S.stage == "prepare" and b.turn >= War._i(S.march): await _go(w)
-	_muster(w)
+	await b._breath()
+	await _muster(w)
 	await b._breath()
 	await _post(w)
 
@@ -714,7 +715,8 @@ static func _sail(w: War, men: Array) -> void:
 
 # ------------------------------------------------------------------ who does what
 
-## parts for everybody: the strike force, the screen ahead of it and a company for each town that needs one
+## parts for everybody: the strike force, the screen ahead of it and a company for each town that needs one. A coroutine:
+## what has to be looked up is looked up first, and the parts are given out in one go
 static func _muster(w: War) -> void:
 	var b := w.battle
 	var S := _s(w)
@@ -724,6 +726,12 @@ static func _muster(w: War) -> void:
 	var base := War._i(S.base)
 	if base < 0 or not _held(w, base): base = War._i(w.state.capB)
 	if base < 0 and w.held("B"): base = War._i(w.towns_of("B")[0].i)
+	var guards := _to_guard(w, base) if base >= 0 else []
+	await b._breath()
+	var next_door := _next_door(w) if N >= FEW else {}
+	var foe := packs(w, "A")
+	var before := _reserve(w, base, foe) if base >= 0 else -1
+	await b._breath()
 	var was: Dictionary = S.roles.duplicate()
 	S.roles = {}
 	for s: Dictionary in Sea.ships(w, "B"): if was.has(War._i(s.id)): S.roles[War._i(s.id)] = was[War._i(s.id)]
@@ -747,7 +755,6 @@ static func _muster(w: War) -> void:
 		var a := x.mv + (3 if was.get(x.id, "") == "screen" else 0)
 		var z := y.mv + (3 if was.get(y.id, "") == "screen" else 0)
 		return a > z or (a == z and x.id < y.id))
-	var next_door := _next_door(w) if N >= FEW else {}
 	var party := PARTY if next_door.size() and not out_now else 0
 	var most := clampi(int((N - party) * SHARE), LEAST, MOST)
 	# nobody rides ahead of a force that would be too small for it
@@ -759,7 +766,7 @@ static func _muster(w: War) -> void:
 		free = free.slice(most)
 	# then the towns, the ones that matter most first
 	var taken := {}
-	for i: int in _to_guard(w, base):
+	for i: int in guards:
 		if free.is_empty(): break
 		if taken.has(i) and i != base: continue
 		taken[i] = true
@@ -780,9 +787,8 @@ static func _muster(w: War) -> void:
 	while not out_now and free.size() and with_role(w, "strike").size() < MOST: S.roles[free[0].id] = "strike"; free.remove_at(0)
 	if free.is_empty(): return
 	# and the rest are his reserve. It stands before the town of his your army is nearest to, out of the way of the others
-	var at := _c(w, _reserve(w, base))
+	var at := _c(w, before)
 	var spots := b.map.within(at, SPARE_OUT).filter(func(h: Cell) -> bool: return HexMap.dist(h, at) >= CLOSE and h.cost() < 99 and not h.edge and h.t != "town")
-	var foe := packs(w, "A")
 	var to: Cell = middle(w, foe[0]) if foe.size() else at
 	spots.sort_custom(func(x: Cell, y: Cell) -> bool: return HexMap.dist(x, to) < HexMap.dist(y, to) or (HexMap.dist(x, to) == HexMap.dist(y, to) and x.i < y.i))
 	_by_nearness(free, at, func(_u: Unit) -> int: return 0)
@@ -790,8 +796,7 @@ static func _muster(w: War) -> void:
 
 const SPARE_OUT := 4            ## how far from the town his reserve may stand
 
-static func _reserve(w: War, base: int) -> int:
-	var foe := packs(w, "A")
+static func _reserve(w: War, base: int, foe: Array) -> int:
 	var to: Cell = middle(w, foe[0]) if foe.size() else w.cap_cell("A")
 	var L: Array = w.towns_of("B").filter(func(t: Dictionary) -> bool: return War._i(t.i) != base)
 	return War._i(_nearest(w, L, to).i) if L.size() and to else base
@@ -809,10 +814,9 @@ static func _next_door(w: War, asked := []) -> Dictionary:
 	return best
 
 static func _by_nearness(list: Array[Unit], c: Cell, plus: Callable) -> void:
-	list.sort_custom(func(x: Unit, y: Unit) -> bool:
-		var a: int = HexMap.dist(x, c) + plus.call(x)
-		var z: int = HexMap.dist(y, c) + plus.call(y)
-		return a < z or (a == z and x.id < y.id))
+	var far := {}
+	for u in list: far[u.id] = HexMap.dist(u, c) + int(plus.call(u))
+	list.sort_custom(func(x: Unit, y: Unit) -> bool: return far[x.id] < far[y.id] or (far[x.id] == far[y.id] and x.id < y.id))
 
 ## his towns that want a company in them, the first first. The base comes twice when he has learned to leave two there
 static func _to_guard(w: War, base: int) -> Array:
@@ -829,9 +833,11 @@ static func _to_guard(w: War, base: int) -> Array:
 	if cap >= 0 and cap != base: L.append(cap)
 	if prize_on(w): for i: int in S.prize.targets: if bare.call(i) and b.unit_at(_c(w, i)) == null and not i in L: L.append(i)
 	var others: Array = w.towns_of("B").filter(func(t: Dictionary) -> bool: return not War._i(t.i) in L and not War._i(t.i) in S.targets and bare.call(War._i(t.i)) and _near_us(w, w.cell(t), THREAT) > 0)
+	var worth := {}
+	for t: Dictionary in others: worth[War._i(t.i)] = w.town_worth("B", t)
 	others.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-		var a := w.town_worth("B", x)
-		var z := w.town_worth("B", y)
+		var a: int = worth[War._i(x.i)]
+		var z: int = worth[War._i(y.i)]
 		return a > z or (a == z and War._i(x.i) < War._i(y.i)))
 	return L + others.map(func(t: Dictionary) -> int: return War._i(t.i))
 

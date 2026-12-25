@@ -71,6 +71,7 @@ var pursuit := {}            ## the turn after the enemy breaks (Pursuit): empty
 var intent := {"list": [], "hits": {}, "lethal": false, "hero_dmg": 0}
 var chron: Array = []             ## the battle chronicle: [{t, side, ph, txt, cls}]
 var _threat_key := ""
+var _strikes := {}         ## unit id -> [the ground it was worked out for, the hexes that company could strike]
 var _threats := {}         ## side -> [the field it was worked out for, threats()]
 var _shouted := []
 var blow := []            ## [attacker, defender] of the last blow, until it's known whether it broke an army
@@ -1483,12 +1484,19 @@ func _threatens(u: Unit) -> Array[Unit]:
 ## everything that says who could strike where, and nothing else: where everybody stands, how far these can go, fires and
 ## gates. Not the blows already struck or what he plans, or it would be counted afresh for every man of his who thinks
 func _reach_now(foes: Array[Unit]) -> int:
+	var h := _ground_now()
+	for f in foes: h = h * 31 + _stands_now(f)
+	return h
+
+func _stands_now(f: Unit) -> int: return hash([f.id, f.q, f.r, f.mv, f.mv_buff, f.pinned, f.away, f.charging, f.start_in_rad, f.rng, f.lvl])
+
+func _ground_now() -> int:
 	var h := hash([turn, weather, has_skill("s1"), foe.get("shut", -1), scenario.shut() if scenario else -1, lair.keys()])
 	if mode == "war": h = h * 31 + (scenario as War).going()
 	for i: int in occ:
 		var o: Unit = occ[i]
-		if o: h = h * 31 + hash([i, o.id, o.side, o.routed, o.unseen])
-	for f in foes: h = h * 31 + hash([f.id, f.q, f.r, f.mv, f.mv_buff, f.pinned, f.away, f.charging, f.start_in_rad, f.rng, f.lvl])
+		# (added up, so that it doesn't matter in what order they came there)
+		if o: h += hash([i, o.id, o.side, o.routed, o.unseen])
 	for c in map.cells: if c.fire > 0 or c.gate_side != "": h = h * 31 + hash([c.i, c.fire, c.gate_side, c.gate_hp])
 	return h
 
@@ -1498,7 +1506,8 @@ func _threats_now(u: Unit, foes: Array[Unit]) -> Dictionary:
 	var had: Array = _threats.get(u.side, [0, {}])
 	if had[0] == now: return had[1]
 	var m := {}
-	for f in foes: _count_reach(f, m)
+	var ground := _ground_now()
+	for f in foes: _count_reach(f, m, ground)
 	_threats[u.side] = [now, m]
 	return m
 
@@ -1508,13 +1517,21 @@ func _threats_slowly(u: Unit) -> void:
 	var now := _reach_now(foes)
 	if _threats.get(u.side, [0, {}])[0] == now: return
 	var m := {}
+	var ground := _ground_now()
 	for f in foes:
-		_count_reach(f, m)
+		_count_reach(f, m, ground)
 		await _breath()
 	if _reach_now(_threatens(u)) == now: _threats[u.side] = [now, m]
 
-## adds one to every hex this company could strike
-func _count_reach(f: Unit, m: Dictionary) -> void:
+## adds one to every hex this company could strike. What it could strike is kept for as long as the ground is the same: each
+## man of his who thinks may know of others of ours, since some are hidden from him, and only the adding up differs
+func _count_reach(f: Unit, m: Dictionary, ground: int) -> void:
+	var now := hash([ground, _stands_now(f)])
+	var had: Array = _strikes.get(f.id, [0, {}])
+	if had[0] != now: had = [now, _could_strike(f)]; _strikes[f.id] = had
+	for i in had[1]: m[i] = m.get(i, 0) + 1
+
+func _could_strike(f: Unit) -> Dictionary:
 	var seen := {}
 	var rg: Dictionary = {hex_of(f).i: {"h": hex_of(f)}} if f.cls == "siege" else move_range(f)
 	var mx := f.rng.y + (1 if f.rng.y > 1 else 0)
@@ -1528,7 +1545,7 @@ func _count_reach(f: Unit, m: Dictionary) -> void:
 			var next: Array[Cell] = []
 			for c in rim: for x in map.neighbors(c): if not seen.has(x.i): seen[x.i] = true; next.append(x)
 			rim = next
-	for i in seen: m[i] = m.get(i, 0) + 1
+	return seen
 
 ## a first blow is worth more where others of the same side can follow it in from other sides this turn
 func _opens(u: Unit, t: Unit, fc: Dictionary) -> float:
@@ -1587,9 +1604,10 @@ func _ai_pick_slowly(u: Unit, beh: String, mv_ov: int):
 			var foes := _threatens(u)
 			var now := _reach_now(foes)
 			if _threats.get(u.side, [0, {}])[0] != now:
+				var ground := _ground_now()
 				var m := {}
 				for f in foes:
-					_count_reach(f, m)
+					_count_reach(f, m, ground)
 					_unpose_thought(u, x, null)
 					await _breath()
 					x = _pose(u, how, beh)
@@ -1604,7 +1622,7 @@ func _ai_pick_slowly(u: Unit, beh: String, mv_ov: int):
 		if _unpose_thought(u, x, r): return r
 	return null
 
-const THOUGHT := 14           ## blows he weighs between one picture and the next
+const THOUGHT := 9            ## blows he weighs between one picture and the next
 
 ## what has to stand differently while a company thinks: a challenged one sees only the man who called it out, one that
 ## somebody jumped down beside only him, and his see nothing of companies hidden in the woods. {} when that isn't the case
