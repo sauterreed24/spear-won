@@ -495,7 +495,7 @@ func _standard(c: Cell) -> Node3D:
 	var batch := Structures.Batch.new()
 	var p := v.field.cell_pos(c)
 	batch.add("standard", Structures._xf(p, 0.0, Vector3.ONE * 1.7))
-	batch.add("banner", Structures._xf(p + Vector3(0, 3.88 * 1.7, 0), 0.0, Vector3.ONE * 1.7), Color(1.3, 0.5, 1.6, 0))
+	batch.add("banner", Structures._xf(p + Vector3(0, 3.88 * 1.7, 0), 0.0, Vector3.ONE * 1.7), Color(0.62, 0.2, 0.85, 0))
 	Structures._commit(v.field, batch, root)
 	add_child(root)
 	return root

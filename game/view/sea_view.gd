@@ -111,7 +111,7 @@ func _sail(o: Dictionary, to: Transform3D, sec: float) -> void:
 	if sec <= 0.0 or from.origin.distance_to(to.origin) < 0.1:
 		n.set_meta("base", to)
 		return
-	var tw := create_tween()
+	var tw := n.create_tween()      # hers, so it stops if she's sunk or lands before she gets there
 	tw.tween_method(func(k: float) -> void: n.set_meta("base", from.interpolate_with(to, k)), 0.0, 1.0, sec).set_trans(Tween.TRANS_SINE)
 
 ## where a company's ship is on the map, for the camera

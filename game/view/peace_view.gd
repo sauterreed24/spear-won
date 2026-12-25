@@ -307,8 +307,8 @@ func _words() -> void:
 	_said = UIKit.label("", _px(19), UIKit.CREAM)
 	_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_said.position = p(283, 56)
-	_said.size = Vector2(800, 50) * _k
+	_said.position = p(183, 56)
+	_said.size = Vector2(1000, 50) * _k
 	_stage.add_child(_said)
 	_hint = UIKit.label("", _px(17), UIKit.MUTED)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

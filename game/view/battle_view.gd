@@ -788,10 +788,10 @@ static func morning(l: Array) -> Dictionary:
 func _let_finish(most: float) -> void:
 	if DisplayServer.get_name() == "headless" and spd > 5.0: return
 	var t := 0.0
-	while t < most and (general and general.bubble_up() or hud.bannering()):
+	while t < most and (general and (general.bubble_up() or general._herald.modulate.a > 0.05) or hud.bannering()):
 		await get_tree().process_frame
 		if not is_inside_tree(): return
-		t += get_process_delta_time() * spd
+		t += get_process_delta_time()
 
 func wait(t: float) -> void:
 	await get_tree().create_timer(t / spd).timeout
@@ -1501,6 +1501,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
 				await wait(1.5)
 				return
+			if b.mode == "war" and b.phase != "player": await _let_finish(3.0)      # his turn can wait while a man finishes
 			hud.banner(e.text, e.get("sub", ""), e.get("kind", ""))
 			await wait(1.1)
 		"say":
@@ -1527,7 +1528,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				var news := {}
 				var sky := ""
 				if b.mode == "war":
-					await _let_finish(2.5)
+					await _let_finish(4.0)
 					news = morning(_dawn)
 					for x: Dictionary in _dawn: if x.get("what", "") == "weather": sky = str(x.text)
 					_dawn = []
@@ -1545,6 +1546,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					rig.ease_k = 8.0
 				elif hero and nodes.has(hero.id): _turn_view(nodes[hero.id].position)
 			else:
+				if b.mode == "war": await _let_finish(2.5)
 				hud.banner(e.get("name", "The enemy moves"), "", "red")
 			await wait(1.0)
 		"quarter":

@@ -10,6 +10,13 @@ const WIDE := 332.0
 const TALL := 24.0
 const PIP := 13.0
 const OURS := Color("#8e68d6")
+
+## the enemy's half of a bar: his own colour with some red in it. Macedon's is purple, and so is ours whoever we play, so
+## against Macedon it is nearly all red
+static func theirs(c: Color) -> Color:
+	var near := absf(c.h - OURS.h) < 0.12 and c.s > 0.2
+	return c.lerp(Color("#e0553a"), 0.9 if near else 0.35)
+
 ## what a cost to an army looks like: the icon, and the words for the card
 const WHY := {
 	"flank": ["flank", "Blows from the side and behind"], "camp": ["burn", "The camp"], "general": ["crown", "The general's death"], "king": ["crown", "The king's death"],
@@ -148,7 +155,7 @@ func _paint() -> void:
 	_pic.draw_rect(Rect2(0, y, w, h), Color(0, 0, 0, 0.6))
 	for s in 2:
 		var full := mid - 3.0
-		var col := OURS if s == 0 else _foe.lerp(Color("#e0553a"), 0.35)
+		var col := OURS if s == 0 else theirs(_foe)
 		var now: float = full * _val[s] / 100.0
 		var was: float = full * _was[s] / 100.0
 		if s == 0:

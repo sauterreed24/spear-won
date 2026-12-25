@@ -264,3 +264,8 @@ func test_a_war_saved_with_the_choice_open_asks_again() -> void:
 	for u in b2.side_units("B"): if Fields.is_broken(b2, u) and u.boss == "": assert_gt(_bare(v.nodes[u.id]), 0)
 	v.hud.get_node("PursuitCards").pick(2)
 	await wait_until(func() -> bool: return not v.busy, 10)
+
+func test_the_two_halves_of_a_bar_never_look_alike() -> void:
+	for f: String in ["mac", "car", "rom", "syr"]:
+		var c := ArmyBar.theirs(Color(DB.fac(f).css))
+		assert_gt(absf(wrapf(c.h - ArmyBar.OURS.h, -0.5, 0.5)), 0.15, f)

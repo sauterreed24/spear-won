@@ -99,7 +99,7 @@ const STARVE_NEAR := 6          ## companies this near your capital go hungry
 
 const HOW := {"met": "You broke the men he sent", "held": "He ran out of days", "robbed": "You took his stores while he was out"}
 const OFF := {"cut": "Your towns beyond the cut pay half and can't raise men", "starve": "Your capital pays nothing and the men near it go hungry",
-	"coast": "Your ships can't put to sea", "bleed": "Your army walked into it"}
+	"coast": "Your ships can't put to sea", "bleed": "His men were waiting for you"}
 
 static func fresh() -> Dictionary:
 	return {"kind": "", "stage": "rest", "since": 0, "march": 0, "due": 0, "base": -1, "targets": [], "roles": {}, "posts": {}, "lead": -1,

@@ -35,7 +35,7 @@ class Bar:
 
 	func _init(id_: int, foe_: Color) -> void:
 		id = id_
-		foe = foe_.lerp(Color("#e0553a"), 0.35)
+		foe = ArmyBar.theirs(foe_)
 		name = "Field%d" % id
 		size = Vector2(WIDE, TALL)
 		mouse_filter = Control.MOUSE_FILTER_STOP
