@@ -35,7 +35,9 @@ const WAITS := 2                ## turns he puts the march off for want of men, 
 const DEADLINE := {"s": 5, "m": 6, "l": 7}
 const SHARE := 0.6              ## of the companies in the field that march
 const LEAST := 3
-const MOST := 7
+const MOST := 9
+const FACE := 2                 ## a company with one of yours this near is held in the fight it's in. Anybody else marches on out of it
+const HOT := 2                  ## a town of his with this many of yours this near isn't one to prepare in
 const FEW := 6                  ## with fewer than this in the field he has no screen
 const PARTY := 2                ## companies he spares for the free town next door while the rest are busy with a scheme
 const PARTY_FAR := 8            ## how far from a town of his it may be
@@ -126,6 +128,8 @@ static func _afloat(w: War) -> int:
 static func strength(w: War) -> int: return with_role(w, "strike").size() + _afloat(w)
 
 static func _ours(w: War) -> Array[Unit]: return w.battle.side_units("A").filter(func(u: Unit) -> bool: return not u.routed and not w.state.broken.has(u.id))
+## is this company held where it is by a fight
+static func _held_fast(w: War, u: Unit) -> bool: return Fields.of(w.battle, u).size() > 0 and _ours(w).any(func(o: Unit) -> bool: return HexMap.dist(u, o) <= FACE)
 static func _near_us(w: War, c: Cell, n: int) -> int: return _ours(w).filter(func(u: Unit) -> bool: return HexMap.dist(u, c) <= n).size()
 
 ## companies of a side that stand within two hexes of the next, the biggest body first
@@ -305,7 +309,7 @@ static func _choose(w: War) -> void:
 		return
 	S.weak = War._i(w.state.get("looted", 0)) > 0
 	far.bases = []
-	for t: Dictionary in w.towns_of("B"): if t.siege.is_empty() and await _can_gather(w, far, men, t): far.bases.append(t)
+	for t: Dictionary in w.towns_of("B"): if t.siege.is_empty() and _near_us(w, w.cell(t), HOT) < HOT and await _can_gather(w, far, men, t): far.bases.append(t)
 	for k: String in _order_of_choice(w):
 		await b._breath()
 		var p: Dictionary = await _lay(w, k, far)
@@ -567,7 +571,10 @@ static func _go(w: War) -> void:
 	var S := _s(w)
 	var base := _c(w, War._i(S.base))
 	var there := with_role(w, "strike").filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= AT_BASE + (BEHIND if S.kind == "bleed" else 0))
-	if there.size() < LEAST:
+	var called := with_role(w, "strike").size()
+	var short := there.size() < LEAST
+	# while more than one of them is still on the way he puts it off, as long as he can
+	if short or (there.size() < called - 1 and War._i(S.waited) < WAITS):
 		S.waited = War._i(S.waited) + 1
 		if S.waited > WAITS:
 			b.log_chron("The carts at %s are being unloaded again. He hasn't the men." % w.town_at(base).name, "foe")
@@ -647,7 +654,7 @@ static func _muster(w: War) -> void:
 	if not out_now: screen = clampi(N - most - party - 2, 0, screen)
 	for u: Unit in fast.slice(0, screen): S.roles[u.id] = "screen"; free.erase(u)
 	if not out_now:
-		_by_nearness(free, home, func(u: Unit) -> int: return (-6 if was.get(u.id, "") == "strike" else 0) + (10 if u.hp < u.maxhp * 0.5 else 0))
+		_by_nearness(free, home, func(u: Unit) -> int: return (-6 if was.get(u.id, "") == "strike" else 0) + (10 if u.hp < u.maxhp * 0.5 else 0) + (6 if _held_fast(w, u) else 0))
 		for u: Unit in free.slice(0, most): S.roles[u.id] = "strike"
 		free = free.slice(most)
 	# then the towns, the ones that matter most first
@@ -919,7 +926,7 @@ static func order(w: War, u: Unit) -> Dictionary:
 	var to: int = S.posts.get(u.id, -1)
 	var role: String = S.roles.get(u.id, "")
 	if to == here.i and (role == "garrison" or not t.is_empty()): return stay
-	if Fields.of(b, u).size(): return {}
+	if _held_fast(w, u): return {}
 	if role == "strike" and S.stage == "done" and b.turn <= War._i(S.until): return stay
 	if to < 0: return {}
 	var goal := _c(w, to)

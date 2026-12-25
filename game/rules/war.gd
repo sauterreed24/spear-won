@@ -801,6 +801,9 @@ func income(side: String) -> int:
 ## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
 const HIS_SILVER := [0, 30, 60]
 
+## the most companies he keeps in the field, by the size of the island
+const HIS_MOST := {"s": 13, "m": 17, "l": 21}
+
 ## the computer's treasury bonus: the difficulty, evened out between commanders whose armies cost more to field
 func ai_inc_k() -> float:
 	var d := battle.diff
@@ -1502,7 +1505,7 @@ func ai_turn() -> void:
 			break
 		# (his scheme buys the engines, when it has learned it wants one)
 		var avail := recruitable(fac, bb, t, "B").filter(func(k: String) -> bool: return DB.unit(k).cls != "siege")
-		var cap := 7 + b.turn / 2 + mine.size() * 2
+		var cap := mini(int(HIS_MOST[state.size]), 7 + b.turn / 2 + mine.size() * 2)
 		if avail.is_empty() or b.side_units("B").size() >= cap: continue
 		if net_income("B") < -25 and gold("B") < 300: continue
 		# weigh what the enemy fields: horse against archers, spears against horse
