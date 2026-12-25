@@ -2,7 +2,8 @@ class_name WarBot
 extends RefCounted
 ## A player for War mode, for tests and balance runs. It plays by what a player can see. It lands where the towns are good
 ## and the enemy isn't near, moves its army as one body to the town that is worth most for the distance, sends a rider to
-## look at what he is preparing and answers it: meet him, rob the town he left, or put men in the town he wants. It spends
+## look at what he is preparing and answers it: meet him, send two or three companies round to rob the town he left, or put
+## men in the town he wants. It stays away from a square nobody has looked at, and from an open gate. It spends
 ## the chest, courts free towns, founds a city now and then, and signs a peace that is worth signing. The fighting itself is
 ## the battle bot's (Bot). It keeps nothing in its head from one turn to the next, so a war goes on the same after loading.
 
@@ -29,8 +30,9 @@ var raised := 0
 var envoys := 0
 ## look at his schemes and answer them. Off, it plays as if he had none, to measure what they are worth
 var reads := true
-## which answers it gave, for the probe: {answer: turns}
+var off := {}                   # places nobody stops at this turn: beside a town he may be waiting behind
 var leans := {}                 # town -> how much more it's worth to us than usual, with his scheme as it stands
+## which answers it gave, for the probe: {answer: turns}
 var answers := {}
 
 func _init(battle: Battle) -> void:
@@ -46,7 +48,9 @@ func turn() -> void:
 	_spend()
 	_campaign()
 	_statecraft()
-	if not b.over: tactics.turn()
+	if b.over: return
+	_go_round()
+	tactics.turn()
 
 # ------------------------------------------------------------------ talking
 
@@ -145,6 +149,7 @@ func _nearest(men: Array, c: Cell) -> Unit:
 func _campaign() -> void:
 	b.shun = {}
 	leans = {}
+	off = {}
 	tactics.with = [] as Array[Unit]
 	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and not w.state.broken.has(u.id))
 	var stay: Array[Unit] = []
@@ -184,9 +189,10 @@ func _campaign() -> void:
 	if goal == null: return
 	# more men than the work needs: some of them go for another town
 	var party: Array = []
-	var other: Cell = null
+	var other: Cell = _raid(body, party, plan.raid, his) if plan.has("raid") and plan.raid != goal else null
+	var raiding := other != null
 	var foes := power(his.filter(func(e: Unit) -> bool: return e.cls != "siege"))
-	while body.size() - party.size() > BODY + (0 if party.size() else PARTY - 1) and party.size() < PARTY:
+	while body.size() - party.size() > BODY + (0 if party.size() else PARTY - 1) and party.size() < PARTY and not raiding:
 		if other == null: other = _best_town(body, never + [goal.i], true)
 		if other == null: break
 		var u := _farthest(body.filter(func(x: Unit) -> bool: return not x in party), goal, other)
@@ -287,8 +293,18 @@ func _march(all: Array, body: Array, goal: Cell) -> Cell:
 	var places := Scheme.places(w, body, c, there, walk)
 	for u: Unit in all:
 		u.order = "skirmish" if u.cls == "missile" else "advance"
-		_send(u, b.map.cells[places[u.id]] if places.has(u.id) else goal)
+		var to: Cell = b.map.cells[places[u.id]] if places.has(u.id) else goal
+		if off.has(to.i): to = _off_it(to, u)
+		_send(u, to)
 	return c
+
+## the nearest place to this one that isn't beside a town we're keeping away from
+func _off_it(c: Cell, u: Unit) -> Cell:
+	var best := b.hex_of(u)
+	for h in b.map.within(c, LEASH):
+		if off.has(h.i) or h.edge or h.cost() >= 99 or h.t == "town" or (b.unit_at(h) and b.unit_at(h) != u): continue
+		if off.has(best.i) or HexMap.dist(h, c) * 10 + HexMap.dist(h, u) < HexMap.dist(best, c) * 10 + HexMap.dist(best, u): best = h
+	return best
 
 const LEASH := 3                ## nobody strikes farther than this from where the body is going
 
@@ -325,15 +341,16 @@ const LOOK_TURNS := 4.0
 func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Dictionary:
 	var g := Scheme.goods(w)
 	# nobody walks into a square he hasn't looked at. It may be a trap
-	if g.kind == "canvas" and Scheme.rings(w).is_empty(): return {"not": [War._i(g.i)]}
+	if g.kind == "canvas" and Scheme.rings(w).is_empty():
+		_keep_off(b.map.cells[War._i(g.i)])
+		return {"not": [War._i(g.i)]}
 	if g.kind == "": return {}
 	# it names a scheme only once it has seen the square
 	if not g.kind in ["", "canvas"] and Scheme.can_name(w): Scheme.name_it(w, g.kind)
 	var base: Cell = b.map.cells[War._i(g.i)]
 	if g.kind == "bleed" and War._i(w.state.scheme.sprung) == 0:
 		_count("wait")
-		# nobody strikes at anything from beside it either
-		for h in b.map.within(base, Scheme.BITES): b.shun[h.i] = true
+		_keep_off(base)
 		return {"not": [base.i]}
 	var men: Array = free.filter(func(u: Unit) -> bool: return u.cls != "siege")
 	if men.is_empty(): return {}
@@ -349,14 +366,16 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 		_count("trap")
 		if where == null: return {}
 		return {"goal": b.hex_of(_nearest(army, at)) if power(men) >= power(army) * EVEN else _refuge(at)}
+	var out := {}
 	# the town he left is worth more than it was, if we can be in it before he's done
+	if (not gone or inside <= THIN) and not w.town_at(base).cap: out["raid"] = base
 	if gone and inside <= THIN and _turns(HexMap.dist(at, base), men) + Scheme._siege(w, w.town_at(base)) <= War._i(w.state.scheme.due) - b.turn + 1:
 		_count("rob")
 		leans[base.i] = ROB_LEAN
 	# and so is a free town he's after
 	for c: Cell in want:
 		if w.town_at(c).side == "N": _count("take"); leans[c.i] = TAKE_LEAN
-	if where == null or not gone: return {}
+	if where == null or not gone: return out
 	# go for his army when it's near and we're the stronger. That ruins the most
 	if army.size() >= Scheme.LEAST and power(men) >= power(army) * MEET and HexMap.dist(at, where) <= CLOSE:
 		_count("meet")
@@ -380,8 +399,57 @@ func _answer_scheme(free: Array[Unit], his: Array, stay: Array[Unit]) -> Diction
 				var beside: Array = b.map.neighbors(c).filter(func(h: Cell) -> bool: return h.cost() < 99 and not h.edge and (b.unit_at(h) == null or b.unit_at(h) == u))
 				if beside.size(): _sort(beside, func(h: Cell) -> float: return b.terr_def(h, u) * 10 - HexMap.dist(h, u)); _post(u, beside[0], stay)
 		break
-	return {}
+	return out
 
+## nobody stops beside this town or strikes at anything from there
+func _keep_off(base: Cell) -> void: for h in b.map.within(base, Scheme.BITES): off[h.i] = true; b.shun[h.i] = true
+
+## a march that would stop there is stopped short or led round it, by hand
+func _go_round() -> void:
+	if off.is_empty(): return
+	for u in b.side_units("A"):
+		if u.goal_q == -9999 or not b.can_order(u) or b.cp < b.cost(u) or b.targets_from(u, b.hex_of(u)).size(): continue
+		var rg := b.move_range(u)
+		if not rg.keys().any(func(i: int) -> bool: return off.has(i)): continue
+		var walk := b.walk_field(u, b.map.hex_at(u.goal_q, u.goal_r))
+		var best := b.hex_of(u)
+		var bs := 1e9
+		for i: int in rg:
+			if off.has(i) or not walk.has(i): continue
+			if walk[i] < bs: bs = walk[i]; best = rg[i].h
+		if best != b.hex_of(u): b.order_move(u, best)
+		if b.can_order(u): b.finish_unit(u)
+
+## some of the body to take the town he prepared in while his army is out of it. Until he marches they wait a little way off.
+## Fills `party` and gives back where it goes, null when it isn't worth it or nobody can be spared
+func _raid(body: Array, party: Array, base: Cell, his: Array) -> Cell:
+	var n := mini(RAID, body.size() - BODY)
+	if n < RAID_LEAST: return null
+	var gone := Scheme.out(w)
+	var men := body.filter(func(u: Unit) -> bool: return u.cls != "missile" and u.cls != "skirm")
+	var late := func(u: Unit) -> float: return HexMap.dist(u, base) * 2.0 / u.mv
+	men.sort_custom(func(x: Unit, y: Unit) -> bool: return late.call(x) < late.call(y) or (late.call(x) == late.call(y) and x.id < y.id))
+	var left := War._i(w.state.scheme.due) - b.turn if gone else Scheme.deadline(w)
+	men = men.slice(0, n).filter(func(u: Unit) -> bool: return late.call(u) <= left)
+	if men.size() < RAID_LEAST: return null
+	var to := base
+	# they don't wait for him to march if hardly anybody is there now
+	var about := his.filter(func(e: Unit) -> bool: return e.boss == "" and HexMap.dist(e, base) <= 2).size()
+	if not gone and about > THIN:
+		var bs := 1e9
+		var at := Scheme.middle(w, men)
+		for h in b.map.within(base, LURK):
+			if HexMap.dist(h, base) != LURK or h.edge or h.cost() >= 99 or h.t == "town": continue
+			var s := HexMap.dist(h, at) + 3.0 * his.filter(func(e: Unit) -> bool: return HexMap.dist(e, h) <= 3).size()
+			if s < bs: bs = s; to = h
+		if to == base: return null
+	_count("raid" if gone else "lurk")
+	party.append_array(men)
+	return to
+
+const RAID := 3                 ## companies that go for the town he left
+const RAID_LEAST := 2
+const LURK := 6                 ## how far from it they wait for him to go
 const HOLD := 2                 ## companies in the town he's nearly at
 const HOLD_AT := 5              ## and this near it is nearly at it
 const THIN := 2                 ## companies of his by his base that don't put it off

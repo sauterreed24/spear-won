@@ -121,3 +121,34 @@ func test_it_plays_on_the_same_from_a_save() -> void:
 	for i in 3:
 		_turn(b, bot); _turn(z, other)
 		assert_eq(_living(z), _living(b), "turn %d" % b.turn)
+
+## his men are out of the town they prepared in and ours have seen what was in the square
+func _he_is_out(kind: String, stage: String) -> Array:
+	var b := _war("mac", "car")
+	var w := b.scenario as War
+	var base: Dictionary = w.towns_of("N").filter(func(t: Dictionary) -> bool: return HexMap.dist(w.cell(t), w.cap_cell("A")) > 5)[0]
+	var c := w.cell(base)
+	for u: Unit in b.side_units("N").duplicate(): if HexMap.dist(u, c) <= 3: b.remove_unit(u)
+	base.side = "B"
+	w.bld(base).walls = 0
+	var at: Cell = b.map.within(c, 7).filter(func(h: Cell) -> bool: return HexMap.dist(h, c) == 7 and h.cost() < 99 and not h.edge and b.unit_at(h) == null)[0]
+	_raise(b, "companion", "A", at, WarBot.BODY + WarBot.RAID)
+	b.turn = 6
+	w.state.scheme.merge({"kind": kind, "stage": stage, "since": 6, "march": 6, "due": 11, "base": c.i, "targets": [w.cap_cell("A").i], "seen": true, "called": "right"}, true)
+	return [b, c]
+
+func test_it_sends_some_round_to_rob_the_town_he_left() -> void:
+	var x := _he_is_out("cut", "march")
+	var b: Battle = x[0]
+	var bot := WarBot.new(b)
+	bot._campaign()
+	assert_true(bot.answers.has("raid") or bot.answers.has("rob"), str(bot.answers))
+	assert_gte(b.side_units("A").filter(func(u: Unit) -> bool: return u.goal_q != -9999 and HexMap.dist(b.map.hex_at(u.goal_q, u.goal_r), x[1]) < HexMap.dist(u, x[1])).size(), WarBot.RAID_LEAST)
+
+func test_it_stops_nowhere_near_an_open_gate() -> void:
+	var x := _he_is_out("bleed", "prepare")
+	var b: Battle = x[0]
+	var bot := WarBot.new(b)
+	bot.turn()
+	assert_true(bot.off.has((x[1] as Cell).i))
+	for u in b.side_units("A"): assert_gt(HexMap.dist(u, x[1]), Scheme.BITES, "%s stopped by the bait" % u.name)

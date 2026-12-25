@@ -168,7 +168,8 @@ static func _tell(w: War, what: String, more := {}) -> void:
 	o.merge(more, true)
 	w.battle.emit("scheme", o)
 
-static func known(w: War) -> bool: return _s(w).seen or _s(w).called == "right" or _s(w).ringed
+## the player knows what kind it is. (An officer who says where hasn't said why)
+static func known(w: War) -> bool: return _s(w).seen or _s(w).called == "right"
 
 # ------------------------------------------------------------------ his council
 
