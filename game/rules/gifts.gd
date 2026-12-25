@@ -316,8 +316,10 @@ static func goodwill(w: War, side: String, t: Dictionary, n: int) -> int:
 
 ## what a new city costs, and who may found one besides the general
 static func found_k(w: War, side: String) -> float:
-	if shore(w, side, "kale") and War._i(w.state.get("founded" if side == "A" else "founded_b", 0)) == 0: return 0.0
+	if settles(w, side): return 0.0
 	return FOUND_K if has(w, side, "Herbita") else 1.0
+## has this side the settlers from Kale Akte still with it, waiting for their city
+static func settles(w: War, side: String) -> bool: return shore(w, side, "kale") and War._i(w.state.get("founded" if side == "A" else "founded_b", 0)) == 0
 static func founds(w: War, u: Unit) -> bool: return has(w, u.side, "Herbita")
 
 ## what a town pays besides, in tens of drachmae a turn. For a side that doesn't hold it, what it would pay once it's quiet

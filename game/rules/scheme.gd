@@ -5,7 +5,7 @@ extends RefCounted
 ## He prepares in one town, in the open. Then his strike force marches as one body, at the pace of its slowest company,
 ## takes two towns and holds them. It comes off when he has held both through a full turn. It is ruined when the force is
 ## broken (met), when he still lacks a town at the deadline (held), or when his stores are carried off from the town he left
-## (robbed): more of your companies within 2 hexes than he has beside it, or the town itself taken. Whichever it
+## (robbed): as many of your companies within 2 hexes as he has beside it, and two at least, or the town itself taken. Whichever it
 ## was, he corrects that mistake next time.
 ##
 ## War.state.scheme: {kind: "" / "cut" / "starve" / "coast" / "bleed", stage: "rest" / "prepare" / "march" / "hold" /
@@ -92,7 +92,7 @@ const RUINED := Will.RUINED              ## his will
 const RUINED_NAMED := Will.NAMED       ## when you had named it
 const OFF_YOU := Will.HURT
 const OFF_HIM := Will.CAME_OFF
-const ROBBERS := 2              ## companies of yours by his base that can carry off the stores, if he hasn't as many beside it
+const ROBBERS := 2              ## companies of yours by his base that can carry off the stores, if he hasn't more beside it
 const ROB_NEAR := 2             ## and this near it is near enough to drive the carts away
 const ROB_GOLD := 150           ## in tens of drachmae
 const ROB_SUP := ["kit", "wine"]
@@ -1117,7 +1117,7 @@ static func scout(w: War) -> void:
 		b.emit("banner", {"text": "It was a trap", "sub": "They were waiting behind %s" % w.town_at(base).name, "kind": "red"})
 		b.log_chron("You came up to %s and his army was behind it. His men hit 25%% harder this turn." % w.town_at(base).name, "bad")
 
-## he's out, and more of your companies are at the town he left than he has there to stop them. They needn't take the town.
+## he's out, and as many of your companies are at the town he left as he has there to stop them, two at the least. They needn't take the town.
 ## The stores are lying in the open
 static func _open_to_robbers(w: War) -> bool:
 	if not out(w) or _s(w).kind == "bleed": return false
@@ -1127,7 +1127,7 @@ static func _open_to_robbers(w: War) -> bool:
 ## how many it takes
 static func robbers(w: War) -> int:
 	var base := _c(w, War._i(_s(w).base))
-	return maxi(ROBBERS, 1 + w.battle.side_units("B").filter(func(u: Unit) -> bool: return not u.routed and u.boss == "" and HexMap.dist(u, base) <= 1).size())
+	return maxi(ROBBERS, w.battle.side_units("B").filter(func(u: Unit) -> bool: return not u.routed and u.boss == "" and HexMap.dist(u, base) <= 1).size())
 
 ## an army has broken in a field. Fields calls it
 static func broke(w: War, f: Dictionary, side: String) -> void:
@@ -1213,7 +1213,7 @@ static func about(w: War) -> String:
 	if _all_held(w): return "He holds %s. Take one back before he has held them for a turn." % " and ".join(names)
 	var said: Array = S.targets.map(func(i: int) -> String:
 		var t := w.town_at(_c(w, i))
-		return t.name + {"A": ", which is yours", "B": ", which he holds", "N": ", which is free"}[t.side])
+		return "%s (%s)" % [t.name, {"A": "yours", "B": "his already", "N": "free"}[t.side]])
 	return "He's after %s%s." % [" and ".join(said), " until turn %d" % War._i(S.due) if War._i(S.due) > 0 else ""]
 
 ## why no spy can be sent now, or ""

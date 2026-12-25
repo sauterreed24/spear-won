@@ -182,7 +182,7 @@ func test_the_words_say_whose_the_towns_are() -> void:
 	w.state.scheme.ringed = true
 	w.state.scheme.stage = "march"
 	w.town_at(w.battle.map.cells[w.state.scheme.targets[0]]).side = "N"
-	assert_string_contains(Scheme.about(w), "which is free")
+	assert_string_contains(Scheme.about(w), "(free)")
 
 # ------------------------------------------------------------------ the last company
 

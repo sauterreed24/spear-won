@@ -82,7 +82,7 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 0.7], "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.85, 0.7], "more": [0, 0, -1], "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
 	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "silver": [1.15, 1.1, 1.25], "more": [2, 3, 5], "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
@@ -812,10 +812,10 @@ func income(side: String) -> int:
 
 ## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
 ## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
-const HIS_SILVER := [30, 150, 245]
+const HIS_SILVER := [30, 120, 220]
 
 ## the most companies he keeps in the field, by the size of the island. Rome keeps a few more (PERS)
-const HIS_MOST := {"s": 14, "m": 18, "l": 20}
+const HIS_MOST := {"s": 14, "m": 16, "l": 17}
 
 const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
 
@@ -1419,12 +1419,17 @@ func found_city(side: String, h: Cell) -> bool:
 	var t := _found(side, h)
 	var nm: String = t.name
 	state.bld[str(h.i)] = {"hall": 2 if has_skill(side, "t2") else 1, "barracks": 0, "stables": 0, "workshop": 0, "walls": 1 if fac == "mac" else 0, "market": 0, "temple": 0}
+	var settlers: bool = Gifts.settles(self, side)
+	if settlers: state.bld[str(h.i)].merge({"hall": 2, "market": 1, "barracks": 1, "walls": 1}, true)
 	for n in b.map.neighbors(h):
 		if n.t in ["plain", "meadow"] and b.rng.randf() < 0.6: n.t = "farm"
 	sync_rows()
 	Gifts.refresh(self)
 	if side == "A": state.founded = _i(state.founded) + 1
 	else: state.founded_b = _i(state.get("founded_b", 0)) + 1
+	if settlers:
+		var at := b.free_near(h)
+		if at: b.mk_unit(ARMY[fac][0], side, at.q, at.r, {"fac": fac, "lvl": 2}).acted = true
 	b.emit("found", {"i": h.i})
 	b.emit("banner", {"text": "%s is founded" % nm, "kind": "gold" if side == "A" else "red"})
 	_log("%s founded %s" % [FAC[fac].n, nm])
