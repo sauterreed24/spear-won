@@ -419,10 +419,12 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 		t.pressed.connect(func(): company_pressed.emit(id))
 		roll.add_child(t)
 	_ready_n = n
+	_in_war = war
 	_loose = b.on_their_own().size() if b.phase == "player" and b.turn_started else 0
 	_say_left()
 
 var _ready_n := 0
+var _in_war := false
 var _clear_tw: Tween
 var _cleared := false          ## what clear_for_fight was last asked for
 
@@ -469,7 +471,7 @@ static func _sign(i: int) -> Texture2D:
 ## End turn says how many companies could still act, and lights up once none can
 func _say_left() -> void:
 	var on := end_btn.text == "End turn" and not end_btn.disabled
-	_left_l.text = "" if not on else "%d will move by %s" % [_loose, "itself" if _loose == 1 else "themselves"] if _loose > 0 else "All orders given"
+	_left_l.text = "" if not on else "%d without orders" % _loose if _in_war and _loose > 0 else "%d will move by %s" % [_loose, "itself" if _loose == 1 else "themselves"] if _loose > 0 else "All orders given"
 	if hold_btn: hold_btn.visible = on and _loose > 0
 	var bright := on and (_ready_n == 0 or _loose == 0)
 	end_btn.add_theme_stylebox_override("normal", _end_box(Color("#a8651c") if bright else Color("#5a3216"), on))

@@ -292,7 +292,7 @@ func red_road(cells: Array) -> void:
 	if key == _road_of: return
 	_road_of = key
 	if _road: _road.queue_free(); _road = null
-	if cells.size() > 1: _road = _ribbon([_line(cells)], RED, 0.62, true)
+	if cells.size() > 1: _road = _ribbon([_line(cells)], RED, 0.42, true)
 
 ## the ground under the road between two towns, found the way War lays one
 func _way(a: int, z: int) -> Array:
@@ -351,6 +351,7 @@ func _line(cells: Array) -> PackedVector2Array:
 	out.append(p[-1])
 	return out
 
+const STEEP := 0.9               ## the climb between two steps of it at which the ground is a cliff
 ## painted on the ground with the paint that goes round the companies. `march`: broken into strokes, with a head on the end
 func _ribbon(lines: Array, col: Color, wide: float, march: bool) -> MeshInstance3D:
 	var st := SurfaceTool.new()
@@ -368,6 +369,7 @@ func _ribbon(lines: Array, col: Color, wide: float, march: bool) -> MeshInstance
 			rows.append([Vector3(l[k].x, y, l[k].y), Vector3(l[k].x + n.x, y, l[k].y + n.y), Vector3(l[k].x - n.x, y, l[k].y - n.y)])
 		for k in l.size() - 1:
 			if march and (k % 4 > 2 or k > l.size() - 4): continue
+			if absf(rows[k][0].y - rows[k + 1][0].y) > STEEP: continue      # it isn't drawn up the face of a cliff
 			for s in [1, 2]:
 				on.call(rows[k][0], 0.0); on.call(rows[k + 1][0], 0.0); on.call(rows[k + 1][s], 1.0)
 				on.call(rows[k][0], 0.0); on.call(rows[k + 1][s], 1.0); on.call(rows[k][s], 1.0)

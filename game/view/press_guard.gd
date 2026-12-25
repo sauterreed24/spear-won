@@ -7,6 +7,7 @@ extends Node
 const QUIET := 0.5
 const UP := 0.25           ## seconds the panels take to come up
 
+const ENOUGH := 4.0
 var _up := -1.0e9          ## when the panel began to come up, in seconds
 var _last := -1.0e9        ## the last press
 var _before := -1.0e9      ## and the one before it
@@ -33,5 +34,6 @@ func pressed() -> void:
 func meant() -> bool:
 	var t := _now()
 	if t - _up < UP: return false
+	if t - _up > ENOUGH: return true      # somebody who has gone on pressing all this time means it
 	# held down a while, it's the time before it went down that counts
 	return _last - _before >= QUIET if _last > _up else t - _up >= QUIET

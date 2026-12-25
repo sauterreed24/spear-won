@@ -235,6 +235,10 @@ func _go() -> void:
 		if v and not v.preview and v.b.mode == "war" and not get_tree().paused and not is_instance_valid(m._curtain):
 			if v.landing and (v.landing.film or v.landing.choosing): busy0 = 0; none0 = 0
 			if await war_step(v, heads): continue
+		var page: Array = m.find_children("*", "WarPage", true, false)
+		if page.size() and not page[0].has_meta("met"):
+			page[0].set_meta("met", true); note(heads, "read the last page"); await get_tree().create_timer(0.8).timeout
+			continue
 		var L := []
 		buttons(m, L)
 		var ok := []
