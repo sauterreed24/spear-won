@@ -614,7 +614,7 @@ func _officer() -> String:
 func _start_war(cfg: Dictionary) -> void:
 	camp = Campaign.create()
 	diff = float(cfg.diff)
-	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer())
+	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), Peace.take(cfg.pfac, cfg.foe))
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
@@ -650,9 +650,8 @@ func _on_war_finished(won: bool) -> void:
 	var w := b.scenario as War
 	Audio.sting("victory" if won else "defeat")
 	var S: Dictionary = w.state
-	var why := {"cap": "%s has fallen." % w.cap_town("B" if won else "A").get("name", "The capital"), "towns": "Three quarters of the island held for three turns.", "army": "The %s army is gone from the field, and their treasury can't raise another." % War.FAC[S.foe if won else S.pfac].n}
 	var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
-	var paras := [str(why.get(str(S.why), "")) if won else b.end_text]
+	var paras := [w.win_text() if won else b.end_text]
 	paras.append("The war lasted [b]%d[/b] turns. You held [b]%d[/b] of %d towns at the end and founded [b]%d[/b] new cities." % [b.turn, w.held("A"), S.towns.size(), War._i(S.founded)])
 	paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
 	paras.append("\n".join(Deeds.report(Deeds.war(b, won), "War")))

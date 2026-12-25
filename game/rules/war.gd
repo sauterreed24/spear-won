@@ -172,10 +172,12 @@ static func _i(v) -> int: return int(v) if v != null else 0
 
 # ------------------------------------------------------------------ setting up a war
 
-## what every war keeps besides its towns and its money, as it stands before anything has happened
+## what every war keeps besides its towns and its money, as it stands before anything has happened. took: have you ever
+## taken his capital. end: {A, B: towns held, of, need, turn} as the war ended, before the terms moved anything
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
-		"broken": {}, "officer": "", "will": Will.fresh(), "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": ""}
+		"broken": {}, "officer": "", "will": Will.fresh(), "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
+		"took": false, "end": {}}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -209,8 +211,16 @@ static func create(pfac: String, foe: String, size: String, diff: float, seed_va
 	b.skills = []; b.sp = 3
 	b.sup = {"kit": 1, "wine": 1, "pitch": 0}
 	for side: String in ["A", "B"]:
-		if w.cap_cell(side): w.put_ashore(side, ARMY[w.fac_of(side)].map(func(k: String) -> Array: return [k, 2]))
-		else: S.landing = Landing.aboard(side)
+		# a side whose general swore off this war starts a company short of the first kind it has. Yours only comes late
+		var sworn: bool = Peace.due(w, "oath") == ("B" if side == "A" else "A")
+		if sworn: S.generalDown[side] = Peace.LATE if side == "A" else -1
+		var army: Array = ARMY[w.fac_of(side)].map(func(k: String) -> Array: return [k, 2])
+		if sworn and side == "B": army.pop_front()
+		if w.cap_cell(side): w.put_ashore(side, army)
+		else:
+			S.landing = Landing.aboard(side)
+			S.landing.army = army
+	Peace.honour(w)
 	for t in S.towns:
 		if t.side == "N":
 			var c := w.cell(t)
@@ -223,10 +233,7 @@ static func create(pfac: String, foe: String, size: String, diff: float, seed_va
 func put_ashore(side: String, army: Array) -> void:
 	var h := cap_cell(side)
 	var fac := fac_of(side)
-	if side == "A": _hero_at(h)
-	else:
-		var boss_k: String = FAC[fac].boss
-		battle.mk_unit(DB.boss(boss_k).base, "B", h.q, h.r, {"boss": boss_k, "fac": fac})
+	if _i(state.generalDown[side]) == 0: _general_at(side, h)
 	var at := _spots(h, army.size())
 	for i in mini(army.size(), at.size()): battle.mk_unit(str(army[i][0]), side, at[i].q, at[i].r, {"lvl": _i(army[i][1]), "fac": fac})
 
@@ -247,6 +254,14 @@ func _spots(h: Cell, need_n := 4) -> Array[Cell]:
 		ring = next
 	return out
 
+func _general_at(side: String, h: Cell) -> Unit:
+	if side == "A": return _hero_at(h)
+	var boss_k: String = FAC[state.foe].boss
+	return battle.mk_unit(DB.boss(boss_k).base, "B", h.q, h.r, {"boss": boss_k, "fac": state.foe})
+
+## how good the men are who turn up without being trained in a town: a second wind, or the ones he raises in a hurry
+func levy_lvl() -> int: return mini(4, 2 + battle.turn / 10)
+
 ## your general: the officer named on the title screen for Macedon, the power's own leader for the others
 func _hero_at(h: Cell) -> Unit:
 	var lead: String = state.lead
@@ -257,26 +272,38 @@ func _hero_at(h: Cell) -> Unit:
 	return u
 
 func objective() -> String:
-	var N: int = state.towns.size()
-	if _held_for("A"): return "%d of %d towns held, turn %d of 3" % [held("A"), N, _held_for("A")]
-	if _held_for("B"): return "%s holds %d of %d towns, turn %d of 3" % [FAC[state.foe].n, held("B"), N, _held_for("B")]
-	if cap_cell("B") == null: return "Hold %d of %d towns" % [need(), N]
-	return "Take %s, or hold %d of %d towns" % [cap_town("B").name, need(), N]
+	if not state.landing.is_empty() and state.landing.side == "A": return "Choose where to land"
+	if Peace.offers(self): return "A herald is waiting for your answer"
+	if Peace.truce(self): return "Truce for %d more turn%s" % [_i(state.peace.truce), "s" if _i(state.peace.truce) > 1 else ""]
+	for side: String in ["B", "A"]:
+		if Will.sails(self, side): return "%s ships are making for %s" % ["Enemy" if side == "B" else "Your", town_at(battle.map.cells[_i(state.wind[side].port)]).name]
+	if cap_cell("B") == null: return "Break the enemy's will to fight"
+	return "Break their will to fight. Their capital is %s" % cap_town("B").name
 
 func enemy_name() -> String: return FAC[state.foe].n + " moves"
 
-func lose_text() -> String:
+## how it ended, for the last screen. win_text is for a war you won, lose_text for the other kind
+func win_text() -> String:
+	var him: String = DB.boss(FAC[state.foe].boss).n
 	match str(state.why):
-		"towns": return "%s held three quarters of the towns for three turns." % FAC[state.foe].n
-		"army": return "You have no companies left in the field, and no money to raise more."
-	return "%s has fallen." % cap_town("A").get("name", "The capital")
+		"peace": return "%s asked for peace and you gave it to him." % him
+		"army": return "%s has nobody left in the field and no way to raise anyone." % FAC[state.foe].n
+	return "%s has had enough. %s will sign whatever you put in front of him." % [FAC[state.foe].n, him]
+
+func lose_text() -> String:
+	var how := "Your men have had enough of this war, and so has everyone who pays for it."
+	match str(state.why):
+		"army": how = "You have no companies left in the field, and no money to raise more."
+		"asked": how = "You asked for peace, and %s set the terms." % DB.boss(FAC[state.foe].boss).n
+	return " ".join([how] + Peace.words(self))
 
 func intro_text() -> String:
 	var p: String = state.pfac
+	var him: String = FAC[state.foe].n
 	var here := "Your ships are off the coast."
 	if SEAT.has(p): here = "You hold %s%s." % [SEAT[p], "" if SEAT[p] == FAC[p].n else " for " + FAC[p].n]
 	elif cap_cell("A"): here = "You came ashore at %s and %s is your capital." % [Landing.SHORES[state.shore.key].n, cap_town("A").name]
-	return here + " To win, take %s, hold three quarters of the towns for three turns, or wipe out the enemy army when their treasury is too empty to raise another. Towns pay drachmae every turn and every company draws wages." % cap_town("B").get("name", "the enemy capital")
+	return here + " The war ends when one side has no will left to fight it. Take towns, break armies in the field and spoil what %s is planning, and in the end they'll ask you for peace. Every town and army you lose costs you the same. Towns pay drachmae every turn and every company draws wages." % him
 
 func relink() -> void:
 	if _i(state.get("v", 0)) < VERSION: _bring_up_to_date()
@@ -284,10 +311,17 @@ func relink() -> void:
 	# a save comes back with its whole numbers as fractions and its unit ids as words
 	for k: String in TIDY: state[k] = tidy(state[k])
 	_by_i = {}
-	for t in state.towns: _by_i[_i(t.i)] = t
+	for t in state.towns:
+		_by_i[_i(t.i)] = t
+		if not t.has("of"): t.of = t.side
+	# a war saved at the peace table is over, and only the terms are left to write
+	if state.why != "":
+		battle.over = true
+		battle.won = state.peace.by == "A"
+		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "wind", "peace", "generalDown", "treaty"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "wind", "peace", "generalDown", "treaty", "end"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -503,10 +537,11 @@ func _stand_in(order: Array, rest: Array, seats: Dictionary, places: Dictionary,
 	order[order.find(swap[0])] = swap[1]
 	rest.erase(swap[1])
 
-## a town as the state keeps it. Whoever calls puts it in state.towns and gives it its buildings
+## a town as the state keeps it. of: whose it is by right, the side that first held it. A town taken from an enemy stays
+## his until a peace says otherwise (Peace.towns). Whoever calls puts it in state.towns and gives it its buildings
 func _new_town(h: Cell, nm: String, side: String, style: String) -> Dictionary:
 	return {"i": h.i, "name": nm, "side": side, "own": fac_of(side), "cap": false, "seat": false, "style": style,
-		"unrest": 0, "capT": -1, "siege": {}, "fav": {"A": 0, "B": 0}, "env": {"A": 0, "B": 0}}
+		"unrest": 0, "capT": -1, "siege": {}, "fav": {"A": 0, "B": 0}, "env": {"A": 0, "B": 0}, "of": side}
 
 ## and on the map
 func _raise_town(t: Dictionary) -> void:
@@ -824,8 +859,9 @@ func dmg_mult(_a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
 		return 0.85
 	return 1.0
 
-## gifts in one hand and a sword in the other: attacking a free town's militia ruins the goodwill bought there
+## striking at him ends a truce. And gifts in one hand and a sword in the other: attacking a free town's militia ruins the goodwill bought there
 func on_attack(a: Unit, d: Unit) -> void:
+	if a.side == "A" and d.side == "B": Peace.broken(self)
 	if d.side != "N" or a.side == "N": return
 	for t in state.towns:
 		if t.side == "N" and HexMap.dist(cell(t), d) <= 1 and _i(t.fav.get(a.side, 0)) > 0:
@@ -835,24 +871,9 @@ func on_attack(a: Unit, d: Unit) -> void:
 
 # ------------------------------------------------------------------ the end of the war
 
-## Will.verdict ends a war. Until the will is in, so do the old ways: a capital taken, three quarters of the towns held at
-## the start of three turns running, or an army destroyed to the last company. Nothing ends while Macedon is still at sea
-func check() -> String:
-	if not state.landing.is_empty(): return ""
-	var r := Will.verdict(self)
-	if r != "": return r
-	if cap_town("B").get("side", "B") == "A": state.why = "cap"; return "win"
-	if cap_town("A").get("side", "A") == "B": state.why = "cap"; return "lose"
-	# an army cut down only ends the war when there is no money or no town left to raise another
-	if battle.side_units("B").is_empty() and Sea.ships(self, "B").is_empty() and not can_muster("B"): state.why = "army"; return "win"
-	# a general carried off comes back, so that is not the end
-	if battle.side_units("A").is_empty() and Sea.ships(self, "A").is_empty() and _i(state.generalDown.A) <= 0 and not can_muster("A"): state.why = "army"; return "lose"
-	if _held_for("A") >= 3: state.why = "towns"; return "win"
-	if _held_for("B") >= 3: state.why = "towns"; return "lose"
-	return ""
-
-## how many turns running a side has held three quarters of the towns. It goes when the will comes in
-func _held_for(side: String) -> int: return _i(state.get("hold", {}).get(side, 0))
+## a war ends when a side has no will left, and by nothing else (Will.verdict). Taking a capital costs him most of a third
+## of it. Nothing ends while Macedon is still at sea
+func check() -> String: return "" if not state.landing.is_empty() else Will.verdict(self)
 
 # ------------------------------------------------------------------ the turn
 
@@ -865,7 +886,9 @@ func _log(s: String) -> void:
 func on_turn(_t: int, side: String) -> void:
 	if side == "N": return
 	var b := battle
-	if side == "B": Scheme.scout(self)      # the player's turn has just ended
+	if side == "B":      # the player's turn has just ended
+		Peace.refuse(self)      # a herald nobody answered goes home
+		Scheme.scout(self)
 	# sieges run on the besieger's turn; a besieger who has left lifts the siege
 	for t in state.towns:
 		if t.siege.is_empty(): continue
@@ -933,15 +956,8 @@ func _turn_start(side: String) -> void:
 	var inc := income_paid(side)
 	var up := Battle.jround(upkeep(side))
 	state.gold[side] = gold(side) + inc - up
+	_general_back(side)
 	if side == "A":
-		if _i(state.generalDown.A) > 0:
-			state.generalDown.A = _i(state.generalDown.A) - 1
-			if _i(state.generalDown.A) == 0:
-				var h := b.free_near(cap_cell("A")) if cap_town("A").get("side", "") == "A" else null
-				if h:
-					_hero_at(h)
-					b.emit("banner", {"text": b.hero_name + " returns", "kind": "gold"})
-				else: state.generalDown.A = 1
 		if cap_cell("A"): b.emit("cell_text", {"i": _i(state.capA), "text": "+%s  -%s dr." % [dr(inc), dr(up)], "kind": "gold"})
 		b.emit("treasury", {})
 	# late pay: an empty chest costs morale, and hired men sour fastest
@@ -975,17 +991,21 @@ func _turn_start(side: String) -> void:
 			_revolt(t, "%s throws out its oligarchs" % t.name, "%s threw out the oligarchs of the Six Hundred." % t.name)
 	Gifts.turn(self, side)
 	Will.turn(self, side)
-	# three quarters of the towns, counted after anything this turn start has changed
-	var was := _held_for(side)
-	state.get_or_add("hold", {"A": 0, "B": 0})[side] = was + 1 if held(side) >= need() else 0
-	var mine := side == "A"
-	if _held_for(side) and not was:
-		b.emit("banner", {"text": "Three quarters of the island is yours" if mine else "%s holds three quarters of the island" % FAC[state.foe].n, "kind": "gold" if mine else "red"})
-		b.log_chron("You hold %d of %d towns. Keep them three turns to win the war." % [held("A"), state.towns.size()] if mine else "%s holds %d of %d towns. If it keeps them three turns, you lose." % [FAC[state.foe].n, held("B"), state.towns.size()], "good" if mine else "bad")
-	elif not _held_for(side) and was:
-		b.log_chron("You no longer hold three quarters of the towns." if mine else "%s no longer holds three quarters of the towns." % FAC[state.foe].n, "bad" if mine else "good")
+	if side == "A": Peace.turn(self)
 	if side == "B": await ai_turn()
 	if side == "A": _maybe_event()
+
+## a general who was carried off is back at his capital when his days are up, as soon as there's room for him there
+func _general_back(side: String) -> void:
+	var n := _i(state.generalDown[side])
+	if n <= 0: return
+	state.generalDown[side] = n - 1
+	if n > 1: return
+	var h := battle.free_near(cap_cell(side)) if cap_cell(side) else null
+	if h == null: state.generalDown[side] = 1; return
+	var u := _general_at(side, h)
+	battle.emit("banner", {"text": "%s is back" % u.name, "sub": "", "kind": "gold" if side == "A" else "red"})
+	if side == "B": battle.log_chron("%s is on his feet again and back with his army." % u.name, "foe")
 
 ## the weather changes every third turn
 func _weather_turn() -> void:
@@ -1014,6 +1034,7 @@ func on_move(u: Unit, h: Cell) -> void:
 	if h.t != "town" or u.side == "N" or u.routed: return
 	var t := town_at(h)
 	if t.is_empty() or t.side == u.side: return
+	if u.side == "A" and t.side == "B": Peace.broken(self)
 	var walls := _i(bld(t).get("walls", 0))
 	if walls > 0:
 		if not t.siege.is_empty() and t.siege.side == u.side: return
@@ -1046,11 +1067,23 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	_log("%s taken by %s" % [t.name, FAC[t.own].n])
 	b.log_chron("%s fell to %s. For a few turns it pays half and may revolt." % [t.name, FAC[t.own].n], "good" if u.side == "A" else "bad")
 	b.gain_xp(u, 25)
-	if prev != "N": Will.add(self, prev, Will.CAPITAL if t.cap else Will.LOST, "capital" if t.cap else "lost")
+	_lost(t, prev)
 	Will.add(self, u.side, Will.TAKEN, "taken")
 	_changed(t)
 	Gifts.taken(self, u, t, prev)
 	Scheme.took(self, t, u.side)
+
+## a town has gone from one side to the other: what it costs the side that had it. Its capital costs most, and the court moves
+func _lost(t: Dictionary, was: String) -> void:
+	if was == "N": t.of = t.side; return
+	if not t.cap: Will.add(self, was, Will.LOST, "lost"); return
+	if was == "B": state.took = true
+	Will.add(self, was, Will.CAPITAL, "capital")
+	move_court(was)
+	var to := cap_town(was)
+	if to.is_empty(): return
+	battle.emit("banner", {"text": "%s has fallen" % t.name, "sub": "%s now holds its court at %s" % [FAC[fac_of(was)].n, to.name], "kind": "red" if was == "A" else "gold"})
+	battle.log_chron("%s was the capital of %s. The court has moved to %s." % [t.name, FAC[fac_of(was)].n, to.name], "bad" if was == "A" else "good")
 
 ## the court moves to the town of most worth it still holds. A side with none has no capital
 func move_court(side: String) -> void:
@@ -1068,7 +1101,7 @@ func move_court(side: String) -> void:
 func _revolt(t: Dictionary, head: String, line: String) -> void:
 	var b := battle
 	var was: String = t.side
-	t.side = "N"; t.own = "neu"; t.unrest = 0; t.siege = {}
+	t.side = "N"; t.own = "neu"; t.of = "N"; t.unrest = 0; t.siege = {}
 	cell(t).own = ""
 	var c := cell(t)
 	if not b.unit_at(c): b.mk_unit("militia", "N", c.q, c.r, {"fac": "neu", "guard": 1, "ai": "hold", "lvl": 2})
@@ -1085,6 +1118,7 @@ func join_town(t: Dictionary, side: String) -> void:
 		o.side = side; o.ai = "" if side == "A" else "hold"; o.guard = 0 if side == "A" else 1; o.acted = true; o.order = "hold"
 		o.fac = fac_of(side)
 		b.emit("turncoat", {"id": o.id})
+	if t.side == "N": t.of = side
 	t.side = side; t.own = fac_of(side); t.fav = {"A": 0, "B": 0}; t.unrest = 0
 	c.own = t.own
 	b.emit("banner", {"text": "%s joins %s" % [t.name, FAC[t.own].n], "kind": "gold" if side == "A" else "red"})
@@ -1094,14 +1128,17 @@ func join_town(t: Dictionary, side: String) -> void:
 	Gifts.taken(self, null, t, "N")
 	Scheme.took(self, t, side)
 
-## your general carried from the field is back in three turns
+## a general cut down in a fight is carried off for three turns of his own side. One caught while his army is being ridden
+## down is taken, which is WarPursuit's business, and that is the last of him in this war (generalDown -1)
 func on_death(d: Unit) -> void:
-	if d.hero and d.side == "A":
-		state.generalDown.A = DOWN
-		state.hero = {"lvl": d.lvl, "xp": d.xp, "hp": d.maxhp, "atk": d.atk, "def": d.def - (3 if battle.has_skill("v1") else 0)}
-		battle.emit("banner", {"text": battle.hero_name + " is carried from the field", "sub": "He comes back in %d turns" % DOWN, "kind": "red"})
-		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad")
-	if d.hero or d.boss != "": Will.add(self, d.side, Will.GENERAL, "general")
+	if d.hero or d.boss != "":
+		var mine := d.side == "A"
+		if mine: state.hero = {"lvl": d.lvl, "xp": d.xp, "hp": d.maxhp, "atk": d.atk, "def": d.def - (3 if battle.has_skill("v1") else 0)}
+		# struck down on the other side's turn, the first of his own is about to begin
+		state.generalDown[d.side] = DOWN + (0 if battle.turn_side == d.side else 1)
+		battle.emit("banner", {"text": "%s is carried from the field" % d.name, "sub": "He comes back in %d turns" % DOWN, "kind": "red" if mine else "gold"})
+		battle.log_chron("%s was carried off the field. He's back in %d turns." % [d.name, DOWN], "bad" if mine else "good")
+		Will.add(self, d.side, Will.GENERAL, "general")
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))
 		if not t.is_empty(): emit_town(t)

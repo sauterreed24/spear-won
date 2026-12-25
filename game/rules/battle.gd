@@ -325,6 +325,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 		if u.cls == "lcav" or o.routed or o.unseen or u.unseen: continue
 		for n in map.neighbors(map.cells[i]): stop[n.i] = true
 	if mode == "war": stop.merge(Gifts.stops(scenario, u.side))
+	if mode == "war": held.merge(Peace.closed(scenario, u))
 	var shut: int = int(foe.get("shut", -1)) if u.side == "A" else -1
 	if scenario and u.side == "A" and scenario.shut() >= 0: held[scenario.shut()] = true
 	var by_ter := {}       # what a step into each kind of ground costs this company
@@ -384,6 +385,7 @@ func range_of(u: Unit, from: Cell = null) -> Vector2i:
 func targets_from(u: Unit, h: Cell, list = null) -> Array[Unit]:
 	var rg := range_of(u, h)
 	var out: Array[Unit] = []
+	if mode == "war": list = Peace.in_reach(scenario, u, list)
 	for o in (list if list != null else units):
 		if not o.alive() or o.side == u.side or (o.unseen and u.side == "B"): continue
 		if u.cls == "siege" and u.moved_now and u.side != "": continue
