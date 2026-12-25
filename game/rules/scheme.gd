@@ -912,14 +912,6 @@ static func _march(w: War, men: Array) -> Cell:
 	var lead := slowest(go, next)
 	for u: Unit in go: if u.id == War._i(S.lead) and u.mv == lead.mv: lead = u
 	var walk := _walk(w, lead, next, _wary(w))
-	if lead.id != War._i(S.lead):
-		# at the start it's whoever is in the middle of them, so that nobody has to come back to him
-		var feet := go.filter(func(u: Unit) -> bool: return u.mv == lead.mv)
-		feet.sort_custom(func(x: Unit, y: Unit) -> bool:
-			var a: float = walk.get(b.hex_of(x).i, 200.0)
-			var z: float = walk.get(b.hex_of(y).i, 200.0)
-			return a < z or (a == z and x.id < y.id))
-		lead = feet[feet.size() / 2]
 	S.lead = lead.id
 	await b._breath()
 	var at := step(w, go, lead, walk)
@@ -937,12 +929,13 @@ static func _march(w: War, men: Array) -> Cell:
 	_stand_round(w, go, next if HexMap.dist(at, next) <= CLOSE else at, HexMap.dist(at, next) <= CLOSE, walk)
 	return at
 
-## who sets the pace: the slowest, and among those the one with farthest to go
+## who sets the pace: one of the slowest, and among those the one in the middle of them on the way to `goal`. If it were the
+## hindmost, an army would turn round for every company raised behind it
 static func slowest(men: Array, goal: Cell) -> Unit:
-	var lead: Unit = men[0]
-	for u: Unit in men:
-		if u.mv < lead.mv or (u.mv == lead.mv and (HexMap.dist(u, goal) > HexMap.dist(lead, goal) or (HexMap.dist(u, goal) == HexMap.dist(lead, goal) and u.id < lead.id))): lead = u
-	return lead
+	var pace: int = men.reduce(func(n: int, u: Unit) -> int: return mini(n, u.mv), 99)
+	var feet := men.filter(func(u: Unit) -> bool: return u.mv == pace)
+	feet.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(x, goal) < HexMap.dist(y, goal) or (HexMap.dist(x, goal) == HexMap.dist(y, goal) and x.id < y.id))
+	return feet[feet.size() / 2]
 
 ## the hex the leader gets to this turn: as far along as leaves half of them or more able to close up on him. He may wait for
 ## the rest, but he never turns back for them, or the whole force would go to and fro. Either side's body of men can ask
