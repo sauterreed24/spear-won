@@ -3,6 +3,8 @@ extends PanelContainer
 ## The two armies, at the top of the screen: one thin bar whose halves meet in the middle and drain from their far ends,
 ## and under his half six small pips for the momentum his general has in hand. A blow to either army shows as a pale
 ## stretch that shrinks away and a small sign of what did it. The numbers and the reasons are there when you point at it.
+## In War the same bar is the will of the two powers to go on with it (Will), and each army in the field has a small bar
+## of its own over the fight (FieldBars).
 
 const WIDE := 332.0
 const TALL := 24.0
@@ -14,7 +16,17 @@ const WHY := {
 	"quarter": ["city", "Quarters of the city lost"], "plan": ["eye", "His plan"], "gate": ["wall", "The gate"], "city": ["city", "The city wants terms"], "flags": ["flag", "Linen on the roofs"],
 	"spear": ["spear", "The spear"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"]}
 
+## in War: the sign for what moved a side's will
+const WILL := {"lost": "city", "taken": "flag", "capital": "crown", "general": "crown", "broken": "strike", "dead": "blood", "quarters": "city", "weary": "horn", "refused": "envoy",
+	"given": "envoy", "truce": "sword", "ruined": "scroll", "named": "eye", "off": "scroll", "nobody": "blood", "nowhere": "city"}
+
+const SLIM := 196.0              ## in War the chest is up there too, and the bar makes do with this much beside it
+
 var b: Battle
+var war := false                 ## is it will that it shows
+var after := 0.0                 ## how far along the top of the screen something else reaches (the chest, in War)
+var fields: FieldBars            ## in War: whose half a blow being weighed up is hatched on
+var _told: Array = []            ## Will.note_down, as far as the screen has shown it
 var mom := 0
 var _pic: Control
 var _val := [100.0, 100.0]       ## what the bar shows
@@ -42,6 +54,8 @@ func _init() -> void:
 ## as the rules have it now, with nothing to show about it
 func sync(battle: Battle) -> void:
 	b = battle
+	war = b.mode == "war"
+	if war: _sync_will(); return
 	visible = Army.on(b)
 	if not visible: return
 	var g := Plan.general(b)
@@ -52,6 +66,33 @@ func sync(battle: Battle) -> void:
 		_val[s] = float(now[s])
 	set_mom(b.foe_mom if Foe.on(b) else 0)
 	_pic.queue_redraw()
+
+## as wide as there is room for, up to its own width. With less than SLIM it goes on a line of its own (Hud)
+func fit(room: float) -> void:
+	var edge := size.x - _pic.size.x
+	var w := clampf(room - edge, SLIM, WIDE) if room - edge >= SLIM else WIDE
+	if absf(w - _pic.custom_minimum_size.x) < 1.0: return
+	_pic.custom_minimum_size.x = floorf(w)
+	reset_size()
+	_pic.queue_redraw()
+
+func _sync_will() -> void:
+	var S: Dictionary = b.scenario.state
+	visible = S.landing.is_empty()
+	_foe = Color(DB.fac(S.foe).css)
+	for s in 2:
+		var now := float(S.will["A" if s == 0 else "B"])
+		if absf(_val[s] - now) > 0.01 and _hold[s] <= 0.0: _was[s] = now
+		_val[s] = now
+	_told = S.will_log.duplicate(true)
+	_pic.queue_redraw()
+
+## in War: somebody's will has moved: {A, B, was, side, why}
+func willed(e: Dictionary) -> void:
+	var s := 0 if e.side == "A" else 1
+	_next[s] = str(e.why)
+	Will.note_down(_told, b.turn, e.side, e.why, int(e[e.side]) - int(e.was[e.side]))
+	moved(e)
 
 ## the numbers have moved: {A, B, was}
 func moved(e: Dictionary) -> void:
@@ -77,6 +118,7 @@ func because(side: String, why: String, n: float) -> void:
 
 ## a blow is being weighed up: the stretch of his half it would take is hatched. 0 puts that away
 func threaten(n: float) -> void:
+	if fields: n = fields.threaten(n)       # the blow lands on one army, and on their will only if it breaks it
 	if is_equal_approx(n, _threat): return
 	_threat = maxf(n, 0.0)
 	_pic.queue_redraw()
@@ -132,6 +174,12 @@ func _paint() -> void:
 			var pts := func(r: float) -> PackedVector2Array: return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.85, 0), c + Vector2(0, r), c + Vector2(-r * 0.85, 0)])
 			_pic.draw_colored_polygon(pts.call(5.0), Color("#e0654a") if i < mom else Color("#5a443a"))
 			if i >= mom and i < mom + _gone and _spent > 0.0: _pic.draw_colored_polygon(pts.call(5.0 + (0.9 - _spent) * 9.0), Color(1.0, 0.8, 0.5, _spent))
+	if war:
+		# what it is a bar of. The signs come and go on either side of the word
+		var f := UIKit.bold_font
+		var n := "Will"
+		_pic.draw_string(f, Vector2(mid - f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x * 0.5, row + 5), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.MUTED)
+	var clear := 20.0 if war else 0.0
 	for s in 2:
 		var m: Dictionary = _mark[s]
 		if m.is_empty(): continue
@@ -141,9 +189,9 @@ func _paint() -> void:
 		var t := "%+d" % roundi(m.n)
 		var f := UIKit.heavy_font
 		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		var x := mid - 12 - tw if s == 0 else mid + 28
+		var x := mid - 12 - clear - tw if s == 0 else mid + 28 + clear
 		_pic.draw_string(f, Vector2(x, row + 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
-		_pic.draw_texture_rect(Icons.tex(WHY[m.k][0], 36), Rect2(x - 18, row - 7, 15, 15), false, Color(UIKit.CREAM, a))
+		_pic.draw_texture_rect(Icons.tex(str(WILL.get(m.k, "blood")) if war else WHY[m.k][0], 36), Rect2(x - 18, row - 7, 15, 15), false, Color(UIKit.CREAM, a))
 
 # ------------------------------------------------------------------ what it says when you point at it
 
@@ -151,6 +199,7 @@ func _get_tooltip(at: Vector2) -> String: return UIKit.tip(_about(at))
 
 func _about(at: Vector2) -> String:
 	if b == null: return ""
+	if war: return will_words(ceili(_val[0]), ceili(_val[1]), War.FAC[b.scenario.state.foe].n, _told)
 	var p := at - _pic.position
 	return (his_hand(b) if p.y > 10.0 and p.x > WIDE - Foe.MAX * PIP - 10.0 and Foe.on(b) else words())
 
@@ -171,6 +220,21 @@ func words() -> String:
 		out += "\n%s\n" % ("What it has cost us" if s == 0 else "What it has cost them")
 		for x: Array in parts: out += "%s: %d\n" % x
 	return out.strip_edges()
+
+const LATELY := 5                ## how many of the last reasons are said
+
+## the will of the two powers, and what has moved it lately, the newest first
+static func will_words(ours: int, theirs: int, foe: String, told: Array) -> String:
+	var out := "The will to go on with the war. Ours is %d of 100, and %s's is %d. Whoever comes to 0 signs what the other writes." % [ours, foe, theirs]
+	var l := told.slice(maxi(0, told.size() - LATELY))
+	l.reverse()
+	var last := {"A": "\n\nOurs, lately", "B": "\n\n%s's, lately" % foe}
+	for side: String in ["A", "B"]:
+		var mine := l.filter(func(x: Array) -> bool: return x[1] == side)
+		if mine.is_empty(): continue
+		out += last[side]
+		for x: Array in mine: out += "\n%s, turn %d: %+d" % [Will.words(x[2]), int(x[0]), int(x[3])]
+	return out
 
 ## [[words, how much], ...] for one side: companies, the spear, what was seen to happen, and the rest
 static func reasons(b: Battle, side: String, seen: Dictionary) -> Array:

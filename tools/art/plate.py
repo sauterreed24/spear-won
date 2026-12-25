@@ -82,13 +82,17 @@ def star(L, P, O, R):
         pts.append((32 + r * math.sin(a), 32 - r * math.cos(a)))
     P(pts); O(32, 32, 10.2, 0); O(32, 32, 7.6)
 def acted(L, P, O, R): L([(10, 34), (26, 50), (54, 14)], 9)
+# a company that broke, and the turns until it is in order again: 1, 2 and 3
+def one(L, P, O, R): L([(21, 19), (35, 8), (35, 57)], 9)
+def two(L, P, O, R): R(32, 22, 18, 9, 185, 392); L([(44, 31), (15, 55), (50, 55)], 9)
+def three(L, P, O, R): R(31, 20, 16, 9, 190, 90 + 360); R(31, 44, 18, 9, 270, 530)
 
 W, H = 512, 512
 sheet = Image.new("L", (W, H), 0)
 for i, f in enumerate([spear, pike, sword, bow, sling, javelin, horse, elephant, chariot, engine, crown, skull, star]): sheet.paste(cell(f), (i % 8 * C, i // 8 * C))
-for i, f in enumerate([wall, ready, pinned, duped, taunted, braced, tired, waver, acted]): sheet.paste(cell(f), (i % 8 * C, 128 + i // 8 * C))
+for i, f in enumerate([wall, ready, pinned, duped, taunted, braced, tired, waver, acted, one, two, three]): sheet.paste(cell(f), (i % 8 * C, 128 + i // 8 * C))
 font = ImageFont.truetype(os.path.join(A, "fonts/AlegreyaSans-ExtraBold.ttf"), 44 * 2)
-for i, w in enumerate(["Wall", "Ready", "Pinned", "Duped", "Taunted", "Braced", "Tired", "Wavers", "Done"]):
+for i, w in enumerate(["Wall", "Ready", "Pinned", "Duped", "Taunted", "Braced", "Tired", "Wavers", "Done", "Broken", "Broken", "Broken"]):
     im = Image.new("L", (256, 128), 0); d = ImageDraw.Draw(im); b = d.textbbox((0, 0), w, font=font)
     k = min(1.0, 236 / (b[2] - b[0]))
     big = Image.new("L", (b[2] - b[0] + 4, 128), 0); ImageDraw.Draw(big).text((2 - b[0], 104), w, font=font, fill=255, anchor="ls")

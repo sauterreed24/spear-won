@@ -1988,6 +1988,7 @@ func seen_now() -> int:
 
 var runs := {}             ## King.runs, and the field it was worked out for
 var runs_for := 0
+var by_wagon := []        ## and of WarPursuit.near: [the field, who can be at the wagons]
 var chase := []           ## the same of Pursuit.matches and WarPursuit.matches: [the field, who can catch whom]
 var _mind_key := 0
 var _his_mind := {}

@@ -234,9 +234,10 @@ var army: ArmyBar                ## both armies' heart, and his general's hand, 
 func under() -> float: return maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0
 func _place_army(vs: Vector2) -> void:
 	if not army.visible: return
-	var w := army.size.x
-	var left := top.position.x + top.size.x + 8.0
+	var left := maxf(top.position.x + top.size.x, army.after) + 8.0
 	var right := tools.position.x - 8.0
+	if army.war: army.fit(right - left)
+	var w := army.size.x
 	if right - left >= w: army.position = Vector2(clampf((vs.x - w) * 0.5, left, right - w), 10.0)
 	else: army.position = Vector2(maxf(4.0, (vs.x - w) * 0.5), maxf(top.position.y + top.size.y, tools.position.y + tools.size.y) + 6.0)
 
@@ -375,7 +376,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 		t.add_theme_stylebox_override("hover", hot)
 		t.add_theme_stylebox_override("pressed", hot)
 		t.add_theme_color_override("icon_normal_color", UIKit.CREAM if can or u == sel else Color(UIKit.MUTED, 0.55))
-		t.tooltip_text = UIKit.tip("%s\nStrength %d of %d. %s" % [u.name, roundi(u.hp), u.maxhp, "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"])
+		t.tooltip_text = UIKit.tip("%s\nStrength %d of %d. %s" % [u.name, roundi(u.hp), u.maxhp, FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"])
 		var hp := u.hp / u.maxhp
 		t.draw.connect(func() -> void:
 			t.draw_rect(Rect2(6, 38, 36, 5), Color(0, 0, 0, 0.7))
@@ -530,7 +531,7 @@ func set_top(b: Battle, objective: String) -> void:
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
 	if b.over: _over_top(b.won, b.mode == "war")
-	elif Pursuit.on(b): PursuitView.top(self, b)
+	elif Pursuit.on(b) or PursuitView.running(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""
@@ -639,7 +640,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	stats.add_child(UIKit.label("%d / %d" % [roundi(u.hp), u.maxhp], 15))
 	stats.add_child(UIKit.label("Morale", 15, UIKit.MUTED))
 	stats.add_child(_bar(u.mor / 100.0, Color("#eabd45") if u.mor >= 30 else UIKit.RED))
-	stats.add_child(UIKit.label("Routed" if u.routed else "Wavering" if u.mor < 30 else "%d" % roundi(u.mor), 15))
+	stats.add_child(UIKit.label("Broken" if Fields.is_broken(b, u) else "Routed" if u.routed else "Wavering" if u.mor < 30 else "%d" % roundi(u.mor), 15))
 	var fs := b.fat_state(u)
 	stats.add_child(UIKit.label("Fatigue", 15, UIKit.MUTED))
 	stats.add_child(_bar(u.fat / 100.0, Color("#c0a080") if fs == 0 else Color("#e0a040") if fs == 1 else UIKit.RED))
@@ -823,6 +824,7 @@ static func beyond(f: Dictionary) -> Array[String]:
 	var n := float(f.get("heart", 0.0))
 	if f.get("breaks", false): out.append("[color=#eabd45][b]This breaks them.[/b][/color]")
 	elif float(f.get("may", 0.0)) > 0.0: out.append("[color=#eabd45]This may break their army (%d%%)[/color]" % clampi(roundi(float(f.may) * 100), 1, 99))
+	elif f.get("ends", false): out.append("[color=#eabd45]Their army will break when this turn ends[/color]")
 	elif roundi(n) >= HEART: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
 	if f.get("leaves_spear", false): out.append("[color=#ff9d86]This leaves the spear. They could take it.[/color]")
 	return out

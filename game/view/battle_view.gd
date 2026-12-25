@@ -145,6 +145,9 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
+		fields = FieldBars.new(self)
+		hud.add_child(fields)
+		hud.move_child(fields, 0)
 		if LandingView.wanted(b): _add_landing()
 		square = SquareView.new(self)
 		add_child(square)
@@ -153,6 +156,7 @@ func _add_landing() -> void:
 	landing = LandingView.new(self)
 	add_child(landing)
 
+var fields: FieldBars            ## in War: the bars over the fights and the wagons broken armies leave, null in the story
 var camps: CampView               ## the banners over the two camps, or null where there are none
 
 ## Make and draw, once and behind the curtain, everything a fight can ask for: the soldiers' three weights, the dust, the
@@ -204,6 +208,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	if not preview: for x: Variant in [royal, general, pieces, feats]: x.warm(stage, at)
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
+	if fields: fields.warm(stage, at)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -680,7 +685,7 @@ func resume() -> void:
 	_refresh()
 	# a choice that was waiting when the battle was saved is asked again
 	if b.phase == "player" and b.mode == "war" and not (b.scenario as War).pending_event().is_empty(): await _after()
-	if Pursuit.asking(b): await _after()
+	if PursuitView.asking(b): await _after()
 
 # ------------------------------------------------------------------ companies on the field
 
@@ -747,10 +752,12 @@ func _sync() -> void:
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
+	if fields: fields.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
 	var out: Array[String] = []
+	if fields and Fields.is_broken(b, u): out.append("broken%d" % clampi(FieldBars.back_in(b, u), 1, 3))
 	for x in [[u.wall, "wall"], [u.ready > 0, "ready"], [u.pinned, "pinned"], [u.duped, "duped"], [u.taunt != 0, "taunted"], [u.braced, "braced"],
 		[b.fat_state(u) == 2, "tired"], [u.mor < 30 and not u.routed, "waver"], [done, "acted"]]: if x[0]: out.append(x[1])
 	return out
@@ -1132,6 +1139,7 @@ func _pull_back() -> void:
 	_saved_view = {}
 
 func _play_one(e: Dictionary, follow := true) -> void:
+	if fields and await fields.play(e): return
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look"]):
 		_pull_back()
 		await wait(0.3)
@@ -1869,7 +1877,7 @@ func _hover_words(sp: Vector2) -> void:
 	if o == null:
 		feats.hover_off()
 		var c := _pick_cell(sp) if over == null and aim_k == "" else null
-		var about := royal.words(c) + feats.words(c)
+		var about := royal.words(c) + feats.words(c) + (fields.hex_words(c) if fields else "")
 		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
 		if about == "": about = pieces.words(c)
 		if about == "" and square and (sel == null or not rg.has(c.i if c else -1)): about = square.words(c)
@@ -1902,6 +1910,7 @@ func _hover_words(sp: Vector2) -> void:
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
 	if general: t += general.words(o)
 	if square: t += square.base_words(b.hex_of(o))
+	if fields and chase == "": t += FieldBars.about(b, o)
 	hud.hover_tip(t + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
@@ -2344,6 +2353,7 @@ func _stakes(f: Dictionary, u: Unit, t: Unit, from: Cell) -> void:
 	f.heart = float(s.army.n)
 	f.breaks = bool(s.army.breaks)
 	f.may = float(s.army.p) if s.army.may else 0.0
+	f.ends = b.mode == "war" and s.army.get("ends", false)
 	f.leaves_spear = bool(s.leaves_spear) and int(s.spear_risk) > 0
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
@@ -2374,10 +2384,10 @@ func _after() -> void:
 		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.", ops)
 		b.give_tr(u, p.options[i])
 		await play(b.take_events())
-	if Pursuit.asking(b) and not b.over:
+	while PursuitView.asking(b) and not b.over:
 		_autosave()       # closing the game here loses neither the victory nor the choice
 		_sync()
-		Pursuit.choose(b, await PursuitCards.ask(self))
+		PursuitView.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
@@ -2515,12 +2525,16 @@ func _end_turn() -> void:
 	if royal.throwing: royal.go(); return
 	if _computer: toggle_hurry(); return
 	if busy or b.phase != "player" or b.over: return
+	var chasing := WarPursuit.running(b)      # then the button only calls them in
 	if sel and moved and not sel.acted:
 		var prev := sel
 		_clear_sel()
 		b.finish_unit(prev)
 		await _after()
 		if b.over: return
+	if chasing:
+		if WarPursuit.running(b): await PursuitView.call_off(self)
+		return
 	_clear_sel()
 	if info_unit: info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
 	busy = true
@@ -2748,7 +2762,7 @@ func _refresh_top() -> void:
 func _refresh_rest() -> void:
 	PursuitView.dress(self)
 	_sync()
-	if not Pursuit.on(b): _teach()
+	if not Pursuit.on(b) and not PursuitView.running(b): _teach()
 
 var _badges: Array[Node] = []
 func _intent_badges() -> void:
