@@ -1070,8 +1070,9 @@ func _war_hour(mood: String, e: Environment, pano: PanoramaSkyMaterial) -> float
 			_aim_sun(az, 47.0)
 			sun.light_color = Color("#ffedcc")
 			sun.light_energy = 2.6
+			pano.energy_multiplier = 1.35
 			e.ambient_light_color = Color("#d8bd92")
-			e.ambient_light_energy = 0.8
+			e.ambient_light_energy = 0.7
 			e.tonemap_exposure = 0.56
 			e.fog_light_color = Color("#c4d2dc")
 			e.fog_density = 0.0009

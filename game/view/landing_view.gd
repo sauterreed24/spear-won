@@ -291,13 +291,13 @@ func _put_to_sea() -> void:
 	_bare(true)
 	_mast(false)
 
-## a hand over the eyes: down at the water the low sun is in the picture, and the sky would be nothing but white. 0 to 1,
-## and 1 is the field as it always is
+## a hand over the eyes: down at the water half the picture is sky, and it's brighter than the land. 0 to 1, and 1 is the
+## field as it always is
 var _open_eye := -1.0
 func _glare(k: float) -> void:
 	var e := v.field.env.environment
 	if _open_eye < 0.0: _open_eye = e.tonemap_exposure
-	e.tonemap_exposure = _open_eye * lerpf(0.58, 1.0, k)
+	e.tonemap_exposure = _open_eye * lerpf(0.88, 1.0, k)
 
 var _bared: Array = []
 ## nothing written over the picture while it's a view and not a map: no name bars, no painted edges, no names of towns
@@ -579,8 +579,8 @@ func _dim(near: Array) -> void:
 		if m.is_empty(): continue
 		var l: Label3D = m.back()
 		var on := near.is_empty() or near.any(func(x: Dictionary) -> bool: return int(x.i) == int(t.i))
-		l.modulate.a = 1.0 if on else 0.75
-		l.outline_modulate.a = 0.9 if on else 0.6
+		l.modulate.a = 1.0 if on else 0.9
+		l.outline_modulate.a = 0.9
 		for p: Node3D in l.get_children(): p.visible = on
 
 func _words(x: Dictionary) -> Control:
@@ -668,6 +668,7 @@ func _cut(to: float, secs: float) -> void:
 func _to_his_hour() -> void:
 	v.field.set_mood(str(w.state.get("tod", "day")), v.b.weather)
 	_open_eye = -1.0
+	_glare(1.0)
 
 func _king() -> int:
 	for m in _crew: if m.king: return int(m.h)
@@ -684,9 +685,6 @@ func _run_in(key: String) -> void:
 	if spear == null: spear = SpearNode.make(); add_child(spear); _dye()
 	spear.visible = false
 	await _cut(1.0, 0.3)
-	if not is_inside_tree(): return
-	_to_his_hour()
-	await get_tree().process_frame
 	if not is_inside_tree(): return
 	# his ship makes for the spear, and the rest for either side of it
 	var ends: Array[Vector3] = [_aground(spot + along * 1.2, way) + way * 2.6]
@@ -795,9 +793,19 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 		eye.fov = lerpf(fov, v.rig.cam.fov, e)
 		eye.v_offset = v.rig.cam.v_offset * e
 	if _skip: sail.call(99.0)
+	# hours go by while the camp is made
+	if not _skip:
+		await _cut(1.0, 0.35)
+		if not is_inside_tree(): return
+	_to_his_hour()
+	_leave(c)
+	if not _skip:
+		for i in 2: await get_tree().process_frame
+		if not is_inside_tree(): return
+		await _cut(0.0, 0.5)
+		if not is_inside_tree(): return
 	film = false
 	_bare(false)
-	_leave(c)
 	v.rig.cam.current = true
 	v.rig.enabled = true
 	v._sync()
