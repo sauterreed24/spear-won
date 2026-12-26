@@ -97,7 +97,7 @@ static func pick(w: War, side: String) -> Dictionary:
 		var g := _general(w, _foe(side))
 		var c: Cell = w.battle.hex_of(g) if a.k == "general" else w.battle.map.cells[a.i]
 		var held := Scheme._might(_men(w, _foe(side)).filter(func(u: Unit) -> bool: return HexMap.dist(u, c) <= 3))
-		var s: float = {"capital": 30.0, "general": 18.0, "town": 20.0}[a.k] - (HexMap.dist(c, from) if from else 0) * 2.0 - 15.0 * held / maxf(1.0, Scheme._might(men))
+		var s: float = {"capital": 30.0, "general": 18.0, "town": 12.0}[a.k] - (HexMap.dist(c, from) if from else 0) * 2.0 - 15.0 * held / maxf(1.0, Scheme._might(men))
 		if a.k != "general": s -= Scheme._siege(w, w.town_at(c)) * 2.0
 		if s > bs: bs = s; best = a
 	return best

@@ -198,10 +198,10 @@ func throw(v: BattleView, w: War) -> void:
 		var c := T_free(w)
 		v.b.mk_unit("hastati", "B", c.q, c.r, {"fac": w.state.foe})
 	v._end_turn()
-	await until(func() -> bool: return LastThrow.of(w, "B").stage == "called" and v.hud.ban.modulate.a > 0.5)
-	for i in 3:
+	await until(func() -> bool: return LastThrow.of(w, "B").stage == "called")
+	for i in 8:
 		await shot("throw-%02d" % i)
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(0.6).timeout
 	await until(func() -> bool: return not v.busy)
 	await calm(v)
 	await shot("throw-morning")
