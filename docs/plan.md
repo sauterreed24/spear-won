@@ -13,7 +13,7 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R21. War for Sicily becomes a war (started Dec 24)
+## R21. War for Sicily becomes a war (done Dec 26)
 
 - **Macedon lands.** It starts at sea with no city. Choose a shore, the king's spear goes into it, and that beach is your capital. Play another power and Macedon lands on you.
 - **Every town is worth a fight.** Each gives one thing no other town has, true to the real place.
@@ -25,7 +25,11 @@ Claude Code updates this file at the start of each milestone.
 
 Measured against `docs/probes/r18-war.txt`, over at least 60 wars.
 
-Steps: [x] writers' room and design (`docs/r21-the-war-for-sicily.md`), [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r21-war.txt`), [x] screens, [x] talk and Library, [x] random clicks and two outsiders, [x] their faults fixed (standing orders, dark ground, crowded fights, a Rome that sits still, the same opening every time), [x] smoothness and the download (`docs/captures/r21/README.md`), [x] a last throw you can see, call and read about after, [x] pictures of a whole war and a clip of the landing, [ ] a fresh outsider, merge.
+Steps: [x] writers' room and design (`docs/r21-the-war-for-sicily.md`), [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r21-war.txt`), [x] screens, [x] talk and Library, [x] random clicks and two outsiders, [x] their faults fixed (standing orders, dark ground, crowded fights, a Rome that sits still, the same opening every time), [x] smoothness and the download (`docs/captures/r21/README.md`), [x] a last throw you can see, call and read about after, [x] pictures of a whole war and a clip of the landing, [x] a fourth outsider and their top faults, merge.
+
+- **By the bots** (`docs/probes/r21-war.txt`): Macedon on Medium wins 65% of 48 on Veteran and 26% of 144 on Companion, the bottom edge of its band. A middle war on Medium sees 15 captures (it was 5). No war is won by killing the last company and none is still going at turn 40.
+- **In the browser:** the first fetch is 15.3 MB against R18's 14.7. The longest pictures are level with the build before the last fixes. The enemy's turn plays longer than it did there.
+- **Left open:** a middle war sees one of his schemes ruined, where two was the aim. The tightest fights are still hard to follow. The enemy's turn is long to watch. A war remembers nothing of the last one, which R22 answers.
 
 ## R20. A general across the field (done Dec 24)
 

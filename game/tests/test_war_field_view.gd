@@ -150,11 +150,31 @@ func test_seven_orders_keep_their_names_and_their_room() -> void:
 		var l := v.hud.actions.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
 		assert_eq(l.size(), 7)
 		for x: Button in l:
-			assert_ne(x.text, "", "every order has its name")
+			if x.get_meta("bare"): assert_has(Hud.EVERYDAY, x.get_meta("name"), "only an everyday order is a bare picture")
+			else: assert_ne(x.text, "")
 			assert_true(v.hud.actp.get_global_rect().encloses(x.get_global_rect()), x.text)
 		assert_false(v.hud.actp.get_global_rect().intersects(v.hud.ord.get_global_rect()), "%d commands: clear of End turn" % cmds)
 		assert_false(v.hud.actp.get_global_rect().intersects(v.hud.card.get_global_rect()), "and of the card")
 	assert_string_contains(v.hud.hold_btn.tooltip_text, "Hermon", "the player's own general")
+
+func test_nine_orders_stay_on_one_row() -> void:
+	get_tree().root.content_scale_size = Vector2i(1612, 906)   # the room the game gives itself on a 1366 by 768 screen
+	var b := _lines(5, 1, "car")
+	var v := _view(b)
+	await v._select(_ours(b)[0])
+	var names := ["Hold", "Stay with the army", "Brace", "Face", "Surgeon (1)", "Wine and bread (1)", "Relieve Pezhetairoi IV", "Relieve Hypaspists II", "Buy the gates · 2,280"]
+	v.hud.set_commands([[Commands.known(b)[0], ""]])
+	v.hud.set_actions(names.map(func(t: String) -> Array: return [t, func() -> void: pass, not t.begins_with("Surgeon"), "", "hold"]))
+	await wait_process_frames(5)
+	var l := v.hud.actions.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	assert_eq(l.size(), 9)
+	for x: Button in l:
+		assert_almost_eq(x.global_position.y, (l[0] as Button).global_position.y, 1.0, "one row: " + str(x.get_meta("name")))
+		assert_true(v.hud.actp.get_global_rect().encloses(x.get_global_rect()), str(x.get_meta("name")))
+	for i: int in [1, 6, 7, 8]: assert_false(l[i].get_meta("bare"), names[i] + " keeps its name")
+	assert_false(v.hud.actp.get_global_rect().intersects(v.hud.ord.get_global_rect()), "clear of End turn")
+	assert_false(v.hud.actp.get_global_rect().intersects(v.hud.card.get_global_rect()), "and of the card")
+	get_tree().root.content_scale_size = Vector2i(1366, 768)
 
 func test_a_command_that_cant_go_there_says_why() -> void:
 	var b := _lines()

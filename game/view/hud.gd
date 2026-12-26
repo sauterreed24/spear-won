@@ -883,8 +883,10 @@ func _fit_actions(room: float) -> void:
 	for smaller: int in ORDER_PX:
 		px = smaller
 		if _row_of(l, w, px) <= room: break
-	# in War an order never loses its name: what doesn't go into one row makes two of them
-	if _in_war and not narrow and _row_of(l, w, px) > room: _two_rows(l, room); return
+	# in War the everyday orders give up their names first, so that the ones about somebody or some town keep theirs
+	if _in_war and not narrow and _row_of(l, w, px) > room:
+		if not _some_bare(l, room): _two_rows(l, room)
+		return
 	var bare := _row_of(l, w, px) > room
 	if bare: w = clampf(floorf((room + ORDER_GAP) / l.size()) - ORDER_GAP, BARE_LEAST, BARE_W)
 	var tall := 72.0
@@ -894,6 +896,7 @@ func _fit_actions(room: float) -> void:
 		b.text = str(b.get_meta("cost" if bare else "says"))
 		b.set_meta("bare", bare)
 		b.tooltip_text = "" if bare else str(b.get_meta("why"))
+		b.add_theme_constant_override("icon_max_width", 34)
 		b.clip_text = bare           # so that its width is ours to say: a cost is always short enough
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD if not bare and float(b.get_meta("wide")) > wide else TextServer.AUTOWRAP_OFF
 		b.add_theme_font_size_override("font_size", 14 if bare else px)
@@ -901,7 +904,40 @@ func _fit_actions(room: float) -> void:
 		b.size = Vector2(wide, 0)      # words wrap to the width a button has, so it has it before it's measured
 	actions.custom_minimum_size.x = minf(room, ceilf((l.size() * (w + ORDER_GAP) - ORDER_GAP) if bare else _row_of(l, w, px)))
 
-## the orders in two rows, the first as long as the second or one longer, each with its picture before its name
+## one row in which some orders are only their picture and what they cost: first those that can't be given now, then the
+## everyday ones, which stand on every company and are known by their pictures. Says no when even that is too long
+const EVERYDAY := ["Surgeon", "Wine and bread", "Hold", "Brace", "Face", "Hold here", "Shield wall", "Undo march"]
+const SMALL_W := 50.0
+func _some_bare(l: Array[Button], room: float) -> bool:
+	var px: int = ORDER_PX[-1]
+	var known := func(b: Button) -> int: return EVERYDAY.find(str(b.get_meta("name")).get_slice(" (", 0))
+	var turn := l.filter(func(b: Button) -> bool: return b.disabled)
+	for i in EVERYDAY.size(): turn.append_array(l.filter(func(b: Button) -> bool: return not b.disabled and known.call(b) == i))
+	var bare := {}
+	var long := func() -> float:
+		var sum := float(-ORDER_GAP)
+		for b in l: sum += (SMALL_W if bare.has(b) else _wide(b, ORDER_W, px)) + ORDER_GAP
+		return sum
+	for b: Button in turn:
+		if long.call() <= room: break
+		bare[b] = true
+	if long.call() > room: return false
+	for b in l:
+		var small := bare.has(b)
+		var wide := SMALL_W if small else _wide(b, ORDER_W, px)
+		b.text = str(b.get_meta("cost" if small else "says"))
+		b.set_meta("bare", small)
+		b.tooltip_text = "" if small else str(b.get_meta("why"))
+		b.clip_text = small
+		b.add_theme_constant_override("icon_max_width", 30 if small else 34)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if not small and float(b.get_meta("wide")) > wide else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", 14 if small else px)
+		b.custom_minimum_size = Vector2(wide, 72)
+		b.size = Vector2(wide, 0)
+	actions.custom_minimum_size.x = ceilf(long.call())
+	return true
+
+## on a screen too small even for that, two rows: the first as long as the second or one longer, each with its picture before its name
 func _two_rows(l: Array[Button], room: float) -> void:
 	var n := ceili(l.size() / 2.0)
 	var w := floorf((room + ORDER_GAP) / n) - ORDER_GAP
@@ -917,6 +953,7 @@ func _two_rows(l: Array[Button], room: float) -> void:
 		b.set_meta("bare", false)
 		b.tooltip_text = str(b.get_meta("why"))
 		b.clip_text = false
+		b.add_theme_constant_override("icon_max_width", 34)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD if float(b.get_meta("wide")) > w else TextServer.AUTOWRAP_OFF
 		b.add_theme_font_size_override("font_size", px)
 		b.custom_minimum_size = Vector2(w, 66)

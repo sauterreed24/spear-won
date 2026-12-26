@@ -570,7 +570,7 @@ What you see:
 - **A click in a crowd goes first to somebody it makes sense for.** With one of yours chosen, that's an enemy it can strike. With nobody chosen, it's one of yours with orders still to take.
 - **Alike companies have numbers, and keep them until they die.** A number that changed when another company fell would be worse than none. The only one of its kind has none.
 - **The strip has the left edge to itself and the card stands beside it.** The strip used to fold whenever the card opened, so the tile you were going for moved.
-- **When a company has more orders than one row can name, they stand in two rows.** Bare pictures meant pointing at each of seven to find out what it did.
+- **When a company has more orders than one row can name, the everyday ones become pictures.** Surgeon, wine, hold and the like are on every company and known by sight. Orders about somebody or some town keep their names. Two rows, tried first, covered the field.
 - **The bar over a fight goes away while somebody is speaking there.**
 - **A town's flag, roofs and outer walls open its page, unless the chosen company could go where you clicked.** They stand up in front of other hexes, and a march there is what was meant.
 - **The weather takes two and a half seconds to turn.** It comes between turns, and its skies and mist are made while the war is loading.

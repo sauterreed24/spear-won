@@ -22,6 +22,7 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - **last-throw-his-word** and **last-throw-his-page:** he says what he's coming for a turn ahead, and his page says what it's worth to both of you.
 - **landing-1 to landing-4:** the same landing in stills.
 - **leontini-, four-weathers, messana-roads and seven-orders:** men and towns up close and far off, the weathers, the ground outside Messana with a road along each coast, and the orders on one row.
+- **nine-orders-one-row** and **a-free-town:** a company with nine orders, and what a free town's page tells you before you touch it.
 - **war-setup-:** the page you start a war from, with the old one beside it for comparison.
 - **war-buy-the-gates, war-standing-orders, naming-tablet, supper and gift-pictures:** a price put on a town's gates, the arrows for what each company will do if you leave it alone, naming your city, an officer you caught, and the small pictures of what each town gives.
 - **light-before-after** and **marches-and-towns-before-after:** the light at dusk, and where a company can go, each before on the left.
