@@ -200,7 +200,7 @@ func test_the_man_who_walks_back_in() -> void:
 	var r := _has(c, x[1])
 	assert_eq(int(r.lvl), int(x[1].lvl) + 1)
 	assert_almost_eq(r.short / float(r.hp), 0.5, 0.02)
-	assert_true("Is there bread?" in Retreat.tonight(c).lines[0].t)
+	assert_true(Retreat.tonight(c).lines[0].t in GamesTalk.FATES.back.map(func(t: String) -> String: return t.replace("{H}", "Menon")) or Retreat.tonight(c).lines[0].t in GamesTalk.FATES.back)
 	_on(c)
 	assert_eq(Retreat.tonight(c), {})
 	assert_true(_has(c, x[1]).size() > 0)

@@ -21,6 +21,10 @@ func _init() -> void:
 			bot.pieces = OS.get_environment("PIECES") != "0"
 			var o := Story.play(b, bot)
 			o.merge({"key": a[0], "diff": float(a[1]), "seed": s, "try": attempt + 1})
+			if b.won:
+				# (the campaign goes no further than this, so it's only to see who the king would name)
+				b.scenario.choose(0)
+				o.shout = Rivals.judge(c, b, Rivals.bot_shout(c, b))
 			print("STORY ", JSON.stringify(o))
 			if b.won: break
 			var id: String = c.chapter_meta().id

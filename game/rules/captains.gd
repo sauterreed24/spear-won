@@ -16,12 +16,12 @@ extends RefCounted
 
 ## the new men, in the order they turn up. `rides` is the kind of company he'd sooner have. The names are real and the men aren't
 const NEW := [
-	{"id": "himilco", "name": "Himilco", "rides": ["libyan", "elymian"], "face": "punic|1|0|0|#e0475a"},
-	{"id": "adherbal", "name": "Adherbal", "rides": ["libyan", "iberian"], "face": "attic|2|1|0|#eabd45"},
-	{"id": "maharbal", "name": "Maharbal", "rides": ["punicCav", "numidian"], "face": "punic|1|1|1|#45c0e0"},
-	{"id": "carthalo", "name": "Carthalo", "rides": ["iberian", "celt"], "face": "band|2|2|0|#e0475a"}]
+	{"id": "himilco", "name": "Himilco", "rides": ["libyan", "elymian"]},
+	{"id": "adherbal", "name": "Adherbal", "rides": ["libyan", "iberian"]},
+	{"id": "maharbal", "name": "Maharbal", "rides": ["punicCav", "numidian"]},
+	{"id": "carthalo", "name": "Carthalo", "rides": ["iberian", "celt"]}]
 ## the general on the mountain, who becomes one when he gets off it
-const AILYMAS := {"id": "ailymas", "name": "Ailymas", "rides": ["numidian", "punicCav"], "face": "wrap|1|0|0|#e0475a"}
+const AILYMAS := {"id": "ailymas", "name": "Ailymas", "rides": ["numidian", "punicCav"]}
 const ANY := ["libyan", "iberian", "celt", "hoplite", "elymian", "militia", "sacred", "numidian", "punicCav"]
 
 const FULLER := 1.15            ## his company, in the story. In War they're no fuller than the rest
@@ -66,9 +66,8 @@ static func card(b: Battle, u: Unit) -> Dictionary:
 
 static func trick_words(m: Dictionary, k: String) -> String: return TRICKS[k] % str(m.get("by_n", "you")) if k == "grudge" else TRICKS[k]
 
-## his portrait, as an id Portraits can draw. The scar is what we gave him last time
-static func face(m: Dictionary) -> String:
-	return "cap|%s|%d" % [m.get("face", NEW[0].face), 1 if int(m.get("scar", 0)) > 0 else 0]
+## his portrait, as an id Portraits can draw. The scars are what we gave him the other times
+static func face(m: Dictionary) -> String: return GamesTalk.face(str(m.get("id", "scout")), m.get("tricks", []))
 
 ## who struck him, so that he'll know them another day: a company of yours by its own id, Menon, the king, a marshal's men by
 ## the marshal, and any other ally by name. A war is one battle, so there it's the unit
@@ -107,7 +106,7 @@ static func join(sc: Scenario) -> void:
 	u.hp = u.maxhp
 
 static func _man(p: Dictionary, was: Dictionary) -> Dictionary:
-	return {"id": p.id, "name": p.name, "rides": p.rides.duplicate(), "face": p.face, "scar": int(was.get("scar", 0)), "tricks": was.get("tricks", []).duplicate(),
+	return {"id": p.id, "name": p.name, "rides": p.rides.duplicate(), "scar": int(was.get("scar", 0)), "tricks": was.get("tricks", []).duplicate(),
 		"by": str(was.get("by", "")), "by_n": str(was.get("by_n", "")), "last": str(was.get("last", "")), "out": "", "unit": 0}
 
 static func _known(id: String) -> Dictionary:
@@ -191,6 +190,9 @@ static func broke(b: Battle, d: Unit, src: Unit) -> void:
 	m.out = "taken" if Pursuit.on(b) or shut_in(b, d, src) else "away"
 	if m.out == "taken": m.how = "ride" if Pursuit.on(b) else "shut"
 	b.emit("enemy_captain", {"id": d.id, "who": m.id, "n": m.name, "face": face(m), "fate": m.out})
+	if d.alive() and b.scenario.camp:
+		var l := GamesTalk.captain(b.scenario.camp, m, m.out)
+		b.emit("word", {"id": d.id, "c": l.c, "n": l.n, "text": l.t.replace("{H}", b.hero_name)})
 	if m.out == "taken":
 		b.emit("banner", {"text": "%s is taken" % m.name, "kind": "gold"})
 		b.log_chron("%s had nowhere to run and gave up his sword." % m.name, "gold")
@@ -248,11 +250,12 @@ static func settle(camp: Campaign, b: Battle) -> Array:
 	if r.is_empty():
 		r = {"id": m.id, "scar": 0, "tricks": [], "by": "", "by_n": "", "last": ""}
 		camp.data.captains.append(r)
-	r.name = m.name; r.face = m.face; r.met = ch
+	r.name = m.name; r.met = ch
 	r.fate = m.out if m.out in ["taken", "dead"] else "free"
 	r.back = ch + (AWAY if b.won else 1)
+	r.face = face(r)
 	if r.fate == "dead": return []
-	var out := {"id": r.id, "name": r.name, "face": face(r), "fate": r.fate, "trick": "", "says": "%s is your prisoner." % r.name}
+	var out := {"id": r.id, "name": r.name, "face": r.face, "fate": r.fate, "trick": "", "says": "%s is your prisoner." % r.name}
 	if r.fate == "free":
 		var x := learns(b, u)
 		if x.size():
@@ -261,6 +264,8 @@ static func settle(camp: Campaign, b: Battle) -> Array:
 			if x.k == "grudge": r.by = x.by; r.by_n = x.by_n
 			out.trick = trick_words(r, x.k)
 		r.scar = int(r.scar) + 1
+		r.face = face(r)
+		out.face = r.face
 		out.says = "%s got away.%s" % [r.name, "" if ch >= Campaign.CHAPTERS.size() - 1 else " You'll see him again."]
 	return [out]
 
@@ -268,24 +273,9 @@ static func tidy(d: Dictionary) -> void:
 	if not d.get("captains") is Array: d.captains = []
 	for c: Dictionary in d.captains: for k: String in ["met", "back", "scar"]: c[k] = int(c.get(k, 0))
 
-# ------------------------------------------------------------------ what he says when he's back
-
-const SAYS := {
-	"flank": ["You came round the side of me last time. My sister's sons are standing there today, and they know who to watch for.", "I've a scar where your horse came in. I've put a friend in front of it."],
-	"missile": ["You stood off and shot at me all day. We've nailed hides on the shields since then, two deep.", "I pulled thirty arrows out of my shield afterwards. This one's thicker."],
-	"charge": ["You rode straight over me last time. My men have slept with their spears planted ever since.", "Bring the horses again. We've been digging our heels in for a month."],
-	"grudge": ["I asked a prisoner which company it was that broke mine. He was very helpful. I can see them from here.", "There's one company of yours I've been looking for. The rest of you can wait."],
-	"menon": ["I asked who it was doing all the shouting. So that's you."]}
-const FROM_ERYX := {"flank": "You came at me from the left last time. I sleep on that side now, so I've had a while to think about it.",
-	"missile": "You stood on that mountain and threw things at me until I went away. I've bought some shields.",
-	"charge": "I was knocked off my horse in front of my own cousins. Nobody rides in among us today, Macedonian. We've agreed on it.",
-	"grudge": "I've told everyone I left that mountain because I was bored. There's one company over there that knows better."}
-
-## a word about last time, as the battle opens
+## he has something to say as the battle opens: his name the first time, and a word about last time after that. (Ailymas on his
+## mountain has said his piece already)
 static func arrival(sc: Scenario) -> Array:
 	var m: Dictionary = sc.state.get("captain", {})
-	if m.is_empty() or int(m.scar) == 0 or m.last == "": return []
-	var l: Array = SAYS["menon" if m.last == "grudge" and m.by == "menon" else str(m.last)]
-	var i := 0
-	for j in NEW.size(): if NEW[j].id == m.id: i = j
-	return [{"c": m.id, "t": FROM_ERYX[m.last] if m.id == AILYMAS.id else l[i % l.size()], "face": face(m)}]
+	if m.is_empty() or sc.battle.unit_by_id(int(m.unit)).boss != "": return []
+	return [GamesTalk.captain(sc.camp, m, "back" if int(m.scar) > 0 else "meet")]

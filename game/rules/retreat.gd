@@ -68,7 +68,7 @@ static func page(b: Battle) -> Dictionary:
 			"d": "%d in 100 they die there. %d in 100 they're captured. %d in 100 they get away into the hills." % [o.dead, o.captured, o.waiting]})
 	if Rivals.on(b): cards.append(_wing(b, who))
 	return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
-		"The war goes on. %s takes the credit." % n,
+		GamesTalk.price(who),
 		"No pay and no plunder. %s wears the wreath and picks the next road. %s" % [n, CHOICE[b.scenario.id()][1]],
 		"Their next army has one more company and 1 more momentum%s." % (", and %s is with it" % _captain(b) if _captain(b) != "" else "")]
 		+ (["You fell, so you start the next battle at two thirds of your strength."] if fell(b) else [])}
@@ -148,7 +148,7 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	camp.data.log.append(LOG[sc.id()])
 	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": LOG[sc.id()], "act_end": res.get("act_end", false), "fleet": res.get("fleet", ""),
 		"unlock": res.get("unlock", []), "captains": Captains.settle(camp, b)}
-	out.lines = Story.heard([_goodbye(b, u)] + told[0] + res.get("lines", []) + told[1], camp.data.flags)
+	out.lines = Story.heard(_goodbye(b, u) + told[0] + res.get("lines", []) + told[1], camp.data.flags)
 	camp.data.retreats = int(camp.data.get("retreats", 0)) + 1
 	camp.data.last_retreat = ch
 	camp.data.ch = ch + 1
@@ -220,15 +220,14 @@ static func tonight(camp: Campaign) -> Dictionary:
 	var r: Dictionary = camp.data.get("rear", {})
 	if r.is_empty() or int(camp.data.ch) != int(r.told if r.fate == "waiting" else r.due): return {}
 	var x: String = r.cap if r.cap != "" else r.n
-	var l: Array = {
-		"dead": [{"c": "scout", "t": "Nobody's coming in from the rear. %s sent a boy back with the standard before the end. He's asleep in the baggage." % x}],
-		"captured": [{"c": "scout", "t": "There's a man at the gate with an olive branch. They've got %s and what's left of his company. He wants %s drachmae for them and he says he'll only ask once." % [x, War.dr(RANSOM)]}],
-		"waiting": [{"c": "scout", "t": "No word of %s. A goatherd saw some of ours going up into the hills with nobody behind them." % x}],
-		"back": [{"c": "captain", "t": "They stopped looking after three days. I'd eaten the belt by then. Is there bread?"}],
-		"ransomed": [{"c": "captain", "t": "A thousand drachmae. I'd have thought we were worth more. What's for supper?"}],
-		"sold": [{"c": "scout", "t": "The man with the olive branch has gone. He said they'd fetch about the same at Carthage."}],
-		"wing": [{"c": "scout", "t": "%s's rearguard came in after midnight. He's told everybody who'll listen." % r.n}]}[r.fate]
-	return {"fate": r.fate, "n": r.n, "cap": r.cap, "ask": r.fate == "captured", "price": RANSOM, "can": can_pay(camp), "lines": l}
+	var l := []
+	# the king has heard who got them away, and so has the man who did it
+	if int(camp.data.last_retreat) == int(camp.data.ch) - 1: l = GamesTalk.credit(camp, camp.data.wears if camp.data.wears in Rivals.IDS else "perdiccas")
+	match str(r.fate):
+		"waiting": l.append({"c": "scout", "t": "No word of %s. A goatherd saw some of ours going up into the hills with nobody behind them." % x})
+		"wing": l.append({"c": "scout", "t": "%s's rearguard came in after midnight. He's told everybody who'll listen." % r.n})
+		_: l.append(GamesTalk.rear(camp, {"ransomed": "paid", "sold": "unpaid"}.get(r.fate, r.fate), r.n, x))
+	return {"fate": r.fate, "n": r.n, "cap": r.cap, "ask": r.fate == "captured", "price": RANSOM, "can": can_pay(camp), "lines": Story.heard(l, camp.data.flags)}
 
 ## names of captains who are away and may come back, so that nobody new is given one of them
 static func away(camp: Campaign) -> Array:
@@ -275,10 +274,8 @@ static func arrival(sc: Scenario) -> Array:
 
 # ------------------------------------------------------------------ how the army got past each lost field
 
-static func _goodbye(b: Battle, u: Unit) -> Dictionary:
-	if u: return {"c": "scout", "t": "%s stayed behind to hold them. We could hear it for about an hour." % u.name}
-	var n: String = Rivals.NAMES[leader(b)]
-	return {"c": "scout", "t": "%s's men are holding the rear. He didn't wait to be asked twice." % n}
+static func _goodbye(b: Battle, u: Unit) -> Array:
+	return GamesTalk.sounded(b.scenario.camp, "" if u else leader(b)) + ([{"c": "scout", "t": "%s stayed behind to hold them. We could hear it for about an hour." % u.name}] if u else [])
 
 ## [before the marshal's choice is carried out, after it]
 static func _told(sc: Scenario, down: bool) -> Array:
@@ -303,7 +300,7 @@ static func _told(sc: Scenario, down: bool) -> Array:
 			{"c": "perdiccas", "t": "We sat down in front of it and nothing went in for forty days. Diades threw stones at anybody who came up on the wall to look at the weather. There's no more to it than that."},
 			{"c": "scout", "t": "They opened the sea gate this morning. It was the bakers who did it. Hamilcar came out last and gave Perdiccas his sword."},
 			{"c": "hamilcar", "t": "Do what you like with me. The Council will do worse."},
-			{"c": "perdiccas", "t": "I let my men have the city. They'd had forty days of beans. You'll have seen the smoke."}] + _knighted(sc), []]
+			{"c": "perdiccas", "t": "I let my men have the city. They'd had forty days of beans. You'll have seen the smoke."}] + GamesTalk.kneel(sc), []]
 		"landing": return [[
 			{"c": "ptolemy", "t": "We've still got the ships and about a mile of sand, and it turns out that's enough. I've put every catapult in the fleet along the waterline."},
 			{"c": "scout", "t": "Naravas came down to the beach twice more and lost horses both times. This morning there's nobody on the hills."},
@@ -314,12 +311,6 @@ static func _told(sc: Scenario, down: bool) -> Array:
 			{"c": "scout", "t": "Bomilcar took his horse home. He didn't stop to help and he didn't stop to look."},
 			{"c": "seleucus", "sub": "Commander of the elephants", "t": "A rider came in after dark with an olive branch. Bomilcar will open the Tunis gate for us if he can be lord of the city afterwards. I said yes. You were busy."}], []]
 	return [[], []]
-
-## the city is taken whoever took it, and the king has something to tell Menon that he'd have told him after a win
-static func _knighted(sc: Scenario) -> Array:
-	var l: Array = sc.outro().lines
-	for i in l.size(): if str(l[i].t).begins_with("Western Sicily is spear-won"): return l.slice(i, l.size() - 1)
-	return []
 
 # ---- the lines of the evenings after that take a win for granted
 

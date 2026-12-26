@@ -63,7 +63,6 @@ func test_every_man_has_every_line() -> void:
 	assert_true(GamesTalk.HEIR.has("menon"))
 	for key: String in AT:
 		for side in ["his", "mine"]: assert_eq(GamesTalk.JUDGE[key][side].size(), 2, key)
-		if key != "byrsa": assert_gt(GamesTalk.past(key).length(), 40); _good(key + " choice", GamesTalk.his_choice(key))
 
 ## the marshal who has the wing twice doesn't say the same thing twice, and a second try has something new
 func test_nobody_repeats_himself() -> void:

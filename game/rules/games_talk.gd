@@ -11,7 +11,7 @@ extends RefCounted
 ##   ask(camp)                       the man who calls your half bone tonight
 ##   judgement(camp, b, page), shouted(camp, b, page, k)      either side of the page, from Rivals.settle and Rivals.judge
 ##   captain(camp, m, moment)        an enemy captain: m is his record, moment meet, back, away or taken
-##   sounded, past, his_choice, rear, credit, kneel           the retreat
+##   sounded, price, rear, credit, kneel           the retreat (how the army got past the field is in Retreat._told)
 ##   told(camp)                      which locked pages of the Library are open
 ##
 ## Which of a man's lines comes up goes by the campaign, the chapter and how often this battle has been lost, so a marshal
@@ -514,24 +514,6 @@ const FATES := {
 		"Is this still the army? Good. We've been following your rubbish for a month.",
 		"A farmer hid us under his onions. He wants forty drachmae and I said you'd pay it."]}
 
-## how the army got past a field it had lost. The chapter's own key
-const PAST := {
-	"eryxA": ["Ptolemy went up the mountain again the next night, by the goat track, with the priests holding lamps for him. Ailymas had posted nobody. He'd told his men it was over."],
-	"eryxB": ["Entellos came down to look for his dead under a truce. While he was at it Ptolemy walked in at the postern with sixty men and shut the gate behind the old man."],
-	"halycus": ["Craterus took the veterans eleven miles upstream in the dark and crossed where the shepherds do. By morning he was sitting on Gisgo's road home, and Gisgo went round by the coast sooner than ask him to move."],
-	"lily": ["The army sat down outside the wall for nineteen days. Then Perdiccas bribed the captain of the harbour gate with money he'd borrowed from Ptolemy, and Hamilcar woke up with Macedonians in the street."],
-	"landing": ["The army dug in on the sand with its back to the ships. After nine days Naravas ran out of grass for his horses and sent to ask what we were offering."],
-	"tunis": ["Hanno died of a wound he'd told nobody about, two days after he'd beaten us. Bomilcar took his army back inside the walls and wrote a letter."]}
-
-## and what the marshal who got the army away did about the chapter's choice, without asking anybody
-const CHOICE := {
-	"eryxA": ["ptolemy", "I've sworn to the Elymians on your behalf. They brought a goat for it. We're allies, and you've promised them nothing you'll miss."],
-	"eryxB": ["ptolemy", "I had the gold out of the temple before breakfast. The priests are upset. I've given them a receipt."],
-	"halycus": ["craterus", "I've handed your potter's son to the Syracusans. They sent hoplites back for him. I don't like selling men, but I liked him less."],
-	"lily": ["perdiccas", "I let the men have the city. They'd sat in front of it for nineteen days in the rain. You weren't there to ask, so I didn't."],
-	"landing": ["ptolemy", "I'm keeping the ships. Somebody wanted to burn them. I went and stood in front of them until he'd gone away."],
-	"tunis": ["seleucus", "Bomilcar offered a gate, and I've accepted it. It's in writing. You were asleep and I didn't see a reason to wake you."]}
-
 ## the king, the evening after a retreat. [alive, dead]
 const LOST := [["You got them out. I've left whole armies lying in the sand and called it a march. Sit down, {H}, and eat something.",
 		{"c": "ptolemy", "t": "You got most of them out. He once lost more than that to a desert, and he had a feast afterwards. Sit down, {H}."}],
@@ -746,12 +728,6 @@ static func sounded(camp: Campaign, wing := "") -> Array:
 
 static func price(wing: String) -> String: return _fill(PRICE, {"W": name_of(wing if wing != "" else "perdiccas")})
 
-## how the army got on past a field it had lost, for the page. `key` is the scenario's id
-static func past(key: String) -> String: return PAST[key][0] if PAST.has(key) else ""
-
-## the marshal has settled the chapter's business without you
-static func his_choice(key: String) -> Dictionary: return {"c": CHOICE[key][0], "t": CHOICE[key][1]} if CHOICE.has(key) else {}
-
 ## the evening after: the king, and the man who took the wreath for it
 static func credit(camp: Campaign, wing: String) -> Array: return [_kings(pick(camp, "lost", LOST), {"W": name_of(wing)}), line(camp, "credit", wing)]
 
@@ -820,7 +796,5 @@ static func all() -> Array:
 	for t: String in REAR: put.call("rear", "captain", t)
 	put.call("price", "", PRICE)
 	for k: String in FATES: for t: String in FATES[k]: put.call("rear " + k, "", t)
-	for k: String in PAST: put.call("past " + k, "", PAST[k][0])
-	for k: String in CHOICE: put.call("choice " + k, CHOICE[k][0], CHOICE[k][1])
 	for two: Array in LOST: kings.call("lost", two)
 	return out

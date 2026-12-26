@@ -81,11 +81,11 @@ func test_the_same_rule_in_a_war() -> void:
 	b.place_unit(men[1], ring[4])
 	assert_true(Captains.shut_in(b, d))
 	# and a captain of the war's is taken by it too
-	d.cap = "himilco"
-	b.scenario.state.captains = [{"id": "himilco", "name": "Himilco", "tricks": []}]
+	var c := WarCaptains._new(b.scenario as War)
+	WarCaptains._seat(b.scenario as War, c, d)
 	d.mor = 1.0
 	b.apply_damage(d, 5.0, men[0])
-	assert_eq(b.scenario.state.captains[0].out, "taken")
+	assert_eq(c.at, "yours")
 
 func test_he_is_taken_or_gets_away_and_once_taken_stays_so() -> void:
 	for shut: bool in [false, true]:
@@ -208,7 +208,7 @@ func test_the_ones_who_get_away_come_back() -> void:
 	assert_eq(d.trick, ["flank"])
 	assert_eq(Captains.arrival(b.scenario).size(), 1)
 	assert_eq(Captains.card(b, d).tricks.size(), 1)
-	assert_true(Captains.card(b, d).face.ends_with("|1"), "a scar")
+	assert_eq(Captains.card(b, d).face, "ailymas|4", "a scar on the side we came from")
 	d.hurt = {"flank": 90.0, "charge": 20.0}
 	_over(c, b)
 	c.data.ch = 4
@@ -235,7 +235,7 @@ func test_after_a_retreat_he_is_there_at_once() -> void:
 
 func test_when_everybody_has_been_taken_nobody_leads() -> void:
 	var c := _camp(6)
-	for p: Dictionary in Captains.NEW: c.data.captains.append({"id": p.id, "name": p.name, "face": p.face, "scar": 0, "tricks": [], "met": 2, "by": "", "by_n": "", "last": "", "back": 4, "fate": "taken"})
+	for p: Dictionary in Captains.NEW: c.data.captains.append({"id": p.id, "name": p.name, "face": "", "scar": 0, "tricks": [], "met": 2, "by": "", "by_n": "", "last": "", "back": 4, "fate": "taken"})
 	assert_null(_cap(_battle("byrsa", c)))
 	c.data.captains[1].fate = "free"
 	c.data.captains[1].back = 7
@@ -275,7 +275,7 @@ func test_every_trick_does_what_his_card_says() -> void:
 
 func test_his_men_brace_on_every_turn_of_ours() -> void:
 	var c := _camp(2)
-	c.data.captains = [{"id": "himilco", "name": "Himilco", "face": Captains.NEW[0].face, "scar": 1, "tricks": ["charge"], "met": 0, "by": "", "by_n": "", "last": "charge", "back": 2, "fate": "free"}]
+	c.data.captains = [{"id": "himilco", "name": "Himilco", "face": "", "scar": 1, "tricks": ["charge"], "met": 0, "by": "", "by_n": "", "last": "charge", "back": 2, "fate": "free"}]
 	var b := _battle("halycus", c)
 	assert_true(_cap(b).alive() and _cap(b).braced)
 	for i in 3:
@@ -306,7 +306,7 @@ func test_he_goes_through_a_save_and_every_line_is_there() -> void:
 		for id: String in ["ailymas", "himilco", "adherbal", "maharbal", "carthalo"]:
 			for by: String in ["menon", "u1"]:
 				var p := Captains._known(id)
-				c.data.captains = [{"id": id, "name": p.name, "face": p.face, "scar": 1, "tricks": [k], "met": 2, "by": by, "by_n": "Menon", "last": k, "back": 4, "fate": "free"}]
+				c.data.captains = [{"id": id, "name": p.name, "face": "", "scar": 1, "tricks": [k], "met": 2, "by": by, "by_n": "Menon", "last": k, "back": 4, "fate": "free"}]
 				var sc := Chapters.make("landing")
 				sc.build(c, 1.0, 4)
 				assert_eq(Captains.arrival(sc).size(), 1)

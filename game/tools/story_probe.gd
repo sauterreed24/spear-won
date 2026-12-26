@@ -36,8 +36,11 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 	var blows := []           # what each round's fighting came to: [blows, strength taken, companies struck, companies that ran or fell, strength got back] of his, then of ours
 	var break_i := -1
 	var alone := 0            # turns we went on with one company
+	var need := [0, 0]        # turns that opened with an enemy beside a marshal's company under half, and those we could break one of them in
 	while not b.over and b.turn <= LONG:
 		if b.plan.kind != "" and not b.plan.kind in plans.made: plans.made.append(b.plan.kind)
+		var chance := saves(b)
+		if chance >= 0: need[0] += 1; need[1] += chance
 		bot.turn()
 		if not b.over: b.end_player_turn()
 		var by := {"A": [0, 0, {}, 0, 0], "B": [0, 0, {}, 0, 0]}
@@ -74,7 +77,18 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 		"end": ("spirit" if b.army.get("how", "") == "spirit" else "last" if b.army.get("how", "") == "last" else "other"),
 		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "chase": bot.chase, "plans": plans, "ledger": ledger,
 		"king_used": b.king.get("used", false), "king_here": not b.king.is_empty() and int(b.king.left) > 0, "king_out": b.king.get("out", false) or b.king.get("dead", false),
-		"rival": rival(b), "bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+		"rival": rival(b), "need": need, "bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+
+## is one of the marshal's companies in trouble as our turn opens: -1 no, 0 yes, 1 yes and there is a blow of ours that would save it
+static func saves(b: Battle) -> int:
+	if not Rivals.on(b) or Rivals.of(b).saved or Pursuit.on(b): return -1
+	var at := b.side_units("B").filter(func(d: Unit) -> bool: return Rivals.touches(b, d) == "save")
+	if at.is_empty(): return -1
+	for u in b.side_units("A"):
+		if not Rivals.yours(u) or not b.can_order(u): continue
+		var rg := b.move_range(u)
+		for i: int in rg: for t in b.targets_from(u, rg[i].h, at): if Rivals.may_break(b, u, t, b.forecast(u, t, rg[i].h)): return 1
+	return 0
 
 ## what the marshal on the wing did, and what became of the bones
 static func rival(b: Battle) -> Dictionary:

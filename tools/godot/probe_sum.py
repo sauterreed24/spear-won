@@ -142,6 +142,11 @@ else:
         print("  the marshal earned the day", share(sum(r["shout"]["earned"] != "menon" for r in J), len(J)), " we shouted Menon", share(sum(r["shout"]["who"] == "menon" for r in J), len(J)))
         print("  his wing gone", share(sum(r["rival"]["broken"] >= 2 for r in with_him), len(with_him)), " saves", sum(r["rival"]["saved"] for r in with_him), " thefts", sum(r["rival"]["stolen"] for r in with_him),
               " left to it", sum(r["rival"]["left"] for r in with_him), " borrowed", sum(r["rival"]["borrowed"] > 0 for r in with_him), " favours called", sum(r["rival"]["called"] != "" for r in with_him), " asked of us", sum(r["rival"]["favour"] != "" for r in with_him))
+        moved = lambda r, a: sum(bool(x) for x in (r["rival"]["saved"], r["rival"]["stolen"], r["rival"]["left"], r["rival"]["borrowed"], r["rival"]["called"], a and r["rival"]["favour"]))
+        print("  things that moved a bone in the middle battle:", f"{med([moved(r, False) for r in with_him]):.0f}, and {med([moved(r, True) for r in with_him]):.0f} with the favours asked of us the evening before. None at all in", share(sum(moved(r, True) == 0 for r in with_him), len(with_him)))
+        if any("need" in r for r in rows): print("  a company of his in trouble as our turn opened:", sum(r["need"][0] > 0 for r in with_him), "battles, and we had a blow to save it in", sum(r["need"][1] > 0 for r in with_him))
+        later = [r for r in rows if r["key"] in ("halycus", "lily", "landing", "tunis", "byrsa") and r["try"] == 1]
+        print("  battles that came after a shout, won at the first try:", share(sum(r["win"] for r in later), len(later)))
     # the captains who come back, and the fields left behind (sections 6 and 7)
     met = [r for r in rows if r.get("captain") and r["key"] != "eryxA"]
     if met:

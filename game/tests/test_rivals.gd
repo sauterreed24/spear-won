@@ -67,7 +67,8 @@ func test_what_he_draws_is_what_he_does() -> void:
 					var first := true
 					for id: int in said:
 						var u := b.unit_by_id(id)
-						if not u.alive() or u.routed: first = false; continue
+						# (hurt enough by the answer to their blow, elephants bolt. That comes after the move he drew)
+						if not u.alive() or u.routed or Bolting.out_of_hand(b, u): first = false; continue
 						var go: Cell = said[id].back if said[id].back else said[id].go
 						var t := b.unit_by_id(said[id].strike) if said[id].strike >= 0 else null
 						if t: struck[who] += 1
