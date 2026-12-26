@@ -1,12 +1,12 @@
 class_name LastThrow
 extends RefCounted
-## The last throw. When the other side holds three quarters of the towns, a power stops losing heart by the day and does
-## something about it: its general takes every company he has and comes for one named thing, the other side's capital, its
+## The last throw. When the other side holds three quarters of the towns, or the will to fight is down to LOW, a power stops
+## losing heart by the day and does something about it: its general takes every company he has and comes for one named thing, the other side's capital, its
 ## general, or the town that matters most to him. He says so a turn before he marches. Will then swings hard on how it goes.
 ##
 ## It is won when he has what he named, or when he breaks the army sent to stop him. It is lost when his own army breaks or
 ## is down to a third of what marched, and then he asks for terms. If he simply runs out of days that costs him less. While
-## it lasts the lost towns wear nobody down, his men find bread wherever they are, and on the morning they march every one
+## it lasts the lost towns wear nobody down, nobody signs anything (will stops at 1), his men find bread wherever they are, and on the morning they march every one
 ## of them is fresh. Each side has one, once a war. His general calls it as soon as he can. You call yours yourself
 ## (can_call, stake). A power that can't or won't goes on losing Will.QUARTERS a turn, so no war stands still.
 ##
@@ -15,6 +15,7 @@ extends RefCounted
 ## companies that marched}, B: ...}
 ## Event "throw": {side, what: the stage, k, i, name, due}.
 
+const LOW := 30                ## will this low is enough, however many towns he has
 const LEAST := 4               ## companies it takes
 const DAYS := 3                ## turns more than the way there and the siege will take
 const DAYS_LEAST := 5
@@ -49,7 +50,7 @@ static func can_call(w: War, side := "A") -> String:
 	if w.state.why != "" or not w.state.landing.is_empty(): return "There's no war to win yet"
 	if side == "A" and w.battle.phase != "player": return "Wait for your turn"
 	if x.stage != "": return "Your men have done that once in this war" if side == "A" else "done"
-	if w.held(_foe(side)) < w.need(): return "Only when %s holds three quarters of the towns" % War.FAC[w.fac_of(_foe(side))].n
+	if w.held(_foe(side)) < w.need() and War._i(w.state.will[side]) > LOW: return "Only when %s holds three quarters of the towns, or your will is down to %d" % [War.FAC[w.fac_of(_foe(side))].n, LOW]
 	if Peace.truce(w): return "There's a truce"
 	if Peace.offers(w): return "His herald is here. Answer him first"
 	if _men(w, side).size() < LEAST: return "It takes %d companies" % LEAST

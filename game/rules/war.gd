@@ -1668,6 +1668,7 @@ func ai_turn() -> void:
 	var rep := {"turn": b.turn, "built": 0, "raised": 0, "envoys": 0, "founded": 0, "orders": 0}
 	state.ai = rep
 	Landing.turn(self)
+	var ships := Breakout.purse(self)      # silver put by for his ships when he's shut in
 	var mine: Array = towns_of("B")
 	for i in range(mine.size() - 1, 0, -1):
 		var j := b.rng.randi_range(0, i)
@@ -1680,7 +1681,7 @@ func ai_turn() -> void:
 			var lv := _i(bb.get(k, 0))
 			if lv >= bld_max(k, bb) or lv >= BLD[k].cost.size() - 1: continue
 			var c := bld_cost(k, lv + 1, fac, "B", t)
-			if gold("B") - c > _reserve(P) + 120 and b.rng.randf() < 0.55:
+			if gold("B") - c > _reserve(P) + 120 + ships and b.rng.randf() < 0.55:
 				state.gold.B = gold("B") - c
 				bb[k] = lv + 1
 				rep.built += 1
@@ -1707,6 +1708,7 @@ func ai_turn() -> void:
 			if b.side_units("B").size() >= cap: break
 			var few := b.side_units("B").size() < 6 + b.turn / 4
 			var keep := _reserve(P) if n else 0.0 if few else _reserve(P) * 0.5
+			keep += ships
 			var best := ""
 			# he'd sooner save up than send out an army of slingers
 			var men := b.side_units("B")

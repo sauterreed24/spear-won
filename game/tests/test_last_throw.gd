@@ -79,6 +79,13 @@ func test_you_call_yours_once_and_nobody_calls_it_for_you() -> void:
 	assert_eq(LastThrow.of(w, "A").k, "capital")
 	assert_false(LastThrow.stake(w, "A", "capital"))
 	assert_eq(LastThrow.wears(w, "A"), 0)
+	var low := _war()
+	_raise(low, "A", 3)
+	low.state.will.A = LastThrow.LOW
+	assert_eq(LastThrow.can_call(low), "", "or your men have nearly had enough")
+	assert_true(LastThrow.stake(low))
+	Will.add(low, "A", -90, "lost")
+	assert_eq(int(low.state.will.A), 1, "and nobody signs until it's settled")
 	var fresh := _war()
 	assert_ne(LastThrow.can_call(fresh), "", "nor before you have lost most of the island")
 	assert_false(LastThrow.stake(fresh))
@@ -241,6 +248,7 @@ func _penned(size := "m") -> War:
 	var seat := w.cap_cell("B")
 	for u in b.side_units("B"): if u.boss == "" and HexMap.dist(u, seat) > 4: b.place_unit(u, T._free_cell_near(b, seat))
 	_raise(w, "B", 5)
+	for t: Dictionary in w.state.towns: if t.side == "N" and HexMap.dist(w.cell(t), seat) <= 7: _hand(w, t, "B")
 	for h in b.map.within(seat, 6):
 		if HexMap.dist(h, seat) != 6 or h.edge or h.cost() >= 99 or h.t == "town" or b.unit_at(h): continue
 		var u := b.mk_unit("phalanx", "A", h.q, h.r, {"fac": "mac"})
@@ -254,6 +262,7 @@ func test_shut_in_he_puts_to_sea_with_a_real_force() -> void:
 		assert_false(Breakout.shut_in(w).is_empty(), size)
 		var most := 0
 		for i in 5:
+			b.weather = "clear"      # (no captain puts out in a storm)
 			b.end_player_turn()
 			if b.over: break
 			most = maxi(most, Breakout.party_ids(w).size())

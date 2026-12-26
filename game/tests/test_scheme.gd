@@ -335,6 +335,7 @@ func test_when_nothing_fits_he_takes_a_free_town_and_the_square_is_empty() -> vo
 	w.bld(last).walls = 0
 	for t: Dictionary in w.towns_of("A"): w.bld(t).walls = 9
 	w.state.scheme.next = ""
+	w.state["throw"].B.stage = "late"      # (nor has he a last throw to make)
 	_let_go(b)
 	var S: Dictionary = w.state.scheme
 	assert_eq([S.kind, S.stage, S.targets], ["", "march", [int(last.i)]])
