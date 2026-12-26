@@ -34,6 +34,10 @@ if kind == "war":
         for w in r["ways"]: c[w[0]][w[2] or "unfinished"] += 1
     for k, v in sorted(c.items()): print(f"  {k:8}", line(v, sum(v.values())))
     print(f"armies broken: ours {sum(r['broke']['A'] for r in rows)}, his {sum(r['broke']['B'] for r in rows)}, {sum(sum(r['broke'].values()) for r in rows) / max(1, len(rows)):.1f} a war. Second winds called: {sum(r['wind'] for r in rows)}")
+    if "quiet" in rows[0]:
+        n = max(1, len(rows))
+        print(f"an army broken after turn 10 in {sum(r['big'] > 0 for r in rows)} wars of {n}. Turns with no blow struck between the two: {med([r['quiet'] for r in rows]):.0f} of {med([r['turns'] for r in rows]):.0f} in a median war")
+        print(f"turns he was shut in round his seat, from turn 4 on: {med([sum(x < 2 for x in r['pent_line'][3:]) for r in rows]):.0f} in a median war, 5 or more in {sum(sum(x < 2 for x in r['pent_line'][3:]) >= 5 for r in rows)} of {n}, 10 or more in {sum(sum(x < 2 for x in r['pent_line'][3:]) >= 10 for r in rows)}")
     # what docs/r21-the-war-for-sicily.md asks of it
     ok = lambda name, x, good: print(f"  {'ok  ' if good else 'MISS'} {name}: {x}")
     size = lambda s: [r for r in rows if r["size"] == s]

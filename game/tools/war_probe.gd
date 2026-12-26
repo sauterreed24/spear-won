@@ -7,8 +7,16 @@ extends SceneTree
 ## With "tell" it prints the chronicle as it goes (without every single blow), with the will of both sides at each turn.
 ## "shore:selinus", "first:Henna" and "raise:riders" (or raise:foot) say where it lands, which town it goes for first and
 ## what it raises. A space in a name is written _.
+## With "block" it plays like two outsiders did: a strong block in the pass by his seat, and the rest takes a town a turn.
 ## With "blind" the bot plays as if he had no schemes, to see what answering them is worth.
 ## One line of JSON for each war, each starting with WAR. tools/godot/war_probe.sh runs many at once and adds them up.
+
+const PEN := 8      ## his men are shut in while all but one of them are this near his seat
+
+## A person fights better than the bot does, and no person ever lost the pass. The blocker's men are this much better, and he
+## has this much more a turn (in tens of drachmae), to stand in for it
+const ABLE := 1.2
+const ABLE_GOLD := 40
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -30,10 +38,12 @@ func _init() -> void:
 			Landing.land(w, said.shore if said.has("shore") else all[s % all.size()].key if "shores" in words else Landing.bot_pick(w))
 		var bot := WarBot.new(b)
 		bot.reads = not blind
+		bot.blocks = "block" in words
 		bot.first = said.get("first", "")
 		bot.taste = said.get("raise", "")
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")) if w.cap_cell("A") and w.cap_cell("B") else 0, "takes": 0, "take_turns": 0, "met": 0, "stall": false, "blind": blind,
-			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}, "first": "", "raised": {}, "said": said}
+			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}, "first": "", "raised": {}, "said": said,
+			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": []}
 		var free0 := {}
 		var ever := {}
 		var was := {}
@@ -44,11 +54,15 @@ func _init() -> void:
 		for u in b.side_units("A"): for e in b.side_units("B"): gap = mini(gap, HexMap.dist(u, e))
 		o.gap = gap
 		var led := 0
+		var drilled := {}
 		b.start()
 		var known := {}
 		for u in b.side_units("A"): known[u.id] = true
 		while not b.over and b.turn <= most:
 			var t1 := b.turn
+			if bot.blocks:
+				w.state.gold.A = w.gold("A") + ABLE_GOLD
+				for u in b.side_units("A"): if not u.hero and not drilled.has(u.id): drilled[u.id] = true; u.atk *= ABLE; u.def *= ABLE
 			bot.turn()
 			if not b.over: b.end_player_turn()
 			if tell:
@@ -61,6 +75,20 @@ func _init() -> void:
 					print("    (he means to ", S.kind if S.kind != "" else "take a free town", ", ", S.stage, " from ", w.town_at(b.map.cells[S.base]).name, " for ", S.targets.map(func(i: int) -> String: return w.town_at(b.map.cells[i]).name + " " + w.town_at(b.map.cells[i]).side),
 						", due ", S.due, ". ", Scheme.strength(w), " companies with power ", roundi(WarBot.power(men)), ", ", S.targets.map(func(i: int) -> int: return HexMap.dist(Scheme.middle(w, men), b.map.cells[i]) if men.size() else -1),
 						" hexes off. Ours nearest ", S.targets.map(func(i: int) -> int: return HexMap.dist(Scheme.middle(w, ours[0]), b.map.cells[i]) if ours.size() else -1), " with ", ours[0].size() if ours.size() else 0, " and power ", roundi(WarBot.power(ours[0])) if ours.size() else 0, ")")
+			# how it was between the two of them: did anybody strike the other side, and did his field army stay round his seat
+			var blow := false
+			for e in b.events:
+				if e.e != "clash": continue
+				var x := b.unit_by_id(int(e.a))
+				var y := b.unit_by_id(int(e.d))
+				# (whoever fell to it is off the list already)
+				if (x == null or x.side != "N") and (y == null or y.side != "N") and x != y: blow = true
+			if not blow: o.quiet += 1
+			var seat := w.cap_cell("B")
+			var loose := 0
+			if seat: for u in b.side_units("B"): if u.boss == "" and u.guard == 0 and HexMap.dist(u, seat) > PEN: loose += 1
+			if seat and loose + Sea.ships(w, "B").size() < 2: o.pent += 1
+			o.pent_line.append(loose + Sea.ships(w, "B").size())
 			for e in b.events:
 				match e.e:
 					"chron": if tell and not "[b]" in e.txt: print("   ", e.txt)
@@ -72,7 +100,7 @@ func _init() -> void:
 						var y := b.unit_by_id(int(e.d))
 						if x and y and x.side != "N" and y.side != "N": o.met = t1
 					"sails": if e.what == "wind": o.wind += 1
-					"break": if e.has("field"): o.broke[e.side] += 1
+					"break": if e.has("field"): o.broke[e.side] += 1; if t1 > 10: o.big += 1
 					"scheme":
 						# his kind is blank in the event until you've seen it. The state has it
 						var kind: String = e.kind if e.kind != "" else str(w.state.scheme.kind)

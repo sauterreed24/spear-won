@@ -35,6 +35,10 @@ var reads := true
 ## for the probe: the town it goes for before any other, and what it raises: "" what is worth most, "riders" or "foot"
 var first := ""
 var taste := ""
+## for the probe: play as two outsiders did. Most of the army shuts the way out of his seat and sits there, and the rest
+## walks round the free towns
+var blocks := false
+var wall: Array[Cell] = []      # where it's shut, worked out once
 var off := {}                   # places nobody stops at this turn: beside a town he may be waiting behind
 var leans := {}                 # town -> how much more it's worth to us than usual, with his scheme as it stands
 ## which answers it gave, for the probe: {answer: turns}
@@ -51,12 +55,13 @@ func turn() -> void:
 	if b.over: return
 	_skills()
 	_spend()
-	_campaign()
+	if blocks: _shut_him_in()
+	else: _campaign()
 	_statecraft()
 	if b.over: return
 	_enter()
 	if not b.over: _buy()
-	if reads and not b.over: _grab()
+	if reads and not blocks and not b.over: _grab()
 	if not b.over: _fight()
 
 # ------------------------------------------------------------------ talking
@@ -232,6 +237,83 @@ func _campaign() -> void:
 			else: u.order = "hold"; _send(u, stop)
 	# nobody runs off after somebody else's quarrel
 	for c in b.map.cells: if not at.any(func(x: Cell) -> bool: return HexMap.dist(c, x) <= LEASH): b.shun[c.i] = true
+
+# -- the player who sits in the pass
+
+const WALL := [5, 9]            ## how far from his seat the way out is looked for
+const WALL_LEAST := 4           ## companies in the pass before anybody goes for a town
+const WALL_SHARE := 0.6
+const PAIR := 2
+
+## the hexes that shut his seat in: the shortest ring of open ground round it, counted by the way on foot
+func _pass() -> Array[Cell]:
+	var seat := w.cap_cell("B")
+	var far := {seat.i: 0}
+	var rings: Array = [[seat]]
+	while rings.size() <= WALL[1]:
+		var next: Array[Cell] = []
+		for c: Cell in rings.back():
+			for n in b.map.neighbors(c): if not far.has(n.i) and n.cost() < 99 and not n.edge: far[n.i] = rings.size(); next.append(n)
+		if next.is_empty(): break
+		rings.append(next)
+	var best: Array[Cell] = []
+	for d in range(WALL[0], rings.size()): if best.is_empty() or rings[d].size() < best.size(): best.assign(rings[d])
+	return best
+
+func _shut_him_in() -> void:
+	b.shun = {}; leans = {}; off = {}; towns = {}; lead = null
+	tactics.with = [] as Array[Unit]
+	if w.cap_cell("B") == null: _campaign(); return
+	if wall.is_empty(): wall = _pass()
+	var h := b.hero_of("A")
+	var stay: Array[Unit] = []
+	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and not w.state.broken.has(u.id) and u.cls != "siege")
+	for u in b.side_units("A"): u.goal_q = -9999; u.goal_r = -9999
+	for u in free.duplicate():
+		var t := w.town_at(b.hex_of(u))
+		if not t.is_empty() and not t.siege.is_empty() and t.siege.side == "A": _sit(u); free.erase(u)
+	var middle := wall[0]
+	for c in wall:
+		var far := func(x: Cell) -> int: return wall.reduce(func(n: int, y: Cell) -> int: return n + HexMap.dist(x, y), 0)
+		if far.call(c) < far.call(middle): middle = c
+	# the heavy foot shuts the pass, the nearest first
+	var men := free.duplicate()
+	_sort_men(men, func(u: Unit) -> int: return HexMap.dist(u, middle) + (0 if u.cls in Battle.INF else 6))
+	var n := clampi(roundi(free.size() * WALL_SHARE), mini(WALL_LEAST, free.size()), wall.size() + 3)
+	var line: Array = men.slice(0, n)
+	var spots := b.map.within(middle, 5).filter(func(c: Cell) -> bool: return c.cost() < 99 and not c.edge and (c.t != "town" or w.town_at(c).side == "A"))
+	var gate := wall.map(func(c: Cell) -> int: return c.i)
+	spots.sort_custom(func(x: Cell, y: Cell) -> bool:
+		var p := HexMap.dist(x, middle) + (0 if x.i in gate else 20)
+		var q := HexMap.dist(y, middle) + (0 if y.i in gate else 20)
+		return p < q or (p == q and x.i < y.i))
+	for c: Cell in spots:
+		if line.is_empty(): break
+		var u := _nearest(line, c)
+		line.erase(u); free.erase(u)
+		_post(u, c, stay)
+	for u in stay: _sit(u)
+	lead = middle
+	# and the rest take a town at a time, two by two
+	var never := []
+	while free.size():
+		var one: Unit = free[0]
+		var to := _best_town([one], never, true)
+		if to == null: break
+		never.append(to.i)
+		towns[to.i] = true
+		for k in PAIR:
+			if free.is_empty(): break
+			var u := _nearest(free, to)
+			free.erase(u)
+			if HexMap.dist(u, to) <= SET_LOOSE: u.order = "advance"
+			else: u.order = "hold"; _send(u, to)
+	for u in free: _post(u, middle, stay)
+	var at: Array = [middle] + never.map(func(i: int) -> Cell: return b.map.cells[i])
+	for c in b.map.cells: if not at.any(func(x: Cell) -> bool: return HexMap.dist(c, x) <= LEASH + 1): b.shun[c.i] = true
+	if h == null: lead = null
+
+func _sort_men(L: Array, by: Callable) -> void: L.sort_custom(func(x: Unit, y: Unit) -> bool: return by.call(x) < by.call(y) or (by.call(x) == by.call(y) and x.id < y.id))
 
 ## a town of ours to get well in, with nobody in it
 func _home_for(u: Unit) -> Cell:
