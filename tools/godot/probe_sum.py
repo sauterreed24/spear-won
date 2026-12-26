@@ -54,6 +54,9 @@ if kind == "war":
     x = med([ruins(r) for r in rows]); ok("schemes ruined in a median war, 2", f"{x:.0f}", x >= 2)
     e = each(rows, "ruined"); n = max(1, sum(e.values()))
     for k in ("met", "robbed", "held"): ok(f"of them {k}, at least 20%", f"{100 * e[k] / n:.0f}%", e[k] >= 0.2 * n)
+    if any("caps_new" in r for r in rows):
+        n = max(1, len(rows)); add = lambda k: sum(r.get(k, 0) for r in rows); gone, got = add("caps_away"), add("caps_taken")
+        print(f"  his captains: {add('caps_new') / n:.1f} new and {add('caps_back') / n:.1f} back in a war, {gone / n:.1f} got away and {got / n:.1f} taken ({100 * got / max(1, gone + got):.0f}% of those beaten, 30% to 60% wanted). One beaten twice in {sum(r.get('caps_twice', 0) > 0 for r in rows)} wars of {n}")
     if any("throws" in r for r in rows):
         for x, name in (("B", "his"), ("A", "ours")):
             T = [t for r in rows for t in r.get("throws", []) if t[0] == x]

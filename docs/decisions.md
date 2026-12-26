@@ -637,3 +637,16 @@ What you see:
 - **A company away in enemy hands keeps its captain's name.** A new man with the same name would have been standing in his place when he came back.
 - **A captain who has got away is only caught by the pursuit.** His men run for a turn or two and can still be cut down. Letting a second blow on them take him made liars of the forecast and left almost nobody to come back.
 - **A captain starts in the open and never leads the men hidden in a wood.** They come out into the middle of our line, and at Lilybaeum he was taken nine times in nine.
+
+## R22, captains in War
+
+- **A captain in War leaves his company when it breaks, and the pursuit can still catch him if it rides down the men he ran with.** The card for the pursuit names him, so going after him is a choice.
+- **When his whole army breaks, his captain gets away or is taken by the same rule as when his company breaks alone.** Two of yours on opposite sides of him do it either way.
+- **His captains' companies are 15% fuller on Recruit and Veteran and no fuller on Companion.** Companion War was already at the bottom of what we want.
+- **A captain who is due back joins the next force while it is still making ready.** Waiting for it to march, he came back in one war out of five.
+- **In your next war against the same power a captain's grudge is against that kind of company.** The company that broke him isn't there any more.
+- **A captain you hold goes home if you lose the war.** You aren't the one writing the terms.
+- **The two captains a power keeps are the two you have beaten most.** They are the ones you'd know by name.
+- **Captains stay on file until the next war against that power is over.** Leaving a war halfway shouldn't wipe out people you know.
+- **Nobody asked is a captain kept.** Handing him back is worth 10 to spend and has to be chosen.
+- **Rome raises one company fewer on Companion than it did.** It won four wars in five there, and with a captain in each force nothing should be harder than it was. A little less silver changed nothing that could be told from luck.

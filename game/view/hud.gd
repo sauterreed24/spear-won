@@ -1387,7 +1387,7 @@ func dialogue_open() -> bool: return dlg.visible
 func _show_line() -> void:
 	var l: Dictionary = _lines[_li]
 	var c: String = l.get("c", "scout")
-	var nm := UIKit.char_name(c, hero_name)
+	var nm: String = l.get("n", UIKit.char_name(c, hero_name))
 	for ch in dlg_por.get_children(): ch.queue_free()
 	dlg_por.add_child(UIKit.Portrait.new(c, nm, 64 if narrow else 84))
 	dlg_name.text = nm + ("" if not l.has("sub") else "  ·  " + str(l.sub))
