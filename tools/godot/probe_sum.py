@@ -37,7 +37,9 @@ if kind == "war":
     if "quiet" in rows[0]:
         n = max(1, len(rows))
         print(f"an army broken after turn 10 in {sum(r['big'] > 0 for r in rows)} wars of {n}. Turns with no blow struck between the two: {med([r['quiet'] for r in rows]):.0f} of {med([r['turns'] for r in rows]):.0f} in a median war")
-        print(f"turns he was shut in round his seat, from turn 4 on: {med([sum(x < 2 for x in r['pent_line'][3:]) for r in rows]):.0f} in a median war, 5 or more in {sum(sum(x < 2 for x in r['pent_line'][3:]) >= 5 for r in rows)} of {n}, 10 or more in {sum(sum(x < 2 for x in r['pent_line'][3:]) >= 10 for r in rows)}")
+        # all but one of his companies near his seat, and no more than two towns to his name
+        shut = [sum(x < 2 and t[3] <= 2 for x, t in list(zip(r["pent_line"], r["line"]))[3:]) for r in rows]
+        print(f"turns he was shut in round his seat, from turn 4 on: {med(shut):.0f} in a median war, 5 or more in {sum(x >= 5 for x in shut)} of {n}, 10 or more in {sum(x >= 10 for x in shut)}")
     # what docs/r21-the-war-for-sicily.md asks of it
     ok = lambda name, x, good: print(f"  {'ok  ' if good else 'MISS'} {name}: {x}")
     size = lambda s: [r for r in rows if r["size"] == s]

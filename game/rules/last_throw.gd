@@ -10,6 +10,8 @@ extends RefCounted
 ## of them is fresh. Each side has one, once a war. His general calls it as soon as he can. You call yours yourself
 ## (can_call, stake). A power that can't or won't goes on losing Will.QUARTERS a turn, so no war stands still.
 ##
+## (Breaking the army that comes to stop him costs the other side what a broken army always costs, and no more.)
+##
 ## War.state.throw: {A: {stage: "" / "called" / "out" / "won" / "lost" / "late" / "off", turn: when that stage began, k:
 ## "capital" / "general" / "town", i: the town, as a cell index, -1 for a general, name, due: the last turn he has, ids: the
 ## companies that marched}, B: ...}
