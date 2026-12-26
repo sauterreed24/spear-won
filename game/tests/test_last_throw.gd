@@ -126,6 +126,8 @@ func test_beating_him_costs_him_dear_and_he_asks_for_terms() -> void:
 	w.battle.turn += 1
 	Peace.turn(w)
 	assert_false(Peace.offers(w), "once")
+	assert_eq(WarTale._of(w).worst.B.why, "throw_lost")
+	assert_string_contains(WarTale._turning(w, "B", WarTale._of(w).worst.B), str(x.name))
 
 func test_losing_two_thirds_of_them_one_at_a_time_loses_it_too() -> void:
 	for side: String in ["A", "B"]:
