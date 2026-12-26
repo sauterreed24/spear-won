@@ -24,6 +24,9 @@ const KILL := 25.0            ## what finishing somebody off is worth, in streng
 const WATCHED := 0.6          ## how much a hex is minded for each enemy who could strike there, by a company that fights hand to hand
 const EXPOSED := 12.0         ## and by one that doesn't
 const FRESH := 1              ## turns after your own blow at a town's militia that the rest may join in
+const WEAK := 0.55            ## a company with less than this share of its men looks to itself first
+const SCREEN := 2             ## how near a shooter one of our line has to stand to be in front of him
+const EXPECT := 0.85          ## what a blow is likely to come to, of what it would do from the front
 const NOBODY := {"go": null, "strike": -1}
 
 static func on(b: Battle) -> bool: return b.mode == "war" and b.scenario != null
@@ -98,7 +101,11 @@ static func _back(b: Battle, who: Array[Unit], was: Dictionary) -> void:
 	for u in who: u.q = was[u].q; u.r = was[u].r; b.occ[was[u].i] = u
 
 static func pending(b: Battle) -> Array[Unit]:
-	return b.side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed and not u.unseen and not WarPursuit.owed(b, u))
+	var L := b.side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed and not u.unseen and not WarPursuit.owed(b, u))
+	# the line first and the shooters after it, so they know whom they're standing behind
+	var out: Array[Unit] = []
+	for far in [false, true]: for u: Unit in L: if _far(u) == far: out.append(u)
+	return out
 
 static func think(b: Battle, u: Unit) -> Dictionary:
 	if of(u) == "advance" and not _besieging(b, u): return b.would_do(u, _manner(u))
@@ -191,6 +198,33 @@ static func anchor(b: Battle, u: Unit) -> Cell:
 
 static func _far(u: Unit) -> bool: return u.cls in ["missile", "skirm", "siege"]
 
+## ground this company has no business on: a shooter who two or more of them could get at with none of our line in front of
+## him, and anybody already cut up who would be finished there next turn. `blows` is what each of theirs would do to him,
+## the hardest first (_blows)
+static func _exposed(b: Battle, u: Unit, h: Cell, n: int, blows: Array) -> bool:
+	if n == 0: return false
+	if _far(u) and n >= 2 and not _behind(b, u, h): return true
+	if u.hp >= u.maxhp * WEAK: return false
+	var sum := 0.0
+	for i in mini(n, blows.size()): sum += blows[i]
+	return sum >= u.hp
+
+static func _behind(b: Battle, u: Unit, h: Cell) -> bool:
+	var foe: Unit = null
+	for o in b.side_units("B"): if not o.routed and (foe == null or HexMap.dist(o, h) < HexMap.dist(foe, h)): foe = o
+	if foe == null: return true
+	var d := HexMap.dist(foe, h)
+	return b.side_units("A").any(func(o: Unit) -> bool: return o != u and not _far(o) and not o.hero and not o.routed and HexMap.dist(o, h) <= SCREEN and HexMap.dist(o, foe) < d)
+
+static func _blows(b: Battle, u: Unit) -> Array:
+	var here := b.hex_of(u)
+	var L := []
+	for o in b.side_units("B"):
+		if o.routed or HexMap.dist(o, here) > 12: continue
+		L.append(b.calc(o, u, b.hex_of(o), o.rng.y > 1).dmg * EXPECT)
+	L.sort(); L.reverse()
+	return L
+
 static func _weigh(b: Battle, u: Unit) -> Dictionary:
 	var here := b.hex_of(u)
 	var order := "hold" if of(u) == "advance" else of(u)
@@ -199,11 +233,13 @@ static func _weigh(b: Battle, u: Unit) -> Dictionary:
 	var rg: Dictionary = {here.i: {"c": 0, "prev": null, "h": here}} if stay else b.move_range(u)
 	var at := here if stay else anchor(b, u)
 	var hot := b.threats(u)
+	var blows := _blows(b, u) if not stay and u.hp < u.maxhp * WEAK and hot.size() else []
 	var best := {}
 	var bs := -1e9
 	for i: int in rg:
 		var h: Cell = rg[i].h
 		if h != here and (HexMap.dist(h, at) > KEEP or h.t == "town"): continue
+		if not stay and _exposed(b, u, h, hot.get(i, 0), blows): continue
 		for d in b.targets_from(u, h, foes):
 			if u.cls == "siege" and h != here: continue      # an engine that has moved can't shoot
 			var f := b.forecast(u, d, h)
@@ -216,14 +252,15 @@ static func _weigh(b: Battle, u: Unit) -> Dictionary:
 			if s > bs: bs = s; best = {"go": h, "strike": d.id}
 	if best.size(): return best
 	if stay: return {"go": here, "strike": -1}
-	return {"go": _come_up(b, u, at, rg, hot), "strike": -1}
+	return {"go": _come_up(b, u, at, rg, hot, blows), "strike": -1}
 
 ## with nobody to strike it closes up on the army, the foot on the side the enemy is and whoever shoots on the other
-static func _come_up(b: Battle, u: Unit, at: Cell, rg: Dictionary, hot: Dictionary) -> Cell:
+static func _come_up(b: Battle, u: Unit, at: Cell, rg: Dictionary, hot: Dictionary, blows: Array) -> Cell:
 	var here := b.hex_of(u)
 	var beside := b.in_contact(u)
-	if at == here and not (_far(u) and beside): return here
-	if HexMap.dist(here, at) <= KEEP and not (_far(u) and (beside or hot.get(here.i, 0) > 1)): return here
+	var bad := _exposed(b, u, here, hot.get(here.i, 0), blows)
+	if at == here and not bad and not (_far(u) and beside): return here
+	if HexMap.dist(here, at) <= KEEP and not bad and not (_far(u) and (beside or hot.get(here.i, 0) > 1)): return here
 	var walk := {} if HexMap.dist(here, at) <= KEEP + 1 else b.walk_field(u, at)
 	var foe: Unit = null
 	for o in b.side_units("B"): if not o.routed and (foe == null or HexMap.dist(o, at) < HexMap.dist(foe, at)): foe = o
@@ -237,5 +274,7 @@ static func _come_up(b: Battle, u: Unit, at: Cell, rg: Dictionary, hot: Dictiona
 		var s: float = maxf(0.0, (walk.get(i, 60.0) if walk.size() else float(d)) - KEEP) * 4.0 + (1.5 if d < 1 else 0.0)
 		if foe: s += HexMap.dist(h, foe) * (-0.6 if _far(u) else 0.3)
 		s += hot.get(i, 0) * (2.0 if _far(u) else 0.4) - b.terr_def(h, u) * 1.5 + rg[i].c * 0.02
+		# (it would sooner leave the army for a turn than be cut down with it)
+		if s < bs and _exposed(b, u, h, hot.get(i, 0), blows): s += 30.0 + 3.0 * hot.get(i, 0)
 		if s < bs: bs = s; best = h
 	return best

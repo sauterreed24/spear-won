@@ -82,13 +82,13 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 0.75], "more": [0, 1, 1], "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.8, 0.9], "more": [0, 1, 1], "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.25, "silver": [1.15, 1.25, 1.25], "more": [2, 3, 5], "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "silver": [1.1, 0.9, 0.3], "more": [2, 2, 2], "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
 	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
-	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "found_every": 6, "inc": 1.05, "court": 0.35},
+	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "silver": [1.0, 1.4, 1.0], "found_every": 6, "inc": 1.05, "court": 0.35},
 }
 
 ## the war throws up choices between turns. WarEvents has the words that go with each, resolve_event what comes of them
@@ -170,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "last": Will.fresh_last(), "bought": []}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": []}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -272,6 +272,7 @@ func objective() -> String:
 	if Peace.truce(self): return "Truce for %d more turn%s" % [_i(state.peace.truce), "s" if _i(state.peace.truce) > 1 else ""]
 	for side: String in ["B", "A"]:
 		if Will.sails(self, side): return "%s ships are making for %s" % ["Enemy" if side == "B" else "Your", town_at(battle.map.cells[_i(state.wind[side].port)]).name]
+	if LastThrow.about(self) != "": return LastThrow.about(self)
 	if cap_cell("B") == null: return "Break the enemy's will to fight"
 	return "Break their will to fight. Their capital is %s" % cap_town("B").name
 
@@ -329,7 +330,7 @@ func relink() -> void:
 		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -353,7 +354,7 @@ func _bring_up_to_date() -> void:
 
 ## what of all this could change what he means to do (Battle.world_hash). Asked all the time, so it stays short
 func fingerprint() -> int:
-	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce)])
+	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"])])
 	for t: Dictionary in state.towns: h = h * 31 + hash(t.side) + (0 if t.siege.is_empty() else 7 + _i(t.siege.left) * 2 + int(t.siege.side == "A"))
 	return h
 
@@ -625,12 +626,40 @@ func _connect() -> void:
 	for t in state.towns: _way(cell(t), a if a else z, {})
 	if a and z:
 		_two_ways(z, a)
+		for h: Cell in [a, z]: _open_out(h)
 		return
 	# Macedon is still at sea: his seat has its two roads as far as the next town inland
 	var seat := a if a else z
 	var inland: Array = _nearest_towns(seat, 99).filter(func(c: Cell) -> bool: return HexMap.dist(c, seat) >= INLAND)
 	_two_ways(seat, inland[0])
 	for h: Cell in Landing.reserve(self): _two_ways(seat, h, SHORE_FILL)
+	_open_out(seat)
+
+## Rome used to sit behind the mountain at Messana for a whole war, with one gap in front of it that three companies could
+## stop. A seat has two roads to different towns, never nearer each other than ROADS_APART once they have left it, and no
+## mountain beside either, so that a line has room to form
+func _open_out(seat: Cell) -> void:
+	var L: Array = _nearest_towns(seat, 99).filter(func(c: Cell) -> bool: return HexMap.dist(c, seat) >= INLAND)
+	if L.is_empty(): return
+	var near := _way(seat, L[0], {})
+	var ways: Array = [near]
+	for apart in [ROADS_APART, 1]:
+		var shut := {}
+		for c in near: if HexMap.dist(c, seat) > LEAVES: for n in battle.map.within(c, apart - 1): shut[n.i] = true
+		for t: Cell in L.slice(1, 6):
+			if shut.has(t.i): continue
+			var other := _way(seat, t, shut, SHORE_FILL)
+			if other.size(): ways.append(other); break
+		if ways.size() > 1: break
+	for way: Array[Cell] in ways:
+		for c in way:
+			if HexMap.dist(c, seat) > NECK: continue
+			for n in battle.map.neighbors(c): if n.t == "mount": n.t = "hill"
+			if c.t in ["plain", "meadow", "farm", "sand", "hill", "forest", "marsh"]: c.t = "road"
+
+const ROADS_APART := 3     ## hexes between the coast road and the inland one, counted from one to the other
+const LEAVES := 3          ## how far from the seat they may still run side by side
+const NECK := 8            ## and how far out it matters
 
 const INLAND := 6
 const SHORE_FILL := 1      ## the river mouths at Selinus and Heraclea have one hex beside them on the smaller maps
@@ -803,10 +832,10 @@ func income(side: String) -> int:
 
 ## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
 ## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
-const HIS_SILVER := [30, 100, 240]
+const HIS_SILVER := [20, 78, 230]
 
 ## the most companies he keeps in the field, by the size of the island. Rome keeps a few more (PERS)
-const HIS_MOST := {"s": 14, "m": 16, "l": 15}
+const HIS_MOST := {"s": 14, "m": 14, "l": 15}
 
 const HIS_LIGHT := 1.0 / 3.0   ## and the share of them that throw or shoot, at most
 
@@ -1094,7 +1123,7 @@ func ways_in(t: Dictionary) -> Array:
 
 ## does this company eat tonight? Every rule about hunger is here
 func supplied(u: Unit) -> bool:
-	if Gifts.feeds(self, u) or Sea.fed(self, u): return true
+	if Gifts.feeds(self, u) or Sea.fed(self, u) or LastThrow.feeds(self, u): return true
 	if Scheme.starves(self, u): return false
 	return _nearest_own_town(u) <= SUPPLY_R and not Gifts.starves(self, u)
 
@@ -1224,6 +1253,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	b.log_chron("%s fell to %s. For a few turns it pays half and may revolt." % [t.name, FAC[t.own].n], "good" if u.side == "A" else "bad")
 	b.gain_xp(u, 25)
 	_lost(t, prev)
+	if prev == "N": FreeTowns.fell(self, u.side, t)
 	Will.add(self, u.side, Will.TAKEN, "taken")
 	_changed(t)
 	Gifts.taken(self, u, t, prev)
@@ -1638,6 +1668,7 @@ func ai_turn() -> void:
 	var rep := {"turn": b.turn, "built": 0, "raised": 0, "envoys": 0, "founded": 0, "orders": 0}
 	state.ai = rep
 	Landing.turn(self)
+	var ships := Breakout.purse(self)      # silver put by for his ships when he's shut in
 	var mine: Array = towns_of("B")
 	for i in range(mine.size() - 1, 0, -1):
 		var j := b.rng.randi_range(0, i)
@@ -1650,7 +1681,7 @@ func ai_turn() -> void:
 			var lv := _i(bb.get(k, 0))
 			if lv >= bld_max(k, bb) or lv >= BLD[k].cost.size() - 1: continue
 			var c := bld_cost(k, lv + 1, fac, "B", t)
-			if gold("B") - c > _reserve(P) + 120 and b.rng.randf() < 0.55:
+			if gold("B") - c > _reserve(P) + 120 + ships and b.rng.randf() < 0.55:
 				state.gold.B = gold("B") - c
 				bb[k] = lv + 1
 				rep.built += 1
@@ -1677,6 +1708,7 @@ func ai_turn() -> void:
 			if b.side_units("B").size() >= cap: break
 			var few := b.side_units("B").size() < 6 + b.turn / 4
 			var keep := _reserve(P) if n else 0.0 if few else _reserve(P) * 0.5
+			keep += ships
 			var best := ""
 			# he'd sooner save up than send out an army of slingers
 			var men := b.side_units("B")

@@ -18,14 +18,17 @@ extends RefCounted
 ## A captured officer:        officer (the king or your leader asks), where {towns}, next {kind} (he answers)
 ## At the table:              herald (he asks for peace), had (the king, when a scheme of his came off, {} otherwise), sign (you),
 ##   signed (him, when it's done), refuse (you), ask (you go to him), his_terms (his answer)
-## Word he sends you by herald, the morning after (WarTalk.morning, one a turn at most): begun, to_met, to_held, to_robbed,
+## The last throw (LastThrow): throw_his, throw_ours, throw_ours_won, throw_ours_lost {town: what it's for}, and his throw_win,
+##   throw_fail
+## Word he sends you by herald, the morning after (WarTalk.morning, one a turn at most): to_throw_capital, to_throw_town {town},
+##   to_throw_general {me}, begun, to_met, to_held, to_robbed,
 ##   to_untaken, to_off, to_trap {town: where his stores were, aim: the towns he was after}
 ##
 ## War.state.talk: {from: how many wars came before this one, turn, A, B: lines said this turn by each side, gifts: [towns
 ## remarked on], due: {m, town, aim, turn} the word on its way to you, every moment used: [how many times, the turn it was last asked for]}
 
 const MOST := 2                  ## lines a turn from either side. A town's gift isn't worth a second one
-const ENEMY := ["met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
+const ENEMY := ["throw_win", "throw_fail", "met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
 const KINGS := ["spear", "officer", "had", "sign", "refuse", "ask"]      ## the king's to say, when he's the one you serve
 const WAR_ONLY_MAC := ["spear", "heads", "had"]
 
@@ -177,6 +180,34 @@ const OURS := {
 			"We've lost {town}. Get what's left of the treasury on a mule.",
 			"They're in {town}. Bring out everyone you can by the other gate.",
 			"{town} has fallen. We'll have to hold court somewhere else."]},
+	"throw_his": {"menon": [
+			"He's sent for everybody, and it's {town} he wants. We've got until tomorrow.",
+			"Every road's full of his men. They're coming for {town}.",
+			"He's emptied his garrisons. I'd put somebody at {town} tonight."],
+		"any": [
+			"He has called in everyone he has. It's {town} he's after.",
+			"His garrisons are on the road. All of them, for {town}.",
+			"This is all he's got, and it's coming to {town}."]},
+	"throw_ours": {"menon": [
+			"Everybody who can carry a spear, then. We're going to {town}.",
+			"We've lost most of the island, so we may as well all go to {town} together.",
+			"Tell them {town}, and tell them to eat first."],
+		"any": [
+			"Call them all in. We march on {town} in the morning.",
+			"Every company we have goes to {town}. Leave the baggage.",
+			"I'm not going to sit here and count towns. It's {town}, and we all go."]},
+	"throw_ours_won": {"menon": [
+			"That's {town} done. They're singing back there, badly.",
+			"It worked! I'd written a letter home in case it didn't."],
+		"any": [
+			"We did what we came to {town} for. Now let him worry.",
+			"Good. The men will believe the next thing I tell them."]},
+	"throw_ours_lost": {"menon": [
+			"That was all of us, and it wasn't enough.",
+			"We don't have another one of those in us."],
+		"any": [
+			"I asked them for everything and they gave it. It wasn't enough.",
+			"There's nobody left to call. We ought to talk to him."]},
 	"heads": {"menon": ["Mind your heads!", "Stand clear! He's going to throw it!", "Heads down, all of you!"]},
 	"officer": {"any": [
 			"Give him a chair. I have one question for you, and then you can eat.",
@@ -229,6 +260,8 @@ const HIS := {
 		"untaken": ["The gate stood open for days and nobody came in. Shut it.", "He thought it was too cheap. So would I.", "They're not coming. Get those men out of the sun."],
 		"off": ["Write to the Council. Say it went as I told them it would.", "Both towns, and inside the time. I'll have that in writing.", "That should pay for itself by the spring."],
 		"off_trap": ["He came in because I left it open. I'd half hoped he wouldn't.", "Those were good men. Let them collect their dead.", "It cost me an open gate and one sleepy sentry."],
+		"throw_win": ["Tell the Council they may keep their letter of recall.", "I spent everything I had on that. It was worth it."],
+		"throw_fail": ["That was the last of the money, and the last of the men.", "I bet all of it. I won't be doing that again, I have nothing to do it with."],
 		"herald": ["I told the Council you were a story sailors tell. Now I have to go home and explain.", "They say in Carthage that you can't bargain with a dead man. What do you want for it?", "I can go on paying soldiers or I can pay you. I've done the sum."],
 		"herald_other": ["I told the Council it would be over by the harvest. Now I have to go home and explain.", "The Council has stopped answering my letters. Tell me what you want for it.", "The Council wants to know what it would cost to stop. So do I."],
 		"signed": ["It's a fair price. I've paid worse.", "I'll read it out to them myself. Somebody ought to.", "You'll have it on time. We always pay on time."],
@@ -240,6 +273,8 @@ const HIS := {
 		"untaken": ["He didn't come. Shut the gate and get the men something to eat.", "Three nights in a ditch for nothing. Up, all of you.", "He smelled it. I'd think less of him if he hadn't."],
 		"off": ["Both towns are ours. Dig the ditch and set the watch.", "It's done. Nobody drinks until the walls are manned.", "That's what we came for. Now we keep it."],
 		"off_trap": ["I don't care for ambushes. My tribunes talked me into it.", "Stop there. They've had enough.", "My father would have called that a trick. He'd have used it, too."],
+		"throw_win": ["They walked here on empty stomachs and still won. See that they're fed.", "That's one. Now we go and get the rest back."],
+		"throw_fail": ["They did all I asked. It's my name on it.", "Bring in the wounded. I'll go and see him myself."],
 		"herald": ["Rome doesn't ask. I'm here, though.", "The Senate doesn't know I've come. Say what you want.", "I have two sons in that army. What are your terms?"],
 		"signed": ["It's written. Rome keeps what it writes.", "Give me the pen. I won't have a clerk do it.", "I'll carry it home myself. If they want to shout at somebody I'll be there."],
 		"his_terms": ["You came yourself. I'll remember that while I write it.", "Read it before you sign. I would.", "It's the same as I'd have offered you in the spring."]},
@@ -251,6 +286,8 @@ const HIS := {
 		"off": ["That went the way I said it would. I'd write down the date.", "Two towns. I'll take the one with the better beds.", "Send to the king. Leave out how close it was."],
 		"off_trap": ["I'd been lying behind that town since yesterday. I was about to give up.", "He did stop and look at the gate. I'll give him that.", "I've had that done to me. It's better from this side."],
 		"ashore": ["The king's thrown his spear. We'd better go and stand round it.", "Nobody drowned. I'll call that a landing.", "So this is Sicily. It was flatter on the map."],
+		"throw_win": ["I'd have put money against that, and I planned it.", "The king wanted to lead it himself. I shall be hearing about it for years."],
+		"throw_fail": ["That was all of it. I did say so to the king.", "Well, nobody can say we kept anything back."],
 		"herald": ["He says he's been dead, and he didn't care for this any better.", "The king would have come himself. He's busy not admitting it.", "I was told to be proud about this. Shall we take that part as done?"],
 		"signed": ["By tomorrow he'll be saying it was my idea.", "I've signed worse. I was younger.", "Good. I was running out of ways to tell him."],
 		"his_terms": ["The king would have let you off lighter. That's why he sent me.", "It's not a long list. He wanted a longer one.", "I left out the part where you say you're sorry."]},
@@ -261,6 +298,8 @@ const HIS := {
 		"untaken": ["Nobody in Sicily trusts an open gate.", "He looked at it and went away. Shut it.", "Then I'll have to find something he does want."],
 		"off": ["Have it read out in the agora. Both towns, by name.", "Timoleon had a crowd on the quay for less than this.", "Both of them, and the walls still up. Give the men some wine."],
 		"off_trap": ["The Athenians were sure of themselves too.", "That's the oldest trick in the city and it still works.", "Enough. Let them pick up their wounded."],
+		"throw_win": ["Send a runner home. They can stop packing.", "The Six Hundred told me not to try it. I'll read that letter out loud."],
+		"throw_fail": ["Those were their sons. I'd better be the one who tells them.", "That was the whole city out there. There isn't another one."],
 		"herald": ["Half of Syracuse will want me dead for this.", "I came at night so nobody would see me on the road. Let's be quick.", "The other half of Syracuse wanted me to ask you a month ago."],
 		"signed": ["There. Now I have to get home before the news does.", "Put my name first. They'll want to know who to blame.", "I'll have the stone cut small."],
 		"his_terms": ["I won't make a speech. I've had to sit through too many.", "Syracuse has seen worse terms than these. I've got some of them at home.", "Sign it and go, before the assembly thinks of something else."]}}
@@ -268,6 +307,9 @@ const HIS := {
 ## what he sends to say to you, by a herald
 const WORD := {
 	"hamilcar": {
+		"to_throw_capital": ["The Council wants to know what I've done with its army. I'm bringing it to {town}. All of it.", "I have one army left and I've paid it in advance. You'll see it at {town}. Send the children out."],
+		"to_throw_town": ["I was at {town} before you ever saw this island. I'm coming back, with every man I have.", "Everything I can still pay for is on its way to {town}. I wanted you to have a day's notice."],
+		"to_throw_general": ["Every man I have is coming to find you, {me}. I'd sooner lose to somebody I had met.", "You've beaten my captains, {me}. Now I'd like you to try me. Every company I have is coming."],
 		"begun": ["The Council has voted me more silver. I'd sooner you heard that from me than from a spy.", "I have bought everything there was to buy at {town}. Come and look at the bill.", "My clerks are working late. You'll have seen the lamps at {town}."],
 		"to_met": ["Take up your dead, and let me take up mine. After that I owe you a harder day.", "That was well fought. I've told the Council so, and they didn't thank me for it."],
 		"to_held": ["Whoever holds {aim} for you is worth his pay. Tell him I said it.", "I've called my men back from {aim}. They were hired by the day."],
@@ -276,6 +318,9 @@ const WORD := {
 		"to_off": ["I hold {aim} now and nobody inside was harmed. You have my word on it.", "I mean to trade at {aim}. Your merchants can come and go as they did before."],
 		"to_trap": ["Your men at {town} were brave about it. Come for your dead tomorrow. Nobody will shoot.", "I left a gate open at {town} and your men came in. I'm sorry about the ones in front."]},
 	"postumius": {
+		"to_throw_capital": ["I won't sit in a corner until my year is out. I'm coming to {town} with every man who can walk.", "I have told the Senate I'll dine in {town} or not come home. We march at first light."],
+		"to_throw_town": ["I'm coming for {town}, and I'm bringing everybody. I thought you should hear it from me.", "My men were born to walk a long way and complain about it. They're walking to {town}. All of them."],
+		"to_throw_general": ["I'm coming to find you, {me}. I have every company with me and I won't be stopping on the way.", "It ought to be settled between the two of us, {me}. I'll bring my army and you bring yours."],
 		"begun": ["I have a few months of my year left and a use for them. You'll see it before long.", "I don't hide things well. There's work going on at {town}, and you'll find out what it is.", "My men have been told to be ready. I'd want to be told, so I'm telling you."],
 		"to_met": ["You beat them fairly. I have more, and they've asked to come.", "I knew most of those men by name. I'd be glad of a day to bury them."],
 		"to_held": ["Your men at {aim} stood where they were put. I made mine take a good look at them.", "I said I'd have {aim} by now. I was wrong about your men."],
@@ -284,6 +329,9 @@ const WORD := {
 		"to_off": ["I told my men we'd have {aim}, and we have. Your wounded are being looked after.", "We're digging in at {aim}. I expect you'll come. I would."],
 		"to_trap": ["Your men at {town} were surrounded and it still took us all day. You can tell their families that.", "I'd sooner have met you in the open. Your dead at {town} are under a guard until you send for them."]},
 	"ptolemy": {
+		"to_throw_capital": ["The king has run out of patience and we've run out of towns. We're all coming to {town}.", "We're coming to {town} tomorrow, every one of us. I advised against it. I'm coming too."],
+		"to_throw_town": ["We would like {town}, please. There are a good many of us and we're all coming to ask.", "The king keeps pointing at {town} on the map. We march tomorrow, all of us, so that he'll stop."],
+		"to_throw_general": ["The king would like to meet you, {me}. He's sending the whole army to fetch you.", "I've to bring you in, {me}. I said it would take everybody, so I've been given everybody."],
 		"begun": ["I'm told you've been asking what is under the canvas at {town}. It's cheese.", "The king sends his regards. He's in a very good mood, and I'd worry about that if I were you.", "There's a great deal of carting going on at {town}. I only mention it because you'll have noticed."],
 		"to_met": ["The king wants to know who led your men. I said I'd ask.", "I've had to write down that you beat us. I used a short sentence."],
 		"to_held": ["I'm writing this war down, and I'll have to put in that you held {aim}.", "We've gone home from {aim}. The king says he never wanted it, and nearly kept a straight face."],
@@ -292,6 +340,9 @@ const WORD := {
 		"to_off": ["We have {aim}. The king thinks it was all his own idea, so please don't mention me.", "We're in {aim}. The people have been very polite, and I've had the well looked at."],
 		"to_trap": ["It's an old trick, the one at {town}. I'd rather hoped you knew it.", "Your dead at {town} have been washed. Send who you like for them, nobody will trouble him."]},
 	"sosistratus": {
+		"to_throw_capital": ["The assembly voted last night. Every man with a shield is coming to {town}. I voted for it.", "My city would sooner lose at {town} than wait at home. We march tomorrow, all of us."],
+		"to_throw_town": ["Syracuse wants {town}, and it has stopped asking me politely. We're all coming.", "I have promised them {town}. There's nobody left in the city but the old men."],
+		"to_throw_general": ["They tell me the whole war is you, {me}. I'm bringing the city to have a look at you.", "I'm coming for you, {me}. I've told everybody where I'm going, so I can't very well turn back."],
 		"begun": ["The Six Hundred have agreed on something for once. You won't enjoy it.", "Half of Syracuse knows what I'm doing at {town}. I'm surprised nobody has sold it to you.", "I made a speech about you and they cheered. Now I have to do something."],
 		"to_met": ["There'll be funerals in the city all week. Tell your men they fought well.", "You broke the best I had out there. It's a large city, and I'll find others."],
 		"to_held": ["I promised them {aim} and you wouldn't let go of it. Who commands there? I'd like him myself.", "My men are back from {aim} and they speak well of yours. I've asked them to do it indoors."],

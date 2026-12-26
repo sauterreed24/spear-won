@@ -17,10 +17,10 @@ static func scheme(w: War, kind: String, how: String) -> void:
 
 ## Will says somebody has lost heart. Only the worst single blow to each side is kept
 static func blow(w: War, side: String, n: int, why: String) -> void:
-	if not why in ["capital", "broken", "general", "ruined", "named", "off", "lost"]: return
+	if not why in ["capital", "broken", "general", "ruined", "named", "off", "lost", "throw_lost", "throw_theirs"]: return
 	var worst: Dictionary = _of(w).worst
 	if worst.has(side) and War._i(worst[side].n) > n: return
-	worst[side] = {"t": w.battle.turn, "n": n, "why": why, "at": _where(w, why)}
+	worst[side] = {"t": w.battle.turn, "n": n, "why": why, "at": LastThrow.of(w, side if why == "throw_lost" else "B" if side == "A" else "A").name if why.begins_with("throw") else _where(w, why)}
 
 ## the chronicle has only just said where it was
 static func _where(w: War, why: String) -> String:
@@ -54,6 +54,8 @@ static func _turning(w: War, lost: String, x: Dictionary) -> String:
 		"capital": return "The war turned at %s. %s lost %s capital there." % [x.at, him if his else "You", "its" if his else "your"] if x.at != "" else "The war turned when %s capital fell." % ("his" if his else "your")
 		"broken": return "The war turned%s, when %s army broke and ran." % [" near " + x.at if x.at != "" else "", "his" if his else "your"]
 		"general": return "The war turned when %s was taken off the field." % (DB.boss(War.FAC[w.state.foe].boss).n if his else w.battle.hero_name)
+		"throw_lost": return "The war turned when %s sent everybody for %s and lost." % ["he" if his else "you", x.at]
+		"throw_theirs": return "The war turned when %s sent everybody for %s and got what %s came for." % ["you" if his else "he", x.at, "you" if his else "he"]
 	return "The war turned when %s fell." % x.at if x.at != "" else "The war turned when a town fell."
 
 # ------------------------------------------------------------------ the last page

@@ -237,3 +237,43 @@ func test_story_battles_have_nothing_to_do_with_it() -> void:
 	var was := b.side_units("A")[1].order
 	Standing.give(b, b.side_units("A")[1], "hold")
 	assert_eq(b.side_units("A")[1].order, was)
+
+# ------------------------------------------------------------------ staying alive
+
+## six of his four hexes off, coming on
+func _advancing(b: Battle, c: Cell) -> void:
+	for u in b.side_units("B"): b.remove_unit(u)
+	var spots := _round(b, c, 4)
+	for i in 6: _put(b, "hoplite", spots[0] if i == 0 else b.free_near(spots[0]) if b.free_near(spots[0]) else T._free_cell_near(b, spots[0]), "B")
+
+func test_a_shooter_keeps_behind_the_line_and_goes_nowhere_without_one() -> void:
+	for lined in [false, true]:
+		var b := _war()
+		for u in b.side_units("A"): if not u.hero: b.remove_unit(u)
+		var c := b.hex_of(b.hero_of("A"))
+		_advancing(b, c)
+		var u := _put(b, "slinger", _round(b, c, 1)[0])
+		if lined: for h: Cell in _round(b, c, 2).slice(0, 4): _put(b, "phalanx", h)
+		var what := Standing.will_do(b, u)
+		var there: Cell = what.go
+		var n: int = b.threats(u).get(there.i, 0)
+		var safest := 99
+		for x: Dictionary in b.move_range(u).values(): safest = mini(safest, b.threats(u).get(x.h.i, 0))
+		if n >= 2 and not lined: assert_eq(n, safest, "only if there's nowhere better to run to")
+		if not lined: assert_eq(what.strike, -1 if n >= 2 else what.strike)
+		if lined and what.strike >= 0 and n >= 2: assert_true(Standing._behind(b, u, there))
+	pass_test("")
+
+func test_a_company_cut_to_pieces_falls_back_and_does_what_it_said() -> void:
+	var b := _war()
+	for u in b.side_units("A"): if not u.hero: b.remove_unit(u)
+	var c := b.hex_of(b.hero_of("A"))
+	_advancing(b, c)
+	var u := _put(b, "phalanx", _round(b, c, 1)[0])
+	u.hp = 8
+	var before: int = b.threats(u).get(b.hex_of(u).i, 0)
+	var what := Standing.will_do(b, u)
+	assert_lte(int(b.threats(u).get(what.go.i, 0)), before)
+	if what.strike < 0: assert_eq(what.go, Standing.will_do(b, u).go)
+	Standing.act(b, u, what)
+	assert_eq(b.hex_of(u), what.go)

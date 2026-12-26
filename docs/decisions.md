@@ -574,3 +574,9 @@ What you see:
 - **The bar over a fight goes away while somebody is speaking there.**
 - **A town's flag, roofs and outer walls open its page, unless the chosen company could go where you clicked.** They stand up in front of other hexes, and a march there is what was meant.
 - **The weather takes two and a half seconds to turn.** It comes between turns, and its skies and mist are made while the war is loading.
+- **A war ends in a last throw, not a countdown.** Losing 8 will a turn for holding too few towns was a war won by waiting, with nothing for either side to decide.
+- **A last throw can also be called at 30 will.** On towns alone it came up in hardly any war, and a beaten side with half the island has as much reason to risk it.
+- **From the second free town a power takes, the two nearest arm.** The opening was the same walk over militia for ten turns.
+- **A general shut in behind his mountain goes round by sea with half his men and hits the weakest place in the line with the rest.** Rome used to stand at Messana with twenty companies for a whole war.
+- **Slingers and archers on "Stay with the army" keep behind the line, and a company cut to pieces falls back.** They used to walk into ten of his to throw one volley.
+- **A scheme that only ran out of days costs him 3 will instead of 6.** You hadn't done anything.

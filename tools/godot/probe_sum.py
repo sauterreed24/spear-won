@@ -34,6 +34,12 @@ if kind == "war":
         for w in r["ways"]: c[w[0]][w[2] or "unfinished"] += 1
     for k, v in sorted(c.items()): print(f"  {k:8}", line(v, sum(v.values())))
     print(f"armies broken: ours {sum(r['broke']['A'] for r in rows)}, his {sum(r['broke']['B'] for r in rows)}, {sum(sum(r['broke'].values()) for r in rows) / max(1, len(rows)):.1f} a war. Second winds called: {sum(r['wind'] for r in rows)}")
+    if "quiet" in rows[0]:
+        n = max(1, len(rows))
+        print(f"an army broken after turn 10 in {sum(r['big'] > 0 for r in rows)} wars of {n}. Turns with no blow struck between the two: {med([r['quiet'] for r in rows]):.0f} of {med([r['turns'] for r in rows]):.0f} in a median war")
+        # all but one of his companies near his seat, and no more than two towns to his name
+        shut = [sum(x < 2 and t[3] <= 2 for x, t in list(zip(r["pent_line"], r["line"]))[3:]) for r in rows]
+        print(f"turns he was shut in round his seat, from turn 4 on: {med(shut):.0f} in a median war, 5 or more in {sum(x >= 5 for x in shut)} of {n}, 10 or more in {sum(x >= 10 for x in shut)}")
     # what docs/r21-the-war-for-sicily.md asks of it
     ok = lambda name, x, good: print(f"  {'ok  ' if good else 'MISS'} {name}: {x}")
     size = lambda s: [r for r in rows if r["size"] == s]
@@ -48,6 +54,12 @@ if kind == "war":
     x = med([ruins(r) for r in rows]); ok("schemes ruined in a median war, 2", f"{x:.0f}", x >= 2)
     e = each(rows, "ruined"); n = max(1, sum(e.values()))
     for k in ("met", "robbed", "held"): ok(f"of them {k}, at least 20%", f"{100 * e[k] / n:.0f}%", e[k] >= 0.2 * n)
+    if any("throws" in r for r in rows):
+        for x, name in (("B", "his"), ("A", "ours")):
+            T = [t for r in rows for t in r.get("throws", []) if t[0] == x]
+            n = lambda what: sum(t[1] == what for t in T)
+            won = sum(r["win"] for r in rows if any(t[0] == x and t[1] == "called" for t in r["throws"]))
+            print(f"  last throws, {name}: called in {n('called')} wars of {len(rows)} ({', '.join(f'{k} {sum(t[1] == "called" and t[2] == k for t in T)}' for k in ('capital', 'general', 'town'))}), marched {n('out')}, won {n('won')}, lost {n('lost')}, late {n('late')}, called off {n('off')}. We won {won} of those wars")
     x = 100 * sum(r["leads"] > 0 for r in rows) / len(rows); print(f"  the lead in will changed hands in {x:.0f}% of wars, twice or more in {100 * sum(r['leads'] > 1 for r in rows) / len(rows):.0f}%")
     # was whoever won ever behind: in will (their own and his are the first two of each turn's line) or in towns (the next two)
     behind = lambda r, at, n: any((x[at + 1] - x[at]) * (1 if r["win"] else -1) >= n for x in r["line"])

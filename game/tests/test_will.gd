@@ -105,6 +105,8 @@ func test_three_quarters_of_the_towns_cost_will_each_turn() -> void:
 	_give(w, "A", 1)
 	_turn(w, "A")
 	assert_eq(w.state.will, {"A": 100, "B": 100}, "only at the start of the turn of the side it's held against")
+	# (he has men enough for a last throw, and while that's on the towns don't count. test_last_throw has the rest of it)
+	w.state["throw"].B.stage = "late"
 	_turn(w, "B")
 	assert_eq(w.state.will, {"A": 100, "B": 92})
 

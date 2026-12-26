@@ -209,9 +209,11 @@ static func turn(w: War) -> void:
 		P.truce -= 1
 		if P.truce == 0: b.log_chron("The truce with %s is over." % _name(w, "B"), "foe")
 	var his := Will.of(w, "B")
-	if P.herald or his <= 0 or _fighting(w): return
+	# (nobody asks for peace with everything he has on the road)
+	if P.herald or his <= 0 or _fighting(w) or LastThrow.live(w, "B"): return
+	var beaten := LastThrow.asks(w)
 	var due: Array = P.asked.filter(func(n: Variant) -> bool: return his <= int(n))
-	if due.is_empty(): return
+	if due.is_empty() and not beaten: return
 	# falling past both marks at once brings one herald and not two
 	P.asked = P.asked.filter(func(n: Variant) -> bool: return his > int(n))
 	P.herald = true
@@ -238,7 +240,7 @@ static func refuse(w: War) -> void:
 	w.state.peace.refused += 1
 	var fac: String = w.state.foe
 	var home := w._muster_cell("B")
-	var at: Array = w._spots(home, RAISES) if home else []
+	var at: Array = w._spots(home, RAISES).slice(0, RAISES) if home else []
 	for h: Cell in at: b.mk_unit(War.ARMY[fac][0], "B", h.q, h.r, {"lvl": w.levy_lvl(), "fac": fac})
 	b.log_chron("You sent his herald home. %s has raised %d more companies, and your men wanted that peace." % [_him(w), at.size()], "bad")
 	Will.add(w, "A", Will.SENT_AWAY, "refused")
@@ -251,6 +253,7 @@ static func can_ask(w: War) -> String:
 	if w.state.why != "" or not w.state.landing.is_empty(): return "There's nothing to ask for yet"
 	if w.battle.phase != "player": return "Wait for your turn"
 	if offers(w): return "His herald is already here"
+	if LastThrow.live(w, "B"): return "He has staked everything on %s. He won't talk now" % LastThrow.of(w, "B").name
 	if Will.of(w, "A") >= MAY_ASK: return "Your men wouldn't stand for it. Your will has to be under %d" % MAY_ASK
 	if _fighting(w): return "Nobody talks while the armies are at it"
 	var S: Dictionary = w.state.scheme

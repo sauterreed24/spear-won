@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of the war on the battle screen, for looking at. Run it the way king_shots.gd is run with --fixed-fps 6 besides (the pictures
 ## come slowly here and the films must not), with BODY set to this
-## file's full path and WANT to sea, theirs, base or naming. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
+## file's full path and WANT to sea, theirs, base, naming or neck. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
 var out := OS.get_environment("OUT")
 func env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _ready() -> void: _go()
@@ -29,7 +29,7 @@ func _go() -> void:
 	var b := War.create(env("FAC", "mac"), env("FOE", "car"), env("SIZE", "m"), 1.0, int(env("SEED", "7")), "Menon", {})
 	b.take_events()
 	var w := b.scenario as War
-	if want in ["base", "naming", "lesson"] and not w.state.landing.is_empty(): Landing.land(w, env("KEY", Landing.bot_pick(w))); b.take_events()
+	if want in ["base", "naming", "lesson", "neck"] and not w.state.landing.is_empty(): Landing.land(w, env("KEY", Landing.bot_pick(w))); b.take_events()
 	if want in ["base", "naming", "lesson"]: await _play_on(b, w)
 	var v := BattleView.new()
 	get_tree().root.add_child(v)
@@ -272,4 +272,16 @@ func naming(v: BattleView, w: War) -> void:
 	v.rig.frame_all()
 	await calm(v)
 	await shot("whole")
+	get_tree().quit()
+
+## the ground outside his seat, with nobody in the way of it
+func neck(v: BattleView, w: War) -> void:
+	v.resume()
+	await until(func() -> bool: return not v.busy)
+	hush(v)
+	var seat := w.cap_cell("B")
+	for z: float in [34.0, 60.0]:
+		v.rig.look_at_point(v.field.cell_pos(seat), z)
+		await calm(v)
+		await shot("neck-%s-%s-%d" % [w.state.foe, w.state.size, int(z)])
 	get_tree().quit()

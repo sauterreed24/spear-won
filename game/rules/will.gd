@@ -24,6 +24,9 @@ const SENT_AWAY := -5      ## you refused his herald
 const GIVEN := 5           ## you gave him a town for a truce
 const TRUCE := -10         ## you broke a truce
 
+const LATE := -3           ## his scheme ran out of days and nobody had to stop it, and what that costs him when you had named it
+const LATE_NAMED := -6
+
 const WEARY := 22          ## the turn the men start wanting to go home. It costs both sides 1, then 2, then 3
 const WIND_AT := 50
 const WIND_GOLD := 100
@@ -33,6 +36,7 @@ const WIND_FROM := {"car": "Africa", "rom": "Italy", "syr": "Corinth", "mac": "M
 ## what the bar says about a change. Any other word that Will.add is given is shown as it stands
 const WHY := {"lost": "Town lost", "taken": "Town taken", "capital": "Capital lost", "general": "General down", "broken": "Army broken", "dead": "Company lost", "quarters": "Three quarters lost",
 	"weary": "Tired of the war", "refused": "Peace refused", "given": "Town given up", "truce": "Truce broken", "ruined": "Scheme ruined", "named": "Scheme named and ruined",
+	"late": "Scheme ran out of days", "throw_won": "Last throw won", "throw_theirs": "Lost to a last throw", "throw_lost": "Last throw lost", "throw_late": "Last throw ran out of days",
 	"off": "Scheme came off", "nobody": "Nobody left", "nowhere": "No town left"}
 
 static func fresh() -> Dictionary: return {"A": START, "B": START}
@@ -46,9 +50,10 @@ static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func add(w: War, side: String, n: int, why: String) -> void:
 	var S: Dictionary = w.state
 	if S.why != "" or not side in ["A", "B"]: return
-	if n > 0 and w.battle.turn >= WEARY: return
+	if n > 0 and w.battle.turn >= WEARY and why != "throw_won": return
 	var was: Dictionary = S.will.duplicate()
-	S.will[side] = clampi(of(w, side) + n, 0, START)
+	# (nobody signs with everything he has on the road)
+	S.will[side] = clampi(of(w, side) + n, int(LastThrow.live(w, side)), START)
 	if S.will[side] == was[side]: return
 	note_down(S.will_log, w.battle.turn, side, why, S.will[side] - was[side])
 	if n < 0: WarTale.blow(w, side, War._i(was[side]) - War._i(S.will[side]), why)
@@ -75,14 +80,15 @@ static func turn(w: War, side: String) -> void:
 			WarTalk.say(w, "weary")
 			b.log_chron("The men have started talking about home, on both sides. Will drops every turn from now on and nothing gives it back.", "bad")
 		for s: String in ["A", "B"]: add(w, s, WEARY - 1 - b.turn, "weary")
-	if w.held(_foe(side)) >= w.need():
+	LastThrow.turn(w, side)
+	if LastThrow.wears(w, side) < 0:
 		add(w, side, QUARTERS, "quarters")
 		var T: Dictionary = w.state.talk.get_or_add("quarters", {})
 		var told := War._i(T.get(side, 0)) >= b.turn - 1 and T.has(side)
 		T[side] = b.turn
 		# said once, when it starts
 		if told: pass
-		elif side == "A": b.log_chron("%s holds %d of the %d towns, and your men know it. That costs you will every turn." % [War.FAC[w.fac_of("B")].n, w.held("B"), w.state.towns.size()], "bad")
+		elif side == "A": b.log_chron(("%s holds %d of the %d towns, and your men know it. That costs you will every turn" + (" until you make your last throw." if LastThrow.can_call(w) == "" or LastThrow.of(w, "A").stage == "" else ".")) % [War.FAC[w.fac_of("B")].n, w.held("B"), w.state.towns.size()], "bad")
 		else: b.log_chron("You hold %d of the %d towns. That costs %s will every turn." % [w.held("A"), w.state.towns.size(), War.FAC[w.fac_of("B")].n], "good")
 	_wind(w, side)
 
