@@ -770,8 +770,12 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 	var men: Array[UnitNode] = []
 	_bare(false)
 	_bare(true)
+	# up to a view of the camp, and not of the whole island he chose the beach from
+	v.rig.look_at_point(v.field.cell_pos(at if at else c), clampf(v.rig._goal_dist, 34.0, 52.0))
+	v.rig.snap()
 	var a := eye.global_transform
 	var fov := eye.fov
+	var over := _over_hills(a.origin, v.rig.cam.global_transform.origin)
 	var k := 0.0
 	if _skip: sail.call(99.0)
 	while k < 1.0:
@@ -790,8 +794,7 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 			_run_up(men, spot)
 			men = []
 		var z := v.rig.cam.global_transform
-		var p := a.origin.lerp(a.origin + Vector3(0, 14, 0), e).lerp(a.origin.lerp(z.origin, e), e)
-		eye.global_transform = Transform3D(_turned(a.basis, z.basis, e), p)
+		eye.global_transform = Transform3D(_turned(a.basis, z.basis, e), _climb(a.origin, z.origin, e, over))
 		eye.fov = lerpf(fov, v.rig.cam.fov, e)
 		eye.v_offset = v.rig.cam.v_offset * e
 	if _skip: sail.call(99.0)
@@ -817,6 +820,21 @@ func _come_ashore(key: String, c: Cell, sail: Callable, t: float, spot: Vector3)
 	_ui = null
 	_dark = null
 	Audio.ambience(0.55, 0.45)
+
+## where the view is on its way up, `over` being how much higher than it need go on open ground
+static func _climb(from: Vector3, to: Vector3, e: float, over: float) -> Vector3:
+	return from.lerp(from + Vector3(0, 14, 0), e).lerp(from.lerp(to, e), e) + Vector3(0, over * sin(PI * e), 0)
+
+## enough to keep out of a mountain beside the beach and the boulders on it
+func _over_hills(from: Vector3, to: Vector3) -> float:
+	var most := 0.0
+	for i in range(2, 19):
+		var e := i / 20.0
+		var p := _climb(from, to, e, 0.0)
+		most = maxf(most, (v.field.height_at(p.x, p.z) + BOULDERS * minf(1.0, e * 5.0) - p.y) / sin(PI * e))
+	return minf(most, 24.0)
+
+const BOULDERS := 7.0
 
 ## the men are out of them now: the hulls that lie beside the camp stay, without masts or oars, and the rest pull off
 func _leave(c: Cell) -> void:

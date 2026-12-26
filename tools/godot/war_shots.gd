@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of the war on the battle screen, for looking at. Run it the way king_shots.gd is run with --fixed-fps 6 besides (the pictures
 ## come slowly here and the films must not), with BODY set to this
-## file's full path and WANT to sea, theirs, base, naming, neck or stake. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
+## file's full path and WANT to sea, theirs, base, naming, neck, stake or clip. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
 var out := OS.get_environment("OUT")
 func env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _ready() -> void: _go()
@@ -336,4 +336,26 @@ func stake(v: BattleView, w: War) -> void:
 		v.war_ui._toggle(env("CLICK", ""))
 		await _settle(v)
 		await shot(name_of + "-page")
+	get_tree().quit()
+
+## the landing from the choice of a shore to the first turn, for --write-movie: it says between which frames to cut
+func clip(v: BattleView, _w: War) -> void:
+	v.begin([])
+	get_viewport().disable_3d = true
+	await until(func() -> bool: return v.landing.film)
+	v.landing._skip = true
+	await until(func() -> bool: return v.landing.choosing)
+	v.landing._skip = false
+	get_viewport().disable_3d = false
+	var L := v.landing
+	var key := env("KEY", L.tags.keys()[0])
+	L.look(key)
+	for i in 30: await get_tree().process_frame
+	print("CLIP from ", Engine.get_process_frames())
+	for i in 36: await get_tree().process_frame
+	L._press(key)
+	var n := 0
+	while n < 700 and (v.busy or n < 40): n += 1; await get_tree().process_frame
+	for i in 40: await get_tree().process_frame
+	print("CLIP to ", Engine.get_process_frames())
 	get_tree().quit()

@@ -3,6 +3,12 @@ R21, the war once Rome comes out from behind the mountain. 196 wars played by th
 Companion (1.25), from seed 1200000. 4 each of the 16 usual setups from 1300000. 32 with the blocking player from 920000. The bot
 gives standing orders as a person would.
 
+Played again after the last throw was put on the screen, which moved two small things in the rules: his ships are seen a day later when he
+has just called everybody in, and a throw that ran out of days ends in the morning. The same 48 wars before and after (Macedon on
+Medium, 12 a setup from seed 1210000): Veteran 71% and 67%, which is one war, and Companion 50% both times. 45 of the 48 were as long
+to the turn. (50% of 24 on Companion is over the mark of 40%, and the 62 below had 39%.)
+Another 64 wars, 4 of each setup from seed 300: nothing else moved, but Syracuse was shut in for 17 turns in one war against Rome.
+
 What misses
   Schemes ruined in a median war: 1, and the brief asks for 2. On Veteran it is 2, on Companion 1. 77 of the 164 wars had 2 or more.
   Robbed is 19% of the schemes that are ruined, against 20%.

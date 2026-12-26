@@ -2889,6 +2889,7 @@ func _after() -> void:
 				ops.append([parts[0], sub])
 			_autosave()       # closing the game here loses neither the turn nor the choice
 			await _let_finish(5.0)
+			if war_ui: war_ui.close()       # a town's page left open would lie on the question for a moment
 			var i := await hud.choose(pe.t, pe.b, ops)
 			var said := (b.scenario as War).resolve_event(i)
 			await play(b.take_events())

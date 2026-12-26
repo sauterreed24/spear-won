@@ -580,3 +580,9 @@ What you see:
 - **A general shut in behind his mountain goes round by sea with half his men and hits the weakest place in the line with the rest.** Rome used to stand at Messana with twenty companies for a whole war.
 - **Slingers and archers on "Stay with the army" keep behind the line, and a company cut to pieces falls back.** They used to walk into ten of his to throw one volley.
 - **A scheme that only ran out of days costs him 3 will instead of 6.** You hadn't done anything.
+- **The place a last throw is aimed at wears one round mark with a red ring and his road drawn to it.** It uses the sign his stores hang under, so there is never a second one. The words are on it when you point.
+- **Your own last throw is on the page behind his face, and only when you can call it.** A button that is grey for twenty turns teaches nobody anything.
+- **His ships wait a day when he has just called everybody in.** Both came on the same turn and the ships took the view.
+- **A last throw that ran out of days is told in the morning.** The mark used to stay up for a turn after its last day.
+- **The top of the screen doesn't say a war is won until the last turn has been shown.** It gave the end away while his men were still marching.
+- **The last page tells how a last throw came out before it tells about any scheme.**
