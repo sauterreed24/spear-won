@@ -10,16 +10,16 @@ extends RefCounted
 ##
 ## Unit.bolt: 0 never, 1 it has run and will lose its next turn, 2 it has run and that turn is behind it (or, for one of
 ## ours, is this one: Unit.wild says which turn that was). It takes no camp and no spear on the way. Battle.bolters: [[unit id, cell index of whoever hurt it]], for as long as a blow takes.
-## War has none of this until R21.
+## In War they do it in a fight between armies (Fields) and nowhere else.
 
 const RUN := 3
 const UNDER := 0.5
 const COST := 0.2
 
-static func on(b: Battle) -> bool: return Army.on(b)
+static func on(b: Battle) -> bool: return Army.on(b) or Fields.any(b)
 
 static func can(b: Battle, u: Unit) -> bool:
-	return u.cls == "ele" and u.boss == "" and u.bolt == 0 and not u.firm and not u.routed and u.alive() and on(b)
+	return u.cls == "ele" and u.boss == "" and u.bolt == 0 and not u.firm and not u.routed and u.alive() and (Army.on(b) or Fields.fights(b, u))
 
 ## somebody has hurt it (Battle.apply_damage). It runs when the blow is over
 static func hurt(b: Battle, u: Unit, by: Unit) -> void:

@@ -41,14 +41,17 @@ static func ask(b: Battle) -> void:
 	b.turn_side = "A"
 	b.phase = "choice"
 	b.follow = {}
-	for u in b.side_units("A"):
-		u.acted = false; u.paid = -1; u.moved_now = false; u.charged = false; u.braced = false; u.buff_atk = 0; u.mv_buff = 0
-		u.wall = false; u.ready = 0; u.away = false; u.second = false; u.struck = false; u.pinned = false; u.duped = false; u.taunt = 0; u.charging = 0
-		if u.routed:
-			u.routed = false; u.mor = maxf(u.mor, 40)
-			b.emit("rally", {"id": u.id})
+	for u in b.side_units("A"): fresh(b, u)
 	_clear_camp(b)
 	b.emit("pursuit", {"what": "ask"})
+
+## as good as new for one more go
+static func fresh(b: Battle, u: Unit) -> void:
+	u.acted = false; u.paid = -1; u.moved_now = false; u.charged = false; u.braced = false; u.buff_atk = 0; u.mv_buff = 0
+	u.wall = false; u.ready = 0; u.away = false; u.second = false; u.struck = false; u.pinned = false; u.duped = false; u.taunt = 0; u.charging = 0
+	if u.routed:
+		u.routed = false; u.mor = maxf(u.mor, 40)
+		b.emit("rally", {"id": u.id})
 
 ## men who are running don't stop in their tents: whoever stands there is out of it before we choose where to go
 static func _clear_camp(b: Battle) -> void:
@@ -86,8 +89,9 @@ static func choices(b: Battle) -> Array:
 		{"k": "camp", "n": "Take the camp", "ok": camp_why == "", "why": camp_why, "d": "End a march in it this turn. %s drachmae and %d supplies." % [War.dr(CAMP_GOLD), CAMP_SUP.size()]},
 		{"k": "go", "n": "Let them go", "ok": true, "why": "", "d": "%s drachmae in ransom. Word gets round, and every enemy army after this one starts with %d less morale, %d at most." % [War.dr(RANSOM), MARK, MARKS]}]
 
-## how much of a company it takes from their next army to catch this one
-static func quarters(t: Unit) -> int: return 2 if t.hp >= t.maxhp * FULL else 1
+## how much of a company it takes from their next army to catch this one. (In War their general runs with them, and he is
+## worth more than any)
+static func quarters(t: Unit) -> int: return 3 if t.boss != "" or t.hero else 2 if t.hp >= t.maxhp * FULL else 1
 
 ## were some of those we caught before missing from this battle? Then that has been paid
 static func paid(b: Battle) -> bool: return b.scenario != null and int(b.scenario.state.get("fewer", 0)) + int(b.scenario.state.get("thin", 0)) > 0
@@ -169,12 +173,13 @@ static func near_camp(b: Battle) -> Array[Unit]:
 # ------------------------------------------------------------------ the turn
 
 ## a broken company that is struck is gone
-static func catches(b: Battle, a: Unit, d: Unit) -> bool: return riding(b) and a.side == "A" and d.side == "B" and d.routed
+static func catches(b: Battle, a: Unit, d: Unit) -> bool: return WarPursuit.catches(b, a, d) if b.mode == "war" else riding(b) and a.side == "A" and d.side == "B" and d.routed
 
 static func catch_up(b: Battle, a: Unit, d: Unit) -> void:
 	a.facing = HexMap.dir_to(b.hex_of(a), b.hex_of(d))
 	b.emit("face", {"id": a.id, "facing": a.facing})
 	b.emit("caught", {"a": a.id, "d": d.id, "ranged": HexMap.dist(a, d) > 1})
+	if b.mode == "war": WarPursuit.caught(b, a, d); return
 	b.pursuit.caught = int(b.pursuit.caught) + 1
 	b.pursuit.quarters = int(b.pursuit.quarters) + quarters(d)
 	if a.rec is Dictionary and not a.hero and not a.rec.uid in b.pursuit.struck: b.pursuit.struck.append(a.rec.uid)
@@ -287,14 +292,18 @@ static func arrival(sc: Scenario) -> Array: return news(sc).map(func(t: String) 
 ## everyone of ours who could strike somebody running this turn if they ride: [[our unit, {their unit: [Cell, ...]}], ...],
 ## each of theirs with the hexes he could be struck from
 static func reach(b: Battle) -> Array:
+	var hunters := b.side_units("A").filter(func(u: Unit) -> bool: return not u.acted)
+	return reach_of(b, hunters, b.side_units("B").filter(func(t: Unit) -> bool: return t.routed))
+
+## the same for any hunters after any prey, whatever those hunters have done this turn
+static func reach_of(b: Battle, hunters: Array[Unit], running: Array[Unit]) -> Array:
 	var buff := {}
-	for u in b.side_units("A"):
+	for u in hunters:
 		buff[u] = u.mv_buff
 		if u.cls in LIGHT: u.mv_buff = FAR
 	var out := []
-	var running := b.side_units("B").filter(func(t: Unit) -> bool: return t.routed)
-	for u in b.side_units("A"):
-		if u.acted or u.cls == "siege": continue
+	for u in hunters:
+		if u.cls == "siege": continue
 		var mine := {}
 		var rg := b.move_range(u)
 		for i: int in rg:
@@ -310,11 +319,10 @@ static func reach(b: Battle) -> Array:
 ## words all ask, so it's kept until the field changes. Read it, never change it
 static func matches(b: Battle) -> Array:
 	var now := b.seen_now()
-	if b.chase.is_empty() or b.chase[0] != now: b.chase = [now, _match_up(b)]
+	if b.chase.is_empty() or b.chase[0] != now: b.chase = [now, _match_up(b, reach(b))]
 	return b.chase[1]
 
-static func _match_up(b: Battle) -> Array:
-	var can := reach(b)
+static func _match_up(b: Battle, can: Array) -> Array:
 	var of := {}             # their unit: [row, ...]
 	for row: Array in can: for t: Unit in row[1]: of.get_or_add(t, []).append(row)
 	var prey: Array = of.keys()

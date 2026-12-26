@@ -332,11 +332,13 @@ func test_deeds_from_a_won_war() -> void:
 	b.take_events()
 	var w := b.scenario as War
 	b.turn = 14
-	w.state.why = "towns"
+	# since R21 the three are earned by what you did in the war, not by how it ended (Deeds.war)
+	w.state.why = "signed"
+	w.state.end = {"A": 12, "B": 1, "of": 15, "need": 12, "turn": 14}
 	w.state.founded = 2
 	var now := Deeds.war(b, true)
 	for id in ["w_win", "w_rom", "w_towns", "w_fast", "w_large", "w_comp", "w_found"]: assert_true(id in now, id)
-	assert_false("w_four" in now)
+	assert_false("w_four" in now or "w_cap" in now or "w_army" in now)
 	assert_eq(int(Deeds.data().best.rom), 14, "the fastest win is kept")
 	b.turn = 20
 	assert_eq(Deeds.war(b, true), [], "never earned twice")
@@ -349,7 +351,8 @@ func test_deeds_from_a_won_war() -> void:
 	var s := War.create("syr", "car", "s", 1.0, 12)
 	s.take_events()
 	s.turn = 30
-	(s.scenario as War).state.why = "cap"
+	(s.scenario as War).state.why = "signed"
+	(s.scenario as War).state.took = true
 	var got := Deeds.war(s, true)
 	assert_true("w_syr" in got and "w_four" in got and "w_cap" in got)
 	assert_false("w_fast" in got)

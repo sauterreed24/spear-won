@@ -522,3 +522,86 @@ What you see:
 - **Reading the enemy, weighing up Menon, the advice and the save stand in line, one to a picture.** The old advice stays up for the few pictures the new one needs.
 - **The first look at a field is searched for over several pictures, and the camera doesn't move until it's found.** At Eryx, while the spear is thrown, it settles a little closer than it did. The other fifteen views tried are the same.
 - **A machine that drops to Low in the middle of a fight keeps its shadows until the next one.** Changing them asked the card for every shader again, half a second at a time.
+
+## R21, War for Sicily
+
+- **The enemy prepares in one town, in the open.** Mules for cutting the island, empty carts for starving you, hulls for the coast, an open gate for bait. You learn his aim by going to look. A list of enemy intentions on the screen would have been a thing to read and not a thing to do.
+- **Taking a capital no longer ends a war by itself.** Each power has a will to go on, and losing towns, armies and schemes wears it down until somebody asks for peace.
+- **No king's charges in War.** With four to six field battles in a war, seven were never scarce, so they brought no decision.
+- **Small is now 24 by 18.** At 20 by 15 there were only three shores far enough from Syracuse to land on.
+- **Shores are fixed places and not any beach.** Each one can then offer something, and the ground can be made ready before the game starts drawing it.
+- **A company with no order stays with the army.** It used to go at the nearest enemy, so players lost horse and stone-throwers to choices they never made. Hold and Go at them are still there for whoever wants them.
+- **No company strikes a town's militia, or empties a town, unless you said so.** The preview runs the same code as the end of the turn, so what it says is what happens.
+- **He goes round the free towns in parties of two and three before his first scheme.** He used to call everybody home on turn 3 to prepare one, and sat at Messana behind his own reserve while you took the island.
+- **He settles on one road to a town and keeps to it.** Weighing your army afresh every turn sent him to and fro between the two coast roads.
+- **Holding only his capital, he waits two turns longer before his first scheme.** The first party on the road goes on to its town, and isn't called home while another sets out.
+- **Two towns behind, he comes for the ones you left empty.** Running ahead now costs you garrisons. His money went down, not up.
+- **A militia fights from its own streets: horse hits half as hard there and shots a third less.** So a town is a choice between storming it with foot, sitting beside it for three turns, courting it, or paying 1,800.
+- **Each horse company bought at Akragas makes the next dearer by a quarter of its price, and one is forgotten every two turns.** The third in a row costs the full price, so Akragas is a good first town and no longer the only one.
+- **Kale Akte's free city comes as a town with a market and a company.** It was the weakest shore, and a bare village on turn 3 was worth less than the timber at Naxos.
+- **Naming a scheme he has already pulled off makes him hold it a turn longer and halves what it costs you.** Being right should always be worth something.
+- **His stores can be taken from two hexes away, by as many companies as he has beside them.** From one hex they were robbed in 7% of ruined schemes, since every company he raised there stood guard by accident.
+- **A side down to its last company is warned, and the capital arms two companies of townsmen once.** A war ended with three towns and a walled capital in his hands, and nobody saw it coming. Whoever's turn the last company falls in, that side has the whole of its next one.
+- **A destroyed company costs 2 will and a lost general 12.** One point was too small to see on the bar. An army now breaks sooner, so more of the will goes in battles and less in tiredness.
+- **The terms cost more than any winner can pay.** You get a third of the table after a narrow war and at most four fifths after a crushing one, so there is always something to give up.
+- **A restless town left empty warns you for one turn before it can revolt.** The odds after that went from 12% to 25%.
+- **A captured general is replaced by a named second.** Ptolemy was signing treaties from a cell.
+- **In War the sun always stands on our side of the mountains.** War borrowed the story's dusk, where the sun is low behind the far bank, and over an island seen from the south that left four pixels in ten of the land black. Dawn is now in the south-east and dusk in the west, both higher.
+- **Macedon chooses its beach on a bright morning, whatever hour the war is fought at.** It's the first look at the island. The hours go by in the dark moment while the camp is made.
+- **A town keeps its walls round a company and loses its roofs, cut clean.** Thinned roofs left a haze of dots over the men. The walls stay, since a town cut down to its foot looked burnt.
+- **A march is drawn on the floor of its hex and not up the cliff behind it.**
+- **In War a company's plate is its badge from far off and shows its strength only close to.** Forty bars on one screen hid the men they were about.
+- **End turn counts the companies without orders and asks once.** It used to say how many would "move by themselves", which was wrong for the ones told to hold.
+- **The view stays where you left it while his army marches,** unless he strikes or takes something. Following every march made people lose their place.
+- **An army that's losing breaks sooner.** The pursuit is the best moment of a field battle and too few battles got that far.
+- **His extra silver differs for each power and grows more from Veteran to Companion.** The two felt alike, and Rome needs more men to be the danger it should be.
+- **Rain, storm and mist in War change the sky as well as the rules.** The line in the news was the only sign of them.
+- **The last page can be pressed after four seconds even by somebody clicking the whole time.** It guards against a stray click, and it had been locking impatient people out.
+- **The ring round the town he wants, and his road, are thin lines in War.** Broad ones ran up the cliffs like red walls.
+- **An empty wood in War keeps its crowns.** Only trees with men behind them go thin. The middle of the screen used to be a bare black patch under every look.
+- **Shields left on the field lie in their owner's colours, and none floats.** They were lit from below, so a river after a fight was full of black discs.
+- **The arrows of standing orders go straight from hex to hex.** Laid over the crags between them they looked like smoke.
+- **The words about a company go away when the pointer moves on to a button.** They used to follow it and stand over End turn.
+- **Shields on the ground are scuffed and dusty, and go to the bottom of a river.** In clean paint, a broken army's looked like pink domes floating by the bank.
+- **The arrows for what a company will do by itself come a few pictures after its hexes and its card.** Working them out for a big army all at once stopped the game for a moment on every click.
+- **War is seen from 16 degrees steeper than the story, close in.** At the old angle the rear rank of a crowded fight stood behind the front one. High up over the island the angle comes back to nearly what it was.
+- **Trees in the middle of a fight are drawn at under half their size.** Thin ones still hid the men, and a wood with no trees at all wouldn't look like cover.
+- **A company's outline stops where the ground climbs.** It ran up crags and looked like a wall.
+- **A click in a crowd goes first to somebody it makes sense for.** With one of yours chosen, that's an enemy it can strike. With nobody chosen, it's one of yours with orders still to take.
+- **Alike companies have numbers, and keep them until they die.** A number that changed when another company fell would be worse than none. The only one of its kind has none.
+- **The strip has the left edge to itself and the card stands beside it.** The strip used to fold whenever the card opened, so the tile you were going for moved.
+- **When a company has more orders than one row can name, the everyday ones become pictures.** Surgeon, wine, hold and the like are on every company and known by sight. Orders about somebody or some town keep their names. Two rows, tried first, covered the field.
+- **The bar over a fight goes away while somebody is speaking there.**
+- **A town's flag, roofs and outer walls open its page, unless the chosen company could go where you clicked.** They stand up in front of other hexes, and a march there is what was meant.
+- **The weather takes two and a half seconds to turn.** It comes between turns, and its skies and mist are made while the war is loading.
+- **A war ends in a last throw, not a countdown.** Losing 8 will a turn for holding too few towns was a war won by waiting, with nothing for either side to decide.
+- **A last throw can also be called at 30 will.** On towns alone it came up in hardly any war, and a beaten side with half the island has as much reason to risk it.
+- **From the second free town a power takes, the two nearest arm.** The opening was the same walk over militia for ten turns.
+- **A general shut in behind his mountain goes round by sea with half his men and hits the weakest place in the line with the rest.** Rome used to stand at Messana with twenty companies for a whole war.
+- **Slingers and archers on "Stay with the army" keep behind the line, and a company cut to pieces falls back.** They used to walk into ten of his to throw one volley.
+- **A scheme that only ran out of days costs him 3 will instead of 6.** You hadn't done anything.
+- **The place a last throw is aimed at wears one round mark with a red ring and his road drawn to it.** It uses the sign his stores hang under, so there is never a second one. The words are on it when you point.
+- **Your own last throw is on the page behind his face, and only when you can call it.** A button that is grey for twenty turns teaches nobody anything.
+- **His ships wait a day when he has just called everybody in.** Both came on the same turn and the ships took the view.
+- **A last throw that ran out of days is told in the morning.** The mark used to stay up for a turn after its last day.
+- **The top of the screen doesn't say a war is won until the last turn has been shown.** It gave the end away while his men were still marching.
+- **The last page tells how a last throw came out before it tells about any scheme.**
+- **After the spear the view climbs to the camp, over any hill beside it.** It used to end over the middle of the island and slide back, and on a mountain shore it went through a boulder.
+- **A page left open is put away when a question comes up.**
+- **An order to march and strike that can't be carried out is refused before it is paid for, and says why.** A stone-thrower was sent to a safer hex to shoot from, and an engine that has rolled can't shoot, so the command was spent on nothing.
+- **Men who run into somebody hidden on the way to a blow keep the blow.** They have paid for it and can still strike whoever is in reach.
+- **In War only the first read in a duel is certain, then 80%, then 65%.** After the first he drops his habit and hides his hand better. Three certain rounds for 3 momentum had no risk in them.
+- **A duel in War costs the general at most 30% of his full strength, and a hurt man hits softer on both sides.** It wounds him and shakes his army. Killing him takes the army.
+- **The story keeps its older duel.** With the same seeds Veteran came out the same, but Companion needed 29 tries at Tunis where it had needed 18, and that chapter was already at the edge.
+- **The peace table waits for the pursuit, whoever struck the blow and whenever it fell.** The war closed on End turn before the player had been asked what to do with a beaten army.
+- **Gates cost 1,000, four turns of what the town will pay you, 900 for each wall, and 200 or 600 for its gift.** A walled city used to open for the price of a village. Each town bought still puts up the next by 600.
+- **A free town's militia comes out at a company beside its walls that is hurt or on its own, as that side's turn ends.** Taking a town takes two companies or a clean blow, and one alone pays for it. Generals and friends of the town are left alone.
+- **A free town that is struck and holds gets one company from the nearest free town within 4 hexes.** Each town sends one once a war, so the island doesn't end up full of militia. It goes home when nobody has struck the town for two turns.
+- **Companion gives Carthage and Rome one more company each and a little more silver.** The new rules cost him more lone companies than they cost the bot, and Companion had gone to 50%.
+- **A company that has had its orders keeps its colours and only its plate goes dim.** With its outline faded too, half the line seemed to have left.
+- **A duel in War ends once the general has given all the ground he will.** A third round after that could only hurt Menon, and nothing on the page said so.
+- **Men stopped short of a gate keep their blow, as they do short of a company.**
+- **What a free town asks is worked out from what it would pay the side that asks.** Messana was 100 drachmae too cheap, because its harbour silver counted as asleep while nobody held it.
+- **A company that shares its name with another is called by its number on the orders too.** Rome had two buttons that both said "Step through Hastati".
+- **Militia who come out of a walled town are watched from above, and a fight beside a town from the side with fewer houses in the way.** The close view showed a wall and a roof.
+- **When the pursuit is all that stands before a peace, the cards say so.**

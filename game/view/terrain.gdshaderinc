@@ -199,7 +199,7 @@ void fragment() {
 	float gfade = smoothstep(12.0, 22.0, dist) * L.inside;
 	vec4 ov = hex_overlay(wpos.xz, gfade, px, TIME);
 	// under water the sea carries the orders, so they aren't drawn twice
-	ov.a *= smoothstep(-0.1, 0.02, wpos.y - water_y);
+	ov.a *= smoothstep(-0.1, 0.02, wpos.y - water_y) * on_floor(wpos);
 	ALBEDO = mix(col, ov.rgb * 0.25, ov.a);
 	EMISSION = ov.rgb * ov.a * mark_gain + col * fire_col.rgb * fire * fire_col.a;
 	// far ground seen at a grazing angle should not pick up a sheen of sky

@@ -83,8 +83,8 @@ func _layout() -> void:
 	var pad := 10.0
 	top.position = Vector2(pad, pad)
 	top.size = Vector2.ZERO
-	threat_btn.text = "" if vs.x < 1100 else "Danger"
-	log_btn.text = "" if vs.x < 1100 else "Chronicle"
+	threat_btn.text = "" if _slim or vs.x < 1100 else "Danger"
+	log_btn.text = "" if _slim or vs.x < 1100 else "Chronicle"
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
 	obj_l.visible = not narrow
@@ -93,9 +93,10 @@ func _layout() -> void:
 	var cw := minf(372.0, vs.x - pad * 2)
 	card.custom_minimum_size.x = cw
 	card.size = Vector2(cw, 0)
-	card.position = Vector2(pad, vs.y - card.get_combined_minimum_size().y - pad)
+	card.position = Vector2(_card_x(), vs.y - card.get_combined_minimum_size().y - pad)
 	var fw := minf(360.0, vs.x - pad * 2)
 	forecast.custom_minimum_size.x = fw
+	fc_words.custom_minimum_size.x = fw - forecast.get_theme_stylebox("panel").get_minimum_size().x - 14.0      # room for the bar at the side, if there is one
 	forecast.size = Vector2(fw, 0)
 	if narrow: forecast.position = Vector2(pad, th + pad * 2 + 40)
 	else: forecast.position = Vector2(vs.x - fw - pad, th + pad * 2)
@@ -108,6 +109,9 @@ func _layout() -> void:
 	ban.position = Vector2(0, vs.y * 0.3)
 	ban.size = Vector2(vs.x, 0)
 	_place_modal()
+
+## beside the roll in War, which has the edge of the screen to itself there
+func _card_x() -> float: return 10.0 if narrow or not _in_war or not roll_shown else 66.0
 
 func _place_tools() -> void:
 	tools.size = Vector2.ZERO
@@ -122,11 +126,11 @@ func _process(_d: float) -> void:
 	var os := ord.get_combined_minimum_size()
 	ord.position = Vector2(vs.x - os.x - pad, vs.y - os.y - pad)
 	var foot := vs.y - (os.y + pad if narrow else 0.0)
-	card.position.y = foot - card.get_combined_minimum_size().y - pad
+	card.position = Vector2(_card_x(), foot - card.get_combined_minimum_size().y - pad)
 	card.size.y = 0
 	roll.visible = roll_shown and not narrow and not talk_only and not dlg.visible and roll.get_child_count() > 0
 	roll.position = Vector2(pad, maxf(roll_top, top.position.y + top.size.y + pad))
-	roll.size = Vector2(0, maxf(60.0, (card.position.y if card.visible else vs.y) - roll.position.y - pad))
+	_place_roll(vs)
 	# the orders sit between the card and the corner
 	actp.size = Vector2.ZERO
 	var x0 := card.position.x + card.size.x + pad if card.visible and not narrow else pad
@@ -135,12 +139,14 @@ func _process(_d: float) -> void:
 	var asz := actp.get_combined_minimum_size()
 	actp.position = Vector2(clampf((x0 + x1 - asz.x) * 0.5, x0, maxf(x0, x1 - asz.x)), foot - asz.y - pad if not narrow else card.position.y - asz.y - pad)
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
+	if forecast.visible and tip.visible and tip.get_global_rect().intersects(forecast.get_global_rect()): tip.visible = false
 	_place_army(vs)
 	hint.position = _beside(hint, under())
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
-		if is_instance_valid(_hov_over): hov.position = Vector2(clampf(_hov_over.global_position.x - global_position.x, 6.0, vs.x - hov.size.x - 6), actp.position.y - hov.size.y - 8)
+		if is_instance_valid(_hov_over) and _hov_over.get_parent() == roll: hov.position = Vector2(roll.global_position.x + roll.size.x + 8.0, clampf(_hov_over.global_position.y, 6.0, vs.y - hov.size.y - 6.0))
+		elif is_instance_valid(_hov_over): hov.position = Vector2(clampf(_hov_over.global_position.x - global_position.x, 6.0, vs.x - hov.size.x - 6), actp.position.y - hov.size.y - 8)
 	if dlg.visible:
 		dlg.size.y = 0
 		dlg.position.y = vs.y - dlg.get_combined_minimum_size().y - pad * 3
@@ -149,6 +155,7 @@ func _process(_d: float) -> void:
 		dlg.position.x = mid if narrow or not ord.visible or ord.modulate.a < 0.1 else maxf(pad, minf(mid, ord.position.x - pad - dlg.size.x))
 	var th := under()
 	if not narrow: forecast.position.y = th
+	_fit_forecast(ord.position.y - pad if not narrow else (card.position.y if card.visible else foot) - pad)
 	chron.position.y = th
 	warn.position = _beside(warn, maxf(th, hint.position.y + hint.size.y + pad) if hint.visible else th)
 	_place_bubble()
@@ -227,18 +234,30 @@ func _build_top() -> void:
 	hov.add_child(hov_l)
 	hov.visible = false
 	hov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hov.z_index = 6             # over the card and an open page, both of which are built after it
 	add_child(hov)
 
 var army: ArmyBar                ## both armies' heart, and his general's hand, in the middle at the top
 ## the first free line under the bars at the top
-func under() -> float: return maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0
+func under() -> float: return maxf(maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0, roll_top)
 func _place_army(vs: Vector2) -> void:
 	if not army.visible: return
-	var w := army.size.x
-	var left := top.position.x + top.size.x + 8.0
+	var left := maxf(top.position.x + top.size.x, war_end) + 8.0
 	var right := tools.position.x - 8.0
+	if army.war: army.fit(right - left)
+	var w := army.size.x
 	if right - left >= w: army.position = Vector2(clampf((vs.x - w) * 0.5, left, right - w), 10.0)
 	else: army.position = Vector2(maxf(4.0, (vs.x - w) * 0.5), maxf(top.position.y + top.size.y, tools.position.y + tools.size.y) + 6.0)
+
+var war_end := 0.0               ## where War's treasury ends, when it stands on the same line
+## War needs the room on the top line for its treasury, so the small switches there are only their pictures
+func slim(on: bool) -> void:
+	if _slim == on: return
+	_slim = on
+	for t: Button in [threat_btn, log_btn]: t.text = ""
+	top.size = Vector2.ZERO
+	_place_tools()
+var _slim := false
 
 var foe_l: HBoxContainer         ## the enemy general's momentum
 var _foe_n: Label
@@ -325,7 +344,7 @@ func _build_orders() -> void:
 	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(ends)
 	hold_btn = UIKit.button("Hold the rest", func(): hold_pressed.emit(), 14)
-	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to Menon.")
+	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to %s." % hero_name)
 	hold_btn.visible = false
 	ends.add_child(hold_btn)
 	ends.add_child(end_btn)
@@ -351,43 +370,153 @@ var roll: VFlowContainer         ## one tile for each of our companies, down the
 var roll_shown := true
 var roll_top := 0.0
 
-## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them
-func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
-	for c in roll.get_children(): c.queue_free()
+## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them. In War it is one
+## column with room for all of them, each in the place it had, and only what has changed about a tile is drawn again: one that
+## was made anew under the pointer would lose the click
+func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Callable()) -> void:
 	var n := 0
-	for u in b.side_units("A"):
+	var war := b.mode == "war"
+	var men := b.side_units("A")
+	# he comes first and the rest in the order they joined, so a tile is found where it was a moment ago
+	if war: men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.id < y.id if x.hero == y.hero else x.hero)
+	var dye: Color = (UnitNode.sides.get("A", Color("#4a2f7a")) as Color)
+	if UnitNode.sides.has("A"): dye = dye.darkened(0.45)
+	var ids := {}
+	for i in men.size():
+		var u: Unit = men[i]
+		ids[u.id] = true
 		var can: bool = ready.call(u)
 		if can and not u.king: n += 1          # he does nothing unless he's told, so nobody has to be told to tell him
-		var t := Button.new()
-		t.custom_minimum_size = Vector2(48, 48)
-		t.focus_mode = Control.FOCUS_NONE
+		var t: RollTile = _tiles.get(u.id)
+		if t == null:
+			t = RollTile.new(u.id, war)
+			_tiles[u.id] = t
+			t.pressed.connect(func() -> void: company_pressed.emit(t.id))
+			t.mouse_entered.connect(func() -> void:
+				company_pointed.emit(t.id)
+				if war: hover_tip(t.words, t))
+			t.mouse_exited.connect(func() -> void:
+				company_pointed.emit(-1)
+				if _hov_over == t: hover_tip(""))
+			t.gui_input.connect(_roll_wheel)
+			roll.add_child(t)
+		if t.get_index() != i: roll.move_child(t, i)
 		t.icon = _sign(int(which.call(u)))
-		t.expand_icon = true
-		t.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var ground := Color("#4a2f7a") if not u.hero and not u.king else Color("#7a5514")
-		var rim := Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35)
+		var ground := dye if war or not u.hero and not u.king else Color("#7a5514")
 		if not can and u != sel: ground = Color(UIKit.GLAZE, 0.85)
-		var st := UIKit.box(ground, rim, 3 if u == sel else 2 if can else 1, 8, 7)
-		st.content_margin_bottom = 13
-		var hot := st.duplicate() as StyleBoxFlat
-		hot.bg_color = ground.lightened(0.18)
-		t.add_theme_stylebox_override("normal", st)
-		t.add_theme_stylebox_override("hover", hot)
-		t.add_theme_stylebox_override("pressed", hot)
-		t.add_theme_color_override("icon_normal_color", UIKit.CREAM if can or u == sel else Color(UIKit.MUTED, 0.55))
-		t.tooltip_text = UIKit.tip("%s\nStrength %d of %d. %s" % [u.name, roundi(u.hp), u.maxhp, "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"])
-		var hp := u.hp / u.maxhp
-		t.draw.connect(func() -> void:
-			t.draw_rect(Rect2(6, 38, 36, 5), Color(0, 0, 0, 0.7))
-			t.draw_rect(Rect2(6, 38, 36.0 * clampf(hp, 0.0, 1.0), 5), UIKit.GREEN if hp > 0.5 else UIKit.GOLD if hp > 0.25 else UIKit.RED))
-		var id := u.id
-		t.pressed.connect(func(): company_pressed.emit(id))
-		roll.add_child(t)
+		var number := int(num.call(u)) if num.is_valid() else 0
+		var its_name: String = u.name + (" " + str(BattleView.ROMAN[number]) if number > 0 else "")
+		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
+		var words := UIKit.tip("%s\nStrength %d of %d. %s" % [its_name, roundi(u.hp), u.maxhp, how])
+		if war: words = "[b]%s[/b]\n%s" % [words.get_slice("\n", 0), words.substr(words.find("\n") + 1)]
+		t.show_as(ground, Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35), 3 if u == sel else 2 if can else 1, can or u == sel,
+			u.hp / u.maxhp, Standing.of(u) if war and not u.hero else "", number, words)
+		if _hov_over == t: hover_tip(words, t)
+	for id: int in _tiles.keys():
+		if ids.has(id): continue
+		if _hov_over == _tiles[id]: hover_tip("")
+		roll.remove_child(_tiles[id])
+		_tiles[id].queue_free()
+		_tiles.erase(id)
 	_ready_n = n
+	_in_war = war
 	_loose = b.on_their_own().size() if b.phase == "player" and b.turn_started else 0
 	_say_left()
 
+signal company_pointed(id: int)  ## the pointer has come onto a company's tile, or gone from it (-1)
+var _tiles := {}                 ## unit id -> RollTile
+
+## one company on the roll
+class RollTile extends Button:
+	var id := 0
+	var words := ""
+	var side_px := 48.0
+	var _war := false
+	var _look: Array = []
+	var _hp := 1.0
+	var _order := ""
+	var _num := 0
+	func _init(id_: int, war: bool) -> void:
+		id = id_
+		_war = war
+		custom_minimum_size = Vector2(48, 48)
+		focus_mode = Control.FOCUS_NONE
+		expand_icon = true
+		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_theme_font_size_override("font_size", 1)      # it has no words, and the room kept for them would stop it from getting lower
+	func show_as(ground: Color, rim: Color, thick: int, awake: bool, hp: float, order: String, num: int, words_: String) -> void:
+		words = words_
+		if not _war: tooltip_text = words_
+		var look := [ground, rim, thick, awake, snappedf(hp, 0.005), order, num]
+		if look == _look: return
+		_look = look
+		_hp = hp; _order = order; _num = num
+		var st := UIKit.box(ground, rim, thick, 8, 7)
+		st.content_margin_bottom = 13
+		if num > 0: st.content_margin_right = 14
+		_trim(st)
+		var hot := st.duplicate() as StyleBoxFlat
+		hot.bg_color = ground.lightened(0.18)
+		add_theme_stylebox_override("normal", st)
+		add_theme_stylebox_override("hover", hot)
+		add_theme_stylebox_override("pressed", hot)
+		add_theme_color_override("icon_normal_color", UIKit.CREAM if awake else Color(UIKit.MUTED, 0.55))
+		queue_redraw()
+	## how high a tile is: they get lower together when there are many
+	func tall(px: float) -> void:
+		if is_equal_approx(custom_minimum_size.y, px): return
+		custom_minimum_size = Vector2(48, px)
+		for k: String in ["normal", "hover", "pressed"]: _trim(get_theme_stylebox(k) as StyleBoxFlat)
+		size = Vector2.ZERO
+		queue_redraw()
+	## a low tile keeps as much of itself as it can for the picture
+	func _trim(st: StyleBoxFlat) -> void:
+		var low := custom_minimum_size.y < 42.0
+		st.content_margin_top = 4.0 if low else 7.0
+		st.content_margin_bottom = 11.0 if low else 13.0
+	func _draw() -> void:
+		var h := size.y
+		if _hp <= HURT:
+			# cut about: a notch out of the corner, the one mark a whole company never has
+			draw_colored_polygon(PackedVector2Array([Vector2(48, 0), Vector2(48, 19), Vector2(29, 0)]), UIKit.RED)
+			draw_line(Vector2(41, 3), Vector2(41, 10), Color.WHITE, 2.5)
+			draw_line(Vector2(41, 12), Vector2(41, 14), Color.WHITE, 2.5)
+		Hud._order_sign(self, _order)
+		if _num > 0:
+			var f := UIKit.heavy_font
+			var t: String = BattleView.ROMAN[_num]
+			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var at := Vector2(44.0 - w, h - 13.0)
+			draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.06, 0.04, 0.03))
+			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffe9ad") if _look[3] else UIKit.MUTED)
+		draw_rect(Rect2(6, h - 10, 36, 5), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(6, h - 10, 36.0 * clampf(_hp, 0.0, 1.0), 5), UIKit.GREEN if _hp > 0.5 else UIKit.GOLD if _hp > 0.25 else UIKit.RED)
+
+const TILE_LEAST := 34.0
+## in War the roll keeps the left edge of the screen to itself from top to bottom, and the card stands beside it. So it never
+## folds or moves. Past two dozen companies or so it scrolls
+func _place_roll(vs: Vector2) -> void:
+	var room := vs.y - roll.position.y - 10.0
+	if not _in_war:
+		roll.size = Vector2(0, maxf(60.0, (card.position.y if card.visible else vs.y) - roll.position.y - 10.0))
+		return
+	var n := _tiles.size()
+	if n == 0: return
+	var px := clampf(floorf((room + 5.0) / n) - 5.0, TILE_LEAST, 48.0)
+	for id: int in _tiles: (_tiles[id] as RollTile).tall(px)
+	var over := maxf(0.0, n * (px + 5.0) - 5.0 - room)
+	_roll_off = clampf(_roll_off, 0.0, over)
+	roll.position.y -= _roll_off
+	roll.size = Vector2(48.0, maxf(room, n * (px + 5.0)) + _roll_off)
+var _roll_off := 0.0             ## how far it has been scrolled
+
+func _roll_wheel(ev: InputEvent) -> void:
+	if _in_war and ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_roll_off += -40.0 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 40.0
+		if roll.is_inside_tree(): get_viewport().set_input_as_handled()
+
 var _ready_n := 0
+var _in_war := false
 var _clear_tw: Tween
 var _cleared := false          ## what clear_for_fight was last asked for
 
@@ -406,11 +535,23 @@ func all_over(won: bool, war := false) -> void:
 	roll_shown = false
 	say_hint("")
 	set_warning("")
+	_ended = true
 	_over_top(won, war)
+
+var _ended := false              ## and nothing written over it afterwards
 
 func _over_top(won: bool, war: bool) -> void:
 	turn_l.text = "The %s is %s" % ["war" if war else "battle", "won" if won else "lost"]
 	obj_l.text = ""
+
+const HURT := 0.5                ## with no more than this of its strength left a company is marked as cut about
+
+## how it goes about its turn untold, very small in the corner of its tile. Staying with the army is what they all do, so
+## that has no sign: a bar is Hold here and a chevron Go at them
+static func _order_sign(t: Control, order: String) -> void:
+	match order:
+		"hold": t.draw_rect(Rect2(5, 5, 9, 4), UIKit.CREAM)
+		"advance": t.draw_polyline(PackedVector2Array([Vector2(5, 4), Vector2(11, 8), Vector2(5, 12)]), UIKit.CREAM, 2.5, true)
 
 ## the same signs the plates over the companies carry
 static var _signs: Dictionary = {}
@@ -425,11 +566,27 @@ static func _sign(i: int) -> Texture2D:
 ## End turn says how many companies could still act, and lights up once none can
 func _say_left() -> void:
 	var on := end_btn.text == "End turn" and not end_btn.disabled
-	_left_l.text = "" if not on else "%d will move by %s" % [_loose, "itself" if _loose == 1 else "themselves"] if _loose > 0 else "All orders given"
+	_left_l.text = "" if not on else "%d without orders" % _loose if _in_war and _loose > 0 else "%d will move by %s" % [_loose, "itself" if _loose == 1 else "themselves"] if _loose > 0 else "All orders given"
 	if hold_btn: hold_btn.visible = on and _loose > 0
 	var bright := on and (_ready_n == 0 or _loose == 0)
 	end_btn.add_theme_stylebox_override("normal", _end_box(Color("#a8651c") if bright else Color("#5a3216"), on))
 	end_btn.add_theme_stylebox_override("hover", _end_box(Color("#c07826") if bright else Color("#84491f"), on))
+
+## asked on the button itself, once: the next press is the answer. Whatever else he does takes the question back
+var asking_end := false
+func ask_end(n: int) -> void:
+	asking_end = true
+	end_btn.text = "%d command%s left.\nEnd the turn?" % [n, "" if n == 1 else "s"]
+	end_btn.add_theme_font_size_override("font_size", 16)
+	_left_l.text = ""
+	for k: String in ["normal", "hover"]: end_btn.add_theme_stylebox_override(k, _end_box(Color("#8c2f1c"), false))
+
+func calm_end() -> void:
+	if not asking_end: return
+	asking_end = false
+	end_btn.text = "End turn"
+	end_btn.add_theme_font_size_override("font_size", 22)
+	_say_left()
 
 func _end_box(c: Color, words: bool) -> StyleBoxFlat:
 	var s := UIKit.box(c, UIKit.GOLD, 2, 8, 10)
@@ -509,6 +666,7 @@ func hover_tip(t: String, over: Control = null) -> void:
 	hov_l.text = t
 	hov.size = Vector2.ZERO
 
+var called := Callable()         ## a company's name with its number, where several are alike (BattleView.called)
 var _of: Battle                  ## the battle on the screen, for the names in the chronicle
 
 func set_top(b: Battle, objective: String) -> void:
@@ -518,7 +676,8 @@ func set_top(b: Battle, objective: String) -> void:
 	_mom = b.mom
 	pips.queue_redraw()
 	laurels.queue_redraw()
-	obj_l.text = objective
+	obj_l.text = objective if b.mode != "war" else WarPanel.brief(b.scenario as War)
+	top.tooltip_text = UIKit.tip(objective) if b.mode == "war" else ""
 	# War has no plans yet, so what he holds there is only what the spear brought him
 	foe_l.visible = b.foe_mom > 0 and not Army.on(b)
 	if foe_l.visible and b.foe_mom != _foe_mom:
@@ -529,8 +688,10 @@ func set_top(b: Battle, objective: String) -> void:
 		foe_l.tooltip_text = UIKit.tip("He took it with the spear. For %d of it he can send a company near him in a second time." % KingSpear.AGAIN)
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
-	if b.over: _over_top(b.won, b.mode == "war")
-	elif Pursuit.on(b): PursuitView.top(self, b)
+	calm_end()
+	# how a war ended isn't given away while his last turn is still being shown
+	if _ended or (b.over and b.mode != "war"): _over_top(b.won, b.mode == "war")
+	elif Pursuit.on(b) or PursuitView.running(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""
@@ -581,8 +742,8 @@ func _build_card() -> void:
 	add_child(actp)
 	actions = HFlowContainer.new()
 	actions.alignment = FlowContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("h_separation", 6)
-	actions.add_theme_constant_override("v_separation", 6)
+	actions.add_theme_constant_override("h_separation", ORDER_GAP)
+	actions.add_theme_constant_override("v_separation", ORDER_GAP)
 	actp.add_child(actions)
 	actp.visible = false
 	card.visible = false
@@ -606,10 +767,11 @@ func show_unit(u: Unit, b: Battle) -> void:
 	head.add_theme_constant_override("separation", 10)
 	card_box.add_child(head)
 	var side_col := Color(DB.fac(u.fac).css) if u.side != "A" else UIKit.GOLD if u.hero or u.king else Color("#b9a0ff")
+	if UnitNode.sides.has(u.side): side_col = (UnitNode.sides[u.side] as Color).lightened(0.3)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 0)
 	head.add_child(vb)
-	var nm := UIKit.title(u.name, 20, side_col)
+	var nm := UIKit.title(called.call(u) if called.is_valid() else u.name, 20, side_col)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = 220
 	nm.size.x = 220
@@ -640,7 +802,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	stats.add_child(UIKit.label("%d / %d" % [roundi(u.hp), u.maxhp], 15))
 	stats.add_child(UIKit.label("Morale", 15, UIKit.MUTED))
 	stats.add_child(_bar(u.mor / 100.0, Color("#eabd45") if u.mor >= 30 else UIKit.RED))
-	stats.add_child(UIKit.label("Routed" if u.routed else "Wavering" if u.mor < 30 else "%d" % roundi(u.mor), 15))
+	stats.add_child(UIKit.label("Broken" if Fields.is_broken(b, u) else "Routed" if u.routed else "Wavering" if u.mor < 30 else "%d" % roundi(u.mor), 15))
 	var fs := b.fat_state(u)
 	stats.add_child(UIKit.label("Fatigue", 15, UIKit.MUTED))
 	stats.add_child(_bar(u.fat / 100.0, Color("#c0a080") if fs == 0 else Color("#e0a040") if fs == 1 else UIKit.RED))
@@ -692,64 +854,155 @@ func show_unit(u: Unit, b: Battle) -> void:
 		dsc.size.x = 300
 		card_box.add_child(dsc)
 
-## the orders stand in one row. When they don't all fit side by side the long names go onto two lines and the buttons
-## get narrower, so the row never grows into the field. A phone has the width of the screen and may take two rows
-const ORDER_W := 66.0
+## The orders stand in one row, always. Each has its picture with its name under it, on one line or two, and gives up width
+## and then a little letter size until they all fit. When they still don't, every one becomes its picture and what it
+## costs, and the name comes up over the button when the pointer is on it
+const ORDER_GAP := 6
+const ORDER_W := 66.0            ## no order with its name on it is narrower than this
+const BARE_W := 62.0             ## a picture with its cost, and how small it may get on a phone
+const BARE_LEAST := 34.0
+const ORDER_PX := [15, 14, 13]   ## the letter sizes a name can have
+
 func _fit_actions(room: float) -> void:
+	# asked every frame, and the answer changes only with the orders and the room
+	if is_equal_approx(float(actions.get_meta("room", -1.0)), room): return
+	actions.set_meta("room", room)
 	var l: Array[Button] = []
 	for c in actions.get_children(): if not c.is_queued_for_deletion(): l.append(c as Button)
 	if l.is_empty(): return
+	# the whole names, and if they won't go in the short ones. Only when those won't either do the words go
+	for k: String in ["_full", "_short"]:
+		for b in l: for m: String in ["says", "wide", "half"]: b.set_meta(m, b.get_meta(m + k))
+		if _row_of(l, ORDER_W, ORDER_PX[-1]) <= room: break
 	var most := 0.0
 	for b in l: most = maxf(most, float(b.get_meta("wide")))
 	var w := most
-	while w > ORDER_W and _row_of(l, w) > room: w -= 4.0
-	# still too long: smaller letters let the buttons with one long word in them give way too
-	var px := 15 if w >= most else 13
-	while px > 10 and px < 15 and _row_of(l, w, px) > room: px -= 1
-	var all := _row_of(l, w, px)
-	# and with more orders than one row can hold they become short, the sign beside the name, so that two rows of them
-	# stand no higher than one row did
-	var short := all > room and not narrow
-	if short: w = 88.0; px = 12
-	var want := clampf(all, 0.0, room)
-	if is_equal_approx(actions.custom_minimum_size.x, want) and is_equal_approx(float(actions.get_meta("w", 0.0)), w): return
-	for v: String in ["h_separation", "v_separation"]: actions.add_theme_constant_override(v, 4 if short else 6)
-	actions.set_meta("w", w)
+	var px: int = ORDER_PX[0]
+	while w > ORDER_W and _row_of(l, w, px) > room: w -= 4.0
+	w = maxf(w, minf(most, ORDER_W))
+	for smaller: int in ORDER_PX:
+		px = smaller
+		if _row_of(l, w, px) <= room: break
+	# in War the everyday orders give up their names first, so that the ones about somebody or some town keep theirs
+	if _in_war and not narrow and _row_of(l, w, px) > room:
+		if not _some_bare(l, room): _two_rows(l, room)
+		return
+	var bare := _row_of(l, w, px) > room
+	if bare: w = clampf(floorf((room + ORDER_GAP) / l.size()) - ORDER_GAP, BARE_LEAST, BARE_W)
+	var tall := 72.0
+	if bare: tall = 72.0 if l.any(func(b: Button) -> bool: return str(b.get_meta("cost")) != "") else 54.0
 	for b in l:
-		var natural := float(b.get_meta("wide"))
-		var wide := _wide(b, w, px) if not short else maxf(w, ceilf(float(b.get_meta("word")) * px + SHORT_ICON + 20.0))
-		_dress_order(b, short)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD if natural > wide else TextServer.AUTOWRAP_OFF
-		b.add_theme_font_size_override("font_size", px)
-		b.custom_minimum_size.x = wide
+		var wide := w if bare else _wide(b, w, px)
+		b.text = str(b.get_meta("cost" if bare else "says"))
+		b.set_meta("bare", bare)
+		b.tooltip_text = "" if bare else str(b.get_meta("why"))
+		b.add_theme_constant_override("icon_max_width", 34)
+		b.clip_text = bare           # so that its width is ours to say: a cost is always short enough
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if not bare and float(b.get_meta("wide")) > wide else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", 14 if bare else px)
+		b.custom_minimum_size = Vector2(wide, tall)
 		b.size = Vector2(wide, 0)      # words wrap to the width a button has, so it has it before it's measured
-	actions.custom_minimum_size.x = want
+	actions.custom_minimum_size.x = minf(room, ceilf((l.size() * (w + ORDER_GAP) - ORDER_GAP) if bare else _row_of(l, w, px)))
 
-const SHORT_ICON := 18
-static func _dress_order(b: Button, short: bool) -> void:
-	if bool(b.get_meta("short", false)) == short: return
-	b.set_meta("short", short)
-	b.add_theme_constant_override("icon_max_width", SHORT_ICON if short else 34)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if short else HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER if short else VERTICAL_ALIGNMENT_TOP
-	b.custom_minimum_size.y = 40 if short else 72
-	for st: String in ["normal", "hover", "pressed", "disabled"]:
-		if not short: b.remove_theme_stylebox_override(st); continue
-		var box := b.get_theme_stylebox(st).duplicate() as StyleBox
-		box.content_margin_left = 6; box.content_margin_right = 5; box.content_margin_top = 3; box.content_margin_bottom = 3
-		b.add_theme_stylebox_override(st, box)
-	if short: b.add_theme_constant_override("h_separation", 5)
-	else: b.remove_theme_constant_override("h_separation")
-	for c in b.get_children(): if c is Label: (c as Label).position = Vector2(3, -2) if short else Vector2(8, 3)
+## one row in which some orders are only their picture and what they cost: first those that can't be given now, then the
+## everyday ones, which stand on every company and are known by their pictures. Says no when even that is too long
+const EVERYDAY := ["Surgeon", "Wine and bread", "Hold", "Brace", "Face", "Hold here", "Shield wall", "Undo march"]
+const SMALL_W := 50.0
+func _some_bare(l: Array[Button], room: float) -> bool:
+	var px: int = ORDER_PX[-1]
+	var known := func(b: Button) -> int: return EVERYDAY.find(str(b.get_meta("name")).get_slice(" (", 0))
+	var turn := l.filter(func(b: Button) -> bool: return b.disabled)
+	for i in EVERYDAY.size(): turn.append_array(l.filter(func(b: Button) -> bool: return not b.disabled and known.call(b) == i))
+	var bare := {}
+	var long := func() -> float:
+		var sum := float(-ORDER_GAP)
+		for b in l: sum += (SMALL_W if bare.has(b) else _wide(b, ORDER_W, px)) + ORDER_GAP
+		return sum
+	for b: Button in turn:
+		if long.call() <= room: break
+		bare[b] = true
+	if long.call() > room: return false
+	for b in l:
+		var small := bare.has(b)
+		var wide := SMALL_W if small else _wide(b, ORDER_W, px)
+		b.text = str(b.get_meta("cost" if small else "says"))
+		b.set_meta("bare", small)
+		b.tooltip_text = "" if small else str(b.get_meta("why"))
+		b.clip_text = small
+		b.add_theme_constant_override("icon_max_width", 30 if small else 34)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if not small and float(b.get_meta("wide")) > wide else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", 14 if small else px)
+		b.custom_minimum_size = Vector2(wide, 72)
+		b.size = Vector2(wide, 0)
+	actions.custom_minimum_size.x = ceilf(long.call())
+	return true
 
-static func _row_of(l: Array[Button], w: float, px := 13) -> float:
-	var sum := -6.0
-	for b in l: sum += _wide(b, w, px) + 6.0
+## on a screen too small even for that, two rows: the first as long as the second or one longer, each with its picture before its name
+func _two_rows(l: Array[Button], room: float) -> void:
+	var n := ceili(l.size() / 2.0)
+	var w := floorf((room + ORDER_GAP) / n) - ORDER_GAP
+	var px: int = ORDER_PX[0]
+	for smaller: int in ORDER_PX:
+		px = smaller
+		if l.all(func(b: Button) -> bool: return _wide(b, w, px) <= w): break
+	var most := 0.0
+	for b in l: most = maxf(most, _wide(b, w, px))
+	w = minf(w, maxf(most, ORDER_W))
+	for b in l:
+		b.text = str(b.get_meta("says"))
+		b.set_meta("bare", false)
+		b.tooltip_text = str(b.get_meta("why"))
+		b.clip_text = false
+		b.add_theme_constant_override("icon_max_width", 34)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if float(b.get_meta("wide")) > w else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", px)
+		b.custom_minimum_size = Vector2(w, 66)
+		b.size = Vector2(w, 0)
+	actions.custom_minimum_size.x = minf(room, n * (w + ORDER_GAP) - ORDER_GAP)
+
+static func _row_of(l: Array[Button], w: float, px: int) -> float:
+	var sum := float(-ORDER_GAP)
+	for b in l: sum += _wide(b, w, px) + ORDER_GAP
 	return sum
 
-## how wide one order is when `w` is what there is for it: never so narrow that a word of its name would be cut in two
+## how wide one order is when `w` is what there is for it: never so narrow that its name would need a third line
 static func _wide(b: Button, w: float, px: int) -> float:
-	return minf(float(b.get_meta("wide")), maxf(w, float(b.get_meta("word")) * px + float(b.get_meta("rim"))))
+	return minf(float(b.get_meta("wide")), maxf(w, ceilf(float(b.get_meta("half")) * px + float(b.get_meta("rim")))))
+
+## the width of the longer line when a name is broken in two at the best place, for each point of letter size
+static func _half(t: String, f: Font) -> float:
+	var words := t.split(" ")
+	var best := INF
+	for i in range(1, words.size()):
+		var a := f.get_string_size(" ".join(words.slice(0, i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x
+		best = minf(best, maxf(a, f.get_string_size(" ".join(words.slice(i)), HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x))
+	return (best if words.size() > 1 else f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x) / 60.0
+
+const SHORTER := {"Stay with the army": "With army", "Go at them": "Go at", "Hold here": "Hold here", "Take ship": "Ship", "Found a city": "Found", "Undo march": "Undo", "Shield wall": "Shields",
+	"Stand ready": "Ready", "Wine and bread": "Wine", "Lock shields": "Shields"}
+## the same order in fewer letters: the name of a company or a town goes first, since the pointer still says it
+static func short_of(label: String) -> String:
+	var cost := cost_of(label)
+	var t := label.get_slice(" · ", 0).trim_suffix(" (%s)" % cost)
+	if SHORTER.has(t): t = SHORTER[t]
+	elif t.begins_with("Relieve "): t = "Relieve " + _brief(t.trim_prefix("Relieve "))
+	elif t.begins_with("Step through "): t = "Step through " + _brief(t.trim_prefix("Step through "))
+	else: for k: String in ["Envoys", "Duel"]: if t.begins_with(k + " "): t = k; break
+	return t if cost == "" else t + " (%s)" % cost if label.ends_with(")") else "%s · %s" % [t, cost]
+
+## a company in a few letters, its number with it: "Pezhetairoi II" is "Pezh. II". The last word of a name says what they
+## are, the first often only where they're from: "Syracusan Hoplites" is "Hoplites"
+static func _brief(who: String) -> String:
+	var words := who.split(" ")
+	var n := words[-1] if words.size() > 1 and words[-1].lstrip("IVX") == "" else ""
+	var what := words[-2] if n != "" else words[-1]
+	var a := what if what.length() <= 8 else what.left(4) + "."
+	return a if n == "" else "%s %s" % [a, n]
+
+## what an order costs, or how many there are of it, out of its name: "Take ship · 200", "Surgeon (2)", "Charge · 7 left"
+static func cost_of(label: String) -> String:
+	if " · " in label: return label.get_slice(" · ", label.get_slice_count(" · ") - 1).trim_suffix(" left")
+	return label.get_slice("(", 1).trim_suffix(")") if label.ends_with(")") else ""
 
 ## orders: [[label, callable, enabled, tooltip, icon, look], ...]. The number on a button is its key. `look`, when there is
 ## one, is called with true when the pointer comes onto the button (a dead one too) and false when it goes
@@ -766,24 +1019,31 @@ func set_actions(list: Array) -> void:
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.custom_minimum_size = Vector2(92, 72)
-		b.tooltip_text = UIKit.tip((a[0] + ". " + a[3]) if a.size() > 3 and a[3] != "" else a[0])
+		var why := str(a[3]) if a.size() > 3 else ""
+		b.set_meta("name", str(a[0]))
+		b.set_meta("says_full", str(a[0]))
+		b.set_meta("says_short", short_of(a[0]))
+		b.set_meta("cost", cost_of(a[0]))
+		b.set_meta("why", UIKit.tip((a[0] + ". " + why) if why != "" else a[0]) if a.size() <= 5 else "")
 		if a.size() > 5:
-			b.tooltip_text = ""
 			b.mouse_entered.connect(a[5].bind(true, b))
 			b.mouse_exited.connect(a[5].bind(false, b))
+		else:
+			# with no name on it the name can't wait for a tooltip
+			b.mouse_entered.connect(func() -> void: if b.get_meta("bare", false): hover_tip("[b]%s[/b]%s" % [a[0], "\n" + UIKit.tip(why) if why != "" else ""], b))
+			b.mouse_exited.connect(func() -> void: if _hov_over == b: hover_tip(""))
+			b.tree_exiting.connect(func() -> void: if _hov_over == b: hover_tip(""))
 		if i < 9:
 			var n := UIKit.label(str(i + 1), 13, UIKit.MUTED)
 			n.position = Vector2(8, 3)
 			b.add_child(n)
 		actions.add_child(b)
-		b.set_meta("wide", ceilf(b.get_combined_minimum_size().x))
-		# its longest word, for each point of letter size
-		var word := 0.0
-		for x: String in b.text.split(" "): word = maxf(word, b.get_theme_font("font").get_string_size(x, HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x / 60.0)
-		b.set_meta("word", word)
-		b.set_meta("short", false)
+		for k: String in ["_short", "_full"]:
+			b.text = b.get_meta("says" + k)
+			b.set_meta("wide" + k, ceilf(b.get_combined_minimum_size().x))
+			b.set_meta("half" + k, _half(b.text, b.get_theme_font("font")))
 		b.set_meta("rim", b.get_theme_stylebox("normal").get_minimum_size().x + 2.0)
-	actions.set_meta("w", 0.0)
+	actions.set_meta("room", -1.0)
 	actp.visible = list.size() > 0
 
 ## the number keys give the orders on screen
@@ -801,7 +1061,35 @@ func _build_forecast() -> void:
 	fc_box = VBoxContainer.new()
 	fc_box.add_theme_constant_override("separation", 6)
 	forecast.add_child(fc_box)
+	_fc_scroll = ScrollContainer.new()
+	_fc_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fc_box.add_child(_fc_scroll)
+	fc_words = VBoxContainer.new()
+	fc_words.add_theme_constant_override("separation", 6)
+	fc_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fc_scroll.add_child(fc_words)
 	forecast.visible = false
+
+var fc_words: VBoxContainer      ## what the panel says. It scrolls when the screen is too low for it, and the buttons under it never do
+var _fc_scroll: ScrollContainer
+
+## the last thing it said is taken out at once: what is only on its way out would still count toward the height of the next
+func _fc_clear() -> void:
+	for ch in fc_words.get_children(): fc_words.remove_child(ch); ch.queue_free()
+	for ch in fc_box.get_children(): if ch != _fc_scroll: fc_box.remove_child(ch); ch.queue_free()
+	_fc_scroll.scroll_vertical = 0
+
+## exactly as tall as what's in it, and never down over End turn: `foot` is as low as it may reach
+func _fit_forecast(foot: float) -> void:
+	if not forecast.visible: return
+	var words := fc_words.get_combined_minimum_size().y
+	_fc_scroll.custom_minimum_size.y = 0.0
+	var rest := forecast.get_combined_minimum_size().y
+	var room := maxf(60.0, foot - forecast.position.y - rest)
+	# no bar at the side while the words fit: it would take their width, and narrower words are taller ones
+	_fc_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if words <= room else ScrollContainer.SCROLL_MODE_AUTO
+	_fc_scroll.custom_minimum_size.y = minf(words, room)
+	forecast.size = Vector2(forecast.custom_minimum_size.x, 0.0)
 
 func hide_forecast() -> void:
 	forecast.visible = false
@@ -816,21 +1104,22 @@ static func beyond(f: Dictionary) -> Array[String]:
 	var n := float(f.get("heart", 0.0))
 	if f.get("breaks", false): out.append("[color=#eabd45][b]This breaks them.[/b][/color]")
 	elif float(f.get("may", 0.0)) > 0.0: out.append("[color=#eabd45]This may break their army (%d%%)[/color]" % clampi(roundi(float(f.may) * 100), 1, 99))
+	elif f.get("ends", false): out.append("[color=#eabd45]Their army will break when this turn ends[/color]")
 	elif roundi(n) >= HEART: out.append("Takes about [b]%d[/b] off their army" % roundi(n))
 	if f.get("leaves_spear", false): out.append("[color=#ff9d86]This leaves the spear. They could take it.[/color]")
 	return out
 
 ## an order that wants a second look before it's given, in the forecast's place
 func show_order(title: String, text: String, go: Array, cancel: Callable, no := "Cancel", also := []) -> void:
-	for ch in fc_box.get_children(): ch.queue_free()
+	_fc_clear()
 	forecast.visible = true
 	army.threaten(0.0)
 	var hd := UIKit.title(title, 18, UIKit.GOLD)
 	hd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fc_box.add_child(hd)
+	fc_words.add_child(hd)
 	var r := UIKit.rich(16)
 	r.text = text
-	fc_box.add_child(r)
+	fc_words.add_child(r)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	fc_box.add_child(row)
@@ -871,12 +1160,15 @@ func _fc_side(u: Unit, lose: float, col: Color) -> Control:
 	vb.add_child(bar)
 	return vb
 
-## f is Battle.forecast(); go is [label, callable]; alts is [[label, callable, icon, chosen, tooltip], ...]
+## f is Battle.forecast(); go is [label, callable, why it can't be paid for or ""]; alts is [[label, callable, icon, chosen, tooltip], ...]
 func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, cancel: Callable) -> void:
-	for ch in fc_box.get_children(): ch.queue_free()
+	_fc_clear()
 	forecast.visible = true
-	fc_box.add_child(_fc_side(d, minf(d.hp, f.a.dmg), Color(DB.fac(d.fac).css).lightened(0.2)))
-	fc_box.add_child(_fc_side(a, minf(a.hp, f.c.dmg) if f.c else 0.0, UIKit.GOLD if a.hero else Color("#c9b6ff")))
+	var ours := UIKit.GOLD if a.hero else Color("#c9b6ff")
+	var his := Color(DB.fac(d.fac).css).lightened(0.2)
+	if UnitNode.sides.has(d.side): his = (UnitNode.sides[d.side] as Color).lightened(0.25); ours = (UnitNode.sides.A as Color).lightened(0.35)
+	fc_words.add_child(_fc_side(d, minf(d.hp, f.a.dmg), his))
+	fc_words.add_child(_fc_side(a, minf(a.hp, f.c.dmg) if f.c else 0.0, ours))
 	var r := UIKit.rich(16)
 	var kp := roundi(f.kill_p * 100)
 	var t := "You deal [b]%d-%d[/b], %d%% critical\n" % [f.lo, f.hi, f.a.crit]
@@ -892,9 +1184,11 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
 	for x in beyond(f): t += x + "\n"
+	for x: String in f.get("town", []): t += "[color=#e08a70]%s[/color]\n" % x
+	if str(f.get("fall", "")) != "": t += str(f.fall) + "\n"
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
 	r.text = t.strip_edges()
-	fc_box.add_child(r)
+	fc_words.add_child(r)
 	var mods: Array = f.a.mods
 	if mods.size():
 		var m := UIKit.rich(14)
@@ -903,7 +1197,7 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 			var k := float(md[1])
 			parts.append("[color=%s]%s %s[/color]" % ["#8fcf6a" if k > 1 else "#e0a080", md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))])
 		m.text = " · ".join(parts)
-		fc_box.add_child(m)
+		fc_words.add_child(m)
 	if alts.size():
 		var fl := HFlowContainer.new()
 		fl.add_theme_constant_override("h_separation", 6)
@@ -927,6 +1221,12 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		gb.add_theme_stylebox_override("hover", UIKit.box(Color("#983a22"), UIKit.GOLD, 2, 8, 11))
 		gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(gb)
+		if go.size() > 2 and go[2] != "":
+			# what is missing stands on the button itself, where he is about to press
+			gb.disabled = true
+			gb.text = go[2]
+			gb.add_theme_font_size_override("font_size", 16)
+			gb.add_theme_stylebox_override("disabled", UIKit.box(Color("#2a211c"), Color(UIKit.MUTED, 0.5), 1, 8, 11))
 	row.add_child(UIKit.button("Cancel", cancel, 16))
 
 # ------------------------------------------------------------------ tile tip
@@ -970,6 +1270,7 @@ func show_tip(c: Cell) -> void:
 
 func _build_chron() -> void:
 	chron = PanelContainer.new()
+	chron.mouse_force_pass_scroll_events = false       # the wheel reads on, and leaves the map where it is
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	chron.add_child(sc)
@@ -1018,6 +1319,9 @@ func _build_banner() -> void:
 	ban.add_child(ban_s)
 	ban.modulate.a = 0
 	add_child(ban)
+
+## is there one up, or on its way?
+func bannering() -> bool: return _ban_tw != null and _ban_tw.is_running()
 
 func banner(text: String, sub := "", kind := "") -> void:
 	ban_t.text = text
@@ -1144,18 +1448,22 @@ func shout(face: String, who: String, words: String, over: Node3D, at: Callable,
 	tw.tween_property(_bub, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(_bub.queue_free)
 
+var far_voices := false       ## in War the man who is talking may be at the other end of the island, and is heard all the same
+
 func _place_bubble() -> void:
 	if not is_instance_valid(_bub): return
 	# the company he speaks for may leave the field before he has finished
 	if not is_instance_valid(_bub_over): _bub.queue_free(); _bub = null; return
 	var cam := get_viewport().get_camera_3d()
 	var p: Vector3 = _bub_at.call() if _bub_at.is_valid() else Vector3.INF
-	if not cam or p == Vector3.INF or cam.is_position_behind(p): _bub.visible = false; return
+	if not cam or p == Vector3.INF or (cam.is_position_behind(p) and not far_voices): _bub.visible = false; return
 	_bub.visible = true
 	_bub.size = Vector2.ZERO
 	var s := _bub.get_combined_minimum_size()
 	var vs := get_viewport_rect().size
 	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
+	# somebody behind us is heard from the bottom of the screen, on his own side of it
+	if cam.is_position_behind(p): q = Vector2(vs.x * (0.68 if cam.to_local(p).x > 0 else 0.24), vs.y - s.y - 150)
 	_bub.position = clear_of(Rect2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)), s.x, s.y))
 
 ## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
@@ -1177,7 +1485,7 @@ func clear_of(r: Rect2) -> Vector2:
 ## learn their width a picture after they are written and are measured far too tall before that, so its place is
 ## worked out again in every picture (_process), never once and for all
 func _place_modal() -> void:
-	if not is_instance_valid(modal): return
+	if not is_instance_valid(modal) or modal is PeaceView: return
 	var vs := get_viewport_rect().size
 	var w := minf(620.0, vs.x - 24.0)
 	modal.custom_minimum_size.x = w

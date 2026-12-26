@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 <title>$GODOT_PROJECT_NAME</title>
 <!-- The page the game opens in. It shows the title picture at once, fetches what the menu needs (the engine and
-     boot.pck), and goes on fetching the battlefields' art (art.pck) while the player is at the menu. Both packs are
+     boot.small, which is boot.pck squeezed), and goes on fetching the battlefields' art (art.pck) while the player is at the menu. Both packs are
      kept in the browser's own store under the build's fingerprint, so coming back costs no download at all.
      tools/godot/webpack.py fills in SW_BUILD after the export. -->
 <link rel="preload" as="image" href="title.webp?v=SW_BUILD">
@@ -67,6 +67,9 @@ async function twice(url, at) {
 		return pack(url, at);
 	}
 }
+// boot.small is boot.pck squeezed: a fifth less to fetch before the menu
+const squeezed = 'DecompressionStream' in window;
+async function open_up(buf) { return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 async function tidy(keep) {
 	try { const s = await caches.open(STORE); for (const k of await s.keys()) if (!keep.some(u => k.url.endsWith(u))) await s.delete(k); } catch (e) { /* no store */ }
 }
@@ -141,8 +144,9 @@ SW.up = () => { SW.shown = true; $('load').style.opacity = 0; setTimeout(() => {
 (async () => {
 	const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 	if (missing.length) throw new Error('This browser is missing ' + missing.join(', ') + '.');
-	const boot_url = 'boot.pck?v=SW_BOOT_HASH', art_url = 'art.pck?v=SW_ART_HASH';
-	const boot = twice(boot_url, SW.boot), made = engine.init('index');
+	const boot_url = (squeezed ? 'boot.small' : 'boot.pck') + '?v=SW_BOOT_HASH', art_url = 'art.pck?v=SW_ART_HASH';
+	if (squeezed) SW.boot.total = SW_BOOT_SMALL;
+	const boot = twice(boot_url, SW.boot).then(b => squeezed ? open_up(b) : b), made = engine.init('index');
 	// the art comes second in line, so the menu is never kept waiting for it
 	const art = boot.then(() => twice(art_url, SW.art));
 	art.catch(e => { SW.art.error = String(e && e.message || e); });

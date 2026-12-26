@@ -7,16 +7,84 @@ med = lambda v: st.median(v) if v else 0
 by = collections.OrderedDict()
 
 if kind == "war":
+    blind = [r for r in rows if r["blind"]]
+    rows = [r for r in rows if not r["blind"]]
     for r in rows: by.setdefault((r["p"], r["f"], r["size"], r["diff"]), []).append(r)
-    print(f"{'war':22}{'n':>3}{'won':>5}{'seats':>6}{'gap':>5}{'met':>5}{'turns':>6}{'taken':>6}{'busy%':>6}{'free left':>10}  how it ended")
+    each = lambda v, k: collections.Counter({a: sum(r[k].get(a, 0) for r in v) for a in {a for r in v for a in r[k]}})
+    ruins = lambda r: sum(r["ruined"].values())
+    line = lambda c, n: ", ".join(f"{a} {b} ({100 * b / max(1, n):.0f}%)" for a, b in c.most_common()) or "none"
+    print(f"{'war':22}{'n':>3}{'won':>5}{'seats':>6}{'met':>5}{'turns':>6}{'taken':>6}{'busy%':>6}{'free left':>10}{'schemes':>8}{'ruined':>7}{'off':>5}{'we broke':>9}{'he broke':>9}{'leads':>6}  how it ended")
     for k, v in by.items():
         why = collections.Counter(("won " if r["win"] else "lost ") + r["why"] if r["over"] else "still going" for r in v)
         busy = 100 * sum(r["take_turns"] for r in v) / max(1, sum(r["turns"] for r in v))
-        print(f"{k[0]+' v '+k[1]+' '+k[2]+' '+str(k[3]):22}{len(v):3}{sum(r['win'] for r in v):5}{med([r['caps'] for r in v]):6.0f}{med([r['gap'] for r in v]):5.0f}{med([r['met'] for r in v]):5.0f}"
-              f"{med([r['turns'] for r in v]):6.0f}{med([r['takes'] for r in v]):6.0f}{busy:6.0f}{100*sum(r['free_left'] for r in v)/max(1,sum(r['free'] for r in v)):9.0f}%  " + ", ".join(f"{a} {b}" for a, b in why.most_common()))
+        print(f"{k[0]+' v '+k[1]+' '+k[2]+' '+str(k[3]):22}{len(v):3}{sum(r['win'] for r in v):5}{med([r['caps'] for r in v]):6.0f}{med([r['met'] for r in v]):5.0f}"
+              f"{med([r['turns'] for r in v]):6.0f}{med([r['takes'] for r in v]):6.0f}{busy:6.0f}{100*sum(r['free_left'] for r in v)/max(1,sum(r['free'] for r in v)):9.0f}%"
+              f"{med([sum(r['begun'].values()) for r in v]):8.0f}{med([ruins(r) for r in v]):7.0f}{med([sum(r['off'].values()) for r in v]):5.0f}{med([r['broke']['A'] for r in v]):9.0f}{med([r['broke']['B'] for r in v]):9.0f}{med([r['leads'] for r in v]):6.0f}  "
+              + ", ".join(f"{a} {b}" for a, b in why.most_common()))
     wins = [r for r in rows if r["win"]]
     print(f"\n{len(rows)} wars, {len(wins)} won, by killing the last company {sum(r['why']=='army' for r in wins)}, still going {sum(not r['over'] for r in rows)}, stalled {sum(r['stall'] for r in rows)}, "
           f"median {med([r['ms'] for r in rows])/1000:.0f} s a war")
+    print("how a war ended:", line(collections.Counter(("won " if r["win"] else "lost ") + r["why"] for r in rows if r["over"]), len(rows)))
+    n = sum(sum(r["begun"].values()) for r in rows)
+    print(f"schemes begun {n}:", line(each(rows, "begun"), n))
+    print("ruined, by which way:", line(each(rows, "ruined"), sum(ruins(r) for r in rows)))
+    print("come off:", line(each(rows, "off"), n), " let go:", sum(r["dropped"] for r in rows), " named:", sum(r["named"] for r in rows))
+    c = collections.defaultdict(collections.Counter)
+    for r in rows:
+        for w in r["ways"]: c[w[0]][w[2] or "unfinished"] += 1
+    for k, v in sorted(c.items()): print(f"  {k:8}", line(v, sum(v.values())))
+    print(f"armies broken: ours {sum(r['broke']['A'] for r in rows)}, his {sum(r['broke']['B'] for r in rows)}, {sum(sum(r['broke'].values()) for r in rows) / max(1, len(rows)):.1f} a war. Second winds called: {sum(r['wind'] for r in rows)}")
+    if "quiet" in rows[0]:
+        n = max(1, len(rows))
+        print(f"an army broken after turn 10 in {sum(r['big'] > 0 for r in rows)} wars of {n}. Turns with no blow struck between the two: {med([r['quiet'] for r in rows]):.0f} of {med([r['turns'] for r in rows]):.0f} in a median war")
+        # all but one of his companies near his seat, and no more than two towns to his name
+        shut = [sum(x < 2 and t[3] <= 2 for x, t in list(zip(r["pent_line"], r["line"]))[3:]) for r in rows]
+        print(f"turns he was shut in round his seat, from turn 4 on: {med(shut):.0f} in a median war, 5 or more in {sum(x >= 5 for x in shut)} of {n}, 10 or more in {sum(x >= 10 for x in shut)}")
+    # what docs/r21-the-war-for-sicily.md asks of it
+    ok = lambda name, x, good: print(f"  {'ok  ' if good else 'MISS'} {name}: {x}")
+    size = lambda s: [r for r in rows if r["size"] == s]
+    print("\ntargets")
+    if size("m"): x = med([r["takes"] for r in size("m")]); ok("median captures on Medium, 10 or more", f"{x:.0f}", x >= 10)
+    if size("s"): x = 100 * sum(r["free_left"] for r in size("s")) / max(1, sum(r["free"] for r in size("s"))); ok("free towns left on Small, under 50%", f"{x:.0f}%", x < 50)
+    x = 100 * sum(r["why"] == "army" for r in wins) / max(1, len(wins)); ok("wins by the last company, under a third", f"{x:.0f}%", x < 34)
+    x = sum(not r["over"] for r in rows); ok("still going at the limit, none", x, x == 0)
+    for d, name, lo, hi in ((1.0, "Veteran", 60, 75), (1.25, "Companion", 25, 40)):
+        v = [r for r in size("m") if r["p"] == "mac" and r["diff"] == d]
+        if v: x = 100 * sum(r["win"] for r in v) / len(v); ok(f"Macedon on Medium, {name}, {lo}% to {hi}% won", f"{x:.0f}% of {len(v)}", lo <= x <= hi)
+    x = med([ruins(r) for r in rows]); ok("schemes ruined in a median war, 2", f"{x:.0f}", x >= 2)
+    e = each(rows, "ruined"); n = max(1, sum(e.values()))
+    for k in ("met", "robbed", "held"): ok(f"of them {k}, at least 20%", f"{100 * e[k] / n:.0f}%", e[k] >= 0.2 * n)
+    if any("throws" in r for r in rows):
+        for x, name in (("B", "his"), ("A", "ours")):
+            T = [t for r in rows for t in r.get("throws", []) if t[0] == x]
+            n = lambda what: sum(t[1] == what for t in T)
+            won = sum(r["win"] for r in rows if any(t[0] == x and t[1] == "called" for t in r["throws"]))
+            print(f"  last throws, {name}: called in {n('called')} wars of {len(rows)} ({', '.join(f'{k} {sum(t[1] == "called" and t[2] == k for t in T)}' for k in ('capital', 'general', 'town'))}), marched {n('out')}, won {n('won')}, lost {n('lost')}, late {n('late')}, called off {n('off')}. We won {won} of those wars")
+    x = 100 * sum(r["leads"] > 0 for r in rows) / len(rows); print(f"  the lead in will changed hands in {x:.0f}% of wars, twice or more in {100 * sum(r['leads'] > 1 for r in rows) / len(rows):.0f}%")
+    # was whoever won ever behind: in will (their own and his are the first two of each turn's line) or in towns (the next two)
+    behind = lambda r, at, n: any((x[at + 1] - x[at]) * (1 if r["win"] else -1) >= n for x in r["line"])
+    print("  whoever won had been behind in will by 10 in {:.0f}% of them, and in towns by 2 in {:.0f}%".format(*(100 * sum(behind(r, at, n) for r in rows) / len(rows) for at, n in ((0, 10), (2, 2)))))
+    c = collections.Counter(len([k for k in r["begun"] if k]) for r in rows); print("  different aims he tried in a war:", ", ".join(f"{a} in {b} wars" for a, b in sorted(c.items())))
+    for s, name in (("A", "ours"), ("B", "his")):
+        w = each(rows, "why_will"); print(f"  what moved the will to fight, {name}, a war:", ", ".join(f"{k[2:]} {v / len(rows):+.0f}" for k, v in sorted(w.items(), key=lambda kv: kv[1]) if k[0] == s and abs(v) >= len(rows)))
+    print("\ntown, wars it was fought over in, times it was taken in a war, wars won by whoever held it longer")
+    t = collections.defaultdict(lambda: [0, 0, 0])
+    for r in rows:
+        for k, (a, b) in r["town_turns"].items():
+            if a != b: t[k][0] += 1; t[k][1] += r["town_takes"].get(k, 0); t[k][2] += (a > b) == r["win"]
+    for k, x in sorted(t.items(), key=lambda kv: -kv[1][1] / kv[1][0]):
+        if x[0] >= 10: print(f"  {k:22}{x[0]:4}{x[1] / x[0]:6.1f}{100 * x[2] / x[0]:6.0f}%")
+    t = collections.defaultdict(lambda: [0, 0])
+    for r in rows:
+        if r["shore"]: k = ("" if r["p"] == "mac" else "theirs, ") + r["shore"]; t[k][0] += r["win"]; t[k][1] += 1
+    print("shores, wars won of those landed there:", ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(t.items())))
+    if blind:
+        # the same wars, by setup and seed
+        same = lambda r: (r["p"], r["f"], r["size"], r["diff"], r["seed"])
+        saw = {same(r): r["win"] for r in rows}
+        pairs = [(saw[same(r)], r["win"]) for r in blind if same(r) in saw]
+        n = max(1, len(pairs)); a, b = sum(p[0] for p in pairs), sum(p[1] for p in pairs)
+        ok("better than a bot that ignores his schemes, by 15 points", f"{100 * (a - b) / n:+.0f}, give or take {100 * sum(p[0] != p[1] for p in pairs) ** 0.5 / n:.0f} ({a} and {b} of the same {len(pairs)})", a - b >= 0.15 * n)
 else:
     pct = lambda a, b: f"{100 * a / max(1, b):.0f}%"
     for r in rows: by.setdefault(r["key"], []).append(r)

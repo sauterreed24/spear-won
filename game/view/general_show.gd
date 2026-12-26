@@ -115,6 +115,9 @@ func sync() -> void:
 	var b := v.b
 	bar.sync(b)
 	bar.visible = bar.visible and not v.drawing and not v.royal.throwing
+	if v.square:
+		v.square.sync()
+		signs.ring(Scheme.rings(v.square.w).map(func(i: int) -> Dictionary: return {"i": i, "r": 1, "what": "wants"}) + v.square.throw_rings())
 	if not Plan.on(b): return
 	var c := Plan.look(b)
 	_look_at(c.i if c else -1)
@@ -225,12 +228,19 @@ func words(o: Unit) -> String:
 
 ## is this a click on him, and not a blow at him
 func takes(o: Unit) -> bool:
+	# in War he's asked about by clicking his seat, or the town he is making ready in, whoever of his stands there
+	if o and v.square and not v.preview and o.side == "B" and v.sel == null: return v.square.asks(v.b.hex_of(o))
 	if o == null or v.preview or o != general() or _at < 0: return false
 	if v.sel == null: return true
 	if v.mode == "act" or v.moved: return not o in v.b.targets_from(v.sel, v.b.hex_of(v.sel))
 	return not v.atk_set.has(v.b.hex_of(o).i)
 
 func tap(o: Unit) -> void:
+	if v.square:
+		v.info_unit = o
+		v._refresh()
+		v._war_tap(v.b.hex_of(o))
+		return
 	v.busy = true
 	v.hud.hide_forecast()
 	v.hud.hover_tip("")
@@ -402,6 +412,17 @@ func _hide_signs(on: bool, were: Array = []) -> Array:
 
 # ------------------------------------------------------------------ saying what he's up to
 
+## can the player say now what he's up to, in a battle or in a war?
+func can_ask() -> bool: return Scheme.can_name(v.square.w) if v.square else Plan.can_call(v.b)
+
+## War: the tablet with his four schemes on it
+func offer_war() -> void:
+	if v.busy or v.hud.auto or not can_ask(): return
+	tablet.touch = v.touch
+	if v.prompts: v.prompts.did("canvas")
+	tablet.open_war(Scheme.out(v.square.w))
+	Audio.sfx("order", Vector3.INF, -6.0)
+
 func offer() -> void:
 	var b := v.b
 	if not Plan.can_call(b) or v.busy: return
@@ -416,9 +437,18 @@ func offer() -> void:
 	signs.outline(b.side_units("B").filter(func(u: Unit) -> bool: return not u.unseen and not u.routed).map(func(u: Unit) -> int: return b.hex_of(u).i))
 
 func guess(k: String) -> void:
-	if v.busy or not Plan.can_call(v.b): tablet.close(); return
+	if v.busy or not can_ask(): tablet.close(); return
 	tablet.close()
 	v.busy = true
+	if v.square:
+		var right := Scheme.name_it(v.square.w, k)
+		v._autosave()
+		if v.war_ui: v.war_ui.close()
+		await v.play(v.b.take_events())
+		v.busy = false
+		v._refresh_field()
+		if right: v.square.show_road()
+		return
 	Plan.say(v.b, k)
 	v._autosave()           # one guess is one guess, and what it won isn't lost by closing the game here
 	await v.play(v.b.take_events())
@@ -472,7 +502,7 @@ func _place() -> void:
 	marker.place()
 	var vs := v.get_viewport().get_visible_rect().size
 	if tablet.visible:
-		if v.busy or v.hud.forecast.visible or v.b.over or not Plan.can_call(v.b): tablet.close()
+		if v.busy or v.hud.forecast.visible or v.b.over or not can_ask(): tablet.close()
 		var at := _tablet_at()
 		tablet.size = at.size
 		tablet.position = at.position
@@ -568,21 +598,26 @@ func play(e: Dictionary) -> void:
 func say(id: int, face: String, who: String, t: String) -> void: _words.append({"id": id, "c": face, "n": who, "t": t, "turn": v.b.turn})
 
 ## is somebody's line up, or about to be? A lesson waits for it
-func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05
+func speaking() -> bool: return Time.get_ticks_msec() < _free_at or _herald.modulate.a > 0.05 or (v.b.mode == "war" and (bubble_up() or _words.size() > 0))
+
+func bubble_up() -> bool: return is_instance_valid(v.hud._bub)
 
 ## one line at a time over the head of whoever says it, and nobody waits for it. It isn't said over a lesson: it waits
 ## until that is put away, and is let go if the turn it was about has passed meanwhile
 func _speak() -> void:
 	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking or _filming(): return
 	if v.prompts and v.prompts.visible: return
+	if v.b.mode == "war" and (v.hud.bannering() or is_instance_valid(v.hud.modal) or v.hud.has_node("PursuitCards")): return
 	var w: Dictionary = _words.pop_front()
 	if int(w.turn) < v.b.turn - 1: return
 	var n: UnitNode = v.nodes.get(int(w.id))
 	var u := v.b.unit_by_id(int(w.id))
 	if n == null or u == null: return
-	_free_at = Time.get_ticks_msec() + int(READ * 1000.0 / clampf(v.spd, 1.0, 2.0))
+	# the long ones stay up long enough to be read
+	var read := maxf(READ, str(w.t).length() * 0.042)
+	_free_at = Time.get_ticks_msec() + int(read * 1000.0 / clampf(v.spd, 1.0, 2.0))
 	var up := 6.2 if u.cls == "ele" else 4.4
-	v.hud.shout(w.c, w.n, w.t, n, func() -> Vector3: return n.global_position + Vector3(0, up, 0))
+	v.hud.shout(w.c, w.n, w.t, n, func() -> Vector3: return n.global_position + Vector3(0, up, 0), maxf(3.4, read + 0.4))
 
 ## a scene is on with the orders and the cards put away: a line said now would be read by nobody
 func _filming() -> bool: return v.hud.modulate.a < 0.9 or v.has_node("BreakShow")

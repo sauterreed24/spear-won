@@ -4,11 +4,18 @@ extends RefCounted
 ## Each stance beats one other: strike beats feint, feint beats guard, guard beats strike. The general shows a
 ## tell that is honest most of the time; a point of momentum buys a sure read. Every general also has a habit,
 ## and once you have fought him the game tells you what it is. What you have learned is kept across campaigns.
+## In War the first read is certain. After that he knows he's being read: he drops his habit, hides his hand better, and every
+## read tells you less. A hurt man hits softer, on either side, and a duel costs the general no more than MOST of his strength.
+## (The story keeps the older duel: its chapters are set to it, and Companion lost more of them with this one.)
 
 const STANCES := ["strike", "feint", "guard"]
 const BEATS := {"strike": "feint", "feint": "guard", "guard": "strike"}     ## each stance beats the one it names
 const BEATER := {"feint": "strike", "guard": "feint", "strike": "guard"}    ## the stance that beats the one named
 const HABIT_K := 0.7                                                        ## how often a habit wins over the moment
+const READS := [1.0, 0.8, 0.65]     ## how likely a read is to be right, the first, the second and the third in one duel
+const WARY := 0.22                  ## how much less a tell can be trusted for each time he has been read
+const HURT := 0.5                   ## what is left of the blow of a man on his last legs
+const MOST := 0.3                   ## the share of his full strength a general can lose in one duel
 const SAVE := "user://duels.json"
 
 const HABIT := {
@@ -48,6 +55,8 @@ var streak := 0
 var stance := ""        ## the general's real stance this round
 var tell := ""          ## the stance his tell shows
 var sure := false       ## a read was bought this round
+var war := false        ## the harder duel (above)
+var reads := 0          ## how many were bought in this duel
 var boss_hp0 := 0.0     ## strength at the start of the duel, to judge who won it
 var hero_hp0 := 0.0
 var m := {"round": 0, "last": "", "held": false, "hurt": false, "you": "", "low": false, "ahead": false}
@@ -57,6 +66,7 @@ static var _loaded := false
 
 func _init(battle: Battle, h: Unit, g: Unit) -> void:
 	b = battle; hero = h; boss = g
+	war = b.mode == "war"
 	boss_hp0 = g.hp; hero_hp0 = h.hp
 	b.duel_used["%d:%d" % [g.id, g.ph]] = true
 
@@ -103,6 +113,7 @@ static func forget_all() -> void:
 
 func habit_text() -> String:
 	if not HABIT.has(boss.boss): return ""
+	if read_before(): return "%s knows you're reading him. He's stopped fighting the way he usually does." % boss.name
 	return HABIT[boss.boss][1] if known(boss.boss) else "%s fights the same way every time. Duel him once and you'll see it." % boss.name
 
 func meet_line() -> String:
@@ -111,8 +122,14 @@ func meet_line() -> String:
 
 # ------------------------------------------------------------------ a round
 
+## has he been read in an earlier round of this duel
+func read_before() -> bool: return war and reads > int(sure)
+
+## how likely the next read is to be right
+func read_odds() -> float: return 1.0 if not war else READS[mini(reads, READS.size() - 1)]
+
 func _habit(m2: Dictionary) -> String:
-	if not HABIT.has(boss.boss): return ""
+	if not HABIT.has(boss.boss) or read_before(): return ""
 	match HABIT[boss.boss][0]:
 		"stubborn": return m2.last if m2.last != "" and m2.held else ""
 		"restless":
@@ -137,26 +154,37 @@ func tell_text(s: String) -> String:
 ## start a round: the general picks his stance and shows a tell. Returns false when the duel is over
 func next_round() -> bool:
 	if round >= 3 or not boss.alive() or hero.hp <= 1: return false
+	# he has given all the ground he's going to: another round could only hurt Menon
+	if war and round > 0 and _spare(1) == 0: return false
 	m.round = round; m.low = boss.hp / boss.maxhp < 0.5; m.ahead = boss.hp / boss.maxhp > hero.hp / hero.maxhp
+	sure = false
 	stance = pick_stance()
 	var acc := 0.9 if b.has_skill("v4") else 0.72 - float(DB.boss(boss.boss).get("deceive", 0.0)) * 0.4
-	if b.rng.randf() < acc: tell = stance
-	else:
-		var o := []
-		for s in STANCES: if s != stance: o.append(s)
-		tell = o[b.rng.randi() % o.size()]
-	sure = false
+	_show(acc - (WARY * reads if war else 0.0))
 	return true
+
+## his tell shows what he means to do this often, and something else the rest of the time
+func _show(k: float) -> void:
+	tell = stance
+	if b.rng.randf() < k: return
+	var o := []
+	for s in STANCES: if s != stance: o.append(s)
+	tell = o[b.rng.randi() % o.size()]
 
 func can_read() -> bool: return b.mom >= 1 and not sure
 
-## spend a point of momentum: the tell becomes the truth
+## spend a point of momentum for a better look at him. The first time it's the truth
 func read() -> bool:
 	if not can_read(): return false
 	b.mom -= 1
-	tell = stance
+	if war: _show(read_odds())
+	else: tell = stance
+	odds = roundi(read_odds() * 100)
+	reads += 1
 	sure = true
 	return true
+var odds := 100         ## out of a hundred, how good the last read was
+func sure_text() -> String: return "" if not sure else "You are sure of it." if odds >= 100 else "You're about %d%% sure." % odds
 
 ## Menon commits to a stance. Returns {kind: "hit"|"even"|"hurt", text, boss_dmg, hero_dmg}
 ## a duel can break a general but not finish him: below a fifth of his strength his guard closes the fight
@@ -164,14 +192,19 @@ func read() -> bool:
 const SPARE := 0.2
 
 func _spare(d: int) -> int:
-	return clampi(d, 0, maxi(0, int(floor(boss.hp - boss.maxhp * SPARE))))
+	return clampi(d, 0, maxi(0, int(floor(boss.hp - maxf(boss.maxhp * SPARE, boss_hp0 - boss.maxhp * (MOST if war else 1.0))))))
+## the most a duel in War could take off him as he is now
+static func at_most(g: Unit) -> int: return maxi(0, int(floor(minf(g.maxhp * MOST, g.hp - g.maxhp * SPARE))))
+
+## a hurt man is slower and hits softer
+func blow_k(u: Unit) -> float: return 1.0 if not war else lerpf(HURT, 1.0, clampf(u.hp / u.maxhp, 0.0, 1.0))
 
 func resolve(pick: String) -> Dictionary:
 	m.last = stance; m.you = pick; m.held = BEATS[pick] != stance; m.hurt = BEATS[pick] == stance
 	var out := {"boss_dmg": 0, "hero_dmg": 0, "you": pick, "him": stance}
 	if BEATS[pick] == stance:
 		streak += 1
-		var d := Battle.jround(hero.atk * 1.5 * (1.3 if b.has_skill("v4") else 1.0) * (1.25 if streak > 1 else 1.0))
+		var d := Battle.jround(hero.atk * 1.5 * blow_k(hero) * (1.3 if b.has_skill("v4") else 1.0) * (1.25 if streak > 1 else 1.0))
 		out.kind = "hit"
 		out.text = "Pressing the attack!" if streak > 1 else "Parried and struck!" if pick == "guard" else "Feint, then the blade!" if pick == "feint" else "Clean hit!"
 		d = _spare(d)
@@ -187,7 +220,7 @@ func resolve(pick: String) -> Dictionary:
 		hero.hp = maxf(1.0, hero.hp - 10)
 	else:
 		streak = 0
-		var d := Battle.jround(boss.atk * 1.1 * (0.6 + 0.4 * b.diff))
+		var d := Battle.jround(boss.atk * 1.1 * blow_k(boss) * (0.6 + 0.4 * b.diff))
 		out.kind = "hurt"; out.text = "You are wounded"
 		out.hero_dmg = d
 		hero.hp = maxf(1.0, hero.hp - d)

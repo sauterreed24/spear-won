@@ -2,7 +2,7 @@ class_name Breath
 extends RefCounted
 ## A company nobody is near gets its breath. If none of theirs is within NEAR hexes when its turn begins, stragglers come
 ## back to the ranks: BACK of its full strength, until it has MOST of it, and some heart. It works for both sides, in
-## every story and single battle. So a mauled company is worth pulling out of the line, and worth going after when it's his.
+## every story and single battle, and in War for the companies of a fight between armies (Fields). So a mauled company is worth pulling out of the line, and worth going after when it's his.
 ## Companies with nobody's orders to go by (his, and our allies) pull out by themselves once they're worn
 
 const NEAR := 2
@@ -13,11 +13,11 @@ const WORN := 0.45   ## with less than this they look for a way out of it
 const SURE := 0.5              ## unless they've a good chance to finish somebody first
 const LEAVE := 3               ## and not when so few are left standing
 
-static func on(b: Battle) -> bool: return Army.on(b)
+static func on(b: Battle, u: Unit) -> bool: return Army.on(b) or Fields.fights(b, u)
 
 ## would this company get its breath if its turn began now
 static func due(b: Battle, u: Unit) -> bool:
-	return on(b) and BACK > 0.0 and Army.counts(u) and u.alive() and not u.routed and u.hp < u.maxhp * MOST and u.cls != "siege" and not u.unseen and (b.scenario == null or b.scenario.rests(u)) \
+	return on(b, u) and BACK > 0.0 and Army.counts(u) and u.alive() and not u.routed and u.hp < u.maxhp * MOST and u.cls != "siege" and not u.unseen and (b.scenario == null or b.scenario.rests(u)) \
 		and b.nearest_dist(u, _foes(b, u.side)) > NEAR
 
 static func _foes(b: Battle, side: String) -> Array: return b._foes_of(side).filter(func(o: Unit) -> bool: return not o.routed and o.ai != "watch")
@@ -34,8 +34,8 @@ static func take(b: Battle, u: Unit) -> void:
 	b.emit("heal", {"id": u.id, "v": n, "hp": u.hp, "why": "Got their breath"})
 
 static func worn(b: Battle, u: Unit) -> bool:
-	return on(b) and Army.counts(u) and not u.hero and not u.king and u.hp <= u.maxhp * WORN and not u.unseen and (b.scenario == null or b.scenario.rests(u)) \
-		and Army.fighting(b, u.side) > LEAVE and not Plan.strikes(b, u) and b.nearest_dist(u, _foes(b, u.side)) <= NEAR + 2
+	return on(b, u) and Army.counts(u) and not u.hero and not u.king and u.hp <= u.maxhp * WORN and not u.unseen and (b.scenario == null or b.scenario.rests(u)) \
+		and Army.fighting(b, u.side, Fields.of(b, u)) > LEAVE and not Plan.strikes(b, u) and b.nearest_dist(u, _foes(b, u.side)) <= NEAR + 2
 
 ## the best hex to get its breath on this turn, or null when there's nowhere it wouldn't be followed to at once
 static func way_out(b: Battle, u: Unit, rg: Dictionary) -> Cell:

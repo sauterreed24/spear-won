@@ -65,3 +65,11 @@ static func _free_cell_near(b: Battle, c: Cell) -> Cell:
 		if h.cost() >= 99 or b.unit_at(h): continue
 		if not best or HexMap.dist(h, c) < HexMap.dist(best, c): best = h
 	return best
+
+## put a company right beside a hex, whoever was standing there
+static func put_beside(b: Battle, u: Unit, c: Cell) -> void:
+	for n in b.map.neighbors(c):
+		if n.cost() >= 99 or n.t == "town" or b.unit_at(n) == u: continue
+		if b.unit_at(n): b.remove_unit(b.unit_at(n))
+		b.place_unit(u, n)
+		return

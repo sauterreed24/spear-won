@@ -103,7 +103,7 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 		"rally":
 			for o in in_circle(b):
 				o.lift(40)
-				if o.routed: o.routed = false; o.acted = true; b.emit("rally", {"id": o.id})
+				if o.routed and not Fields.is_broken(b, o): o.routed = false; o.acted = true; b.emit("rally", {"id": o.id})
 		"again": _fresh(b, u)
 		"feign": for o in in_circle(b): if not o.hero and not o.routed and not Bolting.out_of_hand(b, o): _fresh(b, o)
 		"lock": for o in in_circle(b): if o.cls in FOOT and not o.routed: o.wall = true; b.text(o, "Shield wall", "warn")

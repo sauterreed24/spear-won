@@ -139,6 +139,8 @@ func _lay(on: Dictionary, col: Color, each := false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var far := 1.0 if each else 1.06
+	# in War the towns he wants lie among cliffs, and a broad ring drawn up the face of one is a red wall
+	var near := 0.8 if field.war and not each else 0.42
 	for h: Cell in on.values():
 		var m := field.map.world(h)
 		for k in 6:
@@ -149,10 +151,13 @@ func _lay(on: Dictionary, col: Color, each := false) -> MeshInstance3D:
 			# five places along the side of the hex, each with a point inside and a point outside
 			var at: Array[Vector3] = []
 			for s in 5:
-				for k2: float in [0.42, far]:
-					var e := Vector2(cos(a0), sin(a0)).lerp(Vector2(cos(a1), sin(a1)), s / 4.0) * R * k2
+				var way := Vector2(cos(a0), sin(a0)).lerp(Vector2(cos(a1), sin(a1)), s / 4.0) * R
+				# ...so there it lies level from its inner side to its outer
+				var flat := maxf(field.height_at(m.x + way.x * near, m.y + way.y * near), field.height_at(m.x + way.x * far, m.y + way.y * far)) if field.war and not each else -INF
+				for k2: float in [near, far]:
+					var e := way * k2
 					var x := m.x + e.x; var z := m.y + e.y
-					at.append(Vector3(x, maxf(field.height_at(x, z), Field.WATER_Y) + 0.1, z))
+					at.append(Vector3(x, maxf(flat if flat > -INF else field.height_at(x, z), Field.WATER_Y) + 0.1, z))
 			for s in 4:
 				for q: int in [0, 1, 3, 0, 3, 2]:
 					st.set_uv(Vector2(1, q % 2))

@@ -17,18 +17,22 @@ uniform int chip_n = 0;
 uniform float fade = 1.0;
 uniform vec2 shift = vec2(0.0);          // points across and up the screen, clear of the other plates
 uniform float widest = 4.7;             // metres
-varying vec2 px;
+uniform float small = 0.0;              // 1: only the tile, with a sliver of strength under it, the same size at every height
+uniform float spent = 0.0;              // 1: broken men, so the army's colour goes out of it
+uniform float num = 0.0;                // 1 to 12: which of several companies of one kind this is, on a tab before the tile
+uniform float lit = 0.0;                // 1: the pointer is on them or on their tile, 2: the one that is chosen
+varying vec2 pv;
 varying float words;
 varying float fat;
 
 void vertex() {
 	vec3 o = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float pt = 2.0 * max(-o.z, 0.1) / (abs(PROJECTION_MATRIX[1][1]) * 900.0);
-	float s = min(pt, widest / 108.0);
-	px = VERTEX.xy;
+	float s = small > 0.5 ? pt : min(pt, widest / 108.0);
+	pv = VERTEX.xy;
 	words = step(0.86, s / pt);
 	fat = s / pt;
-	POSITION = PROJECTION_MATRIX * vec4(o + vec3(px * s + shift * pt, 0.0), 1.0);
+	POSITION = PROJECTION_MATRIX * vec4(o + vec3(pv * s + shift * pt, 0.0), 1.0);
 }
 
 float box(vec2 p, vec2 lo, vec2 hi, float r) {
@@ -48,11 +52,27 @@ void over(inout vec4 d, vec3 c, float a) {
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 
 void fragment() {
-	float aa = max(length(dFdx(px)), length(dFdy(px))) * 0.75;
+	float aa = max(length(dFdx(pv)), length(dFdy(pv))) * 0.75;
 	vec4 d = vec4(0.0);
 	vec3 glaze = lin(vec3(0.105, 0.075, 0.062));
 	vec3 cream = lin(vec3(0.965, 0.918, 0.816));
 	float low = morale >= 0.0 ? 0.0 : 3.0;
+	vec2 px = small > 0.5 ? pv - vec2(41.0, 0.0) : pv;      // the tile over the middle of them
+	float tab = num > 0.5 ? 17.0 : 0.0;
+	if (lit > 0.5) {
+		// a white line round the whole of it, so the chosen one is found at a glance
+		float all = small > 0.5 ? box(px, vec2(-55.0 - tab, -9.5), vec2(-27.0, 25.0), 4.0) : box(px, vec2(-55.0 - tab, -3.0), vec2(53.0, 25.0), 4.0);
+		over(d, glaze, 0.8 * smoothstep(aa, -aa, all - 4.0));
+		over(d, vec3(1.0), smoothstep(aa, -aa, all - 2.6) * (lit > 1.5 ? 1.0 : 0.75));
+	}
+	if (num > 0.5) {
+		over(d, glaze, 0.95 * smoothstep(aa, -aa, box(px, vec2(-72.0, -2.0), vec2(-50.0, 24.0), 4.0)));
+		float n = num - 1.0;
+		vec2 cell = n < 7.5 ? vec2(n * 64.0, 448.0) : vec2((n - 4.0) * 64.0, 192.0);
+		over(d, lin(vec3(1.0, 0.9, 0.62)), ink(cell, vec2(64.0), (px - vec2(-71.0, 2.0)) / vec2(16.0, 18.0)));
+	}
+	vec3 dye = mix(army, vec3(dot(army, vec3(0.3, 0.55, 0.15))) * 0.55, spent * 0.85);
+	if (small < 0.5) {
 	// the bar's bed, then the tile over its end
 	float bed = box(px, vec2(-34.0, 1.5 + low), vec2(52.0, 20.5), 3.0);
 	over(d, glaze, 0.35 * smoothstep(3.0, -1.0, bed));
@@ -70,9 +90,19 @@ void fragment() {
 		over(d, lin(vec3(0.3, 0.23, 0.19)), mb * 0.55);
 		over(d, morale < 0.35 ? lin(vec3(0.93, 0.42, 0.2)) : lin(vec3(0.92, 0.74, 0.3)), mb * step(x, morale));
 	}
+	}
+	else {
+		float bed2 = box(px, vec2(-55.0, -9.5), vec2(-27.0, 25.0), 4.0);
+		over(d, glaze, 0.4 * smoothstep(4.0, -1.0, bed2));
+		over(d, glaze, 0.95 * smoothstep(aa, -aa, bed2));
+		float y = smoothstep(aa, -aa, box(px, vec2(-53.0, -8.0), vec2(-29.0, -3.5), 0.8));
+		float at = (px.x + 53.0) / 24.0;
+		over(d, lin(vec3(0.98, 0.86, 0.66)), y * step(at, hp + hit));
+		over(d, strong, y * step(at, hp));
+	}
 	float tile = box(px, vec2(-54.0, -2.0), vec2(-28.0, 24.0), 4.0);
 	over(d, edge, smoothstep(aa, -aa, tile));
-	over(d, army * (0.8 + 0.35 * smoothstep(-2.0, 24.0, px.y)), smoothstep(aa, -aa, tile + 2.0));
+	over(d, dye * (0.8 + 0.35 * smoothstep(-2.0, 24.0, px.y)), smoothstep(aa, -aa, tile + 2.0));
 	vec2 ip = (px - vec2(-52.0, 0.0)) / 22.0;
 	float ic = ink(vec2(mod(icon, 8.0), floor(icon / 8.0)) * 64.0, vec2(64.0), ip);
 	over(d, glaze, 0.6 * ink(vec2(mod(icon, 8.0), floor(icon / 8.0)) * 64.0, vec2(64.0), ip + vec2(-0.03, 0.045)));
@@ -84,7 +114,7 @@ void fragment() {
 		ic = max(smoothstep(0.08, -0.04, r - mix(0.34, far, 1.0 - t)), 0.0) * smoothstep(0.02, 0.07, abs(r - 0.3));
 	}
 	over(d, cream, ic);
-	if (chip_n > 0 && px.y > 25.0) {
+	if (small < 0.5 && chip_n > 0 && px.y > 25.0) {
 		float w = words > 0.5 ? 58.0 : 22.0;
 		float left = -0.5 * w * float(chip_n) - 1.0;
 		float at = (px.x - left) / w;
@@ -94,7 +124,7 @@ void fragment() {
 			vec2 q = vec2(fract(at) * w, px.y - 28.0);
 			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, 20.0), 4.0);
 			// good news on dark glaze, bad news on red
-			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
+			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 || id > 8 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
 			over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
 			over(d, ground, smoothstep(aa, -aa, b + 1.3));
 			float f = float(id);

@@ -102,6 +102,17 @@ static func mat(c: Color, unshaded := false, rough := 0.85, metal := 0.0) -> Sta
 static func fac_color(fac: String) -> Color:
 	return Color.hex((int(DB.fac(fac).col) << 8) | 0xff)
 
+## In War each side has one colour, and every company of it stands on that and carries it, whoever they are: {"A", "B", "N"}.
+## {} in the story, where a company has its people's
+static var sides := {}
+const WAR_DYE := {"mac": Color("#8d5cf2"), "car": Color("#dc3242"), "rom": Color("#f08a24"), "syr": Color("#1fb2d8")}
+const FREE := Color("#b5a98f")          ## whoever belongs to neither side
+
+## Rome and Carthage both dress in red. When those two meet Carthage has the purple she sold to everybody else
+static func war_dyes(ours: String, foe: String) -> Dictionary:
+	var dye := func(k: String) -> Color: return Color("#a05ae6") if k == "car" and "rom" in [ours, foe] else WAR_DYE.get(k, fac_color(k))
+	return {"A": dye.call(ours), "B": dye.call(foe), "N": FREE}
+
 var wreath: MeshInstance3D
 
 func setup(v: Dictionary) -> void:
@@ -139,6 +150,7 @@ func _leave_out(k: float) -> void:
 ## the painted edge round the ground the company stands on. It follows the lie of the land, turns with the
 ## company and is heavier along the front
 const RIM := 40
+const CLIMB := 0.9               ## metres the edge may rise or fall from where the company stands
 func _build_ring() -> void:
 	ring = MeshInstance3D.new()
 	ring.mesh = ArrayMesh.new()
@@ -149,6 +161,7 @@ func _build_ring() -> void:
 	if info.boss: c = Color(1.0, 0.2, 0.12)
 	if info.hero: c = GOLD
 	if royal: c = IVORY
+	if sides.has(info.side): c = sides[info.side]
 	_ring_mat.set_shader_parameter("army", c)
 	ring.material_override = _ring_mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -162,16 +175,23 @@ var _mid := 0.0                     ## how far behind the hex's centre the middl
 func _lay_ring(xf: Transform3D) -> void:
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
 	var origin := ring.global_position
+	var low := _floor(xf.origin)
 	for k in RIM:
 		var a := TAU * (k + 0.5) / RIM
 		# a square with its corners well rounded
 		var c := cos(a); var q := sin(a)
 		var e := pow(pow(absf(c), 4.2) + pow(absf(q), 4.2), -1.0 / 4.2)
 		var front := clampf((-q * e - 0.75) * 8.0, 0.0, 1.0)
+		# where the ground goes up a wall or down a cliff the line stays on this side of it, near the men's feet
+		var back := 1.0
+		for turn in 4:
+			var far := xf * Vector3(c * e * (_half.x + 0.34) * back, 0, q * e * (_half.y + 0.34) * back + _mid)
+			if absf(_floor(far) - low) < CLIMB: break
+			back -= 0.13
 		for j in 2:
 			var out := 0.34 if j == 1 else -0.3
-			var p := xf * Vector3(c * e * (_half.x + out), 0, q * e * (_half.y + out) + _mid)
-			v.append(Vector3(p.x, _floor(p) + 0.05, p.z) - origin)
+			var p := xf * Vector3(c * e * (_half.x + out) * back, 0, q * e * (_half.y + out) * back + _mid)
+			v.append(Vector3(p.x, clampf(_floor(p), low - CLIMB, low + CLIMB) + 0.05, p.z) - origin)
 			uv.append(Vector2(front, j))
 		var i := k * 2; var n := (k + 1) % RIM * 2
 		ix.append_array(PackedInt32Array([i, i + 1, n + 1, i, n + 1, n]))
@@ -422,6 +442,8 @@ var _was := Vector3.INF
 var _step := 0.0               ## metres a second just now
 var _dusty := 0.0
 var _faded := -1.0
+var done := false              ## has had its orders this turn: only the plate says so
+const DONE := 0.5             ## how much of the plate is left then
 var _tick := randi() % 4
 
 func _process(_d: float) -> void:
@@ -431,11 +453,11 @@ func _process(_d: float) -> void:
 		var s := clampf(cam.global_position.distance_to(global_position) / 55.0, 0.15, 1.0)
 		wreath.scale = Vector3.ONE * s
 	# the web renderer has no fading of its own, so the ring and the plate are told
-	var f := (1.0 - ring.transparency) * 8.0 + (1.0 - bar_bg.transparency)
+	var f := (1.0 - ring.transparency) * 8.0 + (1.0 - bar_bg.transparency) + (20.0 if done else 0.0)
 	if f != _faded:
 		_faded = f
 		_ring_mat.set_shader_parameter("fade", 1.0 - ring.transparency)
-		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.2, ring.transparency))
+		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.2, ring.transparency) * (DONE if done else 1.0))
 	var xf := _stand_xf()
 	var here := global_position
 	_step = here.distance_to(_was) / maxf(_d, 0.001) if _was != Vector3.INF else 0.0
@@ -1200,6 +1222,7 @@ func _build_bar() -> void:
 	_plate.render_priority = 10
 	_plate.set_shader_parameter("sheet", load("res://assets/units/plate.png"))
 	_plate.set_shader_parameter("army", TYRIAN.darkened(0.15) if royal else (CLOTH.get(info.fac, Color("#8a7a5a")) as Color).lerp(side_col, 0.35))
+	if sides.has(info.side): _plate.set_shader_parameter("army", (sides[info.side] as Color).darkened(0.3))
 	_plate.set_shader_parameter("shift", 0.0)
 	_plate.set_shader_parameter("edge", IVORY if royal else GOLD if info.hero else Color(0.92, 0.26, 0.18) if info.boss != "" else Color(0.75, 0.86, 0.6) if info.side == "A" else Color(0.1, 0.07, 0.055))
 	_plate.set_shader_parameter("strong", Color(0.52, 0.76, 0.36) if info.side == "A" else Color(0.86, 0.3, 0.2))
@@ -1246,10 +1269,53 @@ func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var deep := -(cam.global_transform.affine_inverse() * at).z
 	if deep < 0.5: return Rect2()
 	var one := high / 900.0      # a point of the plate's drawing on this screen
+	var tab := 17.0 if number > 0 else 0.0
+	if small:
+		var q := cam.unproject_position(at)
+		return Rect2(q.x - (14.0 + tab) * one, q.y - 25.0 * one, (28.0 + tab) * one, 35.0 * one)
 	var pt := 2.0 * deep * tan(deg_to_rad(cam.fov) * 0.5) / 900.0
-	var k := one * minf(1.0, 4.7 / 108.0 / pt)
+	var k := one * minf(1.0, _widest / 108.0 / pt)
 	var p := cam.unproject_position(at)
-	return Rect2(p.x - 55.0 * k, p.y - 25.0 * k, 108.0 * k, 26.0 * k)
+	# the signs of what they are doing stand over the plate, in the middle of it
+	var over := 24.0 if _chips and _chip_n > 0 and sides.has(info.side) else 0.0
+	var wide := maxf(53.0, (29.0 if k / one >= 0.86 else 11.0) * _chip_n + 1.0) if over > 0.0 else 53.0
+	var left := minf(-55.0 - tab, -wide)
+	return Rect2(p.x + left * k, p.y - (25.0 + over) * k, (wide - left) * k, (26.0 + over) * k)
+
+var number := 0                    ## which of several companies of one kind this is, or 0 (BattleView._number)
+func set_number(n: int) -> void:
+	if n == number: return
+	number = n
+	_plate.set_shader_parameter("num", float(n) if n <= 12 else 0.0)
+
+var _lit := 0
+## 0 as it is, 1 under the pointer (theirs or their tile's), 2 chosen
+func light(n: int) -> void:
+	if n == _lit: return
+	_lit = n
+	_plate.set_shader_parameter("lit", float(n))
+
+var small := false                 ## only a sign: the class on its side's colour and a sliver of strength
+var _widest := 4.7
+## how much of the plate is shown: "sign", "plate", or "all" (as large as it is drawn, with what they are doing on it)
+func plate_as(how: String) -> void:
+	var wide := 40.0 if how == "all" else 4.7
+	if small != (how == "sign"):
+		small = how == "sign"
+		_plate.set_shader_parameter("small", 1.0 if small else 0.0)
+	if wide != _widest: _widest = wide; _plate.set_shader_parameter("widest", wide)
+	var chips := how != "plate"
+	if chips != _chips: _chips = chips; _plate.set_shader_parameter("chip_n", _chip_n if chips else 0)
+var _chips := true
+var _chip_n := 0
+
+## from high up the ground they stand on says whose they are: 0 near by, 1 from the top
+func ground_dye(k: float) -> void:
+	k = snappedf(k, 0.1)
+	if k == _dyed: return
+	_dyed = k
+	_ring_mat.set_shader_parameter("wash_k", lerpf(0.32, 0.8, k))
+var _dyed := 0.0
 
 var plate_to := Vector2.ZERO       ## where it is making for, clear of the others, in points of a 900-line screen
 var _plate_at := Vector2.ZERO
@@ -1265,7 +1331,7 @@ func glide_plate(k: float) -> void:
 func set_morale(k: float) -> void:
 	_plate.set_shader_parameter("morale", clampf(k, 0.0, 1.0))
 
-const TAGS := ["wall", "ready", "pinned", "duped", "taunted", "braced", "tired", "waver", "acted"]
+const TAGS := ["wall", "ready", "pinned", "duped", "taunted", "braced", "tired", "waver", "acted", "broken1", "broken2", "broken3"]
 var _tags: Array[String] = []
 
 ## small chips over the plate, four at the most, bad news first
@@ -1273,9 +1339,11 @@ func set_status(tags: Array[String]) -> void:
 	if tags == _tags: return
 	_tags = tags.duplicate()
 	var ids: Array[int] = []
-	for t: String in ["pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired"]:       # "acted" has no sign of its own: the whole plate goes dim
+	for t: String in ["broken1", "broken2", "broken3", "pinned", "duped", "taunted", "waver", "wall", "braced", "ready", "tired"]:       # "acted" has no sign of its own: the whole plate goes dim
 		if t in tags and ids.size() < 4: ids.append(TAGS.find(t))
-	_plate.set_shader_parameter("chip_n", ids.size())
+	_chip_n = ids.size()
+	_plate.set_shader_parameter("chip_n", _chip_n if _chips else 0)
+	_plate.set_shader_parameter("spent", 1.0 if tags.any(func(t: String) -> bool: return t.begins_with("broken")) else 0.0)
 	ids.resize(4)
 	_plate.set_shader_parameter("chips", Vector4i(ids[0], ids[1], ids[2], ids[3]))
 	var fast := "wall" in tags or "braced" in tags or "ready" in tags
@@ -1416,7 +1484,7 @@ func way_out() -> float:
 
 func set_routed(on: bool) -> void:
 	routed = on
-	if not on: gaze = 0.0
+	if not on: gaze = 0.0; BreakShow.arm(self)
 	if beasts:
 		for m in men:
 			m.yaw = randf_range(-0.6, 0.6) if on else randf_range(-0.06, 0.06)
@@ -1433,6 +1501,10 @@ func set_routed(on: bool) -> void:
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return
 	for f in figs: f.rotation.z = 0.25 if on else 0.0
+
+## their ground lights up under them while the pointer is on their tile
+func beckon(on: bool) -> void:
+	_ring_mat.set_shader_parameter("beckon", 1.0 if on else 0.0)
 
 func set_selected(on: bool) -> void:
 	_ring_mat.set_shader_parameter("chosen", 1.0 if on else 0.0)

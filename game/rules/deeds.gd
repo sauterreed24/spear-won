@@ -29,9 +29,9 @@ const LIST := [
 	{"id": "w_rom", "g": "War", "n": "For Rome", "d": "Win a war as Rome."},
 	{"id": "w_syr", "g": "War", "n": "For Syracuse", "d": "Win a war as Syracuse."},
 	{"id": "w_four", "g": "War", "n": "Lord of Sicily", "d": "Win a war as each of the four powers."},
-	{"id": "w_cap", "g": "War", "n": "The gates are open", "d": "Win a war by taking the enemy capital."},
-	{"id": "w_towns", "g": "War", "n": "Three quarters", "d": "Win a war by holding three quarters of the towns for three turns."},
-	{"id": "w_army", "g": "War", "n": "To the last company", "d": "Win a war by destroying the enemy army."},
+	{"id": "w_cap", "g": "War", "n": "The gates are open", "d": "Win a war in which you took the enemy capital."},
+	{"id": "w_towns", "g": "War", "n": "Three quarters", "d": "Win a war with three quarters of the towns in your hands."},
+	{"id": "w_army", "g": "War", "n": "To the last company", "d": "Win a war by destroying the last of the enemy's companies."},
 	{"id": "w_fast", "g": "War", "n": "A short war", "d": "Win a war in 15 turns or fewer."},
 	{"id": "w_large", "g": "War", "n": "The whole island", "d": "Win a war on a large island."},
 	{"id": "w_comp", "g": "War", "n": "Against the odds", "d": "Win a war on Companion."},
@@ -114,8 +114,10 @@ static func war(b: Battle, won: bool) -> Array:
 		var pfac := str(S.pfac)
 		ids.append("w_win")
 		ids.append("w_" + pfac)
-		var why := str(S.why) if str(S.why) != "" else "cap"
-		ids.append("w_towns" if why == "towns" else "w_army" if why == "army" else "w_cap")
+		# one war can earn all three. What was held is what was held when it ended, before the terms gave any of it back
+		if S.took: ids.append("w_cap")
+		if War._i(S.end.get("A", w.held("A"))) >= War._i(S.end.get("need", w.need())): ids.append("w_towns")
+		if str(S.why) == "army": ids.append("w_army")
 		if b.turn <= 15: ids.append("w_fast")
 		if str(S.size) == "l": ids.append("w_large")
 		if b.diff > 1.1: ids.append("w_comp")

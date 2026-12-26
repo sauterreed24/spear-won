@@ -11,6 +11,7 @@ uniform sampler2D cell_info : filter_nearest, repeat_disable;
 uniform vec2 map_size = vec2(20.0, 12.0);
 uniform float hex_r = 2.6;
 uniform float grid_strength = 0.5;
+uniform float lie_flat = 0.0;      // 1 in War: an order lies on the floor of its hex and does not climb the cliff behind it
 uniform float mark_gain = 0.6;      // how bright a mark must shine to read as itself under this light
 
 const int M_MOVE = 1;
@@ -81,6 +82,17 @@ void lay(inout vec4 res, vec3 c, float a) {
 float hex_line(float d, float w, float px) {
 	float ww = max(w, px * 0.6);
 	return (1.0 - smoothstep(ww - px * 0.5, ww + px * 0.7, d)) * min(1.0, 0.35 + w / max(px * 0.6, 1e-4));
+}
+
+// how much of an order shows on this ground: all of it, or in War only what lies near the height its hex is stood on at
+// (cell_info.g, as a share of FLOOR_M), so that no hex at the foot of a cliff is drawn up the face of it as a spike
+const float FLOOR_M = 40.0;
+float on_floor(vec3 p) {
+	if (lie_flat < 0.5) return 1.0;
+	vec2 local;
+	ivec2 cr = hex_offset(hex_locate(p.xz, local));
+	if (!cell_ok(cr)) return 1.0;
+	return 1.0 - smoothstep(0.9, 1.7, p.y - texelFetch(cell_info, cr, 0).g * FLOOR_M);
 }
 
 // rgb = colour to lay over the surface, a = how much. grid_fade: 0 hides the grid (close-ups).

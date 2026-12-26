@@ -14,6 +14,8 @@ var hinges := true
 var chase := {}
 ## use the one thing each story battle is remembered for
 var pieces := true
+## the companies the general keeps to, for War, where the rest may be anywhere on the island. Empty, he keeps to them all
+var with: Array[Unit] = []
 
 func _init(battle: Battle) -> void:
 	b = battle
@@ -117,7 +119,7 @@ func hero_turn(h: Unit) -> void:
 		return
 	var front: Array[Unit] = []
 	for o in b.side_units("A"):
-		if o != h and not o.king: front.append(o)
+		if o != h and not o.king and (with.is_empty() or o in with): front.append(o)
 	var goal = null
 	var gd := 1e9
 	for o in front:
@@ -139,6 +141,7 @@ func hero_turn(h: Unit) -> void:
 
 ## send the two nearest companies toward each quarter the enemy still holds; a company that can march in does
 func _quarters() -> void:
+	if b.mode == "war": return      # WarBot has told everybody where to go
 	for u in b.side_units("A"): u.goal_q = -9999
 	if b.scenario == null or plan != "city": return
 	var sent := {}
@@ -175,7 +178,7 @@ const BOLD := 5              ## how many of his companies a man will let within 
 
 ## somebody goes and stands on it, or hits it from the side
 func _break_plan() -> void:
-	b.shun = {}
+	if b.mode != "war": b.shun = {}
 	if not hinges or not Plan.live(b): return
 	var k := read_plan()
 	# he gives his companies one turn to show what they're about before he says it

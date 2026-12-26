@@ -1,0 +1,195 @@
+R21, once the free towns fight back. 272 wars played by the bot (WarBot) against the computer, 26 December 2026, on the rules
+this file is committed with. Macedon on Medium against Carthage and Rome: 112 on Veteran (1.0), 24 of each from seed 1510000 and
+32 of each from 1520000, and 112 on Companion (1.25), 24 of each from 1510000 and 32 of each from 1540000. 3 each of the 16 usual
+setups from 1640000. The bot gives standing orders as a person would. Every war finished on these
+rules is counted. The batches on other settings are in the list further down and in no total.
+
+What misses
+  Schemes ruined in a median war: 1, and the brief asks for 2. On Veteran against Rome it is 2.
+What is close to the edge
+  Macedon on Medium, Veteran: 64% of 121, against 60% to 75%.
+  Macedon on Medium, Companion: 32% of 121, against 25% to 40%. The two batches on these rules read 38% of 48 and 27% of 64, so
+  one batch of this size can still land outside.
+  The usual setups have 3 wars each, too few to say anything of any one of them. Macedon lost all 3 against Carthage on Large.
+
+Checked again after small corrections (the duel ends at his limit, Messana asks 100 more, a stopped blow at a gate is kept).
+  The first batch, 24 of each from 1600000: Veteran 65% of 48, Companion 19% of 48, under the target.
+  So Companion was played again, 48 of each from 1700000, on the rules before and after the corrections: 31% and 30% of 96.
+  The corrections didn't move it. All the Companion wars after them, the bad batch counted: 26% of 144, against 25% to 40%.
+  That is the bottom edge. A little easier on Companion would be safer than a little harder.
+
+How often a militia came out or a neighbour sent help, 12 wars a setup on Medium, Veteran, measured before the last corrections.
+Yours first, then his, for each war.
+                        came out     help sent    strength lost   companies killed
+  Macedon v Carthage    2.1  3.8     0.75 1.8     58   75         0.3  0.6
+  Macedon v Rome        4.1  5.1     1.1  1.5     89  104         0.5  0.7
+  Rome v Carthage       3.7  6.1     0.4  2.3     84  125         0.4  0.5
+  Syracuse v Macedon    2.4  6.7     0.6  2.2     52  141         0.1  1.0
+  The computer pays more, because it doesn't plan round the rule.
+
+The player who blocks the pass (word "block" in war_probe.sh, with a fixed shore). 60% of the companies, a fifth better than
+their rank to stand for a person's better play, hold the narrowest ground by his seat and the rest take a town a turn. The same 8 wars each,
+from seed 920000. "Shut in" is a turn from turn 4 on when he has two towns or fewer and all but one of his companies are within 8 hexes
+of his seat.
+                       before                              after
+                       won   median  10 turns or more      won   median  10 turns or more
+  Rome, Small          4     12      5 of 8                3     4       0 of 8
+  Rome, Medium         5     1.5     1 of 8                3     1.5     0 of 8
+  Carthage, Medium     1     0       0 of 8                2     0       0 of 8
+  Syracuse, Medium     1     0       0 of 8                4     0.5     0 of 8
+  5 turns or more: 9 of 32 before, 3 of 32 after. In the 164 other wars, none.
+  (These wars and the shores below were played before the free towns fought back, and were not played again.)
+
+A big fight and a quiet turn
+  An army broke after turn 10 in 154 of the 164 wars, and in 29 of the 32 against the blocking player.
+  Turns with no blow struck between the two of them: 6 of 25 in a median war, mostly the first five.
+
+What the rules had to be set to. His men fight better placed than they did, so he has fewer of them.
+Macedon on Medium won on Veteran and on Companion:
+    56 wars from 930000   57%  21%   the new rules with nothing set again
+    80 wars from 950000   52%  18%   Rome won everything on Companion, so its silver there was cut
+    96 wars from 960000   48%  15%   silver alone did little
+    96 wars from 960000   56%  38%   14 companies on Medium where he had 16
+    80 wars from 980000   58%  32%   his last throw was won too easily, by breaking any army that came near it
+    80 wars from 990000   72%  52%   it's won only by taking what he named
+   100 wars from 1010000  66%  42%   a little more silver
+   164 wars               68%  39%   the build before the free towns fought back
+    96 wars from 1500000  73%  50%   free towns fight back, gates at their own price, the harder duel, nothing set again
+    96 wars from 1510000  65%  38%   one more company for him on Companion, a little silver, and Carthage's silver on Veteran
+   128 wars from 1520000  64%  22%   more silver on Companion
+    64 wars from 1530000        25%  a little less
+    64 wars from 1540000        27%  back to what the 96 from 1510000 had
+   272 wars               64%  32%   the finished build, and the table below
+
+Naxos, Macedon v Carthage, Medium: 8 of 12 from 1400000, and 6 of 12 a few changes before. It had won 2 of 8.
+The next three lists are from before all this and were not played again.
+
+Where you land. The same 8 wars from each shore, Macedon on Medium, Veteran (seeds 730000)
+  naxos        v car  2 of 8
+  kale         v car  4 of 8
+  eknomos      v car  6 of 8
+  pachynos     v car  7 of 8
+  leontini     v car  6 of 8
+  pachynos     v rom  6 of 8
+  akragas      v rom  6 of 8
+  heraclea     v rom  6 of 8
+  selinus      v rom  5 of 8
+  drepana      v rom  6 of 8
+  panormus     v rom  5 of 8
+  himera       v rom  5 of 8
+  Eleven of the twelve win 4 to 7 of 8. Naxos won 2 here, and 14 of 29 with the runs before. Eight wars can't tell shores apart
+  that are closer than that.
+
+Which town you go for first. The same 8 wars each (seeds 740000)
+  Akragas      v rom  4 of 8
+  Henna        v rom  3 of 8
+  Himera       v rom  3 of 8
+  Segesta      v rom  5 of 8
+  Syracuse     v rom  2 of 8
+  Akragas      v car  6 of 8
+  Henna        v car  6 of 8
+  Himera       v car  4 of 8
+  Segesta      v car  7 of 8
+  Syracuse     v car  6 of 8
+  Out of 16: Segesta 12, Akragas 10, Henna 9, Syracuse 8, Himera 7.
+
+What you raise. The same 10 wars each (seeds 750000)
+  riders       v car  7 of 10
+  foot         v car  7 of 10
+  as it likes  v car  6 of 10
+  riders       v rom  5 of 10
+  foot         v rom  5 of 10
+  as it likes  v rom  6 of 10
+  Riders first, foot first and what the ground and the price ask for win 12 of 20 each. What the bot raised for Macedon in the
+  240 wars: pike 42%, skirm 19%, lcav 14%, heavy 13%, cav 8%, missile 2%, spear 2%.
+
+The 272 wars
+
+war                     n  won seats  met turns taken busy% free left schemes ruined  off we broke he broke leads  how it ended
+mac v rom m 1.0        59   38    21    7    26    15    49        6%       3      2    0        0        1     2  won signed 23, lost signed 16, won peace 15, lost asked 5
+mac v car m 1.0        59   38    15    6    25    15    48       11%       2      1    0        1        1     2  won peace 24, lost signed 16, won signed 14, lost asked 5
+mac v rom m 1.25       59   18    21    7    24    16    49        3%       2      1    0        1        0     1  lost signed 25, lost asked 16, won peace 12, won signed 6
+mac v car m 1.25       59   18    14    5    25    16    54        6%       3      1    1        1        1     2  lost signed 26, lost asked 15, won peace 11, won signed 7
+mac v car s 1.0         3    2    17    6    26    14    41       10%       3      2    0        2        1     3  won peace 1, won signed 1, lost signed 1
+mac v syr m 1.0         3    2    19    8    33    14    35        3%       3      1    0        1        1     2  won signed 2, lost signed 1
+car v rom m 1.0         3    3    23    7    23    10    44       11%       3      2    0        0        2     2  won peace 2, won signed 1
+rom v syr m 1.0         3    2    11    3    24    11    40       37%       2      1    0        0        2     0  won signed 2, lost signed 1
+syr v mac m 1.0         3    3     0    6    27    12    37       30%       2      1    0        1        2     2  won signed 2, won peace 1
+mac v car l 1.0         3    0    17    6    30    17    46       12%       2      1    1        0        1     2  lost signed 3
+mac v rom l 1.0         3    2    20    6    20    15    44       33%       2      2    0        0        2     0  won signed 2, lost signed 1
+mac v rom s 1.0         3    2    17    4    21    13    48        0%       2      1    0        1        2     2  won signed 2, lost signed 1
+rom v car m 1.0         3    3    23    7    22    11    47       19%       2      1    0        1        1     1  won signed 2, won peace 1
+mac v syr m 1.25        3    3    19    8    30    18    49        3%       2      1    0        0        1     1  won signed 2, won peace 1
+car v mac m 1.0         3    3     0    7    20    16    59       10%       2      2    0        0        2     2  won signed 3
+rom v mac s 1.0         3    3     0    6    19     8    36       10%       2      1    0        0        1     2  won peace 2, won signed 1
+
+272 wars, 140 won, by killing the last company 0, still going 0, stalled 0, median 7 s a war
+how a war ended: lost signed 91 (33%), won signed 70 (26%), won peace 70 (26%), lost asked 41 (15%)
+schemes begun 657: coast 229 (35%), starve 171 (26%), bleed 141 (21%), cut 116 (18%)
+ruined, by which way: held 139 (39%), met 134 (38%), robbed 79 (22%)
+come off: coast 55 (8%), bleed 30 (5%), starve 25 (4%), cut 23 (4%)  let go: 72  named: 451
+  bleed    held 59 (42%), off 30 (21%), unfinished 23 (16%), dropped 17 (12%), met 12 (9%)
+  coast    off 55 (24%), held 48 (21%), met 46 (20%), unfinished 31 (14%), robbed 29 (13%), dropped 20 (9%)
+  cut      met 34 (29%), unfinished 23 (20%), off 23 (20%), dropped 18 (16%), robbed 16 (14%), held 2 (2%)
+  starve   met 42 (25%), robbed 34 (20%), held 30 (18%), off 25 (15%), unfinished 23 (13%), dropped 17 (10%)
+armies broken: ours 237, his 217, 1.7 a war. Second winds called: 415
+an army broken after turn 10 in 265 wars of 272. Turns with no blow struck between the two: 7 of 25 in a median war
+turns he was shut in round his seat, from turn 4 on: 0 in a median war, 5 or more in 2 of 272, 10 or more in 0
+
+targets
+  ok   median captures on Medium, 10 or more: 15
+  ok   free towns left on Small, under 50%: 6%
+  ok   wins by the last company, under a third: 0%
+  ok   still going at the limit, none: 0
+  ok   Macedon on Medium, Veteran, 60% to 75% won: 64% of 121
+  ok   Macedon on Medium, Companion, 25% to 40% won: 32% of 121
+  MISS schemes ruined in a median war, 2: 1
+  ok   of them met, at least 20%: 38%
+  ok   of them robbed, at least 20%: 22%
+  ok   of them held, at least 20%: 39%
+  last throws, his: called in 123 wars of 272 (capital 69, general 42, town 12), marched 115, won 30, lost 28, late 15, called off 2. We won 60 of those wars
+  last throws, ours: called in 133 wars of 272 (capital 36, general 41, town 56), marched 124, won 15, lost 48, late 9, called off 8. We won 41 of those wars
+  the lead in will changed hands in 83% of wars, twice or more in 56%
+  whoever won had been behind in will by 10 in 48% of them, and in towns by 2 in 53%
+  different aims he tried in a war: 1 in 29 wars, 2 in 143 wars, 3 in 95 wars, 4 in 5 wars
+  what moved the will to fight, ours, a war: dead -32, lost -15, weary -13, broken -11, off -6, general -3, capital -3, throw_theirs -1, throw_won +1, taken +10
+  what moved the will to fight, his, a war: dead -31, lost -15, named -15, weary -12, broken -11, ruined -1, capital -1, off +2, throw_won +3, taken +12
+
+town, wars it was fought over in, times it was taken in a war, wars won by whoever held it longer
+  Henna                  265   2.2    53%
+  Himera                 253   2.2    67%
+  Thermae                 10   2.0    30%
+  Heraclea                11   1.9    64%
+  Gela                    89   1.9    49%
+  Kale Akte               42   1.8    60%
+  Solus                   24   1.8    58%
+  Kentoripa              106   1.7    53%
+  Hippana                111   1.7    61%
+  Makella                 75   1.7    63%
+  Panormus               236   1.6    56%
+  Akragas                250   1.6    59%
+  Leontini                50   1.6    48%
+  Katane                  57   1.6    51%
+  Kamarina               109   1.5    48%
+  Segesta                223   1.4    53%
+  Syracuse               224   1.3    52%
+  Halicyae                37   1.3    51%
+  Selinus                 57   1.2    56%
+  Tauromenion             58   1.0    52%
+  Lilybaeum              246   0.5    52%
+  Messana                232   0.5    50%
+  Latina Nova             19   0.5    68%
+  Colonia Fregellana      56   0.3    59%
+  Qart-Hadasht Sikelit    27   0.3    70%
+  Philippoi               42   0.2    43%
+  Alexandreia Sikelike   263   0.1    47%
+shores, wars won of those landed there: eknomos 30/63, heraclea 2/3, kale 18/40, kamarina 2/3, leontini 10/21, selinus 61/124, theirs, eknomos 1/1, theirs, heraclea 4/4, theirs, leontini 1/1, theirs, naxos 1/1, theirs, panormus 2/2
+
+The blocking player, on the build before
+
+with the blocking player
+war                     n  won seats  met turns taken busy% free left schemes ruined  off we broke he broke leads  how it ended
+mac v rom m 1.0         8    3    15    2    26    20    54       10%       3      1    0        0        2     3  lost signed 5, won peace 2, won signed 1
+mac v car m 1.0         8    2    15    2    26    16    48        0%       2      2    0        1        0     2  lost signed 5, won peace 1, won signed 1, lost asked 1
+mac v syr m 1.0         8    4    16    3    22    18    52       10%       2      1    0        1        1     2  won peace 4, lost signed 2, lost asked 2
+mac v rom s 1.0         8    3    13    2    21    14    52        9%       3      1    0        1        1     1  lost signed 3, won signed 2, lost asked 2, won peace 1

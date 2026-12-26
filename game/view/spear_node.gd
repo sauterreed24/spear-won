@@ -16,6 +16,7 @@ static var _mesh: ArrayMesh
 static var _shader: Shader
 
 var own := ""
+var ours: Array = OURS     ## our cloth and its edge
 var _m: ShaderMaterial
 var _body: MeshInstance3D
 var _hang := 0.35
@@ -128,7 +129,7 @@ static func _along(way: Vector3) -> Basis:
 func set_own(side: String) -> void:
 	if side == own: return
 	own = side
-	var cols: Array = {"A": OURS, "B": THEIRS}.get(side, LINEN)
+	var cols: Array = {"A": ours, "B": THEIRS}.get(side, LINEN)
 	var torn := 1.0 if side == "B" else 0.0
 	var star := 1.0 if side == "A" else 0.0
 	if _turn: _turn.kill()

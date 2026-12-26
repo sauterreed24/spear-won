@@ -98,3 +98,16 @@ float over_order(vec2 foot) {
 	vec4 t = texelFetch(cell_tex, ivec2(col, row), 0);
 	return t.r + t.g > 0.001 ? 1.0 : 0.0;
 }
+
+// How small a tree is drawn: where an order lies on its hex, and in the middle of a fight (Field._fights).
+float tree_size(vec2 foot) {
+	float k = over_order(foot);
+	if (sight_rect.z > 0.0) {
+		vec2 uv = (foot - sight_rect.xy) * sight_rect.zw;
+		if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
+			int a = int(texelFetch(sight_tex, ivec2(uv * vec2(textureSize(sight_tex, 0))), 0).a * 255.0 + 0.5);
+			k = max(k, mix(a >= 240 ? 1.0 : 0.0, (a & 15) == 15 ? 1.0 : 0.0, sight_k));
+		}
+	}
+	return 1.0 - 0.56 * k;
+}

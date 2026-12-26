@@ -530,6 +530,7 @@ func _war_setup(cfg := {}) -> void:
 	ui = _root_ui()
 	var ws := WarSetup.new()
 	ws.isle = size
+	ws.officer = _officer()
 	if cfg.has("pfac"): ws.pfac = cfg.pfac; ws.foe = cfg.foe; ws.diff = float(cfg.diff)
 	ui.add_child(ws)
 	ws.back.connect(_title)
@@ -537,9 +538,7 @@ func _war_setup(cfg := {}) -> void:
 		c.seed = seed_v
 		DirAccess.remove_absolute(WAR_SAVE)
 		_start_war(c))
-	ws.resized_island.connect(func(s: String):
-		var keep := {"pfac": ws.pfac, "foe": ws.foe, "diff": ws.diff, "size": s, "seed": seed_v}
-		_war_setup(keep))
+	Art.tell("place", "choices")
 
 # ------------------------------------------------------------------ single battles
 
@@ -616,16 +615,23 @@ func _officer() -> String:
 func _start_war(cfg: Dictionary) -> void:
 	camp = Campaign.create()
 	diff = float(cfg.diff)
-	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer())
+	Landing.by_itself = false      # their Macedon lands while you watch, and yours where you say
+	# a war that is started again keeps the treaty it began with, which has been struck out of the file by now
+	var sworn: Dictionary = cfg.treaty if cfg.has("treaty") else Peace.take(cfg.pfac, cfg.foe)
+	WarTalk.another_war()
+	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn)
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
+	if view.landing and view.landing.due(): view.begin([]); return      # it opens at sea, with its own title
 	view.hud.banner("War for Sicily", "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[w.state.foe].n], "gold")
 	if not await _still_here(1.6): return
 	var lead: String = w.state.lead
 	var lines := []
-	if lead != "": lines.append({"c": lead, "t": War.LEAD_DESC[cfg.pfac]})
+	if lead != "": lines.append(WarTalk.line(w, "begin"))
 	lines.append({"c": lead if lead != "" else "menon", "t": w.intro_text()})
+	var sworn_l := WarPanel.sworn(sworn, cfg.pfac)
+	if sworn_l.size(): lines.append({"c": lead if lead != "" else "menon", "t": "The last peace still counts. " + " ".join(sworn_l)})
 	view.begin(lines)
 
 func _war_view(bt: Battle) -> bool:
@@ -647,20 +653,41 @@ func _continue_war() -> void:
 	if await _war_view(bt): view.resume()
 
 func _on_war_finished(won: bool) -> void:
-	DirAccess.remove_absolute(WAR_SAVE)
-	var b := view.b
+	var v := view
+	var b := v.b
 	var w := b.scenario as War
 	Audio.sting("victory" if won else "defeat")
+	await v._let_finish(5.0)
+	if not is_instance_valid(v) or v != view: return
+	# the terms, unless they were agreed before it ended. The save stays until yours are signed
+	if won and Peace.owed(w):
+		v._autosave()
+		var said := await PeaceView._over(v, "win")
+		if v != view: return
+		Peace.sign(w, "A", said.terms)
+		await v.play(b.take_events())
+	elif not won and w.state.why != "asked": await PeaceView._over(v, "lost")
+	if v != view: return
+	DirAccess.remove_absolute(WAR_SAVE)
 	var S: Dictionary = w.state
-	var why := {"cap": "%s has fallen." % w.cap_town("B" if won else "A").name, "towns": "Three quarters of the island held for three turns.", "army": "The %s army is gone from the field, and their treasury can't raise another." % War.FAC[S.foe if won else S.pfac].n}
-	var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
-	var paras := [str(why.get(str(S.why), "")) if won else b.end_text]
-	paras.append("The war lasted [b]%d[/b] turns. You held [b]%d[/b] of %d towns at the end and founded [b]%d[/b] new cities." % [b.turn, w.held("A"), S.towns.size(), War._i(S.founded)])
-	paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
-	paras.append("\n".join(Deeds.report(Deeds.war(b, won), "War")))
-	var k := await _modal(head, paras, ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED)
-	if k == 0: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
+	var done := Deeds.war(b, won)
+	var again := false
+	var vs := get_viewport().get_visible_rect().size
+	if vs.x >= 900.0 and vs.y >= 480.0:
+		var c := _root_ui()
+		again = await WarPage.show_over(c, w, done) == "again"
+		c.queue_free()
+	else:
+		var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
+		again = await _modal(head, war_story(w, done), ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED) == 0
+	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
 	else: _title()
+
+## the same page (WarPage) in plain words, for a screen too small to paint it on
+static func war_story(w: War, done := []) -> Array:
+	var out := [WarTale.how(w), "\n".join(WarTale.page(w).map(func(l: Dictionary) -> String: return "[color=#eabd45][b]%s[/b][/color]   %s" % [l.h, l.x])), "[color=#bfae92]%s[/color]" % WarPage.count(w)]
+	if done.size(): out.append("\n".join(Deeds.report(done, "War")))
+	return out
 
 static func _honour(ok: bool) -> String:
 	return "[color=#eabd45]◆[/color]" if ok else "[color=#6b5a48]◇[/color]"
@@ -689,6 +716,11 @@ func _capture(args: Array) -> void:
 		return
 	if what == "perf":
 		await _perf(out)
+		print("CAPTURE DONE")
+		get_tree().quit()
+		return
+	if what == "war_ears":
+		await _war_ears(out)
 		print("CAPTURE DONE")
 		get_tree().quit()
 		return
@@ -912,13 +944,35 @@ func _sea_shots(out: String) -> void:
 	var way := Sea.landings(w, us[0])
 	Sea.embark(w, us[0], red, way[red])
 	var foes := bt.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and not Sea.port(w, u).is_empty())
-	Sea.raid(w, "B", foes, 2)
+	await Sea.raid(w, "B", foes, 2)
 	await view.play(bt.take_events())
 	view._clear_sel()
 	view._refresh()
 	view.rig.look_at_point(view.sea.ship_pos(us[0].id), 48)
 	await _frames(25)
 	await _shot(out + "/sea-sail.png")
+
+## each of War's own sounds as its event would play it, on the screen and off it, for webcheck.js to listen to
+func _war_ears(out: String) -> void:
+	camp = Campaign.create()
+	Landing.by_itself = true
+	var bt := War.create("mac", "car", "s", 1.0, 11, "Menon")
+	bt.take_events()
+	if not await _war_view(bt): return
+	await _frames(20)
+	await _shot(out + "/war-ears.png")
+	var here := (bt.scenario as War).cap_cell("A").i
+	var far := (bt.scenario as War).cap_cell("B").i
+	view.rig.look_at_point(view.field.cell_pos(bt.map.cells[here]), 60)
+	view.rig.snap()
+	await _frames(5)
+	get_viewport().disable_3d = true        # nothing to look at, and a browser drawing without a graphics card hardly gets round to anything else
+	for x: Array in [["mules, off the screen", {"e": "scheme", "what": "prepare", "kind": "", "i": far}, 3.5], ["canvas", {"e": "scheme", "what": "seen", "kind": "cut", "i": here}, 2.5],
+			["sails, then the spear", {"e": "spear_in", "i": here}, 5.0], ["herald", {"e": "herald"}, 3.5], ["pen, then the seal", {"e": "peace"}, 3.5]]:
+		print("HEAR %s" % x[0])
+		await get_tree().create_timer(0.3).timeout
+		WarSound.heard(view, x[1])
+		await get_tree().create_timer(x[2]).timeout
 
 func _war_shots(out: String) -> void:
 	_war_setup({"seed": 4242})
@@ -1862,7 +1916,7 @@ func _pause_menu() -> void:
 			"restart":
 				var S: Dictionary = view.b.scenario.state
 				DirAccess.remove_absolute(WAR_SAVE)
-				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1})
+				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1, "treaty": S.treaty})
 			"quit": _title()
 		return
 	if view.b.mode == "field":
