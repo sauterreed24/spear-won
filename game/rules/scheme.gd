@@ -208,6 +208,7 @@ static func turn(w: War) -> void:
 	if S.stage == "prepare" and b.turn >= War._i(S.march): await _go(w)
 	await b._breath()
 	await _muster(w)
+	WarCaptains.turn(w)
 	await b._breath()
 	await _post(w)
 	await b._breath()
@@ -556,6 +557,7 @@ static func _lay_cut(w: War, far: Dictionary) -> Dictionary:
 		near.get_or_add(x[0], []).append(x[1])
 		near.get_or_add(x[1], []).append(x[0])
 	var rows := []
+	var want := WarCaptains.wants(w)
 	var L := _prey(w)
 	for i in L.size():
 		if i % 4 == 3: await w.battle._breath()
@@ -565,7 +567,7 @@ static func _lay_cut(w: War, far: Dictionary) -> Dictionary:
 			# inland towns, unless only a town on the coast will do it (there are few inland on a small island)
 			var inland := int(not w.is_coast(w.cell(L[i]))) + int(not w.is_coast(w.cell(L[j])))
 			var base := _nearest(w, w.towns_of("B"), w.cell(L[i]))
-			rows.append([n * 10 + inland * 12 - HexMap.dist(w.cell(L[i]), w.cell(L[j])) - 2 * maxi(HexMap.dist(w.cell(base), w.cell(L[i])), HexMap.dist(w.cell(base), w.cell(L[j]))) + (15 if _s(w).weak and _weakest(w) in [L[i], L[j]] else 0), i, j])
+			rows.append([n * 10 + inland * 12 - HexMap.dist(w.cell(L[i]), w.cell(L[j])) - 2 * maxi(HexMap.dist(w.cell(base), w.cell(L[i])), HexMap.dist(w.cell(base), w.cell(L[j]))) + (15 if _s(w).weak and _weakest(w) in [L[i], L[j]] else 0) + (LEANS if want in [L[i], L[j]] else 0), i, j])
 	return await _first_that_fits(w, far, rows, L, far.bases)
 
 static func _first_that_fits(w: War, far: Dictionary, rows: Array, L: Array, bases: Array) -> Dictionary:
@@ -583,7 +585,9 @@ static func _lay_starve(w: War, far: Dictionary) -> Dictionary:
 		var a := HexMap.dist(w.cell(x), cap)
 		var z := HexMap.dist(w.cell(y), cap)
 		return a < z or (a == z and War._i(x.i) < War._i(y.i)))
-	for pair: Array in [[0, 1], [0, 2], [1, 2]]:
+	# a town his captain wants back comes first, if it's one of them
+	var k := L.slice(0, STARVES).find(WarCaptains.wants(w))
+	for pair: Array in [[0, 1], [0, 2], [1, 2]] if k < 1 else [[0, 1], [1, 2], [0, 2]] if k == 1 else [[0, 2], [1, 2], [0, 1]]:
 		if pair[1] >= mini(L.size(), STARVES): continue
 		var p: Dictionary = await _fits(w, far, L[pair[0]], L[pair[1]], far.bases)
 		if p.size(): return p
@@ -596,6 +600,7 @@ static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 	var rows := []
 	# one of them has to be a harbour you'd miss: yours, or a free one you could be at in time. Two at the far end of the
 	# island he takes in the ordinary way of things
+	var want := WarCaptains.wants(w)
 	var ours := packs(w, "A")
 	var near: Array = ([w.cap_cell("A")] if w.cap_cell("A") else []) + ([middle(w, ours[0])] if ours.size() else [])
 	var missed := func(t: Dictionary) -> bool: return t.side == "A" or near.any(func(c: Cell) -> bool: return HexMap.dist(c, w.cell(t)) <= MISSED)
@@ -604,7 +609,7 @@ static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 			if not missed.call(L[i]) and not missed.call(L[j]): continue
 			var s := 0.0
 			for t: Dictionary in [L[i], L[j]]:
-				s += w.town_worth("B", t) + (WORTH_YOURS if t.side == "A" else 0) - DEAR * HexMap.dist(w.cell(t), w.cell(_nearest(w, bases, w.cell(t)))) + (60 if _s(w).weak and t == _weakest(w) else 0)
+				s += w.town_worth("B", t) + (WORTH_YOURS if t.side == "A" else 0) - DEAR * HexMap.dist(w.cell(t), w.cell(_nearest(w, bases, w.cell(t)))) + (60 if _s(w).weak and t == _weakest(w) else 0) + (60 if t == want else 0)
 			rows.append([s, i, j])
 	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
 	for r: Array in rows.slice(0, PAIRS):
@@ -613,6 +618,7 @@ static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 		if p.size(): return p
 	return {}
 
+const LEANS := 25               ## what a town his captain wants back adds to a pair that would cut the island
 const WORTH_YOURS := 40         ## a harbour of yours is worth this much more to him than a free one
 const MISSED := 8               ## a free harbour this near your army or your capital is one you could keep him out of
 const DEAR := 6                 ## and every hex of the way takes this off
@@ -721,6 +727,7 @@ static func _go(w: War) -> void:
 	for u in with_role(w, "strike"): if not u in there: S.roles[u.id] = "garrison"
 	_tell(w, "march", {"n": there.size()})
 	if S.kind != "bleed": b.log_chron("%d companies marched out of %s." % [there.size(), w.town_at(base).name], "foe")
+	WarCaptains.lead(w)
 	if S.kind == "coast": await _sail(w, there)
 
 ## up to two companies to each port he can't walk to. In a storm, or with no way by sea, they march

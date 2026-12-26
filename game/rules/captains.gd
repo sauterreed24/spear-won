@@ -23,3 +23,18 @@ static func words(_b: Battle, _a: Unit, _d: Unit, _f: Dictionary, _from: Cell) -
 
 ## the battle is over and the campaign moves on, won or got away from. Returns what the summary has to say
 static func settle(_camp: Campaign, _b: Battle) -> Array: return []
+
+## has he nowhere to run: every hex beside his company blocked, held, or touching a company of the other side. In the forecast
+## `who` hasn't struck yet, and is counted as standing at `at`. Story and War both go by this
+static func shut_in(b: Battle, u: Unit, who: Unit = null, at: Cell = null) -> bool:
+	var side := "A" if u.side == "B" else "B"
+	var stands := func(c: Cell) -> Unit:
+		if who and at: if c == at: return who
+		var o := b.unit_at(c)
+		return null if o != null and at != null and o == who else o
+	for c in b.map.neighbors(b.hex_of(u)):
+		if c.edge or c.cost() >= 99 or stands.call(c) != null: continue
+		if not b.map.neighbors(c).any(func(n: Cell) -> bool:
+			var o: Unit = stands.call(n)
+			return o != null and o.side == side and o.alive() and not o.routed): return false
+	return true

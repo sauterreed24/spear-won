@@ -15,6 +15,9 @@ extends RefCounted
 ##   {him}; our_general, our_general_taken {me}; wind_ours, wind_his {town}; sails; weary; give, seat, court {town}; gift {town}
 ## His, said on the field:    met, held, robbed, untaken, off, off_trap; ashore (Ptolemy, when Macedon is the enemy)
 ## The landing (Macedon):     spear (the king in the bow), heads (Menon, straight after it)
+## His captains (CAPTAIN, said with captain(), or captain_line() for a page): cap_new, cap_back_flank, cap_back_missile,
+##   cap_back_charge, cap_back_grudge {by}, cap_away; cap_town {town}, cap_again as a war begins; cap_freed, cap_kept at the
+##   table. cap_taken {cap} is ours to say
 ## A captured officer:        officer (the king or your leader asks), where {towns}, next {kind} (he answers)
 ## At the table:              herald (he asks for peace), had (the king, when a scheme of his came off, {} otherwise), sign (you),
 ##   signed (him, when it's done), refuse (you), ask (you go to him), his_terms (his answer)
@@ -177,6 +180,12 @@ const OURS := {
 			"{town} is ours. Keep the men out of the houses.",
 			"He's lost {town}. He'll have to give his orders from somewhere smaller.",
 			"That was his capital. Put a guard on the treasury before anybody else thinks of it."]},
+	"cap_taken": {"menon": [
+			"We've got {cap}. There was somebody standing on every way out.",
+			"{cap} has given me his sword. I've given him some of my soup."],
+		"any": [
+			"We have {cap}. Feed him, and put a guard on him.",
+			"{cap} has given up his sword. He can wait for the peace with us."]},
 	"court": {"any": [
 			"We've lost {town}. Get what's left of the treasury on a mule.",
 			"They're in {town}. Bring out everyone you can by the other gate.",
@@ -385,6 +394,18 @@ const AT_HOME := ["{him} kept his oath and stayed at home, so you'll have to mak
 const OFFICER := {
 	"where": ["He wants {towns}. I was to bring up the bread.", "{towns}. I saw it on his map.", "He never tells us why. He told us where, though. {towns}."],
 	"next": ["When this one's done he means to {means}. He's talked of nothing else.", "I heard him with his captains. Next he means to {means}.", "He always has another one ready. He means to {means}."]}
+## his captains (WarCaptains), over their own heads. cap_town and cap_again come before the first turn, when they've led against you before
+const CAPTAIN := {
+	"cap_new": ["My name's {cap}. You may as well know who it is.", "I'm {cap}. They've given me the front today.", "{cap}. I asked for this one."],
+	"cap_back_flank": ["You came at my side last time. There's a friend of mine standing there now.", "I've got somebody on my left today, and somebody on my right."],
+	"cap_back_missile": ["Every man of mine has an ox hide over his shield. Shoot as much as you like.", "I picked your arrows out of my shield for two days. I've brought a thicker one."],
+	"cap_back_charge": ["I've been ridden over once. The spears stay down this time.", "We've been practising standing still. The men hate it."],
+	"cap_back_grudge": ["I'm looking for {by}. We've met.", "I've got something to settle with {by}. The rest of you can stand aside."],
+	"cap_away": ["I'm still on my feet. You'll be seeing me.", "Not today. Which way is the town?", "That's enough for one day. I'll be back."],
+	"cap_town": ["You signed for {town}. I was born there.", "My mother lives in {town}. She'd like to know what you wanted it for."],
+	"cap_again": ["You and I have done this before. I've had the winter to think about it.", "They asked who had fought you last time, and I put my hand up."],
+	"cap_freed": ["You're sending me home? Then I'll see you next time.", "I didn't expect to be walking back. I'll remember who let me."],
+	"cap_kept": ["So I stay. Somebody tell my men where I am.", "I thought you might say that. Is there anything to read?"]}
 const MEANS := {"cut": "cut the island in two", "starve": "starve your capital", "coast": "take the coast", "bleed": "draw you into a trap"}
 
 # ------------------------------------------------------------------ the towns, the first time each is ours
@@ -452,6 +473,7 @@ static func _choices(w: War, moment: String, args: Dictionary) -> Array:
 	if moment == "ask" and not mac: return HIS[lead(w)]["herald" if w.state.foe == "mac" else "herald_other" if HIS[lead(w)].has("herald_other") else "herald"]
 	if mac and moment in KINGS: return KING[moment]
 	if OFFICER.has(moment): return OFFICER[moment]
+	if CAPTAIN.has(moment): return CAPTAIN[moment]
 	if moment == "gift": return BORROWED if args.get("town", "") == "Segesta" and w.state.gifts.borrowed else GIFT.get(args.get("town", ""), [])
 	var M: Dictionary = OURS.get(moment, {})
 	return M.get(lead(w), M.get("any", []))
@@ -465,7 +487,7 @@ static func _who(w: War, moment: String) -> String:
 	if moment in ENEMY: return foe(w)
 	if moment in OFFICER: return "officer"
 	if w.state.pfac == "mac" and moment in KINGS: return "alexander"
-	if moment in ["our_general", "our_general_taken"]: return "captain"
+	if moment in ["our_general", "our_general_taken"] or CAPTAIN.has(moment): return "captain"
 	return lead(w)
 
 ## how many times this moment has come up before in this war. Asked again on the same turn, it hasn't come up again
@@ -524,6 +546,23 @@ static func say(w: War, moment: String, args := {}) -> bool:
 	w.battle.emit("word", {"id": u.id, "c": l.c, "text": l.t})
 	return true
 
+## what one of his captains says: {c: his face, n: his name, t: the words}
+static func captain_line(w: War, moment: String, c: Dictionary, args := {}) -> Dictionary:
+	var l := line(w, moment, {"cap": c.name, "by": c.by.get("n", "you")}.merged(args, true))
+	if l.size(): l.c = c.face; l.n = c.name
+	return l
+
+## and says it on the field, from the company he leads or runs with
+static func captain(w: War, moment: String, c: Dictionary, u: Unit) -> void:
+	if w.state.why != "": return
+	var T: Dictionary = w.state.talk
+	if War._i(T.get("turn", 0)) != w.battle.turn: T.turn = w.battle.turn; T.A = 0; T.B = 0
+	if War._i(T.B) >= MOST: return
+	var l := captain_line(w, moment, c)
+	if l.is_empty(): return
+	T.B = War._i(T.B) + 1
+	w.battle.emit("word", {"id": u.id, "c": l.c, "n": l.n, "text": l.t})
+
 # ------------------------------------------------------------------ by herald
 
 ## something of his has begun or ended, and he'll have a word to say to you about it in the morning
@@ -571,6 +610,7 @@ static func all() -> Array:
 	for m: String in DEPUTY: for t: String in DEPUTY[m]: out.append(["deputy", m, t])
 	for t: String in AT_HOME: out.append(["deputy", "herald", t])
 	for m: String in OFFICER: for t: String in OFFICER[m]: out.append(["officer", m, t])
+	for m: String in CAPTAIN: for t: String in CAPTAIN[m]: out.append(["captain", m, t])
 	for town: String in GIFT: for t: String in GIFT[town]: out.append([town, "gift", t])
 	for t: String in BORROWED: out.append(["Segesta", "gift", t])
 	return out

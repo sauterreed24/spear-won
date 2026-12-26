@@ -98,7 +98,7 @@ static func choices(b: Battle) -> Array:
 	var turns := Fields.RALLY_ROME if w.fac_of(f.broke) == "rom" else Fields.RALLY
 	var back := "They're back in %d turns." % turns if w.towns_of(f.broke).size() else "They have no town left to run to, so they won't be back."
 	return [
-		{"k": "ride", "n": "Ride them down", "ok": can > 0, "why": no_ride, "d": "Horse and light foot go 2 hexes farther, and whoever you strike is gone, their general too. You can reach %d of the %d running. Those who strike drop to %d morale." % [can, run, BLOWN]},
+		{"k": "ride", "n": "Ride them down", "ok": can > 0, "why": no_ride, "d": "Horse and light foot go 2 hexes farther, and whoever you strike is gone, their general too. You can reach %d of the %d running. %sThose who strike drop to %d morale." % [can, run, "".join(WarCaptains.among(b, prey(b)).map(func(n: String) -> String: return "%s is one of them. " % n)) if c.side == "A" else "", BLOWN]},
 		{"k": "baggage", "n": "Take the baggage", "ok": no_wagon == "", "why": no_wagon, "d": "End a march on the wagon this turn. %s drachmae and one of their officers. The rest of them all get home." % War.dr(BAGGAGE)},
 		{"k": "go", "n": "Let them go", "ok": true, "why": "", "d": "%s drachmae in ransom, and %d goodwill in every free town. %s" % [War.dr(LET_GO), GOODWILL, back]}]
 
@@ -197,7 +197,8 @@ static func reached(b: Battle, u: Unit) -> void:
 	var got := BAGGAGE
 	if u.side == "A":
 		if str(w.state.officer) == "":
-			var names: Array = OFFICERS[w.state.foe]
+			var names: Array = OFFICERS[w.state.foe].filter(func(n: String) -> bool: return not WarCaptains.known(w, n))
+			if names.is_empty(): names = OFFICERS[w.state.foe]
 			w.state.officer = names[int(f.id) % names.size()]
 		b.log_chron("%s took their baggage. %s drachmae, and %s was asleep in a wagon." % [u.name, War.dr(got), w.state.officer], "gold")
 	else:

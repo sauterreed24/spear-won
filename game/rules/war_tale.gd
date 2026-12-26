@@ -167,5 +167,6 @@ static func page(w: War) -> Array:
 	var f: Dictionary = _of(w).get("fell", {})
 	if War._i(w.state.generalDown.A) < 0 and Peace.due(w, "oath") != "B": out.append({"h": "Lost", "x": "%s was taken alive and is still their prisoner." % w.battle.hero_name, "k": ""})
 	elif f.size(): out.append({"h": "Lost", "x": "%s, captain of the %s, killed with his men%s on turn %d." % [f.cap, f.n, " near " + f.at if f.at != "" else "", War._i(f.t)], "k": ""})
+	if WarCaptains.told(w) != "" and out.size() < 5: out.append({"h": "Captain", "x": WarCaptains.told(w), "k": ""})
 	if Peace.words(w).size(): out.append({"h": "Terms", "x": " ".join(Peace.words(w)), "k": ""})
 	return out

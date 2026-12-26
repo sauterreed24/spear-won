@@ -170,11 +170,11 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": []}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": []}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
-## was settled on (Peace.treaty), {} for none
-static func create(pfac: String, foe: String, size: String, diff: float, seed_value: int, hero_name: String = "Menon", treaty: Dictionary = {}) -> Battle:
+## was settled on (Peace.treaty), {} for none, and `captains` the men that power still has from it (WarCaptains.recall)
+static func create(pfac: String, foe: String, size: String, diff: float, seed_value: int, hero_name: String = "Menon", treaty: Dictionary = {}, captains: Array = []) -> Battle:
 	if pfac == foe:
 		for k in POWERS:
 			if k != pfac: foe = k; break
@@ -193,6 +193,7 @@ static func create(pfac: String, foe: String, size: String, diff: float, seed_va
 		"log": [], "seen_ev": [], "last_ev": 0, "pending": "", "ai": {}, "tod": ["day", "day", "dawn", "dusk"][b.rng.randi_range(0, 3)]}
 	w.state.merge(fresh())
 	w.state.treaty = treaty
+	WarCaptains.enlist(w, captains)
 	w._gen_map()
 	var S: Dictionary = w.state
 	S.gold.A = Battle.jround(220 * float(FAC[pfac].get("chest", 1.0)))
@@ -222,6 +223,8 @@ static func create(pfac: String, foe: String, size: String, diff: float, seed_va
 	Gifts.deal(w)
 	if Landing.by_itself and not S.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
 	Landing.set_course(w)
+	var word := WarCaptains.greeting(w)
+	if word.size(): b.log_chron("%s leads for them again. “%s”" % [word.n, word.t], "foe")
 	return b
 
 ## a side's general at its capital and its first companies round it. army: [[kind, level], ...]
@@ -330,7 +333,7 @@ func relink() -> void:
 		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -354,7 +357,7 @@ func _bring_up_to_date() -> void:
 
 ## what of all this could change what he means to do (Battle.world_hash). Asked all the time, so it stays short
 func fingerprint() -> int:
-	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"])])
+	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"]), Battle._whole(state.captains)])
 	for t: Dictionary in state.towns: h = h * 31 + hash(t.side) + (0 if t.siege.is_empty() else 7 + _i(t.siege.left) * 2 + int(t.siege.side == "A"))
 	return h
 
@@ -992,7 +995,7 @@ func on_turn(_t: int, side: String) -> void:
 	if side == "B":      # the player's turn has just ended
 		Peace.refuse(self)      # a herald nobody answered goes home
 		Scheme.scout(self)
-	else: Landing.sails(self)
+	else: Landing.sails(self); WarCaptains.brace(self)
 	# sieges run on the besieger's turn; a besieger who has left lifts the siege
 	for t in state.towns:
 		if t.siege.is_empty(): continue
@@ -1364,6 +1367,7 @@ func on_death(d: Unit) -> void:
 		WarTalk.say(self, "our_general" if mine else "their_general")
 		Will.add(self, d.side, Will.GENERAL, "general")
 	elif d.t != "militia": Will.add(self, d.side, Will.DEAD, "dead")
+	WarCaptains.caught(self, d)
 	WarTale.fell(self, d)
 	Scheme.fell(self, d)
 	if d.side == "N":

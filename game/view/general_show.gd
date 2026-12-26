@@ -583,7 +583,7 @@ func play(e: Dictionary) -> void:
 			await v.wait(0.8)
 		"word":
 			var who := b.unit_by_id(int(e.id))
-			if who: say(who.id, e.c, who.name, e.text)
+			if who: say(who.id, e.c, e.get("n", who.name), e.text)
 			if _stay.size(): await v.wait(1.5)
 		"foe_mom": bar.set_mom(int(e.n))
 		"foe_command": await _show_command(e)

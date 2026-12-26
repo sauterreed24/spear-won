@@ -571,7 +571,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if d.routed: mult *= 1.5; mods.append(["Routed enemy", 1.5])
 	mult *= depth_atk(a, d, a_hex, d_hex, ranged, counter, flank, mods)
 	mult *= Rivals.hits(self, a, d, counter, mods)
-	if a.cap != "" or d.cap != "": mult *= Captains.hits(self, a, d, ranged, counter, flank, mods)
+	if a.cap != "" or d.cap != "": mult *= WarCaptains.hits(self, a, d, ranged, counter, flank, mods) if mode == "war" else Captains.hits(self, a, d, ranged, counter, flank, mods)
 	if scenario: mult *= scenario.dmg_mult(a, d, ranged, mods)
 	if mode == "war" and not counter: mult *= Gifts.hit(scenario, a, d, a_hex, mods)
 	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
@@ -719,7 +719,7 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 func stakes(a: Unit, d: Unit, from: Cell, f: Dictionary) -> Dictionary:
 	var off := KingSpear.leaves(self, a, from)
 	# what it means to the captain in front of us comes first, and to the marshal beside us after it
-	var says := [Captains.words(self, a, d, f, from), Rivals.words(self, a, d, f)].filter(func(t: String) -> bool: return t != "")
+	var says := [WarCaptains.words(self, a, d, f, from) if mode == "war" else Captains.words(self, a, d, f, from), Rivals.words(self, a, d, f)].filter(func(t: String) -> bool: return t != "")
 	return {"army": Army.toll(self, a, d, f), "says": says, "leaves_spear": off, "spear_risk": KingSpear.takers(self) if off else 0}
 
 const FLAGS := {"rush": "rush_now", "wedge": "wedge_now", "trample": "trample_now", "pin": "pin_now", "shove": "shove_now"}
@@ -752,7 +752,8 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0
 	d.mor -= dread(d, dmg, src, flank, press)
 	if d.boss != "" and src and dmg > 0 and src.side != d.side: d.struck_by = src.id
 	if src and src.d.has("shock"): src.shocked = true
-	if d.cap != "": Captains.hurt(self, d, dmg, src, flank)
+	if d.cap != "" and mode == "war": WarCaptains.hurt(self, d, dmg, src, flank)
+	elif d.cap != "": Captains.hurt(self, d, dmg, src, flank)
 	if d.hp <= 0:
 		die(d, src)
 		return
@@ -763,7 +764,8 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0
 		d.routed = true; d.mor = 0
 		emit("rout", {"id": d.id})
 		log_chron("%s broke and ran" % d.name, "bad" if d.side == "A" else "good")
-		if d.cap != "": Captains.broke(self, d, src)
+		if d.cap != "" and mode == "war": WarCaptains.broke(self, d, src)
+		elif d.cap != "": Captains.broke(self, d, src)
 		Rivals.broke(self, d, src)
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
@@ -829,7 +831,8 @@ func die(d: Unit, src: Unit) -> void:
 	if d.side == "A" and not d.hero and not d.king: lost += 1
 	if d.side == "A" and d.rec is Dictionary and not d.hero: lost_own += 1
 	if d.side == "B": slain += 1
-	if d.cap != "": Captains.broke(self, d, src)
+	if d.cap != "" and mode == "war": WarCaptains.broke(self, d, src)
+	elif d.cap != "": Captains.broke(self, d, src)
 	Rivals.broke(self, d, src)
 	if lord: Army.lord_fell(self, d)
 	Army.note(self)

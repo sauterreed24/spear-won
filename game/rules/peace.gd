@@ -32,6 +32,7 @@ const OATH := 25
 const OATH_HELD := 10          ## when you're holding his general
 const CHEST := 150             ## the tribute, in tens of drachmae
 const GOODWILL := 60           ## where a town in the treaty starts the next war
+const HANDED := 10             ## more to spend for each captain of his you hand back
 const LATE := 4                ## the turn your general comes when the oath was yours
 const RAISES := 2              ## companies he raises when you send his herald away
 const TRUCE := 4               ## turns
@@ -44,6 +45,7 @@ const TERMS := {
 	"tribute": {"n": "Tribute", "d": "1,500 drachmae of his go into your chest when your next war starts."},
 	"hostages": {"n": "Hostages", "d": "You know what his first scheme is in your next war."},
 	"oath": {"n": "His general’s oath", "d": "He stays out of your next war, and his side starts it a company short."},
+	"captain": {"n": "Hand back a captain", "d": "10 more to spend. He goes home and leads against you in the next war. Keep him and he doesn’t."},
 }
 ## what each of them asks for first when he writes the terms. After that he takes towns
 const WANTS := {"car": ["tribute"], "rom": ["hostages"], "mac": ["oath"], "syr": []}
@@ -74,7 +76,17 @@ static func budget(w: War, winner: String) -> int:
 	var ahead := clampf((Will.of(w, winner) - Will.of(w, _foe(winner))) / float(Will.START), 0.0, 1.0)
 	var all := table(w, winner)
 	var n := int(all * lerpf(NARROW, CRUSHING, ahead)) + (CONGRESS if Gifts.has(w, winner, "Gela") else 0)
-	return clampi(n / STONE * STONE, TOWN, clampi(all - 2 * TOWN, TOWN, MOST))
+	var most := clampi(all - 2 * TOWN, TOWN, MOST)
+	return mini(clampi(n / STONE * STONE, TOWN, most) + (HANDED * freed(w).size() if winner == "A" else 0), maxi(most, all - TOWN))
+
+## his captains whom you mean to send home with the herald
+static func freed(w: War) -> Array: return WarCaptains.prisoners(w).filter(func(c: Dictionary) -> bool: return c.freed)
+
+## hand one of them back, or think better of it, while the terms are still yours to write. budget() counts him at once, so
+## do it before the terms are chosen. Nobody asked is a captain kept
+static func hand_back(w: War, id: String, yes := true) -> void:
+	if not offers(w) and not owed(w): return
+	for c: Dictionary in WarCaptains.prisoners(w): if c.id == id: c.freed = yes
 
 ## is this the town the loser would start his next war in
 static func is_seat(w: War, side: String, t: Dictionary) -> bool:
@@ -171,7 +183,7 @@ static func _settle(w: War, winner: String, terms: Dictionary) -> void:
 		w.emit_town(t)
 	w.battle.emit("peace", {"terms": t2, "winner": winner})
 	w.battle.log_chron("%s signed. %s" % [_name(w, loser), " ".join(words(w))], "gold" if winner == "A" else "bad")
-	if not w.battle.auto: _keep(w, winner)
+	if not w.battle.auto: _keep(w, winner); WarCaptains.keep(w, winner)
 
 ## what was signed, a sentence for each, for the chronicle and the last screen
 static func words(w: War) -> Array:
@@ -185,6 +197,7 @@ static func words(w: War) -> Array:
 	if T.tribute: out.append("%s 1,500 drachmae when the next war starts." % ("%s pays" % _name(w, "B") if mine else "You pay"))
 	if T.hostages: out.append("%s sends hostages." % _name(w, "B") if mine else "You send hostages.")
 	if T.oath: out.append("%s swears to stay out of the next war." % DB.boss(War.FAC[w.state.foe].boss).n if mine else "%s swears to come late to the next war." % w.battle.hero_name)
+	if mine and freed(w).size(): out.append("You hand back %s." % _list(freed(w).map(func(c: Dictionary) -> String: return c.name)))
 	if out.is_empty(): out.append("Nobody owes anybody anything.")
 	return out
 
@@ -237,6 +250,7 @@ static func refuse(w: War) -> void:
 	if not offers(w): return
 	var b := w.battle
 	w.state.peace.herald = false
+	for c: Dictionary in freed(w): c.freed = false
 	w.state.peace.refused += 1
 	var fac: String = w.state.foe
 	var home := w._muster_cell("B")

@@ -249,6 +249,7 @@ static func _break(b: Battle, f: Dictionary, side: String) -> void:
 		# a general is only ever as lost as the day is. He has himself in hand again by his next turn
 		w.state.broken[u.id] = b.turn + 1 if _lord(u) else back
 		if not _lord(u): u.mor = 0
+	if side == "B": WarCaptains.army_broke(b, run)
 	# and whoever had run from them comes back to look
 	for u in men(b, f, Army.other(side)): if u.routed: u.routed = false; u.mor = maxf(u.mor, HEART); b.emit("rally", {"id": u.id})
 	run.sort_custom(func(x: Unit, y: Unit) -> bool:

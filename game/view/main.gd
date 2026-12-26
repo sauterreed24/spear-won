@@ -620,7 +620,7 @@ func _start_war(cfg: Dictionary) -> void:
 	# a war that is started again keeps the treaty it began with, which has been struck out of the file by now
 	var sworn: Dictionary = cfg.treaty if cfg.has("treaty") else Peace.take(cfg.pfac, cfg.foe)
 	WarTalk.another_war()
-	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn)
+	var bt := War.create(cfg.pfac, cfg.foe, cfg.size, diff, int(cfg.get("seed", randi() % 1000000 + 1)), _officer(), sworn, cfg.captains if cfg.has("captains") else WarCaptains.recall(cfg.foe))
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
@@ -633,6 +633,8 @@ func _start_war(cfg: Dictionary) -> void:
 	lines.append({"c": lead if lead != "" else "menon", "t": w.intro_text()})
 	var sworn_l := WarPanel.sworn(sworn, cfg.pfac)
 	if sworn_l.size(): lines.append({"c": lead if lead != "" else "menon", "t": "The last peace still counts. " + " ".join(sworn_l)})
+	var old := WarCaptains.greeting(w)
+	if old.size(): lines.append(old)
 	view.begin(lines)
 
 func _war_view(bt: Battle) -> bool:
@@ -1917,7 +1919,7 @@ func _pause_menu() -> void:
 			"restart":
 				var S: Dictionary = view.b.scenario.state
 				DirAccess.remove_absolute(WAR_SAVE)
-				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1, "treaty": S.treaty})
+				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1, "treaty": S.treaty, "captains": S.old_captains})
 			"quit": _title()
 		return
 	if view.b.mode == "field":
