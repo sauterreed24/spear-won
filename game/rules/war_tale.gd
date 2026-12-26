@@ -62,6 +62,17 @@ static func _turning(w: War, lost: String, x: Dictionary) -> String:
 
 const CAPTAINS := {"car": ["Himilco", "Adherbal", "Bodashtart", "Maharbal", "Carthalo", "Eshmunazar", "Abdmelqart"], "rom": ["Q. Caedicius", "L. Volumnius", "T. Sicinius", "M. Laetorius", "C. Oppius", "Sp. Furius"]}
 
+## how a last throw came out, the later of the two if both sides made one. {} when nobody did, or the war ended first
+static func _throw(w: War) -> Dictionary:
+	var out := {}
+	for side: String in ["A", "B"]:
+		var t := LastThrow.of(w, side)
+		if not t.stage in ["won", "lost", "late"] or (out.size() and War._i(t.turn) < int(out.t)): continue
+		var it := "him" if t.k == "general" else "it"
+		out = {"t": War._i(t.turn), "x": "%s sent everybody for %s and %s." % ["You" if side == "A" else War.FAC[w.state.foe].n, t.name,
+			{"won": "got " + it, "lost": "they were beaten", "late": "never got to " + it}[t.stage]]}
+	return out
+
 ## War.on_death says a company is gone. The best of yours is remembered, with the man who led it
 static func fell(w: War, d: Unit) -> void:
 	if d.side != "A" or d.hero or d.t == "militia": return
@@ -142,6 +153,9 @@ static func page(w: War) -> Array:
 		elif on.size():
 			turned = [{"t": War._i(x.t), "x": on[0].x + " The war turned there."}]
 			plots.erase(on[0])
+	# a last throw is told before any scheme, if it isn't what turned the war
+	var throw := _throw(w)
+	if throw.size() and not str(x.get("why", "")).begins_with("throw"): plots.append(throw)
 	if turned.size(): out.append({"h": "Turn %d" % turned[0].t, "x": turned[0].x, "k": "turn"})
 	if plots.size(): out.append({"h": "Turn %d" % plots.back().t, "x": plots.back().x, "k": ""})
 	if turned.size() and plots.size() and War._i(turned[0].t) > War._i(plots.back().t): out.reverse()

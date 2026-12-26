@@ -2919,8 +2919,9 @@ func _offer_ground() -> void:
 	for n in b.map.neighbors(to):
 		var o := b.unit_at(n)
 		if o and o.side != "A" and not o.routed: foes += 1
-	var t := "%s can take the ground they've won. It costs no command.\n" % u.name
-	t += "[color=#e0a080]%s would be next to them there.[/color]\n" % ["One enemy company" if foes == 1 else "%d enemy companies" % foes] if foes else "No enemy would be next to them there.\n"
+	var them := "him" if u.hero or u.king else "them"
+	var t := "%s can take the ground %s won. It costs no command.\n" % [u.name, "he's" if them == "him" else "they've"]
+	t += "[color=#e0a080]%s would be next to %s there.[/color]\n" % ["One enemy company" if foes == 1 else "%d enemy companies" % foes, them] if foes else "No enemy would be next to %s there.\n" % them
 	var gain := roundi((b.terr_def(to, u) - b.terr_def(b.hex_of(u), u)) * 100)
 	if gain: t += "[color=%s]Defence there is %d%% %s.[/color]\n" % ["#8fcf6a" if gain > 0 else "#e0a080", absi(gain), "better" if gain > 0 else "worse"]
 	var on := []

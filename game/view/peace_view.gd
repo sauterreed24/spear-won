@@ -89,6 +89,11 @@ static func callers(v: BattleView) -> void:
 ## up over the field, with the panels put away
 static func _over(v: BattleView, what: String) -> Dictionary:
 	v.hud.hover_tip("")
+	# what ended the war is read before the table covers it
+	var t0 := Time.get_ticks_msec()
+	while what in ["win", "lost"] and v.hud.bannering() and Time.get_ticks_msec() - t0 < 2500:
+		await v.get_tree().process_frame
+		if not is_instance_valid(v) or not v.is_inside_tree(): return {"k": "accept" if what == "lost" else "sign", "terms": {}}
 	var t := PeaceView.new()
 	t.w = v.b.scenario as War
 	t.mode = what

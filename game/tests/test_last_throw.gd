@@ -307,3 +307,10 @@ func test_the_ships_wait_a_day_when_he_has_just_called_everybody_in() -> void:
 	w.battle.turn += 1
 	Will.turn(w, "B")
 	assert_eq(int(w.state.wind.B.turn), w.battle.turn + 1, "and then they're seen")
+
+func test_the_last_page_tells_how_it_came_out() -> void:
+	for how: Array in [["won", "got it"], ["lost", "were beaten"], ["late", "never got to it"]]:
+		var w := _out("B", "capital")
+		LastThrow._end(w, "B", how[0])
+		var said := " ".join(WarTale.page(w).map(func(l: Dictionary) -> String: return l.x))
+		assert_true(how[1] in said or "sent everybody" in said, said)

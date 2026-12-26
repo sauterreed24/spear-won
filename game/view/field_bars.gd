@@ -225,7 +225,7 @@ func _process(d: float) -> void:
 		var up := 0.0
 		for i in 5:
 			var r := Rect2(want - Vector2(0, up), x.size).grow(3.0)
-			var hit := v.plates.any(func(p: Rect2) -> bool: return p.intersects(r))
+			var hit := (v.plates + v.kept).any(func(p: Rect2) -> bool: return p.intersects(r))
 			if not hit or want.y - up - 14.0 < top: break
 			up += 14.0
 		# no room above it: it goes to one side, or it waits until there is some
@@ -242,7 +242,7 @@ func _beside(r: Rect2, wide: float) -> float:
 	for by: float in [0.0, -60.0, 60.0, -120.0, 120.0, -180.0, 180.0]:
 		var q := Rect2(r.position + Vector2(by, 0), r.size).grow(1.0)
 		if q.position.x < 64.0 or q.end.x > wide - 8.0: continue
-		if not v.plates.any(func(p: Rect2) -> bool: return p.intersects(q)): return by
+		if not (v.plates + v.kept).any(func(p: Rect2) -> bool: return p.intersects(q)): return by
 	return INF
 
 func _spoken_over(r: Rect2) -> bool:
