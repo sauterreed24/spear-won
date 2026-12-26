@@ -625,3 +625,15 @@ What you see:
 - **The marshal passed over at Carthage only minds if he has a wreath.** A man who has earned nothing has nothing to be passed over for.
 - **A marshal you gave away to the king asks no favours and gives none.** You can still owe him.
 - **A wreath bestowed on a company is now called the company's wreath.** The king's belongs to the Funeral Games.
+
+## R22, captains in War
+
+- **A captain in War leaves his company when it breaks, and the pursuit can still catch him if it rides down the men he ran with.** The card for the pursuit names him, so going after him is a choice.
+- **When his whole army breaks, his captain gets away or is taken by the same rule as when his company breaks alone.** Two of yours on opposite sides of him do it either way.
+- **His captains' companies are 15% fuller on Recruit and Veteran and no fuller on Companion.** Companion War was already at the bottom of what we want.
+- **A captain who is due back joins the next force while it is still making ready.** Waiting for it to march, he came back in one war out of five.
+- **In your next war against the same power a captain's grudge is against that kind of company.** The company that broke him isn't there any more.
+- **A captain you hold goes home if you lose the war.** You aren't the one writing the terms.
+- **The two captains a power keeps are the two you have beaten most.** They are the ones you'd know by name.
+- **Captains stay on file until the next war against that power is over.** Leaving a war halfway shouldn't wipe out people you know.
+- **Nobody asked is a captain kept.** Handing him back is worth 10 to spend and has to be chosen.

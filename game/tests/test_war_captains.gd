@@ -151,7 +151,7 @@ func test_he_learns_from_what_hurt_him_and_comes_back_in_four_turns() -> void:
 		assert_eq(WarCaptains.learned(m).size(), 1)
 		var v := b.mk_unit("libyan", "B", c.q, c.r, {"fac": "car", "lvl": 9}) if b.unit_at(c) == null else null
 		if v == null: continue
-		w.state.scheme.stage = "march"; w.state.scheme.kind = "cut"
+		w.state.scheme.stage = "prepare"; w.state.scheme.kind = "cut"
 		w.state.scheme.roles = {v.id: "strike"}
 		WarCaptains.turn(w)
 		assert_eq(v.cap, "", "not yet")

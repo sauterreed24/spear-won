@@ -64,7 +64,7 @@ static func _new(w: War) -> Dictionary:
 static func _strike(w: War) -> Array[Unit]: return Scheme.with_role(w, "strike")
 
 ## the force has somebody at its head: whoever is with it already, one who is due back, one who is idle elsewhere, or a new
-## man. Scheme asks as it marches, and at the start of every turn it is out
+## man. Scheme asks as it marches, and turn() after that. A new man only shows himself on the march
 static func lead(w: War, fresh_man := true) -> void:
 	var men := _strike(w)
 	if men.is_empty() or men.any(func(u: Unit) -> bool: return u.cap != "") or _aboard(w): return
@@ -101,7 +101,7 @@ static func _seat(w: War, c: Dictionary, u: Unit) -> void:
 	WarTalk.captain(w, "cap_new" if War._i(c.met) == 0 else "cap_back_" + str(c.tricks[-1]) if c.tricks.size() else "cap_again", c, u)
 
 ## his turn, once everybody knows his part: whoever lost his company without being beaten is away, and one who is due back
-## takes over a force that is out without a captain
+## takes over a force that is out without a captain, or one that is still making ready
 static func turn(w: War) -> void:
 	var b := w.battle
 	for c: Dictionary in _all(w):
@@ -112,7 +112,7 @@ static func turn(w: War) -> void:
 		var u := b.unit_by_id(War._i(c.on))
 		var afloat := Sea.ships(w, "B").any(func(s: Dictionary) -> bool: return War._i(s.id) == War._i(c.on))
 		if not afloat and (u == null or not u.alive()): c.at = "away"; c.on = 0; c.back = b.turn + BACK
-	if Scheme.out(w): lead(w, false)
+	if Scheme.live(w): lead(w, false)
 
 ## his men stand ready for a charge while you have your turn
 static func brace(w: War) -> void:
