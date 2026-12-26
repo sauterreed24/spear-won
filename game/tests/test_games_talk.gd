@@ -98,6 +98,7 @@ func test_the_page_and_the_shout() -> void:
 				var h := b.hero_of("A")
 				h.leaves += won
 				if won: Rivals.of(b).log.append({"w": "mine", "id": h.id, "of": "Gisgo", "n": 3})
+				else: Rivals._leaf(b, Rivals.men(b)[0], 1, "Libyans")
 				Rivals.of(b).left = true
 				var page := Rivals.settle(c, b)
 				assert_eq(page.earned == "menon", won > 0, key)
@@ -120,7 +121,7 @@ func test_the_reason_is_what_happened() -> void:
 	var b := _battle("halycus", c)
 	var r := Rivals.of(b)
 	var u := Rivals.men(b)[0]
-	assert_eq(GamesTalk.reason(b, Rivals.settle(c, b)), GamesTalk.REASONS.none)
+	assert_string_contains(GamesTalk.judgement(c, b, Rivals.settle(c, b))[0].t, "nothing down for" if GamesTalk._at(c, "none", 2) else "worth counting")
 	for i in 3: Rivals._leaf(b, u, 1, "Libyan Spearmen")
 	assert_eq(GamesTalk.reason(b, Rivals.settle(c, b)), "He broke three of them.")
 	Rivals._leaf(b, u, 3, "Gisgo")

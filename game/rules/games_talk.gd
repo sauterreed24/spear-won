@@ -340,7 +340,7 @@ const JUDGE := {
 	"lily": {
 		"his": [["{W} said he'd go in first, and he went. {R} You needn't like him, {H}. Shout his name.",
 				"I've been over the count twice, so nobody can say I didn't. {R} It's mine."],
-			["He went at that wall as if I'd been standing behind him with a stick. {R} Tell them {W} won it, and have a look at his face when you do.",
+			["{W} went at that wall as if I'd been standing behind him with a stick. {R} Tell them he won it, and have a look at his face when you do.",
 				"I had Ptolemy read it as well, so ask him. {R} It says Perdiccas."]],
 		"mine": [["{W} went straight at the front of it, and you'd stopped to think. {R} It's yours, {H}.",
 				"It says you. {R} I went over it looking for a mistake."],
@@ -358,17 +358,23 @@ const JUDGE := {
 	"tunis": {
 		"his": [["{W} took those elephants in as if we were back on the Hydaspes. {R} That's his, {H}. Say it loud.",
 				"Seleucus took his elephants in the way he did in India. {R} It's his."],
-			["He drilled half this army, and today you could tell. {R} Tell them {W} won it.",
-				"He's drilled half this army and he never lets you forget it. {R} Seleucus."]],
-		"mine": [["{W}'s elephants had a fine walk in the sun and you did the killing. {R} It's yours, {H}.",
+			["{W} drilled half this army, and today you could tell. {R} Tell them he won it.",
+				"Seleucus drilled half this army and he never lets you forget it. {R} It's his."]],
+		"mine": [["{W} took his elephants for a fine walk in the sun and you did the killing. {R} It's yours, {H}.",
 				"Seleucus' elephants had a walk in the sun. {R} It's yours, {H}."],
-			["You used to stand in {W}'s ranks. {R} Tonight he can stand in his own and hear your name.",
+			["You used to stand in the ranks for {W}. {R} Tonight he can stand in his own and hear your name.",
 				"You used to stand in Seleucus' ranks. {R} It's yours. He'll have to stand and listen."]]},
 	"byrsa": {
 		"his": [["That's Carthage. {W} had the best of the day. {R}", "That's Carthage, then. {W} had the best of the day. {R}"],
 			["I'd like to walk round it in the morning. The day belongs to {W}. {R}", "He'd have wanted to walk round it in the morning. The day goes to {W}. {R}"]],
 		"mine": [["That's Carthage. You had the best of the day, {H}. {R}", "That's Carthage, then. You had the best of the day, {H}. {R}"],
 			["I'd like to walk round it in the morning. The day was yours, {H}. {R}", "He'd have wanted to walk round it in the morning. The day was yours, {H}. {R}"]]}}
+## when neither of them broke anybody
+const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
+		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],
+	["I've got nothing down for you and nothing down for {W}. That makes it even, and even is his. Somebody must have won this battle, {H}. Go and shout.",
+		"There's nothing down for you and nothing for {W}. Even is his. I don't make the rules."]]
+const JUDGE_NONE_SELF := "We won, and neither of us broke anybody worth counting. Even goes to the marshal, so it's me."
 ## when it's Perdiccas who reads out his own name after the king's death, at Carthage
 const JUDGE_SELF := ["That's Carthage, then. I had the best of the day. {R}", "He'd have wanted to walk round it in the morning. The day's mine. {R}"]
 
@@ -380,13 +386,12 @@ const REASONS := {
 	"start": "He keeps the tally in his own battles, and he gave himself one to start with.",
 	"stolen": "One of the ones you broke was his by rights, and I've counted it for him.",
 	"saved": "You got his men out of trouble when you needn't have, and I've counted that.",
-	"tie": "It came out even, and even goes to the marshal.",
-	"none": "Neither of you broke anybody worth counting, and even goes to the marshal."}
+	"tie": "It came out even, and even goes to the marshal."}
 
 ## Menon tells the army. [with the king alive, with him dead]
 const CRY := {
 	"his": [["The king says it was {W}! Let's hear it!", "The count says {W}! Let's hear it!"],
-		["{W}'s day! If you didn't see it, ask the man next to you!", "{W}'s day! If you didn't see it, ask the man next to you!"],
+		["The day goes to {W}! If you didn't see it, ask the man next to you!", "The day goes to {W}! If you didn't see it, ask the man next to you!"],
 		["Listen! It was {W} who won it! The king said so with his mouth full!", "Listen! It was {W} who won it! Perdiccas read it out!"]],
 	"mine": [["The king says it was me! Don't all argue at once!", "The count says it was me! Don't all argue at once!"],
 		["It was us! Ours! The king's own words!", "It was us! Ours! It's written down!"],
@@ -415,10 +420,13 @@ const HEIR := {
 		"He said he'd name a man at the Pillars. I've got the count here, and it's Ptolemy. I'd give a good deal to be able to say I'd lost the paper. Shout it, {H}."]}
 ## what is said once it has been shouted: the name you were given, or your own over his. [alive, dead]
 const HEIR_AFTER := {
-	"given": ["Good. Now they've all heard it, and so have the other four. Bar your door tonight.", "Well, it's out. Every man who wanted it knows who's got it. Bar your door tonight."],
+	"given": ["Good. Now they've all heard it, and the other three will be writing letters by morning.", "Well, it's out. The others will be writing letters by morning, and so will I."],
 	"menon": ["You heard your own name and you shouted it. I had to have an oracle do that for me.", "Your own name, from your own mouth. He'd have been proud of you, and I could break your neck."],
 	"stolen": ["I said {W}. You looked me in the face and shouted {H}. I'd have done it too. I don't know yet if I'll let it stand.",
 		"I read out {W} and you shouted {H}. There's nobody to overrule you any more. You knew that when you opened your mouth."]}
+## the same when the name he read out was his own: you shouted it, or yours over it
+const HEIR_SELF := {"given": "Well, it's out. They cheered, too. I'll want a guard on my tent tonight.",
+	"stolen": "I read out my own name and you shouted {H}. There's nobody to overrule you any more. You knew that when you opened your mouth."}
 
 # ------------------------------------------------------------------ the enemy captains
 # meet: the first time. back, by what hurt him last. twice: he's got away from us two times or more. away, taken
@@ -651,12 +659,13 @@ static func judgement(camp: Campaign, b: Battle, page: Dictionary) -> Array:
 	if not page.get("on", false): return []
 	var key: String = b.scenario.id()
 	var mine: bool = page.earned == "menon"
-	var two: Array = pick(camp, "judge" + key, JUDGE[key if JUDGE.has(key) else str(camp.chapter_meta().id)]["mine" if mine else "his"])
+	var none: bool = page.his == 0 and page.mine == 0
+	var two: Array = pick(camp, "none", JUDGE_NONE) if none else pick(camp, "judge" + key, JUDGE[key if JUDGE.has(key) else str(camp.chapter_meta().id)]["mine" if mine else "his"])
 	var w := name_of(page.who)
 	var l := _kings(two, {"W": w, "R": reason(b, page, false)})
 	# he reads out his own
 	if page.who == "perdiccas":
-		l.dead.t = _fill(JUDGE_SELF[_at(camp, "judge" + key, 2)] if page.final and not mine else two[1], {"W": w, "R": reason(b, page, true)})
+		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[_at(camp, "judge" + key, 2)] if page.final and not mine else two[1], {"W": w, "R": reason(b, page, true)})
 	var out := [l]
 	if Rivals.of(b).get("left", false): out.append(line(camp, "left", page.who))
 	if page.final: out.append(_kings(HEIR[page.says], {"W": name_of(page.says)}))
@@ -664,7 +673,7 @@ static func judgement(camp: Campaign, b: Battle, page: Dictionary) -> Array:
 
 ## what earned it, as a sentence. `own`: Perdiccas is reading about himself
 static func reason(b: Battle, page: Dictionary, own := false) -> String:
-	if page.his == page.mine: return REASONS.none if page.his == 0 else REASONS.tie
+	if page.his == page.mine: return REASONS.tie
 	var log_: Array = Rivals.of(b).get("log", [])
 	var how := "self" if own else "his"
 	var ids: Array = Rivals.of(b).get("ids", [])
@@ -691,7 +700,10 @@ static func shouted(camp: Campaign, _b: Battle, page: Dictionary, k: String) -> 
 	var two: Array = pick(camp, "cry", CRY["mine" if k == "menon" else "his"])
 	var out := [{"c": "menon", "t": _fill(two[0], args), "dead": {"c": "menon", "t": _fill(two[1], args)}}]
 	if page.final:
-		out.append(_kings(HEIR_AFTER["stolen" if k != page.says else "menon" if k == "menon" else "given"], args))
+		var how := "stolen" if k != page.says else "menon" if k == "menon" else "given"
+		var l := _kings(HEIR_AFTER[how], args)
+		if page.says == "perdiccas": l.dead.t = HEIR_SELF[how]
+		out.append(l)
 		return out
 	if k != page.earned:
 		var l := _kings(pick(camp, "changed", CHANGED["mine" if k == "menon" else "his"]), args)
@@ -789,6 +801,8 @@ static func all() -> Array:
 		put.call(where, l.c, l.t)
 		put.call(where + " dead", l.dead.c, l.dead.t)
 	for k: String in JUDGE: for side: String in JUDGE[k]: for two: Array in JUDGE[k][side]: kings.call("judge %s %s" % [k, side], two)
+	for two: Array in JUDGE_NONE: kings.call("judge none", two)
+	for t: String in [JUDGE_NONE_SELF] + HEIR_SELF.values(): put.call("self dead", "perdiccas", t)
 	for t: String in JUDGE_SELF: put.call("judge self dead", "perdiccas", t)
 	for k: String in REASONS:
 		if REASONS[k] is String: put.call("reason", "", REASONS[k])
