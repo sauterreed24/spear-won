@@ -637,3 +637,4 @@ What you see:
 - **The two captains a power keeps are the two you have beaten most.** They are the ones you'd know by name.
 - **Captains stay on file until the next war against that power is over.** Leaving a war halfway shouldn't wipe out people you know.
 - **Nobody asked is a captain kept.** Handing him back is worth 10 to spend and has to be chosen.
+- **Rome raises one company fewer on Companion than it did.** It won four wars in five there, and with a captain in each force nothing should be harder than it was. A little less silver changed nothing that could be told from luck.
