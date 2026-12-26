@@ -80,6 +80,34 @@ func heap(v: BattleView, w: War) -> void:
 		await shot("%s-chosen" % env("NAME", "heap"))
 	get_tree().quit()
 
+## the company with the most orders to choose from, chosen
+func orders(v: BattleView, w: War) -> void:
+	var best: Unit = null
+	var most := 0
+	for u in w.battle.side_units("A"):
+		if not w.battle.can_order(u): continue
+		await v._select(u)
+		if v._actions().size() > most: most = v._actions().size(); best = u
+	await v._select(best)
+	v.rig.look_at_point(v.nodes[best.id].position, 40.0)
+	v.rig.snap()
+	await _settle(v)
+	print("ORDERS %s: %s" % [best.name, v._actions().map(func(a: Array) -> String: return str(a[0]))])
+	await shot("orders")
+	get_tree().quit()
+
+## the same view of AT in each of War's weathers, as it is when the weather has turned
+func skies(v: BattleView, w: War) -> void:
+	for t: Dictionary in w.state.towns: if t.name == env("AT", "Leontini"): v.rig.look_at_point(v.field.cell_pos(w.cell(t)), 48.0)
+	v.rig.snap()
+	for k: String in ["clear", "mist", "rain", "storm"]:
+		v.field.turn_weather(k)
+		get_viewport().disable_3d = true
+		for i in 40: await get_tree().process_frame
+		await _settle(v)
+		await shot("sky-" + k)
+	get_tree().quit()
+
 ## time goes by for the signs to find their places, without the field being painted for it
 func _settle(v: BattleView) -> void:
 	get_viewport().disable_3d = true
