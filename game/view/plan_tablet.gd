@@ -186,6 +186,9 @@ static func goods(k: String, col := CUT) -> String:
 		"cut":
 			return '<path %s d="M -20 -3 C -16 -8 8 -8 14 -6 L 23 -17 L 23 -25 L 27 -19 L 36 -11 L 33 -6 L 25 -8 C 22 0 20 4 15 5 L 16 20 M 10 5 L 9 20 M -13 4 L -15 20 M -8 5 L -8 20 M -20 -3 C -20 3 -15 5 -8 5 C 0 6 8 6 15 5 M -20 -3 L -25 9"/>' % line + \
 				'<path %s d="M -12 -14 C -12 -20 8 -20 9 -14 L 8 1 C 6 5 -10 5 -11 1 Z"/><path %s d="M -4 -18 L -4 3 M 3 -18 L 3 3"/>' % [full, line]
+		"throw":
+			# spears, a whole army's worth, and all pointing the same way
+			return '<path %s stroke-width="3" d="M -26 24 L -14 -12 M -9 24 L -5 -18 M 9 24 L 5 -18 M 26 24 L 14 -12"/><path %s d="M -14 -12 L -18 -11 L -10 -25 L -9 -9 Z M -5 -18 L -9.5 -18 L -3 -32 L -0.5 -17 Z M 5 -18 L 9.5 -18 L 3 -32 L 0.5 -17 Z M 14 -12 L 18 -11 L 10 -25 L 9 -9 Z"/>' % [line.replace(' stroke-width="2.6"', ''), full]
 		"starve":
 			return '<path %s d="M -28 -10 L 16 -10 L 13 5 L -25 5 Z M -16 -10 L -15 5 M -5 -10 L -5 5 M 6 -10 L 5 5 M 14 3 L 37 12"/><circle cx="-6" cy="10" r="11" fill="none" stroke="%s" stroke-width="3"/><path %s d="M -6 -1 L -6 21 M -17 10 L 5 10"/>' % [line, col, line]
 		"coast":

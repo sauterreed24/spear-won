@@ -299,3 +299,57 @@ func test_every_shield_on_the_ground_is_scuffed_whoever_dropped_it() -> void:
 	l.toss(Vector3.ZERO, Vector3.ZERO, Color.RED)
 	assert_lt((l.up[0][2] as Vector3).y, -0.5, "and one thrown in the river goes to the bottom")
 	UnitNode.field_height = had
+
+# ------------------------------------------------------------------ the last throw
+
+func test_what_he_stakes_everything_on_is_marked_and_the_mark_goes_when_it_is_over() -> void:
+	var v: BattleView = await _view("mac", "rom")
+	var w := v.b.scenario as War
+	await _land(v)
+	v.b.turn = 9
+	for i in 6:
+		var h := T._free_cell_near(v.b, w.cap_cell("B"))
+		v._spawn(v.b.unit_view(v.b.mk_unit("hastati", "B", h.q, h.r, {"fac": "rom"})), true)
+	w.state.will.B = LastThrow.LOW
+	for k: String in ["general", "capital"]:
+		w.state["throw"].B = LastThrow._none()
+		v.b.take_events()
+		assert_true(LastThrow.stake(w, "B", k))
+		var L := v.b.take_events()
+		assert_lt(L.find_custom(func(e: Dictionary) -> bool: return e.e == "throw"), L.find_custom(func(e: Dictionary) -> bool: return e.e == "banner"), "you see the place first")
+		await v.play(L)
+		var c := LastThrow.at(w, "B")
+		assert_eq(v.square._under(), c)
+		assert_eq(v.square.throw_rings(), [{"i": c.i, "r": 1, "what": "wants"}])
+		assert_gt(v.general.signs.rings(), 0, "a red ring round it")
+		assert_gt(v.square._throw_road().size(), 1, "and the way he's coming")
+		assert_string_contains(v.square.base_words(c), "next turn")
+		assert_string_contains(WarPanel.brief(w), LastThrow.of(w, "B").name)
+		assert_false("you lose 8" in WarPanel.will_now(w))
+	LastThrow._end(w, "B", "late")
+	var end := v.b.take_events()
+	assert_true(end.any(func(e: Dictionary) -> bool: return e.e == "banner" and "never got to" in e.text), "and the end of it is told")
+	await v.play(end)
+	assert_eq(v.square.throw_rings(), [])
+	assert_false("staked" in v.square.base_words(LastThrow.at(w, "B")))
+
+func test_you_can_call_your_own_last_throw_from_his_page() -> void:
+	var v: BattleView = await _view("mac", "rom")
+	var w := v.b.scenario as War
+	await _land(v)
+	var row := func() -> Array: return v.war_ui.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text == "Make your last throw")
+	v.war_ui._toggle("him")
+	assert_eq(row.call().size(), 0, "not while the war is still open")
+	w.state.will.A = LastThrow.LOW
+	for i in 4:
+		var h := T._free_cell_near(v.b, v.b.hex_of(v.b.hero_of("A")))
+		v._spawn(v.b.unit_view(v.b.mk_unit("phalanx", "A", h.q, h.r, {"fac": "mac"})), true)
+	assert_eq(LastThrow.can_call(w), "")
+	v.war_ui.refresh()
+	assert_eq(row.call().size(), 1)
+	v.war_ui._throw()
+	await wait_process_frames(2)
+	(v.hud.modal.find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	await wait_until(func() -> bool: return LastThrow.live(w, "A") and not v.busy, 10.0)
+	assert_true(LastThrow.live(w, "A"))
+	assert_eq(v.square.throw_rings()[0].what, "hinge")

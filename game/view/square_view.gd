@@ -58,19 +58,25 @@ func _ready() -> void:
 	sign.visible = false
 	v.hud.add_child(sign)
 	v.hud.move_child(sign, 0)
-	sign.mouse_entered.connect(func() -> void: if not v.busy: v.hud.hover_tip(v.war_ui.town_words(_base()) + base_words(_base())))
+	sign.mouse_entered.connect(func() -> void:
+		if v.busy: return
+		var t := v.war_ui.town_words(_under())
+		v.hud.hover_tip(t + base_words(_under(), t != "")))
 	sign.mouse_exited.connect(func() -> void: v.hud.hover_tip(""))
 	sign.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not v.busy and not v.b.over:
 			sign.accept_event()
 			v.hud.hover_tip("")
 			v._deselect()
-			v._war_tap(_base()))
+			v._war_tap(_under()))
 	# one mule nobody sees, so that the first real ones aren't modelled in the middle of a turn
 	var h := v.crowd.add("horse_bare", Color.WHITE, 0.4, GROUP)
 	v.crowd.place(h, Transform3D(Basis.from_scale(Vector3.ZERO), v.field.cell_pos(w.cell(w.state.towns[0]))))
 	for t: Dictionary in w.state.towns: hang(War._i(t.i))
 	sync()
+
+## what the drawing hangs over: the thing he has staked everything on, or else the town he is making ready in
+func _under() -> Cell: return LastThrow.at(w, "B") if LastThrow.live(w, "B") else _base()
 
 ## the town he is making ready in, while there's anything to see there
 func _base() -> Cell: return v.b.map.cells[int(_what.get_slice("/", 0))] if _what != "" else null
@@ -83,9 +89,46 @@ func _exit_tree() -> void:
 func sync() -> void:
 	var g := Scheme.goods(w)
 	put(int(g.i), g.kind)
-	red_road(Scheme.road(w))
+	red_road(_throw_road() if LastThrow.live(w, "B") else Scheme.road(w))
 	grey_roads()
 	for t: Dictionary in w.state.towns: _tone(War._i(t.i))
+
+# ------------------------------------------------------------------ the last throw
+
+var _throw_key := ""             ## the turn and the places the road below was found for
+var _throw_way: Array = []
+## the way he is coming. Found once a turn, since it takes a walk over the whole map
+func _throw_road() -> Array:
+	var c := LastThrow.at(w, "B")
+	var key := "%d/%s/%s/%d" % [v.b.turn, v.b.phase, LastThrow.of(w, "B").stage, c.i if c else -1]
+	if key != _throw_key: _throw_key = key; _throw_way = LastThrow.road(w, "B")
+	return _throw_way
+
+## a ring round what each side has staked everything on: his red, yours gold
+func throw_rings() -> Array:
+	var out := []
+	for side: String in ["B", "A"]:
+		var c := LastThrow.at(w, side) if LastThrow.live(w, side) else null
+		if c: out.append({"i": c.i, "r": 1, "what": "wants" if side == "B" else "hinge"})
+	return out
+
+## it has been called, he has marched, or it's over
+func thrown(e: Dictionary) -> void:
+	if v.general: v.general.sync()
+	else: sync()
+	if v.hud.auto: return
+	var c := LastThrow.at(w, e.side)
+	if c == null or e.what == "off": return
+	v.rig.ease_k = 5.0
+	if e.side == "B" and e.what == "called" and _throw_road().size() > 1:
+		# his army and the place it's coming for, in one picture
+		var pts: Array[Vector3] = [v.field.cell_pos(c)]      # (the road can end short of it, where men stand in the way)
+		for i: int in _throw_road(): pts.append(v.field.cell_pos(v.b.map.cells[i]))
+		v.show_all(pts, 44.0)
+		Audio.sfx("horn", v.field.cell_pos(c))
+	elif e.what == "out": return
+	else: v.rig.look_at_point(v.field.cell_pos(c), 40.0)
+	await v.wait(1.2)
 
 # ------------------------------------------------------------------ the stores
 
@@ -458,10 +501,14 @@ func _process(_d: float) -> void:
 
 ## the drawing over the town, and room for it among the name bars
 func _hold_up() -> void:
-	var c := _base()
+	var c := _under()
+	var all_in := LastThrow.live(w, "B")
 	var on := c != null and not v.b.over and not v.hud.dialogue_open() and not v.hud.modal and v.rig.shoulder_k < 0.1 and v.rig.cam.current and v.war_ui.hall == null
 	if on:
-		var p := v.field.cell_pos(c) + Vector3(0, 8.0, 0)      # over the name
+		var man: UnitNode = v.nodes.get(v.b.hero_of("A").id) if all_in and LastThrow.of(w, "B").k == "general" and v.b.hero_of("A") else null
+		var p := (man.position if man else v.field.cell_pos(c)) + Vector3(0, 8.0, 0)      # over the name
+		var what := "throw" if all_in else _what.get_slice("/", 1)
+		if sign.kind != what: sign.kind = what; sign.queue_redraw()
 		var vs := v.get_viewport().get_visible_rect().size
 		on = not v.rig.cam.is_position_behind(p)
 		if on:
@@ -489,6 +536,7 @@ const LIES := {
 	"canvas": "Stores under canvas. End a turn within %d hexes and you'll see what they are",
 	"cut": "Mules with packs", "starve": "Empty grain carts", "coast": "Hulls on the slips", "bleed": "Nothing in the square, and the gate stands open"}
 func base_words(c: Cell, more := true) -> String:
+	if c and LastThrow.live(w, "B") and LastThrow.at(w, "B") == c: return ("\n" if more else "") + throw_words(w)
 	if not asks(c) and not is_base(c): return ""
 	var t := ""
 	if is_base(c):
@@ -497,6 +545,12 @@ func base_words(c: Cell, more := true) -> String:
 		if Scheme.out(w): t += "\n%d of your companies within %d hexes of the town would carry off his stores" % [Scheme.robbers(w), Scheme.ROB_NEAR]
 	if asks(c): t += ("\n" if t != "" else "") + "[color=#eabd45]%s to say what he's after[/color]" % ("Tap" if v.touch else "Click")
 	return ("\n" if more else "") + t
+
+static func throw_words(war: War) -> String:
+	var x := LastThrow.of(war, "B")
+	var when := "He marches next turn" if x.stage == "called" else "He has until turn %d" % War._i(x.due)
+	return "[color=#ff9d86]%s has staked everything on %s. %s[/color]\nIf he gets %s he has %d will back and you lose %d. Beat his army and he'll ask for terms" % [war.leader("B"), x.name, when,
+		"him" if x.k == "general" else "it", LastThrow.WON, -LastThrow.WON_FROM]
 
 # ------------------------------------------------------------------ what happens
 
@@ -529,6 +583,7 @@ func show_road() -> void:
 func warm(stage: Node3D, at: Vector3) -> void:
 	for k: String in Scheme.KINDS: PlanTablet.drawing(k); PlanTablet.badge(k)
 	PlanTablet.badge("canvas")
+	PlanTablet.badge("throw")
 	for m: Array in [[mound(), cloth()], [Structures.mesh("ship_cargo"), v.fleet._hull_mat], [empty_cart(), v.fleet._hull_mat], [WagonNode.part("wagon_wheel"), v.fleet._hull_mat],
 			[Structures.mesh("gate_G"), v.fleet._hull_mat], [Structures.mesh("gate_P"), v.fleet._hull_mat], [Structures.mesh("door_intact"), v.fleet._hull_mat]]:
 		var mi := MeshInstance3D.new()

@@ -1245,7 +1245,9 @@ func show_all(pts: Array[Vector3], near := 34.0, foot := 150.0) -> void:
 func _turn_view(hero: Vector3) -> void:
 	# where the view is going counts, and not where it is: it may still be on its way back from the last blow
 	var vs := get_viewport().get_visible_rect().size
-	if not Rect2(60, hud.under(), vs.x - 120, vs.y * 0.8 - hud.under()).has_point(rig.seen_from_goal([hero] as Array[Vector3])[0]): rig.look_at_point(hero)
+	# (in War the top of the picture is the far end of the steep view, where a general stands small among the names)
+	var top := hud.under() + (80.0 if b.mode == "war" else 0.0)
+	if not Rect2(60, top, vs.x - 120, vs.y * 0.8 - top).has_point(rig.seen_from_goal([hero] as Array[Vector3])[0]): rig.look_at_point(hero)
 	if hud.narrow or hud.auto: return
 	var words := _words_at()
 	if not words.has_area(): return
@@ -1586,6 +1588,8 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await wait(1.2)
 		"scheme":
 			if square: await square.told(e)
+		"throw":
+			if square: await square.thrown(e)
 		"sails":
 			if e.what == "land": await landing.seen_off()
 			else: await sea.sighted(int(e.i), b.scenario as War)
@@ -3863,6 +3867,7 @@ func _teach() -> void:
 	if b.mode == "war":
 		var w := b.scenario as War
 		if Peace.offers(w): prompts.ask("herald")
+		if LastThrow.can_call(w) == "": prompts.ask("allin")
 		if Fields.any(b): prompts.ask("armybreak")
 		if Scheme.goods(w).kind == "canvas" and Scheme.can_name(w): prompts.ask("canvas")
 		prompts.ask("money")

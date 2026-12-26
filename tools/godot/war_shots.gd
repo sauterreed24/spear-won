@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of the war on the battle screen, for looking at. Run it the way king_shots.gd is run with --fixed-fps 6 besides (the pictures
 ## come slowly here and the films must not), with BODY set to this
-## file's full path and WANT to sea, theirs, base, naming or neck. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
+## file's full path and WANT to sea, theirs, base, naming, neck or stake. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
 var out := OS.get_environment("OUT")
 func env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _ready() -> void: _go()
@@ -284,4 +284,56 @@ func neck(v: BattleView, w: War) -> void:
 		v.rig.look_at_point(v.field.cell_pos(seat), z)
 		await calm(v)
 		await shot("neck-%s-%s-%d" % [w.state.foe, w.state.size, int(z)])
+	get_tree().quit()
+
+
+## the end of our turn in a war out of a save, his turn after it, and the start of the next, TURNS times: for the last throw. A picture
+## whenever a banner is up, somebody speaks or a new turn begins. CLICK=him opens his page at the end, with what it says
+func stake(v: BattleView, w: War) -> void:
+	var name_of := env("NAME", "stake")
+	await _settle(v)
+	await shot(name_of + "-0")
+	get_viewport().disable_3d = true      # painted for the pictures only, or it takes an hour
+	var last := ""
+	var n := 0
+	var stop := w.battle.turn + int(env("TURNS", "1"))
+	while w.battle.turn < stop and not w.battle.over:
+		if not v.busy and w.battle.phase == "player":
+			if env("BOT", "") != "":
+				v.busy = true
+				w.battle.auto = true
+				WarBot.new(w.battle).turn()
+				w.battle.auto = false
+				await v.play(w.battle.take_events())
+				v.busy = false
+				await v._after()
+				if w.battle.over: break
+			v._end_turn()
+			if v.hud.asking_end: v._end_turn()
+		await get_tree().process_frame
+		while v.busy or w.battle.phase != "player":
+			await get_tree().process_frame
+			var now := ""
+			if v.hud.ban.modulate.a > 0.9: now = v.hud.ban_t.text
+			if v.general and v.general._herald.modulate.a > 0.9: now += v.general._herald_l.text
+			if is_instance_valid(v.hud._bub) and v.hud._bub.visible and v.hud._bub.modulate.a > 0.9: now += str(v.hud._bub.get_instance_id())
+			if now != "" and now != last:
+				n += 1
+				last = now
+				get_viewport().disable_3d = false
+				await shot("%s-%d-t%d" % [name_of, n, w.battle.turn])
+				get_viewport().disable_3d = true
+			if is_instance_valid(v.hud.modal): break
+		if is_instance_valid(v.hud.modal): n += 1; get_viewport().disable_3d = false; await shot("%s-%d-modal" % [name_of, n]); break
+	# and what is said in the morning
+	for i in 90:
+		await get_tree().process_frame
+		if is_instance_valid(v.hud._bub) and v.hud._bub.modulate.a > 0.9: get_viewport().disable_3d = false; await shot(name_of + "-morning"); get_viewport().disable_3d = true; break
+	hush(v)
+	await _settle(v)
+	await shot(name_of + "-end")
+	if env("CLICK", "") != "":
+		v.war_ui._toggle(env("CLICK", ""))
+		await _settle(v)
+		await shot(name_of + "-page")
 	get_tree().quit()

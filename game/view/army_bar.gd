@@ -25,7 +25,8 @@ const WHY := {
 
 ## in War: the sign for what moved a side's will
 const WILL := {"lost": "city", "taken": "flag", "capital": "crown", "general": "crown", "broken": "strike", "dead": "blood", "quarters": "city", "weary": "horn", "refused": "envoy",
-	"given": "envoy", "truce": "sword", "ruined": "scroll", "named": "eye", "off": "scroll", "nobody": "blood", "nowhere": "city"}
+	"given": "envoy", "truce": "sword", "ruined": "scroll", "named": "eye", "off": "scroll", "nobody": "blood", "nowhere": "city",
+	"late": "scroll", "throw_won": "strike", "throw_theirs": "strike", "throw_lost": "strike", "throw_late": "strike"}
 
 const SLIM := 196.0              ## in War the chest is up there too, and the bar makes do with this much beside it
 

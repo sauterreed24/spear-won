@@ -470,7 +470,8 @@ func _him() -> void:
 	var live := Scheme.live(w)
 	var base: String = w.town_at(view.b.map.cells[War._i(S.base)]).get("name", "") if War._i(S.base) >= 0 else ""
 	var says := []
-	if not live: says.append("Nothing that anybody has seen.")
+	if LastThrow.live(w, "B"): says.append(SquareView.throw_words(w).replace("[/color]", ".[/color]") + ".")
+	elif not live: says.append("Nothing that anybody has seen.")
 	else:
 		if known: _planned(S.kind, they)
 		elif Scheme.out(w): says.append(("Their" if they else "His") + " men are on the road from %s and nobody can tell you why." % base)
@@ -486,13 +487,27 @@ func _him() -> void:
 	if pr.size():
 		says.append("[color=#e08a70]%s.[/color] Take back %s and that's over." % [Scheme.OFF[pr.kind], " or ".join(pr.targets.map(func(i: Variant) -> String: return w.town_at(view.b.map.cells[int(i)]).name))])
 	if says.size(): _rich("\n".join(says), 16)
-	_row("Send a spy", War.dr(Scheme.SPY), "He finds out which turn they march and how many of them.", _idle(they) if not live else Scheme.why_no_spy(w) if w.gold("A") >= Scheme.SPY or S.spied else _short(Scheme.SPY), _twice("spy", Scheme.SPY, func() -> void:
+	if not LastThrow.live(w, "B"): _row("Send a spy", War.dr(Scheme.SPY), "He finds out which turn they march and how many of them.", _idle(they) if not live else Scheme.why_no_spy(w) if w.gold("A") >= Scheme.SPY or S.spied else _short(Scheme.SPY), _twice("spy", Scheme.SPY, func() -> void:
 		view.war_do(func() -> void: Scheme.spy(w), "buy")), "eye")
+	if LastThrow.live(w, "A"): _note(LastThrow.about(w) + ".", UIKit.GOLD)
+	elif LastThrow.can_call(w) == "":
+		_row("Make your last throw", "", "Every company goes for one thing. Take it and you get %d will back and %s loses %d. Lose the army and you lose %d. Once in a war, and lost towns wear nobody down while it's on." % [LastThrow.WON, power, -LastThrow.WON_FROM, -LastThrow.LOST], "", _throw, "strike")
 	var no := Peace.can_ask(w)
 	_row("Ask %s for peace" % (power if they else "him"), "", "%s terms and you see them before you sign. It loses you the war." % ("They name their" if they else "He names his") if no == "" else "", no, func() -> void: close(); PeaceView.beg(view), "envoy")
 	if w.state.treaty.size():
 		_body.add_child(UIKit.title("What was sworn last time", 18, UIKit.MUTED))
 		for x: String in sworn(w.state.treaty, w.state.pfac): _note(x, UIKit.CREAM)
+
+## which of them to stake everything on
+func _throw() -> void:
+	if view.busy: return
+	var ways := LastThrow.aims(w, "A")
+	var about := {"capital": "Their capital", "general": "The man himself. Strike him down and it's won", "town": "The town that would hurt them most"}
+	var rows := ways.map(func(a: Dictionary) -> Array: return [a.name, about[a.k], {"capital": "crown", "general": "strike", "town": "city"}[a.k]])
+	var i := await view.hud.choose("Stake everything on what?", "They march when your next turn begins, and %s will know where." % him(), rows + [["Not yet", "", "scroll"]])
+	if i < 0 or i >= ways.size(): return
+	close()
+	view.war_do(func() -> void: LastThrow.stake(w, "A", ways[i].k), "raise")
 
 func _idle(they: bool) -> String: return "They have nothing under way" if they else "He has nothing under way"
 
@@ -708,6 +723,7 @@ func town_words(c: Cell) -> String:
 	if t.side == "A" and War._i(t.unrest) > 0 and not _quiet(t): bits.append("[color=#ffb070]may revolt with nobody there[/color]")
 	if t.siege.size(): bits.append("[color=#e08a70]falls in %d turn%s[/color]" % [War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""])
 	out += "\n[color=#bfae92]%s[/color]" % ", ".join(bits)
+	if t.side == "N" and t.has("armed"): out += "\n[color=#ffb070]Gates shut. They've built a wall and called out more men[/color]"
 	var gift := Gifts.line(t.name)
 	if gift != "":
 		var shut := Gifts.asleep(w, t) if t.side != "N" else ""
@@ -751,6 +767,8 @@ static func brief(war: War) -> String:
 	if not war.state.landing.is_empty(): return war.objective()
 	if lasts(war): return "%s has one company left" % War.FAC[war.state.foe].n
 	if Peace.truce(war): return "Truce, %d turn%s" % [War._i(war.state.peace.truce), "s" if War._i(war.state.peace.truce) > 1 else ""]
+	var x := LastThrow.of(war, "B" if LastThrow.live(war, "B") else "A")
+	if x.stage in ["called", "out"]: return "%s for %s%s" % ["All his men" if LastThrow.live(war, "B") else "All your men", x.name, " until turn %d" % War._i(x.due) if x.stage == "out" else ""]
 	for side: String in ["B", "A"]:
 		if Will.sails(war, side): return "%s for %s" % ["Sails" if side == "B" else "Your ships", war.town_at(war.battle.map.cells[War._i(war.state.wind[side].port)]).name]
 	return ""
@@ -769,7 +787,9 @@ static func will_now(war: War) -> String:
 	if lasts(war): return "%s is down to its last company. Destroy it and %s has no army." % [foe, foe]
 	for side: String in ["A", "B"]:
 		if war.held(side) < need: continue
+		var other := "B" if side == "A" else "A"
 		var n := WarTale._num(war.held(side))
+		if LastThrow.wears(war, other) == 0: return "%s towns of %s are %s, and it costs %s nothing while %s." % [n.capitalize(), of, "yours" if side == "A" else foe + "'s", foe if side == "A" else "you", "the last throw is on" if LastThrow.live(war, other) else "the men remember the one they won"]
 		return "You hold %s towns of %s, so %s loses %d a turn." % [n, of, foe, -Will.QUARTERS] if side == "A" else "%s holds %s towns of %s, so you lose %d a turn." % [foe, n, of, -Will.QUARTERS]
 	if war.battle.turn >= Will.WEARY: return "Everybody is tired of the war. Both sides lose %d next turn." % (war.battle.turn + 2 - Will.WEARY)
 	var more := need - war.held("A")

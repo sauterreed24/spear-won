@@ -100,6 +100,9 @@ static func sails(w: War, side: String) -> bool: return War._i(w.state.wind[side
 static func _wind(w: War, side: String) -> void:
 	var x: Dictionary = w.state.wind[side]
 	if not x.used: return
+	# (a general who has just called in every company is news enough for one day. The ships are seen tomorrow)
+	var t := LastThrow.of(w, side)
+	if War._i(x.turn) < 0 and t.stage == "called" and War._i(t.turn) == w.battle.turn: return
 	if War._i(x.turn) < 0: _sighted(w, side)
 	elif sails(w, side) and w.battle.turn >= War._i(x.turn): _paid(w, side)
 

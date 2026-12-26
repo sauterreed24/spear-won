@@ -534,7 +534,10 @@ func all_over(won: bool, war := false) -> void:
 	roll_shown = false
 	say_hint("")
 	set_warning("")
+	_ended = true
 	_over_top(won, war)
+
+var _ended := false              ## and nothing written over it afterwards
 
 func _over_top(won: bool, war: bool) -> void:
 	turn_l.text = "The %s is %s" % ["war" if war else "battle", "won" if won else "lost"]
@@ -672,7 +675,7 @@ func set_top(b: Battle, objective: String) -> void:
 	_mom = b.mom
 	pips.queue_redraw()
 	laurels.queue_redraw()
-	obj_l.text = objective if b.mode != "war" or b.over else WarPanel.brief(b.scenario as War)
+	obj_l.text = objective if b.mode != "war" else WarPanel.brief(b.scenario as War)
 	top.tooltip_text = UIKit.tip(objective) if b.mode == "war" else ""
 	# War has no plans yet, so what he holds there is only what the spear brought him
 	foe_l.visible = b.foe_mom > 0 and not Army.on(b)
@@ -685,7 +688,8 @@ func set_top(b: Battle, objective: String) -> void:
 		top.size = Vector2.ZERO
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
 	calm_end()
-	if b.over: _over_top(b.won, b.mode == "war")
+	# how a war ended isn't given away while his last turn is still being shown
+	if _ended or (b.over and b.mode != "war"): _over_top(b.won, b.mode == "war")
 	elif Pursuit.on(b) or PursuitView.running(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"

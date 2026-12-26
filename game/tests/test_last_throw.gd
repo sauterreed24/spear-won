@@ -277,3 +277,33 @@ func test_with_a_road_open_he_is_not_shut_in() -> void:
 		w.battle.turn = 6
 		_raise(w, "B", 3)
 		assert_true(Breakout.shut_in(w).is_empty(), foe)
+
+func test_you_hear_it_the_morning_after_his_last_day() -> void:
+	var w := _again(_out("B", "capital"))
+	var x := LastThrow.of(w, "B")
+	assert_gt(LastThrow.road(w).size(), 1, "the way he's coming is there after a load")
+	w.battle.turn = int(x.due)
+	Will.turn(w, "A")
+	assert_eq(x.stage, "out", "he has all of his last day")
+	w.battle.turn += 1
+	Will.turn(w, "A")
+	assert_eq(x.stage, "late")
+	assert_true(w.battle.events.any(func(e: Dictionary) -> bool: return e.e == "banner" and "never got to" in e.text))
+
+func test_a_man_is_not_talked_about_like_a_town() -> void:
+	for side: String in ["A", "B"]:
+		var w := _behind(side)
+		assert_true(LastThrow.stake(w, side, "general"))
+		assert_true(w.state.talk.has("throw_ours_man" if side == "A" else "throw_his_man"), "Menon's words for a man")
+
+func test_the_ships_wait_a_day_when_he_has_just_called_everybody_in() -> void:
+	var w := _behind("B")
+	w.state.will.B = 45
+	w.state.wind.B.used = true
+	Will.turn(w, "B")
+	assert_eq(LastThrow.of(w, "B").stage, "called")
+	assert_eq(int(w.state.wind.B.turn), -1, "one thing at a time")
+	w = _again(w)
+	w.battle.turn += 1
+	Will.turn(w, "B")
+	assert_eq(int(w.state.wind.B.turn), w.battle.turn + 1, "and then they're seen")

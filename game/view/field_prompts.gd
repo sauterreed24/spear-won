@@ -13,16 +13,16 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
-const WAR := ["canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples"]
+const WAR := ["canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin"]
 ## in War most prompts are the long version, since there is time to read. These come in the middle of things
-const SHORT := ["canvas", "armybreak", "herald"]
+const SHORT := ["canvas", "armybreak", "herald", "allin"]
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
 const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
 	"ground": 2, "ability": 2, "woods": 2, "weather": 2, "standing": 2, "throwon": 2, "fatigue": 3, "supplies": 3, "chronicle": 99}
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["draw", "herald", "armybreak", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
@@ -30,7 +30,7 @@ const TITLES := {
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
-	"canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald",
+	"canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald", "allin": "The last throw",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
@@ -44,6 +44,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 	match k:
 		"canvas": return "\"He's buying something at %s and keeping it under canvas. Click it and we'll guess. Spoil it and it costs him more than a lost battle.\"" % _canvas(b)
 		"armybreak": return "When two armies meet each of them has a bar, and the one that runs out breaks and runs. Hit it from two sides, or from behind, to get there sooner."
+		"allin": return "You can still win this. Call in every company and go for one thing he can't do without. %s his face at the top and choose Make your last throw." % click
 		"herald": return "He's had enough. Sign and the war is over on your terms, or send his man home and try for more."
 		"draw": return "%s a company and then a blue hex to change where it stands, and press Begin battle when the line suits you." % click
 		"spear": return "The first of your companies to end a march on the spear lifts the whole army, and the farther you throw it the more momentum it's worth."
@@ -168,7 +169,9 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"armybreak":
 			return "When %d companies or more a side come to blows, that fight gets a bar of its own with the heart left in both armies. Losing men, being struck from the side or behind and losing the general all drain it. The army that runs out breaks and runs, and whoever broke it gets one free turn to go after them, to take the baggage or to let them go. Broken companies are in order again in %d turns, and Romans in %d." % [Fields.NEED, Fields.RALLY, Fields.RALLY_ROME]
 		"herald":
-			return "Each side starts with %d will. Lost towns, broken armies and spoiled schemes wear it down, and three quarters of the towns in one side's hands costs the other %d every turn. When his is down to %d he sends a herald, and again at %d. Sign, and you write the terms. The more will you have left over his, the more you can ask for, but never all of it. Send the herald home and he raises %d companies, and your own men lose a little heart. If your will is under %d you can ask him instead, and then he writes them." % [Will.START, -Will.QUARTERS, Peace.ASKS_AT[0], Peace.ASKS_AT[1], Peace.RAISES, Peace.MAY_ASK]
+			return "Each side starts with %d will. Lost towns, broken armies and spoiled schemes wear it down, and three quarters of the towns in one side's hands costs the other %d a turn unless it makes its last throw. When his is down to %d he sends a herald, and again at %d. Sign, and you write the terms. The more will you have left over his, the more you can ask for, but never all of it. Send the herald home and he raises %d companies, and your own men lose a little heart. If your will is under %d you can ask him instead, and then he writes them." % [Will.START, -Will.QUARTERS, Peace.ASKS_AT[0], Peace.ASKS_AT[1], Peace.RAISES, Peace.MAY_ASK]
+		"allin":
+			return "A side that has lost three quarters of the towns, or is down to %d will, can stake everything on one thing, once in a war. It names the other side's capital, its general or one town, and every company marches the turn after, fresh and fed. Take what was named and it gives %d will back and costs the other side %d. Lose the army on the way and it costs %d. A general who loses his asks for terms. Yours is on the page behind the enemy general's face." % [LastThrow.LOW, LastThrow.WON, -LastThrow.WON_FROM, -LastThrow.LOST]
 		"money":
 			return "Every town pays drachmae each turn and every company draws wages. The bar under the top shows your chest and what is left each turn once the wages are paid. If the chest runs dry, every company loses morale."
 		"towns":

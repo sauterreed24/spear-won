@@ -114,17 +114,20 @@ static func stake(w: War, side := "A", k := "") -> bool:
 	x.merge({"stage": "called", "turn": b.turn, "k": a.k, "i": a.i, "name": a.name, "due": 0, "ids": []}, true)
 	var him := w.leader(side)
 	var what := _what(w, side)
+	if side == "B": Scheme.drop(w)
+	_tell(w, side)          # first, so that you're looking at it when you hear
 	if side == "B":
-		Scheme.drop(w)
 		b.emit("banner", {"text": "%s is coming for %s" % [him, a.name], "sub": "He's calling in every company he has. They march next turn", "big": true, "kind": "red"})
 		b.log_chron("%s has called in every company he has. They march next turn, and they're coming for %s. Stop them and he'll ask for terms." % [him, what], "bad")
 		w.state.talk.due = {"m": "to_throw_" + str(a.k), "town": a.name if a.k != "general" else "", "aim": a.name, "turn": b.turn}
-		WarTalk.say(w, "throw_his", {"town": a.name})
+		WarTalk.say(w, _line(x, "throw_his"), {"town": a.name})
 	else:
 		b.log_chron("%s has called in every company. They march next turn for %s, and %s has been told." % [him, what, War.FAC[w.fac_of("B")].n], "gold")
-		WarTalk.say(w, "throw_ours", {"town": a.name})
-	_tell(w, side)
+		WarTalk.say(w, _line(x, "throw_ours"), {"town": a.name})
 	return true
+
+## a man isn't talked about like a town
+static func _line(x: Dictionary, moment: String) -> String: return moment + ("_man" if x.k == "general" else "")
 
 static func _what(w: War, side: String) -> String:
 	var x := of(w, side)
@@ -148,11 +151,23 @@ static func about(w: War) -> String:
 		return "%s until turn %d to take %s" % ["You have" if side == "A" else "%s has" % w.leader(side), War._i(x.due), x.name]
 	return ""
 
+## the way they will come, as cell indexes, for the red road on the map. [] when nobody of theirs is coming
+static func road(w: War, side := "B") -> Array:
+	if not live(w, side): return []
+	var men := _men(w, side)
+	var c := at(w, side)
+	if men.is_empty() or c == null: return []
+	var pack: Array = Scheme.packs(w, side)
+	return Scheme.path(w, men, Scheme.middle(w, pack[0]) if pack.size() else Scheme.middle(w, men), [c.i])
+
 # ------------------------------------------------------------------ how it goes
 
 ## the start of a side's turn, from Will.turn
 static func turn(w: War, side: String) -> void:
 	var x := of(w, side)
+	# his last day has gone by. You hear it in the morning, and not when he moves again
+	var y := of(w, "B")
+	if side == "A" and y.stage == "out" and w.battle.turn > War._i(y.due): _end(w, "B", "late")
 	if side == "B" and can_call(w, "B") == "": stake(w, "B"); return
 	if not live(w, side): return
 	if Peace.truce(w): _end(w, side, "off"); return
@@ -180,6 +195,7 @@ static func _end(w: War, side: String, how: String) -> void:
 	var b := w.battle
 	var x := of(w, side)
 	x.stage = how; x.turn = b.turn
+	_tell(w, side)
 	if side == "B": Scheme._rest(w); w.state.scheme.until = b.turn + 1
 	var him := w.leader(side)
 	var good := side == "A"
@@ -189,16 +205,18 @@ static func _end(w: War, side: String, how: String) -> void:
 			Will.add(w, side, WON, "throw_won")
 			b.emit("banner", {"text": "%s is back in the war" % him if side == "B" else "You're back in the war", "sub": "%s went for %s, and it paid" % ["He" if side == "B" else "You", x.name], "big": true, "kind": "gold" if good else "red"})
 			b.log_chron("%s staked everything on %s and won. His men have their hearts back." % [him, x.name], "good" if good else "bad")
-			WarTalk.say(w, "throw_ours_won" if good else "throw_win", {"town": x.name})
+			WarTalk.say(w, _line(x, "throw_ours_won") if good else "throw_win", {"town": x.name})
 		"lost":
 			b.emit("banner", {"text": "%s has nothing left to throw" % him, "sub": "The men who came for %s are beaten" % x.name, "big": true, "kind": "red" if good else "gold"})
 			b.log_chron("%s staked everything on %s and lost it." % [him, x.name], "bad" if good else "good")
 			WarTalk.say(w, "throw_ours_lost" if good else "throw_fail", {"town": x.name})
 			Will.add(w, side, LOST, "throw_lost")
+		"off":
+			b.log_chron("%s called off the march on %s." % [him, x.name], "" if good else "foe")
 		"late":
+			b.emit("banner", {"text": "%s never got to %s" % [him, x.name], "sub": "Out of days. The men are going back to their towns", "big": true, "kind": "red" if good else "gold"})
 			b.log_chron("%s never got to %s. The men are going back to their towns." % [him, x.name], "bad" if good else "good")
 			Will.add(w, side, LATE, "throw_late")
-	_tell(w, side)
 
 ## the start of your turn: a general who has thrown everything he had and lost it comes to ask for terms
 static func asks(w: War) -> bool:

@@ -1308,11 +1308,12 @@ static func road(w: War) -> Array:
 	if not live(w) or S.called != "right" or S.kind == "bleed": return []
 	var men := with_role(w, "strike")
 	if men.is_empty(): return []
-	var from := _c(w, War._i(S.base))
-	if out(w): from = middle(w, men)
+	return path(w, men, middle(w, men) if out(w) else _c(w, War._i(S.base)), S.targets.filter(func(i: int) -> bool: return not _held(w, i)))
+
+## the hexes these men will march over from there to each of the places in turn
+static func path(w: War, men: Array, from: Cell, places: Array) -> Array:
 	var way: Array = [from.i]
-	for i: int in S.targets:
-		if _held(w, i): continue
+	for i: int in places:
 		var walk := w.battle.walk_field(slowest(men, _c(w, i)), _c(w, i))
 		var at := _c(w, way.back())
 		while at.i != i:

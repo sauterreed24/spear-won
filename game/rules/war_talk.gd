@@ -18,7 +18,8 @@ extends RefCounted
 ## A captured officer:        officer (the king or your leader asks), where {towns}, next {kind} (he answers)
 ## At the table:              herald (he asks for peace), had (the king, when a scheme of his came off, {} otherwise), sign (you),
 ##   signed (him, when it's done), refuse (you), ask (you go to him), his_terms (his answer)
-## The last throw (LastThrow): throw_his, throw_ours, throw_ours_won, throw_ours_lost {town: what it's for}, and his throw_win,
+## The last throw (LastThrow): throw_his, throw_ours, throw_ours_won, throw_ours_lost {town: what it's for}, the first three
+##   with _man on the end when it's a general and not a town, and his throw_win,
 ##   throw_fail
 ## Word he sends you by herald, the morning after (WarTalk.morning, one a turn at most): to_throw_capital, to_throw_town {town},
 ##   to_throw_general {me}, begun, to_met, to_held, to_robbed,
@@ -188,6 +189,24 @@ const OURS := {
 			"He has called in everyone he has. It's {town} he's after.",
 			"His garrisons are on the road. All of them, for {town}.",
 			"This is all he's got, and it's coming to {town}."]},
+	"throw_his_man": {"menon": [
+			"He's sent for everybody, and it's me he wants. Put a company on either side of me.",
+			"Every road's full of his men, and they're asking for me by name."],
+		"any": [
+			"He has called in everyone he has, and he means to find me.",
+			"They're all coming, and it's my tent they're coming to."]},
+	"throw_ours_man": {"menon": [
+			"Everybody who can carry a spear, then. We're going to find {town}.",
+			"Leave the towns. If we get {town} the rest of them will go home."],
+		"any": [
+			"Call them all in. We're going after {town} himself.",
+			"Leave the walls alone. Every company goes after {town}."]},
+	"throw_ours_won_man": {"menon": [
+			"That's {town} out of it. I'd half expected it to be me.",
+			"We've put {town} on his back. I can hear them cheering from here."],
+		"any": [
+			"We got {town}. Now let the rest of them worry.",
+			"{town} is down. The men will believe the next thing I tell them."]},
 	"throw_ours": {"menon": [
 			"Everybody who can carry a spear, then. We're going to {town}.",
 			"We've lost most of the island, so we may as well all go to {town} together.",
