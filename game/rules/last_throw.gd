@@ -4,7 +4,7 @@ extends RefCounted
 ## losing heart by the day and does something about it: its general takes every company he has and comes for one named thing, the other side's capital, its
 ## general, or the town that matters most to him. He says so a turn before he marches. Will then swings hard on how it goes.
 ##
-## It is won when he has what he named, or when he breaks the army sent to stop him. It is lost when his own army breaks or
+## It is won when he has what he named, and by nothing else. It is lost when his own army breaks or
 ## is down to a third of what marched, and then he asks for terms. If he simply runs out of days that costs him less. While
 ## it lasts the lost towns wear nobody down, nobody signs anything (will stops at 1), his men find bread wherever they are, and on the morning they march every one
 ## of them is fresh. Each side has one, once a war. His general calls it as soon as he can. You call yours yourself
@@ -205,13 +205,11 @@ static func asks(w: War) -> bool:
 	x.asked = true
 	return true
 
-## an army has broken in a field, on this side (Scheme.broke)
+## an army has broken in a field, on this side (Scheme.broke). If a third of those who marched were in it, that was the throw
 static func broke(w: War, f: Dictionary, side: String) -> void:
-	for s: String in ["A", "B"]:
-		var x := of(w, s)
-		if x.stage != "out" or x.ids.is_empty(): continue
-		if x.ids.filter(func(i: int) -> bool: return f[s].ids.has(i)).size() * 3 < x.ids.size(): continue
-		_end(w, s, "lost" if side == s else "won")
+	var x := of(w, side)
+	if x.stage != "out" or x.ids.is_empty(): return
+	if x.ids.filter(func(i: int) -> bool: return f[side].ids.has(i)).size() * 3 >= x.ids.size(): _end(w, side, "lost")
 
 ## a town has changed hands (Scheme.took)
 static func took(w: War, t: Dictionary, side: String) -> void:
