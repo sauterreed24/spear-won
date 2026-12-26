@@ -246,13 +246,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if ev.pressed:
 				_drag = true; _drag_btn = ev.button_index; _press_pos = ev.position; _moved = 0
 			else:
-				var was := _drag_btn
+				# a button that went down on a page and took the page away with it comes up out here, and nobody clicked the field
+				var was := _drag_btn if _drag else 0
 				_drag = false
 				if was == MOUSE_BUTTON_LEFT and _moved < 12 and not _multi: tapped.emit(ev.position)
 				elif was == MOUSE_BUTTON_RIGHT and _moved < 8 and not _multi: backed_out.emit()
 				if _touches.is_empty(): _multi = false
 	if ev is InputEventMouseMotion:
 		hovered.emit(ev.position)
+		if ev.button_mask == 0: _drag = false          # let go over something that kept it to itself
 		if not _drag or _multi: return
 		_moved += ev.relative.length()
 		if _moved < 8: return

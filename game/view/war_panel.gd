@@ -108,7 +108,10 @@ func _ready() -> void:
 	refresh()
 
 func _process(_d: float) -> void:
+	if _stale and not view.pressing: refresh()
 	_layout()
+
+var _stale := false                  ## something changed while a button was held down
 
 func _layout() -> void:
 	var vs := get_viewport_rect().size
@@ -239,6 +242,8 @@ func _visit(t: Dictionary) -> void:
 
 func refresh() -> void:
 	if not is_inside_tree(): return
+	_stale = view.pressing
+	if _stale: return
 	var inc := w.income_paid("A")
 	var up := Battle.jround(w.upkeep("A"))
 	_top_words()

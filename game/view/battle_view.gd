@@ -319,7 +319,11 @@ func _process(delta: float) -> void:
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
-	elif ev is InputEventMouseMotion and ev.relative.length() > 0 and not (ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)): pass
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT: pressing = ev.pressed and get_viewport().gui_get_hovered_control() != null
+	elif ev is InputEventMouseMotion and ev.button_mask == 0: pressing = false
+
+## a button of ours is held down this moment. What is under it isn't drawn again until it comes up, or the click would be lost
+var pressing := false
 
 ## where a plate may go to get clear of the others, nearest its own place first: up a row at a time, and to either side.
 ## In rows of 27 points and halves of its width, so a crowd of them settles into something like brickwork
@@ -3240,6 +3244,7 @@ func _panels_soon() -> void:
 	for part: Callable in [_refresh_card, _refresh_top, _refresh_rest]:
 		_panels_due = Engine.get_process_frames() + 1
 		await get_tree().process_frame
+		while pressing and mine == _owed and is_inside_tree(): await get_tree().process_frame
 		# a newer one does it all again, and whatever made us busy ends with one of its own
 		if mine != _owed or not is_inside_tree() or busy or not hud or drawing or royal.throwing: return
 		part.call()
