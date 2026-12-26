@@ -16,6 +16,13 @@ const CHARS := {
 	"alexander": {"n": "Alexander", "crest": "#eabd45"},
 	"ptolemy": {"n": "Ptolemy", "crest": "#9a74ff"},
 	"perdiccas": {"n": "Perdiccas", "crest": "#c0506e"},
+	"craterus": {"n": "Craterus", "crest": "#b98a4e"},
+	"seleucus": {"n": "Seleucus", "crest": "#7fae9a"},
+	"himilco": {"n": "Himilco", "crest": "#c08a3a"},
+	"adherbal": {"n": "Adherbal", "crest": "#45c0e0"},
+	"maharbal": {"n": "Maharbal", "crest": "#c0506e"},
+	"carthalo": {"n": "Carthalo", "crest": "#a6c450"},
+	"envoy": {"n": "Punic envoy", "crest": "#e0475a"},
 	"captain": {"n": "Captain", "crest": "#9a74ff"},
 	"bostar": {"n": "Bostar", "crest": "#e0475a"},
 	"scout": {"n": "Scout", "crest": "#9a74ff"},
@@ -138,6 +145,7 @@ static func rich(size := 17) -> RichTextLabel:
 
 static func char_name(c: String, hero_name: String) -> String:
 	if c == "menon": return hero_name
+	c = c.get_slice("|", 0)      # (a face with a scar on it is still the same man: Portraits.scarred)
 	return CHARS.get(c, {"n": c.capitalize()}).n
 
 ## a speaker's portrait medallion

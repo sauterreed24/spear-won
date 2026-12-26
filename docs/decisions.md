@@ -625,3 +625,12 @@ What you see:
 - **The marshal passed over at Carthage only minds if he has a wreath.** A man who has earned nothing has nothing to be passed over for.
 - **A marshal you gave away to the king asks no favours and gives none.** You can still owe him.
 - **A wreath bestowed on a company is now called the company's wreath.** The king's belongs to the Funeral Games.
+
+## R22, the words
+
+- **Seleucus tells Menon what the bone from Opis is for on the crossing to Africa.** The king has said his part at Lilybaeum by then, and Seleucus calls the debt in at the next battle, so you hear the reason before you have to pay.
+- **What Craterus confesses is that the king told him never to speak of Philotas' mistress.** The king knew the rest. What you'd be telling him is that Craterus talked.
+- **In Seleucus' secret a sailor was flogged for wearing the diadem and Seleucus let it happen.** Aristobulus has a sailor flogged for it. Letting another man take it is ours.
+- **The king gives a reason read off the count.** He says who had the general, who reached the spear, or how many a company broke, so the page agrees with what you saw.
+- **Seleucus wears a helmet with a bull's horn, as on his coins.** The coins are later than this story. At the size of a thumbnail he needs something nobody else has.
+- **A captain's scar is where he was hurt.** The jaw for a blow from the side, a bandaged eye for missiles, the brow for a charge and the nose for anything else.

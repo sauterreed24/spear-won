@@ -55,7 +55,7 @@ static func _evening(id: String, f: Dictionary) -> Array:
 	match id:
 		"eryx":
 			# the supper he promised on the beach
-			return [
+			var out := [
 				{"c": "alexander", "t": "There's your seat, {H}. Between Perdiccas and Ptolemy. They won't sit next to each other.",
 					"dead": {"c": "ptolemy", "t": "He'd said you were to eat with us, {H}. That's your seat."}},
 				{"c": "alexander", "t": "I was dead for about an hour, Ptolemy says. You'd be surprised what people say in front of a dead man."},
@@ -65,9 +65,12 @@ static func _evening(id: String, f: Dictionary) -> Array:
 				{"c": "menon", "t": "And nobody was punished, Basileus?", "dead": {}},
 				{"c": "alexander", "t": "What for? They asked who should have the kingdom and I said, to the strongest. I could see the games they'd hold at my funeral. It looked like a good fight and I wanted to be there for it."},
 				{"c": "ptolemy", "t": "So he's having his funeral games early. The west is the ground and every man at this table has a command. We can lie and bribe and steal each other's guides. No blades between us, though. He was clear about that.",
-					"dead": {"c": "ptolemy", "t": "He said no blades between us. We can lie and bribe and steal each other's guides, the same as before. I'd like to keep to that."}},
-				{"c": "alexander", "t": "At the Pillars of Heracles I'll say who gets it. Pass {H} the bread, Perdiccas. He's been shouting all day.",
-					"dead": {"c": "perdiccas", "t": "So would I, for now. Pass {H} the bread. The men have been listening to him all day and they'll want him tomorrow."}}]
+					"dead": {"c": "ptolemy", "t": "He said no blades between us. We can lie and bribe and steal each other's guides, the same as before. I'd like to keep to that."}}]
+			# who the other two are, how the day is counted, and the first wreath
+			out.append_array(GamesTalk.SUPPER.duplicate(true) + GamesTalk.RULES.duplicate(true))
+			out.append({"c": "alexander", "t": "At the Pillars of Heracles I'll say who gets the kingdom. Pass {H} the bread, Perdiccas. He's been shouting all day.",
+					"dead": {"c": "perdiccas", "t": "I want to see the Pillars all the same. Pass {H} the bread. The men have been listening to him all day and they'll want him tomorrow."}})
+			return out
 		"halycus":
 			var out := [
 				{"c": "ptolemy", "t": "You did well on the mountain, {H}. The king has started to rely on you. Be careful with that.",

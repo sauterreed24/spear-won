@@ -9,6 +9,9 @@ signal closed
 const DATA := "res://data/library.json"
 
 static var _lib: Dictionary = {}
+## the parts that stay shut until somebody has told you: an entry's "more" is [{k, a}], and k has to be in here
+## (GamesTalk.told for the campaign being played)
+static var told: Array = []
 var current := "fork"
 var query := ""
 var _list: VBoxContainer
@@ -190,6 +193,7 @@ func _open(id: String) -> void:
 	_article.add_child(body)
 	if str(e.h) != "": _article.add_child(_boxed("What really happened", e.h, Color("#7da0b8")))
 	if str(e.a) != "": _article.add_child(_boxed("In this story", e.a, UIKit.TERRA))
+	for m: Dictionary in e.get("more", []): if m.k in told: _article.add_child(_boxed("What you've been told", m.a, UIKit.TERRA))
 	if str(e.pl) != "": _article.add_child(_boxed("", e.pl, UIKit.GOLD))
 	var rel := []
 	for r in e.rel:
