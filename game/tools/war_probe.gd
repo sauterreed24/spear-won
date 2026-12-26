@@ -43,7 +43,7 @@ func _init() -> void:
 		bot.taste = said.get("raise", "")
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")) if w.cap_cell("A") and w.cap_cell("B") else 0, "takes": 0, "take_turns": 0, "met": 0, "stall": false, "blind": blind,
 			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}, "first": "", "raised": {}, "said": said,
-			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": []}
+			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": [], "throws": []}
 		var free0 := {}
 		var ever := {}
 		var was := {}
@@ -72,12 +72,13 @@ func _init() -> void:
 				if S.stage in ["prepare", "march", "hold"]:
 					var men := Scheme.with_role(w, "strike")
 					var ours := Scheme.packs(w, "A")
-					print("    (he means to ", S.kind if S.kind != "" else "take a free town", ", ", S.stage, " from ", w.town_at(b.map.cells[S.base]).name, " for ", S.targets.map(func(i: int) -> String: return w.town_at(b.map.cells[i]).name + " " + w.town_at(b.map.cells[i]).side),
+					print("    (he means to ", S.kind if S.kind != "" else "take a free town", ", ", S.stage, " from ", w.town_at(b.map.cells[S.base]).name, " for ", S.targets.map(func(i: int) -> String: return "%s %s" % [w.town_at(b.map.cells[i]).get("name", "a man"), w.town_at(b.map.cells[i]).get("side", "")]),
 						", due ", S.due, ". ", Scheme.strength(w), " companies with power ", roundi(WarBot.power(men)), ", ", S.targets.map(func(i: int) -> int: return HexMap.dist(Scheme.middle(w, men), b.map.cells[i]) if men.size() else -1),
 						" hexes off. Ours nearest ", S.targets.map(func(i: int) -> int: return HexMap.dist(Scheme.middle(w, ours[0]), b.map.cells[i]) if ours.size() else -1), " with ", ours[0].size() if ours.size() else 0, " and power ", roundi(WarBot.power(ours[0])) if ours.size() else 0, ")")
 			# how it was between the two of them: did anybody strike the other side, and did his field army stay round his seat
 			var blow := false
 			for e in b.events:
+				if e.e == "throw": o.throws.append([e.side, e.what, e.k, t1])
 				if e.e != "clash": continue
 				var x := b.unit_by_id(int(e.a))
 				var y := b.unit_by_id(int(e.d))

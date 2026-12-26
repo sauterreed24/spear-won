@@ -445,7 +445,26 @@ func test_a_trap_nobody_walks_into_costs_him_no_more_for_being_guessed() -> void
 	assert_true(Scheme.name_it(w, "bleed"))
 	w.state.scheme.stage = "march"
 	Scheme._ruin(w, "held")
-	assert_eq(int(w.state.will.B), Will.START + Scheme.RUINED)
+	assert_eq(int(w.state.will.B), Will.START + Will.LATE)
+
+func test_running_out_of_days_costs_him_little_unless_you_kept_him_out() -> void:
+	for kept in [false, true]:
+		var b := _war("starve", "m")
+		var w := b.scenario as War
+		if not _settled(b, "starve", "m"): return
+		w.state.scheme.stage = "march"
+		w.state.scheme.march = b.turn
+		var t := _town(w, w.state.scheme.targets[0])
+		for u in b.side_units("A"): if HexMap.dist(u, w.cell(t)) <= 1: b.place_unit(u, T._free_cell_near(b, w.cap_cell("A")))
+		for i: int in w.state.scheme.targets: if _town(w, i).side == "N": _town(w, i).capT = -9
+		if kept:
+			_give(w, t, "A")
+			t.capT = b.turn
+		else:
+			for i: int in w.state.scheme.targets: _town(w, i).capT = -9; for u in b.side_units("A"): if HexMap.dist(u, b.map.cells[i]) <= 1: b.remove_unit(u)
+		var his: int = w.state.will.B
+		Scheme._ruin(w, "held")
+		assert_eq(int(w.state.will.B), his + (Scheme.RUINED if kept else Will.LATE))
 
 func test_his_field_army_has_a_limit_and_is_not_all_slingers() -> void:
 	var b := War.create("mac", "car", "m", 1.0, 8)
@@ -501,6 +520,8 @@ func test_naming_it_right_rings_the_towns_and_makes_it_cost_him_more() -> void:
 	Will.add(w, "B", -1, "ruined")
 	if int(w.state.will.B) == his: return      # there is no will to lose yet
 	his -= 1
+	_give(w, _town(w, w.state.scheme.targets[0]), "A")
+	_town(w, w.state.scheme.targets[0]).capT = int(w.state.scheme.march)
 	Scheme._ruin(w, "held")
 	assert_eq(int(w.state.will.B), his + Scheme.RUINED_NAMED)
 

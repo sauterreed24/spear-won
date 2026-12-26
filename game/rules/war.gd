@@ -170,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "last": Will.fresh_last(), "bought": []}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": []}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none
@@ -272,6 +272,7 @@ func objective() -> String:
 	if Peace.truce(self): return "Truce for %d more turn%s" % [_i(state.peace.truce), "s" if _i(state.peace.truce) > 1 else ""]
 	for side: String in ["B", "A"]:
 		if Will.sails(self, side): return "%s ships are making for %s" % ["Enemy" if side == "B" else "Your", town_at(battle.map.cells[_i(state.wind[side].port)]).name]
+	if LastThrow.about(self) != "": return LastThrow.about(self)
 	if cap_cell("B") == null: return "Break the enemy's will to fight"
 	return "Break their will to fight. Their capital is %s" % cap_town("B").name
 
@@ -329,7 +330,7 @@ func relink() -> void:
 		battle.end_text = "" if battle.won else lose_text()
 	Gifts.refresh(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -353,7 +354,7 @@ func _bring_up_to_date() -> void:
 
 ## what of all this could change what he means to do (Battle.world_hash). Asked all the time, so it stays short
 func fingerprint() -> int:
-	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce)])
+	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"])])
 	for t: Dictionary in state.towns: h = h * 31 + hash(t.side) + (0 if t.siege.is_empty() else 7 + _i(t.siege.left) * 2 + int(t.siege.side == "A"))
 	return h
 
@@ -625,12 +626,40 @@ func _connect() -> void:
 	for t in state.towns: _way(cell(t), a if a else z, {})
 	if a and z:
 		_two_ways(z, a)
+		for h: Cell in [a, z]: _open_out(h)
 		return
 	# Macedon is still at sea: his seat has its two roads as far as the next town inland
 	var seat := a if a else z
 	var inland: Array = _nearest_towns(seat, 99).filter(func(c: Cell) -> bool: return HexMap.dist(c, seat) >= INLAND)
 	_two_ways(seat, inland[0])
 	for h: Cell in Landing.reserve(self): _two_ways(seat, h, SHORE_FILL)
+	_open_out(seat)
+
+## Rome used to sit behind the mountain at Messana for a whole war, with one gap in front of it that three companies could
+## stop. A seat has two roads to different towns, never nearer each other than ROADS_APART once they have left it, and no
+## mountain beside either, so that a line has room to form
+func _open_out(seat: Cell) -> void:
+	var L: Array = _nearest_towns(seat, 99).filter(func(c: Cell) -> bool: return HexMap.dist(c, seat) >= INLAND)
+	if L.is_empty(): return
+	var near := _way(seat, L[0], {})
+	var ways: Array = [near]
+	for apart in [ROADS_APART, 1]:
+		var shut := {}
+		for c in near: if HexMap.dist(c, seat) > LEAVES: for n in battle.map.within(c, apart - 1): shut[n.i] = true
+		for t: Cell in L.slice(1, 6):
+			if shut.has(t.i): continue
+			var other := _way(seat, t, shut, SHORE_FILL)
+			if other.size(): ways.append(other); break
+		if ways.size() > 1: break
+	for way: Array[Cell] in ways:
+		for c in way:
+			if HexMap.dist(c, seat) > NECK: continue
+			for n in battle.map.neighbors(c): if n.t == "mount": n.t = "hill"
+			if c.t in ["plain", "meadow", "farm", "sand", "hill", "forest", "marsh"]: c.t = "road"
+
+const ROADS_APART := 3     ## hexes between the coast road and the inland one, counted from one to the other
+const LEAVES := 3          ## how far from the seat they may still run side by side
+const NECK := 8            ## and how far out it matters
 
 const INLAND := 6
 const SHORE_FILL := 1      ## the river mouths at Selinus and Heraclea have one hex beside them on the smaller maps
@@ -1094,7 +1123,7 @@ func ways_in(t: Dictionary) -> Array:
 
 ## does this company eat tonight? Every rule about hunger is here
 func supplied(u: Unit) -> bool:
-	if Gifts.feeds(self, u) or Sea.fed(self, u): return true
+	if Gifts.feeds(self, u) or Sea.fed(self, u) or LastThrow.feeds(self, u): return true
 	if Scheme.starves(self, u): return false
 	return _nearest_own_town(u) <= SUPPLY_R and not Gifts.starves(self, u)
 
@@ -1224,6 +1253,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	b.log_chron("%s fell to %s. For a few turns it pays half and may revolt." % [t.name, FAC[t.own].n], "good" if u.side == "A" else "bad")
 	b.gain_xp(u, 25)
 	_lost(t, prev)
+	if prev == "N": FreeTowns.fell(self, u.side, t)
 	Will.add(self, u.side, Will.TAKEN, "taken")
 	_changed(t)
 	Gifts.taken(self, u, t, prev)

@@ -59,6 +59,7 @@ func turn() -> void:
 	else: _campaign()
 	_statecraft()
 	if b.over: return
+	_stake()
 	_enter()
 	if not b.over: _buy()
 	if reads and not blocks and not b.over: _grab()
@@ -204,6 +205,10 @@ func _campaign() -> void:
 	if body.is_empty(): return
 	tactics.with.assign(body)
 	var goal: Cell = plan.get("goal")
+	# everything it has goes for the one thing, or stands where he has said he's coming
+	var all_out: bool = LastThrow.of(w, "A").stage == "out" and LastThrow.at(w, "A") != null
+	if all_out: goal = LastThrow.at(w, "A")
+	elif goal == null and LastThrow.live(w, "B"): goal = _meet_his(body)
 	if goal == null: goal = _danger(body, his)
 	if goal == null: goal = _landing_to_meet(body)
 	var never: Array = plan.get("not", [])
@@ -215,7 +220,7 @@ func _campaign() -> void:
 	var other: Cell = _raid(body, party, plan.raid, his) if plan.has("raid") and plan.raid != goal else null
 	var raiding := other != null
 	var foes := power(his.filter(func(e: Unit) -> bool: return e.cls != "siege"))
-	while body.size() - party.size() > BODY + (0 if party.size() else PARTY - 1) and party.size() < PARTY and not raiding:
+	while not all_out and body.size() - party.size() > BODY + (0 if party.size() else PARTY - 1) and party.size() < PARTY and not raiding:
 		if other == null: other = _best_town(body, never + [goal.i], true)
 		if other == null: break
 		var u := _farthest(body.filter(func(x: Unit) -> bool: return not x in party), goal, other)
@@ -237,6 +242,9 @@ func _campaign() -> void:
 			else: u.order = "hold"; _send(u, stop)
 	# nobody runs off after somebody else's quarrel
 	for c in b.map.cells: if not at.any(func(x: Cell) -> bool: return HexMap.dist(c, x) <= LEASH): b.shun[c.i] = true
+
+## with a quarter of the island left it makes its last throw
+func _stake() -> void: if LastThrow.can_call(w) == "" and not blocks: LastThrow.stake(w)
 
 # -- the player who sits in the pass
 
@@ -314,6 +322,12 @@ func _shut_him_in() -> void:
 	if h == null: lead = null
 
 func _sort_men(L: Array, by: Callable) -> void: L.sort_custom(func(x: Unit, y: Unit) -> bool: return by.call(x) < by.call(y) or (by.call(x) == by.call(y) and x.id < y.id))
+
+## he has named the thing he wants. If the army can be there and is anything like a match for him, that's where it goes
+func _meet_his(body: Array) -> Cell:
+	var c := LastThrow.at(w, "B")
+	if c == null or LastThrow.of(w, "B").k == "general" or HexMap.dist(Scheme.middle(w, body), c) > REACH: return null
+	return c if power(body) >= power(Scheme._field(w)) * 0.7 else null
 
 ## a town of ours to get well in, with nobody in it
 func _home_for(u: Unit) -> Cell:

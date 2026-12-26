@@ -67,6 +67,8 @@ const CUT_FROM := 3             ## towns you must hold before there's anything t
 const TOO_MANY := 1.5           ## he doesn't march at towns with more of your strength by them than this, as a share of what he'd send
 const ROUND := 2                ## half steps he would go round to keep WATCHED hexes from a company of yours, and for all of them together
 const ROUND_MOST := 8
+const ACROSS := 30              ## and to keep off a hex they have shut to him
+const STOOD := 2                ## turns without getting any nearer before he looks for another road
 const WATCHED := 2              ## how near the way there, or the town at the end of it, your men count
 const STARVES := 3              ## he shuts off two of this many towns, the ones nearest your capital
 const OUT_OF_REACH := 4         ## turns to the first town. Men who march longer than that through country that isn't his starve on the way
@@ -192,6 +194,11 @@ static func turn(w: War) -> void:
 		if u.guard == 0: u.ai = ""
 	if Peace.truce(w): drop(w)
 	_forget_the_dead(w)
+	if LastThrow.council(w):
+		await _post(w)
+		await b._breath()
+		await Breakout.turn(w)
+		return
 	_judge(w)
 	await b._breath()
 	var from := first(w)
@@ -203,6 +210,8 @@ static func turn(w: War) -> void:
 	await _muster(w)
 	await b._breath()
 	await _post(w)
+	await b._breath()
+	await Breakout.turn(w)
 
 ## the turn he settles on his first scheme. Towns come first, unless he has been told what to try
 static func first(w: War) -> int:
@@ -249,9 +258,19 @@ static func _rest(w: War) -> void:
 	var S := _s(w)
 	S.merge({"kind": "", "stage": "rest", "since": w.battle.turn, "targets": [], "seen": false, "ringed": false, "called": "", "spied": false, "sprung": 0, "waited": 0}, true)
 
+## he ran out of days. Did anybody keep him out: are your men in or beside a town he lacks, have you taken it since he
+## marched, or did you walk into his trap and live
+static func _kept_out(w: War) -> bool:
+	var S := _s(w)
+	if S.kind == "bleed": return War._i(S.sprung) > 0
+	return S.targets.any(func(i: int) -> bool:
+		var t := w.town_at(_c(w, i))
+		return t.side != "B" and (_near_us(w, _c(w, i), 1) > 0 or (t.side == "A" and War._i(t.capT) >= War._i(S.march))))
+
 static func _ruin(w: War, how: String) -> void:
 	var b := w.battle
 	var S := _s(w)
+	var late := how == "held" and not _kept_out(w)
 	var held: int = S.targets.filter(func(i: int) -> bool: return _held(w, i)).size()
 	var near := 0.0 if S.stage == "prepare" else 0.1 + 0.9 * held / maxf(1.0, S.targets.size())
 	if S.kind == "bleed": near = 0.4 + 0.2 * War._i(S.lost) if War._i(S.sprung) else 0.1
@@ -267,14 +286,15 @@ static func _ruin(w: War, how: String) -> void:
 		b.emit("treasury", {})
 	_tell(w, "ruined", {"how": how})
 	WarTale.scheme(w, S.kind, how)
-	b.emit("banner", {"text": "His scheme is ruined", "sub": HOW[how], "kind": "gold"})
+	b.emit("banner", {"text": "His scheme is ruined", "sub": HOW[how] if how != "held" or late else "You kept him out of the towns he wanted", "kind": "gold"})
 	b.log_chron("%s meant to %s. %s." % [War.FAC[w.state.foe].n, _means(S.kind), {"met": "You broke the men he sent", "held": "He ran out of days",
 		"robbed": "You got into his stores at %s while his men were out, and carried off %s drachmae" % [w.town_at(_c(w, War._i(S.base))).name, War.dr(ROB_GOLD)]}[how]], "good")
 	# the bait is another matter: either nobody took it, or his men were beaten round it
 	WarTalk.say(w, how if S.kind != "bleed" or how != "held" else "met" if War._i(S.sprung) else "untaken")
-	# (a trap nobody walked into costs him no more for having been guessed)
-	var dear: bool = S.called == "right" and not (S.kind == "bleed" and War._i(S.sprung) == 0 and how == "held")
-	Will.add(w, "B", RUINED_NAMED if dear else RUINED, "named" if dear else "ruined")
+	# (what nobody had to stop costs him little, and a trap nobody walked into no more for having been guessed)
+	var dear: bool = S.called == "right"
+	if late: Will.add(w, "B", Will.LATE_NAMED if dear and S.kind != "bleed" else Will.LATE, "late")
+	else: Will.add(w, "B", RUINED_NAMED if dear else RUINED, "named" if dear else "ruined")
 
 static func _means(kind: String) -> String:
 	return {"cut": "cut the island in two", "starve": "starve your capital", "coast": "take the coast", "bleed": "draw your army into a trap"}[kind]
@@ -341,13 +361,16 @@ static func _choose(w: War, early := false) -> void:
 	for t: Dictionary in w.towns_of("B"): if t.siege.is_empty() and _near_us(w, w.cell(t), HOT) < HOT and await _can_gather(w, far, men, t): far.bases.append(t)
 	# he'd rather lay in his stores somewhere your army isn't
 	far.quiet = far.bases.filter(func(t: Dictionary) -> bool: return _near_us(w, w.cell(t), QUIET) == 0)
+	var shut := Breakout.turns(w) > 0
 	for k: String in _order_of_choice(w):
+		# there's no sense in a march with your army across every road
+		if shut and k != "coast": continue
 		await b._breath()
 		var p: Dictionary = await _lay(w, k, far)
 		if p.is_empty(): continue
 		_settle(w, p)
 		return
-	await _errand(w, far)
+	if not shut: await _errand(w, far)
 
 static func _settle(w: War, p: Dictionary) -> void:
 	var b := w.battle
@@ -399,10 +422,12 @@ static func _legs(w: War, far: Dictionary, a: int, z: int) -> int:
 	return ceili((v + 1.0) * 2.0 / maxf(1.0, far.u.mv))
 
 ## how much he'd give not to pass by each hex, in half steps, for your companies near it: {cell index: half steps}
-static func _wary(w: War, at: Variant = null) -> Dictionary:
+static func _wary(w: War, at: Variant = null, across := false) -> Dictionary:
 	var out := {}
+	# a road he has found shut costs him so much that he takes any other there is
+	if across: for i: int in at: for h in w.battle.map.within(_c(w, i), 1): out[h.i] = ACROSS
 	for i: int in (at if at != null else _whereabouts(w)):
-		for h in w.battle.map.within(_c(w, i), WATCHED): out[h.i] = mini(ROUND_MOST, out.get(h.i, 0) + ROUND)
+		for h in w.battle.map.within(_c(w, i), WATCHED): if out.get(h.i, 0) < ACROSS: out[h.i] = mini(ROUND_MOST, out.get(h.i, 0) + ROUND)
 	return out
 
 ## the cells your companies stand on
@@ -584,7 +609,7 @@ static func _lay_coast(w: War, far: Dictionary) -> Dictionary:
 	rows.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
 	for r: Array in rows.slice(0, PAIRS):
 		var p: Dictionary = await _by_sea(w, far, L[r[1]], L[r[2]], bases)
-		if p.is_empty(): p = await _fits(w, far, L[r[1]], L[r[2]], bases)
+		if p.is_empty() and Breakout.turns(w) == 0: p = await _fits(w, far, L[r[1]], L[r[2]], bases)
 		if p.size(): return p
 	return {}
 
@@ -730,6 +755,9 @@ static func _muster(w: War) -> void:
 	var b := w.battle
 	var S := _s(w)
 	var men := _field(w)
+	# (whoever has gone round by sea has business of his own)
+	var gone := Breakout.party_ids(w)
+	men = men.filter(func(u: Unit) -> bool: return not u.id in gone)
 	var N := men.size()
 	var free: Array[Unit] = men.duplicate()
 	var base := War._i(S.base)
@@ -844,6 +872,10 @@ static func _to_guard(w: War, base: int) -> Array:
 	var b := w.battle
 	var S := _s(w)
 	var L := []
+	# you've said what you're coming for, so somebody is in it
+	if LastThrow.live(w, "A"):
+		var c := LastThrow.at(w, "A")
+		if c and _held(w, c.i): L.append(c.i); L.append(c.i)
 	# a town with its own militia in it looks after itself
 	var bare := func(i: int) -> bool:
 		var u := b.unit_at(_c(w, i))
@@ -869,7 +901,7 @@ static func _post(w: War) -> void:
 	var S := _s(w)
 	var men := with_role(w, "strike")
 	var g := general(w)
-	var rides := g != null and (War._i(w.state.will.B) < RIDES or w.cap_cell("B") == null)
+	var rides := g != null and (War._i(w.state.will.B) < RIDES or w.cap_cell("B") == null or LastThrow.live(w, "B"))
 	if g and not rides: S.posts[g.id] = War._i(w.state.capB)
 	var at: Cell = _c(w, War._i(S.base)) if War._i(S.base) >= 0 and _held(w, War._i(S.base)) else w.cap_cell("B")
 	if men.size():
@@ -927,7 +959,7 @@ static func _march(w: War, men: Array) -> Cell:
 		var c := _c(w, i)
 		var here := b.unit_at(c)
 		var t := w.town_at(c)
-		var ours: bool = t.side == "B" or (not t.siege.is_empty() and t.siege.side == "B")
+		var ours: bool = t.size() > 0 and (t.side == "B" or (not t.siege.is_empty() and t.siege.side == "B"))
 		if not ours:
 			if next == null: next = c
 			continue
@@ -950,8 +982,12 @@ static func _march(w: War, men: Array) -> Cell:
 	for u: Unit in go: if u.id == War._i(S.lead) and u.mv == lead.mv: lead = u
 	# he settles on a way round your army once for each town and keeps to it. Weighed afresh every turn, he'd go to and fro
 	# between two roads for as long as you did
-	if War._i(S.get("shy_for", -1)) != next.i: S.shy_for = next.i; S.shy = _whereabouts(w)
-	var walk := _walk(w, lead, next, _wary(w, S.shy))
+	# (unless he has got no nearer for a turn or two: then your men are across it, and he looks for the other road)
+	if War._i(S.get("shy_for", -1)) != next.i or War._i(S.get("stood", 0)) >= STOOD: S.shy_for = next.i; S.shy = _whereabouts(w); S.nearest = 999; S.across = War._i(S.get("stood", 0)) >= STOOD; S.stood = 0
+	var walk := _walk(w, lead, next, _wary(w, S.shy, S.get("across", false)))
+	var left := roundi(float(walk.get(b.hex_of(lead).i, 200.0)))
+	if left < War._i(S.get("nearest", 999)): S.nearest = left; S.stood = 0
+	else: S.stood = War._i(S.get("stood", 0)) + 1
 	S.lead = lead.id
 	await b._breath()
 	var at := step(w, go, lead, walk)
@@ -1061,11 +1097,14 @@ static func order(w: War, u: Unit) -> Dictionary:
 	if not t.is_empty() and not t.siege.is_empty() and t.siege.side == "B": return stay
 	var to: int = S.posts.get(u.id, -1)
 	var role: String = S.roles.get(u.id, "")
+	# shut in, everybody goes at the weakest place in your line together
+	if Breakout.goes(w, u): return {"beh": "advance", "i": War._i(S.burst_at), "leash": -1, "face": true}
 	if to == here.i and (role == "garrison" or not t.is_empty()): return stay
 	if _held_fast(w, u): return {}
 	if role == "strike" and S.stage == "done" and b.turn <= War._i(S.until): return stay
 	if to < 0: return {}
 	var goal := _c(w, to)
+	if role == "party": return {"beh": "advance", "i": to, "leash": CLOSE, "face": true}
 	if role == "screen": return {"beh": "skirmish", "i": to, "leash": 1, "face": true}
 	if role != "strike": return {"beh": "advance", "i": to, "leash": 1, "face": true}
 	if S.kind == "bleed" and War._i(S.sprung) > 0: return {"beh": "advance", "i": to, "leash": -1, "face": true}
@@ -1137,6 +1176,7 @@ static func robbers(w: War) -> int:
 
 ## an army has broken in a field. Fields calls it
 static func broke(w: War, f: Dictionary, side: String) -> void:
+	LastThrow.broke(w, f, side)
 	var S := _s(w)
 	if not S.stage in ["prepare", "march", "hold"]: return
 	var in_it := 0
@@ -1152,6 +1192,7 @@ static func broke(w: War, f: Dictionary, side: String) -> void:
 
 ## a company has been destroyed, on either side. War.on_death calls it
 static func fell(w: War, d: Unit) -> void:
+	LastThrow.fell(w, d)
 	var S := _s(w)
 	if not live(w): return
 	if d.side == "A" and not d.hero and S.kind == "bleed" and War._i(S.sprung) > 0 and HexMap.dist(d, _c(w, War._i(S.base))) <= TRAP_NEAR:
@@ -1161,6 +1202,7 @@ static func fell(w: War, d: Unit) -> void:
 
 ## a town has gone over to a side, by siege, storm or treaty. War calls it
 static func took(w: War, t: Dictionary, side: String) -> void:
+	LastThrow.took(w, t, side)
 	var S := _s(w)
 	var i := War._i(t.i)
 	if side == "A" and S.prize.size() and i in S.prize.targets:
