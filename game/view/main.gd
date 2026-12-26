@@ -1828,6 +1828,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _library(over_pause := false, start := "fork") -> void:
 	var c := _root_ui()
 	if over_pause: c.process_mode = Node.PROCESS_MODE_ALWAYS
+	LibraryScreen.told = GamesTalk.told(camp) if camp else []
 	var lib := LibraryScreen.new(start)
 	c.add_child(lib)
 	await lib.closed

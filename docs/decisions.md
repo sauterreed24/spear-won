@@ -650,3 +650,12 @@ What you see:
 - **Captains stay on file until the next war against that power is over.** Leaving a war halfway shouldn't wipe out people you know.
 - **Nobody asked is a captain kept.** Handing him back is worth 10 to spend and has to be chosen.
 - **Rome raises one company fewer on Companion than it did.** It won four wars in five there, and with a captain in each force nothing should be harder than it was. A little less silver changed nothing that could be told from luck.
+
+## R22, the words
+
+- **Seleucus tells Menon what the bone from Opis is for on the crossing to Africa.** The king has said his part at Lilybaeum by then, and Seleucus calls the debt in at the next battle, so you hear the reason before you have to pay.
+- **What Craterus confesses is that the king told him never to speak of Philotas' mistress.** The king knew the rest. What you'd be telling him is that Craterus talked.
+- **In Seleucus' secret a sailor was flogged for wearing the diadem and Seleucus let it happen.** Aristobulus has a sailor flogged for it. Letting another man take it is ours.
+- **The king gives a reason read off the count.** He says who had the general, who reached the spear, or how many a company broke, so the page agrees with what you saw.
+- **Seleucus wears a helmet with a bull's horn, as on his coins.** The coins are later than this story. At the size of a thumbnail he needs something nobody else has.
+- **A captain's scar is where he was hurt.** The jaw for a blow from the side, a bandaged eye for missiles, the brow for a charge and the nose for anything else.

@@ -150,8 +150,8 @@ static func remember(camp: Campaign, id: String, b: Battle) -> void:
 
 ## what is said before a battle: the chapter's own talk the first time, and a word or two on the tries after it
 static func before(sc: Scenario) -> Array:
-	if sc.camp == null or sc.camp.fails_here() <= 0: return sc.intro_lines()
-	return AGAIN[str(sc.camp.data.get("beaten", {}).get(sc.camp.chapter_meta().id, ""))].duplicate(true)
+	if sc.camp == null or sc.camp.fails_here() <= 0: return sc.intro_lines() + GamesTalk.opening(sc)
+	return AGAIN[str(sc.camp.data.get("beaten", {}).get(sc.camp.chapter_meta().id, ""))].duplicate(true) + GamesTalk.opening(sc)
 
 ## what is said after one that was won, about how his plans went: [when we broke one, when he got one away]
 const AFTER := {
@@ -231,7 +231,9 @@ static func keep(camp: Campaign, k: String, caught: int, got: bool) -> void:
 	w.last = {"ch": int(camp.data.ch), "k": k, "n": int(w.said.get(k, 0))}
 	w.said[k] = int(w.said.get(k, 0)) + 1
 
-static func wake(camp: Campaign) -> Array:
+static func wake(camp: Campaign) -> Array: return _wake(camp) + GamesTalk.evening(camp)
+
+static func _wake(camp: Campaign) -> Array:
 	var l: Dictionary = Pursuit.wake(camp).get("last", {})
 	if l.is_empty() or int(l.ch) != int(camp.data.ch) - 1: return []
 	var list: Array = WAKE[str(l.k)]

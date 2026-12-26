@@ -1,10 +1,10 @@
 extends SceneTree
 ## Renders every portrait to one contact sheet, for judging the drawings.
-## godot --headless --path . -s tools/portrait_sheet.gd -- out.png [px]
+## godot --headless --path . -s tools/portrait_sheet.gd -- out.png [px] [ids, with commas]
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var px := int(a[1]) if a.size() > 1 else 200
-	var ids: Array = Portraits.LOOKS.keys()
+	var ids: Array = Array(a[2].split(",")) if a.size() > 2 else Portraits.LOOKS.keys()
 	var cols := 5
 	var rows := ceili(ids.size() / float(cols))
 	var sheet := Image.create_empty(cols * (px + 10) + 10, rows * (px + 10) + 10, false, Image.FORMAT_RGBA8)

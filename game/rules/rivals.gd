@@ -401,6 +401,7 @@ static func turn(b: Battle, side: String) -> void:
 		if first: b.emit("focus", {"id": u.id})
 		first = false
 	r.came = true
+	GamesTalk.say(b, "ptolemy", "came")
 	b.log_chron("Ptolemy came up where his flag was.", "good")
 
 static func _nearest(b: Battle, u: Unit, foes: Array) -> Unit:
@@ -418,6 +419,7 @@ static func move(b: Battle) -> bool:
 	var u := loose(b)
 	if u:
 		of(b).tied = 0
+		GamesTalk.say(b, "seleucus", "loose")
 		b.log_chron("%s left Seleucus' elephants on their own. That was the favour, and the army saw it broken." % b.called(u), "bad")
 		Army.hit(b, "A", COST, "word", u.id)
 	var list := RivalMind.pending(b)
@@ -465,6 +467,7 @@ static func borrow(b: Battle) -> bool:
 	_move(b, r.who, -1)
 	r.borrowed = b.turn
 	b.emit("wing", {"what": "borrowed", "who": r.who, "ids": r.ids.duplicate()})
+	GamesTalk.say(b, r.who, "borrowed")
 	b.log_chron("%s lent you his men for the turn. %s." % [NAMES[r.who], bone_words(r.who, bone(b, r.who))], "gold")
 	b.after_action()
 	return true
@@ -538,10 +541,12 @@ static func _touch(b: Battle, what: String) -> void:
 	match what:
 		"save":
 			r.saved = true
+			GamesTalk.say(b, r.who, "saved")
 			if _move(b, r.who, 1): b.log_chron("You got %s's men out of trouble. %s." % [who, bone_words(r.who, bone(b, r.who))], "gold")
 			else: _extra(b, "my_x", 1, "Saved %s" % who)
 		"theft":
 			r.stolen = true
+			GamesTalk.say(b, r.who, "robbed")
 			if _move(b, r.who, -1): b.log_chron("%s's men had done the work on that one. %s." % [who, bone_words(r.who, bone(b, r.who))], "bad")
 			else: _extra(b, "his_x", 1, "You took his kill")
 
@@ -559,6 +564,7 @@ static func _his_ran(b: Battle, u: Unit) -> void:
 	var r := of(b)
 	if counts(b)[0] > 0: _extra(b, "his_x", -1, "%s ran" % u.name)
 	r.broken = int(r.broken) + 1
+	GamesTalk.say(b, r.who, "ran")
 	if int(r.broken) < 2 or r.left or b.units.any(func(o: Unit) -> bool: return yours(o) and o.alive() and not o.routed and HexMap.dist(o, u) <= ALONE): return
 	r.left = true
 	if _move(b, r.who, -1): b.log_chron("Both of %s's companies went down and nobody of yours was near them. %s." % [NAMES[r.who], bone_words(r.who, bone(b, r.who))], "bad")
@@ -635,6 +641,7 @@ static func call_in(b: Battle, id: String, u: Unit = null) -> bool:
 	r.called = id
 	r.calls = int(r.calls) + 1
 	b.emit("wing", {"what": "favour", "who": id, "id": u.id if u else 0})
+	GamesTalk.say(b, id, "gives")
 	b.log_chron("%s paid what he owed. %s." % [NAMES[id], GIVES[id]], "gold")
 	match id:
 		"perdiccas": Commands._fresh(b, u); u.charging = b.turn
