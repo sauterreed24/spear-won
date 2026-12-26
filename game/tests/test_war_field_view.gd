@@ -260,3 +260,21 @@ func test_the_weather_turns_without_a_jump() -> void:
 	other.build(HexMap.parse(PackedStringArray(["sssss", "s...s", "s...s", "sssss"])), f.tod, "clear")
 	assert_almost_eq(f.env.environment.tonemap_exposure, other.env.environment.tonemap_exposure, 0.001, "and the clear light is the one it began with")
 	assert_almost_eq(f.sun.light_energy, other.sun.light_energy, 0.001)
+
+func test_a_click_on_a_towns_name_opens_its_page() -> void:
+	Landing.by_itself = true
+	var b := War.create("car", "mac", "s", 1.0, 7, "Hamilcar", {})
+	b.start(); b.take_events()
+	var w := b.scenario as War
+	w.state.pending = ""
+	var v := _view(b)
+	await wait_until(func() -> bool: return not v.busy, 10.0)
+	var c := w.cell(w.cap_town("A"))
+	v.rig.look_at_point(v.field.cell_pos(c), 40.0)
+	v.rig.snap()
+	await wait_process_frames(30)
+	assert_true(v._name_on.has(c.i), "its name is in the picture")
+	await v._on_tap((v._name_on[c.i] as Rect2).get_center())
+	await wait_process_frames(3)
+	assert_true(v.war_ui.side.visible)
+	assert_eq(str(v.war_ui._head.text).to_lower(), str(w.cap_town("A").name).to_lower())
