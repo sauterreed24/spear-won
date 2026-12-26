@@ -4,51 +4,65 @@ Before: a War opened on a map with a paragraph of advice, nobody told you what t
 
 Filmed at 1366x768 by software on a machine with no graphics chip, so these show how it looks and not how fast it runs. The numbered war pictures come from wars the test player fought from the first turn, most of them to the signing.
 
-- **war-1 to war-2:** the king off the shore, and the city he founds where you told him to land.
-- **war-3 to war-5:** two armies met with the bar that counts their nerve, his next move drawn on the ground, and the choice when a beaten army runs.
-- **war-6 to war-9:** a herald, both kinds of table, and the last page of a war that was won.
-- **war-buy-the-gates and war-peace-table:** a price put on a town's gates, and the pebbles on the table.
-- **war-standing-orders:** the pointer on End turn, with arrows for what each company will do if you leave it alone. These are the companies that were told to go at them.
-- **landing-, stores-, naming-, gift- and peace- pictures:** the same things closer up, each staged for the camera.
-- **light-before-after:** dusk over the mountains, dusk over the island, and the sea from far out, each before on the left and after on the right. At dusk 41 pixels in 100 of the island were as good as black. Now it's fewer than 1.
-- **marches-and-towns-before-after:** where a company can go, at the foot of a mountain, and a town with a company in it.
+**The clip to watch**
+
+- **the-landing.mp4:** you point at a beach, the king's ship runs in, he throws his spear into the sand and the army comes ashore round it. Filmed a frame at a time so it plays at full speed.
+
+**One war, Macedon against Rome, played through by the test player**
+
+- **war-1 and war-2:** choosing the shore, and the first morning on it.
+- **war-3:** his next big move drawn on the ground, with the towns it's aimed at ringed.
+- **war-4 and war-5:** two armies met with the bar that counts their nerve, and a storm over both of them.
+- **war-6:** a beaten army runs, and you choose what to do about it.
+- **war-7 and war-8:** Rome is nearly finished and sends every man it has for Menon. The mark is over him and the red road is theirs. Three turns later they've reached him.
+- **war-9 and war-10:** the table they were beaten to, and the last page.
+
+**Closer up**
+
+- **last-throw-his-word** and **last-throw-his-page:** he says what he's coming for a turn ahead, and his page says what it's worth to both of you.
+- **landing-1 to landing-4:** the same landing in stills.
+- **leontini-, four-weathers, messana-roads and seven-orders:** men and towns up close and far off, the weathers, the ground outside Messana with a road along each coast, and the orders on one row.
+- **war-setup-:** the page you start a war from, with the old one beside it for comparison.
+- **war-buy-the-gates, war-standing-orders, naming-tablet, supper and gift-pictures:** a price put on a town's gates, the arrows for what each company will do if you leave it alone, naming your city, an officer you caught, and the small pictures of what each town gives.
+- **light-before-after** and **marches-and-towns-before-after:** the light at dusk, and where a company can go, each before on the left.
 
 **Is it as smooth as before?**
 
-Yes, after one repair. The table has the longest single picture of each stretch in milliseconds, the middle one of three runs, with the builds taking turns, as in R20's. All four builds carried on the same war, one saved by R20's code on turn 7, so they began with the same towns and companies. It counts the game's own work and its calls to the graphics driver, with the drawing itself left out. `tools/godot/websmooth.js` plays it with a real pointer.
+Yes. The tables have the longest single picture of each stretch in milliseconds, the middle one of three runs, with the builds taking turns. All three carried on the same war, one saved by R20's code on turn 7, so they began with the same towns and companies. It counts the game's own work and its calls to the graphics driver, with the drawing itself left out. `tools/godot/websmooth.js` plays it with a real pointer.
 
-| A war carried on, one turn | R18 | R20 | R21 as it was | R21 now |
-|---|---|---|---|---|
-| Turn opens | 11 | 21 | 23 | 26 |
-| First close zoom | 14 | 15 | 21 | 25 |
-| Panning over the fight | 14 | 15 | 23 | 15 |
-| A town's page | 30 | 31 | 37 | 34 |
-| Choosing a company | 38 | 42 | 73 | 39 |
-| A march | 19 | 17 | 24 | 22 |
-| Weighing a blow | 14 | 13 | 15 | 16 |
-| First blow | 22 | 22 | 20 | 23 |
-| Later blows | 30 | 22 | 24 | 21 |
-| The enemy turn | 24 | 23 | 34 | 24 |
-
-| The Beach, four turns | R18 | R20 | R21 now |
+| A war carried on, two turns | R18 | Halfway through R21 | R21 now |
 |---|---|---|---|
-| Talk and first view | 22 | 29 | 28 |
-| Turn 1 opens | 9 | 16 | 14 |
-| First close zoom | 14 | 13 | 13 |
-| Choosing a company | 45 | 32 | 24 |
-| A march | 22 | 25 | 24 |
-| Weighing a blow | 14 | 15 | 15 |
-| First blow | 21 | 16 | 22 |
-| Later blows | 20 | 17 | 32 |
-| The enemy turn | 31 | 31 | 29 |
-| The throw | | 14 | 14 |
-| Over his shoulder | | 17 | 16 |
-| The tablet | | 15 | 14 |
+| Turn opens | 14 | 23 | 20 |
+| First close zoom | 18 | 19 | 23 |
+| Panning over the fight | 14 | 15 | 15 |
+| A town's page | 26 | 34 | 26 |
+| Choosing a company | 45 | 40 | 40 |
+| A march | 26 | 18 | 18 |
+| Weighing a blow | 12 | 14 | 20 |
+| First blow | 22 | 21 | 22 |
+| Later blows | 30 | 23 | 21 |
+| The enemy turn | 26 | 24 | 33 |
 
-- **What was wrong.** Choosing a company in a war made the game work out in one picture what every company would do without orders, and made the paint for the arrows afresh each time. Now it asks them one at a time over a few pictures, after the hexes and the card, and keeps the paint. The answers are the same.
+| The Beach, four turns | R18 | Halfway through R21 | R21 now |
+|---|---|---|---|
+| Talk and first view | 25 | 27 | 28 |
+| Turn 1 opens | 13 | 18 | 17 |
+| First close zoom | 13 | 16 | 14 |
+| Choosing a company | 36 | 29 | 26 |
+| A march | 25 | 33 | 21 |
+| Weighing a blow | 13 | 16 | 22 |
+| First blow | 23 | 21 | 17 |
+| Later blows | 21 | 20 | 21 |
+| The enemy turn | 26 | 31 | 33 |
+| The throw | | 17 | 19 |
+| Over his shoulder | | 17 | 18 |
+| The tablet | | 17 | 14 |
+
+- **Where it's behind.** Weighing a blow takes 7 to 9 more than R18's, and the enemy's turn 7 more. An ordinary picture takes about a millisecond longer in a war. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
+- **The war stood on turn 8 at the end where the others were on turn 9.** Rome's army broke under the men's own blows as the turn ended, which gives you a free turn to chase it.
 - **The landing** has nothing to be compared with. Its longest picture was 36 and 44 in two runs.
 - **Where it's behind.** The first close zoom in a war is 25 against R18's 14, the turn opens in 26 against 11, and later blows at the Beach are 32 against 20. An ordinary picture takes about a millisecond longer than R18's. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
-- **The first download** is 15.25 MB, against 15.22 for R20 and 14.65 for R18.
-- **The story** plays as it did. 12 whole stories by the bot on R20's rules and on these, with the same dice, are the same in all 102 battles.
+- **The first download** is 15.32 MB, against 15.22 for R20 and 14.65 for R18.
+- **The story** plays as it did. 12 whole stories by the bot on R20's rules and on these, with the same dice, were the same in all 102 battles. That was run before the last throw and the free towns were added, which are War's alone.
 
 `messana-roads.jpg`: the ground outside Messana on Small and Medium, with a way out along each coast and hills where the mountains stood.
