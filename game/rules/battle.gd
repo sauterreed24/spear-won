@@ -1214,7 +1214,10 @@ func end_player_turn() -> void:
 		elif not u.acted and not u.hero and not u.king and not u.routed and not u.unseen: pend.append(u)
 	if pend.size():
 		# what the screen showed they would do is what they do
-		var going: Dictionary = Standing.plan(self) if mode == "war" else {}
+		var going := {}
+		if mode == "war":
+			await Standing.plan_slowly(self)
+			going = Standing.plan(self)
 		phase = "drill"
 		emit("banner", {"text": "Standing orders", "sub": "%d compan%s on standing orders" % [pend.size(), "ies" if pend.size() > 1 else "y"]})
 		for u in pend:

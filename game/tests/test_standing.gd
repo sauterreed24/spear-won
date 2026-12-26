@@ -175,6 +175,41 @@ func test_what_it_says_is_what_it_does() -> void:
 	assert_gte(struck, int(told * 0.7), "%d of %d blows as told" % [struck, told])
 	gut.p("%d told of, %d blows, %d as told" % [said, told, struck])
 
+## on the screen they are asked one at a time, with pictures drawn in between. It has to come to the same thing
+func test_asked_slowly_they_say_the_same() -> void:
+	var many := 0
+	var pauses := [0]
+	for seed_v in [4, 9]:
+		var b := War.create("mac", "car", "m", 1.0, seed_v)
+		b.auto = true
+		b.start()
+		var bot := WarBot.new(b)
+		for i in 10:
+			for u in b.side_units("A"): if u.id % 4 == 0 and not u.hero: Standing.give(b, u, "advance")
+			b.standing = []
+			b._look_again()
+			var fast: Dictionary = Standing.plan(b).duplicate(true)
+			var stood := JSON.stringify(b.to_dict())
+			b.standing = []
+			b.breathe = func() -> void:
+				pauses[0] += 1
+				assert_eq(JSON.stringify(b.to_dict()), stood, "between two of them everybody stands where he does")
+				b.threats(b.side_units("A")[0])      # somebody else thinks in the meantime
+			assert_true(await Standing.plan_slowly(b))
+			b.breathe = Callable()
+			assert_eq(b.standing[1], fast)
+			many += fast.size()
+			b.standing = []
+			b.breathe = func() -> void: pass
+			if fast.size(): assert_false(await Standing.plan_slowly(b, func() -> bool: return true), "nobody wants it any more")
+			assert_eq(JSON.stringify(b.to_dict()), stood)
+			b.breathe = Callable()
+			bot.turn()
+			if not b.over: b.end_player_turn()
+			if b.over: break
+	assert_gt(many, 40)
+	assert_eq(pauses[0], many)
+
 func test_the_order_is_kept_and_undone_with_a_save() -> void:
 	var b := _war()
 	var u := _put(b, "hypaspist", _round(b, _w(b).cap_cell("A"), 2)[0])

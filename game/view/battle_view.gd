@@ -217,6 +217,14 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
 	if fields: fields.warm(stage, at)
+	if not preview and b.mode == "war":
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p: Vector3 in [Vector3.ZERO, Vector3.RIGHT * 0.2, Vector3.UP * 0.2]: st.set_color(Color(1, 1, 1, 0.02)); st.add_vertex(p)
+		var arrow := _painted(st)
+		arrow.reparent(stage)
+		arrow.global_position = at
+		field.warm_rain(stage)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -2929,23 +2937,50 @@ var _wish_all := false
 ## it will go by itself and whom it will strike
 func _wishes(all: bool) -> void:
 	_wish_all = all
+	_draw_ahead()
+
+## the arrows and the line round the general. What everybody means to do takes the rules several pictures to work out with a big
+## army, so it comes after the hexes and the cards, a company at a time, and what was drawn before goes at once
+var _ahead := 0
+var _ahead_for := []        ## what the arrows there now, or on their way, were asked for
+func _draw_ahead() -> void:
+	var idle := preview or b.mode != "war" or b.phase != "player" or busy or sel == null and not _wish_all
+	var now := [] if idle else [sel.id if sel else 0, _wish_all, mode, moved, aim_k, plan.is_empty(), hud.auto, Standing._key(b, Standing.pending(b))]
+	if now == _ahead_for and not idle: return
+	_ahead_for = now
+	_ahead += 1
+	for m: MeshInstance3D in [_wish, _voice]: if is_instance_valid(m): m.queue_free()
+	_wish = null; _voice = null
+	if idle: return
+	if DisplayServer.get_name() != "headless":
+		var mine := _ahead
+		await own_picture()
+		if mine != _ahead or not is_inside_tree() or b.over: return
+		_draw_voice()
+		if _untold().is_empty() or not await Standing.plan_slowly(b, func() -> bool: return mine != _ahead or busy):
+			if mine == _ahead: _ahead_for = []
+			return
+		if mine != _ahead or not is_inside_tree() or b.over: return
+	else: _draw_voice()
 	_draw_wishes()
 
-func wishes() -> Array:
-	if b.mode != "war" or b.phase != "player" or b.over or busy or aim_k != "" or WarPursuit.running(b) or WarPursuit.asking(b): return []
+## whose arrows are wanted just now
+func _untold() -> Array[Unit]:
 	var who: Array[Unit] = []
+	if b.mode != "war" or b.phase != "player" or b.over or busy or aim_k != "" or WarPursuit.running(b) or WarPursuit.asking(b): return who
 	if _wish_all: who = b.on_their_own()
 	if not _wish_all and sel and not moved and plan.is_empty() and mode == "move" and sel in b.on_their_own(): who.append(sel)
+	return who
+
+func wishes() -> Array:
 	var out: Array = []
-	for u in who:
+	for u in _untold():
 		var x := Standing.will_do(b, u)
 		out.append([u, x.go, b.unit_by_id(int(x.strike)) if int(x.strike) >= 0 else null])
 	return out
 
 func _draw_wishes() -> void:
-	if is_instance_valid(_wish): _wish.queue_free()
-	_wish = null
-	if preview or b.mode != "war" or hud.auto: return
+	if hud.auto: return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var some := false
@@ -2957,7 +2992,17 @@ func _draw_wishes() -> void:
 	if not some: return
 	_wish = _painted(st)
 
+var _paint: StandardMaterial3D = null      ## kept: when the last thing that wore it goes, the graphics card would put it together afresh for the next
 func _painted(st: SurfaceTool) -> MeshInstance3D:
+	if _paint == null: _paint = _paint_new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _paint
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+static func _paint_new() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -2966,12 +3011,7 @@ func _painted(st: SurfaceTool) -> MeshInstance3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.no_depth_test = true
 	m.render_priority = 4
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mi
+	return m
 
 ## a flat arrow over the ground, from a little outside the one hex to a little inside the other. It goes straight from the
 ## height of the one to the height of the other: laid over every crag between them it looked like smoke
@@ -3002,8 +3042,6 @@ func _arrow(st: SurfaceTool, a: Vector3, z: Vector3, wide: float, col: Color) ->
 ## the ground in which the general's voice carries, as a thin line round it, when the chosen company stands outside
 var _voice: MeshInstance3D = null
 func _draw_voice() -> void:
-	if is_instance_valid(_voice): _voice.queue_free()
-	_voice = null
 	var h := b.hero_of("A") if b.mode == "war" and b.phase == "player" and not preview else null
 	if h == null or sel == null or sel.hero or sel.paid >= 0 or b.in_radius(sel) or b.cost(sel) < 2: return
 	var st := SurfaceTool.new()
@@ -3054,7 +3092,7 @@ func _find_hot(u: Unit) -> void:
 				if rg.has(c.i) and not _hot.has(c.i) and HexMap.dist(vh, c) >= r.x: _hot[c.i] = true
 
 func _marks() -> void:
-	if b.mode == "war": _draw_wishes(); _draw_voice()
+	if b.mode == "war": _draw_ahead()
 	field.clear_marks("range")
 	field.clear_marks("threat")
 	_marks_due = _too_soon() and (show_threats or sel != null)

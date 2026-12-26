@@ -10,7 +10,7 @@ var _win: JavaScriptObject
 func _enter_tree() -> void:
 	# a battle to carry on, or a campaign, is laid down before the title looks for one
 	_win = JavaScriptBridge.get_interface("window")
-	for k: String in ["battle-in-progress.json", "spearwon-tactics-v1.json"]:
+	for k: String in ["battle-in-progress.json", "spearwon-tactics-v1.json", "war-in-progress.json"]:
 		var t: Variant = JavaScriptBridge.eval("(window.SAVES || {})['%s'] || ''" % k, true)
 		if str(t) != "": FileAccess.open("user://" + k, FileAccess.WRITE).store_string(str(t))
 	_cb = JavaScriptBridge.create_callback(_asked)
@@ -37,6 +37,7 @@ func _buttons(n: Node, out: Array) -> void:
 	if n is CanvasItem and not n.visible or n is CanvasLayer and not n.visible: return
 	if n is BaseButton and n.is_visible_in_tree() and not n.disabled:
 		var t: String = str(n.text) if "text" in n else ""
+		if t == "" and "head" in n: t = str(n.head)          # the title's own
 		out.append([t, _page(n.get_global_rect().get_center())])
 	for c in n.get_children(): _buttons(c, out)
 
@@ -50,6 +51,9 @@ func _state() -> Dictionary:
 	var over := get_viewport().gui_get_hovered_control()
 	var o := {"over": str(over.name) if over else "", "buttons": []}
 	_buttons(get_tree().root, o.buttons)
+	# a battle that is still being made ready behind the card isn't one yet
+	var m := get_tree().current_scene
+	if m and "_curtain" in m and is_instance_valid(m._curtain): return o
 	var x: Variant = _view()
 	if x == null: return o
 	var v: Node = x
@@ -78,6 +82,14 @@ func _state() -> Dictionary:
 			if s == null or v._pick_unit(s) != null or v._pick_cell(s) != h: continue
 			o.hexes.append([snappedf(b.nearest_dist(h, foes), 0.01), h.i, _page(s)])
 		o.hexes.sort()
+	if b.mode == "war":
+		o.towns = []
+		for t: Dictionary in b.scenario.towns_of("A"):
+			var c: Object = b.map.cells[int(t.i)]
+			var s: Variant = _on_page(v, v.field.cell_pos(c))
+			if s != null and v._pick_unit(s) == null and v._pick_cell(s) == c and b.unit_at(c) == null: o.towns.append(_page(s))
+		if "landing" in v and v.landing and v.landing.due():
+			o.landing = true; o.shores = _shores(v.landing)
 	if "general" in v and v.general:
 		var g: Object = v.general.general()
 		o.general = g.id if g and not g.unseen and v.general.takes(g) else 0
@@ -92,3 +104,9 @@ func _leaves(n: Node, out: Array) -> void:
 	for c in n.get_children():
 		if c is Control and c.is_visible_in_tree() and c.mouse_filter == Control.MOUSE_FILTER_STOP and c.size.y > 60.0 and c.size.x < 260.0: out.append(_page(c.get_global_rect().get_center()))
 		_leaves(c, out)
+
+## the shores the king can land on, while he is asked for one
+func _shores(l: Object) -> Array:
+	var out := []
+	if l.choosing: for k: String in l.tags: if l.tags[k].tag.visible: out.append(_page(l.tags[k].tag.get_global_rect().get_center()))
+	return out

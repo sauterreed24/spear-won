@@ -46,20 +46,56 @@ static func will_do(b: Battle, u: Unit) -> Dictionary:
 ## the same for everybody who will move by himself, in the order they go: {unit id: {go, strike}}. Kept until something changes
 static func plan(b: Battle) -> Dictionary:
 	var who := pending(b)
-	var key := hash([b.seen_now(), who.map(func(u: Unit) -> Array: return [u.id, u.order, u.goal_q, u.goal_r])])
-	if b.standing.size() and b.standing[0] == key: return b.standing[1]
+	var key := _key(b, who)
+	if _knows(b, key): return b.standing[1]
 	var out := {}
-	var was := {}
-	for u in who: was[u] = b.hex_of(u)
-	for u in who:
-		out[u.id] = think(b, u)
-		if out[u.id].go != was[u]: b.place_unit(u, out[u.id].go)
-	# everybody back where he stands. (All off the map first, since some now stand where others were)
-	for u in who: b.occ.erase(b.hex_of(u).i)
-	for u in who: u.q = was[u].q; u.r = was[u].r; b.occ[was[u].i] = u
+	var was := _spots(b, who)
+	for u in who: _next(b, u, was, out)
+	_back(b, who, was)
 	b._look_again()
 	b.standing = [key, out]
 	return out
+
+## the same answer, a company at a time with room for the screen to draw between them. Between two of them everybody stands
+## where he really does. False when the field has changed meanwhile, or `stale` says nobody wants it any more
+static func plan_slowly(b: Battle, stale := Callable()) -> bool:
+	if not b.breathe.is_valid(): plan(b); return true
+	var who := pending(b)
+	var key := _key(b, who)
+	if _knows(b, key): return true
+	var out := {}
+	var was := _spots(b, who)
+	var seen := [b._threat_key, b._threat_map]      # what they all go by, and nobody else in between
+	for u in who:
+		var his := [b._threat_key, b._threat_map]
+		b._threat_key = seen[0]; b._threat_map = seen[1]
+		for o in who: if out.has(o.id) and out[o.id].go != was[o]: b.place_unit(o, out[o.id].go)
+		_next(b, u, was, out)
+		_back(b, who, was)
+		seen = [b._threat_key, b._threat_map]
+		b._threat_key = his[0]; b._threat_map = his[1]
+		await b._breath()
+		if (stale.is_valid() and stale.call()) or _key(b, pending(b)) != key: return false
+	b._look_again()
+	b.standing = [key, out]
+	return true
+
+static func _key(b: Battle, who: Array[Unit]) -> int: return hash([b.seen_now(), who.map(func(u: Unit) -> Array: return [u.id, u.order, u.goal_q, u.goal_r])])
+static func _knows(b: Battle, key: int) -> bool: return b.standing.size() > 0 and b.standing[0] == key
+
+static func _spots(b: Battle, who: Array[Unit]) -> Dictionary:
+	var was := {}
+	for u in who: was[u] = b.hex_of(u)
+	return was
+
+static func _next(b: Battle, u: Unit, was: Dictionary, out: Dictionary) -> void:
+	out[u.id] = think(b, u)
+	if out[u.id].go != was[u]: b.place_unit(u, out[u.id].go)
+
+## everybody back where he stands. (All off the map first, since some now stand where others were)
+static func _back(b: Battle, who: Array[Unit], was: Dictionary) -> void:
+	for u in who: b.occ.erase(b.hex_of(u).i)
+	for u in who: u.q = was[u].q; u.r = was[u].r; b.occ[was[u].i] = u
 
 static func pending(b: Battle) -> Array[Unit]:
 	return b.side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed and not u.unseen and not WarPursuit.owed(b, u))

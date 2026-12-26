@@ -7,6 +7,9 @@
 //   PLAY=battle     battle: the first battle from the title, four turns of it. Or a file with a battle to carry on
 //                   ({save, order: {u, t}}, made by websmooth_saves.gd): the one blow named in it is struck, and what it
 //                   brings about is watched. Or a file with a campaign at its camp: the next battle in it is played
+//                   war: a new War for Sicily from the title, with the landing where a build has one. Or a file with a war in
+//                   progress ({battle}, as in game/tests/fixtures/war-r20-*.json): it is carried on. An old one opens in every
+//                   build, so there they all have the same towns and companies to begin with
 //   DRAW=1          let the browser draw. It is left out as a rule: without a graphics chip it takes the processor a second
 //                   a picture, and what is wanted here is the game's own work
 //   TURNS=4         how many turns are played
@@ -25,7 +28,9 @@ const out = process.argv[2], builds = process.argv.slice(3).map(d => path.resolv
 const RUNS = +(process.env.RUNS || 3), TURNS = +(process.env.TURNS || 4), PLAY = process.env.PLAY || 'battle', FIRST = !!process.env.FIRST;
 const [W, H] = (process.env.SIZE || '400x240').split('x').map(Number);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.png': 'image/png', '.webp': 'image/webp', '.ogg': 'audio/ogg' };
-const save = PLAY === 'battle' ? null : JSON.parse(fs.readFileSync(PLAY, 'utf8'));
+const NEWWAR = PLAY === 'war';
+const save = PLAY === 'battle' || NEWWAR ? null : JSON.parse(fs.readFileSync(PLAY, 'utf8'));
+const OLDWAR = !!save && !!save.battle, WAR = NEWWAR || OLDWAR;
 fs.mkdirSync(out, { recursive: true });
 
 // The engine reads settings laid beside its pack over its own, and that is how the probe gets in
@@ -85,7 +90,7 @@ async function play(root, name, n) {
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 20, downloadThroughput: 50e6 / 8, uploadThroughput: 10e6 / 8 });
   } else {
-    const saves = !save ? {} : save.save ? { 'battle-in-progress.json': JSON.stringify(save.save) } : { 'spearwon-tactics-v1.json': JSON.stringify(save) };
+    const saves = !save ? {} : OLDWAR ? { 'war-in-progress.json': JSON.stringify(save) } : save.save ? { 'battle-in-progress.json': JSON.stringify(save.save) } : { 'spearwon-tactics-v1.json': JSON.stringify(save) };
     await p.addInitScript(clocks, [!process.env.DRAW, saves]);
   }
   try {
@@ -132,19 +137,24 @@ async function battle(p, tag, notes) {
       if (!s.battle) continue;
       if (s.talk) { await p.keyboard.press('Space'); continue; }
       if (s.cards) { await snap('cards'); await p.keyboard.press('3'); await nap(500); continue; }
+      if (s.modal && WAR && s.buttons.length) { await snap('a choice'); await click(s.buttons[s.buttons.length - 1][1]); await nap(400); continue; }      // what is asked is laid over everything, so its last answer is the last button
       if (s.modal) { await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await nap(400); continue; }
       if (s.done) return s;
+      if (WAR && s.phase === 'player' && !s.busy && await button(s, 'Got it')) { await nap(400); continue; }      // a lesson lies over the field
       if (!s.busy && (s.phase === 'player' || s.drawing || s.throwing)) return s;
     }
-    throw new Error('the battle never came back to the player');
+    const z = await look();
+    throw new Error('the battle never came back to the player. ' + JSON.stringify({ ...z, ours: 0, foes: 0, hexes: 0 }));
   };
   // from the title into the battle
-  await p.keyboard.press('Enter'); await nap(700);
-  await stretch('loading');
-  if (!save) await p.keyboard.press('Enter');
   let s;
+  if (WAR) await into_war(); else await p.keyboard.press('Enter');
+  await nap(700);
+  await stretch('loading');
+  if (!save && !WAR) await p.keyboard.press('Enter');
   for (const end = Date.now() + 240000; ; await nap(300)) {
     s = await look();
+    if (s.landing) { await land(); continue; }
     if (Date.now() > end) throw new Error('no battle came. ' + JSON.stringify(s.buttons));
     if (s.battle && (s.talk || s.drawing || s.phase === 'player' && !s.busy)) break;
     if (await button(s, 'Back to the battle') || s.battle) continue;          // a key too many opens the menu
@@ -156,7 +166,7 @@ async function battle(p, tag, notes) {
     await nap(500);
   }
   if (save && save.save) return one_order();
-  await stretch('talk and first view'); await snap('talk');
+  await stretch(OLDWAR ? 'carried on' : 'talk and first view'); await snap('talk');
   s = await free();
   if (s.drawing) { await nap(1500); await snap('line up'); await corner(); s = await free(); }
   if (s.throwing) {
@@ -173,11 +183,12 @@ async function battle(p, tag, notes) {
   await nap(1500); await snap('first close zoom');
   for (let i = 0; i < 9; i++) { await p.mouse.wheel(0, 120); await nap(110); }
   await nap(1200);
+  if (WAR) { await free(); await about(); }
   let looked = false, blows = 0;
   for (let turn = 0; turn < TURNS; turn++) {
     s = await free();
     if (s.done || s.running) break;
-    if (!looked && s.general) {
+    if (!looked && s.general && !OLDWAR) {          // the builds before R21 have no such thing in War
       looked = true;
       let g = s.foes.find(x => x.id === s.general);
       await stretch('over his shoulder');
@@ -237,6 +248,45 @@ async function battle(p, tag, notes) {
   }
   notes.push('turn ' + s.turn, blows + ' blows');
   await stretch('end');
+
+  // the title's own buttons, by their words
+  async function into_war() {
+    const press = async word => {
+      for (let i = 0; i < 40; i++) { const x = (await look()).buttons.find(k => k[0].startsWith(word)); if (x) return click(x[1]); await nap(300); }
+      throw new Error('no button that says ' + word + '. ' + JSON.stringify((await look()).buttons));
+    };
+    await press('War for Sicily'); await nap(900);
+    if (OLDWAR) return press('Continue the war');
+    await stretch('the page of choices'); await nap(1500); await snap('the page of choices');
+    await press('Begin');
+  }
+  // the king's ship, the shores and the way in. The first shore that can be chosen is
+  async function land() {
+    await stretch('the landing'); await nap(500);
+    if (s.shores.length) { await snap('the shores'); const at = s.shores[0]; await p.mouse.move(at[0], at[1], { steps: 3 }); await nap(900); await click(at); await nap(1500); await snap('the way in'); }
+    else await nap(400);
+  }
+  // over the fight and back with the keys, near and far, and into a town's page
+  async function about() {
+    await stretch('panning over it');
+    await p.mouse.move(W * .5, H * .5);
+    for (const far of [0, 1]) {
+      for (const k of ['a', 'w', 'd', 'd', 's', 'a']) { await p.keyboard.down(k); await nap(900); await p.keyboard.up(k); await nap(60); }
+      if (!far) for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -120); await nap(110); }
+    }
+    await snap('panning over it');
+    for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, 120); await nap(110); }
+    await nap(700);
+    s = await look();
+    let at = null;
+    for (const t of s.towns) { await p.mouse.move(t[0], t[1], { steps: 3 }); await nap(200); if (!(await look()).over) { at = t; break; } }
+    if (at) {
+      await stretch('a town\'s page');
+      await click(at); await nap(1200); await snap('a towns page');
+      s = await look(); if (!await button(s, 'Close')) notes.push('no town page');
+      await nap(500);
+    } else notes.push('no town in sight');
+  }
 
   // a battle carried on, for the sake of one blow
   async function one_order() {

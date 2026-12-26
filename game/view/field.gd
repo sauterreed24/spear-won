@@ -1527,6 +1527,23 @@ func _build_rain(storm: bool) -> void:
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx.add_child(_rain)
 
+## one drop, for the card to have met rain before the weather turns in the middle of a war
+func warm_rain(stage: Node3D) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D())
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://view/rain.gdshader")
+	mi.material_override = mat
+	stage.add_child(mi)
+
 ## slide the patches of grass along with the view: they lie round the ground in the middle of the screen,
 ## drawn in toward the camera when it stands low
 func _follow_grass(cam: Camera3D) -> void:
