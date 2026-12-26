@@ -93,6 +93,11 @@ static func ask(v: BattleView) -> String:
 	c.close()
 	return l[i].k
 
+## how long there is. When this was all that kept him from signing, that is said too
+static func use_it(b: Battle) -> String:
+	if b.mode != "war": return "You have one turn to use it"
+	return "One free turn, and then they'll sign a peace" if Will.of(b.scenario as War, "B") == 0 else "You have one free turn to use it"
+
 func _ready() -> void:
 	name = "PursuitCards"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,7 +123,7 @@ func _ready() -> void:
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.add_theme_constant_override("separation", 0)
 	add_child(_head)
-	for x: Array in [["Their army is broken", 32, UIKit.GOLD], ["You have one free turn to use it" if war else "You have one turn to use it", 18, UIKit.CREAM]]:
+	for x: Array in [["Their army is broken", 32, UIKit.GOLD], [use_it(view.b), 18, UIKit.CREAM]]:
 		var l := UIKit.title(x[0], x[1], x[2]) if x[1] > 20 else UIKit.label(x[0], x[1], x[2])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

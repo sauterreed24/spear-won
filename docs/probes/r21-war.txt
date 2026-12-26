@@ -11,7 +11,21 @@ What is close to the edge
   Macedon on Medium, Companion: 32% of 121, against 25% to 40%. The two batches on these rules read 38% of 48 and 27% of 64, so
   one batch of this size can still land outside.
   The usual setups have 3 wars each, too few to say anything of any one of them. Macedon lost all 3 against Carthage on Large.
-Not measured: how often a militia came out or a neighbour sent help, and what that cost either side.
+
+Checked again after small corrections (the duel ends at his limit, Messana asks 100 more, a stopped blow at a gate is kept).
+  The first batch, 24 of each from 1600000: Veteran 65% of 48, Companion 19% of 48, under the target.
+  So Companion was played again, 48 of each from 1700000, on the rules before and after the corrections: 31% and 30% of 96.
+  The corrections didn't move it. All the Companion wars after them, the bad batch counted: 26% of 144, against 25% to 40%.
+  That is the bottom edge. A little easier on Companion would be safer than a little harder.
+
+How often a militia came out or a neighbour sent help, 12 wars a setup on Medium, Veteran, measured before the last corrections.
+Yours first, then his, for each war.
+                        came out     help sent    strength lost   companies killed
+  Macedon v Carthage    2.1  3.8     0.75 1.8     58   75         0.3  0.6
+  Macedon v Rome        4.1  5.1     1.1  1.5     89  104         0.5  0.7
+  Rome v Carthage       3.7  6.1     0.4  2.3     84  125         0.4  0.5
+  Syracuse v Macedon    2.4  6.7     0.6  2.2     52  141         0.1  1.0
+  The computer pays more, because it doesn't plan round the rule.
 
 The player who blocks the pass (word "block" in war_probe.sh, with a fixed shore). 60% of the companies, a fifth better than
 their rank to stand for a person's better play, hold the narrowest ground by his seat and the rest take a town a turn. The same 8 wars each,

@@ -599,3 +599,9 @@ What you see:
 - **A free town that is struck and holds gets one company from the nearest free town within 4 hexes.** Each town sends one once a war, so the island doesn't end up full of militia. It goes home when nobody has struck the town for two turns.
 - **Companion gives Carthage and Rome one more company each and a little more silver.** The new rules cost him more lone companies than they cost the bot, and Companion had gone to 50%.
 - **A company that has had its orders keeps its colours and only its plate goes dim.** With its outline faded too, half the line seemed to have left.
+- **A duel in War ends once the general has given all the ground he will.** A third round after that could only hurt Menon, and nothing on the page said so.
+- **Men stopped short of a gate keep their blow, as they do short of a company.**
+- **What a free town asks is worked out from what it would pay the side that asks.** Messana was 100 drachmae too cheap, because its harbour silver counted as asleep while nobody held it.
+- **A company that shares its name with another is called by its number on the orders too.** Rome had two buttons that both said "Step through Hastati".
+- **Militia who come out of a walled town are watched from above, and a fight beside a town from the side with fewer houses in the way.** The close view showed a wall and a roof.
+- **When the pursuit is all that stands before a peace, the cards say so.**

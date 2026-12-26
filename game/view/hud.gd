@@ -949,14 +949,17 @@ static func short_of(label: String) -> String:
 	var t := label.get_slice(" · ", 0).trim_suffix(" (%s)" % cost)
 	if SHORTER.has(t): t = SHORTER[t]
 	elif t.begins_with("Relieve "): t = "Relieve " + _brief(t.trim_prefix("Relieve "))
-	else: for k: String in ["Envoys", "Step through", "Duel"]: if t.begins_with(k + " "): t = k; break
+	elif t.begins_with("Step through "): t = "Step through " + _brief(t.trim_prefix("Step through "))
+	else: for k: String in ["Envoys", "Duel"]: if t.begins_with(k + " "): t = k; break
 	return t if cost == "" else t + " (%s)" % cost if label.ends_with(")") else "%s · %s" % [t, cost]
 
-## a company in a few letters, its number with it: "Pezhetairoi II" is "Pezh. II"
+## a company in a few letters, its number with it: "Pezhetairoi II" is "Pezh. II". The last word of a name says what they
+## are, the first often only where they're from: "Syracusan Hoplites" is "Hoplites"
 static func _brief(who: String) -> String:
 	var words := who.split(" ")
 	var n := words[-1] if words.size() > 1 and words[-1].lstrip("IVX") == "" else ""
-	var a := words[0] if words[0].length() <= 7 else words[0].left(4) + "."
+	var what := words[-2] if n != "" else words[-1]
+	var a := what if what.length() <= 8 else what.left(4) + "."
 	return a if n == "" else "%s %s" % [a, n]
 
 ## what an order costs, or how many there are of it, out of its name: "Take ship · 200", "Surgeon (2)", "Charge · 7 left"

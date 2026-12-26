@@ -609,8 +609,10 @@ func _free_town(t: Dictionary) -> void:
 	var fb := mini(100, War._i(t.fav.get("B", 0)))
 	# the ways in that aren't a button on this page
 	for x: Dictionary in w.ways_in(t): if x.k != "court": _rich("[b]%s.[/b] %s." % [x.n, x.d], 15)
-	if view.b.unit_at(w.cell(t)): _note("Its militia comes out at a company beside its walls that's hurt or has nobody next to it.%s" % ("" if FreeTowns._helper(w, t).is_empty() else " If you strike and it holds, %s sends help." % FreeTowns._helper(w, t).name))
-	if fa > 0: _note("Your goodwill here is lost if your companies strike its militia.")
+	if view.b.unit_at(w.cell(t)):
+		var help := FreeTowns._helper(w, t)
+		_note(("Its militia leaves your companies alone while you have goodwill here." if fa > 0 else "Its militia comes out at a company beside its walls that's hurt or has nobody next to it.") + ("" if help.is_empty() else " If you strike and it holds, %s sends help." % help.name))
+	if fa > 0: _note("If your companies strike its militia you lose 60 of that goodwill.")
 	_body.add_child(UIKit.title("Goodwill", 18, UIKit.GOLD))
 	UIKit.stat(_body, "You", str(fa), fa / 100.0, UIKit.GOLD)
 	UIKit.stat(_body, War.FAC[w.state.foe].n, str(fb), fb / 100.0, Color(DB.fac(w.state.foe).css))

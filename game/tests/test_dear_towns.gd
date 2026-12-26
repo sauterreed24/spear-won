@@ -90,12 +90,22 @@ func test_men_who_are_stopped_on_the_way_keep_their_blow() -> void:
 	assert_not_null(to)
 	# somebody lies in the grass on the way
 	var way := b.path_to(b.move_range(u), to)
-	var on: Array = way.filter(func(c: Cell) -> bool: return c != b.hex_of(u) and c != to)
-	if on.is_empty(): pending("no hex between them"); return
-	var hid := b.mk_unit("hoplite", "B", on[0].q, on[0].r, {"fac": "car"})
-	hid.unseen = true
-	b.order_attack(u, t, to)
-	assert_true(_damage(b) > 0 or not u.acted, "struck, or still to strike")
+	if way.size() < 3: pending("no hex between them"); return
+	var on: Cell = way[-2]
+	var hid := b.mk_unit("hoplite", "B", on.q, on.r, {"fac": "car"})
+	b.occ.erase(on.i); hid.hid = true          # as Plan puts them there
+	b.lair[on.i] = hid
+	b.plan.hid = [hid.id]
+	assert_true(b.order_attack(u, t, to))
+	assert_eq(_damage(b), 0, "they were stopped")
+	assert_ne(b.hex_of(u), to)
+	assert_false(u.acted, "and keep their blow")
+	var cp := b.cp
+	assert_true(hid in b.targets_from(u, b.hex_of(u)), "whoever stopped them is in reach")
+	assert_true(b.order_attack(u, hid, b.hex_of(u)))
+	assert_gt(_damage(b), 0)
+	assert_eq(b.cp, cp, "it was paid for already")
+	assert_true(u.acted)
 
 # ------------------------------------------------------------------ the duel
 
@@ -135,6 +145,21 @@ func test_a_duel_takes_no_more_than_its_share_off_a_fresh_general() -> void:
 	for i in 3: D.next_round(); D.stance = "strike"; D.resolve(Duel.BEATER["strike"])
 	assert_almost_eq(g.hp, g.maxhp * (1.0 - Duel.MOST), 1.0)
 	assert_true(D.finish().broke, "and that's still a duel won")
+
+func test_the_duel_ends_once_he_has_given_all_the_ground_he_will() -> void:
+	for hp: float in [1.0, 0.4]:
+		var S := _duel()
+		S[1].atk = 400
+		var g: Unit = S[2]
+		g.hp = g.maxhp * hp
+		var said := Duel.at_most(g)
+		var was := g.hp
+		var D := Duel.new(S[0], S[1], g)
+		D.war = true
+		var n := 0
+		while D.next_round(): D.stance = "strike"; D.resolve(Duel.BEATER["strike"]); n += 1
+		assert_eq(n, 1, "no round that could only hurt Menon")
+		assert_almost_eq(was - g.hp, float(said), 1.01, "and the order's tip said how much")
 
 func test_a_hurt_man_hits_softer_on_either_side() -> void:
 	var out := {}
@@ -178,6 +203,10 @@ func test_an_army_that_breaks_at_the_end_of_our_turn_is_chased_before_peace() ->
 	assert_eq(Will.of(w, "B"), 0)
 	assert_false(b.over, "the peace table waits")
 	assert_true(WarPursuit.asking(b))
+	assert_string_contains(PursuitCards.use_it(b), "sign a peace", "and the player is told what comes after")
+	w.state.will.B = 30
+	assert_eq(PursuitCards.use_it(b), "You have one free turn to use it")
+	w.state.will.B = 0
 	var z := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
 	assert_true(WarPursuit.asking(z), "after a save too")
 	assert_false(z.over)
@@ -254,15 +283,19 @@ func test_a_building_says_what_the_town_then_pays() -> void:
 		if k == "barracks": assert_eq(says, 0)
 		else: assert_gt(says, 0)
 
-func test_a_free_town_pays_what_its_page_said() -> void:
+func test_every_free_town_pays_what_its_page_said() -> void:
+	var seen := {}
 	for side: String in ["A", "B"]:
 		var w := _war()
-		var t := _town(w)
-		var says := w.would_pay(t, side)
-		assert_eq(t.side, "N", "asking takes nothing")
-		w._capture(_put(w, "hypaspist" if side == "A" else "libyan", _beside(w, t)[0], side), t, "N", false)
-		t.unrest = 0
-		assert_eq(w.town_income(t), says, side)
+		for t: Dictionary in w.towns_of("N"):
+			var says := w.would_pay(t, side)
+			assert_eq(t.side, "N", "asking takes nothing")
+			w._capture(_put(w, "hypaspist" if side == "A" else "libyan", _beside(w, t)[0], side), t, "N", false)
+			t.unrest = 0; t.links = []
+			Gifts.refresh(w)
+			seen[t.name] = true
+			assert_eq(w.town_income(t), says, "%s, %s" % [t.name, side])
+	assert_true(seen.has("Messana"), "the strait's silver is in it")
 
 # ------------------------------------------------------------------ the free towns fight back
 
@@ -303,6 +336,14 @@ func test_two_together_are_left_alone_until_one_is_hurt() -> void:
 	FreeTowns.answer(w, "A")
 	assert_lt(u.hp, hp)
 	assert_eq(o.hp, o.maxhp)
+
+func test_a_militia_too_hurt_to_come_out_is_not_warned_of() -> void:
+	var w := _war()
+	var t := _town(w)
+	var u := _put(w, "libyan", _beside(w, t)[0])
+	var m := w.battle.unit_at(w.cell(t))
+	assert_string_contains(" ".join(FreeTowns.beware(w, u, w.battle.hex_of(u), -1.0, t, m.hp * 0.2)), "they'd be struck")
+	assert_false("they'd be struck" in " ".join(FreeTowns.beware(w, u, w.battle.hex_of(u), -1.0, t, m.hp * 0.8)), "this blow leaves too few of them")
 
 func test_goodwill_and_generals_are_left_alone() -> void:
 	var w := _war()

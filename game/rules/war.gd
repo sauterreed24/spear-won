@@ -777,8 +777,9 @@ func would_pay(t: Dictionary, side: String) -> int:
 	var b := had.duplicate()
 	if t.side != side: for k: String in b: if BLD.has(k) and BLD[k].get("fac", fac_of(side)) != fac_of(side): b[k] = 0
 	var x := t.duplicate()
-	x.unrest = 0; x.siege = {}; x.side = side
-	if t.side != side: x.cap = false
+	x.unrest = 0; x.siege = {}
+	# (nobody's, so that what it gives is counted as awake: it isn't yet, in a town that hasn't been taken)
+	if t.side != side: x.cap = false; x.side = "N"
 	state.bld[str(_i(t.i))] = b
 	var n := town_income(x, side)
 	state.bld[str(_i(t.i))] = had
@@ -1111,7 +1112,7 @@ func _open_up(u: Unit, t: Dictionary, why: String) -> void:
 	_capture(u, t, "N", false)
 
 func pay_cost(side: String, t: Dictionary) -> int:
-	return PAY + PAY_TURNS * town_income(t, side) + PAY_WALL * _i(bld(t).get("walls", 0)) + (PAY_GREAT if t.name in Gifts.GREAT else PAY_GIFT if Gifts.line(t.name) != "" else 0) + PAY_MORE * _i(state.paid.get(side, 0))
+	return PAY + PAY_TURNS * would_pay(t, side) + PAY_WALL * _i(bld(t).get("walls", 0)) + (PAY_GREAT if t.name in Gifts.GREAT else PAY_GIFT if Gifts.line(t.name) != "" else 0) + PAY_MORE * _i(state.paid.get(side, 0))
 
 ## the free town this company could buy the gates of, {} when it's beside none
 func pay_town(u: Unit) -> Dictionary:
@@ -1152,7 +1153,7 @@ func ways_in(t: Dictionary) -> Array:
 	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s" % [walls, "s" if walls > 1 else ""]})
 	else: out.append({"k": "walk", "n": "March in", "d": "Nobody guards it and it has no walls"})
 	out.append({"k": "court", "n": "Court it", "d": "Envoys cost %s from within 3 hexes. At 100 goodwill it joins you, militia and all" % dr(envoy_cost(t))})
-	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it%s. The next town will ask %s more" % [dr(pay_cost("A", t)), ", its walls counted in" if walls else "", dr(PAY_MORE)]})
+	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it%s. Every town after it asks %s more" % [dr(pay_cost("A", t)), ", its walls counted in" if walls else "", dr(PAY_MORE)]})
 	return out
 
 ## does this company eat tonight? Every rule about hunger is here

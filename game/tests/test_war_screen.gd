@@ -395,6 +395,12 @@ func test_relieve_names_the_company_by_its_number() -> void:
 	v._select(L[2])
 	v._refresh()
 	await wait_process_frames(2)
+	# somebody has just been raised and nobody has a number yet: the card and its orders are written first
+	v._nums = {}; v._many = {}
+	v._refresh_card()
+	var said: Array = v.hud.actions.get_children().filter(func(x: Node) -> bool: return not x.is_queued_for_deletion()).map(func(x: Button) -> String: return x.text).filter(func(x: String) -> bool: return x.begins_with("Relieve "))
+	assert_eq(said.size(), 2)
+	assert_ne(said[0], said[1], str(said))
 	var got: Array = v._actions().filter(func(x: Array) -> bool: return str(x[0]).begins_with("Relieve ")).map(func(x: Array) -> String: return str(x[0]))
 	assert_eq(got.size(), 2)
 	assert_ne(got[0], got[1])
@@ -450,3 +456,30 @@ func test_escape_at_step_forward_holds_the_line() -> void:
 	assert_eq(b.follow, {})
 	assert_false(v.hud.forecast.visible)
 	assert_ne(b.hex_of(u), at, "they stayed where they were")
+
+func test_short_names_still_tell_one_company_from_another() -> void:
+	for l: Array in [["Relieve Syracusan Hoplites", "Relieve Syracusan Peltasts", "Relieve Syracusan Horse"], ["Relieve War Chariots", "Relieve War Elephants"],
+			["Step through Hastati II", "Step through Principes II", "Step through Principes"], ["Relieve Pezhetairoi II", "Relieve Pezhetairoi IV"]]:
+		var short: Array = l.map(func(x: String) -> String: return Hud.short_of(x))
+		for x: String in short: assert_eq(short.count(x), 1, str(short))
+	assert_eq(Hud.short_of("Relieve Pezhetairoi IV"), "Relieve Pezh. IV")
+
+func test_a_fight_beside_a_town_is_not_watched_through_it() -> void:
+	var b := _two(1)
+	var v := _view(b)
+	var w := b.scenario as War
+	var seen := 0
+	for t: Dictionary in w.state.towns:
+		var c := w.cell(t)
+		for h in b.map.neighbors(c):
+			for o in b.map.neighbors(h):
+				if HexMap.dist(o, c) != 1 or h.i > o.i: continue
+				v._saved_view = {}
+				v._close_in(v.field.cell_pos(h), v.field.cell_pos(o))
+				var mid := (v.field.cell_pos(h) + v.field.cell_pos(o)) * 0.5
+				var yaw := v.rig._goal_yaw
+				var here := v._houses_before(mid, yaw)
+				var there := v._houses_before(mid, yaw + PI)
+				if here > there: fail_test("the fight by %s is watched through %d towns, %d the other way" % [t.name, here, there])
+				if here < there: seen += 1
+	assert_gt(seen, 10)

@@ -154,6 +154,8 @@ func tell_text(s: String) -> String:
 ## start a round: the general picks his stance and shows a tell. Returns false when the duel is over
 func next_round() -> bool:
 	if round >= 3 or not boss.alive() or hero.hp <= 1: return false
+	# he has given all the ground he's going to: another round could only hurt Menon
+	if war and round > 0 and _spare(1) == 0: return false
 	m.round = round; m.low = boss.hp / boss.maxhp < 0.5; m.ahead = boss.hp / boss.maxhp > hero.hp / hero.maxhp
 	sure = false
 	stance = pick_stance()
@@ -191,6 +193,8 @@ const SPARE := 0.2
 
 func _spare(d: int) -> int:
 	return clampi(d, 0, maxi(0, int(floor(boss.hp - maxf(boss.maxhp * SPARE, boss_hp0 - boss.maxhp * (MOST if war else 1.0))))))
+## the most a duel in War could take off him as he is now
+static func at_most(g: Unit) -> int: return maxi(0, int(floor(minf(g.maxhp * MOST, g.hp - g.maxhp * SPARE))))
 
 ## a hurt man is slower and hits softer
 func blow_k(u: Unit) -> float: return 1.0 if not war else lerpf(HURT, 1.0, clampf(u.hp / u.maxhp, 0.0, 1.0))

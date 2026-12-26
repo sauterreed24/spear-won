@@ -2454,11 +2454,8 @@ func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
 	if not pay(u): return false
 	follow = {}
 	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
-	if u.alive() and not u.routed and not over and not t in targets_from(u, hex_of(u)):
-		if auto: finish_unit(u); return true
-		text(u, "Stopped short", "warn")
-		log_chron("%s were stopped short of the blow. They can still strike this turn." % u.name)
-		after_action()
+	if not u.alive() or not t in targets_from(u, hex_of(u)):
+		if not _stopped_short(u): finish_unit(u)
 		return true
 	for k in STRIKES:
 		if opts.get(k): u.cd[k] = 2 if k == "rush" else 3
@@ -2466,6 +2463,15 @@ func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
 	if opts.get("trample"): u.trample_now = true
 	if u.alive() and t.alive() and t in targets_from(u, hex_of(u)): attack(u, t, opts)
 	finish_unit(u)
+	return true
+
+## they marched for a blow and something kept them from it. They have paid, and keep it for whoever is in reach. False when
+## there is nobody left to keep it, or no player to give it back to
+func _stopped_short(u: Unit) -> bool:
+	if auto or not u.alive() or u.routed or over: return false
+	text(u, "Stopped short", "warn")
+	log_chron("%s were stopped short of the blow. They can still strike this turn." % called(u))
+	after_action()
 	return true
 
 func order_gate(u: Unit, g: Cell, dest: Cell = null) -> bool:
@@ -2476,6 +2482,7 @@ func order_gate(u: Unit, g: Cell, dest: Cell = null) -> bool:
 	if not pay(u): return false
 	if dest != hex_of(u): move_unit(u, dest, move_range(u))
 	if u.alive() and g in struct_targets(u, hex_of(u)): attack_gate(u, g)
+	elif _stopped_short(u): return true
 	finish_unit(u)
 	return true
 

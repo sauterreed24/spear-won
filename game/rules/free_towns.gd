@@ -72,10 +72,10 @@ static func _militia(w: War, t: Dictionary) -> Unit:
 ## does the militia of a town mind this side at all
 static func _friends(t: Dictionary, side: String) -> bool: return War._i(t.fav.get(side, 0)) > 0
 
-## would the militia come out at this company if it ended its turn at `at` with `hp` strength left: "" / "hurt" / "alone"
-static func why_out(w: War, t: Dictionary, u: Unit, at: Cell, hp := -1.0) -> String:
+## would the militia come out at this company if it ended its turn at `at` with `hp` strength left, and had done `blow` to them first: "" / "hurt" / "alone"
+static func why_out(w: War, t: Dictionary, u: Unit, at: Cell, hp := -1.0, blow := 0.0) -> String:
 	var m := _militia(w, t)
-	if m == null or u.hero or u.boss != "" or u.routed or u.side == "N" or HexMap.dist(at, w.cell(t)) != 1 or m.hp < m.maxhp * COWED or _friends(t, u.side): return ""
+	if m == null or u.hero or u.boss != "" or u.routed or u.side == "N" or HexMap.dist(at, w.cell(t)) != 1 or m.hp - blow < m.maxhp * COWED or _friends(t, u.side): return ""
 	if (u.hp if hp < 0.0 else hp) < u.maxhp * HURT: return "hurt"
 	for h in w.battle.map.neighbors(at):
 		var o := w.battle.unit_at(h)
@@ -85,13 +85,13 @@ static func why_out(w: War, t: Dictionary, u: Unit, at: Cell, hp := -1.0) -> Str
 static func _dmg(w: War, m: Unit, u: Unit) -> float: return maxf(1.0, float(w.battle.calc(m, u, w.battle.hex_of(m), false).dmg))
 
 ## what to say before this company marches to `at`, or strikes the militia from there and is left with `hp`: a line each
-static func beware(w: War, u: Unit, at: Cell, hp := -1.0, storms := {}) -> Array[String]:
+static func beware(w: War, u: Unit, at: Cell, hp := -1.0, storms := {}, blow := 0.0) -> Array[String]:
 	var out: Array[String] = []
 	if u == null or at == null: return out
 	for t: Dictionary in w.towns_of("N"):
 		var fav: Variant = t.fav.get(u.side, 0)
 		if storms.get("i", -1) == t.i: t.fav[u.side] = maxi(0, War._i(fav) - 60)       # the blow costs that much of it first
-		var why := why_out(w, t, u, at, hp)
+		var why := why_out(w, t, u, at, hp, blow if storms.get("i", -1) == t.i else 0.0)
 		if why != "": out.append("%s, they'd be struck from %s as the turn ends, for about %d" % ["Hurt" if why == "hurt" else "With nobody next to them", t.name, roundi(_dmg(w, _militia(w, t), u))])
 		if storms.get("i", -1) == t.i:
 			var o := _helper(w, t)

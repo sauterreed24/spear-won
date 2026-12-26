@@ -1304,9 +1304,27 @@ func _close_in(pa: Vector3, pd: Vector3) -> void:
 	var v := pd - pa
 	var side := atan2(v.x, v.z) + PI * 0.5
 	if absf(wrapf(side - rig._goal_yaw, -PI, PI)) > PI * 0.5: side += PI
+	if b.mode == "war" and _houses_before((pa + pd) * 0.5, side + 0.35) > _houses_before((pa + pd) * 0.5, side + PI + 0.35): side += PI
 	rig._goal_yaw = rig._goal_yaw + wrapf(side + 0.35 - rig._goal_yaw, -PI, PI)
 	rig.look_at_point((pa + pd) * 0.5 + Vector3(0, 0.4, 0), 12.5)
 	await wait(0.55)
+
+## militia who come out of a walled town: from close by there would be nothing but wall in the picture
+func _from_the_walls(u: Unit) -> bool:
+	if b.mode != "war" or u == null or u.side != "N": return false
+	var w := b.scenario as War
+	var t := w.town_at(b.hex_of(u))
+	return t.size() > 0 and War._i(w.bld(t).get("walls", 0)) > 0
+
+## how many towns stand between a fight and a camera on this side of it. One the fight is in is in the picture either way
+func _houses_before(at: Vector3, yaw: float) -> int:
+	var to := Vector2(sin(yaw), cos(yaw))
+	var n := 0
+	for t: Dictionary in (b.scenario as War).state.towns:
+		var c := field.cell_pos(b.map.cells[War._i(t.i)]) - at
+		var by := Vector2(c.x, c.z)
+		if by.dot(to) > HexMap.HR * 0.7 and by.dot(to) < 13.0 and absf(by.cross(to)) < HexMap.HW: n += 1
+	return n
 
 ## the danger marks are for deciding with. No scene has them in it; the next refresh puts them back
 func _no_marks() -> void:
@@ -1443,9 +1461,11 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					# they run together while the camera comes down to them
 					a.pace = spd; d.pace = spd
 					_turn_late = Melee.meet(a, d, 0.5)
-				if not e.ranged and spd < 1.5 and not preview and not _hurried:
+				if not e.ranged and spd < 1.5 and not preview and not _hurried and not _from_the_walls(u):
 					await _close_in(a.position, d.position)
-				elif not e.ranged: await wait(0.45)
+				elif not e.ranged:
+					if u and u.side != "A": await _follow(d.position)
+					await wait(0.45)
 				else:
 					if u and u.side != "A": await _follow(d.position)
 					await wait(0.15)
@@ -2801,7 +2821,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if b.mode == "war" and u.hero and "He could fall here" in could_fall(u, best): f.fall = could_fall(u, best)
 	if b.mode == "war":
 		var town := Standing.town_of(b.scenario as War, t)
-		if town.size() and f.kill_p < 0.95: f.town = FreeTowns.beware(b.scenario as War, u, best, u.hp - (float(f.c.dmg) if f.c else 0.0), town)
+		if town.size() and f.kill_p < 0.95: f.town = FreeTowns.beware(b.scenario as War, u, best, u.hp - (float(f.c.dmg) if f.c else 0.0), town, float(f.a.dmg))
 	if u.paid < 0 and b.cost(u) > 1: label += " · %d command" % b.cost(u)
 	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best), cant_pay(u)], alts, _drop_plan)
 	_clear_ground([best, b.hex_of(t), cur])
@@ -2817,6 +2837,8 @@ func _too_far(u: Unit, t: Unit) -> void:
 	if u.away: why = "They've struck. They can only fall back now"
 	elif u.cls == "siege" and u.moved_now: why = "Engines can't move and shoot in one turn"
 	elif HexMap.dist(u, t) < u.rng.x: why = "Too close for %s to shoot" % called(u)
+	elif not Gifts.strikes_into(b.scenario as War, u, b.hex_of(u), b.hex_of(t)) if b.mode == "war" else false: why = "Only one company a turn can strike into %s" % (b.scenario as War).town_at(b.hex_of(t)).name
+	elif u.rng.y > 1 and (rg.values() if not moved and u.cls != "siege" else [{"h": b.hex_of(u)}]).any(func(x: Dictionary) -> bool: return HexMap.dist(x.h, t) >= b.range_of(u, x.h).x and HexMap.dist(x.h, t) <= b.range_of(u, x.h).y): why = "No clear shot at them this turn"
 	elif moved: why = "Out of reach from here"
 	hud.say_hint(why)
 	_hint_until = Time.get_ticks_msec() + 4000
@@ -3441,6 +3463,7 @@ func _refresh_panels() -> void:
 	_refresh_rest()
 
 func _refresh_card() -> void:
+	_number()            # before the orders are written: they name companies by it
 	var shown: Unit = sel if sel else info_unit
 	if shown and not shown.alive(): shown = null; info_unit = null
 	hud.show_unit(shown, b)
@@ -3450,7 +3473,6 @@ func _refresh_card() -> void:
 func _refresh_top() -> void:
 	if war_ui: war_ui.refresh()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
-	_number()
 	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and (u.paid >= 0 or b.cp >= b.cost(u)),
 		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0, func(u: Unit) -> int: return number_of(u.id))
 	_show_intent()
@@ -3587,10 +3609,10 @@ func _actions() -> Array:
 	if b.mode == "war" and not u.acted and not (b.scenario as War).pay_town(u).is_empty():
 		var wp := b.scenario as War
 		var no := wp.can_pay(u)
-		out.append(["Buy the gates · %s" % War.dr(wp.pay_cost("A", wp.pay_town(u))), func(): war_do(func(): wp.pay_gates(u), "pay"), no == "", "Silver for somebody inside %s. The militia goes home and the town is yours. The next one will ask %s more. %s" % [wp.pay_town(u).name, War.dr(War.PAY_MORE), no], "envoy"])
+		out.append(["Buy the gates · %s" % War.dr(wp.pay_cost("A", wp.pay_town(u))), func(): war_do(func(): wp.pay_gates(u), "pay"), no == "", "Silver for somebody inside %s. The militia goes home and the town is yours. Every one after it asks %s more. %s" % [wp.pay_town(u).name, War.dr(War.PAY_MORE), no], "envoy"])
 	if u.hero and not u.acted:
 		var g := Duel.can_start(b, u)
-		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out. Three rounds of strike, feint and guard%s" % (". He can lose up to %d strength%s" % [roundi(g.maxhp * Duel.MOST), ". You're hurt, so you'll hit softer" if u.hp < u.maxhp * 0.6 else ""] if b.mode == "war" else ""), "duel"])
+		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out. Three rounds of strike, feint and guard%s" % (". He can lose up to %d strength%s" % [Duel.at_most(g), ". You're hurt, so you'll hit softer" if u.hp < u.maxhp * 0.6 else ""] if b.mode == "war" else ""), "duel"])
 		else:
 			var r := Duel.refused_by(b, u)
 			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Wound him, or wear his army down until he has to come.", "duel"])
