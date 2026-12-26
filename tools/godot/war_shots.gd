@@ -25,6 +25,7 @@ func _go() -> void:
 	FieldPrompts.forget()
 	Landing.by_itself = false
 	var want := env("WANT", "sea")
+	if OS.get_environment("SAVE") != "": await _saved(want); return
 	var b := War.create(env("FAC", "mac"), env("FOE", "car"), env("SIZE", "m"), 1.0, int(env("SEED", "7")), "Menon", {})
 	b.take_events()
 	var w := b.scenario as War
@@ -37,6 +38,103 @@ func _go() -> void:
 	print("built")
 	get_viewport().scaling_3d_scale = float(env("SCALE", "0.6"))
 	call(want, v, w)
+
+## a war out of a save (SAVE=<war-in-progress.json>), carried on where it stood
+func _saved(want: String) -> void:
+	var b := Battle.from_dict(JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("SAVE"))).battle)
+	var v := BattleView.new()
+	get_tree().root.add_child(v)
+	v.setup(b, Campaign.create())
+	print("built ", Time.get_ticks_msec())
+	get_viewport().scaling_3d_scale = float(env("SCALE", "0.7"))
+	get_viewport().disable_3d = true
+	v.resume()
+	await until(func() -> bool: return not v.busy)
+	hush(v)
+	call(want, v, b.scenario as War)
+
+## a fight as a save left it, around the town AT, from every height of DISTS, with nobody chosen and then with SEL chosen.
+## Says how many of the signs in the picture nothing else covers
+func heap(v: BattleView, w: War) -> void:
+	var at: Dictionary = {}
+	for t: Dictionary in w.state.towns: if t.name == env("AT", "Leontini"): at = t
+	var c := w.cell(at)
+	for x: String in env("DISTS", "34,44,54").split(","):
+		v._clear_sel()
+		v.info_unit = null
+		v.rig._goal_yaw = float(env("YAW", "0"))
+		v.rig.look_at_point(v.field.cell_pos(c) + Vector3(float(env("DX", "0")), 0, float(env("DZ", "0"))), float(x))
+		v.rig.snap()
+		await _settle(v)
+		_count_signs(v, "nobody chosen from " + x)
+		await shot("%s-%s" % [env("NAME", "heap"), x])
+	var near := w.battle.side_units("A").filter(func(u: Unit) -> bool:
+		if not w.battle.can_order(u): return false
+		v._find_reach(u)
+		return v.atk_set.size() > 0)
+	near.sort_custom(func(x: Unit, y: Unit) -> bool: return HexMap.dist(x, c) < HexMap.dist(y, c))
+	if near.size():
+		v._select(near[mini(int(env("SEL", "0")), near.size() - 1)])
+		await _settle(v)
+		_count_signs(v, "%s chosen" % v.sel.name)
+		await shot("%s-chosen" % env("NAME", "heap"))
+	get_tree().quit()
+
+## the company with the most orders to choose from, chosen
+func orders(v: BattleView, w: War) -> void:
+	var best: Unit = null
+	var most := 0
+	for u in w.battle.side_units("A"):
+		if not w.battle.can_order(u): continue
+		await v._select(u)
+		if v._actions().size() > most: most = v._actions().size(); best = u
+	await v._select(best)
+	v.rig.look_at_point(v.nodes[best.id].position, 40.0)
+	v.rig.snap()
+	await _settle(v)
+	print("ORDERS %s: %s" % [best.name, v._actions().map(func(a: Array) -> String: return str(a[0]))])
+	await shot("orders")
+	get_tree().quit()
+
+## the same view of AT in each of War's weathers, as it is when the weather has turned
+func skies(v: BattleView, w: War) -> void:
+	for t: Dictionary in w.state.towns: if t.name == env("AT", "Leontini"): v.rig.look_at_point(v.field.cell_pos(w.cell(t)), 48.0)
+	v.rig.snap()
+	for k: String in ["clear", "mist", "rain", "storm"]:
+		v.field.turn_weather(k)
+		get_viewport().disable_3d = true
+		for i in 40: await get_tree().process_frame
+		await _settle(v)
+		await shot("sky-" + k)
+	get_tree().quit()
+
+## time goes by for the signs to find their places, without the field being painted for it
+func _settle(v: BattleView) -> void:
+	get_viewport().disable_3d = true
+	for i in 60: await get_tree().process_frame
+	get_viewport().disable_3d = false
+	for i in 3: await get_tree().process_frame
+	print("settled ", Time.get_ticks_msec())
+
+## the box each sign really fills just now, wherever it is on its way to
+func _count_signs(v: BattleView, when: String) -> void:
+	var high := get_viewport().get_visible_rect().size.y
+	var one := high / 900.0
+	var screen := get_viewport().get_visible_rect()
+	var over := v._under_panels()
+	var l: Array[Rect2] = []
+	for id: int in v.nodes:
+		var n: UnitNode = v.nodes[id]
+		if not is_instance_valid(n) or not n.is_visible_in_tree() or v.rig.cam.is_position_behind(n.bar_bg.global_position): continue
+		var r := n.plate_box(v.rig.cam, high)
+		r.position += Vector2(n._plate_at.x, -n._plate_at.y) * one
+		if screen.encloses(r) and not over.any(func(o: Rect2) -> bool: return o.encloses(r)): l.append(r)
+	var free := 0
+	for i in l.size():
+		var alone := not over.any(func(o: Rect2) -> bool: return o.intersects(l[i].grow(-1.0)))
+		for j in l.size(): if i != j and l[i].grow(-0.5).intersects(l[j].grow(-0.5)): alone = false
+		if alone: free += 1
+	print("SIGNS %s: %d of %d stand clear" % [when, free, l.size()])
 
 func sea(v: BattleView, w: War) -> void:
 	var L := v.landing

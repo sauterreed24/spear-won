@@ -156,6 +156,7 @@ func _process(delta: float) -> void:
 	# the screen is as often an empty wood, and a wood without its crowns is a black hole: Field._see_men clears what hides men
 	RenderingServer.global_shader_parameter_set("focus_pt", _clear_at if _clear_goal == [_goal_target, _goal_dist, _goal_yaw] else target if dist < (24.0 if field and field.war else 42.0) else Vector3(0, -9999, 0))
 
+const STEEP := 16.0          ## degrees
 var _clear_at := Vector3.ZERO
 var _clear_goal := []
 ## thin the trees in front of this place instead, until the view is sent anywhere else
@@ -168,6 +169,9 @@ func _apply() -> void:
 	# map is in view, so there is country and a horizon behind the fight at every zoom you play at
 	var k := clampf((dist - 10.0) / 85.0, 0.0, 1.0)
 	pitch = deg_to_rad(lerpf(19.0, 53.0, pow(k, 0.62)))
+	# War is played over a whole island with a dozen companies in a heap, so there the orders are given from higher up:
+	# men behind men, and men behind a hill, come out from each other
+	if field and field.war: pitch += deg_to_rad(STEEP) * smoothstep(16.0, 32.0, dist) * (1.0 - 0.5 * smoothstep(60.0, 95.0, dist))
 	var off := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.position = target + off
 	# never dip into a hill
@@ -246,13 +250,15 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if ev.pressed:
 				_drag = true; _drag_btn = ev.button_index; _press_pos = ev.position; _moved = 0
 			else:
-				var was := _drag_btn
+				# a button that went down on a page and took the page away with it comes up out here, and nobody clicked the field
+				var was := _drag_btn if _drag else 0
 				_drag = false
 				if was == MOUSE_BUTTON_LEFT and _moved < 12 and not _multi: tapped.emit(ev.position)
 				elif was == MOUSE_BUTTON_RIGHT and _moved < 8 and not _multi: backed_out.emit()
 				if _touches.is_empty(): _multi = false
 	if ev is InputEventMouseMotion:
 		hovered.emit(ev.position)
+		if ev.button_mask == 0: _drag = false          # let go over something that kept it to itself
 		if not _drag or _multi: return
 		_moved += ev.relative.length()
 		if _moved < 8: return

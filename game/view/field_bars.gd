@@ -213,6 +213,8 @@ func _process(d: float) -> void:
 		# with a page open at the side the fight behind it can wait
 		if n > 0 and v.war_ui and v.war_ui.side.visible and v.war_ui.side.get_global_rect().has_point(Vector2(sum / n, maxf(top, lo.y))): n = 0
 		var on := n > 0 and not away
+		# somebody is speaking there: what he says is read first
+		if on and _spoken_over(Rect2(Vector2(clampf(sum / n, WIDE * 0.5 + 64.0, vs.x - WIDE * 0.5 - 8.0) - WIDE * 0.5, maxf(top, lo.y - 24.0 - OVER - TALL) - x.off), x.size)): on = false
 		if on != x.visible:
 			x.visible = on
 			x.off = 0.0
@@ -226,8 +228,27 @@ func _process(d: float) -> void:
 			var hit := v.plates.any(func(p: Rect2) -> bool: return p.intersects(r))
 			if not hit or want.y - up - 14.0 < top: break
 			up += 14.0
+		# no room above it: it goes to one side, or it waits until there is some
+		var side := _beside(Rect2(want - Vector2(0, up), x.size), vs.x)
+		if side == INF:
+			x.visible = false
+			_unlight(x)
+			continue
+		want.x += side
 		x.off = lerpf(x.off, up, 1.0 - exp(-d * 10.0))
 		x.position = (want - Vector2(0, x.off)).round()
+
+func _beside(r: Rect2, wide: float) -> float:
+	for by: float in [0.0, -60.0, 60.0, -120.0, 120.0, -180.0, 180.0]:
+		var q := Rect2(r.position + Vector2(by, 0), r.size).grow(1.0)
+		if q.position.x < 64.0 or q.end.x > wide - 8.0: continue
+		if not v.plates.any(func(p: Rect2) -> bool: return p.intersects(q)): return by
+	return INF
+
+func _spoken_over(r: Rect2) -> bool:
+	for c: Control in [v.hud._bub if is_instance_valid(v.hud._bub) else null, v.hud.dlg, v.hud.hint]:
+		if c and c.visible and c.get_global_rect().grow(4.0).intersects(r): return true
+	return false
 
 func _changed() -> bool:
 	var n := 0

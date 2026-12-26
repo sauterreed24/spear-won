@@ -27,7 +27,7 @@ var warn_l: Label
 var card: PanelContainer
 var card_box: VBoxContainer
 var actp: PanelContainer
-var actions: HBoxContainer
+var actions: HFlowContainer
 var forecast: PanelContainer
 var fc_box: VBoxContainer
 var tip: PanelContainer
@@ -93,7 +93,7 @@ func _layout() -> void:
 	var cw := minf(372.0, vs.x - pad * 2)
 	card.custom_minimum_size.x = cw
 	card.size = Vector2(cw, 0)
-	card.position = Vector2(pad, vs.y - card.get_combined_minimum_size().y - pad)
+	card.position = Vector2(_card_x(), vs.y - card.get_combined_minimum_size().y - pad)
 	var fw := minf(360.0, vs.x - pad * 2)
 	forecast.custom_minimum_size.x = fw
 	fc_words.custom_minimum_size.x = fw - forecast.get_theme_stylebox("panel").get_minimum_size().x - 14.0      # room for the bar at the side, if there is one
@@ -110,6 +110,9 @@ func _layout() -> void:
 	ban.size = Vector2(vs.x, 0)
 	_place_modal()
 
+## beside the roll in War, which has the edge of the screen to itself there
+func _card_x() -> float: return 10.0 if narrow or not _in_war or not roll_shown else 66.0
+
 func _place_tools() -> void:
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(get_viewport_rect().size.x - tools.get_combined_minimum_size().x - 10.0, 10.0)
@@ -123,11 +126,11 @@ func _process(_d: float) -> void:
 	var os := ord.get_combined_minimum_size()
 	ord.position = Vector2(vs.x - os.x - pad, vs.y - os.y - pad)
 	var foot := vs.y - (os.y + pad if narrow else 0.0)
-	card.position.y = foot - card.get_combined_minimum_size().y - pad
+	card.position = Vector2(_card_x(), foot - card.get_combined_minimum_size().y - pad)
 	card.size.y = 0
 	roll.visible = roll_shown and not narrow and not talk_only and not dlg.visible and roll.get_child_count() > 0
 	roll.position = Vector2(pad, maxf(roll_top, top.position.y + top.size.y + pad))
-	roll.size = Vector2(0, maxf(60.0, (card.position.y if card.visible else vs.y) - roll.position.y - pad))
+	_place_roll(vs)
 	# the orders sit between the card and the corner
 	actp.size = Vector2.ZERO
 	var x0 := card.position.x + card.size.x + pad if card.visible and not narrow else pad
@@ -340,7 +343,7 @@ func _build_orders() -> void:
 	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(ends)
 	hold_btn = UIKit.button("Hold the rest", func(): hold_pressed.emit(), 14)
-	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to Menon.")
+	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to %s." % hero_name)
 	hold_btn.visible = false
 	ends.add_child(hold_btn)
 	ends.add_child(end_btn)
@@ -366,10 +369,10 @@ var roll: VFlowContainer         ## one tile for each of our companies, down the
 var roll_shown := true
 var roll_top := 0.0
 
-## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them
-func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
-	if is_instance_valid(_hov_over) and _hov_over.get_parent() == roll: hover_tip("")
-	for c in roll.get_children(): c.queue_free()
+## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them. In War it is one
+## column with room for all of them, each in the place it had, and only what has changed about a tile is drawn again: one that
+## was made anew under the pointer would lose the click
+func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Callable()) -> void:
 	var n := 0
 	var war := b.mode == "war"
 	var men := b.side_units("A")
@@ -377,51 +380,139 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable) -> void:
 	if war: men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.id < y.id if x.hero == y.hero else x.hero)
 	var dye: Color = (UnitNode.sides.get("A", Color("#4a2f7a")) as Color)
 	if UnitNode.sides.has("A"): dye = dye.darkened(0.45)
-	for u in men:
+	var ids := {}
+	for i in men.size():
+		var u: Unit = men[i]
+		ids[u.id] = true
 		var can: bool = ready.call(u)
 		if can and not u.king: n += 1          # he does nothing unless he's told, so nobody has to be told to tell him
-		var t := Button.new()
-		t.custom_minimum_size = Vector2(48, 48)
-		t.focus_mode = Control.FOCUS_NONE
+		var t: RollTile = _tiles.get(u.id)
+		if t == null:
+			t = RollTile.new(u.id, war)
+			_tiles[u.id] = t
+			t.pressed.connect(func() -> void: company_pressed.emit(t.id))
+			t.mouse_entered.connect(func() -> void:
+				company_pointed.emit(t.id)
+				if war: hover_tip(t.words, t))
+			t.mouse_exited.connect(func() -> void:
+				company_pointed.emit(-1)
+				if _hov_over == t: hover_tip(""))
+			t.gui_input.connect(_roll_wheel)
+			roll.add_child(t)
+		if t.get_index() != i: roll.move_child(t, i)
 		t.icon = _sign(int(which.call(u)))
-		t.expand_icon = true
-		t.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var ground := dye if war or not u.hero and not u.king else Color("#7a5514")
-		var rim := Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35)
 		if not can and u != sel: ground = Color(UIKit.GLAZE, 0.85)
-		var st := UIKit.box(ground, rim, 3 if u == sel else 2 if can else 1, 8, 7)
-		st.content_margin_bottom = 13
-		var hot := st.duplicate() as StyleBoxFlat
-		hot.bg_color = ground.lightened(0.18)
-		t.add_theme_stylebox_override("normal", st)
-		t.add_theme_stylebox_override("hover", hot)
-		t.add_theme_stylebox_override("pressed", hot)
-		t.add_theme_color_override("icon_normal_color", UIKit.CREAM if can or u == sel else Color(UIKit.MUTED, 0.55))
-		t.tooltip_text = UIKit.tip("%s\nStrength %d of %d. %s" % [u.name, roundi(u.hp), u.maxhp, FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"])
-		var hp := u.hp / u.maxhp
-		if war:
-			t.set_meta("words", t.tooltip_text)
-			t.tooltip_text = ""
-			t.mouse_entered.connect(func() -> void: hover_tip("[b]%s[/b]\n%s" % [str(t.get_meta("words")).get_slice("\n", 0), str(t.get_meta("words")).get_slice("\n", 1)], t))
-			t.mouse_exited.connect(func() -> void: if _hov_over == t: hover_tip(""))
-		var order := Standing.of(u) if war and not u.hero else ""
-		var hurt := hp <= HURT
-		t.draw.connect(func() -> void:
-			if hurt:
-				# cut about: a notch out of the corner, the one mark a whole company never has
-				t.draw_colored_polygon(PackedVector2Array([Vector2(48, 0), Vector2(48, 19), Vector2(29, 0)]), UIKit.RED)
-				t.draw_line(Vector2(41, 3), Vector2(41, 10), Color.WHITE, 2.5)
-				t.draw_line(Vector2(41, 12), Vector2(41, 14), Color.WHITE, 2.5)
-			_order_sign(t, order)
-			t.draw_rect(Rect2(6, 38, 36, 5), Color(0, 0, 0, 0.7))
-			t.draw_rect(Rect2(6, 38, 36.0 * clampf(hp, 0.0, 1.0), 5), UIKit.GREEN if hp > 0.5 else UIKit.GOLD if hp > 0.25 else UIKit.RED))
-		var id := u.id
-		t.pressed.connect(func(): company_pressed.emit(id))
-		roll.add_child(t)
+		var number := int(num.call(u)) if num.is_valid() else 0
+		var its_name: String = u.name + (" " + str(BattleView.ROMAN[number]) if number > 0 else "")
+		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
+		var words := UIKit.tip("%s\nStrength %d of %d. %s" % [its_name, roundi(u.hp), u.maxhp, how])
+		if war: words = "[b]%s[/b]\n%s" % [words.get_slice("\n", 0), words.substr(words.find("\n") + 1)]
+		t.show_as(ground, Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35), 3 if u == sel else 2 if can else 1, can or u == sel,
+			u.hp / u.maxhp, Standing.of(u) if war and not u.hero else "", number, words)
+		if _hov_over == t: hover_tip(words, t)
+	for id: int in _tiles.keys():
+		if ids.has(id): continue
+		if _hov_over == _tiles[id]: hover_tip("")
+		roll.remove_child(_tiles[id])
+		_tiles[id].queue_free()
+		_tiles.erase(id)
 	_ready_n = n
 	_in_war = war
 	_loose = b.on_their_own().size() if b.phase == "player" and b.turn_started else 0
 	_say_left()
+
+signal company_pointed(id: int)  ## the pointer has come onto a company's tile, or gone from it (-1)
+var _tiles := {}                 ## unit id -> RollTile
+
+## one company on the roll
+class RollTile extends Button:
+	var id := 0
+	var words := ""
+	var side_px := 48.0
+	var _war := false
+	var _look: Array = []
+	var _hp := 1.0
+	var _order := ""
+	var _num := 0
+	func _init(id_: int, war: bool) -> void:
+		id = id_
+		_war = war
+		custom_minimum_size = Vector2(48, 48)
+		focus_mode = Control.FOCUS_NONE
+		expand_icon = true
+		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_theme_font_size_override("font_size", 1)      # it has no words, and the room kept for them would stop it from getting lower
+	func show_as(ground: Color, rim: Color, thick: int, awake: bool, hp: float, order: String, num: int, words_: String) -> void:
+		words = words_
+		if not _war: tooltip_text = words_
+		var look := [ground, rim, thick, awake, snappedf(hp, 0.005), order, num]
+		if look == _look: return
+		_look = look
+		_hp = hp; _order = order; _num = num
+		var st := UIKit.box(ground, rim, thick, 8, 7)
+		st.content_margin_bottom = 13
+		if num > 0: st.content_margin_right = 14
+		_trim(st)
+		var hot := st.duplicate() as StyleBoxFlat
+		hot.bg_color = ground.lightened(0.18)
+		add_theme_stylebox_override("normal", st)
+		add_theme_stylebox_override("hover", hot)
+		add_theme_stylebox_override("pressed", hot)
+		add_theme_color_override("icon_normal_color", UIKit.CREAM if awake else Color(UIKit.MUTED, 0.55))
+		queue_redraw()
+	## how high a tile is: they get lower together when there are many
+	func tall(px: float) -> void:
+		if is_equal_approx(custom_minimum_size.y, px): return
+		custom_minimum_size = Vector2(48, px)
+		for k: String in ["normal", "hover", "pressed"]: _trim(get_theme_stylebox(k) as StyleBoxFlat)
+		size = Vector2.ZERO
+		queue_redraw()
+	## a low tile keeps as much of itself as it can for the picture
+	func _trim(st: StyleBoxFlat) -> void:
+		var low := custom_minimum_size.y < 42.0
+		st.content_margin_top = 4.0 if low else 7.0
+		st.content_margin_bottom = 11.0 if low else 13.0
+	func _draw() -> void:
+		var h := size.y
+		if _hp <= HURT:
+			# cut about: a notch out of the corner, the one mark a whole company never has
+			draw_colored_polygon(PackedVector2Array([Vector2(48, 0), Vector2(48, 19), Vector2(29, 0)]), UIKit.RED)
+			draw_line(Vector2(41, 3), Vector2(41, 10), Color.WHITE, 2.5)
+			draw_line(Vector2(41, 12), Vector2(41, 14), Color.WHITE, 2.5)
+		Hud._order_sign(self, _order)
+		if _num > 0:
+			var f := UIKit.heavy_font
+			var t: String = BattleView.ROMAN[_num]
+			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var at := Vector2(44.0 - w, h - 13.0)
+			draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0.06, 0.04, 0.03))
+			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#ffe9ad") if _look[3] else UIKit.MUTED)
+		draw_rect(Rect2(6, h - 10, 36, 5), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(6, h - 10, 36.0 * clampf(_hp, 0.0, 1.0), 5), UIKit.GREEN if _hp > 0.5 else UIKit.GOLD if _hp > 0.25 else UIKit.RED)
+
+const TILE_LEAST := 34.0
+## in War the roll keeps the left edge of the screen to itself from top to bottom, and the card stands beside it. So it never
+## folds or moves. Past two dozen companies or so it scrolls
+func _place_roll(vs: Vector2) -> void:
+	var room := vs.y - roll.position.y - 10.0
+	if not _in_war:
+		roll.size = Vector2(0, maxf(60.0, (card.position.y if card.visible else vs.y) - roll.position.y - 10.0))
+		return
+	var n := _tiles.size()
+	if n == 0: return
+	var px := clampf(floorf((room + 5.0) / n) - 5.0, TILE_LEAST, 48.0)
+	for id: int in _tiles: (_tiles[id] as RollTile).tall(px)
+	var over := maxf(0.0, n * (px + 5.0) - 5.0 - room)
+	_roll_off = clampf(_roll_off, 0.0, over)
+	roll.position.y -= _roll_off
+	roll.size = Vector2(48.0, maxf(room, n * (px + 5.0)) + _roll_off)
+var _roll_off := 0.0             ## how far it has been scrolled
+
+func _roll_wheel(ev: InputEvent) -> void:
+	if _in_war and ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_roll_off += -40.0 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else 40.0
+		if roll.is_inside_tree(): get_viewport().set_input_as_handled()
 
 var _ready_n := 0
 var _in_war := false
@@ -571,6 +662,7 @@ func hover_tip(t: String, over: Control = null) -> void:
 	hov_l.text = t
 	hov.size = Vector2.ZERO
 
+var called := Callable()         ## a company's name with its number, where several are alike (BattleView.called)
 var _of: Battle                  ## the battle on the screen, for the names in the chronicle
 
 func set_top(b: Battle, objective: String) -> void:
@@ -643,9 +735,10 @@ func _build_card() -> void:
 	actp = PanelContainer.new()
 	actp.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.TERRA, 0.6), 1, 12, 8))
 	add_child(actp)
-	actions = HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", ORDER_GAP)
+	actions = HFlowContainer.new()
+	actions.alignment = FlowContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("h_separation", ORDER_GAP)
+	actions.add_theme_constant_override("v_separation", ORDER_GAP)
 	actp.add_child(actions)
 	actp.visible = false
 	card.visible = false
@@ -673,7 +766,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 0)
 	head.add_child(vb)
-	var nm := UIKit.title(u.name, 20, side_col)
+	var nm := UIKit.title(called.call(u) if called.is_valid() else u.name, 20, side_col)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = 220
 	nm.size.x = 220
@@ -785,6 +878,8 @@ func _fit_actions(room: float) -> void:
 	for smaller: int in ORDER_PX:
 		px = smaller
 		if _row_of(l, w, px) <= room: break
+	# in War an order never loses its name: what doesn't go into one row makes two of them
+	if _in_war and not narrow and _row_of(l, w, px) > room: _two_rows(l, room); return
 	var bare := _row_of(l, w, px) > room
 	if bare: w = clampf(floorf((room + ORDER_GAP) / l.size()) - ORDER_GAP, BARE_LEAST, BARE_W)
 	var tall := 72.0
@@ -799,7 +894,29 @@ func _fit_actions(room: float) -> void:
 		b.add_theme_font_size_override("font_size", 14 if bare else px)
 		b.custom_minimum_size = Vector2(wide, tall)
 		b.size = Vector2(wide, 0)      # words wrap to the width a button has, so it has it before it's measured
-	actions.custom_minimum_size.x = minf(room, (l.size() * (w + ORDER_GAP) - ORDER_GAP) if bare else _row_of(l, w, px))
+	actions.custom_minimum_size.x = minf(room, ceilf((l.size() * (w + ORDER_GAP) - ORDER_GAP) if bare else _row_of(l, w, px)))
+
+## the orders in two rows, the first as long as the second or one longer, each with its picture before its name
+func _two_rows(l: Array[Button], room: float) -> void:
+	var n := ceili(l.size() / 2.0)
+	var w := floorf((room + ORDER_GAP) / n) - ORDER_GAP
+	var px: int = ORDER_PX[0]
+	for smaller: int in ORDER_PX:
+		px = smaller
+		if l.all(func(b: Button) -> bool: return _wide(b, w, px) <= w): break
+	var most := 0.0
+	for b in l: most = maxf(most, _wide(b, w, px))
+	w = minf(w, maxf(most, ORDER_W))
+	for b in l:
+		b.text = str(b.get_meta("says"))
+		b.set_meta("bare", false)
+		b.tooltip_text = str(b.get_meta("why"))
+		b.clip_text = false
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD if float(b.get_meta("wide")) > w else TextServer.AUTOWRAP_OFF
+		b.add_theme_font_size_override("font_size", px)
+		b.custom_minimum_size = Vector2(w, 66)
+		b.size = Vector2(w, 0)
+	actions.custom_minimum_size.x = minf(room, n * (w + ORDER_GAP) - ORDER_GAP)
 
 static func _row_of(l: Array[Button], w: float, px: int) -> float:
 	var sum := float(-ORDER_GAP)

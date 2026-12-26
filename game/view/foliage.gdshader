@@ -20,7 +20,7 @@ varying vec3 wpos;
 varying float hide;    // how much it stands in front of somebody (men_behind); worked out per corner, the cards are small
 
 void vertex() {
-	VERTEX *= 1.0 - 0.56 * over_order(MODEL_MATRIX[3].xz);
+	VERTEX *= tree_size(MODEL_MATRIX[3].xz);
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float ph = MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.23;
 	float h = max(VERTEX.y, 0.0);

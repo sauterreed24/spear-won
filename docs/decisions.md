@@ -548,7 +548,7 @@ What you see:
 - **A captured general is replaced by a named second.** Ptolemy was signing treaties from a cell.
 - **In War the sun always stands on our side of the mountains.** War borrowed the story's dusk, where the sun is low behind the far bank, and over an island seen from the south that left four pixels in ten of the land black. Dawn is now in the south-east and dusk in the west, both higher.
 - **Macedon chooses its beach on a bright morning, whatever hour the war is fought at.** It's the first look at the island. The hours go by in the dark moment while the camp is made.
-- **A town keeps its walls over a company and only its roofs go thin.** The men are a little harder to pick out in there, and they have their plates. A town cut down to its foot looked burnt.
+- **A town keeps its walls round a company and loses its roofs, cut clean.** Thinned roofs left a haze of dots over the men. The walls stay, since a town cut down to its foot looked burnt.
 - **A march is drawn on the floor of its hex and not up the cliff behind it.**
 - **In War a company's plate is its badge from far off and shows its strength only close to.** Forty bars on one screen hid the men they were about.
 - **End turn counts the companies without orders and asks once.** It used to say how many would "move by themselves", which was wrong for the ones told to hold.
@@ -564,3 +564,13 @@ What you see:
 - **The words about a company go away when the pointer moves on to a button.** They used to follow it and stand over End turn.
 - **Shields on the ground are scuffed and dusty, and go to the bottom of a river.** In clean paint, a broken army's looked like pink domes floating by the bank.
 - **The arrows for what a company will do by itself come a few pictures after its hexes and its card.** Working them out for a big army all at once stopped the game for a moment on every click.
+- **War is seen from 16 degrees steeper than the story, close in.** At the old angle the rear rank of a crowded fight stood behind the front one. High up over the island the angle comes back to nearly what it was.
+- **Trees in the middle of a fight are drawn at under half their size.** Thin ones still hid the men, and a wood with no trees at all wouldn't look like cover.
+- **A company's outline stops where the ground climbs.** It ran up crags and looked like a wall.
+- **A click in a crowd goes first to somebody it makes sense for.** With one of yours chosen, that's an enemy it can strike. With nobody chosen, it's one of yours with orders still to take.
+- **Alike companies have numbers, and keep them until they die.** A number that changed when another company fell would be worse than none. The only one of its kind has none.
+- **The strip has the left edge to itself and the card stands beside it.** The strip used to fold whenever the card opened, so the tile you were going for moved.
+- **When a company has more orders than one row can name, they stand in two rows.** Bare pictures meant pointing at each of seven to find out what it did.
+- **The bar over a fight goes away while somebody is speaking there.**
+- **A town's flag, roofs and outer walls open its page, unless the chosen company could go where you clicked.** They stand up in front of other hexes, and a march there is what was meant.
+- **The weather takes two and a half seconds to turn.** It comes between turns, and its skies and mist are made while the war is loading.

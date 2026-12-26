@@ -125,6 +125,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	rig.backed_out.connect(_back_out)
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
+	if b.mode == "war": hud.called = called
 	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), feats.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -133,6 +134,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	hud.hold_pressed.connect(func(): if not busy and b.phase == "player" and not b.over and not drawing and not royal.throwing: _did(["standing"]); _simple(b.hold_rest))
 	hud.command_pressed.connect(command)
 	hud.company_pressed.connect(_from_roll)
+	hud.company_pointed.connect(_point_out)
 	hud.threat_btn.toggled.connect(func(on: bool): show_threats = on; _did(["intent"] if on else []); _refresh())
 	hud.speed_btn.pressed.connect(func():
 		var k := 3.0 if _hurried else 1.0
@@ -224,7 +226,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 		var arrow := _painted(st)
 		arrow.reparent(stage)
 		arrow.global_position = at
-		field.warm_rain(stage)
+		field.warm_weather(stage)
 	# the company's panel, with its lettering and portrait
 	var first: Array = b.units.filter(func(u: Unit) -> bool: return u.side == "A" and u.alive())
 	if hud and not preview and not drawing and first: hud.show_unit(first[0], b)
@@ -309,6 +311,7 @@ func _process(delta: float) -> void:
 			if l is Label3D and is_instance_valid(l): (l as Label3D).scale = Vector3.ONE * ts
 	if b and not preview: _spread_plates(delta)
 	if war_ui: _page_on_top()
+	if _hint_until > 0 and Time.get_ticks_msec() > _hint_until: _hint_until = 0; if aim_k == "": hud.say_hint("")
 	_off_the_ground()
 	if royal.throwing: royal.watch()
 	if is_instance_valid(royal.node): royal.node.choosing = not busy and (sel != null or aim_k != "")
@@ -319,7 +322,11 @@ func _process(delta: float) -> void:
 
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch: touch = true
-	elif ev is InputEventMouseMotion and ev.relative.length() > 0 and not (ev is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)): pass
+	elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT: pressing = ev.pressed and get_viewport().gui_get_hovered_control() != null
+	elif ev is InputEventMouseMotion and ev.button_mask == 0: pressing = false
+
+## a button of ours is held down this moment. What is under it isn't drawn again until it comes up, or the click would be lost
+var pressing := false
 
 ## where a plate may go to get clear of the others, nearest its own place first: up a row at a time, and to either side.
 ## In rows of 27 points and halves of its width, so a crowd of them settles into something like brickwork
@@ -354,6 +361,7 @@ func _spread_plates(delta: float) -> void:
 		if b.mode == "war" and _matters(x[1]) != _matters(y[1]): return _matters(x[1])
 		return x[0].position.y > y[0].position.y)
 	var set_down: Array[Rect2] = kept.duplicate()
+	var under := _under_panels() if b.mode == "war" else ([] as Array[Rect2])
 	plates.clear()
 	_plate_on.clear()
 	for x: Array in all:
@@ -363,16 +371,24 @@ func _spread_plates(delta: float) -> void:
 			# has given way wants a little more room before it opens again, or it would flicker
 			n.plate_as("plate")
 			var whole := n.plate_box(rig.cam, high)
+			for o in under: if o.intersects(whole) and not o.has_point(whole.get_center()): n.plate_as("sign")
 			if set_down.any(func(o: Rect2) -> bool: return o.intersects(whole.grow(6.0 * one if x[2] else 0.0))): n.plate_as("sign")
 			x[0] = n.plate_box(rig.cam, high)
-		var spot := _spot_for(x[0], set_down, one, n.plate_to, SPOTS if not n.small else SIGN_SPOTS)
+		var about := set_down
+		if b.mode == "war":
+			n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id else 1 if n.id == _over else 0)
+			# a sign half under a panel comes out from it. One that is all the way under stays there, or it would stand by the
+			# panel's edge as if its men did
+			var half := under.filter(func(o: Rect2) -> bool: return o.intersects(x[0]) and not o.has_point((x[0] as Rect2).get_center()))
+			if half.size(): about = set_down.duplicate(); about.append_array(under)
+		var spot := _spot_for(x[0], about, one, n.plate_to, SPOTS if not n.small else SIGN_SPOTS)
+		if b.mode == "war" and not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
 		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
 		plates.append(set_down[-1])
 		_plate_on[n.id] = set_down[-1]
 		n.plate_to = spot
 		n.glide_plate(k)
 	_name_on.clear()
-	var under := _under_panels() if b.mode == "war" else ([] as Array[Rect2])
 	var names: Array = _town_marks.values().map(func(x: Array) -> Variant: return x.back() if x.size() else null)
 	names.append_array(_badges)
 	if is_instance_valid(_prisoner): names.append(_prisoner)
@@ -404,6 +420,18 @@ func _spread_plates(delta: float) -> void:
 ## with the eye higher than this every company in War is only its sign
 const SIGNS_FROM := 58.0
 const SIGN_SPOTS := [Vector2.ZERO, Vector2(0, 14), Vector2(0, -14), Vector2(-16, 0), Vector2(16, 0), Vector2(-16, 16), Vector2(16, 16), Vector2(0, 30)]
+## where a sign may go when nothing nearer is free: every place in a wider grid, the nearest first
+static var _far: Array = []
+static func _far_spots() -> Array:
+	if _far.is_empty():
+		for y in range(-5, 7): for x in range(-6, 7): _far.append(Vector2(x * 18, y * 14))
+		_far.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.length_squared() < q.length_squared())
+	return _far
+
+func _clear_at(r: Rect2, spot: Vector2, others: Array[Rect2], one: float) -> bool:
+	var q := Rect2(r.position + Vector2(spot.x, -spot.y) * one, r.size)
+	return not others.any(func(o: Rect2) -> bool: return o.intersects(q))
+
 var _plate_on := {}              ## unit id -> where its plate is on the screen, for the pointer
 var _name_on := {}               ## the cell of a town -> where its name is
 var _over := -1                  ## the company the pointer is on
@@ -786,6 +814,36 @@ func _spawn(v: Dictionary, animate: bool) -> UnitNode:
 		tw.tween_property(n, "scale", Vector3.ONE, 0.3 / spd)
 	return n
 
+## which of several companies of one kind each of ours is, in War: unit id -> I, II, III. It keeps its number as long as it
+## lives, and one raised later takes the first that is free. A company that is the only one of its kind shows none
+var _nums := {}
+func _number() -> void:
+	if b.mode != "war": return
+	var kinds := {}
+	for u in b.units: if u.side == "A" and u.alive() and not u.hero: kinds.get_or_add(u.name, []).append(u)
+	var now := {}
+	for k: String in kinds:
+		var taken := {}
+		for u: Unit in kinds[k]: if _nums.has(u.id): now[u.id] = _nums[u.id]; taken[_nums[u.id]] = true
+		for u: Unit in kinds[k]:
+			if now.has(u.id): continue
+			var n := 1
+			while taken.has(n): n += 1
+			now[u.id] = n; taken[n] = true
+	_nums = now
+	_many = {}
+	for k: String in kinds: if kinds[k].size() > 1: for u: Unit in kinds[k]: _many[u.id] = true
+	for id: int in nodes: (nodes[id] as UnitNode).set_number(number_of(id))
+var _many := {}
+
+func number_of(id: int) -> int: return int(_nums.get(id, 0)) if _many.has(id) else 0
+
+const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+## its name, with its number when there are more of them
+func called(u: Unit) -> String:
+	var n := number_of(u.id)
+	return u.name if n < 1 or n >= ROMAN.size() else "%s %s" % [u.name, ROMAN[n]]
+
 ## take a company off the field alive
 func _lift(id: int) -> void:
 	var n: UnitNode = nodes.get(id)
@@ -829,6 +887,7 @@ func _sync() -> void:
 		n.ring.transparency = 0.6 if done else 0.0
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
+	_number()
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
 	if fields: fields.sync()
@@ -1557,7 +1616,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 				await wait(0.3)
 		"treasury":
 			if war_ui: war_ui.refresh()
-		"weather": if not preview and field.wx != str(e.k): field.set_mood(field.tod, str(e.k))
+		"weather": if not preview and field.wx != str(e.k): field.turn_weather(str(e.k))
 		"last_company": hud.banner(str(e.text).get_slice(". ", 0) if e.side == "A" or not WarPanel.lasts(b.scenario as War) else WarPanel.brief(b.scenario as War), str(e.text).get_slice(". ", 1), "red" if e.side == "A" else "gold")
 		"shout":
 			var n: UnitNode = nodes.get(int(e.id))
@@ -1982,7 +2041,41 @@ func say(lines: Array) -> void:
 
 # ------------------------------------------------------------------ picking
 
+## in War, who is most likely meant by a click just now: while a blow or a command is being aimed, those it can go to, and
+## with nobody chosen one of ours who still has orders to take
+func _meant(u: Unit) -> bool:
+	if drawing or royal.throwing: return u.side == "A"
+	if aim_k != "" and aim_k != "face": return b.hex_of(u) in _aim_at
+	if sel and mode in ["move", "act", "target"] and atk_set.size(): return u.side != "A" and atk_set.has(b.hex_of(u).i) and (not moved or u in b.targets_from(sel, b.hex_of(sel)))
+	return u.side == "A" and b.can_order(u)
+
+## the company in War whose sign is under the pointer, or else whose men are. Signs never lie on each other, so there is no
+## doubt about one. Men do, and then the likelier of them is taken, and of two alike the one whose middle is nearer
+func _pick_in_war(sp: Vector2) -> Unit:
+	var best: Unit = null
+	var near := INF
+	for id: int in _plate_on:
+		var r: Rect2 = _plate_on[id]
+		var n: UnitNode = nodes.get(id)
+		if n == null or not n.is_visible_in_tree() or not r.grow(4.0).has_point(sp): continue
+		var u := b.unit_by_id(id)
+		if u == null or not u.alive() or _runaway(u): continue
+		var far := (0.0 if r.has_point(sp) else 100.0) + (0.0 if _meant(u) else 1.0)
+		if far < near: near = far; best = u
+	if best: return best
+	for u in b.units:
+		if not u.alive() or not nodes.has(u.id) or _runaway(u) or not (nodes[u.id] as UnitNode).is_visible_in_tree(): continue
+		var r := _body_box(nodes[u.id])
+		if not r.has_point(sp): continue
+		var off := (sp - r.get_center()) / r.size.maxf(1.0)
+		var far := off.length() + (0.0 if _meant(u) else 10.0)
+		if far < near: near = far; best = u
+	return best
+
 func _pick_unit(sp: Vector2) -> Unit:
+	if b.mode == "war":
+		var on := _pick_in_war(sp)
+		if on or not touch: return on
 	var best: Unit = null
 	var near := INF
 	# what he sees under the pointer: a plate first, since it lies over everything, and then the men themselves
@@ -2005,7 +2098,7 @@ func _pick_unit(sp: Vector2) -> Unit:
 		var p: Vector3 = nodes[u.id].position + Vector3(0, 1.4, 0)
 		if rig.cam.is_position_behind(p): continue
 		var s := rig.cam.unproject_position(p)
-		var dd := s.distance_squared_to(sp)
+		var dd := s.distance_squared_to(sp) * (0.4 if b.mode == "war" and _meant(u) else 1.0)
 		if dd < bd: bd = dd; best = u
 	return best
 
@@ -2019,10 +2112,15 @@ func _box_on(p: Vector3, wide: float, deep: float, high: float) -> Rect2:
 	if cam.is_position_behind(p): return Rect2()
 	var side := cam.global_basis.x * wide
 	var back := Vector3(-cam.global_basis.z.x, 0, -cam.global_basis.z.z).normalized() * deep
-	var a := cam.unproject_position(p - side - back)
-	var z := cam.unproject_position(p + side - back)
-	var top := cam.unproject_position(p + back + Vector3(0, high, 0))
-	return Rect2(a.x, top.y, z.x - a.x, maxf(a.y, z.y) - top.y)
+	# close under the eye a corner of it can lie behind the camera, and comes out on the wrong side of the screen
+	var out := Rect2()
+	var n := 0
+	for x: Vector3 in [p - side - back, p + side - back, p + back + Vector3(0, high, 0)]:
+		if cam.is_position_behind(x): return Rect2()
+		var at := cam.unproject_position(x)
+		out = Rect2(at, Vector2.ZERO) if n == 0 else out.expand(at)
+		n += 1
+	return out
 
 ## one of theirs who is running and can't be caught any more: he is no use to anybody while the others are being hunted
 func _runaway(u: Unit) -> bool:
@@ -2077,25 +2175,37 @@ func _ride_down(sp: Vector2) -> bool:
 	await _do_attack(u, t, at)
 	return true
 
-## the town whose houses or whose name are under the pointer
-func _pick_town(sp: Vector2) -> Cell:
+## the town whose name is under the pointer
+func _pick_name(sp: Vector2) -> Cell:
+	if b.mode == "war": for i: int in _name_on: if (_name_on[i] as Rect2).grow(2.0).has_point(sp): return b.map.cells[i]
+	return null
+
+## the town whose houses or whose name are under the pointer. `all`: its outer walls, its roofs and its flag as well, which
+## stand up in front of other hexes
+func _pick_town(sp: Vector2, all := false) -> Cell:
 	if b.mode != "war": return null
-	for i: int in _name_on: if (_name_on[i] as Rect2).grow(2.0).has_point(sp): return b.map.cells[i]
+	var named := _pick_name(sp)
+	if named: return named
 	var best: Cell = null
 	var near := INF
 	for t: Dictionary in (b.scenario as War).state.towns:
 		var c := b.map.cells[int(t.i)]
 		var p := field.cell_pos(c)
 		var far := rig.cam.global_position.distance_to(p)
-		if far < near and _box_on(p, 1.7, 1.2, 3.0).has_point(sp): near = far; best = c
+		if far >= near: continue
+		var on := _box_on(p, 1.7, 1.2, 3.0).has_point(sp)
+		if all and not on: on = _box_on(p, 2.7, 2.0, 3.2).has_point(sp) or _box_on(p + Vector3(-0.95, 0, -1.65), 0.8, 0.1, 5.2 if t.cap else 4.2).has_point(sp)
+		if on: near = far; best = c
 	return best
 
 func _pick_cell(sp: Vector2) -> Cell:
 	var town := _pick_town(sp)
 	if town: return town
 	var g := rig.ground_at(sp)
-	if g == Vector3.INF: return null
-	return field.cell_at_world(g.x, g.z)
+	var c := field.cell_at_world(g.x, g.z) if g != Vector3.INF else null
+	# a flag or a roof is the town it stands on, unless the chosen company could go where the ground behind it is
+	if c == null or sel == null or not (rg.has(c.i) or atk_set.has(c.i) or ways.has(c.i)): town = _pick_town(sp, true)
+	return town if town else c
 
 func _on_hover(sp: Vector2) -> void:
 	if b.mode == "war":
@@ -2135,7 +2245,8 @@ var _ground_tip := ""
 func _off_the_ground() -> void:
 	if _ground_tip == "" or get_viewport().gui_get_hovered_control() == null: return
 	if hud.hov.visible and hud.hov_l.text == _ground_tip: hud.hover_tip("")
-	_ground_tip = ""; _hov_key = ""; _over = -1
+	_ground_tip = ""; _hov_key = ""
+	if not get_viewport().gui_get_hovered_control() is Hud.RollTile: _over = -1
 
 ## what the pointer is over, in a few words: who they are, and what a blow at them would do
 var _hov_key := ""
@@ -2159,7 +2270,7 @@ func _hover_words(sp: Vector2) -> void:
 	var key := "%d/%d/%s/%d/%d" % [o.id, sel.id if sel else 0, mode, roundi(o.hp), b.turn]
 	if key == _hov_key: return
 	_hov_key = key
-	var t := "[b]%s[/b]  %d of %d" % [o.name, roundi(o.hp), o.maxhp]
+	var t := "[b]%s[/b]  %d of %d" % [called(o), roundi(o.hp), o.maxhp]
 	var more := ""
 	var chase := PursuitView.tip(self, sel, o)
 	if chase != "": t += chase
@@ -2315,7 +2426,11 @@ func _aim_tap(o: Unit, h: Cell) -> void:
 			_refresh()
 		else: aim_stop()
 		return
-	if h == null or not h in _aim_at: aim_stop(); return
+	if h == null or not h in _aim_at:
+		var no := _aim_no(o)
+		aim_stop()
+		if no != "": hud.say_hint(no); _hint_until = Time.get_ticks_msec() + 4000
+		return
 	if DB.skill(aim_k).act == "swap" and aim_first == null:
 		aim_first = o
 		Audio.sfx("click")
@@ -2327,6 +2442,26 @@ func _aim_tap(o: Unit, h: Cell) -> void:
 	var two: Cell = h if aim_first else null
 	aim_stop()
 	await _command(k, one, two)
+
+## why the command being aimed can't go to the company that was clicked, or "" when no company was
+func _aim_no(o: Unit) -> String:
+	if o == null: return ""
+	var S := DB.skill(aim_k)
+	var ours: bool = S.tgt in ["ours", "swap"]
+	if S.tgt == "hex": return "Nothing there will burn" if HexMap.dist(o, b.hero_of("A")) <= int(S.get("rng", 0)) else "Too far from %s" % b.hero_name
+	if ours != (o.side == "A"): return "%s is for %s" % [S.n, "your own companies" if ours else "the enemy's companies"]
+	if o.routed: return "They're running and won't listen"
+	var h := b.hero_of("A")
+	if o == h: return "%s can't give that order to himself" % b.hero_name
+	if ours and not o in Commands.in_circle(b) or not ours and h and HexMap.dist(o, h) > int(S.get("rng", 0)): return "Too far from %s" % b.hero_name
+	if S.act == "again":
+		if not o.acted: return "They haven't had their orders yet"
+		if Bolting.out_of_hand(b, o): return "They're out of hand"
+	if S.act == "swap": return "They can't change places"
+	if o.boss != "": return "It doesn't work on their general"
+	if S.act == "bribe": return "They won't be bought while they can still fight"
+	return "They won't take that"
+var _hint_until := 0             ## when a line that answers a click goes away again
 
 func _command(k: String, at: Cell = null, with: Cell = null) -> void:
 	busy = true
@@ -2359,6 +2494,14 @@ func _on_tap(sp: Vector2) -> void:
 	if aim_k in PieceB.AIMS: await feats.aim_tap(h); return
 	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
+	if pu == null and b.phase == "player" and mode != "sail":
+		# its name, or its walls and flag with nothing the chosen company could do there, opens the page of the town, whoever is in it
+		var t := _pick_name(sp)
+		if t == null and h and h == _pick_town(sp, true) and not (u and (rg.has(h.i) or atk_set.has(h.i))): t = h
+		if t:
+			if u: await _deselect()
+			if not busy: _war_tap(t)
+			return
 	if o == null and not moved and not (u and h and (rg.has(h.i) or atk_set.has(h.i))) and pieces.tap(sp): return
 	if b.phase != "player":
 		if o: info_unit = o; _refresh()
@@ -2487,6 +2630,13 @@ func _clear_sel() -> void:
 	if ways.size():
 		ways = {}
 		sea.show_ships(b.scenario as War)
+
+## the pointer is on a company's tile: the company lights up where it stands, and nothing else moves
+func _point_out(id: int) -> void:
+	if b.mode != "war": return
+	if _over >= 0 and nodes.has(_over): (nodes[_over] as UnitNode).beckon(false)
+	_over = id
+	if id >= 0 and nodes.has(id): (nodes[id] as UnitNode).beckon(true)
 
 ## a company was picked off the roll at the side of the screen
 func _from_roll(id: int) -> void:
@@ -3240,6 +3390,7 @@ func _panels_soon() -> void:
 	for part: Callable in [_refresh_card, _refresh_top, _refresh_rest]:
 		_panels_due = Engine.get_process_frames() + 1
 		await get_tree().process_frame
+		while pressing and mine == _owed and is_inside_tree(): await get_tree().process_frame
 		# a newer one does it all again, and whatever made us busy ends with one of its own
 		if mine != _owed or not is_inside_tree() or busy or not hud or drawing or royal.throwing: return
 		part.call()
@@ -3268,8 +3419,9 @@ func _refresh_card() -> void:
 func _refresh_top() -> void:
 	if war_ui: war_ui.refresh()
 	hud.set_commands(Commands.known(b).map(func(k: String) -> Array: return [k, Commands.why_not(b, k)]) if b.phase == "player" and b.hero_of("A") else [], aim_k)
+	_number()
 	hud.set_roll(b, sel, func(u: Unit) -> bool: return b.can_order(u) and (u.paid >= 0 or b.cp >= b.cost(u)),
-		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0)
+		func(u: Unit) -> int: return nodes[u.id]._class_icon() if nodes.has(u.id) else 0, func(u: Unit) -> int: return number_of(u.id))
 	_show_intent()
 
 func _refresh_rest() -> void:

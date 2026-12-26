@@ -150,6 +150,7 @@ func _leave_out(k: float) -> void:
 ## the painted edge round the ground the company stands on. It follows the lie of the land, turns with the
 ## company and is heavier along the front
 const RIM := 40
+const CLIMB := 0.9               ## metres the edge may rise or fall from where the company stands
 func _build_ring() -> void:
 	ring = MeshInstance3D.new()
 	ring.mesh = ArrayMesh.new()
@@ -174,16 +175,23 @@ var _mid := 0.0                     ## how far behind the hex's centre the middl
 func _lay_ring(xf: Transform3D) -> void:
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array()
 	var origin := ring.global_position
+	var low := _floor(xf.origin)
 	for k in RIM:
 		var a := TAU * (k + 0.5) / RIM
 		# a square with its corners well rounded
 		var c := cos(a); var q := sin(a)
 		var e := pow(pow(absf(c), 4.2) + pow(absf(q), 4.2), -1.0 / 4.2)
 		var front := clampf((-q * e - 0.75) * 8.0, 0.0, 1.0)
+		# where the ground goes up a wall or down a cliff the line stays on this side of it, near the men's feet
+		var back := 1.0
+		for turn in 4:
+			var far := xf * Vector3(c * e * (_half.x + 0.34) * back, 0, q * e * (_half.y + 0.34) * back + _mid)
+			if absf(_floor(far) - low) < CLIMB: break
+			back -= 0.13
 		for j in 2:
 			var out := 0.34 if j == 1 else -0.3
-			var p := xf * Vector3(c * e * (_half.x + out), 0, q * e * (_half.y + out) + _mid)
-			v.append(Vector3(p.x, _floor(p) + 0.05, p.z) - origin)
+			var p := xf * Vector3(c * e * (_half.x + out) * back, 0, q * e * (_half.y + out) * back + _mid)
+			v.append(Vector3(p.x, clampf(_floor(p), low - CLIMB, low + CLIMB) + 0.05, p.z) - origin)
 			uv.append(Vector2(front, j))
 		var i := k * 2; var n := (k + 1) % RIM * 2
 		ix.append_array(PackedInt32Array([i, i + 1, n + 1, i, n + 1, n]))
@@ -1259,13 +1267,31 @@ func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var deep := -(cam.global_transform.affine_inverse() * at).z
 	if deep < 0.5: return Rect2()
 	var one := high / 900.0      # a point of the plate's drawing on this screen
+	var tab := 17.0 if number > 0 else 0.0
 	if small:
 		var q := cam.unproject_position(at)
-		return Rect2(q.x - 14.0 * one, q.y - 25.0 * one, 28.0 * one, 35.0 * one)
+		return Rect2(q.x - (14.0 + tab) * one, q.y - 25.0 * one, (28.0 + tab) * one, 35.0 * one)
 	var pt := 2.0 * deep * tan(deg_to_rad(cam.fov) * 0.5) / 900.0
 	var k := one * minf(1.0, _widest / 108.0 / pt)
 	var p := cam.unproject_position(at)
-	return Rect2(p.x - 55.0 * k, p.y - 25.0 * k, 108.0 * k, 26.0 * k)
+	# the signs of what they are doing stand over the plate, in the middle of it
+	var over := 24.0 if _chips and _chip_n > 0 and sides.has(info.side) else 0.0
+	var wide := maxf(53.0, (29.0 if k / one >= 0.86 else 11.0) * _chip_n + 1.0) if over > 0.0 else 53.0
+	var left := minf(-55.0 - tab, -wide)
+	return Rect2(p.x + left * k, p.y - (25.0 + over) * k, (wide - left) * k, (26.0 + over) * k)
+
+var number := 0                    ## which of several companies of one kind this is, or 0 (BattleView._number)
+func set_number(n: int) -> void:
+	if n == number: return
+	number = n
+	_plate.set_shader_parameter("num", float(n) if n <= 12 else 0.0)
+
+var _lit := 0
+## 0 as it is, 1 under the pointer (theirs or their tile's), 2 chosen
+func light(n: int) -> void:
+	if n == _lit: return
+	_lit = n
+	_plate.set_shader_parameter("lit", float(n))
 
 var small := false                 ## only a sign: the class on its side's colour and a sliver of strength
 var _widest := 4.7
@@ -1473,6 +1499,10 @@ func set_routed(on: bool) -> void:
 		_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 		return
 	for f in figs: f.rotation.z = 0.25 if on else 0.0
+
+## their ground lights up under them while the pointer is on their tile
+func beckon(on: bool) -> void:
+	_ring_mat.set_shader_parameter("beckon", 1.0 if on else 0.0)
 
 func set_selected(on: bool) -> void:
 	_ring_mat.set_shader_parameter("chosen", 1.0 if on else 0.0)

@@ -286,7 +286,7 @@ func test_the_strip_keeps_its_order_and_the_eye_its_height() -> void:
 	var v := _view(b)
 	v.hud.auto = false
 	await wait_process_frames(2)
-	var ids := func() -> Array: return v.hud.roll.get_children().filter(func(x: Node) -> bool: return not x.is_queued_for_deletion()).map(func(x: Node) -> String: return str(x.get_meta("words")).get_slice("\n", 0))
+	var ids := func() -> Array: return v.hud.roll.get_children().filter(func(x: Node) -> bool: return not x.is_queued_for_deletion()).map(func(x: Node) -> String: return str(x.words).get_slice("\n", 0))
 	var was: Array = ids.call()
 	assert_true("Menon" in str(was[0]))
 	b.units.reverse()
