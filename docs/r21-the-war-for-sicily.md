@@ -162,7 +162,12 @@ R20's bar at top centre shows each power's will, from 100 and never above. Numbe
 | Scheme ruined / ruined after you named it | -6 / -18 for him |
 | A company lost (not a town's militia) | -1 |
 | Scheme comes off | You -18, him +10 |
-| Three quarters of the towns held against you at your turn's start | -8 |
+| Three quarters of the towns held against you at your turn's start, unless your last throw is on | -8 |
+| His scheme ran out of days and nobody of yours kept him out / after you named it | -3 / -6 for him |
+| A last throw won | him +25, the other side -20 |
+| A last throw beaten / out of days | -30 / -15 |
+
+**The last throw** (`last_throw.gd`), once a side: with three quarters of the towns against it or 30 will left, a power calls in every company and comes for one named thing. He says so a turn ahead. While it's on nobody signs. A beaten general asks for terms the next morning. **The free towns** (`free_towns.gd`): from the second one a power takes, the two nearest arm each time. **No general is shut in** (`breakout.gd`): two roads out of every seat, and he sails round with half his men, or goes at the weakest place in the line with everybody else.
 
 At 0 you sign. A side with no town and no ships at sea, or nobody left and no means to raise anyone, goes to 0 at once. Taking a capital or three quarters of the towns no longer wins by itself.
 

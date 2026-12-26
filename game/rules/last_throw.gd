@@ -25,6 +25,8 @@ const WON := 25                ## will: what he gets back, and what it costs the
 const WON_FROM := -20
 const LOST := -30              ## and what it costs him when he's beaten
 const LATE := -15              ## or runs out of days
+const LAST_CALL := 28          ## nobody calls one after this turn
+const LAST_DAY := 33           ## and by the end of this one it's settled, whoever was still on the road
 const LIVES := 4               ## turns after he has won it before lost towns wear him down again
 
 static func fresh() -> Dictionary: return {"A": _none(), "B": _none()}
@@ -51,6 +53,7 @@ static func can_call(w: War, side := "A") -> String:
 	if side == "A" and w.battle.phase != "player": return "Wait for your turn"
 	if x.stage != "": return "Your men have done that once in this war" if side == "A" else "done"
 	if w.held(_foe(side)) < w.need() and War._i(w.state.will[side]) > LOW: return "Only when %s holds three quarters of the towns, or your will is down to %d" % [War.FAC[w.fac_of(_foe(side))].n, LOW]
+	if w.battle.turn > LAST_CALL: return "The men have been out too long. They'd never follow you"
 	if Peace.truce(w): return "There's a truce"
 	if Peace.offers(w): return "His herald is here. Answer him first"
 	if _men(w, side).size() < LEAST: return "It takes %d companies" % LEAST
@@ -166,7 +169,7 @@ static func _march(w: War, side: String) -> void:
 	var from := Scheme.middle(w, men) if men.size() else c
 	x.stage = "out"; x.turn = b.turn
 	x.ids = men.map(func(u: Unit) -> int: return u.id)
-	x.due = b.turn + maxi(DAYS_LEAST, ceili(HexMap.dist(from, c) / float(PACE)) + (Scheme._siege(w, w.town_at(c)) if x.k != "general" else 0) + DAYS)
+	x.due = mini(LAST_DAY, b.turn + maxi(DAYS_LEAST, ceili(HexMap.dist(from, c) / float(PACE)) + (Scheme._siege(w, w.town_at(c)) if x.k != "general" else 0) + DAYS))
 	for u: Unit in men: u.mor = maxf(u.mor, u.mor_max); u.fat = 0; u.cd = {}
 	b.log_chron("%s with %d companies. %s until turn %d." % ["%s marched" % w.leader(side), men.size(), "You have" if side == "A" else "He has", x.due], "gold" if side == "A" else "bad")
 	_tell(w, side)

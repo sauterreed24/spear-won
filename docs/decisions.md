@@ -564,3 +564,9 @@ What you see:
 - **The words about a company go away when the pointer moves on to a button.** They used to follow it and stand over End turn.
 - **Shields on the ground are scuffed and dusty, and go to the bottom of a river.** In clean paint, a broken army's looked like pink domes floating by the bank.
 - **The arrows for what a company will do by itself come a few pictures after its hexes and its card.** Working them out for a big army all at once stopped the game for a moment on every click.
+- **A war ends in a last throw, not a countdown.** Losing 8 will a turn for holding too few towns was a war won by waiting, with nothing for either side to decide.
+- **A last throw can also be called at 30 will.** On towns alone it came up in hardly any war, and a beaten side with half the island has as much reason to risk it.
+- **From the second free town a power takes, the two nearest arm.** The opening was the same walk over militia for ten turns.
+- **A general shut in behind his mountain goes round by sea with half his men and hits the weakest place in the line with the rest.** Rome used to stand at Messana with twenty companies for a whole war.
+- **Slingers and archers on "Stay with the army" keep behind the line, and a company cut to pieces falls back.** They used to walk into ten of his to throw one volley.
+- **A scheme that only ran out of days costs him 3 will instead of 6.** You hadn't done anything.

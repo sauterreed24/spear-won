@@ -52,8 +52,8 @@ static func add(w: War, side: String, n: int, why: String) -> void:
 	if S.why != "" or not side in ["A", "B"]: return
 	if n > 0 and w.battle.turn >= WEARY and why != "throw_won": return
 	var was: Dictionary = S.will.duplicate()
-	# (nobody signs with everything he has on the road, unless it's his own men who have had enough)
-	S.will[side] = clampi(of(w, side) + n, int(LastThrow.live(w, side) and why != "weary"), START)
+	# (nobody signs with everything he has on the road)
+	S.will[side] = clampi(of(w, side) + n, int(LastThrow.live(w, side)), START)
 	if S.will[side] == was[side]: return
 	note_down(S.will_log, w.battle.turn, side, why, S.will[side] - was[side])
 	if n < 0: WarTale.blow(w, side, War._i(was[side]) - War._i(S.will[side]), why)

@@ -3,7 +3,8 @@ extends RefCounted
 ## What his general does when your army stands in every way out of his country. Before this he marched on the spot behind
 ## Messana for twenty turns with twenty companies.
 ##
-## He is shut in when nobody in his main body can walk to a town that isn't his without going through your men. Then he puts
+## He is shut in when nobody in his main body can walk to a town that isn't his without going through your men, and as good
+## as shut in when he has a big army and a town or two to show for it well into the war. Then he puts
 ## a real force to sea, half of what he has and SAIL at most, for the softest town the ships can reach, and it goes on from
 ## there a town at a time. Whoever stays behind goes for the weakest place in your line, all of them together, as soon as
 ## they are a match for the men who hold it. Nobody else is left standing in the queue.
@@ -15,6 +16,9 @@ extends RefCounted
 ## harbour they sail from, and the ones going down to it, who take no part in the attack.
 
 const HOME := 9            ## no farther from his seat than this
+const SLOW := 8            ## by this turn he ought to have more than FEW_TOWNS
+const FEW_TOWNS := 2
+const BIG := 8             ## if he has this many companies round his seat
 const LEAST := 5           ## companies in the field before it's worth calling him shut in
 const FROM := 3            ## not before this turn: until then nobody has gone anywhere
 const SAIL := 6            ## the most that go by sea
@@ -72,6 +76,16 @@ static func shut_in(w: War) -> Dictionary:
 					elif x.t == "town" and not seen.has(x.i) and _open(w, x): return {}
 	return {"wall": wall.values(), "front": front.values(), "at": start}
 
+## the road may be open, but he has had eight turns and a big army and hasn't got anywhere: {} or the same as shut_in
+static func cooped(w: War) -> Dictionary:
+	if w.battle.turn < SLOW or w.held("B") > FEW_TOWNS: return {}
+	var men := Scheme._field(w).filter(func(u: Unit) -> bool: return not u.id in party_ids(w))
+	var seat := w.cap_cell("B")
+	if men.size() < BIG or seat == null: return {}
+	var mid := Scheme.middle(w, men)
+	if HexMap.dist(mid, seat) > HOME: return {}
+	return {"wall": Scheme._ours(w).filter(func(u: Unit) -> bool: return HexMap.dist(u, mid) <= HAND), "front": [], "at": mid}
+
 ## a town he hasn't got and could have: free, or yours with hardly anybody by it
 static func _open(w: War, c: Cell) -> bool:
 	var t := w.town_at(c)
@@ -101,11 +115,12 @@ static func turn(w: War) -> void:
 	_party_goes(w)
 	await w.battle._breath()
 	var x := shut_in(w)
+	if x.is_empty(): x = cooped(w)
 	if x.is_empty(): S.erase("shut"); return
 	S.shut = turns(w) + 1
 	await _sail(w, x)
 	await w.battle._breath()
-	_break(w, x)
+	if x.front.size() or not Scheme.out(w): _break(w, x)
 
 ## half his men put to sea. Whoever is in a harbour goes now, and if there aren't enough of them the next go down to it
 static func _sail(w: War, x: Dictionary) -> void:

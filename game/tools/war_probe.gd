@@ -116,7 +116,7 @@ func _init() -> void:
 							"off": o.off[kind] = o.off.get(kind, 0) + 1
 							"dropped": o.dropped += 1
 							"named": o.named += 1
-						if e.what in ["ruined", "off", "dropped"] and o.ways.size() and o.ways[-1][2] == "": o.ways[-1][2] = e.what if e.what != "ruined" else e.how; o.ways[-1][6] = t1; o.ways[-1][7] = Scheme.strength(w); o.ways[-1][8] = w.state.scheme.targets.filter(func(i: int) -> bool: return w.town_at(b.map.cells[i]).side == "B").size()
+						if e.what in ["ruined", "off", "dropped"] and o.ways.size() and o.ways[-1][2] == "": o.ways[-1][2] = e.what if e.what != "ruined" else e.how; o.ways[-1][6] = t1; o.ways[-1][7] = Scheme.strength(w); o.ways[-1][8] = w.state.scheme.targets.filter(func(i: int) -> bool: return w.town_at(b.map.cells[i]).get("side", "") == "B").size()
 			o.line.append([w.state.will.A, w.state.will.B, w.held("A"), w.held("B"), b.side_units("A").size(), b.side_units("B").size()])
 			var lead := signi(w.state.will.A - w.state.will.B)
 			if lead != 0 and led != 0 and lead != led: o.leads += 1
