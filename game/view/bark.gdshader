@@ -13,7 +13,7 @@ varying vec3 wpos;
 varying float hide;
 
 void vertex() {
-	VERTEX *= 1.0 - 0.56 * over_order(MODEL_MATRIX[3].xz);
+	VERTEX *= tree_size(MODEL_MATRIX[3].xz);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	hide = 0.0;
 	if (PROJECTION_MATRIX[3][3] < 0.5) {

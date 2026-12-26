@@ -19,6 +19,8 @@ uniform vec2 shift = vec2(0.0);          // points across and up the screen, cle
 uniform float widest = 4.7;             // metres
 uniform float small = 0.0;              // 1: only the tile, with a sliver of strength under it, the same size at every height
 uniform float spent = 0.0;              // 1: broken men, so the army's colour goes out of it
+uniform float num = 0.0;                // 1 to 12: which of several companies of one kind this is, on a tab before the tile
+uniform float lit = 0.0;                // 1: the pointer is on them or on their tile, 2: the one that is chosen
 varying vec2 pv;
 varying float words;
 varying float fat;
@@ -56,6 +58,19 @@ void fragment() {
 	vec3 cream = lin(vec3(0.965, 0.918, 0.816));
 	float low = morale >= 0.0 ? 0.0 : 3.0;
 	vec2 px = small > 0.5 ? pv - vec2(41.0, 0.0) : pv;      // the tile over the middle of them
+	float tab = num > 0.5 ? 17.0 : 0.0;
+	if (lit > 0.5) {
+		// a white line round the whole of it, so the chosen one is found at a glance
+		float all = small > 0.5 ? box(px, vec2(-55.0 - tab, -9.5), vec2(-27.0, 25.0), 4.0) : box(px, vec2(-55.0 - tab, -3.0), vec2(53.0, 25.0), 4.0);
+		over(d, glaze, 0.8 * smoothstep(aa, -aa, all - 4.0));
+		over(d, vec3(1.0), smoothstep(aa, -aa, all - 2.6) * (lit > 1.5 ? 1.0 : 0.75));
+	}
+	if (num > 0.5) {
+		over(d, glaze, 0.95 * smoothstep(aa, -aa, box(px, vec2(-72.0, -2.0), vec2(-50.0, 24.0), 4.0)));
+		float n = num - 1.0;
+		vec2 cell = n < 7.5 ? vec2(n * 64.0, 448.0) : vec2((n - 4.0) * 64.0, 192.0);
+		over(d, lin(vec3(1.0, 0.9, 0.62)), ink(cell, vec2(64.0), (px - vec2(-71.0, 2.0)) / vec2(16.0, 18.0)));
+	}
 	vec3 dye = mix(army, vec3(dot(army, vec3(0.3, 0.55, 0.15))) * 0.55, spent * 0.85);
 	if (small < 0.5) {
 	// the bar's bed, then the tile over its end

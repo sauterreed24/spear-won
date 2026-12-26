@@ -1131,10 +1131,73 @@ func _apply_grade(e: Environment) -> void:
 	t.gradient = g
 	e.adjustment_color_correction = t
 
+## The weather turns in the middle of a war: the light goes over to it in a couple of seconds, and the rain or the mist comes
+## up with it. Everything that takes time to make was made behind the curtain (warm_weather)
+const TURNING := 2.4
+func turn_weather(k: String) -> void:
+	if wx == k: return
+	if env == null: wx = k; return
+	var was := _light_now()
+	set_mood(tod, k)
+	var to := _light_now()
+	_turning = [was, to, 0.0]
+	_light_as(was, to, 0.0)
+
+var _turning: Array = []
+func _light_now() -> Dictionary:
+	var e := env.environment
+	return {"sun": sun.light_energy, "sun_c": sun.light_color, "dark": sun.shadow_opacity, "sky": (e.sky.sky_material as PanoramaSkyMaterial).energy_multiplier, "amb": e.ambient_light_energy,
+		"amb_c": e.ambient_light_color, "exp": e.tonemap_exposure, "fog": e.fog_density, "fog_c": e.fog_light_color, "low": e.fog_height_density, "sat": e.adjustment_saturation}
+
+func _light_as(a: Dictionary, z: Dictionary, k: float) -> void:
+	var e := env.environment
+	sun.light_energy = lerpf(a.sun, z.sun, k)
+	sun.light_color = (a.sun_c as Color).lerp(z.sun_c, k)
+	sun.shadow_opacity = lerpf(a.dark, z.dark, k)
+	(e.sky.sky_material as PanoramaSkyMaterial).energy_multiplier = lerpf(a.sky, z.sky, k)
+	e.ambient_light_energy = lerpf(a.amb, z.amb, k)
+	e.ambient_light_color = (a.amb_c as Color).lerp(z.amb_c, k)
+	e.tonemap_exposure = lerpf(a.exp, z.exp, k)
+	e.fog_density = lerpf(a.fog, z.fog, k)
+	e.fog_light_color = (a.fog_c as Color).lerp(z.fog_c, k)
+	e.fog_height_density = lerpf(a.low, z.low, k)
+	e.adjustment_saturation = lerpf(a.sat, z.sat, k)
+	if _rain:
+		var m := _rain.material_override as ShaderMaterial
+		var c: Color = m.get_meta("tint")
+		m.set_shader_parameter("tint", Color(c, c.a * k))
+
+func _turn_light(delta: float) -> void:
+	_turning[2] += delta / TURNING
+	_light_as(_turning[0], _turning[1], smoothstep(0.0, 1.0, _turning[2]))
+	if _turning[2] >= 1.0: _turning = []
+
+## War's four weathers share what they can: a sky that is already up stays up, and the mist is laid once
+var _skies := {}
+var _mist: Node3D
+func warm_weather(stage: Node3D) -> void:
+	warm_rain(stage)
+	for k: String in ["storm", tod]: _sky_of(k)
+	if not is_instance_valid(_mist): _build_mist()
+	_mist.visible = true       # drawn behind the curtain for as long as the rest of what is warmed there
+	stage.tree_exiting.connect(func() -> void: if is_instance_valid(_mist): _mist.visible = wx == "mist")
+
+func _sky_of(mood: String) -> Sky:
+	var key: String = SKIES.get(mood, SKIES.dawn)
+	if war and _skies.has(key): return _skies[key]
+	var sky := Sky.new()
+	var pano := PanoramaSkyMaterial.new()
+	pano.panorama = load(key)
+	sky.sky_material = pano
+	sky.radiance_size = Sky.RADIANCE_SIZE_128 if quality == 0 else Sky.RADIANCE_SIZE_256
+	if war: _skies[key] = sky
+	return sky
+
 ## War mode changes the weather as it goes; the story chapters set it once
 func set_mood(time_of_day: String, weather: String) -> void:
 	tod = time_of_day
 	wx = weather
+	_turning = []
 	for n in [env, sun, _fx]:
 		if is_instance_valid(n): n.free()
 	_rain = null
@@ -1163,11 +1226,9 @@ func _build_light() -> void:
 		[RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][clampi(quality, 0, 2)])
 	var mood := "storm" if wx == "storm" else tod
 	var e := Environment.new()
-	var sky := Sky.new()
-	var pano := PanoramaSkyMaterial.new()
-	pano.panorama = load(SKIES.get(mood, SKIES.dawn))
-	sky.sky_material = pano
-	sky.radiance_size = Sky.RADIANCE_SIZE_128 if quality == 0 else Sky.RADIANCE_SIZE_256
+	var sky := _sky_of(mood)
+	var pano := sky.sky_material as PanoramaSkyMaterial
+	pano.energy_multiplier = 1.0
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -1395,7 +1456,10 @@ func _build_fx(fire_k: float, wet: float) -> void:
 		m.set_shader_parameter("fire_pos", arr)
 		m.set_shader_parameter("fire_col", Color(1.0, 0.5, 0.2, 0.55 * fire_k))
 	_paint_fires()
-	if wx == "mist": _build_mist()
+	if wx == "mist" and not is_instance_valid(_mist): _build_mist()
+	if is_instance_valid(_mist):
+		_mist.visible = wx == "mist"
+		(_mist.get_meta("mat") as ShaderMaterial).set_shader_parameter("tint", _mist_tint())
 	if wx == "rain" or wx == "storm": _build_rain(wx == "storm")
 	_bolt_t = 3.0
 
@@ -1441,6 +1505,8 @@ static func flame_mesh(list: Array, glow: float) -> MultiMeshInstance3D:
 
 ## low mist lying in the river bed (or over all the low ground when there is no river): stacked sheets
 ## that fade where they meet the banks, drifting slowly
+func _mist_tint() -> Color: return Color("#c4b2bc") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
+
 func _build_mist() -> void:
 	var wet_cells: Array[Cell] = []
 	for c in map.cells:
@@ -1458,8 +1524,12 @@ func _build_mist() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://view/mist.gdshader")
 	mat.set_shader_parameter("noise_tex", load("res://assets/env/ground/macro_noise.png"))
-	var col := Color("#c4b2bc") if tod == "dusk" else Color("#c8ccd2") if tod != "night" else Color("#3a4458")
-	mat.set_shader_parameter("tint", col)
+	mat.set_shader_parameter("tint", _mist_tint())
+	_mist = Node3D.new()
+	_mist.name = "Mist"
+	(self if war else _fx).add_child(_mist)
+	_mist.set_meta("mat", mat)
+	var near := PackedFloat32Array()
 	for L in layers:
 		var y := WATER_Y + 0.35 + L * 0.85
 		var st := SurfaceTool.new()
@@ -1469,15 +1539,25 @@ func _build_mist() -> void:
 		var nz := int((z1 - z0) / stp) + 1
 		var a := PackedFloat32Array()
 		a.resize(nx * nz)
+		if near.is_empty() and not low:
+			# how far each point is from the nearest water, as far as it matters
+			near.resize(nx * nz)
+			near.fill(99.0)
+			var span := int(13.0 / stp) + 1
+			for c in wet_cells:
+				var w := _ctr[c.i]
+				var ci := int((w.x - x0) / stp)
+				var cj := int((w.y - z0) / stp)
+				for j in range(maxi(0, cj - span), mini(nz, cj + span + 2)):
+					for i in range(maxi(0, ci - span), mini(nx, ci + span + 2)):
+						near[j * nx + i] = minf(near[j * nx + i], w.distance_to(Vector2(x0 + i * stp, z0 + j * stp)))
 		for j in nz:
 			for i in nx:
 				var x := x0 + i * stp
 				var z := z0 + j * stp
 				var prox := 1.0
 				if not low:
-					var dmin := 1e9
-					for c in wet_cells: dmin = minf(dmin, Vector2(x, z).distance_squared_to(_ctr[c.i]))
-					prox = 1.0 - smoothstep(3.0, 13.0, sqrt(dmin))
+					prox = 1.0 - smoothstep(3.0, 13.0, near[j * nx + i])
 				var above := smoothstep(0.0, 1.0, y - height_at(x, z))
 				# thin out toward the sheet's own border, so it never ends in a straight edge over the sea
 				var edge := minf(minf(x - x0, x1 - x), minf(z - z0, z1 - z))
@@ -1498,7 +1578,7 @@ func _build_mist() -> void:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.name = "Mist%d" % L
-		_fx.add_child(mi)
+		_mist.add_child(mi)
 
 func _build_rain(storm: bool) -> void:
 	var n: int = [900, 2200, 3600][clampi(quality, 0, 2)]
@@ -1523,6 +1603,7 @@ func _build_rain(storm: bool) -> void:
 	mat.shader = preload("res://view/rain.gdshader")
 	mat.set_shader_parameter("tint", Color(0.72, 0.76, 0.86, 0.3 if storm else 0.22))
 	mat.set_shader_parameter("wind", Vector2(3.5, 1.5) if storm else Vector2(1.0, 0.4))
+	mat.set_meta("tint", Color(0.72, 0.76, 0.86, 0.3 if storm else 0.22))
 	_rain.material_override = mat
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fx.add_child(_rain)
@@ -1590,7 +1671,8 @@ func _process(delta: float) -> void:
 	if _rain and cam:
 		var c := cam.global_position - cam.global_basis.z * 24.0
 		(_rain.material_override as ShaderMaterial).set_shader_parameter("center", c)
-	if wx == "storm" and env:
+	if _turning.size(): _turn_light(delta)
+	elif wx == "storm" and env:
 		_bolt_t -= delta
 		if _bolt_t <= 0.0:
 			_bolt_t = randf_range(6.0, 14.0)
@@ -1626,6 +1708,7 @@ var _sight_h := 40.0
 var _sight_tex: ImageTexture
 var _sight_spots := PackedVector2Array()     ## what is drawn on it now
 var _sight_orders := PackedVector2Array()
+var _sight_fights := PackedVector2Array()    ## the companies with an enemy near them
 var _sight_wait := 0.0
 var _sight_k := 1.0
 var _sight_film := false
@@ -1635,11 +1718,11 @@ func _start_sight() -> void:
 	_sight_n = Vector2i(ceili((max_x - min_x + SIGHT_PAD * 2.0) / SIGHT_M), ceili((max_z - min_z + SIGHT_PAD * 2.0) / SIGHT_M))
 	_sight_h = maxf(_hmax + 1.0, 8.0)
 	UnitNode.field_rect = Rect2(min_x, min_z, max_x - min_x, max_z - min_z)
-	_sight_base.resize(_sight_n.x * _sight_n.y * 3)
+	_sight_base.resize(_sight_n.x * _sight_n.y * 4)
 	for j in _sight_n.y: for i in _sight_n.x:
 		var h := height_at(min_x - SIGHT_PAD + (i + 0.5) * SIGHT_M, min_z - SIGHT_PAD + (j + 0.5) * SIGHT_M)
-		_sight_base[(j * _sight_n.x + i) * 3 + 1] = int(clampf(maxf(h, WATER_Y) / _sight_h, 0.0, 1.0) * 255.0 + 0.5)
-	_sight_tex = ImageTexture.create_from_image(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGB8, _sight_base))
+		_sight_base[(j * _sight_n.x + i) * 4 + 1] = int(clampf(maxf(h, WATER_Y) / _sight_h, 0.0, 1.0) * 255.0 + 0.5)
+	_sight_tex = ImageTexture.create_from_image(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGBA8, _sight_base))
 	for m in _sight_mats(): _give_sight(m)
 	Structures.set_param("film", 0.0)
 
@@ -1683,8 +1766,12 @@ func _open_over(spots: PackedVector2Array) -> void:
 	var px := _sight_base.duplicate()
 	_stamp(px, _sight_spots, 2)
 	_stamp(px, spots, 0)
+	var fights := _fights()
+	_stamp_fight(px, _sight_fights, 240)
+	_stamp_fight(px, fights, 15)
 	_sight_spots = spots
-	_sight_tex.update(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGB8, px))
+	_sight_fights = fights
+	_sight_tex.update(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGBA8, px))
 	_sight_k = 0.0
 	for m in _sight_mats(): m.set_shader_parameter("sight_k", 0.0)
 
@@ -1696,8 +1783,39 @@ func _stamp(px: PackedByteArray, spots: PackedVector2Array, part: int) -> void:
 		for j in range(maxi(0, ceili(z - r)), mini(_sight_n.y - 1, floori(z + r)) + 1):
 			for i in range(maxi(0, ceili(x - r)), mini(_sight_n.x - 1, floori(x + r)) + 1):
 				var k := 1.0 - smoothstep(SIGHT_R.x, SIGHT_R.y, Vector2(i - x, j - z).length() * SIGHT_M)
-				var o := (j * _sight_n.x + i) * 3 + part
+				var o := (j * _sight_n.x + i) * 4 + part
 				px[o] = maxi(px[o], int(k * 255.0))
+
+## In War, where the two sides stand within FIGHT_NEAR of each other, the trees about them are drawn small: a wood with a
+## dozen companies in it is otherwise all crowns and holes. The first four bits say so now and the other four a moment ago
+const FIGHT_NEAR := HexMap.HW * 3.2
+const FIGHT_R := HexMap.HW * 1.45
+
+func _fights() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if not war: return out
+	var ours: Array[UnitNode] = []
+	var theirs: Array[UnitNode] = []
+	for n in UnitNode._field:
+		if n.get_parent() != get_parent() or n.hp <= 0.0 or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
+		if n.info.side == "A": ours.append(n)
+		elif n.info.side == "B": theirs.append(n)
+	var on := {}
+	for a in ours: for z in theirs:
+		if a.position.distance_squared_to(z.position) < FIGHT_NEAR * FIGHT_NEAR: on[a] = true; on[z] = true
+	for n: UnitNode in on: out.append(Vector2(n.position.x, n.position.z).snapped(Vector2(0.5, 0.5)))
+	return out
+
+func _stamp_fight(px: PackedByteArray, spots: PackedVector2Array, bits: int) -> void:
+	var r := FIGHT_R / SIGHT_M
+	for s in spots:
+		var x := (s.x - min_x + SIGHT_PAD) / SIGHT_M - 0.5
+		var z := (s.y - min_z + SIGHT_PAD) / SIGHT_M - 0.5
+		for j in range(maxi(0, ceili(z - r)), mini(_sight_n.y - 1, floori(z + r)) + 1):
+			for i in range(maxi(0, ceili(x - r)), mini(_sight_n.x - 1, floori(x + r)) + 1):
+				if Vector2(i - x, j - z).length() <= r:
+					var o := (j * _sight_n.x + i) * 4 + 3
+					px[o] = px[o] | bits
 
 ## how clear the view of this place is being kept, 0 to 1
 func opened_at(p: Vector3) -> float:

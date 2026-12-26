@@ -213,6 +213,8 @@ func _process(d: float) -> void:
 		# with a page open at the side the fight behind it can wait
 		if n > 0 and v.war_ui and v.war_ui.side.visible and v.war_ui.side.get_global_rect().has_point(Vector2(sum / n, maxf(top, lo.y))): n = 0
 		var on := n > 0 and not away
+		# somebody is speaking there: what he says is read first
+		if on and _spoken_over(Rect2(Vector2(clampf(sum / n, WIDE * 0.5 + 64.0, vs.x - WIDE * 0.5 - 8.0) - WIDE * 0.5, maxf(top, lo.y - 24.0 - OVER - TALL) - x.off), x.size)): on = false
 		if on != x.visible:
 			x.visible = on
 			x.off = 0.0
@@ -228,6 +230,11 @@ func _process(d: float) -> void:
 			up += 14.0
 		x.off = lerpf(x.off, up, 1.0 - exp(-d * 10.0))
 		x.position = (want - Vector2(0, x.off)).round()
+
+func _spoken_over(r: Rect2) -> bool:
+	for c: Control in [v.hud._bub if is_instance_valid(v.hud._bub) else null, v.hud.dlg, v.hud.hint]:
+		if c and c.visible and c.get_global_rect().grow(4.0).intersects(r): return true
+	return false
 
 func _changed() -> bool:
 	var n := 0
