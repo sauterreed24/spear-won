@@ -82,7 +82,7 @@ static func _whole(b: Battle, side: String, f := {}) -> float:
 	if f.size(): return Fields.joined(f, side)
 	var all := 0.0
 	for u in b.units: if u.side == side and counts(u): all += u.maxhp
-	if side == "B" and b.scenario: for x: Array in b.scenario.coming(): all += strength(x[0], x[1])
+	if side == "B" and b.scenario: for x: Array in b.scenario.coming(): all += strength(x[0], x[1]) * Rivals.stiff(b)
 	return all
 
 static func _raw(b: Battle, side: String, f := {}) -> float:

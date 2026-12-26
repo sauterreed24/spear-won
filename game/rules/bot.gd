@@ -182,7 +182,9 @@ func _break_plan() -> void:
 	if not hinges or not Plan.live(b): return
 	var k := read_plan()
 	# he gives his companies one turn to show what they're about before he says it
-	if Plan.can_call(b) and b.turn > int(b.plan.n): Plan.say(b, k)
+	if Plan.can_call(b) and b.turn > int(b.plan.n):
+		if rivals and Rivals.why_not_call(b, "ptolemy") == "": Rivals.call_in(b, "ptolemy")
+		else: Plan.say(b, k)
 	var at := Plan.look(b)
 	if at == null: return
 	for x: Dictionary in Plan.rings(b):
@@ -315,6 +317,8 @@ func _orders() -> void:
 			if P and Breath.pull_out(b, u, P): b.pay(u); u.acted = true; b.after_action(); continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
+	# with everybody's blows struck there may be somebody his men could finish
+	if not b.over and not Pursuit.on(b): _borrow()
 	if not b.over and not Pursuit.on(b): _call_in()
 	if b.scenario and pieces and not b.over and not Pursuit.on(b): b.scenario.bot(self, true)
 
@@ -348,10 +352,9 @@ func _near_elephants() -> void:
 	if go != b.hex_of(u): b.order_move(u, go)
 	if b.can_order(u): b.finish_unit(u)
 
-## his men, when one of them could finish somebody he isn't going for: when he owes us, for their general, or when we're losing
+## his men, when one of them could finish somebody he isn't going for
 func _borrow() -> void:
 	if not rivals or Rivals.why_not_borrow(b) != "": return
-	var owed := Rivals.bone(b, Rivals.of(b).who) > 0
 	var going := Rivals.plan(b)
 	var best := {}
 	for u in Rivals.men(b):
@@ -359,7 +362,7 @@ func _borrow() -> void:
 		var rg := b.move_range(u)
 		for i: int in rg:
 			for t in b.targets_from(u, rg[i].h):
-				if t.ai == "watch" or going.get(u.id, {}).get("strike", -1) == t.id or not (owed or t.boss != "" or Army.bar(b)[0] < 50): continue
+				if t.ai == "watch" or going.get(u.id, {}).get("strike", -1) == t.id: continue
 				var f := b.forecast(u, t, rg[i].h)
 				var p := RivalMind.breaks(b, u, t, f)
 				if p >= SURE and (best.is_empty() or p > best.p): best = {"p": p, "u": u, "t": t, "h": rg[i].h}

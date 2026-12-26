@@ -300,6 +300,18 @@ func test_he_learns_from_what_hurt_him_most() -> void:
 	assert_eq(x.k, "grudge")
 	assert_eq(x.by, men[0].rec.uid)
 
+func test_he_gives_his_name_and_has_a_last_word() -> void:
+	var b := _battle("halycus")
+	var l := Captains.arrival(b.scenario)
+	assert_eq(l.size(), 1)
+	assert_eq(l[0].t, GamesTalk.CAPTAINS.himilco.meet)
+	assert_eq(Captains.arrival(_battle("eryxA").scenario), [], "Ailymas has said his piece")
+	b.take_events()
+	var d := _cap(b)
+	d.mor = 1.0
+	b.apply_damage(d, 5.0, _foot(b)[0])
+	assert_eq(b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "word" and e.id == d.id and e.n == "Himilco").size(), 1)
+
 func test_he_goes_through_a_save_and_every_line_is_there() -> void:
 	var c := _camp(4)
 	for k: String in Captains.TRICKS:

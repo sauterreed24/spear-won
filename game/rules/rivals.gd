@@ -32,10 +32,13 @@ const HABIT := {
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.4], [1.5, 1.75, 1.4]]
+const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
+## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.45, 1.5], [1.0, 1.1, 1.1]]
+const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
-const PICKED := 3                      ## and how many levels above the rest of the army they are. A marshal brings his best
-const FULLER := 1.25                   ## and fuller
+const PICKED := [4, 4, 5]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
+const FULLER := 1.35                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
 const FRESH := 1.25             ## Perdiccas, on a company nobody has struck this turn
 const FINISH := 1.25            ## Craterus, on one under half
@@ -44,13 +47,15 @@ const ALONE := 3               ## how near one of yours has to be for him not to
 const JUDGED := 1              ## how many of yours the king weighs against his two: your best
 const COST := 15               ## what your army starts down when you refuse a favour, or break one to Seleucus
 const KEEP := 2                ## how near Seleucus' elephants the company he named has to stay
+const HURT := 2.0 / 3.0        ## strength under which a company of his is in trouble
+const WAVERS := 30.0          ## morale under which a company is wavering, as Battle.calc has it
 const TIED := 5                ## until this turn
 const WORN := 0.6             ## a company with less than this may be relieved by Seleucus' men
 const WHY_LONG := ["craterus", "ptolemy"]      ## who takes the long road
 const SHORT := {"halycus": 1, "lily": 0, "landing": 0, "tunis": 1, "byrsa": 1}      ## which of a chapter's roads is the short one
 
 # the two dials, if one way of shouting wins too often (docs/r22-the-funeral-games.md, section 4)
-const CALLS := 1               ## how many times a favour you call works in its battle
+const CALLS := 2               ## how many times a favour you call works in its battle. Shouting your own name every time won 6 more of the next battles in 100 than giving it away, and this is what a gift buys
 const NOT_BEFORE := 0          ## the first turn one can be called
 
 # ------------------------------------------------------------------ between battles
@@ -248,18 +253,29 @@ static func join(b: Battle) -> void:
 		var minds := passed_over(camp, who)
 		if minds != "": _move(b, minds, -1)
 	_field(b, who)
-	var k: float = STIFF[b.chapter][0 if b.diff < 0.9 else 2 if b.diff > 1.1 else 1]
-	if k != 1.0:
-		for u in b.units: if u.side == "B": u.maxhp = roundi(u.maxhp * k); u.hp = roundi(u.hp * k)
+	r.stiff = STIFF[b.chapter][_hard(b)]
+	r.heart = HEART[b.chapter][_hard(b)] * float(HILL.get(b.scenario.id(), 1.0))
+	for u in b.units: if u.side == "B": stiffen(b, u)
 	_favour(b, camp)
 	b.army.shown = Army.bar(b)
+
+## the enemy has brought more men because a marshal is with you, and so have the ones who come up later (Scenario.reinforce)
+static func stiffen(b: Battle, u: Unit) -> void:
+	if not on(b) or u.side != "B": return
+	var k := stiff(b)
+	if k != 1.0: u.maxhp = roundi(u.maxhp * k); u.hp = roundi(u.hp * k)
+	u.heart = float(of(b).get("heart", 1.0))
+
+static func _hard(b: Battle) -> int: return 0 if b.diff < 0.9 else 2 if b.diff > 1.1 else 1
+
+static func stiff(b: Battle) -> float: return float(of(b).get("stiff", 1.0)) if on(b) else 1.0
 
 static func _field(b: Battle, who: String) -> void:
 	var r := of(b)
 	var lvls := b.side_units("A").filter(func(u: Unit) -> bool: return u.rec is Dictionary and not u.hero).map(func(u: Unit) -> int: return u.lvl)
 	var lvl: int = LVL[b.chapter]
 	if lvls.size(): lvl = maxi(lvl, roundi(lvls.reduce(func(x: int, y: int) -> int: return x + y, 0) / float(lvls.size())))
-	lvl = mini(15, lvl + PICKED)
+	lvl = mini(15, lvl + int(PICKED[_hard(b)]))
 	var spots: Array[Cell] = []
 	if who == "ptolemy":
 		var at: Array = b.scenario.wing_flag()
@@ -531,9 +547,11 @@ static func reached_spear(b: Battle, u: Unit) -> void:
 ## company going by its standing orders, doesn't
 static func _chosen(b: Battle, src: Unit, d: Unit) -> bool: return b.phase == "player" and b.blow == [src.id, d.id] and yours(src)
 
-## a company of his under half and beside this enemy
-static func _in_trouble(b: Battle, d: Unit) -> bool:
-	return men(b).any(func(u: Unit) -> bool: return u.alive() and not u.routed and u.hp < u.maxhp * 0.5 and HexMap.dist(u, d) == 1)
+## is this company of his in trouble: under two thirds of its men, or wavering (as its card says)
+static func in_trouble(u: Unit) -> bool: return u.alive() and not u.routed and not u.hid and (u.hp < u.maxhp * HURT or u.mor < WAVERS)
+
+## one of them that is, beside this enemy
+static func _in_trouble(b: Battle, d: Unit) -> bool: return men(b).any(func(u: Unit) -> bool: return in_trouble(u) and HexMap.dist(u, d) == 1)
 
 static func _touch(b: Battle, what: String) -> void:
 	var r := of(b)
@@ -612,6 +630,9 @@ const GIVES := {
 	"seleucus": "Fresh hypaspists take a worn company's place in the line, and it walks off alive",
 	"ptolemy": "He names the enemy's plan, and it counts as your call"}
 
+## the same for his card, with how often
+static func gives(id: String) -> String: return GIVES[id] + (". It works twice in the battle" if CALLS == 2 else "")
+
 ## why this man's favour can't be called, or ""
 static func why_not_call(b: Battle, id: String) -> String:
 	if not on(b): return "Not in this battle"
@@ -642,7 +663,7 @@ static func call_in(b: Battle, id: String, u: Unit = null) -> bool:
 	r.calls = int(r.calls) + 1
 	b.emit("wing", {"what": "favour", "who": id, "id": u.id if u else 0})
 	GamesTalk.say(b, id, "gives")
-	b.log_chron("%s paid what he owed. %s." % [NAMES[id], GIVES[id]], "gold")
+	b.log_chron(("%s paid what he owed. %s." if r.calls == 1 else "%s did it a second time. %s.") % [NAMES[id], GIVES[id]], "gold")
 	match id:
 		"perdiccas": Commands._fresh(b, u); u.charging = b.turn
 		"craterus": u.firm = true; b.text(u, "Standing firm", "warn")
@@ -802,11 +823,13 @@ static func bot_shout(camp: Campaign, b: Battle, way := "") -> String:
 	return p.earned
 
 const SAVES := 45.0
+const HELPS := 25.0           ## and a blow that only softens somebody who is killing his men
 const STEALS := 40.0
 
 ## what the marshal's part in it is worth to a bot choosing a blow
 static func worth(b: Battle, u: Unit, t: Unit, f: Dictionary) -> float:
-	if not on(b) or not yours(u) or b.phase != "player" or f.kill_p < 0.3 and not may_break(b, u, t, f): return 0.0
+	if not on(b) or not yours(u) or b.phase != "player": return 0.0
+	if f.kill_p < 0.3 and not may_break(b, u, t, f): return HELPS if touches(b, t) == "save" else 0.0
 	match touches(b, t):
 		"save": return SAVES
 		"theft": return 0.0 if t.boss != "" or Army.bar(b)[0] < 50 else -STEALS

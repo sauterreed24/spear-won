@@ -245,6 +245,19 @@ func test_a_dead_king_stays_dead_and_says_nothing() -> void:
 		assert_true(c.flag("kingDead"))
 		assert_false(King.lives(c))
 
+func test_the_evening_after_everybody_knows_who_got_them_away() -> void:
+	for dead: bool in [false, true]:
+		var c := _camp(2)
+		if dead: King.of(c).alive = false; c.data.flags.kingDead = 1; c.data.flags.kingMourned = 1
+		var b := _lost("halycus", c)
+		Retreat.sound(c, b, Retreat.page(b).cards[0].k)
+		var l: Array = Retreat.tonight(c).lines
+		assert_eq(l.size(), 3)
+		assert_true(l.any(func(x: Dictionary) -> bool: return x.c == "craterus"))
+		assert_eq(l.any(func(x: Dictionary) -> bool: return x.c == "alexander"), not dead)
+		_on(c)
+		if Retreat.tonight(c).size(): assert_eq(Retreat.tonight(c).lines.size(), 1, "once")
+
 func test_the_talk_after_a_lost_field_doesnt_call_it_a_win() -> void:
 	for f: Dictionary in [{}, {"kingDead": true, "kingMourned": 1}]:
 		f.lost_eryx = 1; f.lost_landing = 1; f.lost_halycus = 1; f.lost_tunis = 1

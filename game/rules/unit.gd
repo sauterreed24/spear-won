@@ -101,6 +101,7 @@ var struck_t := 0        ## the turn it last struck a blow of its own
 var hurt := {}           ## a captain's company: what it has suffered from, by kind
 var hit_by := 0          ## and the company that broke it, by id
 var trick: Array = []    ## and what he has learned
+var heart := 1.0         ## how much more of a beating than most it stands before it runs
 
 func alive() -> bool: return hp > 0 and not gone and not hid
 

@@ -745,7 +745,7 @@ func will_charge(u: Unit, to: Cell) -> bool:
 ## what a blow takes out of a company's morale, besides its strength
 func dread(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> float:
 	var shock := src != null and src.d.has("shock") and not src.shocked
-	return (dmg * 0.45 + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve() + press * PRESS_HEART) * (0.65 if d.has_tr("steady") else 1.0)
+	return (dmg * 0.45 / d.heart + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve() + press * PRESS_HEART) * (0.65 if d.has_tr("steady") else 1.0)
 
 func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> void:
 	d.hp = maxf(0, d.hp - dmg)

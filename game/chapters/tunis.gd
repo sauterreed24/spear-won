@@ -113,7 +113,9 @@ func coming() -> Array:
 	return out
 
 ## men still on the road from the city when it begins
-func _late() -> Array: return [[12, 0], [10, 0], [14, 0]] if battle.diff > 0.9 else [[12, 0], [10, 0]]
+func _late() -> Array:
+	var out := [[12, 0], [10, 0], [14, 0]] if battle.diff > 0.9 else [[12, 0], [10, 0]]
+	return out + [[8, 0]] if Rivals.on(battle) else out      # Seleucus' elephants are here, and Hanno has sent for more men
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 2 and not state.get("gone"):

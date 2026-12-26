@@ -220,6 +220,7 @@ func reinforce(list: Array) -> Array[Unit]:
 		var h := battle.free_near(at(row[0], row[1]))
 		if not h: continue
 		made.append(battle.mk_unit(row[2], row[3] if row.size() > 3 else "B", h.q, h.r, row[4] if row.size() > 4 else {}))
+	for u in made: Rivals.stiffen(battle, u)
 	if made.size(): battle.emit("focus", {"id": made[0].id})
 	return made
 

@@ -224,6 +224,62 @@ func test_left_to_it_costs_you() -> void:
 	b.apply_damage(m[1], 9999.0, _foe(b))
 	assert_eq(Rivals.bone(b, "perdiccas"), -1)
 
+func test_his_men_are_in_trouble_under_two_thirds_or_wavering() -> void:
+	var b := _battle("lily")
+	var m := Rivals.men(b)[0]
+	var d := _foe(b)
+	_pair(b, m, d)
+	assert_eq(Rivals.touches(b, d), "", "they're all right")
+	m.hp = m.maxhp * 0.6
+	assert_eq(Rivals.touches(b, d), "save")
+	m.hp = m.maxhp
+	m.mor = 29.0
+	assert_eq(Rivals.touches(b, d), "save", "wavering, as their card says")
+	m.routed = true
+	assert_eq(Rivals.touches(b, d), "", "it's too late once they run")
+
+func test_the_enemy_is_stiffer_with_a_marshal_about_and_so_are_his_late_men() -> void:
+	var b := _battle("tunis")
+	var k: float = Rivals.STIFF[5][1]
+	assert_eq(Rivals.stiff(b), k)
+	var h: float = Rivals.HEART[5][1]
+	for u in b.side_units("B"): assert_eq(u.heart, h, u.name)
+	var d := _foe(b)
+	assert_lt(b.dread(d, 40.0, null), 40.0 * 0.45, "they stand more of a beating")
+	var was := Army.bar(b)
+	var come := b.scenario.coming().size()
+	b.scenario.on_turn(5, "B")
+	var late := b.side_units("B").filter(func(u: Unit) -> bool: return u.t == "iberian")
+	assert_eq(late.size(), come)
+	for u: Unit in late:
+		assert_eq(u.heart, h)
+		assert_almost_eq(u.maxhp / (Army.strength(u.t, u.lvl) * k), 1.0, 0.1)
+	assert_almost_eq(float(Army.bar(b)[1]), float(was[1]), 1.0, "nobody's bar jumps when they turn up")
+	var b2 := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())), b.scenario.camp.data.roster, b.scenario.camp.data.hero)
+	assert_eq(Rivals.stiff(b2), k)
+	assert_eq(b2.unit_by_id(d.id).heart, h)
+	assert_eq(Rivals.stiff(T.beach()), 1.0)
+
+## the bot does what a person would with a man who's going under, and with men it could borrow
+func test_the_bot_looks_after_the_wing() -> void:
+	var b := _battle("lily")
+	var u := _mine(b)
+	var d := _foe(b)
+	var m := Rivals.men(b)[0]
+	_pair(b, u, d)
+	var f := b.forecast(u, d)
+	assert_eq(Rivals.worth(b, u, d, f), 0.0)
+	for h in b.map.neighbors(b.hex_of(d)): if b.unit_at(h) == null and h.cost() < 99: b.place_unit(m, h); break
+	m.hp = m.maxhp * 0.4
+	assert_eq(Rivals.worth(b, u, d, b.forecast(u, d)), Rivals.HELPS)
+	d.hp = 5.0
+	assert_eq(Rivals.worth(b, u, d, b.forecast(u, d)), Rivals.SAVES)
+	m.hp = m.maxhp
+	d.his_t = b.turn
+	assert_eq(Rivals.worth(b, u, d, b.forecast(u, d)), -Rivals.STEALS)
+	Army.hit(b, "A", 60, "test")
+	assert_eq(Rivals.worth(b, u, d, b.forecast(u, d)), 0.0, "it isn't proud when it's losing")
+
 # ------------------------------------------------------------------ 4. bones and the shout
 
 ## [he had, who earned it, the name you shout, may you, the bone after]
@@ -339,7 +395,14 @@ func test_every_favour_you_call() -> void:
 			"seleucus":
 				assert_true(u.gone and u.hp > 0.0)
 				assert_true(b.side_units("A").any(func(o: Unit) -> bool: return o.name == "Seleucus' Reserve"))
-		assert_ne(Rivals.why_not_call(b, who), "", "one favour a battle")
+		for other: String in Rivals.IDS:
+			if other == who: continue
+			Rivals.of(b).bones[other] = 1
+			assert_eq(Rivals.why_not_call(b, other), "One favour a battle")
+		Rivals.of(b).bones[who] = 0
+		assert_ne(Rivals.why_not_call(b, who), "One favour a battle", "the one you called is good for a second time")
+		Rivals.of(b).calls = Rivals.CALLS
+		assert_eq(Rivals.why_not_call(b, who), "One favour a battle", "and no more than that")
 		assert_eq(T.invariants(b), [])
 
 func test_the_company_seleucus_relieves_comes_home() -> void:
