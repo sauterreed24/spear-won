@@ -11,7 +11,7 @@ extends SceneTree
 ## With "blind" the bot plays as if he had no schemes, to see what answering them is worth.
 ## One line of JSON for each war, each starting with WAR. tools/godot/war_probe.sh runs many at once and adds them up.
 
-const PEN := 8      ## his men are shut in while all but one of them are this near his seat
+const PEN := 8      ## hexes from his seat. With fewer than two companies and no more than two towns beyond it he counts as shut in
 
 ## A person fights better than the bot does, and no person ever lost the pass. The blocker's men are this much better, and he
 ## has this much more a turn (in tens of drachmae), to stand in for it
@@ -88,7 +88,7 @@ func _init() -> void:
 			var seat := w.cap_cell("B")
 			var loose := 0
 			if seat: for u in b.side_units("B"): if u.boss == "" and u.guard == 0 and HexMap.dist(u, seat) > PEN: loose += 1
-			if seat and loose + Sea.ships(w, "B").size() < 2: o.pent += 1
+			if seat and loose + Sea.ships(w, "B").size() < 2 and w.held("B") <= 2: o.pent += 1
 			o.pent_line.append(loose + Sea.ships(w, "B").size())
 			for e in b.events:
 				match e.e:

@@ -240,7 +240,7 @@ static func refuse(w: War) -> void:
 	w.state.peace.refused += 1
 	var fac: String = w.state.foe
 	var home := w._muster_cell("B")
-	var at: Array = w._spots(home, RAISES) if home else []
+	var at: Array = w._spots(home, RAISES).slice(0, RAISES) if home else []
 	for h: Cell in at: b.mk_unit(War.ARMY[fac][0], "B", h.q, h.r, {"lvl": w.levy_lvl(), "fac": fac})
 	b.log_chron("You sent his herald home. %s has raised %d more companies, and your men wanted that peace." % [_him(w), at.size()], "bad")
 	Will.add(w, "A", Will.SENT_AWAY, "refused")

@@ -929,7 +929,8 @@ static func _in_trouble(w: War, at: Cell) -> Cell:
 
 ## round the base while the goods come in
 static func _gather(w: War, men: Array, at: Cell) -> Cell:
-	var help := _in_trouble(w, at)
+	# (nobody goes off to help on the eve of the march, or the men who are wanted aren't there)
+	var help: Cell = _in_trouble(w, at) if w.battle.turn + 1 < War._i(_s(w).march) else null
 	_stand_round(w, men, help if help else at, false)
 	return at
 

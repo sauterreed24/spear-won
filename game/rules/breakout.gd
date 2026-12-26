@@ -18,7 +18,7 @@ extends RefCounted
 const HOME := 9            ## no farther from his seat than this
 const SLOW := 8            ## by this turn he ought to have more than FEW_TOWNS
 const FEW_TOWNS := 2
-const BIG := 8             ## if he has this many companies round his seat
+const BIG := 6             ## if he has this many companies round his seat
 const LEAST := 5           ## companies in the field before it's worth calling him shut in
 const FROM := 3            ## not before this turn: until then nobody has gone anywhere
 const SAIL := 6            ## the most that go by sea
