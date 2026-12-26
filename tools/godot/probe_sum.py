@@ -152,5 +152,11 @@ else:
         print("  stories that met somebody twice", f"{len(runs)} of {n}")
     gone = [r for r in rows if r.get("retreat")]
     if gone:
-        ends = {r["seed"] // 1000 for r in rows if r["key"] == "byrsa" and r["win"]}
-        print("  retreats", len(gone), dict(collections.Counter(r["key"] for r in gone)), " left behind", dict(collections.Counter(r["retreat"]["rear"] for r in gone)), " stories won to the end", f"{len(ends)} of {len({r['seed'] // 1000 for r in rows})}")
+        # a chapter failed at every try is passed over by the probe, so a story only counts when each was won or left behind
+        past, seen = collections.defaultdict(set), collections.defaultdict(set)
+        for r in rows:
+            seen[r["seed"] // 1000].add(r["key"])
+            if r["win"] or r.get("retreat"): past[r["seed"] // 1000].add(r["key"])
+        ends = {k for k in seen if seen[k] == past[k]}
+        used = {r["seed"] // 1000 for r in gone}
+        print("  retreats", len(gone), dict(collections.Counter(r["key"] for r in gone)), " left behind", dict(collections.Counter(r["retreat"]["rear"] for r in gone)), " stories that retreated and were still finished", f"{len(ends & used)} of {len(used)}")
