@@ -13,6 +13,19 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R22. The Funeral Games (started Dec 26)
+
+The king has no voice. After each battle he tells you who earned it, and you shout that man's name to the army, or your own. Full design: `docs/r22-the-funeral-games.md`.
+
+- **Four rivals:** Perdiccas, Craterus, Seleucus and Ptolemy. From Eryx on, one of them brings two companies to each story battle and moves them his own way. A line on the ground shows what he'll do before you end your turn.
+- **Credit is counted.** The man who earned the day is judged by it, and the name you shout wears the wreath. The wreath picks the road and a place in the line.
+- **Half a bone** is a debt with a man's name on it. Save his wing, take his kill, borrow his men, give him your credit. He calls it in, and so can you.
+- **Enemy captains who get away come back** with a scar, a trick against what beat them and something to say. In War too, and a new war remembers them.
+- **Sound the retreat.** Leave one company to hold the rear and the war goes on, but he takes the credit.
+- **New decisions:** win the battle or win the credit, and who you leave behind.
+
+Steps: [x] writers' room and design, [ ] rules, tests, bots, saves, [ ] tuning by the probes, [ ] screens, [ ] talk, portraits and Library, [ ] random clicks and an outsider, their top five fixed, [ ] smoothness and the download, [ ] captures and a clip, merge.
+
 ## R21. War for Sicily becomes a war (done Dec 26)
 
 - **Macedon lands.** It starts at sea with no city. Choose a shore, the king's spear goes into it, and that beach is your capital. Play another power and Macedon lands on you.
