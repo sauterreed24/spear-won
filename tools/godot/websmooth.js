@@ -7,7 +7,8 @@
 //   PLAY=battle     battle: the first battle from the title, four turns of it. Or a file with a battle to carry on
 //                   ({save, order: {u, t}}, made by websmooth_saves.gd): the one blow named in it is struck, and what it
 //                   brings about is watched. Or a file with a campaign at its camp: the next battle in it is played
-//                   war: a new War for Sicily from the title, with the landing where a build has one. Or a file with a war in
+//                   war: a new War for Sicily from the title, with the landing where a build has one (SIZE=1366x768,
+//                   or its Begin button is below the page). Or a file with a war in
 //                   progress ({battle}, as in game/tests/fixtures/war-r20-*.json): it is carried on. An old one opens in every
 //                   build, so there they all have the same towns and companies to begin with
 //   DRAW=1          let the browser draw. It is left out as a rule: without a graphics chip it takes the processor a second

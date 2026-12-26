@@ -12,3 +12,41 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - **landing-, stores-, naming-, gift- and peace- pictures:** the same things closer up, each staged for the camera.
 - **light-before-after:** dusk over the mountains, dusk over the island, and the sea from far out, each before on the left and after on the right. At dusk 41 pixels in 100 of the island were as good as black. Now it's fewer than 1.
 - **marches-and-towns-before-after:** where a company can go, at the foot of a mountain, and a town with a company in it.
+
+**Is it as smooth as before?**
+
+Yes, after one repair. The table has the longest single picture of each stretch in milliseconds, the middle one of three runs, with the builds taking turns, as in R20's. All four builds carried on the same war, one saved by R20's code on turn 7, so they began with the same towns and companies. It counts the game's own work and its calls to the graphics driver, with the drawing itself left out. `tools/godot/websmooth.js` plays it with a real pointer.
+
+| A war carried on, one turn | R18 | R20 | R21 as it was | R21 now |
+|---|---|---|---|---|
+| Turn opens | 11 | 21 | 23 | 26 |
+| First close zoom | 14 | 15 | 21 | 25 |
+| Panning over the fight | 14 | 15 | 23 | 15 |
+| A town's page | 30 | 31 | 37 | 34 |
+| Choosing a company | 38 | 42 | 73 | 39 |
+| A march | 19 | 17 | 24 | 22 |
+| Weighing a blow | 14 | 13 | 15 | 16 |
+| First blow | 22 | 22 | 20 | 23 |
+| Later blows | 30 | 22 | 24 | 21 |
+| The enemy turn | 24 | 23 | 34 | 24 |
+
+| The Beach, four turns | R18 | R20 | R21 now |
+|---|---|---|---|
+| Talk and first view | 22 | 29 | 28 |
+| Turn 1 opens | 9 | 16 | 14 |
+| First close zoom | 14 | 13 | 13 |
+| Choosing a company | 45 | 32 | 24 |
+| A march | 22 | 25 | 24 |
+| Weighing a blow | 14 | 15 | 15 |
+| First blow | 21 | 16 | 22 |
+| Later blows | 20 | 17 | 32 |
+| The enemy turn | 31 | 31 | 29 |
+| The throw | | 14 | 14 |
+| Over his shoulder | | 17 | 16 |
+| The tablet | | 15 | 14 |
+
+- **What was wrong.** Choosing a company in a war made the game work out in one picture what every company would do without orders, and made the paint for the arrows afresh each time. Now it asks them one at a time over a few pictures, after the hexes and the card, and keeps the paint. The answers are the same.
+- **The landing** has nothing to be compared with. Its longest picture was 36 and 44 in two runs.
+- **Where it's behind.** The first close zoom in a war is 25 against R18's 14, the turn opens in 26 against 11, and later blows at the Beach are 32 against 20. An ordinary picture takes about a millisecond longer than R18's. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
+- **The first download** is 15.25 MB, against 15.22 for R20 and 14.65 for R18.
+- **The story** plays as it did. 12 whole stories by the bot on R20's rules and on these, with the same dice, are the same in all 102 battles.

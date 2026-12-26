@@ -563,3 +563,4 @@ What you see:
 - **The arrows of standing orders go straight from hex to hex.** Laid over the crags between them they looked like smoke.
 - **The words about a company go away when the pointer moves on to a button.** They used to follow it and stand over End turn.
 - **Shields on the ground are scuffed and dusty, and go to the bottom of a river.** In clean paint, a broken army's looked like pink domes floating by the bank.
+- **The arrows for what a company will do by itself come a few pictures after its hexes and its card.** Working them out for a big army all at once stopped the game for a moment on every click.
