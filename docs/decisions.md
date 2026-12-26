@@ -586,3 +586,5 @@ What you see:
 - **A last throw that ran out of days is told in the morning.** The mark used to stay up for a turn after its last day.
 - **The top of the screen doesn't say a war is won until the last turn has been shown.** It gave the end away while his men were still marching.
 - **The last page tells how a last throw came out before it tells about any scheme.**
+- **After the spear the view climbs to the camp, over any hill beside it.** It used to end over the middle of the island and slide back, and on a mountain shore it went through a boulder.
+- **A page left open is put away when a question comes up.**

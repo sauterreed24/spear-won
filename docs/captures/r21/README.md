@@ -61,8 +61,7 @@ Yes. The tables have the longest single picture of each stretch in milliseconds,
 - **Where it's behind.** Weighing a blow takes 7 to 9 more than R18's, and the enemy's turn 7 more. An ordinary picture takes about a millisecond longer in a war. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
 - **The war stood on turn 8 at the end where the others were on turn 9.** Rome's army broke under the men's own blows as the turn ended, which gives you a free turn to chase it.
 - **The landing** has nothing to be compared with. Its longest picture was 36 and 44 in two runs.
-- **Where it's behind.** The first close zoom in a war is 25 against R18's 14, the turn opens in 26 against 11, and later blows at the Beach are 32 against 20. An ordinary picture takes about a millisecond longer than R18's. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
 - **The first download** is 15.32 MB, against 15.22 for R20 and 14.65 for R18.
-- **The story** plays as it did. 12 whole stories by the bot on R20's rules and on these, with the same dice, were the same in all 102 battles. That was run before the last throw and the free towns were added, which are War's alone.
+- **The story** plays as it did. 8 whole stories by the bot on the rules from before the last throw and on these, with the same dice, are the same in all 72 battles, blow for blow.
 
 `messana-roads.jpg`: the ground outside Messana on Small and Medium, with a way out along each coast and hills where the mountains stood.
