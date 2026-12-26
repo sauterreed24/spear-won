@@ -7,6 +7,7 @@ extends SceneTree
 ## (tools/retry_probe.gd).
 ## SHOUT: whose name the bot shouts after a win. "mine" always Menon's when it may, "his" always the marshal's, unset whoever
 ## earned it (Rivals.bot_shout).
+## RETREAT: set, it sounds the retreat at a defeat whenever it may, in place of fighting again.
 ## One line of JSON for each battle, each starting with STORY. tools/godot/story_probe.sh runs many at once.
 
 const LONG := 30
@@ -110,6 +111,13 @@ func _init() -> void:
 				var bot := Bot.new(b)
 				var o := play(b, bot)
 				o.merge({"key": key, "diff": diff, "seed": s, "try": attempt + 1})
+				var cap: Dictionary = b.scenario.state.get("captain", {})
+				if cap.size(): o.captain = {"id": cap.id, "out": cap.out, "met": cap.scar, "tricks": cap.tricks, "how": cap.get("how", "")}
+				if OS.get_environment("RETREAT") != "" and Retreat.offered(b):
+					var r := Retreat.sound(c, b, Retreat.bot_who(b))
+					o.retreat = {"by": r.who, "rear": c.data.rear.fate}
+					print("STORY ", JSON.stringify(o))
+					break
 				if not b.won and attempt < tries - 1: print("STORY ", JSON.stringify(o))
 				else:
 					var opts: Array = b.scenario.outro().options

@@ -66,6 +66,7 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
 	Plan.join(battle)
+	Retreat.presses(battle)
 	Rivals.throws(battle)
 	return battle
 

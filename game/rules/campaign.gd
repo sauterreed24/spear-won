@@ -44,17 +44,12 @@ static func create(hero_name: String = "Menon") -> Campaign:
 	return c
 
 ## every company has a captain
-func muster() -> void: Company.muster(data.roster, data.get("dead", []), int(data.ch))
+func muster() -> void: Company.muster(data.roster, data.get("dead", []) + Retreat.away(self), int(data.ch))
 
 ## what the captains and a retreat leave behind them (Captains, Retreat)
 static func _later(d: Dictionary) -> void:
-	if not d.get("captains") is Array: d.captains = []
-	for c: Dictionary in d.captains:
-		for k: String in ["met", "back"]: c[k] = int(c.get(k, 0))
-	if not d.get("rear") is Dictionary: d.rear = {}
-	if d.rear.has("due"): d.rear.due = int(d.rear.due)
-	d.retreats = int(d.get("retreats", 0))
-	d.last_retreat = int(d.get("last_retreat", -1))
+	Captains.tidy(d)
+	Retreat.tidy(d)
 
 ## fill in fields that older saves don't have
 func upgrade() -> void:
@@ -318,6 +313,7 @@ func bot_camp() -> void:
 	Rivals.bot_evening(self)
 	Asks.answer(self, true)
 	fill_all()
+	if Retreat.bot_evening(self): fill_all()
 	for k in ["kit", "kit", "wine", "kit", "pitch", "kit"]:
 		if sup_count() >= SUP_MAX or int(data.talents) < sup_cost(k) + 100: break
 		buy_sup(k)

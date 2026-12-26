@@ -1126,6 +1126,7 @@ func start_turn(side: String) -> void:
 		if mode == "war": Fields.turn(self, "A")
 		dawn = mode == "war"
 		Rivals.turn(self, side)
+		Captains.turn(self)
 		if scenario: await scenario.on_turn(turn, "A")
 		dawn = false
 		if over or check_end(): return

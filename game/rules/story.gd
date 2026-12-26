@@ -46,7 +46,7 @@ static func _named(lines: Array, hero) -> Array:
 ## lines spoken in camp the evening before chapter `id`. `wake` is what the marshals say about the last army we beat
 ## (Tale.wake). It comes first, except at the king's table, where he has to seat everyone before they can start
 static func interlude(id: String, f: Dictionary, wake: Array = []) -> Array:
-	var talk := _evening(id, f)
+	var talk := Retreat.mend(id, f, _evening(id, f))
 	if talk.is_empty(): return []
 	talk = heard(talk, f)
 	return _morning_after(f) + (talk + wake if id == "eryx" else wake + talk)
@@ -167,6 +167,7 @@ const ERYX_OPTIONS := [["Ride to defend Eryx", "Elymian javelins join you. You f
 
 ## where things stand on the campaign map
 static func news(id: String, f: Dictionary) -> String:
+	if Retreat.news(id, f) != "": return Retreat.news(id, f)
 	if f.get("kingDead") and NEWS_DEAD.has(id): return NEWS_DEAD[id]
 	return str(Roads.NEWS.get(id, ""))
 

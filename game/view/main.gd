@@ -370,6 +370,8 @@ func _start(c: Campaign, film: WeakRef = null) -> void:
 	for l in Tale.before(sc): intro.append(l)
 	intro.append_array(Roads.arrival(c, meta.id))
 	intro.append_array(Pursuit.arrival(sc))
+	intro.append_array(Retreat.arrival(sc))
+	intro.append_array(Captains.arrival(sc))
 	intro = _heard(intro)
 	if land.size():
 		if await _land(film, land[0]): return
@@ -495,6 +497,7 @@ func _on_finished(won: bool) -> void:
 		for k in sm.unlock: names.append(DB.unit(k).n)
 		paras.append("You can now recruit %s." % " and ".join(names))
 	if Rivals.report(sm.judged) != "": paras.append(Rivals.report(sm.judged))
+	for x: Dictionary in sm.captains: paras.append(x.says)
 	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))

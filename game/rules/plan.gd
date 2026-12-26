@@ -381,7 +381,7 @@ static func _lay_hidden(b: Battle, p: Dictionary, men: Array[Unit], ours: Array[
 	# who goes in: men who can stand there, the ones with the hardest blow. Once the battle has begun they have to be
 	# out of our sight already, and near it
 	var can := men.filter(func(u: Unit) -> bool:
-		if b.step_cost(u, best[0]) >= 99 or b.step_cost(u, best[1]) >= 99 or u.cls == "ele": return false
+		if b.step_cost(u, best[0]) >= 99 or b.step_cost(u, best[1]) >= 99 or u.cls == "ele" or u.cap != "": return false
 		return not b.turn_started or (_near(b, b.hex_of(u), ours) >= 5 and HexMap.dist(u, best[0]) <= 4 and parts.get(b.hex_of(u).i, 0) == parts[best[0].i]))
 	can.sort_custom(func(x: Unit, y: Unit) -> bool:
 		var a := _blow(x)

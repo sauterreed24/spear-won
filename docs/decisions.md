@@ -625,3 +625,15 @@ What you see:
 - **The marshal passed over at Carthage only minds if he has a wreath.** A man who has earned nothing has nothing to be passed over for.
 - **A marshal you gave away to the king asks no favours and gives none.** You can still owe him.
 - **A wreath bestowed on a company is now called the company's wreath.** The king's belongs to the Funeral Games.
+- **A captain's own men stand aside for him.** A hex one of his friends holds is a way out unless we're beside it. Counting friends as a wall would have caught every captain who stood in a line, and you'd have had nothing to do with it.
+- **A captain is a prisoner for good once he's taken, and with all four taken nobody leads.** Clearing them out is something you earned, so no fifth man turns up.
+- **A captain who isn't due yet comes early when everybody else is met or taken.** A battle without one is duller than a battle that comes a chapter soon.
+- **A friend beside him takes away the extra damage from the side and rear and nothing else.** The hit still lands from behind and still frightens his men, so going round him is worth less and never worthless.
+- **What becomes of the rearguard is settled by the battle's seed and the company, whatever else you did that day.** Loading the battle again gives the same answer.
+- **An envoy nobody answers is paid if there's money for it.** Nobody should lose a company to a page he never saw.
+- **Naravas doesn't come over to us after a lost landing.** He won, so he has no reason to change sides.
+- **When fewer than three companies are still on their feet, the page offers broken ones at the odds of a company under half.** A lost battle often leaves one or two, and a page with one card on it is no choice.
+- **After a retreat the evening's talk and the news of the war stop calling the last field a win.**
+- **A company away in enemy hands keeps its captain's name.** A new man with the same name would have been standing in his place when he came back.
+- **A captain who has got away is only caught by the pursuit.** His men run for a turn or two and can still be cut down. Letting a second blow on them take him made liars of the forecast and left almost nobody to come back.
+- **A captain starts in the open and never leads the men hidden in a wood.** They come out into the middle of our line, and at Lilybaeum he was taken nine times in nine.

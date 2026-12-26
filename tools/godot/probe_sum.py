@@ -139,3 +139,18 @@ else:
         print("  the marshal earned the day", share(sum(r["shout"]["earned"] != "menon" for r in J), len(J)), " we shouted Menon", share(sum(r["shout"]["who"] == "menon" for r in J), len(J)))
         print("  his wing gone", share(sum(r["rival"]["broken"] >= 2 for r in with_him), len(with_him)), " saves", sum(r["rival"]["saved"] for r in with_him), " thefts", sum(r["rival"]["stolen"] for r in with_him),
               " left to it", sum(r["rival"]["left"] for r in with_him), " borrowed", sum(r["rival"]["borrowed"] > 0 for r in with_him), " favours called", sum(r["rival"]["called"] != "" for r in with_him), " asked of us", sum(r["rival"]["favour"] != "" for r in with_him))
+    # the captains who come back, and the fields left behind (sections 6 and 7)
+    met = [r for r in rows if r.get("captain") and r["key"] != "eryxA"]
+    if met:
+        done = [r for r in met if r["captain"]["out"]]
+        print("  captains met", len(met), " their company broke in", len(done), " taken", f"{sum(r['captain']['out'] == 'taken' for r in done)} of {len(done)} ({pct(sum(r['captain']['out'] == 'taken' for r in done), len(done))})",
+              dict(collections.Counter(r["captain"].get("how") for r in done if r["captain"]["out"] == "taken")), " seen again", sum(r["captain"]["met"] > 0 for r in met), " with", dict(collections.Counter(t for r in met for t in r["captain"]["tricks"])))
+        runs = collections.defaultdict(set)
+        for r in met + [r for r in rows if r["key"] == "eryxA"]:
+            if r["captain"]["met"]: runs[r["seed"] // 1000].add(r["captain"]["id"])
+        n = len({r["seed"] // 1000 for r in rows})
+        print("  stories that met somebody twice", f"{len(runs)} of {n}")
+    gone = [r for r in rows if r.get("retreat")]
+    if gone:
+        ends = {r["seed"] // 1000 for r in rows if r["key"] == "byrsa" and r["win"]}
+        print("  retreats", len(gone), dict(collections.Counter(r["key"] for r in gone)), " left behind", dict(collections.Counter(r["retreat"]["rear"] for r in gone)), " stories won to the end", f"{len(ends)} of {len({r['seed'] // 1000 for r in rows})}")
