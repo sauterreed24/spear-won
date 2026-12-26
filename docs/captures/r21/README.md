@@ -50,3 +50,5 @@ Yes, after one repair. The table has the longest single picture of each stretch 
 - **Where it's behind.** The first close zoom in a war is 25 against R18's 14, the turn opens in 26 against 11, and later blows at the Beach are 32 against 20. An ordinary picture takes about a millisecond longer than R18's. The machine runs at two speeds, so a gap of a few milliseconds means nothing.
 - **The first download** is 15.25 MB, against 15.22 for R20 and 14.65 for R18.
 - **The story** plays as it did. 12 whole stories by the bot on R20's rules and on these, with the same dice, are the same in all 102 battles.
+
+`messana-roads.jpg`: the ground outside Messana on Small and Medium, with a way out along each coast and hills where the mountains stood.

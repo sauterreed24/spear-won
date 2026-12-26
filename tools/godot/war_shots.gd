@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of the war on the battle screen, for looking at. Run it the way king_shots.gd is run with --fixed-fps 6 besides (the pictures
 ## come slowly here and the films must not), with BODY set to this
-## file's full path and WANT to sea, theirs, base, naming, neck or throw. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
+## file's full path and WANT to sea, theirs, base, naming or neck. FAC, FOE, SIZE and SEED choose the war, KEY the shore, KIND the scheme
 var out := OS.get_environment("OUT")
 func env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _ready() -> void: _go()
@@ -28,7 +28,7 @@ func _go() -> void:
 	var b := War.create(env("FAC", "mac"), env("FOE", "car"), env("SIZE", "m"), 1.0, int(env("SEED", "7")), "Menon", {})
 	b.take_events()
 	var w := b.scenario as War
-	if want in ["base", "naming", "lesson", "neck", "throw"] and not w.state.landing.is_empty(): Landing.land(w, env("KEY", Landing.bot_pick(w))); b.take_events()
+	if want in ["base", "naming", "lesson", "neck"] and not w.state.landing.is_empty(): Landing.land(w, env("KEY", Landing.bot_pick(w))); b.take_events()
 	if want in ["base", "naming", "lesson"]: await _play_on(b, w)
 	var v := BattleView.new()
 	get_tree().root.add_child(v)
@@ -187,26 +187,3 @@ func neck(v: BattleView, w: War) -> void:
 		await calm(v)
 		await shot("neck-%s-%s-%d" % [w.state.foe, w.state.size, int(z)])
 	get_tree().quit()
-
-## he has lost three quarters of the island and says what he's coming for
-func throw(v: BattleView, w: War) -> void:
-	v.resume()
-	await until(func() -> bool: return not v.busy)
-	hush(v)
-	w.state.will.B = LastThrow.LOW
-	for i in 4:
-		var c := T_free(w)
-		v.b.mk_unit("hastati", "B", c.q, c.r, {"fac": w.state.foe})
-	v._end_turn()
-	await until(func() -> bool: return LastThrow.of(w, "B").stage == "called")
-	for i in 8:
-		await shot("throw-%02d" % i)
-		await get_tree().create_timer(0.6).timeout
-	await until(func() -> bool: return not v.busy)
-	await calm(v)
-	await shot("throw-morning")
-	get_tree().quit()
-
-func T_free(w: War) -> Cell:
-	for c in w.battle.map.within(w.cap_cell("B"), 5): if c.cost() < 99 and not c.edge and c.t != "town" and w.battle.unit_at(c) == null: return c
-	return null
