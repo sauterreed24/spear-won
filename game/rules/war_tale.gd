@@ -107,7 +107,7 @@ static func how(w: War) -> String:
 	for x: Array in w.state.will_log: if x[1] == ("B" if won else "A") and int(x[3]) < 0: last = str(x[2])
 	var held := _num(War._i(end.get("A" if won else "B", 0)))
 	var of := _num(War._i(end.get("of", w.state.towns.size())))
-	if not last in ["capital", "nowhere"] and w.held("B" if won else "A") == 0: last = "nowhere"
+	if not last in ["capital", "nowhere"] and War._i(end.get("B" if won else "A", 1)) == 0: last = "nowhere"
 	var why: String = {"capital": "when its capital fell" if won else "when your capital fell", "broken": "when its army broke" if won else "when your army broke", "lost": "when another town fell",
 		"quarters": "with %s of the %s towns in %s hands" % [held, of, "your" if won else "his"], "dead": "with its companies going down one by one" if won else "with your companies going down one by one",
 		"general": "when its general was carried off" if won else "when you were carried off the field", "ruined": "when his last scheme came to nothing", "named": "when you saw through his last scheme",

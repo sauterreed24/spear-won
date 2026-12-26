@@ -234,6 +234,7 @@ func _build_top() -> void:
 	hov.add_child(hov_l)
 	hov.visible = false
 	hov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hov.z_index = 6             # over the card and an open page, both of which are built after it
 	add_child(hov)
 
 var army: ArmyBar                ## both armies' heart, and his general's hand, in the middle at the top
@@ -947,8 +948,16 @@ static func short_of(label: String) -> String:
 	var cost := cost_of(label)
 	var t := label.get_slice(" · ", 0).trim_suffix(" (%s)" % cost)
 	if SHORTER.has(t): t = SHORTER[t]
-	else: for k: String in ["Envoys", "Relieve", "Step through", "Duel"]: if t.begins_with(k + " "): t = k; break
+	elif t.begins_with("Relieve "): t = "Relieve " + _brief(t.trim_prefix("Relieve "))
+	else: for k: String in ["Envoys", "Step through", "Duel"]: if t.begins_with(k + " "): t = k; break
 	return t if cost == "" else t + " (%s)" % cost if label.ends_with(")") else "%s · %s" % [t, cost]
+
+## a company in a few letters, its number with it: "Pezhetairoi II" is "Pezh. II"
+static func _brief(who: String) -> String:
+	var words := who.split(" ")
+	var n := words[-1] if words.size() > 1 and words[-1].lstrip("IVX") == "" else ""
+	var a := words[0] if words[0].length() <= 7 else words[0].left(4) + "."
+	return a if n == "" else "%s %s" % [a, n]
 
 ## what an order costs, or how many there are of it, out of its name: "Take ship · 200", "Surgeon (2)", "Charge · 7 left"
 static func cost_of(label: String) -> String:
@@ -1135,6 +1144,7 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
 	for x in beyond(f): t += x + "\n"
+	for x: String in f.get("town", []): t += "[color=#e08a70]%s[/color]\n" % x
 	if str(f.get("fall", "")) != "": t += str(f.fall) + "\n"
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
 	r.text = t.strip_edges()

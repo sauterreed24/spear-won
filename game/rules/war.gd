@@ -57,17 +57,17 @@ const LEVY := ["hastati", "velites", "principes", "triarii"]
 
 ## buildings: cost of each level (index 0 unused); `cap` buildings can't outgrow the council house
 const BLD := {
-	"hall": {"n": "Council house", "cost": [0, 0, 300, 650], "d": "Village, then Town, then City. Each step pays more and lets the agora, barracks and stables go a level higher.", "lv": ["Village", "Town", "City"]},
-	"market": {"n": "Agora", "cost": [0, 100, 220], "d": "+150 drachmae a turn per level. Sells supplies for the army.", "cap": 1},
+	"hall": {"n": "Council house", "cost": [0, 0, 300, 650], "d": "Village, then Town, then City. Each step lets the agora, barracks and stables go a level higher.", "lv": ["Village", "Town", "City"]},
+	"market": {"n": "Agora", "cost": [0, 100, 220], "d": "Sells supplies for the army.", "cap": 1},
 	"barracks": {"n": "Barracks", "cost": [0, 100, 200, 350], "d": "Each level unlocks better infantry.", "cap": 1},
 	"stables": {"n": "Stables", "cost": [0, 160, 300], "d": "Unlocks cavalry, then heavy horse and elephants.", "cap": 1},
 	"workshop": {"n": "Siege workshop", "cost": [0, 250], "d": "Builds stone-throwers."},
 	"walls": {"n": "Walls", "cost": [0, 120, 240], "d": "Troops in the town defend 12% better per level. Each level adds a turn to a siege."},
 	"temple": {"n": "Temple", "cost": [0, 150], "d": "A company in the town heals 15 and regains 15 morale each turn."},
 	"gymnasion": {"n": "Gymnasion", "fac": "mac", "cost": [0, 220], "d": "Recruits trained here start a level higher. With level 3 barracks it unlocks the Silver Shields."},
-	"harbour": {"n": "Harbour", "fac": "car", "coast": 1, "cost": [0, 180, 320], "d": "+200 drachmae a turn per level. Coastal towns only."},
+	"harbour": {"n": "Harbour", "fac": "car", "coast": 1, "cost": [0, 180, 320], "d": "Coastal towns only."},
 	"mercs": {"n": "Mercenary market", "fac": "car", "cost": [0, 200], "d": "Hire Iberians, Gauls and Balearic slingers here, no barracks needed."},
-	"forum": {"n": "Forum", "fac": "rom", "cost": [0, 160], "d": "+200 drachmae a turn. A company in the town regains 20 morale each turn."},
+	"forum": {"n": "Forum", "fac": "rom", "cost": [0, 160], "d": "A company in the town regains 20 morale each turn."},
 	"arsenal": {"n": "Arsenal of Dionysius", "fac": "syr", "cost": [0, 200], "d": "Siege engines cost 30% less here and start a level higher."},
 }
 ## the town screen's four columns
@@ -82,9 +82,9 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.8, 0.9], "more": [0, 1, 1], "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 1.0], "more": [0, 1, 2], "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "silver": [1.1, 0.9, 0.3], "more": [2, 2, 2], "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "silver": [1.1, 0.9, 0.35], "more": [2, 2, 3], "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
 	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
@@ -770,6 +770,32 @@ func bld_cost(k: String, lv: int, fac: String, side := "", t := {}) -> int:
 
 func is_coast(h: Cell) -> bool: return _touches(h, "sea")
 
+## what a town would pay this side a turn once it has settled down: without its unrest, a siege, its court, and whatever
+## of the last holder's the new one would pull down
+func would_pay(t: Dictionary, side: String) -> int:
+	var had := bld(t)
+	var b := had.duplicate()
+	if t.side != side: for k: String in b: if BLD.has(k) and BLD[k].get("fac", fac_of(side)) != fac_of(side): b[k] = 0
+	var x := t.duplicate()
+	x.unrest = 0; x.siege = {}; x.side = side
+	if t.side != side: x.cap = false
+	state.bld[str(_i(t.i))] = b
+	var n := town_income(x, side)
+	state.bld[str(_i(t.i))] = had
+	return n
+
+## what the next level of this building adds to what the town pays a turn, in tens of drachmae, 0 for one that earns nothing.
+## It's worked out by building it in the air, so it can't differ from what the town then pays
+func bld_earns(t: Dictionary, k: String) -> int:
+	var b := bld(t)
+	var had: Variant = b.get(k)
+	var was := would_pay(t, t.side)
+	b[k] = _i(had) + 1
+	var out := would_pay(t, t.side) - was
+	if had == null: b.erase(k)
+	else: b[k] = had
+	return out
+
 func bld_allowed(k: String, fac: String, h: Cell) -> bool:
 	var B: Dictionary = BLD[k]
 	if B.has("fac") and B.fac != fac: return false
@@ -935,6 +961,8 @@ func on_attack(a: Unit, d: Unit) -> void:
 	if a.side == "A" and d.side == "B": Peace.broken(self)
 	Gifts.struck(self, a, d)
 	if d.side != "N" or a.side == "N": return
+	var at := Standing.town_of(self, d)
+	if at.size(): FreeTowns.struck(self, at, a.side)
 	# your own blow at a town's militia is what lets the rest of your men join in (Standing)
 	if a.side == "A" and battle.phase == "player": var x := Standing.town_of(self, d); if x.size(): x.hit = battle.turn
 	for t in state.towns:
@@ -1041,8 +1069,12 @@ func leaving_word(u: Unit, to: Cell) -> String:
 
 const STARVE := 3               ## turns two companies have to sit beside a free town before it opens its gates
 const STARVE_MEN := 2
-const PAY := 180                ## what the gates cost, in tens of drachmae, and how much more each time a side has paid
-const PAY_MORE := 60
+const PAY := 100                ## what the gates of the poorest village cost, in tens of drachmae
+const PAY_TURNS := 4            ## and on top of it this many turns of what the town will pay you,
+const PAY_WALL := 90            ## this for each level of its walls,
+const PAY_GIFT := 20            ## this for what it gives, or this if it's one of the great towns,
+const PAY_GREAT := 60
+const PAY_MORE := 60            ## and this for each time you've paid before
 
 func _beside(side: String, c: Cell) -> Array[Unit]:
 	return battle.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and u.boss == "" and not u.routed and u.cls != "siege" and HexMap.dist(u, c) <= 1)
@@ -1078,7 +1110,8 @@ func _open_up(u: Unit, t: Dictionary, why: String) -> void:
 	battle.log_chron(why, "good" if u.side == "A" else "bad")
 	_capture(u, t, "N", false)
 
-func pay_cost(side: String) -> int: return PAY + PAY_MORE * _i(state.paid.get(side, 0))
+func pay_cost(side: String, t: Dictionary) -> int:
+	return PAY + PAY_TURNS * town_income(t, side) + PAY_WALL * _i(bld(t).get("walls", 0)) + (PAY_GREAT if t.name in Gifts.GREAT else PAY_GIFT if Gifts.line(t.name) != "" else 0) + PAY_MORE * _i(state.paid.get(side, 0))
 
 ## the free town this company could buy the gates of, {} when it's beside none
 func pay_town(u: Unit) -> Dictionary:
@@ -1089,14 +1122,15 @@ func pay_town(u: Unit) -> Dictionary:
 ## "" or why the gates can't be bought
 func can_pay(u: Unit) -> String:
 	if pay_town(u).is_empty(): return "Stand beside a free town first"
-	if gold(u.side) < pay_cost(u.side): return "Costs %s drachmae" % dr(pay_cost(u.side))
+	var c := pay_cost(u.side, pay_town(u))
+	if gold(u.side) < c: return "Costs %s drachmae" % dr(c)
 	return ""
 
 ## somebody inside is paid, the gates open and the militia goes home. The next town has heard, and asks for more
 func pay_gates(u: Unit) -> bool:
 	if can_pay(u) != "" or u.side == "A" and not battle.can_order(u): return false
 	var t := pay_town(u)
-	state.gold[u.side] = gold(u.side) - pay_cost(u.side)
+	state.gold[u.side] = gold(u.side) - pay_cost(u.side, t)
 	state.paid[u.side] = _i(state.paid.get(u.side, 0)) + 1
 	_open_up(u, t, "Somebody in %s took the silver, and the gates were open by morning." % t.name)
 	if u.side == "A":
@@ -1118,7 +1152,7 @@ func ways_in(t: Dictionary) -> Array:
 	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s" % [walls, "s" if walls > 1 else ""]})
 	else: out.append({"k": "walk", "n": "March in", "d": "Nobody guards it and it has no walls"})
 	out.append({"k": "court", "n": "Court it", "d": "Envoys cost %s from within 3 hexes. At 100 goodwill it joins you, militia and all" % dr(envoy_cost(t))})
-	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it. The next town will ask %s more" % [dr(pay_cost("A")), dr(PAY_MORE)]})
+	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it%s. The next town will ask %s more" % [dr(pay_cost("A", t)), ", its walls counted in" if walls else "", dr(PAY_MORE)]})
 	return out
 
 ## does this company eat tonight? Every rule about hunger is here
@@ -1186,7 +1220,8 @@ func _general_back(side: String) -> void:
 	state.generalDown[side] = n - 1
 	if n > 1: return
 	# beside it, or as near as his own men leave room
-	var at := _spots(cap_cell(side), 1) if cap_cell(side) else [] as Array[Cell]
+	var at: Array[Cell] = []
+	if cap_cell(side) != null: at.assign(_spots(cap_cell(side), 1))
 	if at.is_empty(): state.generalDown[side] = 1; return
 	var u := _general_at(side, at[0])
 	battle.emit("banner", {"text": "%s is back" % u.name, "sub": "", "kind": "gold" if side == "A" else "red"})
@@ -1245,7 +1280,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	if stormed and _i(bb.get("walls", 0)) > 0: bb.walls = _i(bb.walls) - 1
 	t.unrest = Gifts.unrest(self, u.side, t, 2 if prev == "N" else 3)
 	t.capT = b.turn
-	t.erase("bare"); t.erase("hit"); t.erase("ring")
+	t.erase("bare"); t.erase("hit"); t.erase("ring"); t.erase("storm")
 	t.siege = {}
 	t.fav = {"A": 0, "B": 0}
 	b.emit("banner", {"text": "%s taken by %s" % [t.name, FAC[t.own].n], "kind": "gold" if u.side == "A" else "red"})
@@ -1729,7 +1764,7 @@ func ai_turn() -> void:
 		if spots.size() and found_city("B", spots[b.rng.randi_range(0, spots.size() - 1)]): rep.founded += 1
 	# with silver to spare he buys a gate his men are standing at
 	for t: Dictionary in towns_of("N"):
-		if gold("B") - pay_cost("B") < _reserve(P) + SPARE or b.unit_at(cell(t)) == null: continue
+		if gold("B") - pay_cost("B", t) < _reserve(P) + SPARE or b.unit_at(cell(t)) == null: continue
 		var men := _beside("B", cell(t))
 		if men.size(): pay_gates(men[0]); break
 	await b._breath()

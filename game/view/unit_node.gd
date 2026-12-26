@@ -442,6 +442,8 @@ var _was := Vector3.INF
 var _step := 0.0               ## metres a second just now
 var _dusty := 0.0
 var _faded := -1.0
+var done := false              ## has had its orders this turn: only the plate says so
+const DONE := 0.5             ## how much of the plate is left then
 var _tick := randi() % 4
 
 func _process(_d: float) -> void:
@@ -451,11 +453,11 @@ func _process(_d: float) -> void:
 		var s := clampf(cam.global_position.distance_to(global_position) / 55.0, 0.15, 1.0)
 		wreath.scale = Vector3.ONE * s
 	# the web renderer has no fading of its own, so the ring and the plate are told
-	var f := (1.0 - ring.transparency) * 8.0 + (1.0 - bar_bg.transparency)
+	var f := (1.0 - ring.transparency) * 8.0 + (1.0 - bar_bg.transparency) + (20.0 if done else 0.0)
 	if f != _faded:
 		_faded = f
 		_ring_mat.set_shader_parameter("fade", 1.0 - ring.transparency)
-		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.2, ring.transparency))
+		_plate.set_shader_parameter("fade", (1.0 - bar_bg.transparency) * lerpf(1.0, 0.2, ring.transparency) * (DONE if done else 1.0))
 	var xf := _stand_xf()
 	var here := global_position
 	_step = here.distance_to(_was) / maxf(_d, 0.001) if _was != Vector3.INF else 0.0

@@ -40,7 +40,7 @@ func test_a_company_that_is_done_goes_dim_and_wears_no_sign() -> void:
 	u.acted = true
 	v._sync()
 	assert_eq(int(n._plate.get_shader_parameter("chip_n")), 0)
-	assert_almost_eq(n.ring.transparency, 0.6, 0.01)
+	assert_almost_eq(n.ring.transparency, 0.0, 0.01, "their outline keeps its colour")
 	await wait_process_frames(3)
 	assert_lt(float(n._plate.get_shader_parameter("fade")), 0.6)
 

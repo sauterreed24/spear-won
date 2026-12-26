@@ -78,19 +78,25 @@ func test_whoever_walks_off_has_to_start_again() -> void:
 	w._starving("A")
 	assert_false(t.has("ring"))
 
+func _town_but(w: War, t: Dictionary) -> Dictionary:
+	return w.towns_of("N").filter(func(x: Dictionary) -> bool: return x != t)[0]
+
 func test_silver_opens_the_gates_and_the_next_town_asks_more() -> void:
 	for side: String in ["A", "B"]:
 		var w := _war()
 		var t := _town(w)
 		var u := _put(w, "libyan", _beside(w, t)[0], side)
+		var u2 := _town_but(w, t)
+		var w0 := w.pay_cost(side, u2)
 		w.state.gold[side] = 10
 		assert_ne(w.can_pay(u), "")
-		w.state.gold[side] = War.PAY
+		var price := w.pay_cost(side, t)
+		w.state.gold[side] = price
 		assert_true(w.pay_gates(u))
 		assert_eq(t.side, side)
 		assert_eq(w.gold(side), 0)
-		assert_eq(w.pay_cost(side), War.PAY + War.PAY_MORE)
-		assert_eq(_again(w).pay_cost(side), War.PAY + War.PAY_MORE)
+		assert_eq(w.pay_cost(side, u2), w0 + War.PAY_MORE)
+		assert_eq(_again(w).pay_cost(side, u2), w0 + War.PAY_MORE)
 
 func test_a_card_lists_the_ways_in() -> void:
 	var w := _war()

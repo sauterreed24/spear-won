@@ -50,7 +50,9 @@ static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func add(w: War, side: String, n: int, why: String) -> void:
 	var S: Dictionary = w.state
 	if S.why != "" or not side in ["A", "B"]: return
-	if n > 0 and w.battle.turn >= WEARY and why != "throw_won": return
+	if n > 0 and (w.battle.turn >= WEARY and why != "throw_won" or of(w, side) == 0): return
+	# (he's beaten and only the pursuit is still to come: nothing that happens meanwhile can turn that round)
+	if side == "A" and n < 0 and pursuit_first(w) and of(w, "B") == 0: return
 	var was: Dictionary = S.will.duplicate()
 	# (nobody signs with everything he has on the road)
 	S.will[side] = clampi(of(w, side) + n, int(LastThrow.live(w, side)), START)
@@ -166,8 +168,13 @@ static func verdict(w: War) -> String:
 			if how.has(side): add(w, side, -START, how[side])
 		if of(w, "A") > 0 and of(w, "B") > 0: return ""
 		var by := winner(w)
+		if by == "A" and pursuit_first(w): return ""
 		Peace.close(w, by, "army" if how.get(_foe(by), "") == "nobody" else "signed")
 	return "win" if S.peace.by == "A" else "lose"
+
+## an army of his has broken and you haven't gone after it yet. Whoever struck the blow, and whenever, the peace table waits
+## until you have, or have let them go
+static func pursuit_first(w: War) -> bool: return Fields._all(w.battle).any(func(f: Dictionary) -> bool: return f.broke == "B")
 
 ## nobody in the field or at sea and no way to raise anyone. A general who has been carried off comes back, so he counts
 static func nobody(w: War, side: String) -> bool:

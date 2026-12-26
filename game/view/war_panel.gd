@@ -257,6 +257,7 @@ func refresh() -> void:
 	if hall: hall.queue_free(); hall = null; view.hud.ord.visible = true
 	side.visible = page != ""
 	if page == "": return
+	if view.aim_k == "": view.hud.say_hint("")        # what was said about a company on the field isn't about this page
 	for c in _body.get_children(): _body.remove_child(c); c.queue_free()
 	match page:
 		"town": _town()
@@ -356,7 +357,8 @@ func _town() -> void:
 	var kind := "Capital of %s" % War.FAC[fac].n if t.cap else "%s, %s" % [size_n, who] if t.side != "N" else "A free %s" % ("city" if t.seat else "town")
 	_sub.text = kind
 	var bits := []
-	if t.side != "N": bits.append(["coins", "%s a turn" % War.dr(w.town_income(t)), UIKit.GOLD if t.side == "A" else UIKit.CREAM])
+	if t.side != "N": bits.append(["coins", "%s a turn%s" % [War.dr(w.town_income(t)), "" if t.side == "A" else " to him"], UIKit.GOLD if t.side == "A" else UIKit.CREAM])
+	if t.side != "A": bits.append(["coins", "Would pay you %s a turn" % War.dr(w.would_pay(t, "A")), UIKit.GOLD])
 	var wl := War._i(bb.get("walls", 0))
 	bits.append(["wall", "Walls, level %d" % wl if wl else "No walls", UIKit.CREAM if wl else UIKit.MUTED])
 	if not t.siege.is_empty(): bits.append(["fire", "Besieged by %s, %d turn%s left" % [War.FAC[w.fac_of(t.siege.side)].n, War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""], UIKit.RED])
@@ -550,7 +552,9 @@ func _build_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
 			var cost := w.bld_cost(k, lv + 1, fac, "A", t)
 			var why := w.can_build(t, k)
 			var desc: String = B.d
-			if k == "hall" and lv < top: desc = "Makes this %s a %s. It pays more, and the agora, barracks and stables can go a level higher." % [str(B.lv[lv - 1]).to_lower(), str(B.lv[lv]).to_lower()]
+			if k == "hall" and lv < top: desc = "Makes this %s a %s. The agora, barracks and stables can go a level higher." % [str(B.lv[lv - 1]).to_lower(), str(B.lv[lv]).to_lower()]
+			var pays := w.bld_earns(t, k) if lv < top else 0
+			desc = ("+%s a turn. " % War.dr(pays) if pays > 0 else "Earns nothing. " if lv < top else "") + desc
 			var row := _row(w.bld_name(k, fac), "" if lv >= top else War.dr(cost), desc, _short(cost) if why == "Not enough drachmae" else why, func():
 				view.war_do(func(): w.build_town("A", t, k), "build"), BLD_ICON.get(k, "city"), lv if top > 1 else -1, top, War.FAC[fac].hall if k == "hall" else "")
 			_back(row, t, k)
@@ -605,6 +609,7 @@ func _free_town(t: Dictionary) -> void:
 	var fb := mini(100, War._i(t.fav.get("B", 0)))
 	# the ways in that aren't a button on this page
 	for x: Dictionary in w.ways_in(t): if x.k != "court": _rich("[b]%s.[/b] %s." % [x.n, x.d], 15)
+	if view.b.unit_at(w.cell(t)): _note("Its militia comes out at a company beside its walls that's hurt or has nobody next to it.%s" % ("" if FreeTowns._helper(w, t).is_empty() else " If you strike and it holds, %s sends help." % FreeTowns._helper(w, t).name))
 	if fa > 0: _note("Your goodwill here is lost if your companies strike its militia.")
 	_body.add_child(UIKit.title("Goodwill", 18, UIKit.GOLD))
 	UIKit.stat(_body, "You", str(fa), fa / 100.0, UIKit.GOLD)
@@ -719,6 +724,7 @@ func town_words(c: Cell) -> String:
 	var wl := War._i(w.bld(t).get("walls", 0))
 	var bits := ["Walls %d" % wl if wl else "No walls"]
 	if t.side == "A": bits.append("%s a turn" % War.dr(w.town_income(t)))
+	if t.side != "A": bits.append("would pay you %s a turn" % War.dr(w.would_pay(t, "A")))
 	if t.side == "N": bits.append("goodwill %d, theirs %d" % [mini(100, War._i(t.fav.get("A", 0))), mini(100, War._i(t.fav.get("B", 0)))])
 	if t.side == "A" and War._i(t.unrest) > 0 and not _quiet(t): bits.append("[color=#ffb070]may revolt with nobody there[/color]")
 	if t.siege.size(): bits.append("[color=#e08a70]falls in %d turn%s[/color]" % [War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""])

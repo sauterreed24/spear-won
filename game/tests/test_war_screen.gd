@@ -386,3 +386,67 @@ func test_the_view_stays_for_a_quiet_march_and_goes_to_somebody_new() -> void:
 	assert_true(v._news(step.call(by)[0]), "he is by our men for the first time")
 	assert_false(v._news({"e": "move", "id": o.id, "path": [[by.q, by.r]]}), "and only once")
 	await wait_process_frames(2)
+
+func test_relieve_names_the_company_by_its_number() -> void:
+	var b := _two()
+	b.auto = false
+	var v := _view(b)
+	var L := _ours(b)
+	v._select(L[2])
+	v._refresh()
+	await wait_process_frames(2)
+	var got: Array = v._actions().filter(func(x: Array) -> bool: return str(x[0]).begins_with("Relieve ")).map(func(x: Array) -> String: return str(x[0]))
+	assert_eq(got.size(), 2)
+	assert_ne(got[0], got[1])
+	assert_true(("Relieve " + v.called(L[1])) in got, str(got))
+	assert_ne(v.called(L[1]), L[1].name)
+	b.relieve(L[2], L[1])
+	assert_true(b.events.any(func(e: Dictionary) -> bool: return e.e == "chron" and v.called(L[1]) in str(e.txt)), "and the log says which")
+
+func test_a_click_on_somebody_out_of_reach_says_so() -> void:
+	var b := _two(1)
+	b.auto = false
+	var v := _view(b)
+	var u: Unit = _ours(b)[0]
+	v._select(u)
+	v._plan_attack(u, G.far(b, "B"))
+	assert_true(v.hud.hint.visible)
+	assert_eq(v.hud.hint_l.text, "Out of reach this turn")
+	assert_eq(b.cp, 6)
+	v.war_ui.open_town((b.scenario as War).state.towns[0])
+	assert_false(v.hud.hint.visible, "a page puts it away")
+
+func test_the_strike_button_says_when_it_costs_two() -> void:
+	var b := _two(1)
+	b.auto = false
+	var v := _view(b)
+	var u: Unit = _ours(b)[2]
+	v._select(u)
+	v._plan_attack(u, _his(b)[2])
+	assert_eq(b.cost(u), 1)
+	assert_false("command" in _words(v.hud.forecast), "one is what everything costs")
+	v._drop_plan()
+	b.remove_unit(b.hero_of("A"))
+	assert_eq(b.cost(u), 2)
+	v._plan_attack(u, _his(b)[2])
+	assert_string_contains(_words(v.hud.forecast), "2 command")
+
+func _words(n: Node) -> String:
+	var t := str(n.get("text")) if n.get("text") != null else ""
+	for c in n.get_children(): t += " " + _words(c)
+	return t
+
+func test_escape_at_step_forward_holds_the_line() -> void:
+	var b := _two(1)
+	b.auto = false
+	var v := _view(b)
+	var u: Unit = _ours(b)[2]
+	var gone: Unit = _his(b)[2]
+	var at := b.hex_of(gone)
+	b.remove_unit(gone)
+	b.follow = {"id": u.id, "i": at.i}
+	v.hud.show_order("Step forward?", "", ["Step forward", func(): pass], v._hold_line, "Hold the line", [])
+	assert_true(v._back_out())
+	assert_eq(b.follow, {})
+	assert_false(v.hud.forecast.visible)
+	assert_ne(b.hex_of(u), at, "they stayed where they were")

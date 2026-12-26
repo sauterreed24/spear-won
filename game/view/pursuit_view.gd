@@ -24,12 +24,14 @@ static func choose(b: Battle, k: String) -> void:
 	if b.mode != "war": Pursuit.choose(b, k); return
 	WarPursuit.choose(b, k)
 	WarPursuit.after(b)          # another army of his may have broken the same turn
+	b.check_end()                # and it may have been all that peace was waiting for
 
 ## In War, End turn while they are after them only calls them in. True when it did
 static func call_off(v: BattleView) -> void:
 	v._clear_sel()
 	WarPursuit.done(v.b)
 	WarPursuit.after(v.b)
+	v.b.check_end()
 	await v._after()
 
 ## the words beside "The pursuit": what is done and what there is left to do

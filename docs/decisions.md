@@ -588,3 +588,14 @@ What you see:
 - **The last page tells how a last throw came out before it tells about any scheme.**
 - **After the spear the view climbs to the camp, over any hill beside it.** It used to end over the middle of the island and slide back, and on a mountain shore it went through a boulder.
 - **A page left open is put away when a question comes up.**
+- **An order to march and strike that can't be carried out is refused before it is paid for, and says why.** A stone-thrower was sent to a safer hex to shoot from, and an engine that has rolled can't shoot, so the command was spent on nothing.
+- **Men who run into somebody hidden on the way to a blow keep the blow.** They have paid for it and can still strike whoever is in reach.
+- **In War only the first read in a duel is certain, then 80%, then 65%.** After the first he drops his habit and hides his hand better. Three certain rounds for 3 momentum had no risk in them.
+- **A duel in War costs the general at most 30% of his full strength, and a hurt man hits softer on both sides.** It wounds him and shakes his army. Killing him takes the army.
+- **The story keeps its older duel.** With the same seeds Veteran came out the same, but Companion needed 29 tries at Tunis where it had needed 18, and that chapter was already at the edge.
+- **The peace table waits for the pursuit, whoever struck the blow and whenever it fell.** The war closed on End turn before the player had been asked what to do with a beaten army.
+- **Gates cost 1,000, four turns of what the town will pay you, 900 for each wall, and 200 or 600 for its gift.** A walled city used to open for the price of a village. Each town bought still puts up the next by 600.
+- **A free town's militia comes out at a company beside its walls that is hurt or on its own, as that side's turn ends.** Taking a town takes two companies or a clean blow, and one alone pays for it. Generals and friends of the town are left alone.
+- **A free town that is struck and holds gets one company from the nearest free town within 4 hexes.** Each town sends one once a war, so the island doesn't end up full of militia. It goes home when nobody has struck the town for two turns.
+- **Companion gives Carthage and Rome one more company each and a little more silver.** The new rules cost him more lone companies than they cost the bot, and Companion had gone to 50%.
+- **A company that has had its orders keeps its colours and only its plate goes dim.** With its outline faded too, half the line seemed to have left.

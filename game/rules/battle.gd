@@ -138,7 +138,11 @@ func log_chron(txt: String, cls: String = "") -> void:
 	emit("chron", {"txt": txt, "cls": cls})
 
 func chron_name(u: Unit) -> String:
-	return ("" if u.side == "A" or Tale.one_man(u) else "the " if u.side == "N" else "the enemy ") + u.name
+	return called(u) if u.side == "A" else ("" if Tale.one_man(u) else "the " if u.side == "N" else "the enemy ") + u.name
+
+## The screen numbers companies of one kind and hangs its own way of naming them here, so the chronicle says which it was
+var naming := Callable()
+func called(u: Unit) -> String: return str(naming.call(u)) if naming.is_valid() and u.side == "A" else u.name
 
 ## a captain says something, at most one of them each side's turn and each thing once a battle
 func shout(u: Unit, kind: String) -> bool:
@@ -1129,6 +1133,7 @@ func start_turn(side: String) -> void:
 		await run_ai("B")
 		if over or check_end(): return
 		if mode == "war":
+			FreeTowns.answer(scenario as War, "B")
 			Fields.turn_over(self, "B")
 			if await _settled(): return
 			await WarPursuit.his(self)
@@ -1232,6 +1237,8 @@ func end_player_turn() -> void:
 	if mode == "war" and not over:
 		# an army of his that breaks as our turn ends is ours to go after before he moves. While it runs nobody has the turn
 		phase = "drill"
+		FreeTowns.answer(scenario as War, "A")
+		if await _settled(): return
 		Fields.turn_over(self, "A")
 		if await _settled(): return
 		phase = "player"
@@ -2398,7 +2405,7 @@ func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
 		var r := range_of(u, p)
 		var dd := HexMap.dist(p, t)
 		if dd < r.x or dd > r.y: continue
-		if map.los_blocked(p, hex_of(t), u.cls == "siege"): continue
+		if not t in targets_from(u, p, [t]): continue
 		var f := forecast(u, t, p)
 		var s: float = f.a.dmg - (f.c.dmg * 0.8 if f.c else 0.0) + f.a.flank * 6 + terr_def(p, u) * 15 + (4 if p == cur else 0) + f.kill_p * 50
 		# men who are guarding the spear don't walk off it for a slightly better blow
@@ -2429,10 +2436,30 @@ func can_strike_with(u: Unit, t: Unit, ab: String) -> bool:
 func can_strike_from(u: Unit, t: Unit, ab: String, from: Cell) -> bool:
 	return ab in STRIKES and ab_why(u, ab) == "" and (HexMap.dist(from, t) == 1 or not ab in CLOSE) and t in targets_from(u, from)
 
+## why this company can't march to `dest` and strike `t` from there, or "". Asked before anything is paid
+func strike_no(u: Unit, t: Unit, dest: Cell = null) -> String:
+	var here := hex_of(u)
+	if dest == null: dest = here
+	if t == null or not t.alive(): return "They're gone"
+	if u.cls == "siege" and (dest != here or u.moved_now): return "Engines can't move and shoot in one turn"
+	if dest != here and (unit_at(dest) != null or not move_range(u).has(dest.i)): return "They can't get there"
+	return "" if t in targets_from(u, dest, [t]) else "Out of reach from there"
+
+## march and strike in one order. What can't be done is refused before it is paid for. If something on the way keeps them
+## from the blow (men hidden in the trees, a target that has gone over to us) they have marched and still have it to strike
 func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
-	if not can_order(u) or u.away or not pay(u): return false
+	if not can_order(u) or u.away: return false
+	var no := strike_no(u, t, dest)
+	if no != "": emit("banner", {"text": no, "kind": "red"}); return false
+	if not pay(u): return false
 	follow = {}
 	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
+	if u.alive() and not u.routed and not over and not t in targets_from(u, hex_of(u)):
+		if auto: finish_unit(u); return true
+		text(u, "Stopped short", "warn")
+		log_chron("%s were stopped short of the blow. They can still strike this turn." % u.name)
+		after_action()
+		return true
 	for k in STRIKES:
 		if opts.get(k): u.cd[k] = 2 if k == "rush" else 3
 	if opts.get("wedge"): u.wedge_now = true
@@ -2442,9 +2469,13 @@ func order_attack(u: Unit, t: Unit, dest: Cell, opts: Dictionary = {}) -> bool:
 	return true
 
 func order_gate(u: Unit, g: Cell, dest: Cell = null) -> bool:
-	if not can_order(u) or u.away or not pay(u): return false
-	if dest and dest != hex_of(u): move_unit(u, dest, move_range(u))
-	if u.alive(): attack_gate(u, g)
+	if not can_order(u) or u.away: return false
+	if dest == null: dest = hex_of(u)
+	if dest != hex_of(u) and (u.cls == "siege" or not move_range(u).has(dest.i)) or not g in struct_targets(u, dest):
+		emit("banner", {"text": "Out of reach", "kind": "red"}); return false
+	if not pay(u): return false
+	if dest != hex_of(u): move_unit(u, dest, move_range(u))
+	if u.alive() and g in struct_targets(u, hex_of(u)): attack_gate(u, g)
 	finish_unit(u)
 	return true
 
@@ -2592,7 +2623,7 @@ func _change_places(u: Unit, o: Unit) -> void:
 	emit("move", {"id": o.id, "path": [[hb.q, hb.r], [ha.q, ha.r]], "facing": f, "with_prev": true})
 	o.lift(12); o.fat = maxf(0, o.fat - 12); o.acted = true; u.moved_now = true
 	text(o, "Relieved", "heal"); text(u, "Into the line", "warn")
-	log_chron("%s relieved %s in the line." % [u.name, o.name], "good" if u.side == "A" else "")
+	log_chron("%s relieved %s in the line." % [called(u), called(o)], "good" if u.side == "A" else "")
 
 # Menon's active skills ---------------------------------------------------
 

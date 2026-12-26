@@ -565,7 +565,7 @@ func _enter() -> void:
 func _buy() -> void:
 	for t: Dictionary in w.towns_of("N"):
 		var c := w.cell(t)
-		if not towns.has(c.i) or b.unit_at(c) == null or w.gold("A") < w.pay_cost("A") + IDLE or Standing.courted(w, t): continue
+		if not towns.has(c.i) or b.unit_at(c) == null or w.gold("A") < w.pay_cost("A", t) + IDLE or Standing.courted(w, t): continue
 		for u in b.side_units("A"):
 			if u.hero or not b.can_order(u) or b.cp < b.cost(u) or w.pay_town(u) != t or w.can_pay(u) != "": continue
 			b.pay(u)

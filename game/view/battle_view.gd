@@ -60,6 +60,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	set_process(false)       # nothing to follow until there is a field, a camera and men
 	b = battle
 	b.breathe = _breathe
+	if b.mode == "war": b.naming = called
 	UnitNode.sides = UnitNode.war_dyes((b.scenario as War).fac_of("A"), (b.scenario as War).state.foe) if b.mode == "war" else {}
 	royal = KingOrders.new(self)
 	pieces = PieceA.new(self)
@@ -841,7 +842,7 @@ func number_of(id: int) -> int: return int(_nums.get(id, 0)) if _many.has(id) el
 const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
 ## its name, with its number when there are more of them
 func called(u: Unit) -> String:
-	var n := number_of(u.id)
+	var n := 0 if u.hero or u.side != "A" else number_of(u.id)
 	return u.name if n < 1 or n >= ROMAN.size() else "%s %s" % [u.name, ROMAN[n]]
 
 ## take a company off the field alive
@@ -882,9 +883,10 @@ func _sync() -> void:
 		n.body.position = Vector3.ZERO
 		# whatever kept them from it (a show cut short, somebody gone from under their spears), they go back to their hex now
 		if n.out and not n._home and not n.marching and n.get_meta("due", -1) != n.get_meta("settle", 0): _settle_later(n, 0.9)
-		# dim the companies that have had their orders
+		# the plate goes dim over the companies that have had their orders. The men and their outline keep their colours
 		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
-		n.ring.transparency = 0.6 if done else 0.0
+		n.done = done
+		n.ring.transparency = 0.0
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
 	_number()
@@ -2309,11 +2311,12 @@ func _hex_words(c: Cell) -> void:
 	var t := "[b]March here[/b]   %s" % c.ter().n
 	var cover := roundi(float(c.ter().def) * 100)
 	if cover: t += "\n[color=%s]Cover %+d%%[/color]" % ["#8fcf6a" if cover > 0 else "#e08a70", cover]
-	if b.targets_from(sel, c).size(): t += "\n[color=#eabd45]You can strike from here[/color]"
+	if sel.cls != "siege" and b.targets_from(sel, c).size(): t += "\n[color=#eabd45]You can strike from here[/color]"
 	var could := could_fall(sel, c)
 	if could != "": t += "\n" + could
 	elif _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
 	if war_ui and war_ui.w.leaving_word(sel, c) != "": t += "\n[color=#e08a70]%s[/color]" % war_ui.w.leaving_word(sel, c)
+	if b.mode == "war": for x in FreeTowns.beware(b.scenario as War, sel, c): t += "\n[color=#e08a70]%s[/color]" % x
 	if sel.king and _runs.has(c.i): t += "\n[color=#eabd45]He could charge from here%s[/color]" % ("" if int(_runs[c.i].hits) < 2 else ", through %d companies" % int(_runs[c.i].hits))
 	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
@@ -2532,14 +2535,18 @@ func _on_tap(sp: Vector2) -> void:
 			hud.banner("Tap again to march")
 			return
 		if o and b.can_order(o): await _select(o); return
-		if o: info_unit = o; _refresh(); return
+		if o:
+			if o.side != "A": _too_far(u, o)
+			info_unit = o; _refresh(); return
 		_deselect(); hud.show_tip(h); _war_tap(h); return
 	if u and (mode == "act" or (mode == "target" and moved)):
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
 		if o and o.side != "A" and o in b.targets_from(u, b.hex_of(u)): _plan_attack(u, o); return
 		if not o and h and _enemy_gate(h) and h in b.struct_targets(u, b.hex_of(u)): await _hit_gate(u, h); return
 		if o and b.can_order(o) and o != u: await _select(o); return
-		if o and o != u: info_unit = o; _refresh()
+		if o and o != u:
+			if o.side != "A": _too_far(u, o)
+			info_unit = o; _refresh()
 		return
 	if o:
 		if b.can_order(o): await _select(o)
@@ -2766,8 +2773,8 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if u.away or PursuitView.strike(self, u, t): return
 	var cur := b.hex_of(u)
 	# a special order is struck from the place already chosen
-	var best: Cell = plan.dest if opts.size() and plan.get("t") == t and plan.has("dest") else _safe_spot(u, t) if b.mode == "war" and u.rng.y > 1 and not moved else b.attack_spot(u, t, moved)
-	if not best: return
+	var best: Cell = plan.dest if opts.size() and plan.get("t") == t and plan.has("dest") else _safe_spot(u, t) if b.mode == "war" and u.rng.y > 1 and u.cls != "siege" and not moved else b.attack_spot(u, t, moved)
+	if not best: _too_far(u, t); return
 	if plan.get("t") != t: opts = {}
 	plan = {"dest": best, "t": t}
 	mode = "target"
@@ -2792,6 +2799,10 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if f.ranged and label == "Strike": label = "Shoot"
 	f.bolt = f.bolt.map(func(x: Dictionary) -> String: return Bolting.words(b, x))
 	if b.mode == "war" and u.hero and "He could fall here" in could_fall(u, best): f.fall = could_fall(u, best)
+	if b.mode == "war":
+		var town := Standing.town_of(b.scenario as War, t)
+		if town.size() and f.kill_p < 0.95: f.town = FreeTowns.beware(b.scenario as War, u, best, u.hp - (float(f.c.dmg) if f.c else 0.0), town)
+	if u.paid < 0 and b.cost(u) > 1: label += " · %d command" % b.cost(u)
 	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best), cant_pay(u)], alts, _drop_plan)
 	_clear_ground([best, b.hex_of(t), cur])
 	_teach_forecast(f)
@@ -2799,6 +2810,16 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 ## what an order for this company is short of, or ""
 func cant_pay(u: Unit) -> String:
 	return "" if u.paid >= 0 or b.cp >= b.cost(u) else "Needs %d command" % b.cost(u)
+
+## one of theirs was picked out and this company can't strike it this turn: a few words why
+func _too_far(u: Unit, t: Unit) -> void:
+	var why := "Out of reach this turn"
+	if u.away: why = "They've struck. They can only fall back now"
+	elif u.cls == "siege" and u.moved_now: why = "Engines can't move and shoot in one turn"
+	elif HexMap.dist(u, t) < u.rng.x: why = "Too close for %s to shoot" % called(u)
+	elif moved: why = "Out of reach from here"
+	hud.say_hint(why)
+	_hint_until = Time.get_ticks_msec() + 4000
 
 ## Bows and javelins shoot from where the least can be done to them next turn, among the places the shot is worth taking
 ## from. The rules' own choice (Battle.attack_spot) looks only at the blow
@@ -2941,11 +2962,14 @@ func _offer_ground() -> void:
 		b.after_action()
 		await play(b.take_events())
 		busy = false
-		await _after()], func():
-		b.follow = {}
-		hud.hide_forecast()
-		_refresh(), "Hold the line", on)
+		await _after()], _hold_line, "Hold the line", on)
 	_clear_ground([to, b.hex_of(u)])
+
+func _hold_line() -> void:
+	b.follow = {}
+	hud.hide_forecast()
+	field.clear_marks("path")
+	_refresh()
 
 ## through the gap and straight into the next one: the company keeps its orders for one more blow
 func _charge_on() -> void:
@@ -2987,6 +3011,7 @@ func _back_out() -> bool:
 	if busy or b.over: return false
 	hud.calm_end()
 	if aim_k != "": aim_stop()
+	elif b.phase == "player" and b.follow.size() and hud.forecast.visible and not plan.has("t"): _hold_line()
 	elif sel and mode == "sail": _end_voyage()
 	elif sel and plan.size(): _drop_plan()
 	elif sel and moved and undo_ok: _undo()
@@ -3541,8 +3566,8 @@ func _actions() -> Array:
 					await _after()
 				else: _simple(func(): b.use_sup(u, k)), ok and pays, S.d, k])
 		for o in b.relief_targets(u):
-			if b.maniples(u, o): out.append(["Step through %s" % o.name, func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike", "relieve"])
-			else: out.append(["Relieve %s" % o.name, func(): _did(["fatigue"]); _simple(func(): b.relieve(u, o)), true, "Swap places with a tired company in the line", "relieve"])
+			if b.maniples(u, o): out.append(["Step through %s" % called(o), func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike", "relieve"])
+			else: out.append(["Relieve %s" % called(o), func(): _did(["fatigue"]); _simple(func(): b.relieve(u, o)), pays, "Take their place in the line. They have %d of %d strength and step back to where these men stand%s" % [ceili(o.hp), o.maxhp, "" if pays else ". Needs %d command" % b.cost(u)], "relieve"])
 	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders", "hold"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)
@@ -3562,10 +3587,10 @@ func _actions() -> Array:
 	if b.mode == "war" and not u.acted and not (b.scenario as War).pay_town(u).is_empty():
 		var wp := b.scenario as War
 		var no := wp.can_pay(u)
-		out.append(["Buy the gates · %s" % War.dr(wp.pay_cost("A")), func(): war_do(func(): wp.pay_gates(u), "pay"), no == "", "Silver for somebody inside %s. The militia goes home and the town is yours. The next one will ask %s more. %s" % [wp.pay_town(u).name, War.dr(War.PAY_MORE), no], "envoy"])
+		out.append(["Buy the gates · %s" % War.dr(wp.pay_cost("A", wp.pay_town(u))), func(): war_do(func(): wp.pay_gates(u), "pay"), no == "", "Silver for somebody inside %s. The militia goes home and the town is yours. The next one will ask %s more. %s" % [wp.pay_town(u).name, War.dr(War.PAY_MORE), no], "envoy"])
 	if u.hero and not u.acted:
 		var g := Duel.can_start(b, u)
-		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out: three rounds of strike, feint and guard", "duel"])
+		if g: out.append(["Duel %s" % g.name, func(): _duel(u, g), true, "Call the general out. Three rounds of strike, feint and guard%s" % (". He can lose up to %d strength%s" % [roundi(g.maxhp * Duel.MOST), ". You're hurt, so you'll hit softer" if u.hp < u.maxhp * 0.6 else ""] if b.mode == "war" else ""), "duel"])
 		else:
 			var r := Duel.refused_by(b, u)
 			if r: out.append(["Duel %s" % r.name, func(): pass, false, "He won't come out to you while his army stands in front of him. Wound him, or wear his army down until he has to come.", "duel"])
@@ -3592,8 +3617,8 @@ func _duel(h: Unit, g: Unit) -> void:
 	while D.next_round():
 		var pick := ""
 		while true:
-			var tell := D.tell_text(D.tell) + ("  [color=#eabd45]You are sure of it.[/color]" if D.sure else "")
-			var rt := "Read him · 1 of %d momentum" % b.mom if D.can_read() else ""
+			var tell := D.tell_text(D.tell) + ("  [color=#eabd45]%s[/color]" % D.sure_text() if D.sure else "")
+			var rt := ("Read him, %d%% sure · 1 of %d momentum" % [roundi(D.read_odds() * 100), b.mom] if D.war else "Read him · 1 of %d momentum" % b.mom) if D.can_read() else ""
 			pick = await hud.duel_show(names.call(), "Round %d" % (D.round + 1), tell, D.habit_text(), rt, true)
 			if pick == "auto": pick = D.auto_pick()
 			if pick == "read":
