@@ -81,6 +81,7 @@ static func picked(c: Campaign, id: String) -> int: return int(c.data.flags.get(
 ## choose a road: what it pays, it pays now
 static func take(c: Campaign, id: String, i: int) -> void:
 	if not asks(id) or picked(c, id) >= 0: return
+	if Rivals.road(c, id) >= 0: i = Rivals.road(c, id)      # the marshal who wears the wreath has picked
 	var r: Dictionary = of(id)[i]
 	c.data.flags["road_" + id] = i
 	c.data.talents = int(c.data.talents) + int(r.get("gold", 0))

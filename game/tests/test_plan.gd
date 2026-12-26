@@ -24,7 +24,7 @@ func _with(key: String, kind: String, seed_v := 7) -> Battle:
 	return b
 
 func _again(b: Battle) -> Battle: return Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
-func _ours(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func(u: Unit) -> bool: return Army.counts(u) and not u.hero)
+func _ours(b: Battle) -> Array[Unit]: return b.side_units("A").filter(func(u: Unit) -> bool: return Army.counts(u) and not u.hero and u.wing == "")
 func _plans(b: Battle, what: String) -> Array: return b.events.filter(func(e: Dictionary) -> bool: return e.e == "plan" and e.what == what)
 
 ## nobody is hurt and nobody loses heart, so the plan is the only thing that can end
@@ -156,7 +156,8 @@ func _break(b: Battle) -> bool:
 		var age: int = b.turn - int(b.plan.n) + 1
 		if b.plan.stage != "wait" and at:
 			match b.plan.kind:
-				"envelop": if int(b.plan.hinge) >= 0: _put(b, u, at)
+				# (two of ours, because one alone between both his wings is run off it before he looks)
+				"envelop": if int(b.plan.hinge) >= 0: for x: Unit in _ours(b).filter(func(x: Unit) -> bool: return x.rng.y <= 1).slice(0, 2): _put(b, x, at)
 				"hammer": _put(b, u, at, 1)
 				"reserve": _put(b, u, at, 2)
 				_:

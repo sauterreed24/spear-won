@@ -247,6 +247,7 @@ static func takes(u: Unit) -> bool: return u.alive() and not u.routed and u.cls 
 
 ## a march ended here. A camp is taken once and stays taken
 static func on_move(b: Battle, u: Unit) -> void:
+	if not Rivals.obeys(b, u): return      # a marshal's men leave the tents to you
 	if not on(b) or not takes(u) or not b.army.camps.has(other(u.side)): return
 	var whose := other(u.side)
 	var c := camp(b, whose)
@@ -320,7 +321,7 @@ static func errand(b: Battle, u: Unit, rg: Dictionary) -> Cell:
 	var d := HexMap.dist(b.hex_of(u), mine)
 	var nearer := 0
 	for o in b.side_units(u.side):
-		if o != u and takes(o) and o.boss == "" and not o.hero and not o.king and o.cls != "missile" and HexMap.dist(b.hex_of(o), mine) < d: nearer += 1
+		if o != u and o.wing == "" and takes(o) and o.boss == "" and not o.hero and not o.king and o.cls != "missile" and HexMap.dist(b.hex_of(o), mine) < d: nearer += 1
 	return mine if nearer < 2 else null
 
 # ------------------------------------------------------------------ the break
@@ -369,6 +370,7 @@ static func break_up(b: Battle, side: String) -> void:
 		b.scenario.on_break(side)
 		b.scenario.state.how = "boss" if int(b.army[side].gen) == b.turn else "broke"
 	var g := general(b, side)
+	Rivals.fell_with(b, g)
 	b.emit("break", {"side": side, "general": g.id if g else 0, "rings": rings(b, side), "name": g.name if g else ""})
 	b.log_chron("The enemy army broke and ran." if side == "B" else "Our army broke and ran.", "gold" if side == "B" else "bad")
 	for u in b.side_units(side):

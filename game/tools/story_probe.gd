@@ -5,6 +5,8 @@ extends SceneTree
 ## godot --headless --path . -s tools/story_probe.gd -- <diff> <first seed> <count> [tries] [picks]
 ## CAMPS: a folder to keep the army that came to each battle in, so one battle can be tuned with the armies it really gets
 ## (tools/retry_probe.gd).
+## SHOUT: whose name the bot shouts after a win. "mine" always Menon's when it may, "his" always the marshal's, unset whoever
+## earned it (Rivals.bot_shout).
 ## One line of JSON for each battle, each starting with STORY. tools/godot/story_probe.sh runs many at once.
 
 const LONG := 30
@@ -71,7 +73,15 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 		"end": ("spirit" if b.army.get("how", "") == "spirit" else "last" if b.army.get("how", "") == "last" else "other"),
 		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "chase": bot.chase, "plans": plans, "ledger": ledger,
 		"king_used": b.king.get("used", false), "king_here": not b.king.is_empty() and int(b.king.left) > 0, "king_out": b.king.get("out", false) or b.king.get("dead", false),
-		"bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+		"rival": rival(b), "bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+
+## what the marshal on the wing did, and what became of the bones
+static func rival(b: Battle) -> Dictionary:
+	if not Rivals.on(b): return {}
+	var r := Rivals.of(b)
+	var n := Rivals.counts(b)
+	return {"who": r.who, "his": n[0], "mine": n[1], "broken": r.broken, "saved": r.saved, "stolen": r.stolen, "left": r.left, "borrowed": r.borrowed, "called": r.called,
+		"favour": r.favour.get("id", ""), "bones": r.bones.duplicate(), "log": r.log.map(func(x: Dictionary) -> Array: return [x.w, x.id, x.of, x.n])}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -100,13 +110,16 @@ func _init() -> void:
 				var bot := Bot.new(b)
 				var o := play(b, bot)
 				o.merge({"key": key, "diff": diff, "seed": s, "try": attempt + 1})
-				print("STORY ", JSON.stringify(o))
-				if b.won or attempt == tries - 1:
+				if not b.won and attempt < tries - 1: print("STORY ", JSON.stringify(o))
+				else:
 					var opts: Array = b.scenario.outro().options
 					var i := int(picks[pi]) if pi < picks.length() and opts.size() else 0
 					if opts.size(): pi += 1
 					var best := Company.nominees(b)
-					c.win_battle(b, b.scenario.choose(mini(i, opts.size() - 1) if opts.size() else 0))
+					var res: Dictionary = b.scenario.choose(mini(i, opts.size() - 1) if opts.size() else 0)
+					o.shout = Rivals.judge(c, b, Rivals.bot_shout(c, b, OS.get_environment("SHOUT")))
+					print("STORY ", JSON.stringify(o))
+					c.win_battle(b, res)
 					if best.size(): Company.award(best[0], b.chapter)
 					break
 				c.data.fails[id] = int(c.data.fails.get(id, 0)) + 1

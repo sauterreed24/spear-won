@@ -137,7 +137,7 @@ static func award(n: Dictionary, ch: int) -> void:
 	for k: String in n.gift: r[k] = int(r[k]) + int(n.gift[k])
 	if not r.has("wr"): r.wr = []
 	r.wr.append([ch, n.t])
-	note(r, ch, "Given the king's wreath.")
+	note(r, ch, "Given the company's wreath.")
 
 static func note(r: Dictionary, ch: int, line: String) -> void:
 	if not r.has("hist"): r.hist = []

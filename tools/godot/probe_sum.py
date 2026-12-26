@@ -125,3 +125,17 @@ else:
         for k in list(by) + ["all"]:
             a = [[r["win"] for r in rows if k in (r["key"], "all") and r["hinges"] == h] for h in (True, False)]
             if all(a): print(f"{k:9} going for the hinge {sum(a[0]):4}/{len(a[0]):<4} not {sum(a[1]):4}/{len(a[1]):<4} {100 * sum(a[0]) / len(a[0]) - 100 * sum(a[1]) / len(a[1]):+.0f} points")
+    # the marshal on the wing (docs/r22-the-funeral-games.md, section 13)
+    with_him = [r for r in rows if r.get("rival")]
+    if with_him:
+        V = [r for r in with_him if r["win"]]
+        share = lambda n, of: f"{n} of {of} ({100 * n / max(1, of):.0f}%)"
+        print("\nthe marshals")
+        for k in dict.fromkeys(r["rival"]["who"] for r in with_him):
+            v = [r for r in with_him if r["rival"]["who"] == k]
+            w = [r for r in v if r["win"]]
+            print(f"  {k:10} had the wing {len(v):3}, his count {st.mean(r['rival']['his'] for r in v):.1f} to our {st.mean(r['rival']['mine'] for r in v):.1f}, earned {share(sum(r['shout']['earned'] == k for r in w if r.get('shout')), len(w))}, both companies gone {share(sum(r['rival']['broken'] >= 2 for r in v), len(v))}")
+        J = [r for r in V if r.get("shout")]
+        print("  the marshal earned the day", share(sum(r["shout"]["earned"] != "menon" for r in J), len(J)), " we shouted Menon", share(sum(r["shout"]["who"] == "menon" for r in J), len(J)))
+        print("  his wing gone", share(sum(r["rival"]["broken"] >= 2 for r in with_him), len(with_him)), " saves", sum(r["rival"]["saved"] for r in with_him), " thefts", sum(r["rival"]["stolen"] for r in with_him),
+              " left to it", sum(r["rival"]["left"] for r in with_him), " borrowed", sum(r["rival"]["borrowed"] > 0 for r in with_him), " favours called", sum(r["rival"]["called"] != "" for r in with_him), " asked of us", sum(r["rival"]["favour"] != "" for r in with_him))

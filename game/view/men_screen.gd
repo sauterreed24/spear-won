@@ -123,7 +123,7 @@ var king_dead := false
 ## three companies who did something today. Returns which one gets the wreath
 func wreath(noms: Array, ch: int, hero: String) -> int:
 	var narrow := _narrow()
-	var box := _page("The king's wreath", 1060.0)
+	var box := _page("The company's wreath", 1060.0)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	box.add_child(hb)
@@ -175,7 +175,7 @@ func wreath(noms: Array, ch: int, hero: String) -> int:
 
 ## the king puts the wreath on him
 func given(n: Dictionary) -> void:
-	var box := _page("The king's wreath", 560.0)
+	var box := _page("The company's wreath", 560.0)
 	var por := medal(Company.face(n.rec), 150, n.rec.get("wr", []).size())
 	por.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(por)

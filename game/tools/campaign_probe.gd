@@ -82,7 +82,9 @@ func _init() -> void:
 				var i: int = int(picks[pi]) if pi < picks.length() and opts.size() else 0
 				if opts.size(): pi += 1
 				var best := Company.nominees(b)
-				c.win_battle(b, b.scenario.choose(mini(i, opts.size() - 1) if opts.size() else 0))
+				var res: Dictionary = b.scenario.choose(mini(i, opts.size() - 1) if opts.size() else 0)
+				print("   ", Rivals.report(Rivals.judge(c, b, Rivals.bot_shout(c, b))))
+				c.win_battle(b, res)
 				if best.size(): Company.award(best[0], b.chapter)
 				if OS.get_environment("PROBE_MEN") != "":
 					print("   asked: ", c.data.get("ask", {}), "  ", c.data.roster.filter(func(r: Dictionary) -> bool: return int(r.get("sour", -1)) == int(c.data.ch)).size(), " sour")

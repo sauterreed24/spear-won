@@ -114,7 +114,7 @@ func test_braced_men_stop_it_and_pay_for_it() -> void:
 
 func test_only_foot() -> void:
 	var b := _battle()
-	for u in b.side_units("A"): assert_eq(Lanes.why_not(b, u) == "", u.cls in Battle.INF, u.name)
+	for u in b.side_units("A"): assert_eq(Lanes.why_not(b, u) == "", u.cls in Battle.INF and u.wing == "", u.name)
 
 func test_a_save_with_the_lanes_open_and_a_chariot_stranded() -> void:
 	var x := _met()

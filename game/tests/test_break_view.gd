@@ -114,6 +114,7 @@ func test_what_becomes_of_a_general() -> void:
 
 func test_three_cards_with_their_price() -> void:
 	var b := _battle()
+	for u in Rivals.men(b): u.hp = 0; b.remove_unit(u)      # Craterus' men start near enough to catch somebody
 	_break(b)
 	var far: Dictionary = PursuitCards.words(b)[0]
 	assert_false(far.ok, "nobody has moved, so nobody can be ridden down")

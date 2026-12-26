@@ -45,6 +45,8 @@ func on_attack(a: Unit, _d: Unit) -> void: SilentDrill.struck(battle, a)
 func pulls(u: Unit) -> Dictionary: return SilentDrill.pulls(battle, u)
 func bot(me: Bot, last: bool) -> void: if not last: SilentDrill.bot(battle, me)
 
+## he comes up the mountain behind the men you're holding
+func wing_flag() -> Array: return [17, 7]
 func camp_at() -> Array: return [9, 11]
 func fate() -> String: return "away"
 func plans() -> Array: return ["envelop", "retreat", "hammer"]

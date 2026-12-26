@@ -90,6 +90,17 @@ var struck_by := 0       ## a general: the last of the other side to hurt him, b
 var took := ""           ## the general who was taken after it was the last to strike him
 var close := false       ## ranks closed: takes less until then
 var away := false        ## has struck and may still fall back
+# the Funeral Games (Rivals) and the captains who come back (Captains)
+var wing := ""           ## the marshal whose orders it goes by, "" for everybody else
+var cap := ""            ## the captain who leads it, by id
+var leaves := 0          ## enemy companies it has made run or destroyed, as the king counts them
+var counted := false     ## somebody has had the leaf for this one (or, on a marshal's wing, he has lost one for it)
+var his_t := 0           ## the turn a marshal's men last struck it
+var hit_t := 0           ## the turn anybody last did
+var struck_t := 0        ## the turn it last struck a blow of its own
+var hurt := {}           ## a captain's company: what it has suffered from, by kind
+var hit_by := 0          ## and the company that broke it, by id
+var trick: Array = []    ## and what he has learned
 
 func alive() -> bool: return hp > 0 and not gone and not hid
 

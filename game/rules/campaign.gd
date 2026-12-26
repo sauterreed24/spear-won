@@ -38,11 +38,23 @@ static func create(hero_name: String = "Menon") -> Campaign:
 		"hero": {"lvl": 1, "xp": 0, "hp": 100, "atk": 26, "def": 18, "skills": [], "sp": 1},
 		"roster": [rec("hypaspist", 2, {"name": "Hypaspists of the Line"}), rec("hypaspist", 1), rec("phalanx", 2), rec("agrianian", 1), rec("archer", 1)],
 		"log": [], "name": hero_name, "sup": {"kit": 2, "wine": 1, "pitch": 0}, "fails": {}, "stars": {}, "dead": [], "king": King.fresh()}
+	Rivals.join_campaign(c.data)
+	_later(c.data)
 	c.muster()
 	return c
 
 ## every company has a captain
 func muster() -> void: Company.muster(data.roster, data.get("dead", []), int(data.ch))
+
+## what the captains and a retreat leave behind them (Captains, Retreat)
+static func _later(d: Dictionary) -> void:
+	if not d.get("captains") is Array: d.captains = []
+	for c: Dictionary in d.captains:
+		for k: String in ["met", "back"]: c[k] = int(c.get(k, 0))
+	if not d.get("rear") is Dictionary: d.rear = {}
+	if d.rear.has("due"): d.rear.due = int(d.rear.due)
+	d.retreats = int(d.get("retreats", 0))
+	d.last_retreat = int(d.get("last_retreat", -1))
 
 ## fill in fields that older saves don't have
 func upgrade() -> void:
@@ -67,6 +79,8 @@ func upgrade() -> void:
 	for k in data.sup: data.sup[k] = int(data.sup[k])
 	King.of(self)
 	Pursuit.wake(self)
+	Rivals.join_campaign(data, true)
+	_later(data)
 	muster()
 
 func to_json() -> String: return JSON.stringify(data)
@@ -110,7 +124,7 @@ func absorb(b: Battle) -> void:
 		elif u.rec is Dictionary and not u.hero:
 			var r: Dictionary = u.rec
 			Company.note(r, b.chapter, Company.battle_line(u))
-			if u.alive() or u.hid:      # (men still on the ropes at Lilybaeum when it was won)
+			if u.alive() or u.hid or (u.gone and u.hp > 0):      # (men still on the ropes at Lilybaeum when it was won, and any who were relieved and walked off)
 				r.lvl = u.lvl; r.xp = u.xp; r.hp = u.maxhp; r.atk = u.atk; r.def = u.def; r.kills = u.kills
 				r.short = roundi((u.maxhp - u.hp) * (1.0 - (0.75 if b.has_skill("t7") else Company.BACK)))
 			else:
@@ -152,7 +166,7 @@ const SUP_MAX := 8
 ## how many companies may march into the next battle
 func slots() -> int:
 	var meta: Dictionary = CHAPTERS[clampi(int(data.ch), 0, CHAPTERS.size() - 1)]
-	return int(meta.slots) + (1 if "t5" in data.hero.skills else 0)
+	return int(meta.slots) + (1 if "t5" in data.hero.skills else 0) - Rivals.takes(self)
 
 func deployed() -> int:
 	var n := 0
@@ -251,6 +265,8 @@ func sup_cost(k: String) -> int:
 ## `res` is what the scenario's choose() returned. Returns a summary for the victory screen.
 func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictionary:
 	absorb(b)
+	# a page to shout from comes before this (Rivals.settle and judge). Without one, whoever earned the day is shouted
+	var judged := Rivals.close(self, b)
 	King.settle(self, b)
 	var after := Pursuit.settle(self, b)
 	var meta := chapter_meta()
@@ -271,8 +287,10 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 			data.sup[k] = int(data.sup.get(k, 0)) + 1
 			spoils.append(DB.data().supplies[k].n)
 	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "spoils": spoils,
-		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b), "pursuit": after}
+		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b), "pursuit": after, "judged": judged, "captains": Captains.settle(self, b)}
 	data.ch = int(data.ch) + 1
+	Rivals.trim(self)
+	Retreat.evening(self)
 	# a winter in Sicily between the acts: everyone who can come back has
 	if out.act_end: for r in data.roster: r.short = 0
 	return out
@@ -297,6 +315,7 @@ func bot_camp() -> void:
 		recruit(pick)
 	data.roster.sort_custom(func(a, b2): return int(a.lvl) > int(b2.lvl))
 	for i in data.roster.size(): data.roster[i].dep = i < s
+	Rivals.bot_evening(self)
 	Asks.answer(self, true)
 	fill_all()
 	for k in ["kit", "kit", "wine", "kit", "pitch", "kit"]:

@@ -153,6 +153,7 @@ static func create(c: Dictionary, hero_name := "Menon") -> Battle:
 	# the story's battle on this ground gives the map and where the two armies stand
 	var story := Chapters.make(c.field)
 	var camp0 := Campaign.create()
+	camp0.data.erase("rivals")      # nobody has the wing in a single battle
 	camp0.data.ch = b.chapter
 	var sb := story.build(camp0, 1.0, 1)
 	b.map = sb.map

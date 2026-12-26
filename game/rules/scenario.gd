@@ -56,13 +56,17 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	setup()
 	King.join(battle, c)
 	Roads.apply(self)
+	Captains.join(self)
 	battle.spear = KingSpear.fresh()
 	Army.join(battle, our_camp(), their_camp())
+	Rivals.join(battle)
 	Pursuit.arrive(self)
+	Retreat.arrive(self)
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
 	Plan.join(battle)
+	Rivals.throws(battle)
 	return battle
 
 ## degrees to turn the opening view away from straight behind our line (a temple in the way, say)
@@ -133,6 +137,8 @@ func our_camp() -> Cell:
 	var his := their_camp()
 	for c in battle.map.cells: if c.t == "camp" and c != his: return c
 	return null
+## [column, row] where Ptolemy's flag stands when he has the wing, or [] for the end of our line
+func wing_flag() -> Array: return []
 ## enemy companies that are certain to come and aren't here yet: [[kind, level], ...]
 func coming() -> Array: return state.get("late", []).map(func(l: Array) -> Array: return [l[0], int(l[1])])
 ## what becomes of the enemy general if his army breaks and he's alive: "taken", "away" (he escapes) or "fell"
@@ -174,7 +180,7 @@ func cell_note(_c: Cell) -> String: return ""
 
 ## call from on_move: a company of ours that ends its march in a quarter takes it for good
 func take_quarter(u: Unit, h: Cell) -> String:
-	if u.side != "A" or u.routed: return ""
+	if u.side != "A" or u.routed or not Rivals.obeys(battle, u): return ""
 	for q in state.get("quarters", []):
 		if int(q.i) != h.i or q.own != "B": continue
 		q.own = "A"
@@ -225,7 +231,7 @@ func spawn_roster(spots: Array, n: int) -> Unit:
 	camp.muster()
 	for r in camp.data.roster:
 		if r.get("dep", true): dep.append(r)
-	dep = dep.slice(0, n + (1 if battle.has_skill("t5") else 0))
+	dep = dep.slice(0, n + (1 if battle.has_skill("t5") else 0) - Rivals.takes(camp))
 	for i in dep.size():
 		var s: Cell = spots[i + 1] if i + 1 < spots.size() else battle.free_near(hs)
 		if s and not battle.unit_at(s):

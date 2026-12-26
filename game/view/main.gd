@@ -494,6 +494,7 @@ func _on_finished(won: bool) -> void:
 		var names := []
 		for k in sm.unlock: names.append(DB.unit(k).n)
 		paras.append("You can now recruit %s." % " and ".join(names))
+	if Rivals.report(sm.judged) != "": paras.append(Rivals.report(sm.judged))
 	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))

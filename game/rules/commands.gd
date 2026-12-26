@@ -31,7 +31,7 @@ static func why_not(b: Battle, k: String) -> String:
 		"wind": if not h.acted: return "%s still has his orders to give" % b.hero_name
 		"feign": if not in_circle(b).any(func(u: Unit) -> bool: return _can_again(b, u)): return "Nobody in the circle has acted yet"
 		"sky": if shooters(b).is_empty(): return "No archers or skirmishers in the command circle"
-		"lock": if not in_circle(b).any(func(u: Unit) -> bool: return u.cls in FOOT and not u.routed): return "No foot in the command circle"
+		"lock": if not in_circle(b).any(func(u: Unit) -> bool: return u.cls in FOOT and not u.routed and Rivals.obeys(b, u)): return "No foot in the command circle"
 		"reserve": if b.free_near(b.hex_of(h)) == null: return "No room beside %s" % b.hero_name
 	if S.tgt != "" and targets(b, k).is_empty(): return {"ours": "Nobody in the circle has acted yet", "foe": "No enemy to use it on", "hex": "Nothing in reach", "swap": "No two companies to swap"}[S.tgt]
 	return ""
@@ -42,7 +42,7 @@ static func in_circle(b: Battle) -> Array[Unit]:
 	return out
 
 static func shooters(b: Battle) -> Array[Unit]:
-	return in_circle(b).filter(func(u: Unit) -> bool: return u.cls in SHOOTERS and not u.routed)
+	return in_circle(b).filter(func(u: Unit) -> bool: return u.cls in SHOOTERS and not u.routed and Rivals.obeys(b, u))
 
 ## the hexes a command can be aimed at. For a swap, `first` is the company already picked
 static func targets(b: Battle, k: String, first: Unit = null) -> Array[Cell]:
@@ -55,7 +55,7 @@ static func targets(b: Battle, k: String, first: Unit = null) -> Array[Cell]:
 		"again":
 			for u in in_circle(b): if _can_again(b, u): out.append(b.hex_of(u))
 		"swap":
-			var l := in_circle(b).filter(func(u: Unit) -> bool: return u.cls != "siege" and not u.routed and u != first)
+			var l := in_circle(b).filter(func(u: Unit) -> bool: return u.cls != "siege" and not u.routed and u != first and Rivals.obeys(b, u))
 			for u: Unit in l:
 				var other := [first] if first else l
 				if other.any(func(o: Unit) -> bool: return o != u and b.step_cost(u, b.hex_of(o)) < 99 and b.step_cost(o, b.hex_of(u)) < 99): out.append(b.hex_of(u))
@@ -105,8 +105,8 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 				o.lift(40)
 				if o.routed and not Fields.is_broken(b, o): o.routed = false; o.acted = true; b.emit("rally", {"id": o.id})
 		"again": _fresh(b, u)
-		"feign": for o in in_circle(b): if not o.hero and not o.routed and not Bolting.out_of_hand(b, o): _fresh(b, o)
-		"lock": for o in in_circle(b): if o.cls in FOOT and not o.routed: o.wall = true; b.text(o, "Shield wall", "warn")
+		"feign": for o in in_circle(b): if not o.hero and not o.routed and not Bolting.out_of_hand(b, o) and Rivals.obeys(b, o): _fresh(b, o)
+		"lock": for o in in_circle(b): if o.cls in FOOT and not o.routed and Rivals.obeys(b, o): o.wall = true; b.text(o, "Shield wall", "warn")
 		"swap":
 			var o := b.unit_at(with)
 			_swap(b, u, o)
@@ -140,7 +140,7 @@ static func use(b: Battle, k: String, at: Cell = null, with: Cell = null) -> boo
 	return true
 
 ## a company that has had its turn and could be given another. One whose beasts have bolted couldn't
-static func _can_again(b: Battle, u: Unit) -> bool: return u.acted and not u.hero and not u.routed and not Bolting.out_of_hand(b, u)
+static func _can_again(b: Battle, u: Unit) -> bool: return u.acted and not u.hero and not u.routed and not Bolting.out_of_hand(b, u) and Rivals.obeys(b, u)
 
 static func _fresh(_b: Battle, u: Unit) -> void:
 	u.acted = false; u.away = false; u.moved_now = false; u.charged = false

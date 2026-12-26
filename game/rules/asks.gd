@@ -19,6 +19,7 @@ static func _find(camp: Campaign, uid: String) -> Dictionary:
 static func today(camp: Campaign) -> Dictionary:
 	var ch := int(camp.data.ch)
 	if ch < 1 or ch >= Campaign.CHAPTERS.size(): return {}
+	if Rivals.today(camp).size(): return {}      # a marshal is asking tonight, and the captain waits
 	camp.muster()
 	var a: Dictionary = camp.data.get("ask", {})
 	if not a.is_empty() and int(a.ch) == ch: return {} if a.k == "" or _find(camp, a.uid).is_empty() or (a.uid2 != "" and _find(camp, a.uid2).is_empty()) else a

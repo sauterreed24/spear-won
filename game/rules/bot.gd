@@ -279,7 +279,10 @@ func _orders() -> void:
 	if b.scenario and pieces: b.scenario.bot_piece(self, "orders")
 	if b.over or Pursuit.on(b): return
 	_commands(hero)
+	_near_elephants()
 	_break_plan()
+	if b.over or Pursuit.on(b): return
+	_borrow()
 	if b.over or Pursuit.on(b): return
 	var list: Array[Unit] = []
 	for u in b.side_units("A"):
@@ -312,7 +315,70 @@ func _orders() -> void:
 			if P and Breath.pull_out(b, u, P): b.pay(u); u.acted = true; b.after_action(); continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
+	if not b.over and not Pursuit.on(b): _call_in()
 	if b.scenario and pieces and not b.over and not Pursuit.on(b): b.scenario.bot(self, true)
+
+# ------------------------------------------------------------------ the marshal on the wing (Rivals)
+
+## favours and borrowed men, while they last. Off, it fights as if the marshal weren't there
+var rivals := true
+const SURE := 0.6             ## how likely a blow has to be to finish somebody before a favour goes on it
+
+## the company it promised to Seleucus stays by his elephants, and strikes whoever it can from there
+func _near_elephants() -> void:
+	if not Rivals.on(b) or int(Rivals.of(b).tied) == 0 or b.turn >= Rivals.TIED: return
+	var u := b.unit_by_id(int(Rivals.of(b).tied))
+	var e := Rivals.men(b)[0]
+	if not b.can_order(u) or not e.alive() or b.cp < b.cost(u): return
+	var rg := b.move_range(u)
+	var go: Cell = null
+	var hit: Unit = null
+	var bs := -1e9
+	for i: int in rg:
+		var h: Cell = rg[i].h
+		var off := HexMap.dist(h, e)
+		var s := -20.0 * maxi(0, off - Rivals.KEEP) - b.nearest_dist(h, b.side_units("B")) * 0.5 - b.threat_at(u, h) * 2.0 + b.terr_def(h, u) * 10.0
+		var t: Unit = null
+		for o in b.targets_from(u, h):
+			var f := b.forecast(u, o, h)
+			if Standing.pays(u, o, f) and (t == null or f.a.dmg > b.forecast(u, t, h).a.dmg): t = o
+		if t: s += b.forecast(u, t, h).a.dmg
+		if s > bs: bs = s; go = h; hit = t
+	if hit: b.order_attack(u, hit, go); return
+	if go != b.hex_of(u): b.order_move(u, go)
+	if b.can_order(u): b.finish_unit(u)
+
+## his men, when one of them could finish somebody he isn't going for: when he owes us, for their general, or when we're losing
+func _borrow() -> void:
+	if not rivals or Rivals.why_not_borrow(b) != "": return
+	var owed := Rivals.bone(b, Rivals.of(b).who) > 0
+	var going := Rivals.plan(b)
+	var best := {}
+	for u in Rivals.men(b):
+		if not u.alive() or u.routed or u.acted: continue
+		var rg := b.move_range(u)
+		for i: int in rg:
+			for t in b.targets_from(u, rg[i].h):
+				if t.ai == "watch" or going.get(u.id, {}).get("strike", -1) == t.id or not (owed or t.boss != "" or Army.bar(b)[0] < 50): continue
+				var f := b.forecast(u, t, rg[i].h)
+				var p := RivalMind.breaks(b, u, t, f)
+				if p >= SURE and (best.is_empty() or p > best.p): best = {"p": p, "u": u, "t": t, "h": rg[i].h}
+	if best.is_empty() or not Rivals.borrow(b): return
+	b.order_attack(best.u, best.t, best.h)
+
+## what the marshals owe us, once everybody has had his orders
+func _call_in() -> void:
+	if not rivals: return
+	if Rivals.why_not_call(b, "perdiccas") == "":
+		for u in Rivals.call_on(b, "perdiccas"):
+			for t in b.targets_from(u, b.hex_of(u)):
+				if t.ai == "watch" or RivalMind.breaks(b, u, t, b.forecast(u, t)) < SURE: continue
+				if Rivals.call_in(b, "perdiccas", u): b.order_attack(u, t, b.hex_of(u))
+				return
+	for x: Array in [["craterus", func(u: Unit) -> bool: return u.mor < 25.0 and u.hp > u.maxhp * 0.4], ["seleucus", func(u: Unit) -> bool: return u.hp < u.maxhp * 0.3]]:
+		if Rivals.why_not_call(b, x[0]) != "": continue
+		for u in Rivals.call_on(b, x[0]):
+			if b.in_contact(u) and x[1].call(u): Rivals.call_in(b, x[0], u); return
 
 ## what the general's momentum goes on: one more order when somebody is still waiting, the paean before a fight,
 ## and a second go for a company that can use it

@@ -25,6 +25,9 @@ func enemy_name() -> String: return "The citizens of Carthage"
 
 func _flag(k: String) -> bool: return camp != null and camp.flag(k)
 
+## along the shore, if you've given him the wing
+func wing_flag() -> Array: return [3, 9]
+
 func setup() -> void:
 	var rows := PackedStringArray([
 		"hh..,.fWTTTTwTTTSSSS",

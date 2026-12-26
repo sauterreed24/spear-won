@@ -90,6 +90,7 @@ func _init(c: Campaign) -> void:
 	_frame = FRAME.get(id, FRAME.eryx)
 	if roads.size() == 1: sel = 0
 	elif Roads.picked(c, id) >= 0: sel = Roads.picked(c, id)
+	elif Rivals.road(c, id) >= 0: sel = Rivals.road(c, id)
 
 func _ready() -> void:
 	theme = UIKit.theme
@@ -176,6 +177,7 @@ func _card(i: int) -> Control:
 
 func pick(i: int) -> void:
 	if walking or i < 0 or i >= roads.size(): return
+	if roads.size() > 1 and Rivals.road(camp, id) >= 0: i = Rivals.road(camp, id)      # it isn't yours to pick
 	if sel != i: Audio.sfx("click", Vector3.INF, -6.0)
 	sel = i
 	_mark()

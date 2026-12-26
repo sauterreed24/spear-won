@@ -37,6 +37,8 @@ func setup() -> void:
 	state.ships = ShipVolley.fresh()
 	state.hills = 0
 
+## off his own ships, at the end of the beach
+func wing_flag() -> Array: return [17, 9]
 func camp_at() -> Array: return [9, 0]
 func plans() -> Array: return ["retreat", "envelop", "hammer"]
 func commit_line(_b: Unit) -> Array: return [{"c": "naravas", "t": "They won't come off the sand to us. So we go down to them."}]

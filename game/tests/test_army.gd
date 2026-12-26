@@ -142,6 +142,7 @@ func test_an_army_with_one_company_left_is_broken() -> void:
 		var b := _battle(key)
 		var ours := _men(b, "A")
 		for u in ours.slice(1): u.hp = 0; b.remove_unit(u)
+		for u in Rivals.men(b): u.hp = 0; u.hid = false      # Ptolemy still to come would keep them fighting
 		assert_eq(Army.fighting(b, "A"), 1)
 		assert_true(b.check_end(), key)
 		assert_false(b.won, "one company never wins")

@@ -605,3 +605,23 @@ What you see:
 - **A company that shares its name with another is called by its number on the orders too.** Rome had two buttons that both said "Step through Hastati".
 - **Militia who come out of a walled town are watched from above, and a fight beside a town from the side with fewer houses in the way.** The close view showed a wall and a roof.
 - **When the pursuit is all that stands before a peace, the cards say so.**
+
+## R22, the wing and the count
+
+- **The king weighs the marshal's two companies against the best one you have, where the plan said your best two.** With two against two the best of nine beat him nine times in ten, and the count was never in doubt. Now he earns between a third and a half of the days.
+- **A marshal's men are picked: three levels above the rest of the army and a quarter fuller.** At the army's own level they were spent by the time you had finished, and a debt to somebody useless is no debt.
+- **Perdiccas goes for a company he can break now before he goes for the nearest one.** Going only for the nearest, he struck fresh spearmen all day and broke nobody.
+- **The enemy is a quarter fuller in Sicily and up to four fifths fuller in Africa when a marshal is with you.** Two more companies made the short battles shorter.
+- **Only a blow you order yourself can save a marshal or take his kill.** The forecast warns you first, so an answer to an enemy's blow that nobody chose doesn't put you in debt.
+- **A save when you owe him squares you, and so does a theft when he owes you.** A half bone moves one step at a time, as it does when you shout.
+- **A blow that would be both a save and a theft is a save.** You got his men out, and he would sooner have them than the credit.
+- **His men go before your standing orders and before the enemy looks at the field.** The line you were shown was drawn on the field as it stood when you ended the turn.
+- **His men never stop on the spear, in a camp or in a quarter of a town.** Those are yours to win, and being beaten to one by a man you can't command would only annoy.
+- **Borrowed men you give no order to do what their line showed.** Borrowing should never cost you the blow he was going to strike.
+- **A favour nobody answers is a yes, a secret nobody answers is kept, and a day nobody shouts goes to whoever earned it.** A player can never be stuck on a question he hasn't seen.
+- **Seleucus names the company nearest his elephants.** It is the one that can do what he asks from the first turn.
+- **At Carthage the day's wreath goes to whoever earned it and the one shout is for the heir.** Two shouts on one page would have hidden the one that matters.
+- **Ptolemy doesn't call in his debt at Carthage.** There is only one name left to shout, and it is too much to have promised.
+- **The marshal passed over at Carthage only minds if he has a wreath.** A man who has earned nothing has nothing to be passed over for.
+- **A marshal you gave away to the king asks no favours and gives none.** You can still owe him.
+- **A wreath bestowed on a company is now called the company's wreath.** The king's belongs to the Funeral Games.
