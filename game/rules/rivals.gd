@@ -29,7 +29,7 @@ const MEN := {
 const TOGETHER := "Strike an enemy and he hits that one 30% harder this turn"
 const HABIT := {
 	"perdiccas": "Goes for the nearest enemy, or one he can break now. Hits 25% harder when nobody has struck them this turn. Under half strength he takes more care",
-	"craterus": "Walks up behind your line until turn 3 or until he's struck. Then he goes for anybody you've struck this turn or who is under half, and hits those under half 50% harder",
+	"craterus": "Walks up behind your line. From turn 3, or once he's struck, he goes for anybody you've struck this turn or who is under half, and hits those under half 50% harder",
 	"seleucus": "His elephants go forward only with a company of yours within 2 hexes, or once they've stood idle for 2 turns",
 	"ptolemy": "Comes on turn 3, where the flag is. Strikes sides and rears, then steps back 2 hexes"}
 
@@ -708,16 +708,37 @@ static func words(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell = null)
 		1: return "%s may finish them." % who
 	return ""
 
-## will he break this enemy if you end the turn now: 2 for sure, at the bottom of his dice, 1 more likely than not, 0 no. Only the
-## first of his two to go at them is counted on
+## will he break this enemy if you end the turn now, with one of his companies or with the two of them: 2 for sure, at the bottom
+## of his dice, 1 more likely than not, 0 no
 static func finisher(b: Battle, d: Unit) -> int:
 	var p := RivalMind.plan(b)
-	for id: int in p:
-		if p[id].strike != d.id: continue
+	var who := p.keys().filter(func(id: int) -> bool: return p[id].strike == d.id)
+	if who.is_empty(): return 0
+	return 2 if _fells(b, d, p, who, 0.92) else 1 if _fells(b, d, p, who, 1.0) else 0
+
+## his companies strike them one after another, each blow this much of its forecast
+static func _fells(b: Battle, d: Unit, p: Dictionary, who: Array, part: float) -> bool:
+	var was := [d.hp, d.mor, d.hit_t, d.sides, d.facing]
+	var out := false
+	for id: int in who:
 		var u := b.unit_by_id(id)
 		var f := b.forecast(u, d, p[id].go)
-		return 2 if RivalMind.sure(b, u, d, f) else 1 if RivalMind.breaks(b, u, d, f) >= 0.5 else 0
-	return 0
+		out = RivalMind.sure(b, u, d, f) if part < 1.0 else RivalMind.breaks(b, u, d, f) >= 0.5
+		if out or f.vantage or f.ground == "back": break      # driven back, they aren't where the second of them was going to strike
+		_bruise(b, u, d, f, p[id].go, part)
+		if d.hp <= 0.0 or d.mor <= 0.0: break
+	d.hp = was[0]; d.mor = was[1]; d.hit_t = was[2]; d.sides = was[3]; d.facing = was[4]
+	return out
+
+## what a blow leaves behind it, for a sum nobody rolls dice for
+static func _bruise(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell, part: float) -> void:
+	var dmg := floorf(f.a.dmg * part)
+	d.mor -= b.dread(d, dmg, a, f.a.flank, f.a.press) + (Ground.PINNED if f.ground == "pinned" else 0)
+	d.hp -= dmg
+	d.hit_t = b.turn
+	if f.ranged: return
+	d.facing = HexMap.dir_to(b.hex_of(d), from)
+	d.sides |= 1 << d.facing
 
 ## the same if you strike this blow first: 2 is at the bottom of your dice too. Everything is put back as it was
 static func after(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell) -> int:
@@ -726,14 +747,8 @@ static func after(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell) -> int
 static func _after(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell, part: float) -> int:
 	var r := of(b)
 	var was := [d.hp, d.mor, d.hit_t, d.sides, d.facing, b.hex_of(d), b.hex_of(a), a.facing, r.opened, b.wing_plan]
-	var dmg := floorf(f.a.dmg * part)
-	d.mor -= b.dread(d, dmg, a, f.a.flank, f.a.press) + (Ground.PINNED if f.ground == "pinned" else 0)
-	d.hp -= dmg
-	d.hit_t = b.turn
+	_bruise(b, a, d, f, from, part)
 	if from != was[6]: b.place_unit(a, from)
-	if not f.ranged:
-		d.facing = HexMap.dir_to(b.hex_of(d), from)
-		d.sides |= 1 << d.facing
 	r.opened = r.opened.duplicate(true)
 	_open(b, d)
 	if f.ground == "back": b.place_unit(d, Ground.way_out(b, d, from))

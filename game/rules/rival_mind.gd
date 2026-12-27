@@ -10,6 +10,7 @@ extends RefCounted
 const NOBODY := {"go": null, "strike": -1, "gate": -1, "back": null}
 const KILL := 60.0             ## what making somebody run or finishing him off is worth, in strength. That is what they came for
 const WAITS := 3               ## the turn Craterus stops keeping behind you
+const WALKS := 2               ## and the one he starts to come up behind your line
 const IDLE := 2                ## turns running anybody will let an enemy in reach be. After that he goes at him, whatever his habits
 const SPENT := 0.5             ## Perdiccas under this share of his men looks before he goes in
 const WITH := 2                ## how near one of yours has to be for the elephants to go
@@ -96,6 +97,8 @@ static func _ground(b: Battle, u: Unit) -> Dictionary:
 		no.merge(b.scenario.perils(u))
 	no.merge(b.falling)
 	no.merge(Plan.tender(b))
+	# nor the gap he means to close from both ends. It's yours to stand in
+	if Plan.on(b) and Plan.live(b) and b.plan.kind == "envelop" and Plan.hinge(b) >= 0: for c in b.map.within(b.map.cells[Plan.hinge(b)], 1): no[c.i] = true
 	var out := {}
 	var rg := b.move_range(u)
 	# in the order they are on the map, so that he makes the same choice of the same field every time he's asked
@@ -230,7 +233,7 @@ static func _careful(b: Battle, u: Unit, ground: Dictionary, l: Array) -> Dictio
 static func _behind_you(b: Battle, u: Unit, foes: Array) -> Cell:
 	var here := b.hex_of(u)
 	var ours := b.side_units("A").filter(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed)
-	if foes.is_empty() or ours.is_empty() or b.in_contact(u): return here
+	if b.turn < WALKS or foes.is_empty() or ours.is_empty() or b.in_contact(u): return here
 	var front: int = ours.map(func(o: Unit) -> int: return b.nearest_dist(b.hex_of(o), foes)).min()
 	var ground := _ground(b, u)
 	for i: int in ground.keys(): if ground[i] != here and b.nearest_dist(ground[i], foes) <= front: ground.erase(i)
@@ -250,6 +253,7 @@ static func _craterus(b: Battle, u: Unit) -> Dictionary:
 	if best.is_empty() and _tired_of_it(b, u): best = _any(b, u, l)
 	if best.size(): return _does(best[0], best[1].id)
 	if l.size() and b.in_contact(u): return _does(b.hex_of(u))      # he won't turn his back on men he can't yet beat
+	if not Rivals.of(b).woke: return _does(_behind_you(b, u, foes))      # nobody in reach yet, and he doesn't go looking for them on his own
 	var worn := foes.filter(func(o: Unit) -> bool: return o.hp < o.maxhp * 0.5 and HexMap.dist(o, u) <= 8)
 	return _go_at(b, u, ground, _nearest(b, u, worn if worn.size() else foes))
 
