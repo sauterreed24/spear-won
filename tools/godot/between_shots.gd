@@ -211,3 +211,18 @@ func want_lost() -> void:
 	await until(func() -> bool: through_talk(); return m.find_children("*", "Button", true, false).any(func(x: Button) -> bool: return x.text in ["To camp", "Act I ends"]))
 	await secs(0.4)
 	await shot(key + "-lost-4away")
+
+func want_peace() -> void:
+	Peace.path = "user://shots-treaties.json"
+	var w: War = load("res://tests/test_between_battles.gd").with_prisoners()
+	var v := PeaceView.new()
+	v.w = w
+	v.mode = "herald"
+	add_child(v)
+	await secs(7.5)
+	await shot("war-peace")
+	v._guard._up = -100.0
+	v.hand_back(v._held[0].cap)
+	await secs(1.2)
+	await shot("war-peace-back")
+	v.queue_free()

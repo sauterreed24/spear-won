@@ -517,6 +517,22 @@ func _beat(secs: float) -> void:
 func _input(ev: InputEvent) -> void:
 	if _done and ev is InputEventMouseButton and ev.pressed: _hurry = true
 
+## 1, 2 and 3 are the terms on the table, the numbers after them his captains, and Enter signs. At supper they are the questions
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if _done or not ev is InputEventKey or not ev.is_pressed() or ev.is_echo() or not is_instance_valid(_row): return
+	var c := (ev as InputEventKey).keycode
+	var i := c - KEY_1 if c >= KEY_1 and c <= KEY_9 else c - KEY_KP_1 if c >= KEY_KP_1 and c <= KEY_KP_9 else -1
+	var enter := c in [KEY_ENTER, KEY_KP_ENTER]
+	if i < 0 and not enter: return
+	get_viewport().set_input_as_handled()
+	var asks := _row.get_children().filter(func(n: Node) -> bool: return n is Button and not n.is_queued_for_deletion())
+	if enter:
+		if asks.size() and (mode != "supper" or asks.size() == 1) and meant() and not asks[-1].disabled: asks[-1].pressed.emit()
+	elif not mine():
+		if i < asks.size() and not asks[i].disabled: asks[i].pressed.emit()
+	elif i < SEALS.size(): pick(SEALS.keys()[i])
+	elif i - SEALS.size() < _held.size(): hand_back(_held[i - SEALS.size()].cap)
+
 func leave() -> void:
 	_done = true
 	var tw := create_tween()

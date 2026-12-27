@@ -484,3 +484,70 @@ func test_a_marshal_with_the_wreath_picks_the_road_and_a_click_cant_change_it() 
 	add_child_autofree(map)
 	assert_eq(map.his, "")
 	assert_eq(map.sel, -1, "with the wreath on you it's yours to pick")
+
+# ------------------------------------------------------------------ War: his captains at the table
+
+## a war he is asking to end, and two of his captains in your hands
+static func with_prisoners() -> War:
+	var w := War.create("mac", "car", "m", 1.0, 31, "Menon", {}, []).scenario as War
+	var b := w.battle
+	b.auto = true
+	b.start()
+	b.events.clear()
+	for t: Dictionary in w.towns_of("N").slice(0, 3): w.join_town(t, "B")
+	for c in b.map.cells:
+		if c.t != "plain" or c.edge or b.unit_at(c) != null: continue
+		var u := b.mk_unit("libyan", "B", c.q, c.r, {"fac": "car", "lvl": 9})
+		w.state.scheme.merge({"kind": "cut", "stage": "march", "due": 99, "base": int(w.state.capB), "targets": [int(w.cap_town("A").i)]}, true)
+		w.state.scheme.roles = {u.id: "strike"}
+		WarCaptains.lead(w)
+		WarCaptains._taken(w, w.state.captains[-1], u)
+		b.withdraw([u], "")
+		if w.state.captains.size() == 2: break
+	b.events.clear()
+	w.state.will.B = 40
+	w.state.peace.herald = true
+	return w
+
+func test_a_captain_is_handed_back_and_kept_after_all_with_a_click() -> void:
+	Peace.path = "user://test_treaties.json"
+	var w := with_prisoners()
+	assert_eq(WarCaptains.prisoners(w).size(), 2)
+	var v := PeaceView.new()
+	v.w = w
+	v.mode = "herald"
+	add_child_autofree(v)
+	await wait_process_frames(12)
+	await wait_seconds(0.8)
+	assert_eq(v._held.size(), 2)
+	for c: Control in v._held: _inside(c, "a captain")
+	var had := v.purse()
+	await _click(v._held[0])
+	assert_eq(v.purse(), had + 2)
+	assert_eq(v._pile.where.size(), had + 2, "two more pebbles on the table")
+	assert_string_contains(v._said.text, v._held[0].cap.name)
+	await _click(v._held[0])
+	assert_eq(v.purse(), had, "and he can be kept")
+	# what he brought can't be taken away again once it's spent
+	await _click(v._held[0])
+	for t: Dictionary in Peace.towns(w, "A"): if not War._i(t.i) in v.terms.towns and v._stones("town", t) <= v.left(): v.pick_town(War._i(t.i))
+	for k: String in ["hostages", "oath", "tribute"]: if v._stones(k) <= v.left(): v.pick(k)
+	if v.left() < 2:
+		await _click(v._held[0])
+		assert_true(v._held[0].cap.freed)
+		assert_gte(v.left(), 0)
+	Peace.path = "user://treaties.json"
+
+func test_the_peace_table_by_the_keyboard() -> void:
+	Peace.path = "user://test_treaties.json"
+	var v := PeaceView.new()
+	v.w = with_prisoners()
+	v.mode = "herald"
+	add_child_autofree(v)
+	await wait_process_frames(12)
+	await wait_seconds(0.8)
+	await _key(KEY_4)
+	assert_true(v._held[0].cap.freed)
+	await _key(KEY_4)
+	assert_false(v._held[0].cap.freed)
+	Peace.path = "user://treaties.json"
