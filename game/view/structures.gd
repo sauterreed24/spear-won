@@ -72,21 +72,30 @@ static func _collect(n: Node) -> void:
 
 ## the shared material; custom = MultiMesh instance tints
 static func material(custom := true) -> ShaderMaterial:
-	var key := "multi" if custom else "single"
+	return _material("multi" if custom else "single")
+
+## a gatehouse's own, which knows how wide the way through it is
+static func gate_material() -> ShaderMaterial: return _material("gate")
+
+static func _material(key: String) -> ShaderMaterial:
 	if _mats.has(key): return _mats[key]
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://view/arch.gdshader")
 	m.set_shader_parameter("arch_albedo", load("res://assets/env/structures/arch_albedo.webp"))
 	m.set_shader_parameter("arch_normal", load("res://assets/env/structures/arch_normal.webp"))
 	m.set_shader_parameter("macro_noise", load("res://assets/env/ground/macro_noise.png"))
-	m.set_shader_parameter("use_custom", custom)
+	m.set_shader_parameter("use_custom", key == "multi")
+	# the doors are what he has to break, so more of a gate is left than of a wall
+	m.set_shader_parameter("stub", 1.8 if key == "gate" else 1.0)
+	m.set_shader_parameter("passage", 1.84 if key == "gate" else 0.0)
 	m.set_shader_parameter("sway", 1.0)
 	_mats[key] = m
 	return m
 
 static func set_param(p: String, v: Variant) -> void:
-	material(true).set_shader_parameter(p, v)
-	material(false).set_shader_parameter(p, v)
+	for m in materials(): m.set_shader_parameter(p, v)
+
+static func materials() -> Array[ShaderMaterial]: return [material(true), material(false), gate_material()]
 
 # ------------------------------------------------------------------ landmark footprints
 
@@ -510,7 +519,7 @@ static func _build_run(f: Field, ch: Array, cells: Dictionary, batch: Batch, out
 			var y := minf(minf(_ground(f, pa), _ground(f, pb)), _ground(f, mid)) - 0.12
 			y = maxf(y, Field.WATER_Y - 0.6)
 			var sx := dd.length() / 4.0 * 1.03 + 0.02
-			batch.add(wname, _xf(Vector3(mid.x, y, mid.y), yaw, Vector3(sx, 1.0, 1.0)), Color(1.0, 0.99, 0.97, 0))
+			batch.add(wname, _xf(Vector3(mid.x, y, mid.y), yaw, Vector3(sx, 1.0, 1.0)), Color(1.0, 0.99, 0.97, -1))
 			# torches along the walk, on the town side
 			torch_i += 1
 			if f.lit() and torch_i % 2 == 0 and not lo:
@@ -587,14 +596,14 @@ static func _gate(f: Field, batch: Batch, out: Built, c: Cell, gp: Vector2, d: V
 	var mat := material(false)
 	var house := MeshInstance3D.new()
 	house.mesh = mesh("gate_%s%s" % [style, "_lo" if lo else ""])
-	house.material_override = mat
+	house.material_override = gate_material()
 	node.add_child(house)
 	var left := MeshInstance3D.new()
-	left.material_override = mat
+	left.material_override = gate_material()
 	left.name = "DoorL"
 	node.add_child(left)
 	var right := MeshInstance3D.new()
-	right.material_override = mat
+	right.material_override = gate_material()
 	right.name = "DoorR"
 	node.add_child(right)
 	var debris := MeshInstance3D.new()

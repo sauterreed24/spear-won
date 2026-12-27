@@ -32,7 +32,7 @@ void vertex() {
 	float pt = 2.0 * max(-o.z, 0.1) / (abs(PROJECTION_MATRIX[1][1]) * 900.0);
 	float s = small > 0.5 ? pt : min(pt, widest / 108.0);
 	pv = VERTEX.xy;
-	words = step(0.86, s / pt);
+	words = step(0.86, s / pt) * step(0.5, lit);      // in words for those he is pointing at, and a picture big enough to read for the rest
 	fat = s / pt;
 	POSITION = PROJECTION_MATRIX * vec4(o + vec3(pv * s + shift * pt, 0.0), 1.0);
 }
@@ -51,6 +51,7 @@ void over(inout vec4 d, vec3 c, float a) {
 	d.rgb = o > 0.0 ? (c * a + d.rgb * d.a * (1.0 - a)) / o : c;
 	d.a = o;
 }
+bool bad(int id) { return id == 2 || id == 3 || id == 4 || id == 7 || id > 8; }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 
 void fragment() {
@@ -126,22 +127,33 @@ void fragment() {
 	}
 	over(d, cream, ic);
 	if (small < 0.5 && chip_n > 0 && px.y > 25.0) {
-		float w = words > 0.5 ? 58.0 : 22.0;
+		float w = words > 0.5 ? 58.0 : 28.0;
+		float tall = words > 0.5 ? 20.0 : 24.0;
 		float left = -0.5 * w * float(chip_n) - 1.0;
 		float at = (px.x - left) / w;
 		int k = int(floor(at));
 		if (k >= 0 && k < chip_n) {
 			int id = chips[k];
-			vec2 q = vec2(fract(at) * w, px.y - 28.0);
-			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, 20.0), 4.0);
+			vec2 q = vec2(fract(at) * w, px.y - 27.0);
+			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, tall), 4.0);
 			// good news on dark glaze, bad news on red
-			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 || id > 8 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
+			vec3 ground = bad(id) ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
 			over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
 			over(d, ground, smoothstep(aa, -aa, b + 1.3));
 			float f = float(id);
-			over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), (q - vec2(3.0, 2.0)) / 16.0));
+			over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), words > 0.5 ? (q - vec2(3.0, 2.0)) / 16.0 : (q - vec2(3.0, 1.0)) / 22.0));
 			if (words > 0.5) over(d, cream, ink(vec2(mod(f, 4.0) * 128.0, 256.0 + floor(f / 4.0) * 64.0), vec2(128.0, 64.0), (q - vec2(19.0, 0.5)) / vec2(37.0, 18.5)));
 		}
+	}
+	if (small > 0.5 && chip_n > 0) {
+		// beside the sign, the worst of what they are doing
+		int id = chips.x;
+		vec2 q = px - vec2(-26.0, -2.0);
+		float b = box(q, vec2(0.0), vec2(26.0), 4.0);
+		over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
+		over(d, bad(id) ? lin(vec3(0.5, 0.13, 0.09)) : glaze, smoothstep(aa, -aa, b + 1.3));
+		float f = float(id);
+		over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), (q - vec2(2.0)) / 22.0));
 	}
 	ALBEDO = d.rgb;
 	ALPHA = d.a * fade;

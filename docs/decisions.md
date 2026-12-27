@@ -749,3 +749,19 @@ What you see:
 - **In the story he looks again at where your men stand after every order.** War did already. Without it a battle you had saved and opened could go another way.
 - **Men guarding the king's spear stay by it even when there's a blow from behind to be had.** Leaving it is your order to give.
 - **The Tunis and Carthage stay at 7 turns.** Stouter men in Africa were tried and only the Landing got longer, so the numbers were left alone.
+
+## R22, telling who is who in a crowd
+
+- **In the story a sign gives way to its neighbours, as it does in War.** Where there's room you get the whole plate, and where there isn't you get only the sign. The company you point at, the one you've picked and those it could strike always have the whole plate.
+- **A sign that had to move has a thin line to its men.** At the ford a plate could end up over somebody else's heads.
+- **Pikes and standards come down when they stand in front of another company, and only then.** A battle line with nobody behind it keeps its pikes up, because that is what a phalanx looks like. They're up again for a blow.
+- **Companies packed together close up by an eighth.** That leaves a strip of ground between them, and nobody is drawn smaller.
+- **Walls between you and a fight sink to their foot.** They used to have oval holes cut in them with the edges showing. Now a whole stretch goes down and comes up when the fight has moved on. A garrison nobody has reached stays behind its walls. More is left of a gate than of a wall, because the doors are what you have to break.
+- **What glows red takes the click.** A gate stands up in front of the town, so a click on its doors used to land on the town behind them.
+- **A click on nothing keeps the company you picked, and says so.** Right click lets them go.
+- **The guess at his plan is a low strip along the foot of the screen.** It lay over the right of the field, which was often the part you had to look at.
+- **The forecast is two large figures and three lines.** What the blow brings about comes first, and one line always says what the numbers rest on. The rest is there when you point at it.
+- **When the count of leaves moves, one line under it says why, for four seconds.** The whole list is still on the hover.
+- **A free town you've sent envoys to has its goodwill beside its name.** What they did is said when they go and again when the next turn begins.
+- **A tip about a place you can't see has a button that takes you there.**
+- **Alexander's plumes lie back along his helmet.** They stood up and out, and from behind they were the ears of a hare.

@@ -15,6 +15,7 @@ static var _meshes := {}
 
 var at: Vector3 = Vector3.INF      ## the spot he is looking at, or INF
 var limp := 1.0
+var low := 0.0                     ## 1 where it stands in a crush: it shrinks to a man's size, or it would hide who else is there
 var _way := Vector3(0, 0, 1)       ## level, in the world
 var _m: ShaderMaterial
 var _body: MeshInstance3D
@@ -86,7 +87,7 @@ func _want() -> Vector3:
 ## how large it is drawn at this distance: [height, girth, cloth]
 static func size_at(d: float) -> Vector3:
 	var k := smoothstep(10.0, 62.0, d)
-	return Vector3(lerpf(0.86, 2.5, k), lerpf(1.0, 5.4, k), lerpf(0.62, 3.7, k))
+	return Vector3(lerpf(0.86, 2.4, k), lerpf(1.0, 5.4, k), lerpf(0.62, 3.0, k))
 
 func _process(d: float) -> void:
 	var w := _want()
@@ -102,7 +103,7 @@ func _process(d: float) -> void:
 func _fly() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
-		var s := size_at(cam.global_position.distance_to(global_position))
+		var s := size_at(cam.global_position.distance_to(global_position)) * lerpf(1.0, 0.55, low)
 		_give("tall", s.x); _give("thick", s.y); _give("flag", s.z)
 	var side := Vector3.UP.cross(_way).normalized()
 	_body.global_basis = Basis(side, LEAN * (1.0 - limp))

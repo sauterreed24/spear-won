@@ -156,6 +156,37 @@ func _tally_wide() -> float:
 	for p: Array in _tally(): x += UIKit.bold_font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TALLY_PX).x + 10.0
 	return x
 
+## a line under the count for a few seconds: why it has just changed. One at a time, and each of them once
+const WHY_SEC := 3.6
+var _why_now: PanelContainer = null
+var _why_line: Array = []
+func say_why(words: String, col: Color) -> void:
+	_why_line.append([words, col])
+	if _why_now == null: _next_why()
+
+func _next_why() -> void:
+	if _why_line.is_empty(): return
+	var x: Array = _why_line.pop_front()
+	var p := PanelContainer.new()
+	p.name = "Why"
+	p.top_level = true
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.88), Color(x[1], 0.55), 1, 6, 5))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 5)
+	p.add_child(hb)
+	hb.add_child(Icons.rect("leaf", 18, x[1]))
+	hb.add_child(UIKit.label(x[0], 16, UIKit.CREAM))
+	add_child(p)
+	_why_now = p
+	p.position = global_position + Vector2(6, size.y + 3)
+	p.modulate.a = 0.0
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(WHY_SEC if _why_line.is_empty() else WHY_SEC * 0.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func() -> void: p.queue_free(); _why_now = null; _next_why())
+
 ## where a leaf flies to, on the screen
 func leaf_at() -> Vector2: return _pic.global_position + Vector2(8, 18)
 

@@ -187,8 +187,9 @@ func test_it_all_fits_on_a_small_screen() -> void:
 	await v.general.tap(Plan.general(v.b))
 	await wait_process_frames(2)
 	var s := v.general.tablet.get_combined_minimum_size()
-	assert_lt(s.y, 768.0 - 57.0 - 115.0, "the tablet leaves End turn alone")
-	assert_lt(s.x, 420.0)
+	assert_lt(s.y, v.hud.get_viewport_rect().size.y * 0.27, "the drawings lie in one low strip, and the field is seen over them")
+	assert_true(v.hud.get_viewport_rect().encloses(v.general.tablet.get_global_rect()))
+	assert_false(v.general.tablet.get_global_rect().intersects(v.hud.ord.get_global_rect()), "and End turn is left alone")
 	var vs := v.hud.get_viewport_rect().size
 	var r := v.hud.army.get_global_rect()
 	assert_false(r.intersects(v.hud.top.get_global_rect()))

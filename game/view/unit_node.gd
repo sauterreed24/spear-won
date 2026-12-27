@@ -449,6 +449,7 @@ var _tick := randi() % 4
 func _process(_d: float) -> void:
 	if not is_inside_tree(): return
 	var cam := get_viewport().get_camera_3d()
+	if _way != _way_to or _tight != (CLOSE if pressed else 1.0): _give_way(_d)
 	if cam and wreath:
 		var s := clampf(cam.global_position.distance_to(global_position) / 55.0, 0.15, 1.0)
 		wreath.scale = Vector3.ONE * s
@@ -465,7 +466,7 @@ func _process(_d: float) -> void:
 	_was = here
 	var turned := not xf.is_equal_approx(_last_xf)
 	if turned: _survey(here, _step > 0.0)
-	if turned: _lay_ring(body.global_transform)
+	if turned: _lay_ring(body.global_transform * Transform3D(Basis.from_scale(Vector3(_tight, 1.0, _tight)), Vector3.ZERO))
 	if _flung.size(): _fly(_d)
 	if men.is_empty(): _last_xf = xf; return
 	_ear -= _d
@@ -490,7 +491,7 @@ func _process(_d: float) -> void:
 	var base := _floor(here) if height_fn.is_valid() else 0.0
 	for m in men:
 		if not m.alive: continue
-		var p: Vector3 = m.at if out else xf * m.off
+		var p: Vector3 = m.at if out else xf * (m.off * _tight)
 		# each man stands on the ground under his own feet; lifts and drops of the company carry over
 		if height_fn.is_valid(): p.y = _floor(p) + (xf.origin.y - base)
 		var scl: float = m.scl * xf.basis.y.length() * grow
@@ -526,17 +527,33 @@ var pace := 1.0                ## the battle's speed
 var _dress_in := 0.0
 var _home := false             ## on the way back to the ranks
 var marching := false          ## on the road: each man keeps to his own place in the column as it bends
+
+var covers := false            ## their pikes and standard would stand in front of another company, from where the player looks
+var pressed := false           ## others stand close about them on several sides (BattleView)
+const CLOSE := 0.88            ## how far they close up then
+var _tight := 1.0
+var _way := 0.0                ## how far their pikes and standard have come down, 0 to 1
+var _way_to := 0.0
+func make_way(on: bool) -> void: _way_to = 1.0 if on else 0.0
+func _give_way(d: float) -> void:
+	_way = move_toward(_way, _way_to, d * 5.0)
+	if crowd: crowd.lower(id, _way)
+	var to := CLOSE if pressed else 1.0
+	if _tight == to: return
+	_tight = move_toward(_tight, to, d * 0.5)
+	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
 ## how much larger than life the men are drawn: life size close up, bigger from the height you give orders from
 static var grow := 1.0
 var _grown := 1.0
 
-func man_pos(m: Dictionary) -> Vector3: return m.at if out else _stand_xf() * (m.off as Vector3)
+func man_pos(m: Dictionary) -> Vector3: return m.at if out else _stand_xf() * (m.off as Vector3 * _tight)
 
 func _step_out() -> void:
 	if out: return
 	var xf := _stand_xf()
 	for m in men:
-		m.at = xf * (m.off as Vector3)
+		m.at = xf * (m.off as Vector3 * _tight)
 		m.ang = body.global_rotation.y + gaze + float(m.yaw)
 		m.run = false
 		m.late = 0.0
@@ -602,7 +619,7 @@ func _walk_men(xf: Transform3D, d: float) -> void:
 		var head := xf.basis.get_euler().y
 		for m in men:
 			if not m.alive: continue
-			var to: Vector3 = xf * (m.off as Vector3)
+			var to: Vector3 = xf * (m.off as Vector3 * _tight)
 			var gone: Vector3 = (to - (m.at as Vector3)) * (1.0 - exp(-float(m.lag) * step))
 			gone.y = 0
 			m.at = (m.at as Vector3) + gone
@@ -613,7 +630,7 @@ func _walk_men(xf: Transform3D, d: float) -> void:
 	for m in men:
 		if not m.alive: continue
 		if _home:
-			m.to = xf * (m.off as Vector3)
+			m.to = xf * (m.off as Vector3 * _tight)
 			m.look = xf.basis.get_euler().y + float(m.yaw)
 		if m.late > 0.0: m.late -= step; still = false; continue
 		var gap: Vector3 = (m.to as Vector3) - (m.at as Vector3)
@@ -827,7 +844,7 @@ func march(speed: float) -> void:
 		if not m.alive: continue
 		m.v = 3.2; m.late = 0.0; m.run = true
 		# a show cut short sets the company down where it was going, and its men can't be left to run the whole way
-		var post: Vector3 = _stand_xf() * (m.off as Vector3)
+		var post: Vector3 = _stand_xf() * (m.off as Vector3 * _tight)
 		if (m.at as Vector3).distance_to(post) > LEFT_BEHIND: m.at = post
 
 ## the company's place moves to `to` while its men, wherever they are, make their own way there
@@ -881,7 +898,7 @@ func _dress() -> void:
 			order.append(m)
 		i = j
 	for m: Dictionary in order:
-		m.v = maxf(1.1, (m.at as Vector3).distance_to(xf * (m.off as Vector3)) / 0.8)
+		m.v = maxf(1.1, (m.at as Vector3).distance_to(xf * (m.off as Vector3 * _tight)) / 0.8)
 		m.late = randf() * 0.2
 		_go_clip(m, true, float(m.v) > 2.2)
 	men.assign(order + men.filter(func(m: Dictionary) -> bool: return not m.alive))
@@ -896,7 +913,7 @@ func _place_beasts(xf: Transform3D, d: float) -> void:
 		var rig: BeastRig = m.rig
 		if m.has("gone"): continue
 		if m.alive:
-			var p: Vector3 = m.at if out else xf * m.off
+			var p: Vector3 = m.at if out else xf * (m.off * _tight)
 			var bas := (Basis(Vector3.UP, m.ang) if out else xf.basis * Basis(Vector3.UP, m.yaw)).orthonormalized()
 			if height_fn.is_valid():
 				p.y = float(height_fn.call(p.x, p.z)) + (xf.origin.y - base)
@@ -1272,13 +1289,14 @@ func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var tab := 23.0 if crest != "" else 17.0 if number > 0 else 0.0
 	if small:
 		var q := cam.unproject_position(at)
-		return Rect2(q.x - (14.0 + tab) * one, q.y - 25.0 * one, (28.0 + tab) * one, 35.0 * one)
+		var more := 27.0 if _chips and _chip_n > 0 else 0.0
+		return Rect2(q.x - (14.0 + tab) * one, q.y - 25.0 * one, (28.0 + tab + more) * one, 35.0 * one)
 	var pt := 2.0 * deep * tan(deg_to_rad(cam.fov) * 0.5) / 900.0
 	var k := one * minf(1.0, _widest / 108.0 / pt)
 	var p := cam.unproject_position(at)
 	# the signs of what they are doing stand over the plate, in the middle of it
-	var over := 24.0 if _chips and _chip_n > 0 and sides.has(info.side) else 0.0
-	var wide := maxf(53.0, (29.0 if k / one >= 0.86 else 11.0) * _chip_n + 1.0) if over > 0.0 else 53.0
+	var over := 26.0 if _chips and _chip_n > 0 else 0.0
+	var wide := maxf(53.0, (29.0 if _lit > 0 and k / one >= 0.86 else 14.0) * _chip_n + 1.0) if over > 0.0 else 53.0
 	var left := minf(-55.0 - tab, -wide)
 	return Rect2(p.x + left * k, p.y - (25.0 + over) * k, (wide - left) * k, (26.0 + over) * k)
 
@@ -1305,13 +1323,25 @@ func light(n: int) -> void:
 var small := false                 ## only a sign: the class on its side's colour and a sliver of strength
 var _widest := 4.7
 ## how much of the plate is shown: "sign", "plate", or "all" (as large as it is drawn, with what they are doing on it)
+## the room the whole plate would take, without drawing it so
+func whole_box(cam: Camera3D, high: float) -> Rect2:
+	var was := [small, _widest, _chips]
+	small = false
+	_widest = 4.7
+	_chips = sides.is_empty()
+	var r := plate_box(cam, high)
+	small = was[0]
+	_widest = was[1]
+	_chips = was[2]
+	return r
+
 func plate_as(how: String) -> void:
 	var wide := 40.0 if how == "all" else 4.7
 	if small != (how == "sign"):
 		small = how == "sign"
 		_plate.set_shader_parameter("small", 1.0 if small else 0.0)
 	if wide != _widest: _widest = wide; _plate.set_shader_parameter("widest", wide)
-	var chips := how != "plate"
+	var chips := how == "all" or sides.is_empty()      # in War only those the player has to do with say what they are doing
 	if chips != _chips: _chips = chips; _plate.set_shader_parameter("chip_n", _chip_n if chips else 0)
 var _chips := true
 var _chip_n := 0
@@ -1367,7 +1397,7 @@ func flash(color: Color) -> void:
 	_pulse.tween_method(func(k: float) -> void:
 		var c := Color(color, k)
 		_ring_mat.set_shader_parameter("glow", c)
-		if crowd: crowd.glow(int(info.id), c), 1.0, 0.0, 0.6).set_ease(Tween.EASE_IN)
+		if crowd: crowd.glow(int(info.id), LIFTED[_lifted].lerp(c, k) if _lifted else c), 1.0, 0.0, 0.6).set_ease(Tween.EASE_IN)
 var _pulse: Tween
 
 ## arrows left standing in some of their shields
@@ -1510,6 +1540,15 @@ func set_routed(on: bool) -> void:
 	for f in figs: f.rotation.z = 0.25 if on else 0.0
 
 ## their ground lights up under them while the pointer is on their tile
+const LIFTED: Array[Color] = [Color(1, 1, 1, 0), Color(1.0, 0.3, 0.16, 0.42), Color(1.0, 0.95, 0.8, 0.62)]
+var _lifted := 0
+## how far they are picked out from the rest: 0 not, 1 as somebody to strike, 2 as the one the pointer is on
+func lift(k: int) -> void:
+	if k == _lifted: return
+	_lifted = k
+	beckon(k == 2)
+	if crowd and not (_pulse and _pulse.is_running()): crowd.glow(int(info.id), LIFTED[k])
+
 func beckon(on: bool) -> void:
 	_ring_mat.set_shader_parameter("beckon", 1.0 if on else 0.0)
 
