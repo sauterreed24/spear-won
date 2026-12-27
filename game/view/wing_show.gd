@@ -474,10 +474,22 @@ func call_on(id: String) -> void:
 func drop() -> void:
 	asked = ""
 	_can = []
+	_ask_for([])
+
+## the companies a favour could go to have their ring and their plate lit, since they stand all over the hex they're on
+var _asks: Array = []
+func _ask_for(ids: Array) -> void:
+	for id: int in _asks + ids:
+		if v.nodes.has(id): v.nodes[id].set_selected(id in ids or v.sel != null and v.sel.id == id)
+	_asks = ids
+
+func wants(id: int) -> bool: return id in _asks
 
 func aim_marks() -> void:
 	_can.clear()
-	for u in Rivals.call_on(v.b, asked): _can.append(v.b.hex_of(u))
+	var who_ := Rivals.call_on(v.b, asked)
+	for u in who_: _can.append(v.b.hex_of(u))
+	_ask_for(who_.map(func(u: Unit) -> int: return u.id))
 	for c in _can: v.field.mark(c, "move", "range")
 	v.hud.say_hint("%s. Pick one of your companies" % Rivals.GIVES[asked])
 

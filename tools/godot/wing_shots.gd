@@ -116,7 +116,14 @@ func captain(v: BattleView, b: Battle) -> void:
 ## the list of favours, one being aimed, and a leaf on its way
 func favours(v: BattleView, b: Battle) -> void:
 	# somebody has struck, so there is a use for Perdiccas
-	for x in b.side_units("A"): if Rivals.yours(x) and not x.hero and b.targets_from(x, b.hex_of(x)).size(): x.acted = true; x.struck_t = b.turn
+	var ours := b.side_units("A").filter(func(x: Unit) -> bool: return Rivals.yours(x) and not x.hero and x.cls in Commands.FOOT)
+	var foe := b.side_units("B").filter(func(x: Unit) -> bool: return v.wing.leads(x))[0] as Unit
+	for x: Unit in ours.slice(0, 2):
+		b.place_unit(x, b.free_near(b.hex_of(foe)))
+		v.nodes[x.id].position = v.field.cell_pos(b.hex_of(x))
+		x.acted = true
+		x.struck_t = b.turn
+	v.rig.look_at_point(v.nodes[foe.id].position, 46.0)
 	v._refresh()
 	v.wing.open()
 	await calm(v)
@@ -125,6 +132,7 @@ func favours(v: BattleView, b: Battle) -> void:
 		if id == "ptolemy" or Rivals.why_not_call(b, id) != "": continue
 		await v.wing.call_on(id)
 		await calm(v)
+		print(v.wing._can.map(func(c: Cell) -> Array: return [c.col, c.row]), " marks ", v.field.marks.get_children().map(func(x: Node) -> Array: return [x.get_meta("layer"), x.get_meta("cell"), x.get_meta("kind")]))
 		await shot("favour-aim")
 		v.aim_stop()
 		break

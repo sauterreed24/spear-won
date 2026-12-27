@@ -386,6 +386,7 @@ func _spread_plates(delta: float) -> void:
 			# panel's edge as if its men did
 			var half := under.filter(func(o: Rect2) -> bool: return o.intersects(x[0]) and not o.has_point((x[0] as Rect2).get_center()))
 			if half.size(): about = set_down.duplicate(); about.append_array(under)
+		elif n._lit > 0 or wing.wants(n.id): n.light(2 if wing.wants(n.id) else 0)
 		var spot := _spot_for(x[0], about, one, n.plate_to, SPOTS if not n.small else SIGN_SPOTS)
 		if b.mode == "war" and not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
 		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
