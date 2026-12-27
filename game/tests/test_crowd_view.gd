@@ -248,3 +248,22 @@ func test_a_leaf_says_what_it_was_for_once() -> void:
 	assert_eq(bar._why_line.size(), 1, "the other waits its turn")
 	assert_string_contains(bar._why_line[0][0], "Perdiccas +1. You took his kill")
 	assert_true(v.hud.get_viewport_rect().encloses(bar._why_now.get_global_rect()))
+
+func test_a_planned_blow_picks_out_the_one_it_falls_on() -> void:
+	var v: BattleView = await _view("halycus", _lump)
+	var b := v.b
+	var foe: Unit = null
+	for u: Unit in b.side_units("A"):
+		if u.hero or not b.can_order(u): continue
+		await v._select(u)
+		for t: Unit in b.side_units("B"): if v.atk_set.has(b.hex_of(t).i) and b.attack_spot(u, t, false): foe = t
+		if foe: break
+	assert_not_null(foe, "somebody has somebody to strike")
+	if foe == null: return
+	v._plan_attack(v.sel, foe)
+	await wait_process_frames(3)
+	assert_true(v.hud.fc.visible if "fc" in v.hud else true)
+	for n: UnitNode in v.nodes.values(): if n.visible: assert_eq(n._lifted, 2 if n.id == foe.id else 0, n.info.name)
+	v._drop_plan()
+	await wait_process_frames(8)
+	assert_ne((v.nodes[foe.id] as UnitNode)._lifted, 2)

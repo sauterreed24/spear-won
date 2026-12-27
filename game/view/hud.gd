@@ -1210,6 +1210,8 @@ func _fc_blow(n: String, what: String, col: Color, odds: String, odds_col: Color
 	if odds != "": vb.add_child(UIKit.label(odds, 15, odds_col, UIKit.bold_font))
 	return vb
 
+static func _span(lo: int, hi: int) -> String: return "%d" % lo if lo == hi else "%d-%d" % [lo, hi]
+
 static var _tags: RegEx
 static func _plain(t: String) -> String:
 	if _tags == null: _tags = RegEx.create_from_string("\\[/?[a-z]+(=[^\\]]*)?\\]")
@@ -1260,9 +1262,9 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 	both.name = "Blows"
 	both.add_theme_constant_override("separation", 8)
 	fc_words.add_child(both)
-	both.add_child(_fc_blow("%d-%d" % [f.lo, f.hi], "you deal", UIKit.GOLD if kp > 0 else UIKit.CREAM, "%d%% to destroy them" % kp if kp > 0 else "", UIKit.GOLD))
+	both.add_child(_fc_blow(_span(f.lo, f.hi), "you deal", UIKit.GOLD if kp > 0 else UIKit.CREAM, "%d%% to destroy them" % kp if kp > 0 else "", UIKit.GOLD))
 	if f.c:
-		both.add_child(_fc_blow("%d-%d" % [Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)], "they strike first" if f.vantage else "they strike back", Color("#ff9d86") if f.vantage else UIKit.CREAM,
+		both.add_child(_fc_blow(_span(Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)), "they strike first" if f.vantage else "they strike back", Color("#ff9d86") if f.vantage else UIKit.CREAM,
 			"%d%% you're destroyed" % maxi(1, roundi(f.die_p * 100)) if f.die_p > 0.005 else "", Color("#ff7d6a")))
 	else: both.add_child(_fc_blow("0", "no blow back", Color("#8fcf6a"), "", UIKit.CREAM))
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))

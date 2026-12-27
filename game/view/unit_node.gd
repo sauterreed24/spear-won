@@ -1323,6 +1323,18 @@ func light(n: int) -> void:
 var small := false                 ## only a sign: the class on its side's colour and a sliver of strength
 var _widest := 4.7
 ## how much of the plate is shown: "sign", "plate", or "all" (as large as it is drawn, with what they are doing on it)
+## the room the whole plate would take, without drawing it so
+func whole_box(cam: Camera3D, high: float) -> Rect2:
+	var was := [small, _widest, _chips]
+	small = false
+	_widest = 4.7
+	_chips = sides.is_empty()
+	var r := plate_box(cam, high)
+	small = was[0]
+	_widest = was[1]
+	_chips = was[2]
+	return r
+
 func plate_as(how: String) -> void:
 	var wide := 40.0 if how == "all" else 4.7
 	if small != (how == "sign"):

@@ -352,7 +352,7 @@ var _plates_in := 0          ## pictures until they are sorted out again; they g
 ## no plate or town name covers another: the nearest keeps its place and the ones behind move clear of it
 func _spread_plates(delta: float) -> void:
 	_plates_in -= 1
-	if _stems: _stems.queue_redraw()
+	if _stems and (_stem_from.size() or _stems_up): _stems.queue_redraw(); _stems_up = _stem_from.size() > 0
 	if _plates_in > 0:
 		var g := 1.0 - exp(-delta * 14.0)
 		for id: int in nodes: if is_instance_valid(nodes[id]) and nodes[id].bar_bg: (nodes[id] as UnitNode).glide_plate(g)
@@ -368,14 +368,13 @@ func _spread_plates(delta: float) -> void:
 		var n: UnitNode = nodes[id]
 		if not is_instance_valid(n) or not n.bar_bg or not n.bar_bg.is_visible_in_tree(): continue
 		if war: n.ground_dye(smoothstep(38.0, 72.0, rig.dist))
-		if _matters(n): n.plate_as("all")
+		var mine := _matters(n)
+		if mine: n.plate_as("all")
 		elif war and (rig.dist > SIGNS_FROM or n.small and rig.dist > SIGNS_FROM - 6.0): n.plate_as("sign")
 		var r := n.plate_box(rig.cam, high)
-		if r.size.x > 0.0: all.append([r, n, n.small])
+		if r.size.x > 0.0: all.append([r, n, n.small, mine, r.position.y + (1e6 if mine else 0.0)])
 	# whoever the player has to do with keeps his own place, and the rest give way to him
-	all.sort_custom(func(x: Array, y: Array) -> bool:
-		if _matters(x[1]) != _matters(y[1]): return _matters(x[1])
-		return x[0].position.y > y[0].position.y)
+	all.sort_custom(func(x: Array, y: Array) -> bool: return x[4] > y[4])
 	var set_down: Array[Rect2] = kept.duplicate()
 	var under := _under_panels()
 	plates.clear()
@@ -383,20 +382,24 @@ func _spread_plates(delta: float) -> void:
 	_stem_from.clear()
 	for x: Array in all:
 		var n: UnitNode = x[1]
-		if not _matters(n) and (not war or rig.dist <= SIGNS_FROM - (6.0 if n.small else 0.0)):
+		if not x[3] and (not war or rig.dist <= SIGNS_FROM - (6.0 if n.small else 0.0)):
 			# a whole plate where there is room for one, and only the sign where it would lie over another. A plate that
 			# has given way wants a little more room before it opens again, or it would flicker
-			n.plate_as("plate")
-			var whole := n.plate_box(rig.cam, high)
-			for o in under: if o.intersects(whole) and not o.has_point(whole.get_center()): n.plate_as("sign")
-			if set_down.any(func(o: Rect2) -> bool: return o.intersects(whole.grow(6.0 * one if x[2] else 0.0))): n.plate_as("sign")
-			x[0] = n.plate_box(rig.cam, high)
+			var whole := n.whole_box(rig.cam, high)
+			var wide := whole.grow(6.0 * one if x[2] else 0.0)
+			var room := true
+			for o in set_down: if o.intersects(wide): room = false; break
+			if room: for o in under: if o.intersects(whole) and not o.has_point(whole.get_center()): room = false; break
+			x[0] = whole
+			n.plate_as("plate" if room else "sign")
+			if not room: x[0] = n.plate_box(rig.cam, high)
 		var about := set_down
-		n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id or wing and wing.wants(n.id) else 1 if n.id == _over else 0)
+		n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id or wing and wing.wants(n.id) else 1 if n.id == _over or plan.get("t") and (plan.t as Unit).id == n.id else 0)
 		# a sign half under a panel comes out from it. One that is all the way under stays there, or it would stand by the
 		# panel's edge as if its men did
-		var half := under.filter(func(o: Rect2) -> bool: return o.intersects(x[0]) and not o.has_point((x[0] as Rect2).get_center()))
-		if half.size(): about = set_down.duplicate(); about.append_array(under)
+		var at: Rect2 = x[0]
+		for o in under:
+			if o.intersects(at) and not o.has_point(at.get_center()): about = set_down.duplicate(); about.append_array(under); break
 		var spot := _spot_for(x[0], about, one, n.plate_to, SPOTS if not n.small else SIGN_SPOTS)
 		if not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
 		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
@@ -435,6 +438,7 @@ func _spread_plates(delta: float) -> void:
 		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k if l.has_meta("placed") else 1.0)
 		l.set_meta("placed", true)
 
+var _stems_up := false
 const STEM := 20.0               ## a plate moved further than this has a line to its men
 func _draw_stems() -> void:
 	if busy and hud.modulate.a < 0.5: return
@@ -493,13 +497,15 @@ func _who_is_in_a_crush() -> void:
 					else: o.covers = true
 		for i in on.size(): on[i].pressed = by[i] >= PRESSED
 	# not in the middle of a blow: nobody looks at plates then, and the men have their pikes to use
-	for n in on: n.make_way(n.covers and not busy and not _matters(n))
 	# whoever is pointed at is picked out in light, ring and men, and those within reach of the chosen company in red
 	var seen: Array[UnitNode] = []
 	for n in on:
 		var hot := not busy and _matters(n)
+		n.make_way(n.covers and not busy and not hot)
 		if hot: seen.append(n)
-		n.lift(0 if not hot else 2 if n.id == _over else 1 if n.info.side != "A" and sel and not (info_unit and info_unit.id == n.id) else 0)
+		# with a blow planned it is the one it falls on, and nobody else
+		var aim: Unit = plan.get("t")
+		n.lift(0 if not hot else 2 if n.id == (aim.id if aim else _over) else 0 if aim else 1 if n.info.side != "A" and sel and not (info_unit and info_unit.id == n.id) else 0)
 	field.sink_for = seen
 
 ## with the eye higher than this every company in War is only its sign
@@ -515,7 +521,8 @@ static func _far_spots() -> Array:
 
 func _clear_at(r: Rect2, spot: Vector2, others: Array[Rect2], one: float) -> bool:
 	var q := Rect2(r.position + Vector2(spot.x, -spot.y) * one, r.size)
-	return not others.any(func(o: Rect2) -> bool: return o.intersects(q))
+	for o in others: if o.intersects(q): return false
+	return true
 
 var _plate_on := {}              ## unit id -> where its plate is on the screen, for the pointer
 var _name_on := {}               ## the cell of a town -> where its name is
@@ -2929,6 +2936,8 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if plan.get("t") != t: opts = {}
 	plan = {"dest": best, "t": t}
 	mode = "target"
+	_crush_in = 0
+	_plates_in = 0
 	_marks()
 	field.clear_marks("path")
 	if best != cur:
@@ -3180,6 +3189,7 @@ func _back_out() -> bool:
 func _drop_plan() -> void:
 	plan = {}
 	opts = {}
+	_crush_in = 0
 	mode = "act" if moved else "move"
 	hud.hide_forecast()
 	field.clear_marks("path")
