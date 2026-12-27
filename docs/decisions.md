@@ -729,3 +729,20 @@ What you see:
 - **When a marshal's men are waiting, their card says for what.** Craterus goes on turn 4 or once he's struck, and Seleucus' elephants wait for a company of yours to come close. Before that they only said they would stay where they were.
 - **When a blow only might break them, the forecast says "If they break".** It used to say you'd be taking his kill, or that Himilco gets away, on a blow with 7 chances in 100.
 - **A leaf still in the air never brings an old count down with it.** One lost while another was flying left the count at the top wrong until the next one.
+
+## R22, after a hard look at the fighting
+
+- **In the story a blow from the rear lands at 2.25 times one from the front, where it was 1.5 times.** From the side it is 1.6 times, and pikes suffer more for both. The right troops in the enemy's rear used to take about 17 in 100 of a full company, and a frontal blow took 8. Going round was twice the work for very little. Now it takes about 30. War keeps its old numbers because its blows were always full size.
+- **His plan steadies his men against a blow from the front and from nowhere else.** Steadied men used to take less from every side, so his best companies could be surrounded and hardly notice.
+- **Every blow in the story was made a little smaller to pay for that, and an army stands more dead before it breaks.** Shoving at the front is as slow as it was, and a battle still lasts about 8 turns.
+- **When a marshal is with you the enemy brings more companies, and each of them is less swollen.** It is one more at Eryx, the Halycus and Lilybaeum, two at the Landing and Carthage and three at the Tunis. A company with a third too many men in it hides every good blow you land.
+- **The day goes to the company that broke the most of them, his or yours.** His two were added together and set against your best one, he won a level count, and a leaf went missing when his men ran. Nobody could work that out from the screen.
+- **A company that has run doesn't count until it rallies, and that goes for both sides.** It gives you a reason to pull your best company out before it breaks, and to look after his or not.
+- **If it's level, the man wearing the wreath keeps it.** That is as easy to say as giving it to the marshal, and you can earn it.
+- **Every company is one leaf, the general's as well.** He was three and a captain was two. Three for the general was most of what you needed to win a day, and he usually falls to Menon.
+- **Ptolemy no longer starts a battle with one leaf.** His men hit 30% harder from the side or the rear instead, which is what they're for.
+- **Any marshal hits an enemy you've struck this turn 50% harder, where it was 30%.** On the plain count he needed it to earn his share, and it makes giving him an enemy a real gift.
+- **You can always shout your own name.** If you owe the marshal who earned the day, or you promised it to Ptolemy, your army starts the next battle 15 morale down and you still owe him. The button says so. It's the same price as turning down a favour, so there is one number to remember.
+- **Left alone, a promise to Ptolemy is kept.** Nobody should break his word by closing the game.
+- **Eryx is won when the last enemy turn is over.** It used to be won as the turn after that began, so eight turns of holding came out as nine and the honour for speed couldn't be had by holding.
+- **The page after a battle counts your own companies and your allies' apart.** Only yours count for bringing everybody home.
