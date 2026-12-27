@@ -198,6 +198,8 @@ func _build_top() -> void:
 	tools = PanelContainer.new()
 	tools.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45), 1, 10, 5))
 	add_child(tools)
+	# a button that comes or goes, or a longer word on one, and the row still ends at the edge of the screen
+	tools.minimum_size_changed.connect(func() -> void: _place_tools.call_deferred())
 	var tb := HBoxContainer.new()
 	tb.add_theme_constant_override("separation", 5)
 	tools.add_child(tb)

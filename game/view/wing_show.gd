@@ -444,12 +444,17 @@ func open() -> void:
 		row.pressed.connect(call_on.bind(id))
 		_box.add_child(row)
 	_panel.visible = true
+	_why = v.hud.favour_btn.tooltip_text if v.hud.favour_btn.tooltip_text != "" else _why
+	v.hud.favour_btn.tooltip_text = ""      # it would lie over the list
 	Audio.sfx("click")
+
+var _why := ""
 
 ## puts the list away. Says whether it was there
 func close() -> bool:
 	var was := _panel.visible
 	_panel.visible = false
+	if was: v.hud.favour_btn.tooltip_text = _why
 	return was
 
 func is_open() -> bool: return _panel.visible
