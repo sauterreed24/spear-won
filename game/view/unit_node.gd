@@ -1269,7 +1269,7 @@ func plate_box(cam: Camera3D, high: float) -> Rect2:
 	var deep := -(cam.global_transform.affine_inverse() * at).z
 	if deep < 0.5: return Rect2()
 	var one := high / 900.0      # a point of the plate's drawing on this screen
-	var tab := 17.0 if number > 0 else 0.0
+	var tab := 23.0 if crest != "" else 17.0 if number > 0 else 0.0
 	if small:
 		var q := cam.unproject_position(at)
 		return Rect2(q.x - (14.0 + tab) * one, q.y - 25.0 * one, (28.0 + tab) * one, 35.0 * one)
@@ -1287,6 +1287,13 @@ func set_number(n: int) -> void:
 	if n == number: return
 	number = n
 	_plate.set_shader_parameter("num", float(n) if n <= 12 else 0.0)
+
+var crest := ""                    ## the sign of the man they follow, on the same tab: a marshal's, or a captain of theirs (WingShow)
+func set_crest(icon: String, dye := Color.WHITE) -> void:
+	if icon == crest: return
+	crest = icon
+	if icon != "": _plate.set_shader_parameter("crest", Icons.tex(icon, 64))
+	_plate.set_shader_parameter("crest_dye", Color(dye, 1.0) if icon != "" else Color(0, 0, 0, 0))
 
 var _lit := 0
 ## 0 as it is, 1 under the pointer (theirs or their tile's), 2 chosen
