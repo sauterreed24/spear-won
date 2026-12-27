@@ -240,6 +240,7 @@ func _visit(t: Dictionary) -> void:
 
 # ------------------------------------------------------------------ drawing
 
+var _drawn := ""                ## the page as it was last drawn
 func refresh() -> void:
 	if not is_inside_tree(): return
 	_stale = view.pressing
@@ -256,8 +257,11 @@ func refresh() -> void:
 	else: _gen_btn.remove_theme_color_override("font_color")
 	if hall: hall.queue_free(); hall = null; view.hud.ord.visible = true
 	side.visible = page != ""
+	var now := "%s %d" % [page, town_i] if page != "" else ""
+	# what was said about a company on the field isn't about this page. What an order given on it did is
+	if now != "" and now != _drawn and view.aim_k == "": view.hud.say_hint("")
+	_drawn = now
 	if page == "": return
-	if view.aim_k == "": view.hud.say_hint("")        # what was said about a company on the field isn't about this page
 	for c in _body.get_children(): _body.remove_child(c); c.queue_free()
 	match page:
 		"town": _town()

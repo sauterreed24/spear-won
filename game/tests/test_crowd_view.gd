@@ -249,6 +249,17 @@ func test_a_leaf_says_what_it_was_for_once() -> void:
 	assert_string_contains(bar._why_line[0][0], "Perdiccas +1. You took his kill")
 	assert_true(v.hud.get_viewport_rect().encloses(bar._why_now.get_global_rect()))
 
+func test_nothing_is_laid_over_the_line_that_says_why() -> void:
+	var v: BattleView = await _view("halycus")
+	v.hud.army.say_why("Craterus +1. Craterus' Veterans broke Numidians", UIKit.GREEN)
+	v.general.herald("Gisgo: Wheel")
+	v.hud.set_warning("Menon could fall this turn")
+	v.hud.say_hint("Pick a company")
+	await wait_process_frames(6)
+	var why: Rect2 = v.hud.army._why_now.get_global_rect()
+	for c: Control in [v.general._herald, v.hud.warn, v.hud.hint]:
+		if c.visible: assert_false(why.intersects(c.get_global_rect()), str(c.name))
+
 func test_the_count_says_why_when_men_run_and_when_they_rally() -> void:
 	var v: BattleView = await _view("halycus")
 	var b := v.b

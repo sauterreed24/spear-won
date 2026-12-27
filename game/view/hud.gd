@@ -142,7 +142,7 @@ func _process(_d: float) -> void:
 	tip.position = Vector2(vs.x - tip.size.x - pad, ord.position.y - tip.size.y - pad) if not narrow else Vector2(pad, top.size.y + pad * 2)
 	if forecast.visible and tip.visible and tip.get_global_rect().intersects(forecast.get_global_rect()): tip.visible = false
 	_place_army(vs)
-	hint.position = _beside(hint, under())
+	hint.position = _beside(hint, under_why())
 	if hov.visible:
 		var m := get_local_mouse_position() + Vector2(20, 16)
 		hov.position = Vector2(minf(m.x, vs.x - hov.size.x - 6), minf(m.y, vs.y - hov.size.y - 6))
@@ -158,7 +158,7 @@ func _process(_d: float) -> void:
 	if not narrow: forecast.position.y = th
 	_fit_forecast(ord.position.y - pad if not narrow else (card.position.y if card.visible else foot) - pad)
 	chron.position.y = th
-	warn.position = _beside(warn, maxf(th, hint.position.y + hint.size.y + pad) if hint.visible else th)
+	warn.position = _beside(warn, maxf(th, hint.position.y + hint.size.y + pad) if hint.visible else under_why())
 	_place_bubble()
 	if narrow and card.visible: forecast.position.y = minf(forecast.position.y, card.position.y - forecast.get_combined_minimum_size().y - pad)
 
@@ -247,6 +247,8 @@ func _build_top() -> void:
 var army: ArmyBar                ## both armies' heart, and his general's hand, in the middle at the top
 ## the first free line under the bars at the top
 func under() -> float: return maxf(maxf(top.position.y + top.size.y, army.position.y + army.size.y if army.visible else 0.0) + 10.0, roll_top)
+## and clear of the line that says why the count moved, while that is up
+func under_why() -> float: return maxf(under(), army.why_end() + 6.0)
 func _place_army(vs: Vector2) -> void:
 	if not army.visible: return
 	var left := maxf(top.position.x + top.size.x, war_end) + 8.0
@@ -1557,7 +1559,7 @@ func _place_bubble() -> void:
 ## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
 func clear_of(r: Rect2) -> Vector2:
 	var vs := get_viewport_rect().size
-	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet or x.name == &"Advice"):
+	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet or x.name in [&"Advice", &"Herald"]) + army.whys():
 		if not c.is_visible_in_tree() or c.modulate.a < 0.1: continue
 		var o := c.get_global_rect().grow(6.0)
 		if not o.intersects(r): continue

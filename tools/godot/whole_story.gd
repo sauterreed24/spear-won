@@ -247,6 +247,9 @@ func _camp(c: CampScreen, tag: String) -> void:
 		var a: Control = c._answers.get_child(0)
 		if a is BaseButton and not a.disabled and reach(a): await press(a); await secs(0.5); await shot(tag + "camp answered")
 		return
+	if not seen.has(tag + "drilled"):
+		seen[tag + "drilled"] = true
+		if await _drill(c, tag): return
 	for x: Control in l:
 		if is_instance_valid(x) and (words(x).begins_with("To battle") or words(x).begins_with("March") and not words(x).begins_with("March with")):
 			shots = {}
@@ -254,6 +257,35 @@ func _camp(c: CampScreen, tag: String) -> void:
 			return
 	print("   nothing to march with: ", l.map(words))
 	await secs(1.0)
+
+## a drill for everybody who can have one, by the pointer
+func _drill(c: CampScreen, tag: String) -> bool:
+	var did := false
+	for r: Dictionary in m.camp.data.roster.duplicate():
+		var called: String = r.get("name", DB.unit(r.t).n)
+		if not is_instance_valid(c): return true
+		for x: Control in hits():
+			if is_instance_valid(x) and c.is_ancestor_of(x) and words(x) == called: await press(x); await secs(0.3); break
+		var open: Array = hits().filter(func(x: Control) -> bool: return words(x) == "Choose a drill")
+		if open.is_empty(): continue
+		await press(open[0])
+		await secs(0.4)
+		var had := JSON.stringify(r)
+		var board := find(DrillBoard) as DrillBoard
+		if board == null: bad("the drills didn't open"); continue
+		for col: Dictionary in board._cols:
+			var i: int = col.opts.find_custom(func(k: String) -> bool: return board.state(col, k) == "open")
+			if i < 0: continue
+			await click(board.get_global_transform_with_canvas() * (board._pos(col, i) + Vector2(60, 20)))
+			await secs(0.3)
+			if JSON.stringify(r) == had: bad("a drill was pressed and nothing came of it, " + called)
+			else: print("   drilled ", called, " ", r.get("tr", []))
+			await page(tag + "a drill chosen", 0.2)
+			did = true
+			break
+		for x: Control in hits(): if is_instance_valid(x) and words(x) == "Close": await press(x); break
+		await secs(0.3)
+	return did
 
 # ------------------------------------------------------------------ a battle
 
@@ -287,6 +319,7 @@ func _fight(v: BattleView, tag: String) -> void:
 		var l := []
 		buttons(v.hud.forecast, l)
 		if l.size(): await press(l[0])
+		else: await press(v.hud.end_btn)          # somebody was standing there, and the click was about him
 		return
 	if b.phase != "player" or not b.turn_started: return
 	if not shots.has("begun"):

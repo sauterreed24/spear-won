@@ -321,6 +321,13 @@ func test_envoys_say_what_they_did_at_once_and_next_turn() -> void:
 	v.hud.say_hint("")
 	v._envoys_back()
 	assert_false(v.hud.hint.visible, "and that's all of it")
+	# and from the town's own page, which is drawn again when they've gone
+	h.acted = false
+	v.war_ui.open_town(t)
+	await v.war_do(func() -> void: w.send_envoys(h, t), "envoys")
+	await wait_process_frames(3)
+	assert_true(v.hud.hint.visible, "the page didn't take it away")
+	assert_string_contains(v.hud.hint_l.text, t.name)
 
 func test_a_tip_about_a_place_off_the_screen_takes_you_there() -> void:
 	var b := _lines(2)

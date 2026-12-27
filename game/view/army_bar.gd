@@ -165,6 +165,10 @@ func say_why(words: String, col: Color) -> void:
 	_why_line.append([words, col])
 	if _why_now == null: _next_why()
 
+## the line that is up now, for whatever has to keep clear of it
+func whys() -> Array: return [_why_now] if is_instance_valid(_why_now) else []
+func why_end() -> float: return _why_now.get_global_rect().end.y if whys().size() and is_visible_in_tree() else 0.0
+
 func _next_why() -> void:
 	if _why_line.is_empty(): return
 	var x: Array = _why_line.pop_front()

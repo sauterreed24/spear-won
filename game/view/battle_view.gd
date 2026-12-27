@@ -3052,7 +3052,7 @@ func _after() -> void:
 		for k in p.options:
 			var td := DB.trait_def(k)
 			ops.append([td.n, td.d, td.ic])
-		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.", ops)
+		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a drill for them. The other one stays closed unless you pay to drill them again in camp.", ops)
 		b.give_tr(u, p.options[i])
 		await play(b.take_events())
 	while PursuitView.asking(b) and not b.over:

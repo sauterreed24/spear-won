@@ -46,6 +46,7 @@ func _ready() -> void:
 	v.hud.add_child(tablet)
 	tablet.picked.connect(func(k: String) -> void: guess(k))
 	_herald = PanelContainer.new()
+	_herald.name = "Herald"
 	_herald.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.88), Color("#c25a48"), 1, 10, 8))
 	_herald.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hb := HBoxContainer.new()
@@ -520,7 +521,7 @@ func _place() -> void:
 		_note.position = Vector2(v.hud.roll.get_global_rect().end.x + 10.0 if v.hud.roll and v.hud.roll.visible else 10.0, v.hud.under())
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
-		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under())
+		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under_why())
 
 ## right click or Esc
 func back_out() -> bool:

@@ -562,7 +562,7 @@ func _company(r: Dictionary) -> void:
 	hb.add_theme_constant_override("separation", 8)
 	box.add_child(hb)
 	var tb := UIKit.button("Drill", func(): show_drills(r), 17)
-	tb.tooltip_text = "The company's own tree: doctrines and promotion"
+	tb.tooltip_text = "The company's own tree: drills and promotion"
 	if due:
 		tb = UIKit.main_button("Choose a drill", func(): show_drills(r), 17)
 		tb.tooltip_text = "There is something new for them to learn"
@@ -728,7 +728,7 @@ func show_drills(r: Dictionary) -> void:
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(t)
 		hb.add_child(UIKit.button("Close", _close_drills, 17))
-		vb.add_child(MenScreen.text("One doctrine from each pair. Changing your mind later costs %s drachmae of drill." % _dr(Campaign.RETRAIN), 16, UIKit.MUTED))
+		vb.add_child(MenScreen.text("One drill from each pair. Changing your mind later costs %s drachmae." % _dr(Campaign.RETRAIN), 16, UIKit.MUTED))
 		var bd := DrillBoard.new(r)
 		bd.on_pick = func(tier: int, k: String, swap: bool):
 			if camp.teach(r, tier, k): Audio.sfx("level"); camp.save()
