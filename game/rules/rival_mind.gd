@@ -9,7 +9,10 @@ extends RefCounted
 
 const NOBODY := {"go": null, "strike": -1, "gate": -1, "back": null}
 const KILL := 60.0             ## what making somebody run or finishing him off is worth, in strength. That is what they came for
-const WAITS := 4               ## the turn Craterus stops waiting
+const WAITS := 3               ## the turn Craterus stops waiting
+const WALKS := 1               ## and the one he starts to come up behind your line
+const IDLE := 2                ## turns running anybody will let an enemy in reach be. After that he goes at him, whatever his habits
+const SPENT := 0.5             ## Perdiccas under this share of his men looks before he goes in
 const WITH := 2                ## how near one of yours has to be for the elephants to go
 const STEP := 4                ## movement: two hexes of open ground, and Ptolemy is out of it
 const TIE := 0.001             ## two choices nearer than this are as good as each other, and the first hex on the map gets it. The sums come out a hair different in a battle that has been saved and opened
@@ -132,6 +135,25 @@ static func _best(b: Battle, u: Unit, l: Array, minds := 0.8) -> Array:
 
 static func _pays(b: Battle, u: Unit, x: Array) -> bool: return Standing.pays(u, x[1], x[2]) or _breaks(b, u, x) >= 0.5
 
+## would the blow break them even at the bottom of its dice
+static func sure(b: Battle, u: Unit, d: Unit, f: Dictionary) -> bool:
+	if f.vantage: return false
+	if f.kill_p >= 0.99: return true
+	if d.routed or d.boss != "" or d.firm or b.shielded(d) or KingSpear.stands_by(b, d): return false
+	return d.mor - b.dread(d, floorf(f.a.dmg * 0.92), u, f.a.flank, f.a.press) <= 0.0
+
+## is there anybody he could march to and strike this turn
+static func in_reach(b: Battle, u: Unit) -> bool:
+	var foes := _foes(b)
+	var ground := _ground(b, u)
+	return ground.keys().any(func(i: int) -> bool: return b.targets_from(u, ground[i], foes).size() > 0)
+
+## he has let them be for long enough
+static func _tired_of_it(b: Battle, u: Unit) -> bool: return Rivals.idle(b, u) >= IDLE
+
+## the least bad of the blows, for a man who's tired of waiting
+static func _any(b: Battle, u: Unit, l: Array) -> Array: return _best(b, u, l.filter(func(x: Array) -> bool: return x[2].die_p < 0.3))
+
 ## toward a hex as far as he can get, over the ground as it is
 static func _toward(b: Battle, u: Unit, ground: Dictionary, goal: Cell, threat := 0.0) -> Cell:
 	var here := b.hex_of(u)
@@ -177,8 +199,9 @@ static func _perdiccas(b: Battle, u: Unit) -> Dictionary:
 	var foes := _foes(b)
 	var l := _blows(b, u, ground, foes)
 	if l.is_empty(): return _go_at(b, u, ground, _nearest(b, u, foes))
-	var sure := l.filter(func(x: Array) -> bool: return _breaks(b, u, x) >= 0.6)
-	if sure.size(): l = sure
+	var can := l.filter(func(x: Array) -> bool: return _breaks(b, u, x) >= 0.6)
+	if can.size(): l = can
+	elif u.hp < u.maxhp * SPENT: return _careful(b, u, ground, l)
 	var t: Unit = l[0][1]
 	for x: Array in l:
 		var d := HexMap.dist(u, x[1])
@@ -186,17 +209,46 @@ static func _perdiccas(b: Battle, u: Unit) -> Dictionary:
 	var best := _best(b, u, l.filter(func(x: Array) -> bool: return x[1] == t), 0.3)
 	return _does(best[0], t.id)
 
-## he waits, and then he wants whoever you've half beaten
+## with half his men gone he strikes only where it pays and no more than one of them can get at him. Otherwise he stands with
+## yours, out of their reach if he can get there
+static func _careful(b: Battle, u: Unit, ground: Dictionary, l: Array) -> Dictionary:
+	var best := _best(b, u, l.filter(func(x: Array) -> bool: return _pays(b, u, x) and b.threat_at(u, x[0]) <= 1), 1.5)
+	if best.is_empty() and _tired_of_it(b, u): best = _any(b, u, l)
+	if best.size(): return _does(best[0], best[1].id)
+	var ours := b.side_units("A").filter(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed)
+	var foes := _foes(b)
+	var to := b.hex_of(u)
+	var bs := -1e9
+	for i: int in ground:
+		var h: Cell = ground[i]
+		var on_him := foes.filter(func(o: Unit) -> bool: return HexMap.dist(h, o) == 1).size()
+		var s := -on_him * 3.0 - b.threat_at(u, h) * 2.0 + b.terr_def(h, u) * 4.0 - (b.nearest_dist(h, ours) * 0.7 if ours.size() else 0.0) - (0.0 if h == b.hex_of(u) else 0.5)
+		if s > bs + TIE: bs = s; to = h
+	return _does(to)
+
+## until he goes he walks up behind your line: a hex farther from the enemy than the first of yours, and where as few of them
+## as may be can get at him
+static func _behind_you(b: Battle, u: Unit, foes: Array) -> Cell:
+	var here := b.hex_of(u)
+	var ours := b.side_units("A").filter(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed)
+	if b.turn < WALKS or foes.is_empty() or ours.is_empty() or b.in_contact(u): return here
+	var front: int = ours.map(func(o: Unit) -> int: return b.nearest_dist(b.hex_of(o), foes)).min()
+	var ground := _ground(b, u)
+	for i: int in ground.keys(): if ground[i] != here and b.nearest_dist(ground[i], foes) <= front: ground.erase(i)
+	return _toward(b, u, ground, b.hex_of(_nearest(b, u, foes)), 0.3)
+
+## he waits, and then he wants whoever you've started on: struck this turn, or half beaten already
 static func _craterus(b: Battle, u: Unit) -> Dictionary:
 	var foes := _foes(b)
 	if b.turn < WAITS and not Rivals.of(b).woke:
 		var here := b.hex_of(u)
 		var x := _best(b, u, _blows(b, u, {here.i: here}, foes).filter(func(y: Array) -> bool: return _pays(b, u, y)))
-		return _does(here, x[1].id if x.size() else -1)
+		return _does(here, x[1].id) if x.size() else _does(_behind_you(b, u, foes))
 	var ground := _ground(b, u)
 	var l := _blows(b, u, ground, foes)
-	var half := l.filter(func(x: Array) -> bool: return x[1].hp < x[1].maxhp * 0.5)
-	var best := _best(b, u, half) if half.size() else _best(b, u, l.filter(func(x: Array) -> bool: return _pays(b, u, x)))
+	var begun := l.filter(func(x: Array) -> bool: return x[1].hp < x[1].maxhp * 0.5 or Rivals.opened(b, x[1]))
+	var best := _best(b, u, begun) if begun.size() else _best(b, u, l.filter(func(x: Array) -> bool: return _pays(b, u, x)))
+	if best.is_empty() and _tired_of_it(b, u): best = _any(b, u, l)
 	if best.size(): return _does(best[0], best[1].id)
 	if l.size() and b.in_contact(u): return _does(b.hex_of(u))      # he won't turn his back on men he can't yet beat
 	var worn := foes.filter(func(o: Unit) -> bool: return o.hp < o.maxhp * 0.5 and HexMap.dist(o, u) <= 8)
@@ -208,13 +260,16 @@ static func _seleucus(b: Battle, u: Unit) -> Dictionary:
 	var foes := _foes(b)
 	var e: Unit = Rivals.men(b)[0]
 	var led := e.alive() and not e.routed
-	if u == e:
+	var tired := _tired_of_it(b, u)
+	if u == e and not tired:
 		if not b.side_units("A").any(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed and HexMap.dist(o, u) <= WITH):
 			var x := _best(b, u, _blows(b, u, {here.i: here}, foes).filter(func(y: Array) -> bool: return _pays(b, u, y)))
 			return _does(here, x[1].id if x.size() else -1)
 	var ground := _ground(b, u)
 	if u != e and led: for i: int in ground.keys(): if HexMap.dist(ground[i], e) > WITH and ground[i] != here: ground.erase(i)
-	var best := _best(b, u, _blows(b, u, ground, foes).filter(func(x: Array) -> bool: return _pays(b, u, x)))
+	var l := _blows(b, u, ground, foes)
+	var best := _best(b, u, l.filter(func(x: Array) -> bool: return _pays(b, u, x)))
+	if best.is_empty() and tired: best = _any(b, u, l)
 	if best.size(): return _does(best[0], best[1].id)
 	if b.in_contact(u): return _does(here)
 	if u != e and led:
@@ -234,6 +289,7 @@ static func _ptolemy(b: Battle, u: Unit) -> Dictionary:
 	var l := _blows(b, u, ground, foes)
 	var sides := l.filter(func(x: Array) -> bool: return x[2].a.flank > 0 or x[2].ranged or _breaks(b, u, x) > 0.6)
 	var best := _best(b, u, sides)
+	if best.is_empty() and _tired_of_it(b, u): best = _any(b, u, l)
 	if best.size():
 		var here := b.hex_of(u)
 		b.place_unit(u, best[0])
