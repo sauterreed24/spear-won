@@ -162,7 +162,7 @@ func _officer(fac: String) -> void:
 	for j in 6:
 		for i in 8: _quad(base + j * 9 + i, base + j * 9 + i + 1, base + (j + 1) * 9 + i + 1, base + (j + 1) * 9 + i)
 
-## Two tall white plumes, one each side of the helmet, as he wore them at the Granicus, a white crest between
+## Two long white plumes, as he wore them at the Granicus, lying back along the helmet with a white crest between
 ## them, and a cloak long enough to cover the horse's back
 func _king() -> void:
 	var on := [["Head", 1.0]]
