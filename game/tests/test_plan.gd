@@ -123,7 +123,10 @@ func _spring(b: Battle) -> bool:
 		var age: int = b.turn - int(b.plan.n) + 1
 		if b.plan.kind == "retreat" and age >= 2:
 			for u in men.slice(0, 3): if HexMap.dist(u, b.map.cells[b.plan.ground]) > 2: _put(b, u, b.map.cells[b.plan.ground], 1)
-		elif b.plan.kind == "hammer" and age >= 2: _put(b, men[0], b.map.cells[b.plan.hinge], 3)
+		elif b.plan.kind == "hammer":
+			# the rest stay where they are, or somebody left to himself may walk up to the wood and find them
+			for u in men: u.acted = true
+			if age >= 2: _put(b, men[0], b.map.cells[b.plan.hinge], 3)
 		elif b.plan.kind in ["envelop", "refuse"] and age >= 2:
 			# our line comes on to meet him
 			for u in men.slice(0, 5): if b.nearest_dist(u, b.side_units("B")) > 4: _put(b, u, b.hex_of(b.side_units("B").filter(func(o: Unit) -> bool: return b.plan.roles.get(o.id, "") in ["centre", "deep"])[0]), 3)
