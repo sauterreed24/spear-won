@@ -7,6 +7,7 @@ extends Control
 signal march
 signal to_title
 signal scouting(on: bool)
+signal came_home                    ## somebody has been paid for and is walking in
 
 var camp: Campaign
 var view: BattleView = null         ## the field behind, with the army on it
@@ -250,6 +251,7 @@ func refresh() -> void:
 		_tabs.add_child(b)
 	# on a narrow screen the table stands at the foot of the list of companies
 	if coins.get_parent() != self: coins.reparent(self, false)
+	_answers = null
 	for x: Control in [_body, _sheet_box, _mid, _talk]: _empty(x)
 	match tab:
 		"army": _army()
@@ -260,7 +262,16 @@ func refresh() -> void:
 	if _slim() and tab == "army": coins.reparent(_body, false)
 	_sheet.visible = _sheet_box.get_child_count() > 0 and not _slim()
 	if _sheet.visible: _count()
+	if tab == "army" and GamesStrip.due(camp): _games()
 	_layout()
+
+## the Funeral Games as they stand, over the middle. On a narrow screen they head the list
+func _games() -> void:
+	var g := GamesStrip.new(camp)
+	var home: Control = _body if _slim() else _mid
+	home.add_child(g)
+	home.move_child(g, 0)
+	g.wing_given.connect(func(_id: String) -> void: camp.save(); refresh(); _settle(false))
 
 static func _dr(n: int) -> String:
 	var s := str(n * 10)
@@ -363,39 +374,96 @@ func _count() -> void:
 		l.custom_minimum_size.x = 380
 		v.add_child(l)
 
-## one captain has something to ask before the next battle
-func _ask() -> void:
-	var a := Asks.today(camp)
-	if a.is_empty(): return
-	var r := Asks.rec(camp, a)
+## Somebody wants an answer before the next battle: an envoy with a price, a marshal with half a bone, or a captain. One of them
+## at a time, and marching without an answer is an answer. `ways` are [words, called when picked]
+func _card(face: Control, head: String, words: Array, ways: Array, small := "") -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.92), Color(UIKit.GOLD, 0.8), 1, 10, 12))
 	(_body if _slim() else _talk).add_child(p)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	p.add_child(hb)
-	var ans := int(a.ans)
-	hb.add_child(MenScreen.medal(Company.face(r), 52 if _slim() or ans != 0 else 76, r.get("wr", []).size()))
+	hb.add_child(face)
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 3)
 	hb.add_child(vb)
-	vb.add_child(MenScreen.text("Captain %s, %s" % [Company.title(r), r.get("name", DB.unit(r.t).n)], 16, UIKit.GOLD))
-	if ans == 0:
-		vb.add_child(MenScreen.text(Asks.words(camp, a), 19))
-		vb.add_child(MenScreen.text(Asks.terms(a) + " Marching without an answer counts as a no.", 15, UIKit.MUTED))
-	else: vb.add_child(MenScreen.text("You promised. " + Asks.terms(a).get_slice(" Say no", 0) if ans > 0 else "You told him no.", 16))
+	vb.add_child(MenScreen.text(head, 16, UIKit.GOLD))
+	for w: String in words: if w != "": vb.add_child(MenScreen.text(w, 19 if small != "" else 16))
+	if small != "": vb.add_child(MenScreen.text(small, 15, UIKit.MUTED))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 6)
 	vb.add_child(row)
+	for o: Array in ways:
+		var b := UIKit.button(o[0], o[1], 17 if small != "" else 15)
+		b.custom_minimum_size.x = 130
+		if o.size() > 2 and not o[2]: b.disabled = true
+		row.add_child(b)
+	_answers = row
+
+var _answers: Control = null        ## the buttons 1 and 2 press
+
+func _ask() -> void:
+	if _envoy() or _favour(): return
+	var a := Asks.today(camp)
+	if a.is_empty(): return
+	var r := Asks.rec(camp, a)
+	var ans := int(a.ans)
+	var ways := []
 	for o in [[true, "I promise", 1], [false, "Not this time", -1]]:
 		if ans == o[2]: continue
-		var b := UIKit.button(o[1] if ans == 0 else "Change your mind", func():
+		ways.append([o[1] if ans == 0 else "Change your mind", func():
 			Asks.answer(camp, o[0])
-			Audio.sfx("level" if o[0] else "click"); camp.save(); refresh(), 17 if ans == 0 else 15)
-		b.custom_minimum_size.x = 130
-		row.add_child(b)
+			Audio.sfx("level" if o[0] else "click"); camp.save(); refresh()])
+	_card(MenScreen.medal(Company.face(r), 52 if _slim() or ans != 0 else 76, r.get("wr", []).size()), "Captain %s, %s" % [Company.title(r), r.get("name", DB.unit(r.t).n)],
+		[Asks.words(camp, a) if ans == 0 else "You promised. " + Asks.terms(a).get_slice(" Say no", 0) if ans > 0 else "You told him no."], ways, Asks.terms(a) + " Marching without an answer counts as a no." if ans == 0 else "")
+
+## Carthage has the rearguard and wants money for it
+func _envoy() -> bool:
+	var t := Retreat.tonight(camp)
+	if t.is_empty() or not t.ask: return false
+	var who: String = t.cap if t.cap != "" else t.n
+	_card(MenScreen.medal("envoy", 52 if _slim() else 76), "The envoy from Carthage", ["A thousand drachmae for %s and what's left of the company." % who],
+		[["Pay %s" % _dr(int(t.price)), func() -> void: _ransom(true), t.can], ["Send him away", func() -> void: _ransom(false)]],
+		"They come back tonight at half strength. Send him away and they don't come back." + ("" if t.can else " You haven't got a thousand."))
+	return true
+
+func _ransom(pay: bool) -> void:
+	if not Retreat.answer(camp, pay): return
+	Audio.sfx("coin_cup" if pay else "click")
+	camp.save()
+	refresh()
+	_settle(false)
+	came_home.emit()
+
+## a marshal calls in the half bone you owe him
+func _favour() -> bool:
+	var f := Rivals.today(camp)
+	if f.is_empty(): return false
+	var id: String = f.id
+	var ans := int(f.ans)
+	var say := func(yes: bool) -> void:
+		Rivals.answer(camp, yes)
+		_said = GamesTalk.answered(camp, id, yes)
+		Audio.sfx("order" if yes else "click"); camp.save(); refresh()
+	var head: String = "%s calls in his half bone" % Rivals.NAMES[id] if ans == 0 else Rivals.NAMES[id]
+	if ans == 0:
+		var words := Story.heard(GamesTalk.ask(camp), camp.data.flags).filter(func(l: Dictionary) -> bool: return l.c == id).map(func(l: Dictionary) -> String: return str(l.t).replace("{H}", camp.data.name))
+		_card(MenScreen.medal(id, 52 if _slim() else 76), head, words, [["All right", say.bind(true)], ["No", say.bind(false)]], Rivals.terms(id) + " Marching without an answer is a no.")
+	else:
+		var back: String = str(_said.get("t", "")).replace("{H}", camp.data.name)
+		_card(MenScreen.medal(id, 52), head, ["\"%s\"" % back if back != "" else "", Rivals.ASKS[id] + " You said yes." if ans > 0 else "You said no. The army starts %d morale down." % Rivals.COST], [["Change your mind", say.bind(ans < 0)]])
+	return true
+
+var _said := {}                     ## what he said to your answer
+
+func _answer_key(e: InputEvent) -> void:
+	if not e is InputEventKey or not e.is_pressed() or e.is_echo() or not _top.visible or not is_visible_in_tree() or tab != "army" or not is_instance_valid(_answers): return
+	var i := [KEY_1, KEY_2, KEY_KP_1, KEY_KP_2].find((e as InputEventKey).keycode)
+	if i < 0 or i % 2 >= _answers.get_child_count() or _answers.is_queued_for_deletion(): return
+	var b: Button = _answers.get_child(i % 2)
+	if not b.disabled: get_viewport().set_input_as_handled(); b.pressed.emit()
 
 func _army() -> void:
 	_ask()
@@ -626,7 +694,9 @@ func _close_drills() -> void:
 	_settle()
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if not (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE) or not is_instance_valid(_drills): return
+	if not (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE) or not is_instance_valid(_drills):
+		if not is_instance_valid(_drills): _answer_key(e)
+		return
 	get_viewport().set_input_as_handled()
 	Audio.sfx("click")
 	_close_drills()

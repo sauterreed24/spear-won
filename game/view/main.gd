@@ -155,6 +155,7 @@ func _talker() -> Hud:
 	var h := Hud.new()
 	h.talk_only = true
 	h.hero_name = camp.data.name if camp else "Menon"
+	h.add_child(KeyPicks.new(func() -> Control: return h.modal if is_instance_valid(h) and is_instance_valid(h.modal) else null))
 	ui.add_child(h)
 	return h
 
@@ -236,6 +237,7 @@ func _modal(heading: String, paras: Array, buttons: Array, accent := UIKit.GOLD)
 		bt.custom_minimum_size = Vector2(170, 48)
 		if i == buttons.size() - 1: bt.add_theme_color_override("font_color", UIKit.GOLD)
 		hb.add_child(bt)
+	c.add_child(KeyPicks.new(func() -> Control: return hb))
 	while picked[0] < 0:
 		await get_tree().process_frame
 	Audio.sfx("click")
@@ -330,6 +332,9 @@ func _open_camp() -> void:
 			await talk.say(lines)
 		camp.data.flags["int_" + id] = 1
 		camp.save()
+	await _the_rear(talk)
+	await _secret(talk)
+	if view == null or not is_instance_valid(ui): return
 	var cs := CampScreen.new(camp, "%s. %s" % [meta.n, meta.date])
 	cs.view = view
 	cs.remake = func() -> Battle:
@@ -339,9 +344,44 @@ func _open_camp() -> void:
 	ui.add_child(cs)
 	cs.march.connect(func(): camp.save(); _start(camp))
 	cs.to_title.connect(_title)
+	cs.came_home.connect(func() -> void:
+		cs.visible = false
+		await _the_rear(talk)
+		if is_instance_valid(cs): cs.visible = true; cs.refresh())
 	cs.scouting.connect(func(on: bool):
 		view.preview_orbit = not on
 		view.rig.enabled = on)
+
+## a marshal who's square with you tells you something, and you keep it or you don't
+func _secret(talk: Hud) -> void:
+	var id := Rivals.secret(camp)
+	if id == "": return
+	await talk.say(_heard(GamesTalk.lines(camp, "secret", id)))
+	var n: String = Rivals.NAMES[id]
+	var buys := Rivals._step(Rivals._bones(camp), Rivals._done(camp), id, 1)
+	var ways := [[GamesTalk.SECRET_KEEP, "%s will owe you one." % n if buys else "It buys you nothing. You hold enough half bones already."]]
+	if Rivals.can_tell(camp): ways.append([GamesTalk.SECRET_TELL, ("The king takes %s last wreath away. " % Rivals.whose(id) if Rivals.wreaths(camp, id) else "") + "%s never does you a favour again." % n])
+	var i := await talk.choose("What %s told you" % n, "", ways)
+	var out := GamesTalk.heard_out(camp, id, i == 0)
+	Rivals.hear(camp, id, i == 0)
+	camp.save()
+	await talk.say(_heard([out]))
+
+## what became of the men who stayed behind, told once an evening
+func _the_rear(talk: Hud) -> void:
+	var t := Retreat.tonight(camp)
+	if t.is_empty(): return
+	var key := "%d%s" % [int(camp.data.ch), t.fate]
+	if str(camp.data.rear.get("told_of", "")) == key: return
+	# (the king has already had his say when the envoy came)
+	if str(camp.data.rear.get("told_of", "")) == "%dcaptured" % int(camp.data.ch): t.lines = t.lines.slice(-1)
+	if t.fate in ["back", "ransomed"]:
+		await talk.say(_heard(t.lines.slice(0, -1)))
+		t.lines = t.lines.slice(-1)
+		await _walks_in(t)
+	else: await talk.say(_heard(t.lines))
+	camp.data.rear.told_of = key
+	camp.save()
 
 ## the campaign map: where the army is, what is won, and which road to take to the next battle
 func _open_map() -> void:
@@ -363,9 +403,11 @@ func _start(c: Campaign, film: WeakRef = null) -> void:
 	bt.take_events()
 	var land: Array[Landfall] = []
 	var dress := func() -> void: if _showing(film): land.append(Landfall.on(view))
+	after = {}
 	if not await _open(bt, c, meta.n, false, dress, film): return
 	view.finished.connect(_on_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
+	_pages()
 	var intro := []
 	for l in Tale.before(sc): intro.append(l)
 	intro.append_array(Roads.arrival(c, meta.id))
@@ -424,51 +466,67 @@ func _continue() -> void:
 	var bt := Battle.from_dict(o.battle, camp.data.roster, camp.data.hero)
 	if bt.scenario: bt.scenario.camp = camp
 	diff = bt.diff
+	# closed on one of the pages after it: the battle is over already
+	after = o.after if o.get("after") is Dictionary else {}
+	if after.size(): bt.over = true; bt.won = after.won; bt.end_text = after.end; bt.phase = "idle"
 	if not await _open(bt, camp, camp.chapter_meta().n): return
 	view.finished.connect(_on_finished)
 	view.hud.menu_pressed.connect(_pause_menu)
 	Audio.music("orders")
 	Audio.ambience(0.55, 0.45)
+	_pages()
+	if after.size():
+		_was = JSON.stringify({"camp": o.camp, "battle": o.battle})
+		view.view_lines(true)
+		view.hud.all_over(after.won)
+		_on_finished(after.won)
+		return
 	view.resume()
 
+## What has been said and settled since the battle ended: {won, end: how, choice: what became of the place, hour: his last hour has
+## been seen, shout: the name, heard: the bad news}. It is saved with the battle as it stood when it ended, so closing the
+## game on any page after it opens it on the same one, and nothing is fought or shouted twice.
+var after := {}
+var _was := ""
+func _keep_after() -> void:
+	var f := FileAccess.open(BATTLE_SAVE, FileAccess.WRITE)
+	if f: f.store_string("%s,\"after\":%s}" % [_was.left(-1), JSON.stringify(after)])
+
+func _done_with_it() -> void:
+	DirAccess.remove_absolute(BATTLE_SAVE)
+	after = {}
+
+## the battle's own dialogs answer to 1, 2 and 3 as well, and it may ask for the retreat
+func _pages() -> void:
+	var hud := view.hud
+	view.add_child(KeyPicks.new(func() -> Control: return hud.modal if is_instance_valid(hud) and is_instance_valid(hud.modal) else null))
+	if hud.has_signal("retreat_pressed"): hud.connect("retreat_pressed", retreat_asked)
+
 func _on_finished(won: bool) -> void:
-	# a win keeps the battle's save until the campaign has it: closing the game during the talk or the wreath
-	# puts you back on the last turn instead of losing the victory
-	if not won: DirAccess.remove_absolute(BATTLE_SAVE)
 	var b := view.b
+	if after.is_empty():
+		after = {"won": won, "end": b.end_text}
+		_was = JSON.stringify({"camp": camp.data, "battle": b.to_dict()})
+		_keep_after()
 	var sc: Scenario = b.scenario
 	var hud := view.hud
 	Audio.sting("victory" if won else "defeat")
-	if not won:
-		await hud.say(_heard(Tale.lost(b)))
-		# the campaign goes back to how it was before the battle, and the next try is a little easier
-		var id: String = camp.chapter_meta().id
-		var back := Campaign.load_from()
-		if back:
-			# a general who has just beaten us doesn't open with the same plan the next time
-			if camp.data.has("opened"): back.data.opened = camp.data.opened
-			camp = back
-		camp.data.fails[id] = int(camp.data.fails.get(id, 0)) + 1
-		Tale.remember(camp, id, b)
-		camp.save()
-		var nf := int(camp.data.fails[id])
-		var paras := [" ".join([b.end_text, Tale.why(b), "You can fight this chapter again."].filter(func(t: String) -> bool: return t != ""))]
-		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
-		paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
-		var k := await _modal("Defeat", paras, ["Retreat to camp", "Fight again"], UIKit.RED)
-		if k == 1: _start(camp)
-		elif int(camp.data.ch) == 0: _title()
-		else: _open_camp()
-		return
-	var o := sc.outro()
-	await hud.say(_heard(o.lines))
-	var ops := []
-	for x in o.options: ops.append([x.t, x.s])
-	var i := 0
-	if ops.size(): i = await hud.choose("Victory", o.prompt, ops)
+	if not won: await _defeat(b); return
+	var i := int(after.get("choice", -1))
+	if i < 0:
+		var o := sc.outro()
+		await hud.say(_heard(o.lines))
+		var ops := []
+		for x in o.options: ops.append([x.t, x.s])
+		i = await hud.choose("Victory", o.prompt, ops) if ops.size() else 0
 	var res := sc.choose(i)
-	if res.has("fleet"): await view.watch_fleet(str(res.fleet))
-	await hud.say(_heard(res.lines))
+	if not after.has("choice"):
+		after.choice = i
+		_keep_after()
+		if res.has("fleet"): await view.watch_fleet(str(res.fleet))
+		await hud.say(_heard(res.lines))
+	await _his_hour(b)
+	await _shout(b)
 	var noms := Company.nominees(b)
 	var best := 0
 	var men: MenScreen = null
@@ -480,8 +538,9 @@ func _on_finished(won: bool) -> void:
 	var fought := int(camp.data.ch)
 	var sm := camp.win_battle(b, res)
 	if men: Company.award(noms[best], fought)
+	if after.has("hour"): King.hour_seen(camp)
 	camp.save()
-	DirAccess.remove_absolute(BATTLE_SAVE)
+	_done_with_it()
 	if men:
 		await men.given(noms[best])
 		men.get_parent().queue_free()
@@ -503,11 +562,7 @@ func _on_finished(won: bool) -> void:
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
 	await _the_hour()
-	if sm.act_end:
-		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
-		lines.append_array(Story.act_one_end(camp.data.flags))
-		lines.append("[color=#eabd45]Act II begins in Africa. Your choices carry over.[/color]")
-		await _modal("Act I · Sicily is spear-won", lines, ["Sail for Africa"])
+	if sm.act_end: await _act_one_ends()
 	if sm.final:
 		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
 		lines.append_array(Story.act_two_end(camp.data.flags))
@@ -520,6 +575,171 @@ func _on_finished(won: bool) -> void:
 		_title()
 		return
 	_open_camp()
+
+## he died in the battle that has just been won: his last hour, before anybody is named for anything
+func _his_hour(b: Battle) -> void:
+	if after.has("hour") or not b.king.get("dead", false) or view.hud.auto: return
+	var then := Campaign.new()
+	then.data = camp.data.duplicate(true)
+	King.settle(then, b)
+	if not King.hour_due(then): return
+	var film := _raise_film(VaseHour.new(str(camp.data.name), true, int(King.of(then).charges)))
+	_asleep(true)
+	film.play()
+	await film.finished
+	after.hour = 1
+	_keep_after()
+	_asleep(false)
+	await film.leave(0.5)
+
+## the king says who earned it, and Menon tells the army
+func _shout(b: Battle) -> void:
+	var page := Rivals.settle(camp, b)
+	if not page.on: return
+	if after.has("shout"): Rivals.judge(camp, b, after.shout); return
+	if view.hud.auto: Rivals.judge(camp, b, Rivals.bot_shout(camp, b)); return
+	var film := _raise_film(ShoutScene.new(camp, b, page, _heard(GamesTalk.judgement(camp, b, page)))) as ShoutScene
+	_asleep(true)
+	film.play()
+	var k := await film.ask()
+	var said := _heard(GamesTalk.shouted(camp, b, page, k))
+	Rivals.judge(camp, b, k)
+	after.shout = k
+	_keep_after()
+	await film.shout(k, said)
+	_asleep(false)
+	Audio.ambience(0.4, 0.3)
+	await film.leave(0.5)
+
+# ------------------------------------------------------------------ a lost battle, and getting the army away from it
+
+const RETREAT := "Sound the retreat"
+
+func _defeat(b: Battle) -> void:
+	if not after.has("heard"):
+		await view.hud.say(_heard(Tale.lost(b)))
+		after.heard = 1
+		_keep_after()
+	var id: String = camp.chapter_meta().id
+	var first := int(camp.data.ch) == 0
+	var nf := int(camp.data.fails.get(id, 0)) + 1
+	while true:
+		var can := Retreat.offered(b)
+		var paras := [" ".join([b.end_text, Tale.why(b), "You can fight this chapter again."].filter(func(t: String) -> bool: return t != ""))]
+		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
+		paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
+		if can: paras.append("[color=#eabd45]Or sound the retreat. The war goes on from here, and somebody has to stay behind and hold the road.[/color]")
+		elif Retreat.sounded(b) == false and b.chapter >= Retreat.FIRST and b.chapter <= Retreat.LAST and int(camp.data.get("last_retreat", -1)) == b.chapter - 1:
+			paras.append("[color=#bfae92]You got away from the last one. The army won't do it twice running.[/color]")
+		var ways := ["Leave it for now" if first else "Back to camp"] + ([RETREAT] if can else []) + ["Fight again"]
+		var way: String = ways[await _modal("Defeat", paras, ways, UIKit.RED)]
+		if way == RETREAT:
+			if await _rear(b): return
+			continue
+		# the campaign goes back to how it was before the battle, and the next try is a little easier
+		var back := Campaign.load_from()
+		if back:
+			# a general who has just beaten us doesn't open with the same plan the next time
+			if camp.data.has("opened"): back.data.opened = camp.data.opened
+			camp = back
+		camp.data.fails[id] = int(camp.data.fails.get(id, 0)) + 1
+		Tale.remember(camp, id, b)
+		camp.save()
+		_done_with_it()
+		if way == "Fight again": _start(camp)
+		elif first: _title()
+		else: _open_camp()
+		return
+
+## the retreat asked for in the middle of a battle (the button is the battle screen's). It may be thought better of
+var _asking := false
+func retreat_asked() -> void:
+	if _asking or view == null or view.busy or not Retreat.offered(view.b): return
+	_asking = true
+	view.busy = true
+	var v := view
+	var gone := await _rear(v.b)
+	_asking = false
+	if not gone and is_instance_valid(v): v.busy = false
+
+## who holds the rear, and the army goes. False when he'd rather not
+func _rear(b: Battle) -> bool:
+	var pg := RearPage.new()
+	_root_ui().add_child(pg)
+	var k := await pg.ask(b)
+	pg.get_parent().queue_free()
+	if k == "": return false
+	var face: String = Retreat.leader(b)
+	var called := ""
+	var look := VaseGames.man_of(face)
+	for u in b.units:
+		if u.rec is Dictionary and u.rec.get("uid", "") == k and u.rec.get("cap") is Dictionary:
+			face = Company.face(u.rec)
+			called = Company.title(u.rec)
+			look = VaseGames.like(face)
+	var ch := b.chapter
+	var got := Retreat.sound(camp, b, k)
+	if got.is_empty(): return false
+	camp.save()
+	_done_with_it()
+	# the goodbye, and then how the army got past the field it lost
+	var n := 2 if k == "wing" else 3
+	var bye: Array = got.lines.slice(0, n)
+	if called != "" and bye.size() > 1: bye[1] = {"c": face, "n": called, "t": bye[1].t}
+	var film := _raise_film(Telling.new([VaseGames.Rear.new(look, ch)])) as Telling
+	film.hero = camp.data.name
+	film.wants(["shields_down", "march"])
+	_asleep(true)
+	film.play()
+	await film.painted()
+	film.voice("march", -9.0)
+	film.voice("shields_down", -7.0)
+	await film.show_for(0, 1.2)
+	await film.tell(0, bye)
+	await film.rest(0.8)
+	_asleep(false)
+	Audio.ambience(0.4, 0.3)
+	await film.leave(0.7)
+	if str(got.fleet) != "": await view.watch_fleet(str(got.fleet))
+	await view.hud.say(_heard(got.lines.slice(n)))
+	var paras := [str(got.log) + "."]
+	paras.append("They shouted %s name for it, and he wears the wreath." % Rivals.whose(got.who))
+	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
+	for x: Dictionary in got.captains: paras.append(x.says)
+	await _modal("%s · lost" % got.chapter, paras, ["Act I ends" if got.act_end else "To camp"], UIKit.RED)
+	if got.act_end: await _act_one_ends()
+	_open_camp()
+	return true
+
+func _act_one_ends() -> void:
+	var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
+	lines.append_array(Story.act_one_end(camp.data.flags))
+	lines.append("[color=#eabd45]Act II begins in Africa. Your choices carry over.[/color]")
+	await _modal("Act I · Sicily is spear-won", lines, ["Sail for Africa"])
+
+## somebody who was left behind walks into the firelight. `t` is Retreat.tonight's
+func _walks_in(t: Dictionary) -> void:
+	var look := VaseGames.man_of("menon")
+	var face := "captain"
+	for r: Dictionary in camp.data.roster: if r.get("cap") is Dictionary and Company.title(r) == t.cap: face = Company.face(r); look = VaseGames.like(face)
+	var film := _raise_film(Telling.new([VaseGames.Home.new(look)])) as Telling
+	film.hero = camp.data.name
+	film.wants(["op_feet1", "op_murmur", "op_cup_drop"])
+	_asleep(true)
+	film.play()
+	await film.painted()
+	film.voice("op_murmur", -16.0)
+	film.cut(0)
+	await film.rest(VaseGames.Home.COMES)
+	film.voice("op_feet1", -6.0, 0.85)
+	await film.rest(2.3)
+	film.voice("op_cup_drop", -12.0)
+	await film.tell(0, _heard(t.lines).map(func(l: Dictionary) -> Dictionary: return {"c": face, "n": t.cap if t.cap != "" else t.n, "t": l.t} if l.c == "captain" else l))
+	await film.rest(1.0)
+	_asleep(false)
+	Audio.music("theme")
+	Audio.ambience(0.5, 0.3)
+	await film.leave(0.7)
 
 # ------------------------------------------------------------------ the War for Sicily
 
