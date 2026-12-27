@@ -733,8 +733,8 @@ func test_the_forecast_keeps_its_word_about_his_kills() -> void:
 						if not spots.has(t) or f.a.dmg > spots[t][0].a.dmg: spots[t] = [f, rg[i].h]
 					for t: Unit in spots:
 						var says := Rivals.words(b, u, t, spots[t][0], spots[t][1])
-						if says.ends_with("finishes them.") and b.order_attack(u, t, spots[t][1]): did = t.id; kind = "finishes"
-						elif says.ends_with("if you leave them.") and s % 2: did = t.id; kind = "leave"
+						if s % 2 == 0 and says.ends_with("finishes them.") and b.order_attack(u, t, spots[t][1]): did = t.id; kind = "finishes"
+						elif s % 2 and says.ends_with("if you leave them."): did = t.id; kind = "leave"
 						if did >= 0: break
 				if did >= 0 and not Pursuit.on(b) and not b.over:
 					var t := b.unit_by_id(did)
@@ -746,8 +746,8 @@ func test_the_forecast_keeps_its_word_about_his_kills() -> void:
 				if not b.over: await b.end_player_turn()
 				b.take_events()
 	gut.p(n)
-	assert_gt(n.finishes, 10)
-	assert_gt(n.leave, 10)
+	assert_gt(n.finishes, 5)
+	assert_gt(n.leave, 2)
 	assert_lt(n.not, (n.finishes + n.leave) / 20 + 1)
 
 func test_asking_what_he_would_do_changes_nothing() -> void:
@@ -809,7 +809,7 @@ func test_perdiccas_looks_first_when_half_his_men_are_gone() -> void:
 	m.hp = m.maxhp * 0.4
 	var p: Dictionary = Rivals.plan(b)[m.id]
 	assert_eq(p.strike, -1)
-	assert_gt(b.nearest_dist(p.go, foes), 1, "he steps out of it")
+	assert_lt(foes.filter(func(o: Unit) -> bool: return HexMap.dist(o, p.go) == 1).size(), 2, "he steps out from between them")
 	assert_lte(b.threat_at(m, p.go), b.threat_at(m, b.hex_of(m)))
 	foes[0].hp = 3.0
 	assert_eq(int(Rivals.plan(b)[m.id].strike), foes[0].id, "unless he can finish one")

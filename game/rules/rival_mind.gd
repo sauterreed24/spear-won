@@ -9,8 +9,7 @@ extends RefCounted
 
 const NOBODY := {"go": null, "strike": -1, "gate": -1, "back": null}
 const KILL := 60.0             ## what making somebody run or finishing him off is worth, in strength. That is what they came for
-const WAITS := 3               ## the turn Craterus stops waiting
-const WALKS := 1               ## and the one he starts to come up behind your line
+const WAITS := 3               ## the turn Craterus stops keeping behind you
 const IDLE := 2                ## turns running anybody will let an enemy in reach be. After that he goes at him, whatever his habits
 const SPENT := 0.5             ## Perdiccas under this share of his men looks before he goes in
 const WITH := 2                ## how near one of yours has to be for the elephants to go
@@ -231,7 +230,7 @@ static func _careful(b: Battle, u: Unit, ground: Dictionary, l: Array) -> Dictio
 static func _behind_you(b: Battle, u: Unit, foes: Array) -> Cell:
 	var here := b.hex_of(u)
 	var ours := b.side_units("A").filter(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed)
-	if b.turn < WALKS or foes.is_empty() or ours.is_empty() or b.in_contact(u): return here
+	if foes.is_empty() or ours.is_empty() or b.in_contact(u): return here
 	var front: int = ours.map(func(o: Unit) -> int: return b.nearest_dist(b.hex_of(o), foes)).min()
 	var ground := _ground(b, u)
 	for i: int in ground.keys(): if ground[i] != here and b.nearest_dist(ground[i], foes) <= front: ground.erase(i)
