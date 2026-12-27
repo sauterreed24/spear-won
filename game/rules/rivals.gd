@@ -697,9 +697,10 @@ static func words(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell = null)
 	var who: String = NAMES[r.who]
 	var had := bone(b, r.who)
 	if may_break(b, a, d, f):
-		match touches(b, d):
-			"save": return save_words(b)
-			"theft": return "Takes his kill. %s" % ("One more leaf for %s." % who if had < 0 else "You'll owe him one." if had == 0 else "Then you're square.")
+		var it := touches(b, d)
+		var says := save_words(b) if it == "save" else "Takes his kill. %s" % ("One more leaf for %s." % who if had < 0 else "You'll owe him one." if had == 0 else "Then you're square.") if it == "theft" else ""
+		# only on a good day of the dice, and the forecast says so
+		if says != "": return says if it == "save" and drives_off(b, d, f, from) else if_sure(b, a, d, f, says)
 	if drives_off(b, d, f, from): return save_words(b)
 	if finisher(b, d) == 2: return "%s breaks them this turn if you leave them." % who
 	if may_break(b, a, d, f) or d.counted: return ""
@@ -707,6 +708,13 @@ static func words(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell = null)
 		2: return "%s finishes them." % who
 		1: return "%s may finish them." % who
 	return ""
+
+## what comes of breaking them, said as an if when the blow only might
+static func if_sure(b: Battle, a: Unit, d: Unit, f: Dictionary, says: String) -> String:
+	return says if RivalMind.sure(b, a, d, f) else "If they break: " + (says if says.begins_with(name_first(b, d)) else says[0].to_lower() + says.substr(1))
+
+## his captain's name, which keeps its capital wherever it's put
+static func name_first(b: Battle, d: Unit) -> String: return "\n" if d.cap == "" else str(WarCaptains.of(b, d).get("name", d.cap)) if b.mode == "war" else Captains.name_of(b, d)
 
 ## will he break this enemy if you end the turn now, with one of his companies or with the two of them: 2 for sure, at the bottom
 ## of his dice, 1 more likely than not, 0 no
@@ -930,10 +938,10 @@ static func close(camp: Campaign, b: Battle) -> Dictionary:
 ## for the summary
 static func report(j: Dictionary) -> String:
 	if j.is_empty() or (j.his == 0 and j.mine == 0): return ""
-	var h: String = NAMES[j.earned]
+	var h: String = "You" if j.earned == "menon" else NAMES[j.earned]
 	var top := maxi(j.his, j.mine)
 	var out := "%s earned the day, %d %s to %d." % [h, top, "leaf" if top == 1 else "leaves", mini(j.his, j.mine)]
-	return out + (" They shouted his name." if j.who == j.earned and j.who != "menon" else " They shouted yours." if j.who == "menon" else " They shouted %s name." % whose(j.who))
+	return out + (" They shouted his name." if j.who == j.earned and j.who != "menon" else " They shouted your name." if j.who == "menon" else " They shouted %s name." % whose(j.who))
 
 ## the army got away from a lost field: the man on the wing took it off, and the credit with it (Retreat)
 static func retreat(camp: Campaign, b: Battle) -> String:

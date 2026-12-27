@@ -553,16 +553,27 @@ func _wing(e: Dictionary) -> void:
 			Audio.sfx("horn", mid if on.size() else Vector3.INF)
 			await v.wait(0.5)
 
+var _told := 0                 # leaves won and lost, in order
+var _shown := 0                # the last of them the count at the top has shown
+
+## a leaf still in the air when another one fell must not bring its old count down with it
+func _counted(at: int, now: Array, new := true) -> void:
+	if at < _shown: return
+	_shown = at
+	v.hud.army.count(who(), now, new)
+
 ## somebody has won a leaf: it goes from him to the count at the top. Nobody waits for it
 func _leaf(e: Dictionary) -> void:
 	var bar := v.hud.army
+	_told += 1
+	var at := _told
 	var u := v.b.unit_by_id(int(e.id)) if int(e.id) > 0 else null
 	var n: UnitNode = v.nodes.get(int(e.id))
-	if v.hud.auto or v.preview or not bar.visible: bar.count(who(), e.count); return
+	if v.hud.auto or v.preview or not bar.visible: _counted(at, e.count, false); return
 	var to := bar.leaf_at()
 	var many := absi(int(e.n))
 	if int(e.n) < 0 or n == null or v.rig.cam.is_position_behind(n.position):
-		bar.count(who(), e.count, true)
+		_counted(at, e.count)
 		if int(e.n) < 0: _fall(to)
 		return
 	var from := v.rig.cam.unproject_position(n.global_position + Vector3(0, 3.6, 0))
@@ -583,7 +594,7 @@ func _leaf(e: Dictionary) -> void:
 			l.rotation = k * 2.4
 			l.scale = Vector2.ONE * lerpf(1.35, 0.5, k), 0.0, 1.0, 0.7 / v.spd).set_trans(Tween.TRANS_SINE)
 		tw.tween_callback(func() -> void:
-			if i == 0: bar.count(who(), e.count, true)
+			if i == 0: _counted(at, e.count)
 			l.queue_free())
 
 func _fall(at: Vector2) -> void:

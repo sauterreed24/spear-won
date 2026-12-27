@@ -112,7 +112,7 @@ static func medal(face: String, px: int, wreaths := 0) -> Control:
 # ------------------------------------------------------------------ the king's wreath
 
 const ASK := ["Somebody won this for me today and it wasn't only you, {H}. Who gets the wreath?", "I have one wreath and a lot of tired men. You were closer than I was, {H}. Who earned it?",
-	"I like to put it on the man's head myself. Tell me which one, {H}.", "Three captains are looking at their feet, {H}. Which of them is being modest?"]
+	"I like to put it on the man's head myself. Tell me which one, {H}.", "They're all looking at their feet, {H}. Which of them is being modest?"]
 
 ## and once the king is dead
 const ASK_DEAD := ["He'd have wanted to do this himself, {H}. Who gets the wreath?", "One wreath and a lot of tired men. Perdiccas says it should be one of his, so I'm asking you, {H}."]

@@ -218,7 +218,7 @@ static func words(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell) -> Str
 	var n := name_of(b, d)
 	if Pursuit.on(b): return "This takes %s." % n
 	if of(b, d.cap).get("out", "") == "away": return ""
-	return "Nowhere to run. This takes %s." % n if shut_in(b, d, a, from) else "%s gets away." % n
+	return Rivals.if_sure(b, a, d, f, "Nowhere to run. This takes %s." % n if shut_in(b, d, a, from) else "%s gets away." % n)
 
 # ------------------------------------------------------------------ after it
 

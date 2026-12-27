@@ -207,6 +207,18 @@ func test_a_leaf_changes_the_count_and_the_hover_says_what_for() -> void:
 	assert_false("Craterus has" in bar._about(bar._pic.position + Vector2(bar._pic.size.x * 0.5, 3)), "the bar itself still says what it said")
 	assert_string_contains(bar._about(bar._pic.position + Vector2(bar._pic.size.x - 20, 18)), "momentum")
 
+func test_a_leaf_lost_while_one_is_in_the_air_leaves_the_right_count() -> void:
+	var v: BattleView = await _view("halycus")
+	var b := v.b
+	var m := Rivals.men(b)[0]
+	v.wing.v.hud.auto = false
+	Rivals._leaf(b, m, 1, "Libyan Spearmen")
+	Rivals._leaf(b, m, -1, "his men ran")
+	for e: Dictionary in b.take_events(): v.wing.play(e)
+	assert_eq(v.hud.army.leaves, Rivals.counts(b))
+	await wait_seconds(2.0)
+	assert_eq(v.hud.army.leaves, Rivals.counts(b), "the one in the air came down after the one that fell, and brought the old count with it")
+
 func test_no_marshal_no_count() -> void:
 	var c := Campaign.create()
 	var b := Chapters.make("beach").build(c, 1.0, 5)

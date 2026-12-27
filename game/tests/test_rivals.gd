@@ -615,12 +615,13 @@ func test_the_forecast_never_lies_about_him() -> void:
 		var got: int = Rivals.of(b).bones[who] - had
 		var fell: bool = d.counted
 		if not fell:
-			if off and b.hex_of(d) != here: assert_eq(got, 1 if had < 1 else 0, "driven off him"); assert_string_starts_with(says, "Saves")
+			assert_false(says.begins_with("Takes"), "seed %d: it said so for certain and they stood" % i)
+			if off and b.hex_of(d) != here: assert_eq(got, 1 if had < 1 else 0, "driven off him"); assert_string_contains(says.to_lower(), "saves")
 			else: assert_eq(got, 0, "nothing broke, nothing moved")
 			continue
 		n[kind] += 1
 		if says == "": assert_eq(got, 0, "seed %d: it said nothing" % i); assert_eq(kind, "none"); continue
-		assert_true(says.begins_with("Saves") == (kind == "save"), says)
+		assert_true(("saves" in says.to_lower()) == (kind == "save"), says)
 		if says.contains("owe"): assert_eq(got, 1 if kind == "save" else -1, says); assert_eq(had, 0)
 		elif says.contains("square"): assert_eq(got, 1 if kind == "save" else -1, says); assert_eq(had + got, 0)
 		else:
@@ -628,6 +629,19 @@ func test_the_forecast_never_lies_about_him() -> void:
 			assert_eq(int(Rivals.of(b).my_x if kind == "save" else Rivals.of(b).his_x), x[1 if kind == "save" else 0] + 1, says)
 	gut.p(n)
 	for k: String in n: assert_gt(n[k], 20, k)
+
+func test_a_blow_that_only_might_break_them_says_if() -> void:
+	var b := _battle("halycus", null, 7)
+	var u := _mine(b)
+	var d := _foe(b)
+	_pair(b, u, d)
+	d.his_t = b.turn
+	d.hp = d.maxhp
+	var f := b.forecast(u, d)
+	d.mor = b.dread(d, ceilf(f.a.dmg * 1.08), u, f.a.flank, f.a.press) - 0.1
+	assert_eq(Rivals.words(b, u, d, f), "If they break: takes his kill. You'll owe him one.")
+	d.mor = 1.0
+	assert_eq(Rivals.words(b, u, d, f), "Takes his kill. You'll owe him one.")
 
 # ------------------------------------------------------------------ working with his line
 
@@ -913,4 +927,4 @@ func test_telling_the_king_takes_the_wreath_off_his_head() -> void:
 func test_words_that_count_and_words_that_own() -> void:
 	assert_eq(Rivals.whose("craterus"), "Craterus'")
 	assert_eq(Rivals.whose("ptolemy"), "Ptolemy's")
-	for id: String in Rivals.IDS: assert_string_starts_with(Rivals.report({"on": true, "who": id, "his": 1, "mine": 0, "earned": id, "k": "menon"}), "%s earned the day, 1 leaf to 0." % Rivals.NAMES[id])
+	for id: String in Rivals.IDS: assert_string_starts_with(Rivals.report({"on": true, "who": id, "his": 1, "mine": 0, "earned": id, "k": "menon"}), "%s earned the day, 1 leaf to 0." % ("You" if id == "menon" else Rivals.NAMES[id]))

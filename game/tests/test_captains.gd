@@ -156,8 +156,11 @@ func test_the_forecast_never_lies_about_him() -> void:
 		b.attack(men[0], d)
 		var out := str(Captains.of(b, d.cap).out)
 		n[out] += 1
-		if out == "": continue
-		assert_eq(says, "Himilco gets away." if out == "away" else "Nowhere to run. This takes Himilco.", "seed %d" % i)
+		if out == "":
+			assert_true(says == "" or says.begins_with("If they break: "), "seed %d: it said so for certain and they stood" % i)
+			continue
+		assert_eq(says.trim_prefix("If they break: ").to_lower(), "himilco gets away." if out == "away" else "nowhere to run. this takes himilco.", "seed %d" % i)
+		assert_true("Himilco" in says)
 	gut.p(n)
 	assert_gt(n.away, 30)
 	assert_gt(n.taken, 30)

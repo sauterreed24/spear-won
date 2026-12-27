@@ -722,3 +722,10 @@ What you see:
 - **When a marshal wears the wreath, both roads stay on the map and his is lit.** You see what you missed.
 - **His captains sit at the edge of the peace table as tiles.** Click one and he goes home, and two pebbles are added to yours. He can't be taken back once those are spent.
 - **A captain who remembers you speaks on the first turn of the next war, in one line.** When the war opens at sea he waits until the landing title has gone.
+
+## R22, played through by hand
+
+- **The five faces in camp have their names under them.** They were pictures only, and a new player can't tell Craterus from Perdiccas.
+- **When a marshal's men are waiting, their card says for what.** Craterus goes on turn 4 or once he's struck, and Seleucus' elephants wait for a company of yours to come close. Before that they only said they would stay where they were.
+- **When a blow only might break them, the forecast says "If they break".** It used to say you'd be taking his kill, or that Himilco gets away, on a blow with 7 chances in 100.
+- **A leaf still in the air never brings an old count down with it.** One lost while another was flying left the count at the top wrong until the next one.

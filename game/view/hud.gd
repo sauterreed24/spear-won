@@ -1491,6 +1491,7 @@ func shout(face: String, who: String, words: String, over: Node3D, at: Callable,
 	tw.tween_interval(secs)
 	tw.tween_property(_bub, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(_bub.queue_free)
+	_place_bubble()               # or it's in the corner, over the turn, until the next picture
 
 var far_voices := false       ## in War the man who is talking may be at the other end of the island, and is heard all the same
 
@@ -1506,6 +1507,7 @@ func _place_bubble() -> void:
 	var s := _bub.get_combined_minimum_size()
 	var vs := get_viewport_rect().size
 	var q := cam.unproject_position(p) - Vector2(s.x * 0.5, s.y + 8)
+	if not q.is_finite(): q = Vector2(vs.x * 0.24, vs.y - s.y - 150)
 	# somebody behind us is heard from the bottom of the screen, on his own side of it
 	if cam.is_position_behind(p): q = Vector2(vs.x * (0.68 if cam.to_local(p).x > 0 else 0.24), vs.y - s.y - 150)
 	_bub.position = clear_of(Rect2(clampf(q.x, 8, maxf(8, vs.x - s.x - 8)), clampf(q.y, under(), maxf(under(), vs.y - s.y - 8)), s.x, s.y))

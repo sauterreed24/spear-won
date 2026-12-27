@@ -533,8 +533,8 @@ func _war_hunt(v: BattleView) -> void:
 	v.busy = true
 	WarBot.new(b).turn()
 	var shown := [false]
-	(func() -> void: await v.play(b.take_events()); shown[0] = true).call()
-	while not shown[0] and is_instance_valid(v): await fr(1); await _ran(v)
-	if not is_instance_valid(v): return
-	v.busy = false
-	await v._after()
+	(func() -> void: await v.play(b.take_events()); v.busy = false; await v._after(); shown[0] = true).call()
+	while not shown[0] and is_instance_valid(v):
+		await fr(1)
+		await _ran(v)
+		await _broken("war ")

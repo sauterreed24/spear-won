@@ -86,7 +86,7 @@ func test_with_a_way_out_he_gets_away_and_shut_in_he_doesnt() -> void:
 		u.hp = 1
 		var f := b.forecast(a, u)
 		var says: Array = b.stakes(a, u, b.hex_of(a), f).says
-		assert_eq(says[0], ("Nowhere to run. This takes %s." if shut else "%s gets away.") % _man(w).name)
+		assert_eq(says[0].trim_prefix("If they break: ").replace("nowhere", "Nowhere"), ("Nowhere to run. This takes %s." if shut else "%s gets away.") % _man(w).name)
 		b.apply_damage(u, 50, a)
 		assert_eq(_man(w).at, "yours" if shut else "away")
 		assert_eq(WarCaptains.prisoners(w).size(), int(shut))
@@ -124,9 +124,11 @@ func test_what_the_forecast_says_of_him_is_what_happens() -> void:
 		var line: String = (b.stakes(a, u, b.hex_of(a), b.forecast(a, u)).says + [""])[0]
 		b.attack(a, u)
 		var is_: String = _man(w).at
-		if is_ == "leads": continue
-		said[line.begins_with("Nowhere")] = int(said.get(line.begins_with("Nowhere"), 0)) + 1
-		assert_eq(is_, "yours" if line.begins_with("Nowhere") else "away", line)
+		if is_ == "leads":
+			assert_true(line == "" or line.begins_with("If they break: "), line)
+			continue
+		said[("This takes" in line)] = int(said.get(("This takes" in line), 0)) + 1
+		assert_eq(is_, "yours" if ("This takes" in line) else "away", line)
 		assert_ne(line, "", "it was said beforehand")
 	assert_gt(said.get(true, 0), 15, "taken, %s" % said)
 	assert_gt(said.get(false, 0), 15, "got away, %s" % said)

@@ -206,7 +206,7 @@ static func words(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell) -> Str
 	if d.cap == "":
 		return "This takes %s." % among(b, [d] as Array[Unit])[0] if Pursuit.catches(b, a, d) and among(b, [d] as Array[Unit]).size() else ""
 	if not Rivals.may_break(b, a, d, f): return ""
-	return ("Nowhere to run. This takes %s." if Captains.shut_in(b, d, a, from) else "%s gets away.") % of(b, d).get("name", d.cap)
+	return Rivals.if_sure(b, a, d, f, ("Nowhere to run. This takes %s." if Captains.shut_in(b, d, a, from) else "%s gets away.") % of(b, d).get("name", d.cap))
 
 # ------------------------------------------------------------------ from one war to the next
 
