@@ -226,3 +226,30 @@ func want_peace() -> void:
 	await secs(1.2)
 	await shot("war-peace-back")
 	v.queue_free()
+
+## the shout from the two names to the army's answer, for --write-movie: it says between which frames to cut
+func want_clip() -> void:
+	var c := camp_at()
+	var b := battle(c)
+	var r := Rivals.of(b)
+	r.his_x = 5; r.my_x = 3
+	var page := Rivals.settle(c, b)
+	var film := ShoutScene.new(c, b, page, Story.heard(GamesTalk.judgement(c, b, page), c.data.flags))
+	var over := CanvasLayer.new()
+	over.layer = 80
+	add_child(over)
+	over.add_child(film)
+	film.play()
+	film.ask()
+	await film.painted()
+	while film._cards.is_empty(): await get_tree().process_frame
+	await secs(0.8)
+	print("CLIP from ", Engine.get_process_frames())
+	await secs(1.6)
+	film.hot(0)
+	await secs(1.2)
+	var k: String = page.options[0].k
+	Rivals.judge(c, b, k)
+	await film.shout(k, Story.heard(GamesTalk.shouted(c, b, page, k), c.data.flags))
+	print("CLIP to ", Engine.get_process_frames())
+	over.queue_free()

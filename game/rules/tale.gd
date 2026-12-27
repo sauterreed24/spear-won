@@ -107,7 +107,7 @@ static func why(b: Battle) -> String:
 	var g := Plan.general(b)
 	if g and Plan.on(b) and b.plan.kind != "" and b.plan.stage in ["form", "move", "poised", "sprung"]:
 		var read := "you had read it" if Plan.read(b) else "you guessed it was something else" if b.plan.called == "wrong" else "nobody had read it"
-		out.append("%s %s %s, and %s." % [g.name, "had just sprung" if b.plan.stage == "sprung" else "was in the middle of", Plan.NAMES[b.plan.kind], read])
+		out.append("%s %s %s, and %s." % [g.name, "had just sprung" if b.plan.stage == "sprung" else "was in the middle of", str(Plan.NAMES[b.plan.kind]).replace("The ", "the "), read])
 	return " ".join(out)
 
 # ------------------------------------------------------------------ what is said about it

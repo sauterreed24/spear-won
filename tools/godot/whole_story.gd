@@ -7,6 +7,7 @@ extends Node
 ##     godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1366x768 -s ../tools/godot/play_by_hand_run.gd
 ## FROM and LAST are chapters (0 is the Beach). HOW is what to do in each: win, lose (he stands and takes it, then leaves by the page for the
 ## rear), flee (asks for the retreat while it's still being fought), again (loses, fights again and wins). DEAD=1: the king is dead.
+## CAMP: a campaign file to start from in place of a new one
 ## GIVE=mine, his or theirs: whom to shout. Without a FROM the save there is played on. WAR=mac plays a War instead, for TURNS turns.
 var out := OS.get_environment("OUT")
 var m: Main
@@ -82,13 +83,16 @@ func _go() -> void:
 	get_viewport().scaling_3d_scale = float(env("SCALE", "0.75"))
 	if OS.get_environment("WAR") != "": await _war(); print("DONE"); get_tree().quit(); return
 	if OS.get_environment("FROM") != "":
-		var c := Campaign.create()
 		var ch := int(OS.get_environment("FROM"))
+		# CAMP: a campaign a bot has brought this far (story_probe.gd's CAMPS), for an army that has fought its way here
+		var c := Campaign.load_from(OS.get_environment("CAMP")) if OS.get_environment("CAMP") != "" else Campaign.create()
+		if OS.get_environment("CAMP") != "":
+			for k: String in c.data.flags.keys(): if k in ["map_" + str(c.chapter_meta().id), "int_" + str(c.chapter_meta().id)]: c.data.flags.erase(k)
 		c.data.ch = ch
 		c.data.diff = float(env("DIFF", "1.0"))
 		if ch > 1: c.data.flags.eryxPath = env("ROAD", "eryxA")
-		if ch > 0: c.data.wears = env("WEARS", "menon"); c.data.menon_wreaths = [{"ch": 0, "why": "Broke three at the Beach"}]
-		if ch > 0: c.data.hero.lvl = 1 + ch
+		if ch > 0 and OS.get_environment("CAMP") == "": c.data.menon_wreaths = [{"ch": 0, "why": "Broke three at the Beach"}]; c.data.wears = "menon"
+		if OS.get_environment("WEARS") != "": c.data.wears = OS.get_environment("WEARS")
 		if OS.get_environment("DEAD"): King.of(c).alive = false; c.data.flags.kingDead = true
 		for x: String in env("BONES", "").split(",", false): c.data.rivals[x.get_slice("=", 0)].bone = int(x.get_slice("=", 1))
 		c.save()
@@ -111,8 +115,21 @@ func page(k: String, wait := 0.7) -> void:
 	await secs(wait)
 	await shot(k)
 
+## what to do with an army that has broken
+func _broken(tag: String) -> bool:
+	var c := find(PursuitCards) as PursuitCards
+	if c == null or c.is_queued_for_deletion(): return false
+	await page(tag + "their army is broken", 1.2)
+	if not is_instance_valid(c): return true
+	var l := c.cards.duplicate()
+	if env("CHASE", "ride") == "go": l.reverse()
+	for x: Button in l:
+		if is_instance_valid(x) and not x.disabled: await secs(0.8); await press(x); await secs(0.6); break
+	return true
+
 func _step() -> void:
 	await fr(2)
+	if await _broken("ch%d " % (int(m.camp.data.ch) if m.camp else 0)): return
 	if m._curtain != null and is_instance_valid(m._curtain): await secs(0.2); return
 	var v: BattleView = m.view if is_instance_valid(m.view) else null
 	var ch := int(m.camp.data.ch) if m.camp else 0
@@ -179,13 +196,16 @@ func _step() -> void:
 	if camp: await _camp(camp, tag); return
 	if hud and is_instance_valid(hud.modal): await _choice(tag); return
 	if v and not v.preview:
-		if v.b.over or v.busy and not v.drawing and not v.royal.throwing: return
+		if v.b.over: await _choice(tag); return
+		if v.busy and not v.drawing and not v.royal.throwing:
+			if hits().any(func(x: Control) -> bool: return not v.is_ancestor_of(x)): await _choice(tag)
+			return
 		await _fight(v, tag)
 		return
 	await _choice(tag)
 
 func _talk(h: Hud, tag: String) -> void:
-	await page(tag + "talk " + h.dlg_name.text, 0.3)
+	await page("talk " + h.dlg_name.text, 0.3)
 	await click(get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
 
 func _choice(tag: String) -> void:
@@ -245,7 +265,7 @@ func tap(v: BattleView, p: Vector3, up: float) -> void:
 	await fr(3)
 func settle(v: BattleView) -> void:
 	var t := Time.get_ticks_msec()
-	while is_instance_valid(v) and v.busy and not is_instance_valid(v.hud.modal) and not v.hud.dialogue_open() and not v.b.over and find(Opening) == null and find(MenScreen) == null:
+	while is_instance_valid(v) and v.busy and not is_instance_valid(v.hud.modal) and not v.hud.dialogue_open() and not v.b.over and find(Opening) == null and find(MenScreen) == null and find(PursuitCards) == null:
 		await fr(1)
 		if Time.get_ticks_msec() - t > 90000: bad("busy for 90 s"); return
 func some(v: BattleView, k: String, most: int) -> void:
@@ -332,6 +352,7 @@ func _orders(v: BattleView) -> void:
 				if at == null: continue
 				var f := b.forecast_with(u, t, at, {})
 				var s: float = f.a.dmg + f.kill_p * 60.0 - (f.c.dmg if f.c else 0.0) * (1.6 if u.hero or u.king else 0.8)
+				if u.hero and (u.hp < u.maxhp * 0.7 or b.turn < 3 or b.map.neighbors(at).filter(func(c: Cell) -> bool: return b.unit_at(c) != null and b.unit_at(c).side == "B").size() > 1): continue
 				var says: Array = b.stakes(u, t, at, f).says
 				if says.any(func(x: String) -> bool: return x.begins_with("Saves")): s += 60
 				if best.is_empty() or s > best.s: best = {"u": u, "t": t, "s": s, "at": at, "says": says}
@@ -377,7 +398,7 @@ func _march(v: BattleView) -> void:
 		if not b.can_order(u) or b.cp < b.cost(u) or u.king or u.hero or u.moved_now or not Rivals.obeys(b, u): continue
 		var foes := b.side_units("B").filter(func(o: Unit) -> bool: return not o.hid and not o.unseen and not o.routed)
 		if foes.is_empty() or b.nearest_dist(u, foes) <= 1: continue
-		var rg: Dictionary = b.reach(u)
+		var rg: Dictionary = b.move_range(u)
 		var to: Cell = null
 		var near := b.nearest_dist(u, foes)
 		for i: int in rg:
@@ -416,14 +437,14 @@ func _end(v: BattleView) -> void:
 	await press(v.hud.end_btn)
 	if v.hud.asking_end: await some(v, "end turn asks", 2); await press(v.hud.end_btn)
 	var t0 := Time.get_ticks_msec()
-	while is_instance_valid(v) and v.busy and not v.hud.dialogue_open() and not is_instance_valid(v.hud.modal) and not b.over:
+	while is_instance_valid(v) and v.busy and not v.hud.dialogue_open() and not is_instance_valid(v.hud.modal) and not b.over and find(PursuitCards) == null:
 		await fr(1)
 		if v.hud.has_node("CaptainBack"): await page("ch%d a captain is back" % b.chapter, 1.0)
 		if Time.get_ticks_msec() - t0 > 120000: bad("the turn never came back"); break
 	for id: int in due:
 		var t: Unit = due[id][0]
 		var u := b.unit_by_id(id)
-		if t.his_t != turn and not due[id][1] and not (due.values().filter(func(x: Array) -> bool: return x[0] == t).size() > 1): bad("%s was drawn striking %s on turn %d and didn't (%s)" % [u.name, t.name, turn, "ran" if t.routed else "%d left" % ceili(t.hp)])
+		if t.his_t != turn and not due[id][1] and not (due.values().filter(func(x: Array) -> bool: return x[0] == t).size() > 1): bad("%s was drawn striking %s on turn %d and didn't (%s). He was company %d of %d and struck %s" % [u.name, t.name, turn, "ran" if t.routed else "%d left" % ceili(t.hp), plan.keys().find(id) + 1, plan.size(), b.units.filter(func(x: Unit) -> bool: return x.side == "B" and x.his_t == turn).map(func(x: Unit) -> String: return x.name)])
 	if plan.size(): print("   end of t%d: %s -> %s; ours %d theirs %d, hearts %d %d" % [turn, before, _state(b), b.side_units("A").size(), b.side_units("B").size(), Army.morale(b, "A"), Army.morale(b, "B")])
 	if is_instance_valid(v): _count(v)
 
@@ -440,6 +461,7 @@ func _war() -> void:
 		var b := v.b
 		if v.preview or b.mode != "war": continue
 		v.spd = float(env("SPD", "30"))
+		if await _broken("war "): continue
 		if v.landing and v.landing.film: continue
 		if v.landing and v.landing.choosing: await secs(0.8); await click((v.landing.tags.values()[0].tag as Control).get_global_rect().get_center()); await secs(0.6); continue
 		if v.hud.dialogue_open(): await _talk(v.hud, "war "); continue
@@ -469,9 +491,19 @@ func _war() -> void:
 		await press(v.hud.end_btn)
 		if v.hud.asking_end: await press(v.hud.end_btn)
 		var t1 := Time.get_ticks_msec()
-		while is_instance_valid(v) and v.busy and not v.hud.dialogue_open() and not is_instance_valid(v.hud.modal) and not b.over and Time.get_ticks_msec() - t1 < 180000:
+		while is_instance_valid(v) and v.busy and not v.hud.dialogue_open() and not is_instance_valid(v.hud.modal) and not b.over and find(PursuitCards) == null and Time.get_ticks_msec() - t1 < 180000:
 			await fr(1)
+			await _ran(v)
 			if v.hud.has_node("CaptainBack"): await page("war a captain is back t%d" % b.turn, 1.0)
+
+## a captain of theirs has just got away, or been taken: his words are over his men
+func _ran(v: BattleView) -> void:
+	for l in v.find_children("*", "Label3D", true, false):
+		if not "gets away" in (l as Label3D).text or seen.has(l): continue
+		seen[l] = true
+		v.spd = 1.0
+		await shot("war t%d %s" % [v.b.turn, l.text])
+		v.spd = float(env("SPD", "30"))
 
 ## the rules' own player gives the orders in the open war, and the blows on a captain are struck here with the pointer
 func _war_hunt(v: BattleView) -> void:
@@ -500,6 +532,9 @@ func _war_hunt(v: BattleView) -> void:
 	v._clear_sel()
 	v.busy = true
 	WarBot.new(b).turn()
-	await v.play(b.take_events())
+	var shown := [false]
+	(func() -> void: await v.play(b.take_events()); shown[0] = true).call()
+	while not shown[0] and is_instance_valid(v): await fr(1); await _ran(v)
+	if not is_instance_valid(v): return
 	v.busy = false
 	await v._after()

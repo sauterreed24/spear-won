@@ -300,6 +300,10 @@ static func next_move(b: Battle, u: Unit) -> String:
 		return "They'll %s%s %s%s." % [go, "shoot at" if HexMap.dist(x.go, t) > 1 else "strike", them(b, t), after]
 	if int(x.gate) >= 0: return "They'll %sbatter the gate%s." % [go, after]
 	if far > 0: return "They'll march %s." % ("a hex" if far == 1 else "%d hexes" % far)
+	# why they're standing there, when it's something you can do about it
+	if u.wing == "seleucus" and u == Rivals.men(b)[0] and not b.side_units("A").any(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed and HexMap.dist(o, u) <= RivalMind.WITH):
+		return "They'll wait for a company of yours to come within %d hexes." % RivalMind.WITH
+	if u.wing == "craterus" and b.turn < RivalMind.WAITS and not Rivals.of(b).woke: return "They'll wait. Craterus goes on turn %d, or once he's struck." % RivalMind.WAITS
 	return "They'll stay where they are."
 
 ## a company of theirs in the middle of a sentence

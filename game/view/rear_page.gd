@@ -83,7 +83,7 @@ func _card(g: GridContainer, b: Battle, i: int) -> void:
 	var name_ := text(c.name if c.k == "wing" else c.cap if c.cap != "" else c.name, 20, UIKit.GOLD if c.ok else UIKit.MUTED)
 	name_.add_theme_font_override("font", UIKit.title_font)
 	var rows: Array[Label] = [name_]
-	if c.k != "wing": rows.append(text("%s, level %d, %d in 100 left" % [c.name, int(r.get("lvl", 1)), ceili(100.0 * maxf(u.hp, 0.0) / u.maxhp)] if u.hp > 0 else "%s, broken today" % c.name, 16, UIKit.MUTED))
+	if c.k != "wing": rows.append(text("%s, level %d, %s" % [c.name, int(r.get("lvl", 1)), "at full strength" if u.hp >= u.maxhp else "%d in 100 left" % ceili(100.0 * u.hp / u.maxhp)] if u.hp > 0 else "%s, broken today" % c.name, 16, UIKit.MUTED))
 	for l in rows: vb.add_child(l)
 	if c.odds.size():
 		var bar := Odds.new(c.odds)

@@ -60,7 +60,6 @@ static func leader(b: Battle) -> String: return str(Rivals.of(b).who) if Rivals.
 ## name, cap: its captain, odds: {dead, captured, waiting}, ok, d}]}. The first card that can be had is the default
 static func page(b: Battle) -> Dictionary:
 	var who := leader(b)
-	var n: String = Rivals.NAMES[who]
 	var cards := []
 	for u in rear(b):
 		var o := odds(b, u)
@@ -69,7 +68,7 @@ static func page(b: Battle) -> Dictionary:
 	if Rivals.on(b): cards.append(_wing(b, who))
 	return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
 		GamesTalk.price(who),
-		"No pay and no plunder. %s wears the wreath and picks the next road. %s" % [n, CHOICE[b.scenario.id()][1]],
+		"No pay and no plunder. He wears the wreath and picks the next road. %s" % CHOICE[b.scenario.id()][1],
 		"Their next army has one more company and 1 more momentum%s." % (", and %s is with it" % _captain(b) if _captain(b) != "" else "")]
 		+ (["You fell, so you start the next battle at two thirds of your strength."] if fell(b) else [])}
 
