@@ -580,7 +580,7 @@ static func why_words(b: Battle, x: Dictionary, was: Array, now: Array) -> Strin
 	var u := b.unit_by_id(int(x.id)) if int(x.id) > 0 else null
 	var what: String = x.of
 	if u: what = ("%s reached the spear" if what == "the spear" else "%s broke " + what) % b.called(u)
-	var out := "%s %+d: %s" % [by, n, what]
+	var out := "%s %+d. %s" % [by, n, what]
 	# only so many of ours are counted, and one that is behind them changes nothing yet
 	if was == now: out = "%s. The count goes by your best" % what
 	return out

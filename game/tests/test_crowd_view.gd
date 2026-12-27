@@ -103,7 +103,7 @@ func test_no_two_signs_lie_over_each_other_in_a_crush() -> void:
 func test_a_crush_opens_up_for_whoever_is_pointed_at() -> void:
 	var v: BattleView = await _view("halycus", _lump)
 	var n: UnitNode = null
-	for x: UnitNode in v.nodes.values(): if x.pressed and x.info.side == "A": n = x
+	for x: UnitNode in v.nodes.values(): if x.covers and x.pressed and x.info.side == "A": n = x
 	assert_not_null(n, "somebody is in a crush")
 	if n == null: return
 	assert_eq(n._way_to, 1.0, "his pikes and standard are down")
@@ -243,8 +243,8 @@ func test_a_leaf_says_what_it_was_for_once() -> void:
 	var bar := v.hud.army
 	assert_not_null(bar._why_now)
 	var words := func() -> String: return (bar._why_now.find_children("*", "Label", true, false)[0] as Label).text
-	assert_string_contains(words.call(), "You +1: ")
+	assert_string_contains(words.call(), "You +1. ")
 	assert_string_contains(words.call(), "broke " + d.name)
 	assert_eq(bar._why_line.size(), 1, "the other waits its turn")
-	assert_string_contains(bar._why_line[0][0], "Perdiccas +1: You took his kill")
+	assert_string_contains(bar._why_line[0][0], "Perdiccas +1. You took his kill")
 	assert_true(v.hud.get_viewport_rect().encloses(bar._why_now.get_global_rect()))

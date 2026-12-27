@@ -176,7 +176,7 @@ func _king() -> void:
 				var t := float(k) / n
 				# up along the helmet and swept back beside the horsehair, the tips drawing in to it: seen from behind, two that
 				# stood up and out were the ears of a hare
-				var p := root + Vector3(-s * 0.062 * t * t, 0.33 * sin(t * 1.9), 0.09 * t + 0.33 * t * t)
+				var p := root + Vector3(-s * 0.075 * t, 0.24 * sin(t * 2.1), 0.1 * t + 0.4 * t * t)
 				var w := 0.068 * sin(PI * clampf(0.14 + 0.82 * t, 0.0, 1.0)) * (0.93 + 0.14 * (k % 2))
 				var across := Vector3(cos(turn), 0, sin(turn))
 				var up := Vector3(-sin(turn), 0.25, cos(turn))

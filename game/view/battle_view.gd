@@ -455,28 +455,45 @@ func _draw_stems() -> void:
 		_stems.draw_line(from, foot, col, 2.0 * one, true)
 		_stems.draw_circle(foot, 3.0 * one, col, true, -1.0, true)
 
-## Where companies stand shoulder to shoulder they close up a little, so that there is ground to be seen between them, and
-## the pikes and standards of all but those who matter just now come down out of the way of the men behind
+## Where companies stand shoulder to shoulder they close up a little, so that there is ground to be seen between them. The
+## pikes and standard of a company come down where they'd stand up in front of another one, unless it matters just now
 const PRESSED := 3               ## so many others about a company, or one of theirs and one more, and it is in a crush
 const BESIDE := HexMap.HW * 1.15
+const BEHIND := HexMap.HW * 2.1          ## how far behind them a company is still hidden by their pikes
+const REACH := HexMap.HW * 2.3
 var _crush_in := 0
 func _who_is_in_a_crush() -> void:
 	_crush_in -= 1
 	var look := _crush_in <= 0
 	if look: _crush_in = 4
+	var away := Vector3(-rig.cam.global_basis.z.x, 0, -rig.cam.global_basis.z.z).normalized()
 	var on: Array[UnitNode] = []
 	for id: int in nodes:
 		var n: UnitNode = nodes[id]
 		if is_instance_valid(n) and n.is_inside_tree() and n.hp > 0.0: on.append(n)
 	if look:
-		for n in on:
-			var by := 0
-			for o in on:
-				if o == n or not o.visible or n.position.distance_squared_to(o.position) > BESIDE * BESIDE: continue
-				by += 2 if o.info.side != n.info.side else 1
-			n.pressed = by >= PRESSED
+		var by := PackedInt32Array()
+		by.resize(on.size())
+		for n in on: n.covers = false
+		for i in on.size():
+			var n := on[i]
+			if not n.visible: continue
+			for j in i:
+				var o := on[j]
+				var d := o.position - n.position
+				d.y = 0.0
+				var far := d.length_squared()
+				if far > REACH * REACH or not o.visible: continue
+				if far < BESIDE * BESIDE:
+					var k := 2 if o.info.side != n.info.side else 1
+					by[i] += k; by[j] += k
+				var deep := d.dot(away)
+				if absf(deep) > 1.0 and absf(deep) < BEHIND and absf(d.x * away.z - d.z * away.x) < 3.2:
+					if deep > 0.0: n.covers = true
+					else: o.covers = true
+		for i in on.size(): on[i].pressed = by[i] >= PRESSED
 	# not in the middle of a blow: nobody looks at plates then, and the men have their pikes to use
-	for n in on: n.make_way(n.pressed and not busy and not _matters(n))
+	for n in on: n.make_way(n.covers and not busy and not _matters(n))
 	# whoever is pointed at is picked out in light, ring and men, and those within reach of the chosen company in red
 	var seen: Array[UnitNode] = []
 	for n in on:
@@ -3839,12 +3856,12 @@ func war_do(fn: Callable, what := "") -> void:
 	busy = true
 	var liked := _goodwill()
 	fn.call()
-	if what == "envoys": _envoys_sent(liked)
 	Audio.sfx({"build": "order", "raise": "horn", "buy": "click", "envoys": "order", "found": "horn"}.get(what, "click"))
 	if u and u.acted: _clear_sel()
 	await play(b.take_events())
 	busy = false
 	await _after()
+	if what == "envoys": _envoys_sent(liked)
 
 ## what each free town thinks of us, by its hex
 func _goodwill() -> Dictionary:

@@ -528,6 +528,7 @@ var _dress_in := 0.0
 var _home := false             ## on the way back to the ranks
 var marching := false          ## on the road: each man keeps to his own place in the column as it bends
 
+var covers := false            ## their pikes and standard would stand in front of another company, from where the player looks
 var pressed := false           ## others stand close about them on several sides (BattleView)
 const CLOSE := 0.88            ## how far they close up then
 var _tight := 1.0

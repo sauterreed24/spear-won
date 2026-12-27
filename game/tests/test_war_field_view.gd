@@ -298,3 +298,50 @@ func test_a_click_on_a_towns_name_opens_its_page() -> void:
 	await wait_process_frames(3)
 	assert_true(v.war_ui.side.visible)
 	assert_eq(str(v.war_ui._head.text).to_lower(), str(w.cap_town("A").name).to_lower())
+
+func test_envoys_say_what_they_did_at_once_and_next_turn() -> void:
+	var b := _lines(2)
+	var w := b.scenario as War
+	var v := _view(b)
+	await wait_process_frames(3)
+	var h := b.hero_of("A")
+	var t: Dictionary = w.state.towns.filter(func(x: Dictionary) -> bool: return x.side == "N")[0]
+	b.place_unit(h, b.free_near(w.cell(t)))
+	w.state.gold.A = 5000
+	await v._select(h)
+	var was := War._i(t.fav.get("A", 0))
+	await v.war_do(func() -> void: w.send_envoys(h, t), "envoys")
+	assert_true(v.hud.hint.visible)
+	assert_string_contains(v.hud.hint_l.text, "%s took your gifts. Goodwill went from %d to %d" % [t.name, was, War._i(t.fav.A)])
+	t.fav.A = War._i(t.fav.A) - 10
+	v.hud.say_hint("")
+	v._envoys_back()
+	assert_string_contains(v.hud.hint_l.text, "%d of 100" % War._i(t.fav.A))
+	assert_string_contains(v.hud.hint_l.text, War.dr(w.envoy_cost(t)))
+	v.hud.say_hint("")
+	v._envoys_back()
+	assert_false(v.hud.hint.visible, "and that's all of it")
+
+func test_a_tip_about_a_place_off_the_screen_takes_you_there() -> void:
+	var b := _lines(2)
+	var w := b.scenario as War
+	var v := _view(b)
+	await wait_process_frames(3)
+	var far: Dictionary = {}
+	for x: Dictionary in w.state.towns: if not v._on_screen(v.field.cell_pos(w.cell(x))): far = x
+	assert_gt(far.size(), 0)
+	w.state.scheme.base = int(far.i)
+	var p := v.prompts
+	p.cur = "canvas"
+	p._body.text = FieldPrompts.brief("canvas", b)
+	assert_string_contains(p._body.text, far.name)
+	p.visible = true
+	p._process(0.0)
+	assert_true(p._go.visible, "there's a way there")
+	p._go.pressed.emit()
+	v.rig.snap()
+	await wait_process_frames(2)
+	assert_true(v._on_screen(v.field.cell_pos(w.cell(far))))
+	p._process(0.0)
+	assert_false(p._go.visible, "and no more of it once you're there")
+	p.close()
