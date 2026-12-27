@@ -570,7 +570,7 @@ static func why_words(b: Battle, e: Dictionary, was: Array) -> String:
 	var u := b.unit_by_id(int(e.id)) if int(e.id) > 0 else null
 	if what in ["ran", "rallied"]:
 		if by == 0: return ""
-		what = "%s have run" % b.called(u) if what == "ran" else "%s are back in line" % b.called(u)
+		what = b.called(u) + (" ran" if what == "ran" else " rallied")
 	elif u: what = ("%s reached the spear" if what == "the spear" else "%s broke " + what) % b.called(u)
 	# one best company counts on each side, and a leaf to one that is behind it changes nothing yet
 	if by == 0: return "%s. That doesn't beat %s best, so the count stays" % [what, "his" if his else "your"]

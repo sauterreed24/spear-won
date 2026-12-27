@@ -249,6 +249,26 @@ func test_a_leaf_says_what_it_was_for_once() -> void:
 	assert_string_contains(bar._why_line[0][0], "Perdiccas +1. You took his kill")
 	assert_true(v.hud.get_viewport_rect().encloses(bar._why_now.get_global_rect()))
 
+func test_the_count_says_why_when_men_run_and_when_they_rally() -> void:
+	var v: BattleView = await _view("halycus")
+	var b := v.b
+	var his := Rivals.men(b)
+	Rivals._leaf(b, his[0], 2, "Libyan Spearmen")
+	Rivals._leaf(b, his[1], 1, "Numidians")
+	b.take_events()
+	var was := Rivals.counts(b)
+	his[0].routed = true
+	Rivals.broke(b, his[0], null)
+	his[0].routed = false
+	Rivals.rallied(b, his[0])
+	var es := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "leaf")
+	assert_eq(es.size(), 2)
+	assert_eq(WingShow.why_words(b, es[0], was), "Craterus -1. %s ran" % b.called(his[0]), "his next best takes its place")
+	assert_eq(WingShow.why_words(b, es[1], es[0].count), "Craterus +1. %s rallied" % b.called(his[0]))
+	his[1].routed = true
+	Rivals.broke(b, his[1], null)
+	assert_eq(WingShow.why_words(b, b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "leaf")[0], was), "", "nobody was counting on them")
+
 func test_a_planned_blow_picks_out_the_one_it_falls_on() -> void:
 	var v: BattleView = await _view("halycus", _lump)
 	var b := v.b
