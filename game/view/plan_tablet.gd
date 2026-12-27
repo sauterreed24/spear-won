@@ -1,7 +1,8 @@
 class_name PlanTablet
 extends PanelContainer
 ## The wax tablet: five small drawings, scratched with a stylus, of what the enemy general might be up to. Pick the one
-## you think he has in mind. It lies at the right of the screen, where the forecast lies, so the field can still be read.
+## you think he has in mind. It lies in one low strip along the foot of the screen, so that his whole line can be looked at
+## while the drawings are, and the view can still be moved.
 ## His companies are cut in red clay, ours in cream. In War there are four, one for each of his schemes, with what he would
 ## have lying in the square for it in the corner.
 
@@ -14,13 +15,15 @@ const CUT := "#e9d3a2"       ## where the stylus went through to the wood
 const HIS := "#e07b4c"
 const OURS := "#efe2c6"
 const DIM := "#a98a62"
-const PIC := Vector2(170, 110)
+const PIC := Vector2(134, 87)
+const WORDS := 330.0        ## how wide the words beside the drawings are
 
 static var _cache := {}
 
 var touch := false
 var _read := ""
 var _grid: GridContainer
+var _both: BoxContainer
 var _tell: Label
 var _stakes: RichTextLabel
 var _guard: PressGuard       ## a click still on its way from the look over his shoulder is no guess
@@ -40,9 +43,12 @@ func _init() -> void:
 	var inner := PanelContainer.new()
 	inner.add_theme_stylebox_override("panel", UIKit.box(Color(WAX), Color("#1b100a"), 2, 4, 9))
 	add_child(inner)
+	_both = BoxContainer.new()
+	_both.add_theme_constant_override("separation", 12)
+	inner.add_child(_both)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	inner.add_child(vb)
+	vb.add_theme_constant_override("separation", 4)
+	_both.add_child(vb)
 	var head := HBoxContainer.new()
 	vb.add_child(head)
 	var t := UIKit.title("What is he up to?", 20, Color(CUT))
@@ -52,24 +58,26 @@ func _init() -> void:
 	x.tooltip_text = "Put the tablet away. Click him again when you've made up your mind"
 	head.add_child(x)
 	_grid = GridContainer.new()
-	_grid.columns = 2
+	_grid.columns = 5
 	_grid.add_theme_constant_override("h_separation", 7)
 	_grid.add_theme_constant_override("v_separation", 7)
-	vb.add_child(_grid)
+	_both.add_child(_grid)
 	_tell = UIKit.label("", 15, UIKit.CREAM)
 	_tell.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tell.custom_minimum_size = Vector2(PIC.x, PIC.y)
-	_tell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tell.custom_minimum_size = Vector2(WORDS, 46)
+	vb.add_child(_tell)
 	_stakes = UIKit.rich(15)
 	_stakes.text = stakes()
-	_stakes.custom_minimum_size = Vector2(PIC.x * 2 + 7, 0)
+	_stakes.custom_minimum_size = Vector2(WORDS, 0)
+	_stakes.tooltip_text = UIKit.tip("If he springs it on us, an army that has read the plan loses %d, not %d." % [Plan.SHOCK_READ, Plan.SHOCK])
+	_stakes.mouse_filter = Control.MOUSE_FILTER_PASS
 	vb.add_child(_stakes)
 	_guard = PressGuard.new()
 	add_child(_guard)
 
 ## what a guess is worth, in the fewest words
 static func stakes() -> String:
-	return "[color=#8fcf6a]Right:[/color] +1 momentum, and breaking the plan costs his army %d, not %d. If he springs it we lose %d, not %d.\n[color=#ff9a72]Wrong:[/color] he gets 1 momentum." % [Plan.PRICE_READ, Plan.PRICE, Plan.SHOCK_READ, Plan.SHOCK]
+	return "[color=#8fcf6a]Right:[/color] +1 momentum, and breaking it costs him %d, not %d.\n[color=#ff9a72]Wrong:[/color] he gets 1 momentum." % [Plan.PRICE_READ, Plan.PRICE]
 
 ## what naming his scheme is worth in War. `out`: he has marched already
 static func war_stakes(out: bool) -> String:
@@ -77,28 +85,31 @@ static func war_stakes(out: bool) -> String:
 
 var _war := false
 
-## the four schemes. There's no room left over in two rows of two, so what gives each away is said under them
+## how it folds into this much width: the words beside the drawings, or over them on a narrow screen
+func fold(wide: float) -> void:
+	var n := _grid.get_child_count()
+	var row := n * PIC.x + (n - 1) * 7.0
+	_both.vertical = wide < WORDS + row + 60.0
+	_grid.columns = maxi(1, n if wide >= row + 44.0 else mini(3, floori((wide - 37.0) / (PIC.x + 7.0))))
+
+## the four schemes
 func open_war(out: bool) -> void:
 	_war = true
 	_fill(Scheme.choices(), [])
-	_grid.get_parent().add_child(_tell)
-	_grid.get_parent().move_child(_tell, 2)
-	_tell.custom_minimum_size = Vector2(PIC.x * 2 + 7, 44)
 	_stakes.text = war_stakes(out)
+	_stakes.tooltip_text = ""
 	_show()
 
 ## `tried`: the ones he has already used up today, which he won't try again
 func open(tried: Array = []) -> void:
 	_fill(Plan.choices(), tried)
-	_grid.add_child(_tell)
 	_show()
 
 func _fill(list: Array, tried: Array) -> void:
 	for c in _grid.get_children():
 		_grid.remove_child(c)
-		if c != _tell: c.queue_free()
+		c.queue_free()
 	for x: Dictionary in list: _grid.add_child(_leaf(x, x.k in tried))
-	if _tell.get_parent(): _tell.get_parent().remove_child(_tell)
 
 func _show() -> void:
 	_say("")

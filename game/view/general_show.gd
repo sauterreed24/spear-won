@@ -294,8 +294,8 @@ func _go_up() -> void:
 	if _at >= 0: pts.append(v.field.cell_pos(v.b.map.cells[_at]))
 	var vs := v.get_viewport().get_visible_rect().size
 	var s := _tablet_at()
-	var room := Rect2(84, v.hud.under() + 46, s.position.x - 84 - 40, vs.y - v.hud.under() - 46 - 70)
-	if room.size.x < 260.0: room = Rect2(20, v.hud.under(), vs.x - 40, vs.y - v.hud.under() - 40)      # an upright phone: the tablet covers half of it anyway
+	var room := Rect2(84, v.hud.under() + 46, vs.x - 84 - 60, s.position.y - v.hud.under() - 46 - 30)
+	if room.size.y < 200.0: room = Rect2(20, v.hud.under(), vs.x - 40, vs.y - v.hud.under() - 40)      # a phone on its side: the tablet covers half of it anyway
 	r.fit(pts, room, 34.0, 108.0)
 	r.snap_under()
 	_above.at = r._goal_target
@@ -487,17 +487,21 @@ func _note_input(ev: InputEvent) -> void:
 	Audio.sfx("click")
 	show_advice()
 
-## where the tablet lies: at the right, under the buttons, and beside the orders when it would reach down over them
+## where the tablet lies: along the foot of the screen beside the orders, over the card of a chosen company if one is up
 func _tablet_at() -> Rect2:
 	var vs := v.get_viewport().get_visible_rect().size
-	var s := tablet.get_combined_minimum_size()
-	if not tablet.visible: s = Vector2(maxf(s.x, 387.0), maxf(s.y, 545.0))
-	var at := Vector2(vs.x - s.x - 10.0, v.hud.under())
+	var low := vs.y - 10.0
+	var right := vs.x - 10.0
 	var o := v.hud.ord
-	if o and o.is_visible_in_tree() and Rect2(at, s).grow(6.0).intersects(o.get_global_rect()):
-		var left := o.get_global_rect().position.x - s.x - 10.0
-		if left >= 8.0: at.x = left
-	return Rect2(at, s)
+	if o and o.is_visible_in_tree():
+		if o.position.x > vs.x * 0.6: right = o.position.x - 8.0
+		else: low = o.position.y - 8.0
+	for c: Control in [v.hud.card, v.hud.actp]: if c and c.is_visible_in_tree(): low = minf(low, c.position.y - 8.0)
+	var left := v.hud.roll.get_global_rect().end.x + 8.0 if v.hud.roll and v.hud.roll.is_visible_in_tree() else 10.0
+	if right - left < 420.0: left = 10.0; right = vs.x - 10.0; if o and o.is_visible_in_tree(): low = minf(low, o.position.y - 8.0)
+	tablet.fold(right - left)
+	var s := tablet.get_combined_minimum_size()
+	return Rect2(Vector2(left + maxf(0.0, right - left - s.x) * 0.5, low - s.y), s)
 
 func _place() -> void:
 	marker.place()

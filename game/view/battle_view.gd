@@ -477,6 +477,13 @@ func _who_is_in_a_crush() -> void:
 			n.pressed = by >= PRESSED
 	# not in the middle of a blow: nobody looks at plates then, and the men have their pikes to use
 	for n in on: n.make_way(n.pressed and not busy and not _matters(n))
+	# whoever is pointed at is picked out in light, ring and men, and those within reach of the chosen company in red
+	var seen: Array[UnitNode] = []
+	for n in on:
+		var hot := not busy and _matters(n)
+		if hot: seen.append(n)
+		n.lift(0 if not hot else 2 if n.id == _over else 1 if n.info.side != "A" and sel and not (info_unit and info_unit.id == n.id) else 0)
+	field.sink_for = seen
 
 ## with the eye higher than this every company in War is only its sign
 const SIGNS_FROM := 58.0
@@ -507,7 +514,7 @@ func _matters(n: UnitNode) -> bool:
 ## what lies over the field: nothing painted on the field is worth reading half hidden behind it
 func _under_panels() -> Array[Rect2]:
 	var out: Array[Rect2] = [Rect2(0, 0, get_viewport().get_visible_rect().size.x, hud.under() - 8.0)]
-	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, war_ui.side if war_ui else null]:
+	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, war_ui.side if war_ui else null, general.tablet if general else null]:
 		if c and c.is_visible_in_tree() and c.modulate.a > 0.2: out.append(c.get_global_rect())
 	return out
 
@@ -1793,6 +1800,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					await wait(1.4)
 					hud.banner(news.text, news.get("sub", ""), news.get("kind", ""))
 					await wait(0.5)
+				if _sent.size(): _envoys_back()
 				var hero := b.hero_of("A")
 				if b.turn == 1 and b.mode != "war" and not hud.auto:
 					await general.first_sight()
@@ -2298,9 +2306,8 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return town if town else c
 
 func _on_hover(sp: Vector2) -> void:
-	if b.mode == "war":
-		var on := _pick_unit(sp) if not touch and get_viewport().gui_get_hovered_control() == null else null
-		_over = on.id if on else -1
+	var on := _pick_unit(sp) if not touch and get_viewport().gui_get_hovered_control() == null else null
+	_over = on.id if on else -1
 	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS or aim_k == "favour") and not hud.dialogue_open():
 		var o := _pick_unit(sp)
 		var at := b.hex_of(o) if o else _pick_cell(sp)
@@ -2772,10 +2779,9 @@ func _clear_sel() -> void:
 ## the pointer is on a company's tile: the company lights up where it stands, and nothing else moves
 func _point_out(id: int) -> void:
 	if wing: wing.point(b.unit_by_id(id) if id >= 0 else null)
-	if b.mode != "war": return
-	if _over >= 0 and nodes.has(_over): (nodes[_over] as UnitNode).beckon(false)
+	if _over >= 0 and _over != id and nodes.has(_over): (nodes[_over] as UnitNode).lift(0)
 	_over = id
-	if id >= 0 and nodes.has(id): (nodes[id] as UnitNode).beckon(true)
+	if id >= 0 and nodes.has(id): (nodes[id] as UnitNode).lift(2)
 
 ## a company was picked off the roll at the side of the screen
 func _from_roll(id: int) -> void:
@@ -3831,12 +3837,50 @@ func war_do(fn: Callable, what := "") -> void:
 	if busy or b.phase != "player" or b.over: return
 	var u := sel
 	busy = true
+	var liked := _goodwill()
 	fn.call()
+	if what == "envoys": _envoys_sent(liked)
 	Audio.sfx({"build": "order", "raise": "horn", "buy": "click", "envoys": "order", "found": "horn"}.get(what, "click"))
 	if u and u.acted: _clear_sel()
 	await play(b.take_events())
 	busy = false
 	await _after()
+
+## what each free town thinks of us, by its hex
+func _goodwill() -> Dictionary:
+	var out := {}
+	for t: Dictionary in (b.scenario as War).state.towns: if t.side == "N": out[int(t.i)] = War._i(t.fav.get("A", 0))
+	return out
+
+## the towns our envoys went to this turn: what they brought back is said again when the next one begins
+var _sent := {}
+func _envoys_sent(was: Dictionary) -> void:
+	var w := b.scenario as War
+	for t: Dictionary in w.state.towns:
+		var i := int(t.i)
+		if not was.has(i): continue
+		var now := mini(100, War._i(t.fav.get("A", 0)))
+		if t.side == "A": hud.say_hint("%s has opened its gates to you" % t.name)
+		elif now > int(was[i]):
+			_sent[i] = now
+			hud.say_hint("%s took your gifts. Goodwill went from %d to %d. At 100 the town joins you." % [t.name, was[i], now])
+		else: continue
+		_hint_until = Time.get_ticks_msec() + 9000
+
+func _envoys_back() -> void:
+	var said: Array[String] = []
+	var w := b.scenario as War
+	for i: int in _sent:
+		var t := w.town_at(b.map.cells[i])
+		if t.is_empty(): continue
+		var now := mini(100, War._i(t.fav.get("A", 0)))
+		if t.side != "N": said.append("%s is %s now" % [t.name, "yours" if t.side == "A" else "theirs"])
+		elif now < int(_sent[i]): said.append("Their envoys were in %s after yours. Your goodwill is down to %d of 100. The next gift costs %s" % [t.name, now, War.dr(w.envoy_cost(t))])
+		else: said.append("Your envoys are back from %s. Goodwill is %d of 100, and the next gift costs %s" % [t.name, now, War.dr(w.envoy_cost(t))])
+	_sent = {}
+	if said.is_empty(): return
+	hud.say_hint("\n".join(said.slice(0, 2)))
+	_hint_until = Time.get_ticks_msec() + 12000
 
 ## tapping an empty hex of a town opens the town panel; tapping anywhere else closes it
 func _war_tap(h: Cell) -> void:
@@ -3895,7 +3939,9 @@ func _war_dress(i: int) -> void:
 	var flag_k: String = t.own if t.side != "N" else ""
 	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
 	var p := field.cell_pos(c)
-	var l := _place_name(t.name.to_upper() if t.cap else t.name,
+	# a free town we have courted says how far along it is
+	var good := mini(100, War._i(t.fav.get("A", 0))) if t.side == "N" else 0
+	var l := _place_name(t.name.to_upper() if t.cap else t.name if good <= 0 else "%s  %d/100" % [t.name, good],
 		UIKit.GOLD if t.side == "A" else UIKit.CREAM if t.side == "N" else (UnitNode.sides.get("B", Color(DB.fac(flag_k).css)) as Color).lightened(0.25), 52 if t.cap or t.seat else 42)
 	l.position = p + Vector3(0, 6.2, 0)
 	marks.append(l)

@@ -1384,7 +1384,7 @@ func flash(color: Color) -> void:
 	_pulse.tween_method(func(k: float) -> void:
 		var c := Color(color, k)
 		_ring_mat.set_shader_parameter("glow", c)
-		if crowd: crowd.glow(int(info.id), c), 1.0, 0.0, 0.6).set_ease(Tween.EASE_IN)
+		if crowd: crowd.glow(int(info.id), LIFTED[_lifted].lerp(c, k) if _lifted else c), 1.0, 0.0, 0.6).set_ease(Tween.EASE_IN)
 var _pulse: Tween
 
 ## arrows left standing in some of their shields
@@ -1527,6 +1527,15 @@ func set_routed(on: bool) -> void:
 	for f in figs: f.rotation.z = 0.25 if on else 0.0
 
 ## their ground lights up under them while the pointer is on their tile
+const LIFTED: Array[Color] = [Color(1, 1, 1, 0), Color(1.0, 0.3, 0.16, 0.42), Color(1.0, 0.95, 0.8, 0.62)]
+var _lifted := 0
+## how far they are picked out from the rest: 0 not, 1 as somebody to strike, 2 as the one the pointer is on
+func lift(k: int) -> void:
+	if k == _lifted: return
+	_lifted = k
+	beckon(k == 2)
+	if crowd and not (_pulse and _pulse.is_running()): crowd.glow(int(info.id), LIFTED[k])
+
 func beckon(on: bool) -> void:
 	_ring_mat.set_shader_parameter("beckon", 1.0 if on else 0.0)
 

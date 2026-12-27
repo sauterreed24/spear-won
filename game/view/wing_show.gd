@@ -31,6 +31,7 @@ var _box: VBoxContainer
 func _init(view: BattleView) -> void:
 	v = view
 	name = "WingShow"
+	if Rivals.on(v.b): _read_log = (Rivals.of(v.b).log as Array).size()
 
 func _ready() -> void:
 	_root = Node3D.new()
@@ -562,11 +563,44 @@ func _counted(at: int, now: Array, new := true) -> void:
 	_shown = at
 	v.hud.army.count(who(), now, new)
 
+## what a leaf was for: the rules write it down in their log as they give it, and these are read off it in the same order
+var _read_log := 0
+func _what_for(e: Dictionary) -> Dictionary:
+	var l: Array = Rivals.of(v.b).log
+	for i in range(_read_log, l.size()):
+		if int(l[i].id) == int(e.id) and int(l[i].n) == int(e.n): _read_log = i + 1; return l[i]
+	return {}
+
+## why the count has just changed, in one short line under it
+static func why_words(b: Battle, x: Dictionary, was: Array, now: Array) -> String:
+	if x.is_empty(): return ""
+	var his: bool = x.w == "his"
+	var by: String = Rivals.NAMES[Rivals.of(b).who] if his else "You"
+	var n := int(x.n)
+	var u := b.unit_by_id(int(x.id)) if int(x.id) > 0 else null
+	var what: String = x.of
+	if u: what = ("%s reached the spear" if what == "the spear" else "%s broke " + what) % b.called(u)
+	var out := "%s %+d: %s" % [by, n, what]
+	# only so many of ours are counted, and one that is behind them changes nothing yet
+	if was == now: out = "%s. The count goes by your best" % what
+	return out
+
+func _say_why(e: Dictionary, was: Array) -> void:
+	if v.hud.auto or v.preview or not v.hud.army.visible: return
+	var x := _what_for(e)
+	var words := why_words(v.b, x, was, e.count)
+	if words == "": return
+	v.hud.army.say_why(words, UIKit.MUTED if was == e.count else UIKit.GREEN if (x.w == "his") != (int(x.n) > 0) else Color("#ffb070"))
+
+var _last_count := []
+
 ## somebody has won a leaf: it goes from him to the count at the top. Nobody waits for it
 func _leaf(e: Dictionary) -> void:
 	var bar := v.hud.army
 	_told += 1
 	var at := _told
+	_say_why(e, _last_count if _last_count.size() else bar.leaves)
+	_last_count = (e.count as Array).duplicate()
 	var u := v.b.unit_by_id(int(e.id)) if int(e.id) > 0 else null
 	var n: UnitNode = v.nodes.get(int(e.id))
 	if v.hud.auto or v.preview or not bar.visible: _counted(at, e.count, false); return

@@ -1181,8 +1181,10 @@ func _fc_side(u: Unit, lose: float, col: Color) -> Control:
 	var hb := HBoxContainer.new()
 	vb.add_child(hb)
 	hb.add_child(Icons.rect("c_" + u.cls, 22, col))
-	var n := UIKit.title(u.name, 18, col)
-	n.clip_text = true
+	# a long name takes a second line: cut short, two companies of one kind are the same company
+	var n := UIKit.title(u.name, 17, col)
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.add_theme_constant_override("line_spacing", -4)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(n)
 	var left := maxf(0.0, u.hp - lose)
@@ -1198,6 +1200,52 @@ func _fc_side(u: Unit, lose: float, col: Color) -> Control:
 	vb.add_child(bar)
 	return vb
 
+## one figure of the two that matter, large, with what it is under it
+func _fc_blow(n: String, what: String, col: Color, odds: String, odds_col: Color) -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", -3)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(UIKit.label(n, 28, col, UIKit.bold_font))
+	vb.add_child(UIKit.label(what, 15, UIKit.MUTED.lightened(0.2)))
+	if odds != "": vb.add_child(UIKit.label(odds, 15, odds_col, UIKit.bold_font))
+	return vb
+
+static var _tags: RegEx
+static func _plain(t: String) -> String:
+	if _tags == null: _tags = RegEx.create_from_string("\\[/?[a-z]+(=[^\\]]*)?\\]")
+	return _tags.sub(t, "", true)
+
+## Why the blow is worth striking or not: [the three lines that matter most, everything else]. What it brings about comes
+## before what makes it hard or soft, but one line of the second kind is always there if there are any
+const REASONS := 3
+static func reasons(f: Dictionary) -> Array:
+	var out: Array = []          # [weight, words]
+	var gold := "[color=#eabd45]%s[/color]"
+	match str(f.get("ground", "")):
+		"back": out.append([50, gold % "They'll be driven back a hex"])
+		"held": out.append([25, "[color=#e0a080]The company behind will hold them up[/color]"])
+		"pinned": out.append([55, gold % "They've nowhere to go. Their morale drops by %d more" % Ground.PINNED])
+	for x: String in f.get("bolt", []): out.append([80, gold % x])
+	for x in beyond(f): out.append([100 if f.get("breaks", false) and x.contains("breaks") else 95 if x.contains("leaves the spear") else 30 if x.begins_with("Takes") else 60, x])
+	# what it means to a captain of theirs or to the marshal beside us, and what that costs is always seen
+	var theft: String = f.get("theft", "")
+	for x: String in f.get("says", []): out.append([90, "[color=#ffb070][b]%s[/b][/color]" % x] if x == theft else [75, gold % ("[b]%s[/b]" % x)])
+	for x: String in f.get("town", []): out.append([70, "[color=#e08a70]%s[/color]" % x])
+	if str(f.get("fall", "")) != "": out.append([92, str(f.fall)])
+	var mods: Array = []
+	for md: Array in f.a.mods:
+		var k := float(md[1])
+		mods.append([absf(log(maxf(k, 0.01))), "[color=%s]%s %s[/color]" % ["#8fcf6a" if k > 1 else "#e0a080", md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))]])
+	# sort_custom keeps no order among equals, so the place in the list settles it
+	for l: Array in [out, mods]:
+		for i in l.size(): l[i].append(i)
+		l.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else x[2] < y[2])
+	var first := mini(out.size(), REASONS - mini(1, mods.size()))
+	var shown: Array = out.slice(0, first) + mods.slice(0, REASONS - first)
+	var rest: Array = out.slice(first) + mods.slice(REASONS - first)
+	var words := func(x: Array) -> String: return x[1]
+	return [shown.map(words), rest.map(words)]
+
 ## f is Battle.forecast(); go is [label, callable, why it can't be paid for or ""]; alts is [[label, callable, icon, chosen, tooltip], ...]
 func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, cancel: Callable) -> void:
 	_fc_clear()
@@ -1207,41 +1255,32 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 	if UnitNode.sides.has(d.side): his = (UnitNode.sides[d.side] as Color).lightened(0.25); ours = (UnitNode.sides.A as Color).lightened(0.35)
 	fc_words.add_child(_fc_side(d, minf(d.hp, f.a.dmg), his))
 	fc_words.add_child(_fc_side(a, minf(a.hp, f.c.dmg) if f.c else 0.0, ours))
-	var r := UIKit.rich(16)
 	var kp := roundi(f.kill_p * 100)
-	var t := "You deal [b]%d-%d[/b], %d%% critical\n" % [f.lo, f.hi, f.a.crit]
-	if kp > 0: t += "[color=#eabd45]Chance to destroy them [b]%d%%[/b][/color]\n" % kp
+	var both := HBoxContainer.new()
+	both.name = "Blows"
+	both.add_theme_constant_override("separation", 8)
+	fc_words.add_child(both)
+	both.add_child(_fc_blow("%d-%d" % [f.lo, f.hi], "you deal", UIKit.GOLD if kp > 0 else UIKit.CREAM, "%d%% to destroy them" % kp if kp > 0 else "", UIKit.GOLD))
 	if f.c:
-		t += "They strike %s for [b]%d-%d[/b]\n" % ["[color=#e0475a]first[/color]" if f.vantage else "back", Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)]
-		if f.die_p > 0.005: t += "[color=#e0475a]Chance you are destroyed [b]%d%%[/b][/color]\n" % roundi(f.die_p * 100)
-	else:
-		t += "[color=#8fcf6a]No counter-blow[/color]\n"
-	match str(f.get("ground", "")):
-		"back": t += "[color=#eabd45]They'll be driven back a hex.[/color] You can step into their ground\n"
-		"held": t += "[color=#e0a080]The company behind will hold them up[/color]\n"
-		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
-	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
-	for x in beyond(f): t += x + "\n"
-	# what it means to a captain of theirs or to the marshal beside us. Two lines at most, and what it costs is always one of them
-	var says: Array = f.get("says", []).duplicate()
-	var theft: String = f.get("theft", "")
-	if theft in says and says.find(theft) > 1: says.erase(theft); says.insert(1, theft)
-	for x: String in says.slice(0, 2): t += "[color=%s][b]%s[/b][/color]\n" % ["#ffb070" if x == theft else "#eabd45", x]
-	if says.size() > 2: r.tooltip_text = UIKit.tip("\n".join(says.slice(2))); r.mouse_filter = Control.MOUSE_FILTER_STOP
-	for x: String in f.get("town", []): t += "[color=#e08a70]%s[/color]\n" % x
-	if str(f.get("fall", "")) != "": t += str(f.fall) + "\n"
+		both.add_child(_fc_blow("%d-%d" % [Battle.jround(f.c.dmg * 0.92), Battle.jround(f.c.dmg * 1.08)], "they strike first" if f.vantage else "they strike back", Color("#ff9d86") if f.vantage else UIKit.CREAM,
+			"%d%% you're destroyed" % maxi(1, roundi(f.die_p * 100)) if f.die_p > 0.005 else "", Color("#ff7d6a")))
+	else: both.add_child(_fc_blow("0", "no blow back", Color("#8fcf6a"), "", UIKit.CREAM))
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
-	r.text = t.strip_edges()
-	fc_words.add_child(r)
-	var mods: Array = f.a.mods
-	if mods.size():
-		var m := UIKit.rich(14)
-		var parts: Array[String] = []
-		for md in mods:
-			var k := float(md[1])
-			parts.append("[color=%s]%s %s[/color]" % ["#8fcf6a" if k > 1 else "#e0a080", md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))])
-		m.text = " · ".join(parts)
-		fc_words.add_child(m)
+	var why := reasons(f)
+	var r := UIKit.rich(16)
+	r.name = "Why"
+	r.text = "\n".join(why[0])
+	if why[0].size(): fc_words.add_child(r)
+	else: r.free()
+	why[1].append("%d%% critical" % f.a.crit)
+	var rest := UIKit.tip("\n".join(why[1].map(func(x: String) -> String: return _plain(x))))
+	fc_words.mouse_filter = Control.MOUSE_FILTER_STOP
+	fc_words.tooltip_text = rest
+	if why[1].size() > 1:
+		var more := UIKit.label("and %d more" % (why[1].size() - 1), 14, UIKit.MUTED)
+		more.tooltip_text = rest
+		more.mouse_filter = Control.MOUSE_FILTER_STOP
+		fc_words.add_child(more)
 	if alts.size():
 		var fl := HFlowContainer.new()
 		fl.add_theme_constant_override("h_separation", 6)
