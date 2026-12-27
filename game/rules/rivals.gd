@@ -348,12 +348,16 @@ static func _favour(b: Battle, camp: Campaign) -> void:
 		"craterus":
 			var best: Unit = null
 			for u in _yours(b): if u.cls != "siege" and (best == null or u.lvl > best.lvl or (u.lvl == best.lvl and u.xp > best.xp)): best = u
-			if best: best.wing = "craterus"; r.lent = best.id
+			if best:
+				best.wing = "craterus"; r.lent = best.id
+				b.log_chron("%s fight under Craterus today. That was the favour." % b.called(best), "warn")
 		"seleucus":
 			var e := b.unit_by_id(r.ids[0])
 			var best: Unit = null
 			for u in _yours(b): if u.rng.y <= 1 and u.cls != "siege" and (best == null or HexMap.dist(u, e) < HexMap.dist(best, e)): best = u
-			if best: r.tied = best.id
+			if best:
+				r.tied = best.id
+				b.log_chron("Seleucus named %s. They end each turn within %d hexes of his elephants until turn %d, or your army loses %d morale." % [b.called(best), KEEP, TIED, COST], "warn")
 		"ptolemy": r.promise = true
 
 ## the last thing Scenario.build does: Perdiccas throws the spear, now that everybody stands where he stands

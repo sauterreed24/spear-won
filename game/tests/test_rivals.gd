@@ -85,6 +85,30 @@ func test_what_he_draws_is_what_he_does() -> void:
 	for who: String in turns: assert_gt(struck[who], 5, "%s strikes" % who)
 	assert_lt(bent, all / 20)
 
+## asked twice about one field he says the same, and so he does when the battle has been saved and opened again
+func test_the_line_is_the_same_after_a_save() -> void:
+	var seen := 0
+	var told := func(b: Battle) -> Array:
+		var p := Rivals.plan(b)
+		return p.keys().map(func(id: int) -> Array: return [id, p[id].go.i, p[id].strike, p[id].gate, p[id].back.i if p[id].back else -1])
+	for x: Array in [["eryxB", 3], ["eryxB", 5], ["eryxB", 8], ["eryxA", 3], ["tunis", 2], ["halycus", 3], ["halycus", 6], ["byrsa", 3]]:
+		var c := _camp(AT[x[0]])
+		var b := _battle(x[0], c, x[1])
+		while not b.over and b.turn < 12 and not Pursuit.on(b):
+			Bot.new(b).turn()
+			if b.over or Pursuit.on(b): break
+			var drawn: Array = told.call(b)
+			seen += drawn.size()
+			b.wing_plan = []
+			assert_eq(told.call(b), drawn, "%s %d, turn %d, asked again" % [x[0], x[1], b.turn])
+			var o: Dictionary = JSON.parse_string(JSON.stringify(b.to_dict()))
+			var y := Battle.from_dict(o, c.data.roster, c.data.hero)
+			y.scenario.camp = c
+			assert_eq(told.call(y), drawn, "%s %d, turn %d, after a save" % [x[0], x[1], b.turn])
+			b.end_player_turn()
+			b.take_events()
+	assert_gt(seen, 60)
+
 func test_the_plan_leaves_the_field_as_it_was() -> void:
 	for key: String in ["lily", "halycus", "tunis", "byrsa"]:
 		var b := _battle(key)

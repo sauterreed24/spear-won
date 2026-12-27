@@ -66,7 +66,7 @@ const MEN := {
 			"I took a ring off a dead man, and even I pay what I owe."],
 		"gives": ["Hit them again! Go on, they haven't got their breath!",
 			"You've called it, so you get it. Once more, straight at them!",
-			"My trumpeter's blowing for your men. I told him to do it once."],
+			"My trumpeter's blowing for your men. He says yours don't know the call."],
 		"shouted": ["They shouted it. Did you hear? The ones at the back as well.",
 			"You told them the truth. I'd come ready to argue.",
 			"That's the first time they've called my name since Babylon and not wanted my head."],
@@ -456,7 +456,7 @@ const CAPTAINS := {
 		"flank": "Somebody got round me last time while I was being clever at the front. I'm not being clever today.",
 		"missile": "You killed half my company and I never got near enough to spit. We've brought ox hides.",
 		"charge": "I've been trodden on by a horse, Macedonian. Have you? We're standing very close together today.",
-		"grudge": "There's one of your companies I owe for my lip. Would you ask them to step forward?",
+		"grudge": "There's one of your companies I owe for my nose. Would you ask them to step forward?",
 		"twice": "Twice now. The men have started a rumour that I can't be killed. I haven't corrected them."},
 	"maharbal": {
 		"meet": "Maharbal. I'm told you like to look at a man's eyes to see what he's planning. I'm not planning anything. I'm just coming.",

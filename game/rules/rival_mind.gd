@@ -11,6 +11,7 @@ const KILL := 60.0             ## what making somebody run or finishing him off 
 const WAITS := 4               ## the turn Craterus stops waiting
 const WITH := 2                ## how near one of yours has to be for the elephants to go
 const STEP := 4                ## movement: two hexes of open ground, and Ptolemy is out of it
+const TIE := 0.001             ## two choices nearer than this are as good as each other, and the first hex on the map gets it. The sums come out a hair different in a battle that has been saved and opened
 
 static func pending(b: Battle) -> Array[Unit]:
 	var out: Array[Unit] = []
@@ -28,10 +29,13 @@ static func plan(b: Battle) -> Dictionary:
 	var out := {}
 	var was := Standing._spots(b, who)
 	for u in who:
+		# (what the enemy can reach is kept by where the enemy stands. You've moved since then, and so has the one before him)
+		b._threat_key = ""
 		out[u.id] = think(b, u)
 		var to: Cell = out[u.id].back if out[u.id].back else out[u.id].go
 		if to != was[u]: b.place_unit(u, to)
 	Standing._back(b, who, was)
+	b._threat_key = ""
 	b.wing_plan = [key, out]
 	return out
 
@@ -40,7 +44,9 @@ static func act(b: Battle, u: Unit, what := {}) -> void:
 	if not u.alive() or u.routed or u.acted or b.over: return
 	var rg := b.move_range(u)
 	var here := b.hex_of(u)
-	if what.is_empty() or (what.go != here and (not rg.has(what.go.i) or b.unit_at(what.go) != null)) or not _can(b, u, what): what = think(b, u)
+	if what.is_empty() or (what.go != here and (not rg.has(what.go.i) or b.unit_at(what.go) != null)) or not _can(b, u, what):
+		b._threat_key = ""
+		what = think(b, u)
 	u.acted = true
 	if what.go != here: b.move_unit(u, what.go, rg)
 	if not u.alive() or u.routed or b.over: return
@@ -88,7 +94,10 @@ static func _ground(b: Battle, u: Unit) -> Dictionary:
 	no.merge(b.falling)
 	var out := {}
 	var rg := b.move_range(u)
-	for i: int in rg:
+	# in the order they are on the map, so that he makes the same choice of the same field every time he's asked
+	var at := rg.keys()
+	at.sort()
+	for i: int in at:
 		var h: Cell = rg[i].h
 		if h == here or not no.has(i) and h.fire == 0: out[i] = h
 	return out
@@ -116,7 +125,7 @@ static func _best(b: Battle, u: Unit, l: Array, minds := 0.8) -> Array:
 	var bs := -1e9
 	for x: Array in l:
 		var s := _worth(b, u, x, minds)
-		if s > bs: bs = s; best = x
+		if s > bs + TIE: bs = s; best = x
 	return best
 
 static func _pays(b: Battle, u: Unit, x: Array) -> bool: return Standing.pays(u, x[1], x[2]) or _breaks(b, u, x) >= 0.5
@@ -129,7 +138,7 @@ static func _toward(b: Battle, u: Unit, ground: Dictionary, goal: Cell, threat :
 	var bs := 1e9
 	for i: int in ground:
 		var s: float = walk.get(i, 60.0 + HexMap.dist(ground[i], goal)) + (b.threat_at(u, ground[i]) * threat if threat > 0.0 else 0.0) - b.terr_def(ground[i], u) * 0.3
-		if s < bs - 0.001 or (absf(s - bs) <= 0.001 and ground[i] == here): bs = s; best = ground[i]
+		if s < bs - TIE or (absf(s - bs) <= TIE and ground[i] == here): bs = s; best = ground[i]
 	return best
 
 ## the enemy nearest on foot, and the nearest on the map when there's no way to any of them
@@ -212,7 +221,7 @@ static func _seleucus(b: Battle, u: Unit) -> Dictionary:
 		var bs := 1e9
 		for i: int in ground:
 			var s := HexMap.dist(ground[i], e) * 2.0 + (HexMap.dist(ground[i], foe) * 0.5 if foe else 0.0)
-			if s < bs: bs = s; to = ground[i]
+			if s < bs - TIE: bs = s; to = ground[i]
 		return _does(to)
 	return _go_at(b, u, ground, _nearest(b, u, foes))
 
@@ -252,5 +261,5 @@ static func _step_back(b: Battle, u: Unit) -> Cell:
 	for i: int in ground:
 		var h: Cell = ground[i]
 		var s := mini(b.nearest_dist(h, foes), 4) * 2.0 - b.threat_at(u, h) * 1.5 + b.terr_def(h, u) * 4.0 - (0.0 if h == at else 0.5)
-		if s > bs: bs = s; best = h
+		if s > bs + TIE: bs = s; best = h
 	return best
