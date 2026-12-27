@@ -26,7 +26,7 @@ const MEN := {
 	"ptolemy": [["prodromoi", "Ptolemy's Scouts"], ["agrianian", "Ptolemy's Agrianians"]]}
 const HABIT := {
 	"perdiccas": "Goes for the nearest enemy, or one he can break now. Hits 25% harder when nobody has struck them this turn",
-	"craterus": "Stands until turn 4 or until he's struck. Then he goes for anybody under half, and hits them 25% harder",
+	"craterus": "Stands until turn 4 or until he's struck. Then he goes for anybody under half, and hits them 50% harder",
 	"seleucus": "His elephants go forward only with a company of yours within 2 hexes",
 	"ptolemy": "Comes on turn 3, where the flag is. Strikes sides and rears, then steps back 2 hexes"}
 
@@ -34,14 +34,14 @@ const HABIT := {
 ## for Story, Veteran and Companion
 const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.45, 1.5], [1.0, 1.1, 1.1]]
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.45, 1.5], [1.1, 1.25, 1.2]]
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 5]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
 const FULLER := 1.35                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
 const FRESH := 1.25             ## Perdiccas, on a company nobody has struck this turn
-const FINISH := 1.25            ## Craterus, on one under half
+const FINISH := 1.5             ## Craterus, on one under half
 const DEBTS := 2               ## debts from the marshals you can hold at once
 const ALONE := 3               ## how near one of yours has to be for him not to have been left to it
 const JUDGED := 1              ## how many of yours the king weighs against his two: your best

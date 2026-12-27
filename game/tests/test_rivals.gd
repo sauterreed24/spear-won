@@ -247,7 +247,7 @@ func test_the_enemy_is_stiffer_with_a_marshal_about_and_so_are_his_late_men() ->
 	var d := _foe(b)
 	assert_lt(b.dread(d, 40.0, null), 40.0 * 0.45, "they stand more of a beating")
 	var was := Army.bar(b)
-	var come := b.scenario.coming().size()
+	var come: int = b.scenario.coming().size()
 	b.scenario.on_turn(5, "B")
 	var late := b.side_units("B").filter(func(u: Unit) -> bool: return u.t == "iberian")
 	assert_eq(late.size(), come)
