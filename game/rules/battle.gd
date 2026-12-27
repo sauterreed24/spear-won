@@ -719,7 +719,7 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 func stakes(a: Unit, d: Unit, from: Cell, f: Dictionary) -> Dictionary:
 	var off := KingSpear.leaves(self, a, from)
 	# what it means to the captain in front of us comes first, and to the marshal beside us after it
-	var says := [WarCaptains.words(self, a, d, f, from) if mode == "war" else Captains.words(self, a, d, f, from), Rivals.words(self, a, d, f)].filter(func(t: String) -> bool: return t != "")
+	var says := [WarCaptains.words(self, a, d, f, from) if mode == "war" else Captains.words(self, a, d, f, from), Rivals.words(self, a, d, f, from)].filter(func(t: String) -> bool: return t != "")
 	return {"army": Army.toll(self, a, d, f), "says": says, "leaves_spear": off, "spear_risk": KingSpear.takers(self) if off else 0}
 
 const FLAGS := {"rush": "rush_now", "wedge": "wedge_now", "trample": "trample_now", "pin": "pin_now", "shove": "shove_now"}
@@ -951,7 +951,9 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 			emit("hurt", {"id": o.id, "dmg": dm, "hp": o.hp, "why": "volley" if opts.get("volley") else "trample"})
 		if hit.size(): text(a, "Javelin storm" if opts.get("volley") else "Trample", "warn")
 	if a.d.has("charge"): a.charged = false
+	var was := hex_of(d)
 	Ground.settle(self, a, d, ground)
+	if hex_of(d) != was: Rivals.drove(self, a, d, was)      # a blow that drives them off a marshal's men has saved him
 	check_boss_phases()
 
 func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit, d_turn: int, opts: Dictionary) -> void:

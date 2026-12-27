@@ -500,7 +500,7 @@ func _done_with_it() -> void:
 func _pages() -> void:
 	var hud := view.hud
 	view.add_child(KeyPicks.new(func() -> Control: return hud.modal if is_instance_valid(hud) and is_instance_valid(hud.modal) else null))
-	if hud.has_signal("retreat_pressed"): hud.connect("retreat_pressed", retreat_asked)
+	view.retreat_asked.connect(retreat_asked)
 
 func _on_finished(won: bool) -> void:
 	var b := view.b

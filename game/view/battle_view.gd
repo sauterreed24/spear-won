@@ -3623,6 +3623,8 @@ func _actions() -> Array:
 		for o in b.relief_targets(u):
 			if b.maniples(u, o): out.append(["Step through %s" % called(o), func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike", "relieve"])
 			else: out.append(["Relieve %s" % called(o), func(): _did(["fatigue"]); _simple(func(): b.relieve(u, o)), pays, "Take their place in the line. They have %d of %d strength and step back to where these men stand%s" % [ceili(o.hp), o.maxhp, "" if pays else ". Needs %d command" % b.cost(u)], "relieve"])
+	# a marshal's men in trouble can be relieved after a march as well
+	for o in Rivals.relief(b, u): out.append(["Relieve %s" % called(o), func(): _did(["fatigue"]); _simple(func(): Rivals.relieve(b, u, o)), pays, Rivals.relief_words(b, u, o), "relieve"])
 	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders", "hold"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)

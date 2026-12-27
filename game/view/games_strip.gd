@@ -89,7 +89,7 @@ class Face extends Control:
 	var x := {}
 	func _init(s: GamesStrip, standing: Dictionary) -> void:
 		strip = s; x = standing
-		custom_minimum_size = Vector2(FACE + 14, FACE + 28)
+		custom_minimum_size = Vector2(FACE + 18, FACE + 44)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		if s.gives and x.id != "menon": mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(func() -> void: strip.show_words(x.id); queue_redraw())
@@ -108,7 +108,9 @@ class Face extends Control:
 		draw_texture_rect(Portraits.texture(x.id, FACE * 2), Rect2(c - Vector2.ONE * FACE * 0.5, Vector2.ONE * FACE), false)
 		# the one who wears it has it on him, and what he has had is counted underneath
 		if x.wears: draw_texture_rect(Portraits.wreath(), Rect2(c + Vector2(FACE * 0.18, -FACE * 0.56), Vector2(30, 30)), false)
-		var y := FACE + 16.0
+		var called: String = strip.camp.data.name if x.id == "menon" else Rivals.NAMES[x.id]
+		draw_string(UIKit.bold_font, Vector2(0, FACE + 20), called, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UIKit.CREAM if x.wears or strip._over == x.id else Color(UIKit.CREAM, 0.8))
+		var y := FACE + 34.0
 		var t := str(x.n)
 		var f := UIKit.bold_font
 		var col := UIKit.GOLD if x.n > 0 else UIKit.MUTED
