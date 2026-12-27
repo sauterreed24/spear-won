@@ -85,6 +85,31 @@ func test_what_he_draws_is_what_he_does() -> void:
 	for who: String in turns: assert_gt(struck[who], 5, "%s strikes" % who)
 	assert_lt(bent, all / 20)
 
+## a wood or a hollow with men hidden in it is yours to find. He used to break a plan by stopping beside it
+func test_he_never_breaks_a_plan_by_where_he_stops() -> void:
+	var near := 0
+	for x: Array in [["landing", "hammer"], ["lily", "reserve"], ["tunis", "reserve"], ["halycus", "hammer"], ["byrsa", "reserve"], ["eryxA", "hammer"]]:
+		for s in 4:
+			var b := _battle(x[0], null, 20 + s)
+			if not x[1] in b.scenario.plans(): continue
+			Plan.end(b)
+			b.plan.used = []
+			var p := Plan.lay(b, x[1], 1)
+			if p.is_empty(): continue
+			Plan.take(b, p)
+			while not b.over and b.turn < 6 and Plan.live(b):
+				var no := Plan.tender(b)
+				if no.is_empty(): break      # (they have come out by themselves)
+				var going := Rivals.plan(b)
+				for id: int in going:
+					var w: Dictionary = going[id]
+					var to: Cell = w.back if w.back else w.go
+					if HexMap.dist(to, b.map.cells[no.keys()[0]]) <= 6: near += 1
+					assert_true(to == b.hex_of(b.unit_by_id(id)) or not no.has(to.i), "%s %d, turn %d" % [x[0], s, b.turn])
+				b.end_player_turn()
+				b.take_events()
+	assert_gt(near, 5)
+
 ## asked twice about one field he says the same, and so he does when the battle has been saved and opened again
 func test_the_line_is_the_same_after_a_save() -> void:
 	var seen := 0

@@ -4,7 +4,8 @@ extends RefCounted
 ## act() does exactly that, so the line drawn on the field is the move (Standing does the same for War). Nobody rolls a die to
 ## make up his mind. They go one after another, and each knows where the ones before it will be standing.
 ##
-## Whoever they are they leave alone what is yours to take: the spear, his camp, the quarters of a town.
+## Whoever they are they leave alone what is yours to take: the spear, his camp, the quarters of a town, and the wood or
+## the hollow his hidden men are in.
 
 const NOBODY := {"go": null, "strike": -1, "gate": -1, "back": null}
 const KILL := 60.0             ## what making somebody run or finishing him off is worth, in strength. That is what they came for
@@ -92,6 +93,7 @@ static func _ground(b: Battle, u: Unit) -> Dictionary:
 		for q: Dictionary in b.scenario.quarters_held(): no[int(q.i)] = true
 		no.merge(b.scenario.perils(u))
 	no.merge(b.falling)
+	no.merge(Plan.tender(b))
 	var out := {}
 	var rg := b.move_range(u)
 	# in the order they are on the map, so that he makes the same choice of the same field every time he's asked

@@ -24,6 +24,20 @@ earned it except when it matters, and when it always gives the shout away
   Before the last change it was 85.4% against 79.2% on Veteran and 70.0% against 57.1% on Companion (seeds 7000 on). A marshal
   who wears the wreath takes one of your places, and the enemy was made as much fuller as if he didn't.
 
+Checked again after the rules were attacked and mended. A marshal looks at the danger afresh each time, he keeps off the wood
+where hidden men are, and his men stay off the ropes at Lilybaeum. The same seeds, 9000 on. The tables here are the batch of
+96 from before that, and the shout, the retreat and War were not played again.
+                                    Veteran (32)      Companion (24)
+  Won within four tries, or six     223 of 224        166 of 168
+  Median turns in a win             8                 8
+  The marshal earned the day        35% of 191        42% of 143
+  His wing gone                     26%               28%
+  Captains taken                    56%               55%
+  Veteran lost the Landing four times running once. Companion lost the Beach and the Tunis six times running, once each.
+
+Can he be ignored? The same 84 battles at Story's difficulty, by a bot that never borrows, calls or minds him and by one that
+does: 52 won against 58, and he earned the day in 31 against 21. That is a lean and no more, on this many.
+
 What it took to get there, one change at a time, 48 to 96 stories each
   Fuller enemies alone (twice the men in Africa) made no battle longer. Armies lose heart before they lose their men, so the
   enemy's companies in Africa now stand more of a beating before they run (Rivals.HEART).

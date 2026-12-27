@@ -461,6 +461,16 @@ static func _stood_on(b: Battle, p: Dictionary) -> bool:
 		for id: int in p.hid: if _near(b, b.unit_by_id(id), _ours(b)) <= 2: return true
 	return false
 
+## the ground a company of ours can't end its turn on without that happening: {cell index: true}. The marshal on the wing keeps
+## off it (RivalMind), so a plan is yours to break and he never does it by walking past
+static func tender(b: Battle) -> Dictionary:
+	var out := {}
+	if not on(b) or not live(b): return out
+	var p := b.plan
+	if p.kind == "hammer": for i: int in p.wood: for c in b.map.cells: if HexMap.dist(c, b.map.cells[i]) <= 1: out[c.i] = true
+	if p.kind == "reserve": for id: int in p.hid: for c in b.map.cells: if HexMap.dist(c, b.unit_by_id(id)) <= 2: out[c.i] = true
+	return out
+
 static func _with(b: Battle, p: Dictionary, roles: Array) -> Array[Unit]:
 	var out: Array[Unit] = []
 	for u in b.units: if (u.alive() or u.hid) and not u.routed and p.roles.get(u.id, "") in roles: out.append(u)

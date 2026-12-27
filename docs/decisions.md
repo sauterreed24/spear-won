@@ -683,3 +683,4 @@ What you see:
 - **The file of War's captains is read as if anybody could have written it.** What can't be a captain is left out and a missing face is drawn again, so a bad file never stops a war from starting.
 - **A marshal draws the same line when a saved battle is opened again.** He was weighing up the danger from before you had moved, so the line could change when you came back to it.
 - **The battle's log says so when a favour ties up a company of yours.** It names the company that fights under Craterus or stays by the elephants, and what it costs to break your word.
+- **A marshal never stops beside the wood or the hollow where the enemy's hidden men are.** Standing there breaks the plan, and that is for you to find. At the Landing Ptolemy comes ashore two hexes from it and could do it by accident.
