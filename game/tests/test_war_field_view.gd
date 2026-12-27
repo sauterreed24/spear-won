@@ -352,3 +352,24 @@ func test_a_tip_about_a_place_off_the_screen_takes_you_there() -> void:
 	p._process(0.0)
 	assert_false(p._go.visible, "and no more of it once you're there")
 	p.close()
+
+func test_a_word_waits_for_a_page_and_not_for_ever_for_a_lesson() -> void:
+	var b := _lines(2)
+	var v := _view(b)
+	await wait_process_frames(3)
+	var h := b.hero_of("A")
+	var g := v.general
+	v.war_ui.open_town((b.scenario as War).state.towns[0])
+	g.say(h.id, "alexander", "Alexander", "Find me a town.")
+	g._speak()
+	assert_eq(g._words.size(), 1, "it would be under the page")
+	v.war_ui.close()
+	var p := v.prompts
+	p.cur = "canvas"
+	p.visible = true
+	g._speak()
+	assert_eq(g._words.size(), 1, "the lesson is read first")
+	g._lesson = Time.get_ticks_msec() - GeneralShow.LESSON - 1
+	p.visible = true
+	g._speak()
+	assert_eq(g._words.size(), 0, "and then he's heard, lesson or no lesson")

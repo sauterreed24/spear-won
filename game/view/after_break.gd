@@ -39,7 +39,7 @@ static func brought(r: Dictionary, b: Battle) -> Array:
 			var tired: int = b.pursuit.get("struck", []).size()
 			if tired: out.append("[color=#e5a184]%s spent. They start the next battle at %d morale.[/color]" % ["The company that rode is" if tired == 1 else "The %d companies that rode are" % tired, Pursuit.BLOWN])
 		"camp":
-			if extra: out.append("You took their camp and [color=#eabd45]%s[/color] drachmae in it.%s" % [War.dr(extra), " There was %s too." % " and ".join(r.sup).to_lower() if r.sup.size() else ""])
+			if extra: out.append("You took their camp and [color=#eabd45]%s[/color] drachmae in it.%s" % [War.dr(extra), " Also in it: %s." % ", ".join(r.sup).to_lower() if r.sup.size() else ""])
 			else: out.append("Nobody reached their camp, and they carried it off in the night.")
 		"go":
 			out.append("You let them go for [color=#eabd45]%s[/color] drachmae in ransom. [color=%s]Every army after this one starts with %d less morale.[/color]" % [War.dr(extra), GOOD, mini(Pursuit.MARKS, int(r.marks) * Pursuit.MARK)])

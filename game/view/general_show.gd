@@ -23,6 +23,8 @@ var _walled := false             ## he stands among walls, and his standard is t
 var _at := -1                    ## the hex he is looking at, as the screen last heard
 var _stay := {}                  ## the view to go back to, while we're watching him
 var _words: Array[Dictionary] = []
+const LESSON := 7000             ## how long a lesson has the player to itself, in thousandths of a second
+var _lesson := 0                 ## since when it has been up
 var _free_at := 0                ## when the line now being said has been up long enough
 var _herald: PanelContainer
 var _herald_l: Label
@@ -612,7 +614,12 @@ func bubble_up() -> bool: return is_instance_valid(v.hud._bub)
 ## until that is put away, and is let go if the turn it was about has passed meanwhile
 func _speak() -> void:
 	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking or _filming(): return
-	if v.prompts and v.prompts.visible: return
+	# a lesson is read first. Somebody who leaves it standing still hears what has come for him
+	if not (v.prompts and v.prompts.visible): _lesson = 0
+	elif _lesson == 0: _lesson = Time.get_ticks_msec(); return
+	elif Time.get_ticks_msec() - _lesson < LESSON: return
+	# and nothing is said under an open page
+	if v.war_ui and v.war_ui.page != "": return
 	if v.b.mode == "war" and (v.hud.bannering() or is_instance_valid(v.hud.modal) or v.hud.has_node("PursuitCards")): return
 	var w: Dictionary = _words.pop_front()
 	if int(w.turn) < v.b.turn - 1: return
