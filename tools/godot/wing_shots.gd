@@ -43,7 +43,7 @@ func _go() -> void:
 	c.data.wears = "menon"
 	for x: String in env("BONES", "").split(",", false): c.data.rivals[x.get_slice("=", 0)].bone = int(x.get_slice("=", 1))
 	c.data.favour = {"ch": int(c.data.ch), "id": env("FAVOUR", ""), "ans": 1}
-	var b: Battle = Chapters.make(key).build(c, 1.0, int(env("SEED", "7")))
+	var b: Battle = War.create("mac", "car", "m", 1.0, int(env("SEED", "7")), "Menon", {}) if key == "war" else Chapters.make(key).build(c, 1.0, int(env("SEED", "7")))
 	b.auto = true
 	b.take_events()
 	# the turns before the picture are played by the bot, with nobody looking
@@ -53,6 +53,7 @@ func _go() -> void:
 		Bot.new(b).turn()
 		await b.end_player_turn()
 	b.take_events()
+	if key == "war": b.scenario.state.pending = ""
 	var v := BattleView.new()
 	get_tree().root.add_child(v)
 	v.setup(b, c)
@@ -98,6 +99,8 @@ func flag(v: BattleView, b: Battle) -> void:
 func captain(v: BattleView, b: Battle) -> void:
 	for u in b.side_units("B"):
 		if not v.wing.leads(u): continue
+		b.scenario.state.captain.merge({"scar": 1, "tricks": ["missile"], "met": 1}, true)
+		u.trick = ["missile"]
 		v.rig.look_at_point(v.nodes[u.id].position, 36.0)
 		v.info_unit = u
 		v._refresh()
@@ -112,7 +115,9 @@ func captain(v: BattleView, b: Battle) -> void:
 
 ## the list of favours, one being aimed, and a leaf on its way
 func favours(v: BattleView, b: Battle) -> void:
-	await point(v, v.hud.favour_btn.get_global_rect().get_center())
+	# somebody has struck, so there is a use for Perdiccas
+	for x in b.side_units("A"): if Rivals.yours(x) and not x.hero and b.targets_from(x, b.hex_of(x)).size(): x.acted = true; x.struck_t = b.turn
+	v._refresh()
 	v.wing.open()
 	await calm(v)
 	await shot("favours")
@@ -134,3 +139,66 @@ func favours(v: BattleView, b: Battle) -> void:
 	await point(v, v.hud.army.leaf_at() + Vector2(30, 0))
 	await get_tree().create_timer(2.0).timeout
 	await shot("leaf-words")
+
+## what a blow means to the marshal and to a captain, in the forecast and on the hover
+func forecast(v: BattleView, b: Battle) -> void:
+	var u := b.hero_of("A")
+	for d in b.side_units("B"):
+		if not v.wing.leads(d): continue
+		d.hp = minf(d.hp, 20.0)
+		d.his_t = b.turn
+		b.place_unit(u, b.free_near(b.hex_of(d)))
+		v.nodes[u.id].position = v.field.cell_pos(b.hex_of(u))
+		v.rig.look_at_point(v.nodes[d.id].position, 36.0)
+		await v._select(u)
+		await calm(v)
+		await point(v, over(v, d))
+		await shot(env("CH", "x") + "-hover")
+		v._plan_attack(u, d)
+		await calm(v)
+		await shot(env("CH", "x") + "-forecast")
+		return
+
+## End turn when the company he named is away from Seleucus, and the way out of a lost battle above it
+func ending(v: BattleView, b: Battle) -> void:
+	var u := b.unit_by_id(int(Rivals.of(b).tied))
+	var e := Rivals.men(b)[0]
+	for c in b.map.cells:
+		if HexMap.dist(c, e) in [4, 5] and c.cost() < 3 and b.unit_at(c) == null:
+			b.place_unit(u, c)
+			v.nodes[u.id].position = v.field.cell_pos(c)
+			break
+	v._refresh()
+	v._end_turn()
+	await calm(v, 40)
+	await shot(env("CH", "x") + "-ending")
+
+func war_captain(v: BattleView, b: Battle) -> void:
+	var w := b.scenario as War
+	if w.state.captains.is_empty():
+		var u := b.side_units("B").filter(func(x: Unit) -> bool: return x.boss == "" and not x.away and x.cls in Commands.FOOT)[0] as Unit
+		WarCaptains._seat(w, WarCaptains._new(w), u)
+		b.take_events()
+	print(w.state.captains)
+	for u in b.side_units("B"):
+		if not v.wing.leads(u): continue
+		var c := WarCaptains.of(b, u)
+		c.scar = 1
+		c.tricks = ["missile"]
+		u.unseen = false
+		v._refresh()
+		v.rig.look_at_point(v.nodes[u.id].position, 36.0)
+		v.info_unit = u
+		v._refresh()
+		await calm(v)
+		await shot("war-captain")
+		return
+
+## the way out of a battle that is as good as lost
+func leaving(v: BattleView, b: Battle) -> void:
+	b.turn = maxi(b.turn, Retreat.FROM)
+	b.army.A.ledger = 90.0
+	v.retreat_asked.connect(func() -> void: pass)
+	await v._select(b.hero_of("A"))
+	await calm(v)
+	await shot(env("CH", "x") + "-leaving")

@@ -1222,10 +1222,12 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
 	for x in beyond(f): t += x + "\n"
-	# what it means to a captain of theirs or to the marshal beside us. One line, and the pointer on it says the rest
-	var says: Array = f.get("says", [])
-	if says.size(): t += "[color=%s][b]%s[/b][/color]\n" % ["#ffb070" if says[0] == f.get("theft", "") else "#eabd45", says[0]]
-	if says.size() > 1: r.tooltip_text = UIKit.tip("\n".join(says.slice(1))); r.mouse_filter = Control.MOUSE_FILTER_STOP
+	# what it means to a captain of theirs or to the marshal beside us. Two lines at most, and what it costs is always one of them
+	var says: Array = f.get("says", []).duplicate()
+	var theft: String = f.get("theft", "")
+	if theft in says and says.find(theft) > 1: says.erase(theft); says.insert(1, theft)
+	for x: String in says.slice(0, 2): t += "[color=%s][b]%s[/b][/color]\n" % ["#ffb070" if x == theft else "#eabd45", x]
+	if says.size() > 2: r.tooltip_text = UIKit.tip("\n".join(says.slice(2))); r.mouse_filter = Control.MOUSE_FILTER_STOP
 	for x: String in f.get("town", []): t += "[color=#e08a70]%s[/color]\n" % x
 	if str(f.get("fall", "")) != "": t += str(f.fall) + "\n"
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))

@@ -684,3 +684,14 @@ What you see:
 - **A marshal draws the same line when a saved battle is opened again.** He was weighing up the danger from before you had moved, so the line could change when you came back to it.
 - **The battle's log says so when a favour ties up a company of yours.** It names the company that fights under Craterus or stays by the elephants, and what it costs to break your word.
 - **A marshal never stops beside the wood or the hollow where the enemy's hidden men are.** Standing there breaks the plan, and that is for you to find. At the Landing Ptolemy comes ashore two hexes from it and could do it by accident.
+
+## R22, on the battle screen
+
+- **A marshal's men stay in our purple and wear his sign beside their plate.** Craterus has a lion, Perdiccas a ring, Seleucus an anchor and Ptolemy an eagle. A second army colour would have looked like a third side.
+- **His lines are faint until you point at him or at the man he's after.** Two arrows drawn at full strength every turn would hide the ground you're trying to read.
+- **The count sits under our half of the army bar.** The names of what each leaf was won for are on the hover, because you want the score all day and the reasons once.
+- **Borrowing is on his card and nowhere else.** You're looking at his men when you want them, and the row of orders stays as it was.
+- **Favours are one button at the top, there only while somebody owes you.** Most players will meet it once they've earned it.
+- **The danger marks still show where a marshal's men stand now.** What the enemy could do after he moves is a guess, and the hover says so.
+- **End turn asks about Seleucus' company with the cost on the button.** It is the question the button already asks in War, so nobody has to learn a new box.
+- **A captain who comes back stops the picture for four seconds.** He is the only one who does. A leaf flies to the count, and a captain falling or getting away has his face and a line.

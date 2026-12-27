@@ -358,7 +358,7 @@ func test_a_click_on_the_field_only_puts_the_list_away() -> void:
 
 # ------------------------------------------------------------------ the forecast
 
-func test_the_forecast_says_it_and_the_rest_is_in_the_hover() -> void:
+func test_the_forecast_and_the_hover_say_it() -> void:
 	var v: BattleView = await _view("halycus")
 	var b := v.b
 	var u := b.hero_of("A")
@@ -371,9 +371,8 @@ func test_the_forecast_says_it_and_the_rest_is_in_the_hover() -> void:
 	await v._select(u)
 	v._plan_attack(u, d)
 	await wait_process_frames(3)
-	assert_string_contains(_words(v.hud.fc_words), says[0])
-	assert_false(says[1] in _words(v.hud.fc_words), "one line in the panel")
-	assert_true(v.hud.fc_words.find_children("*", "RichTextLabel", true, false).any(func(x: Control) -> bool: return says[1] in x.tooltip_text.replace("\n", " ")))
+	for x: String in says: assert_string_contains(_words(v.hud.fc_words), x)
+	assert_true(Rivals.words(b, u, d, b.forecast(u, d, b.hex_of(u))) in says, "and what it costs with Craterus is one of them")
 	v._drop_plan()
 	await wait_process_frames(2)
 	_move(v, await _on(v, d))

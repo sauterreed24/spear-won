@@ -8,7 +8,7 @@ extends PanelContainer
 
 const WIDE := 332.0
 const TALL := 24.0
-const GAMES := 452.0             ## with a marshal's count under our half of it there has to be room for the names
+const GAMES := 462.0             ## with a marshal's count under our half of it there has to be room for the names
 const PIP := 13.0
 const OURS := Color("#8e68d6")
 
