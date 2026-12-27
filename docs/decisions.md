@@ -746,3 +746,6 @@ What you see:
 - **Left alone, a promise to Ptolemy is kept.** Nobody should break his word by closing the game.
 - **Eryx is won when the last enemy turn is over.** It used to be won as the turn after that began, so eight turns of holding came out as nine and the honour for speed couldn't be had by holding.
 - **The page after a battle counts your own companies and your allies' apart.** Only yours count for bringing everybody home.
+- **In the story he looks again at where your men stand after every order.** War did already. Without it a battle you had saved and opened could go another way.
+- **Men guarding the king's spear stay by it even when there's a blow from behind to be had.** Leaving it is your order to give.
+- **The Tunis and Carthage stay at 7 turns.** Stouter men in Africa were tried and only the Landing got longer, so the numbers were left alone.
