@@ -1519,9 +1519,9 @@ func threats(u: Unit) -> Dictionary:
 		_threat_map = _threats_now(u, foes)
 	return _threat_map
 
-## In War what the last man saw is forgotten after every order and at the turn of the sides. It is kept by where the other
-## side stands and by nothing else, so a war that had just been loaded could think again and settle on something different
-func _look_again() -> void: if mode == "war": _threat_key = ""
+## What the last man saw is forgotten after every order and at the turn of the sides. It is kept by where the other side stands
+## and by nothing else, so a battle that had just been loaded could think again and settle on something different
+func _look_again() -> void: _threat_key = ""
 
 func _threatens(u: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []

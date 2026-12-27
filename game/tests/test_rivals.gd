@@ -764,7 +764,7 @@ func test_driving_them_off_him_saves_him() -> void:
 		var u := _mine(b)
 		_spot(b, m, d, u, 1)
 		m.hp = m.maxhp * 0.5
-		u.atk *= 3
+		u.atk *= 4
 		d.maxhp = 90; d.hp = 90.0; d.mor = 95.0
 		d.facing = HexMap.dir_to(d, u)
 		var f := b.forecast(u, d)
