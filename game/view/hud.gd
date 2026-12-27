@@ -1336,7 +1336,8 @@ func show_tip(c: Cell) -> void:
 	if not c: tip.visible = false; return
 	var t := c.ter()
 	var s := "[b]%s[/b]\n" % (c.name if c.name != "" else t.n)
-	s += "Impassable" if int(t.c) >= 99 else "Move cost %s" % str(float(t.c) / 2.0).trim_suffix(".0")
+	# a gate that is down costs what any road does
+	s += "Impassable" if c.cost() >= 99 else "Move cost %s" % str(float(c.cost()) / 2.0).trim_suffix(".0")
 	if float(t.def): s += " · defence %+d%%" % roundi(float(t.def) * 100)
 	if t.has("heal"): s += " · heals %d" % int(t.heal)
 	if c.fire: s += " · burning"

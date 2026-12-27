@@ -2645,7 +2645,7 @@ func _on_tap(sp: Vector2) -> void:
 		if b.mode == "war" and h and not (b.scenario as War).town_at(h).is_empty(): _deselect(); hud.show_tip(h); _war_tap(h); return
 		# a miss says so, and whoever was picked stays picked
 		hud.show_tip(h)
-		hud.say_hint("%s can't go there this turn" % called(u) if h else "Nothing there")
+		hud.say_hint("%s can't get there this turn. %s" % [called(u), "Tap them to let them go" if touch else "Right click to let them go"])
 		_hint_until = Time.get_ticks_msec() + 4000
 		return
 	if u and (mode == "act" or (mode == "target" and moved)):
@@ -2685,8 +2685,8 @@ func _glowing(sp: Vector2) -> Cell:
 	var best: Cell = null
 	var near := INF
 	for c in on:
-		var tall := c.t == "gate" and field.sunk_at(c) < 0.5
-		if not _box_on(field.cell_pos(c), 2.0, 1.4, 6.0 if tall else 2.2).has_point(sp) or not tall and under and rg.has(under.i): continue
+		var tall := c.t == "gate"
+		if not _box_on(field.cell_pos(c), 2.0, 1.4, lerpf(6.0, 2.4, field.sunk_at(c)) if tall else 2.2).has_point(sp) or not tall and under and rg.has(under.i): continue
 		var far := rig.cam.global_position.distance_to(field.cell_pos(c))
 		if far < near: near = far; best = c
 	return best

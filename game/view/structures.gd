@@ -85,6 +85,8 @@ static func _material(key: String) -> ShaderMaterial:
 	m.set_shader_parameter("arch_normal", load("res://assets/env/structures/arch_normal.webp"))
 	m.set_shader_parameter("macro_noise", load("res://assets/env/ground/macro_noise.png"))
 	m.set_shader_parameter("use_custom", key == "multi")
+	# the doors are what he has to break, so more of a gate is left than of a wall
+	m.set_shader_parameter("stub", 1.8 if key == "gate" else 1.0)
 	m.set_shader_parameter("passage", 1.84 if key == "gate" else 0.0)
 	m.set_shader_parameter("sway", 1.0)
 	_mats[key] = m
@@ -597,11 +599,11 @@ static func _gate(f: Field, batch: Batch, out: Built, c: Cell, gp: Vector2, d: V
 	house.material_override = gate_material()
 	node.add_child(house)
 	var left := MeshInstance3D.new()
-	left.material_override = mat
+	left.material_override = gate_material()
 	left.name = "DoorL"
 	node.add_child(left)
 	var right := MeshInstance3D.new()
-	right.material_override = mat
+	right.material_override = gate_material()
 	right.name = "DoorR"
 	node.add_child(right)
 	var debris := MeshInstance3D.new()

@@ -18,6 +18,7 @@ uniform sampler2DArray arch_albedo : source_color, filter_linear_mipmap_anisotro
 uniform sampler2DArray arch_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
 uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = sway phase, -1 for a length of curtain wall
+uniform float stub = 1.0;            // what is left of it standing when it has gone down
 uniform float passage = 0.0;         // a gatehouse: half the width of the way through it
 uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float gone = 0.0;            // 1 while we look over a general's shoulder: walls in the way go altogether
@@ -93,7 +94,7 @@ void vertex() {
 				dy = -on * s;
 			} else {
 				// the courses keep a hair's breadth between them, so the top one is the one that is seen
-				float cap = mix(11.0, STUB, s);
+				float cap = mix(11.0, stub, s);
 				if (up_was.y > cap) dy = cap + (up_was.y - cap) * 0.012 - up_was.y;
 			}
 			VERTEX += transpose(R) * vec3(0.0, dy, 0.0) / vec3(length(bx), length(by), length(bz));
@@ -115,7 +116,7 @@ vec3 unpack_n(vec4 t) {
 
 void fragment() {
 	// over the way through a gate that has gone down there is nothing left to hold a lintel
-	if (passage > 0.0 && up_was.z > 0.0 && abs(up_was.x) < passage && up_was.y > 11.0 + (STUB - 11.0) * up_was.z) discard;
+	if (passage > 0.0 && up_was.z > 0.0 && abs(up_was.x) < passage && up_was.y > 11.0 + (stub - 11.0) * up_was.z) discard;
 	// only close to the lens, unless there is a film or we are looking over a general's shoulder: past that men_behind
 	// sees to it
 	if (see_through > 0.0 && (gone > 0.0 || film > 0.0 || length(wpos - CAMERA_POSITION_WORLD) < SEE_NEAR) && local_y > mix(2.4, 0.4, gone) && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, mix(0.8, 1.3, gone) * see_through)) discard;
