@@ -2,6 +2,8 @@
 
 `template.zip` is Godot 4.7.1 built for the web with `spear-won.patch` applied and the modules the game never uses left out. `build.sh` makes it again from source. The Windows build runs on stock Godot.
 
+It is built without Godot's deprecated calls (`deprecated=no`). A script that uses one works everywhere else and doesn't load in the browser, and everything that depends on it goes with it. `game/tests/test_smooth.gd` looks for the ones we know, and `tools/godot/webcheck.js` finds the rest.
+
 What the patch changes, all of it in the Compatibility renderer:
 
 - A material's shader is compiled only in the forms it is drawn with. Stock Godot compiles four forms of every one up front.

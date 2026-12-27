@@ -1809,7 +1809,7 @@ func _start_sink() -> void:
 	_sink_img = null
 	for m in _sight_mats(): m.set_shader_parameter("sink_map", Vector2.ZERO)
 	if war or not map.cells.any(func(c: Cell) -> bool: return c.t in SINK_MADE): return
-	_sink_img = Image.create(map.cols, map.rows, false, Image.FORMAT_RG8)
+	_sink_img = Image.create_empty(map.cols, map.rows, false, Image.FORMAT_RG8)
 	for c in map.cells: if Structures.big_of(c) != "": _sink_img.set_pixel(c.col, c.row, Color(0, 1, 0))
 	_sink_tex = ImageTexture.create_from_image(_sink_img)
 	for m in _sight_mats(): _give_sink(m)
