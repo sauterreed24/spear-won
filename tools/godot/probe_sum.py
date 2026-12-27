@@ -146,6 +146,18 @@ else:
                 if h[8] in seen and h[7]: seen[h[8]] = 1
             two += len(seen); caught += sum(seen.values())
         print(f"  companies of his caught from two sides {two}, gone to a blow before the break {pct(caught, two)}")
+        # and by anything at all, within so many turns of it. One the battle ended for before that isn't counted
+        n = [0, 0, 0]; out = [0, 0, 0]
+        for r in rows:
+            seen = {}
+            for h in r.get("hits", []):
+                if h[0] == "B" and h[2] and len(h) > 9 and h[8] not in seen: seen[h[8]] = h[9]
+            for u, t in seen.items():
+                g = r["gone"].get(str(u))
+                for k in range(3):
+                    if g is not None and g <= t + k: n[k] += 1; out[k] += 1
+                    elif t + k < len(r["blows"]) - 1: n[k] += 1
+        if n[0]: print(f"  run or fallen the same turn {pct(out[0], n[0])}, within one more {pct(out[1], n[1])}, within two {pct(out[2], n[2])}")
     if any("hinges" in r for r in rows):
         print()
         for k in list(by) + ["all"]:
