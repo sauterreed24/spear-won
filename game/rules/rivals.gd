@@ -35,10 +35,10 @@ const HABIT := {
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
+const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.3, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.45, 1.5], [1.1, 1.25, 1.2]]
-const LEAN := 0.7               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.55, 1.5], [1.1, 1.25, 1.2]]
+const LEAN := 0.55               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 5]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
@@ -595,7 +595,7 @@ static func _touch(b: Battle, what: String) -> void:
 
 ## your blow has driven an enemy back from `was`. If he was on a company of the marshal's in trouble and isn't now, that saves it
 static func drove(b: Battle, a: Unit, d: Unit, was: Cell) -> void:
-	if on(b) and not of(b).saved and _chosen(b, a, d) and d.alive() and not d.routed and _frees(b, was, b.hex_of(d)): _touch(b, "save")
+	if on(b) and not of(b).saved and not Pursuit.on(b) and _chosen(b, a, d) and d.alive() and not d.routed and _frees(b, was, b.hex_of(d)): _touch(b, "save")
 
 static func _frees(b: Battle, was: Cell, to: Cell) -> bool:
 	return men(b).any(func(u: Unit) -> bool: return in_trouble(u) and HexMap.dist(was, u) == 1 and HexMap.dist(to, u) > 1)
@@ -610,7 +610,7 @@ static func drives_off(b: Battle, d: Unit, f: Dictionary, from: Cell) -> bool:
 ## marched this turn. On the turn you borrow them they are yours, and Battle.relief_targets has them
 static func relief(b: Battle, u: Unit) -> Array[Unit]:
 	var out: Array[Unit] = []
-	if not on(b) or not yours(u) or not b.can_order(u) or u.hero or u.cls == "siege" or u.away or int(of(b).borrowed) == b.turn: return out
+	if not on(b) or not yours(u) or not b.can_order(u) or u.hero or u.cls == "siege" or u.away or Pursuit.on(b) or int(of(b).borrowed) == b.turn: return out
 	for o in men(b): if in_trouble(o) and HexMap.dist(o, u) == 1 and _can_swap(b, u, o, b.hex_of(u)): out.append(o)
 	return out
 
