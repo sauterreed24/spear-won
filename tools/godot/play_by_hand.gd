@@ -13,6 +13,9 @@ func bad(t: String) -> void:
 	if said.has(t): return
 	said[t] = 1
 	print("PROBLEM ", t, "   after: ", last)
+	# where the corner of the screen stood, for a button that wouldn't fit
+	for h: Hud in get_tree().root.find_children("*", "Hud", true, false):
+		if t.begins_with("cut off") or t.begins_with("off screen"): print("  the corner: ", h.ord.get_global_rect(), " wants ", h.ord.get_combined_minimum_size(), " hold ", h.hold_btn.get_global_rect() if h.hold_btn.visible else "away", " size ", h.size, " runs ", h.is_processing(), " busy ", h.end_btn.disabled)
 func fr(n: int) -> void:
 	for i in n: await get_tree().process_frame
 func click(p: Vector2, btn := MOUSE_BUTTON_LEFT) -> void:

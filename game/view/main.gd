@@ -915,11 +915,11 @@ func _on_war_finished(won: bool) -> void:
 	if won and Peace.owed(w):
 		v._autosave()
 		var said := await PeaceView._over(v, "win")
-		if v != view: return
+		if not is_instance_valid(v) or v != view: return
 		Peace.sign(w, "A", said.terms)
 		await v.play(b.take_events())
 	elif not won and w.state.why != "asked": await PeaceView._over(v, "lost")
-	if v != view: return
+	if not is_instance_valid(v) or v != view: return
 	DirAccess.remove_absolute(WAR_SAVE)
 	var S: Dictionary = w.state
 	var done := Deeds.war(b, won)
