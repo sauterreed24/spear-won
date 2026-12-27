@@ -304,3 +304,13 @@ func test_a_second_retreat_later_on() -> void:
 	assert_true(Retreat.offered(b))
 	assert_ne(Retreat.sound(c, b, ""), {})
 	assert_eq(int(c.data.retreats), 2)
+
+func test_the_king_knows_who_led_them_out_whoever_wears_it_now() -> void:
+	var c := _camp(2)
+	var b := _lost("halycus", c)
+	var led: String = Retreat.sound(c, b, "").who
+	assert_eq(c.data.rear.led, led)
+	Rivals.standing(c)
+	c.data.wears = ""         # the king has just taken it off him
+	c = Campaign.from_json(c.to_json())
+	assert_eq(Retreat.tonight(c).lines[0].t, Story.heard(GamesTalk.credit(c, led), c.data.flags)[0].t)
