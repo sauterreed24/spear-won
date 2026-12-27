@@ -779,3 +779,11 @@ What you see:
 - **The page after a win counts your own losses once.** Companies lost by the marshal or an ally are given separately, and only when there were some.
 - **A name that costs you your word is in amber on the choice.** You can still shout it.
 - **In War the king, Ptolemy and the enemy general send word in the first days.** Each has one line for each thing, one a morning at the start of your turn, and none on a morning with other news. The king stays at his table and never speaks on the field. After turn 12 it stops.
+
+## R22, the three parts put together
+
+- **When the count of leaves moves, the line under it gives the change and the reason.** "Craterus -1" and whose men ran. It used to be worked out from the battle's log and could name the wrong company. If a company with no leaves runs, it says nothing.
+- **Nothing is laid over that line.** The warning about your general and the enemy's order both stand below it.
+- **The camp says drill everywhere.** One button said drill and the page behind it said doctrine.
+- **In War a word from the king waits seven seconds for a lesson and then he's heard.** It used to wait until the lesson was closed, and a player who left the lesson up never heard from anybody. It also waits while a town's page is open, because the bubble was behind the page.
+- **What envoys did stays on the screen after the town's page is drawn again.** Sending them from that page wiped the answer out at once.
