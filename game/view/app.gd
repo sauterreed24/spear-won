@@ -8,6 +8,7 @@ func _exit_tree() -> void:
 	UnitNode.field_height = Callable()
 	Crowd.release()
 	StandardNode.release()
+	WingShow.release()
 	PlanSigns.release()
 	PlanTablet.release()
 	SquareView.release()

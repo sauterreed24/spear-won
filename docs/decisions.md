@@ -697,3 +697,14 @@ What you see:
 - **Perdiccas takes more care once half his men are gone.** He still goes in first. Then he strikes only where it pays and no more than one of them can get at him, or where he can break somebody, and otherwise he falls back towards you. He was losing both companies in half his battles.
 - **When a marshal's friends have a place of yours the enemy keeps 55% of his padding, where it was 70%.** With the marshals doing more, shouting your own name every time won 6 more of the next battles in 100 than giving it away.
 - **The enemy at the Halycus and the Tunis on Veteran is a little stiffer.** A marshal who does more made both shorter.
+
+## R22, on the battle screen
+
+- **A marshal's men stay in our purple and wear his sign beside their plate.** Craterus has a lion, Perdiccas a ring, Seleucus an anchor and Ptolemy an eagle. A second army colour would have looked like a third side.
+- **His lines are faint until you point at him or at the man he's after.** Two arrows drawn at full strength every turn would hide the ground you're trying to read.
+- **The count sits under our half of the army bar.** The names of what each leaf was won for are on the hover, because you want the score all day and the reasons once.
+- **Borrowing is on his card and nowhere else.** You're looking at his men when you want them, and the row of orders stays as it was.
+- **Favours are one button at the top, there only while somebody owes you.** Most players will meet it once they've earned it.
+- **The danger marks still show where a marshal's men stand now.** What the enemy could do after he moves is a guess, and the hover says so.
+- **End turn asks about Seleucus' company with the cost on the button.** It is the question the button already asks in War, so nobody has to learn a new box.
+- **A captain who comes back stops the picture for four seconds.** He is the only one who does. A leaf flies to the count, and a captain falling or getting away has his face and a line.

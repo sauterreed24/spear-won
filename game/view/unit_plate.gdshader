@@ -20,6 +20,8 @@ uniform float widest = 4.7;             // metres
 uniform float small = 0.0;              // 1: only the tile, with a sliver of strength under it, the same size at every height
 uniform float spent = 0.0;              // 1: broken men, so the army's colour goes out of it
 uniform float num = 0.0;                // 1 to 12: which of several companies of one kind this is, on a tab before the tile
+uniform sampler2D crest : filter_linear_mipmap, repeat_disable, hint_default_transparent;
+uniform vec4 crest_dye : source_color = vec4(0.0);      // the man they follow, on the same tab: a marshal of ours or a captain of theirs. Clear for none
 uniform float lit = 0.0;                // 1: the pointer is on them or on their tile, 2: the one that is chosen
 varying vec2 pv;
 varying float words;
@@ -58,14 +60,23 @@ void fragment() {
 	vec3 cream = lin(vec3(0.965, 0.918, 0.816));
 	float low = morale >= 0.0 ? 0.0 : 3.0;
 	vec2 px = small > 0.5 ? pv - vec2(41.0, 0.0) : pv;      // the tile over the middle of them
-	float tab = num > 0.5 ? 17.0 : 0.0;
+	float tab = crest_dye.a > 0.5 ? 23.0 : num > 0.5 ? 17.0 : 0.0;
 	if (lit > 0.5) {
 		// a white line round the whole of it, so the chosen one is found at a glance
 		float all = small > 0.5 ? box(px, vec2(-55.0 - tab, -9.5), vec2(-27.0, 25.0), 4.0) : box(px, vec2(-55.0 - tab, -3.0), vec2(53.0, 25.0), 4.0);
 		over(d, glaze, 0.8 * smoothstep(aa, -aa, all - 4.0));
 		over(d, vec3(1.0), smoothstep(aa, -aa, all - 2.6) * (lit > 1.5 ? 1.0 : 0.75));
 	}
-	if (num > 0.5) {
+	if (crest_dye.a > 0.5) {
+		float t = box(px, vec2(-78.0, -2.0), vec2(-50.0, 24.0), 4.0);
+		over(d, glaze, smoothstep(aa, -aa, t));
+		over(d, crest_dye.rgb * (0.75 + 0.35 * smoothstep(-2.0, 24.0, px.y)), smoothstep(aa, -aa, t + 1.6));
+		vec2 q = (px - vec2(-76.4, -0.2)) / vec2(22.4, 22.4);
+		float in_it = step(0.0, min(q.x, q.y)) * step(max(q.x, q.y), 1.0);
+		over(d, glaze, 0.6 * in_it * texture(crest, vec2(q.x, 1.0 - q.y) + vec2(-0.04, -0.05)).a);
+		over(d, cream, in_it * texture(crest, vec2(q.x, 1.0 - q.y)).a);
+	}
+	else if (num > 0.5) {
 		over(d, glaze, 0.95 * smoothstep(aa, -aa, box(px, vec2(-72.0, -2.0), vec2(-50.0, 24.0), 4.0)));
 		float n = num - 1.0;
 		vec2 cell = n < 7.5 ? vec2(n * 64.0, 448.0) : vec2((n - 4.0) * 64.0, 192.0);

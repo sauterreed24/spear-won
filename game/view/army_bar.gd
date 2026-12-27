@@ -8,6 +8,7 @@ extends PanelContainer
 
 const WIDE := 332.0
 const TALL := 24.0
+const GAMES := 462.0             ## with a marshal's count under our half of it there has to be room for the names
 const PIP := 13.0
 const OURS := Color("#8e68d6")
 
@@ -45,6 +46,9 @@ var _next := ["", ""]            ## the reason for the change about to be shown
 var _spent := 0.0                ## pips that have just gone, burning out
 var _gone := 0
 var _foe := Color("#c0392b")
+var rival := ""                  ## the marshal on the wing, whose leaves and ours are counted under our half
+var leaves: Array = []           ## [his, ours], as the screen has shown them
+var _bump := 0.0                 ## the count has just changed
 var _threat := 0.0               ## what the blow being weighed up would take off his army
 
 func _init() -> void:
@@ -130,6 +134,31 @@ func threaten(n: float) -> void:
 	_threat = maxf(n, 0.0)
 	_pic.queue_redraw()
 
+## the count of leaves, or none of it: [his, ours]. `new`: one has just come or gone
+func count(who: String, now: Array, new := false) -> void:
+	if new and now != leaves: _bump = 1.4
+	if who == rival and now == leaves: return
+	if who != rival:
+		rival = who
+		_pic.custom_minimum_size.x = GAMES if who != "" and get_viewport_rect().size.x > 760.0 else WIDE
+		reset_size()
+	leaves = now.duplicate()
+	_pic.queue_redraw()
+
+## what stands under our half, as [[words, is he ahead], ...]
+func _tally() -> Array:
+	if rival == "" or leaves.size() < 2: return []
+	return [["%s %d" % [Rivals.NAMES[rival], leaves[0]], leaves[0] >= leaves[1]], ["%s %d" % ["Menon", leaves[1]], leaves[1] > leaves[0]]]
+
+const TALLY_PX := 15
+func _tally_wide() -> float:
+	var x := 18.0
+	for p: Array in _tally(): x += UIKit.bold_font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TALLY_PX).x + 10.0
+	return x
+
+## where a leaf flies to, on the screen
+func leaf_at() -> Vector2: return _pic.global_position + Vector2(8, 18)
+
 func set_mom(n: int) -> void:
 	if n < mom: _gone = mom - n; _spent = 0.9
 	mom = n
@@ -146,6 +175,7 @@ func _process(d: float) -> void:
 			if _mark[s].t <= 0.0: _mark[s] = {}
 			busy = true
 	if _spent > 0.0: _spent -= d; busy = true
+	if _bump > 0.0: _bump -= d; busy = true
 	if busy: _pic.queue_redraw()
 
 func _paint() -> void:
@@ -181,6 +211,13 @@ func _paint() -> void:
 			var pts := func(r: float) -> PackedVector2Array: return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.85, 0), c + Vector2(0, r), c + Vector2(-r * 0.85, 0)])
 			_pic.draw_colored_polygon(pts.call(5.0), Color("#e0654a") if i < mom else Color("#5a443a"))
 			if i >= mom and i < mom + _gone and _spent > 0.0: _pic.draw_colored_polygon(pts.call(5.0 + (0.9 - _spent) * 9.0), Color(1.0, 0.8, 0.5, _spent))
+	if rival != "" and (w > 400.0 or _mark[0].is_empty()):
+		var x := 18.0
+		var hot := clampf(_bump, 0.0, 1.0)
+		_pic.draw_texture_rect(Icons.tex("leaf", 40), Rect2(Vector2(0, row - 8) - Vector2.ONE * hot * 2.5, Vector2(16, 16) + Vector2.ONE * hot * 5.0), false, Color("#a9c26a").lerp(Color("#f4ffb8"), hot))
+		for p: Array in _tally():
+			_pic.draw_string(UIKit.bold_font, Vector2(x, row + 5), p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TALLY_PX, (UIKit.GOLD if p[1] else Color("#c9b9a0")).lerp(Color.WHITE, hot))
+			x += UIKit.bold_font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, TALLY_PX).x + 10.0
 	if war:
 		# what it is a bar of. The signs come and go on either side of the word
 		var f := UIKit.bold_font
@@ -208,7 +245,34 @@ func _about(at: Vector2) -> String:
 	if b == null: return ""
 	if war: return will_words(ceili(_val[0]), ceili(_val[1]), War.FAC[b.scenario.state.foe].n, _told, WarPanel.will_now(b.scenario as War))
 	var p := at - _pic.position
-	return (his_hand(b) if p.y > 10.0 and p.x > WIDE - Foe.MAX * PIP - 10.0 and Foe.on(b) else words())
+	if rival != "" and p.y > 10.0 and p.x < _tally_wide() + 6.0: return leaf_words(b)
+	return (his_hand(b) if p.y > 10.0 and p.x > _pic.size.x - Foe.MAX * PIP - 10.0 and Foe.on(b) else words())
+
+## who has broken whom, and which of it counts
+static func leaf_words(b: Battle) -> String:
+	if not Rivals.on(b): return ""
+	var r := Rivals.of(b)
+	var who: String = Rivals.NAMES[r.who]
+	var n := Rivals.counts(b)
+	var out := "Whoever broke more of them has earned the day. %s has %d and you have %d. If it's level it's his." % [who, n[0], n[1]]
+	if r.who == "ptolemy": out += "\nPtolemy keeps the count himself. He started at %d." % int(r.start)
+	if r.promise: out += "\nYou promised to shout Ptolemy, whoever earned it."
+	out += "\n" + _leaves_of("\n%s" % who, r.log.filter(func(x: Dictionary) -> bool: return x.w == "his"))
+	# one company of yours is weighed against his two: your best
+	var best: Unit = null
+	for u in b.units: if Rivals.yours(u) and u.leaves > 0 and (best == null or u.leaves > best.leaves): best = u
+	var mine: Array = r.log.filter(func(x: Dictionary) -> bool: return x.w == "mine")
+	out += _leaves_of("\nYou, by your best company%s" % (", %s" % b.called(best) if best else ""), mine.filter(func(x: Dictionary) -> bool: return int(x.id) == 0 or best and int(x.id) == best.id))
+	var rest := 0
+	for x: Dictionary in mine: if int(x.id) != 0 and best and int(x.id) != best.id: rest += int(x.n)
+	if rest > 0: out += "\nYour other companies have %d, and only the best one counts" % rest
+	return out.strip_edges()
+
+static func _leaves_of(head: String, l: Array) -> String:
+	if l.is_empty(): return ""
+	var out := head
+	for x: Dictionary in l: out += "\n%s: %+d" % [str(x.of).left(1).to_upper() + str(x.of).substr(1), int(x.n)]
+	return out + "\n"
 
 ## a finger can't hover: a tap puts the same words on the screen
 signal tapped(text: String)

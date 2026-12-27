@@ -85,6 +85,7 @@ func _layout() -> void:
 	top.size = Vector2.ZERO
 	threat_btn.text = "" if _slim or vs.x < 1100 else "Danger"
 	log_btn.text = "" if _slim or vs.x < 1100 else "Chronicle"
+	favour_btn.text = "" if vs.x < 1100 else "Favours"
 	tools.size = Vector2.ZERO
 	tools.position = Vector2(vs.x - tools.get_combined_minimum_size().x - pad, pad)
 	obj_l.visible = not narrow
@@ -197,9 +198,15 @@ func _build_top() -> void:
 	tools = PanelContainer.new()
 	tools.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45), 1, 10, 5))
 	add_child(tools)
+	# a button that comes or goes, or a longer word on one, and the row still ends at the edge of the screen
+	tools.minimum_size_changed.connect(func() -> void: _place_tools.call_deferred())
 	var tb := HBoxContainer.new()
 	tb.add_theme_constant_override("separation", 5)
 	tools.add_child(tb)
+	# there only while one of the marshals owes you something
+	favour_btn = _tool("bone", "Favours", "What the marshals owe you, and calling it in")
+	favour_btn.visible = false
+	tb.add_child(favour_btn)
 	threat_btn = _tool("threat", "Danger", "Show what the enemy can strike next turn, and who he means to strike (T)")
 	threat_btn.toggle_mode = true
 	tb.add_child(threat_btn)
@@ -346,6 +353,9 @@ func _build_orders() -> void:
 	hold_btn = UIKit.button("Hold the rest", func(): hold_pressed.emit(), 14)
 	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to %s." % hero_name)
 	hold_btn.visible = false
+	retreat_btn = UIKit.button("Sound the retreat", func() -> void: pass, 14)
+	retreat_btn.visible = false
+	ends.add_child(retreat_btn)
 	ends.add_child(hold_btn)
 	ends.add_child(end_btn)
 	_left_l = UIKit.label("", 13, Color(UIKit.CREAM, 0.8))
@@ -362,6 +372,9 @@ func _build_orders() -> void:
 	move_child(roll, 0)
 var _left_l: Label
 var hold_btn: Button
+var retreat_btn: Button          ## there when the battle is as good as lost (Retreat.offered). WingShow sees to it
+var favour_btn: Button
+var card_fn := Callable()        ## what else belongs on a company's card: (Unit, VBoxContainer). A marshal's or a captain's (WingShow.card)
 signal hold_pressed
 var _loose := 0                  ## companies that will move by themselves when the turn ends
 var _ord_box: VBoxContainer
@@ -407,10 +420,11 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 		var number := int(num.call(u)) if num.is_valid() else 0
 		var its_name: String = u.name + (" " + str(BattleView.ROMAN[number]) if number > 0 else "")
 		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
+		if not Rivals.obeys(b, u) and not u.routed: how = "They go by %s orders" % Rivals.whose(u.wing)
 		var words := UIKit.tip("%s\nStrength %d of %d. %s" % [its_name, roundi(u.hp), u.maxhp, how])
 		if war: words = "[b]%s[/b]\n%s" % [words.get_slice("\n", 0), words.substr(words.find("\n") + 1)]
 		t.show_as(ground, Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35), 3 if u == sel else 2 if can else 1, can or u == sel,
-			u.hp / u.maxhp, Standing.of(u) if war and not u.hero else "", number, words)
+			u.hp / u.maxhp, Standing.of(u) if war and not u.hero else "", number, words, u.wing)
 		if _hov_over == t: hover_tip(words, t)
 	for id: int in _tiles.keys():
 		if ids.has(id): continue
@@ -436,6 +450,7 @@ class RollTile extends Button:
 	var _hp := 1.0
 	var _order := ""
 	var _num := 0
+	var _wing := ""          ## the marshal they follow
 	func _init(id_: int, war: bool) -> void:
 		id = id_
 		_war = war
@@ -444,13 +459,13 @@ class RollTile extends Button:
 		expand_icon = true
 		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_theme_font_size_override("font_size", 1)      # it has no words, and the room kept for them would stop it from getting lower
-	func show_as(ground: Color, rim: Color, thick: int, awake: bool, hp: float, order: String, num: int, words_: String) -> void:
+	func show_as(ground: Color, rim: Color, thick: int, awake: bool, hp: float, order: String, num: int, words_: String, wing := "") -> void:
 		words = words_
 		if not _war: tooltip_text = words_
-		var look := [ground, rim, thick, awake, snappedf(hp, 0.005), order, num]
+		var look := [ground, rim, thick, awake, snappedf(hp, 0.005), order, num, wing]
 		if look == _look: return
 		_look = look
-		_hp = hp; _order = order; _num = num
+		_hp = hp; _order = order; _num = num; _wing = wing
 		var st := UIKit.box(ground, rim, thick, 8, 7)
 		st.content_margin_bottom = 13
 		if num > 0: st.content_margin_right = 14
@@ -482,6 +497,11 @@ class RollTile extends Button:
 			draw_line(Vector2(41, 3), Vector2(41, 10), Color.WHITE, 2.5)
 			draw_line(Vector2(41, 12), Vector2(41, 14), Color.WHITE, 2.5)
 		Hud._order_sign(self, _order)
+		if _wing != "":
+			# his sign on his colour in the corner, as it stands before their plate on the field
+			var dye: Color = WingShow.DYE.get(_wing, UIKit.TERRA)
+			draw_colored_polygon(PackedVector2Array([Vector2(24, 2), Vector2(46, 2), Vector2(46, 24), Vector2(28, 24), Vector2(24, 20)]), dye.darkened(0.3))
+			draw_texture_rect(Icons.tex(WingShow.MARK.get(_wing, "crown"), 36), Rect2(26, 4, 18, 18), false, UIKit.CREAM)
 		if _num > 0:
 			var f := UIKit.heavy_font
 			var t: String = BattleView.ROMAN[_num]
@@ -581,9 +601,18 @@ func ask_end(n: int) -> void:
 	_left_l.text = ""
 	for k: String in ["normal", "hover"]: end_btn.add_theme_stylebox_override(k, _end_box(Color("#8c2f1c"), false))
 
+## the same about something else: `t` on the button, and what there is to say about it over the field
+func ask_end_word(t: String, why: String) -> void:
+	ask_end(0)
+	end_btn.text = t
+	_end_why = true
+	say_hint(UIKit.tip(why, 74))
+var _end_why := false
+
 func calm_end() -> void:
 	if not asking_end: return
 	asking_end = false
+	if _end_why: _end_why = false; say_hint("")
 	end_btn.text = "End turn"
 	end_btn.add_theme_font_size_override("font_size", 22)
 	_say_left()
@@ -602,6 +631,14 @@ func _draw_laurels() -> void:
 		laurels.draw_colored_polygon(pts, Color("#6fb6e8") if on else Color("#25303a"))
 		pts.append(pts[0])
 		laurels.draw_polyline(pts, Color("#c8e6ff") if on else Color("#4a5a68"), 1.4, true)
+
+## something new to press: it lights up for a moment
+func nudge(c: Control) -> void:
+	c.pivot_offset = c.size * 0.5
+	var tw := c.create_tween()
+	for i in 2:
+		tw.tween_property(c, "modulate", Color(1.7, 1.55, 1.2), 0.25)
+		tw.tween_property(c, "modulate", Color.WHITE, 0.45)
 
 ## the general's commands: [[skill id, why it can't be given now or ""], ...]; `on` is the one being aimed
 func set_commands(list: Array, on := "") -> void:
@@ -793,6 +830,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 		hb.add_child(ct)
 		var goal := Asks.goal(b.scenario.camp, u.rec) if b.scenario and b.scenario.camp else ""
 		if goal != "": card_box.add_child(MenScreen.text(goal, 15, UIKit.GOLD))
+	if card_fn.is_valid(): card_fn.call(u, card_box)
 	var stats := GridContainer.new()
 	stats.columns = 3
 	stats.add_theme_constant_override("h_separation", 8)
@@ -829,7 +867,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))
 		tags.append("Costs no command")
 		tags.append("No charges left in him" if left == 0 else "1 charge left in him" if left == 1 else "%d charges left in him" % left)
-	elif u.side == "A" and not u.hero and u.alive() and b.cost(u) > 0: tags.append("Costs %d command" % b.cost(u))
+	elif u.side == "A" and not u.hero and u.alive() and b.cost(u) > 0 and Rivals.obeys(b, u): tags.append("Costs %d command" % b.cost(u))
 	if tags.size():
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1184,6 +1222,12 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 		"pinned": t += "[color=#eabd45]They've nowhere to go.[/color] Their morale will drop by %d more\n" % Ground.PINNED
 	for x: String in f.get("bolt", []): t += "[color=#eabd45]%s[/color]\n" % x
 	for x in beyond(f): t += x + "\n"
+	# what it means to a captain of theirs or to the marshal beside us. Two lines at most, and what it costs is always one of them
+	var says: Array = f.get("says", []).duplicate()
+	var theft: String = f.get("theft", "")
+	if theft in says and says.find(theft) > 1: says.erase(theft); says.insert(1, theft)
+	for x: String in says.slice(0, 2): t += "[color=%s][b]%s[/b][/color]\n" % ["#ffb070" if x == theft else "#eabd45", x]
+	if says.size() > 2: r.tooltip_text = UIKit.tip("\n".join(says.slice(2))); r.mouse_filter = Control.MOUSE_FILTER_STOP
 	for x: String in f.get("town", []): t += "[color=#e08a70]%s[/color]\n" % x
 	if str(f.get("fall", "")) != "": t += str(f.fall) + "\n"
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
