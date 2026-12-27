@@ -15,7 +15,7 @@ Greek friends broke a knucklebone and kept half each, so a debt here is half a b
 | | Wants | Style | Wing | Secret |
 |---|---|---|---|---|
 | Perdiccas | To hear he was right to pick up the ring | Goes at the nearest enemy from turn 1. +15% on a company nobody has struck this turn. Never falls back, takes any bait | Companions, hypaspists | With the ring on he sealed a letter keeping Craterus in Cilicia [I] |
-| Craterus | To take the veterans home | Stands until turn 4 or until struck, then goes for any enemy under half, +25% | Two phalanxes | He brought Philotas's mistress to the king as an informer (Plutarch) |
+| Craterus | To take the veterans home | Stands until turn 4 or until struck, then goes for any enemy under half, +50% | Two phalanxes | He brought Philotas's mistress to the king as an informer (Plutarch) |
 | Seleucus | You back in his file | His elephant goes forward only with a company of yours within 2 hexes | Elephant, hypaspists | He put the king's diadem on in the reeds [I]. The ancient writers disagree about who did |
 | Ptolemy | To be the only man whose account survives | Off the field until turn 3, with a flag on his hex from turn 1. Strikes sides and rears, then steps back 2 | Agrianians, prodromoi | His book says he captured Bessus. Aristobulus says two Persians handed him over |
 
@@ -52,13 +52,13 @@ The pitch let Perdiccas move before you. That's dropped, because his line would 
 
 | | When | Result |
 |---|---|---|
-| Save his wing | You break an enemy beside a company of his that is under half | He owes you |
+| Save his wing | You break an enemy beside a company of his that is under two thirds or wavering | He owes you |
 | Take his kill | You break an enemy his men struck on their last move | You owe him |
 | Leave him to it | Both his companies break with none of yours within 3 hexes | You owe him |
 
 A blow that is both a save and a theft is a save.
 
-**Let him bleed.** Each company of his that breaks takes a leaf off his count, down to none. His card says it beforehand. "Under half. If they run he loses a leaf." That is the honest gain. Leave him to it is the price of doing it twice and from far off.
+**Let him bleed.** Each company of his that breaks takes a leaf off his count, down to none. His card says it beforehand. "In trouble. If they run he loses a leaf." That is the honest gain. Leave him to it is the price of doing it twice and from far off.
 
 **On screen.**
 
@@ -154,7 +154,7 @@ When a bone can't move, a leaf does. A second theft is his leaf. A save by you w
 - Agree and the debt is paid. Refuse and it's gone too, but your army starts 15 morale down (tune). The card shows both.
 - Seleucus calls only when he has the wing. If you press End turn with his company too far off, the game warns you, and going ahead costs the same 15.
 - Ptolemy's promise leaves one button on the page and makes no new bone.
-- You may call one favour a battle, from anybody who owes you, on the field or not. If the enemy has no plan to call, Ptolemy's is greyed out.
+- You may call one favour a battle, from anybody who owes you, on the field or not. It works twice in that battle. If the enemy has no plan to call, Ptolemy's is greyed out.
 
 **The bone from Opis.** Seleucus holds one of yours from the start. "From Opis. He hasn't said what for." He calls it at Tunis. After Lilybaeum he explains. The king asked him for fourteen men and he brought thirteen [I]. Nothing earlier may hint at it, the Library included.
 

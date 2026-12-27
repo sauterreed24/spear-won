@@ -260,6 +260,17 @@ func test_the_enemy_is_stiffer_with_a_marshal_about_and_so_are_his_late_men() ->
 	assert_eq(b2.unit_by_id(d.id).heart, h)
 	assert_eq(Rivals.stiff(T.beach()), 1.0)
 
+## a marshal's friends who took a place of yours are worth less padding on the other side
+func test_the_enemy_is_less_stiff_when_you_gave_up_a_place() -> void:
+	var c := _camp(5)
+	c.data.wears = "ptolemy"
+	assert_eq(Rivals.takes(c), 1)
+	var given := Rivals.stiff(_battle("tunis", c))
+	assert_almost_eq(given, 1.0 + (Rivals.STIFF[5][1] - 1.0) * Rivals.LEAN, 0.001)
+	c = _camp(5)
+	c.data.wears = "menon"
+	assert_gt(Rivals.stiff(_battle("tunis", c)), given)
+
 ## the bot does what a person would with a man who's going under, and with men it could borrow
 func test_the_bot_looks_after_the_wing() -> void:
 	var b := _battle("lily")

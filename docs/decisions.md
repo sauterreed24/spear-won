@@ -659,3 +659,17 @@ What you see:
 - **The king gives a reason read off the count.** He says who had the general, who reached the spear, or how many a company broke, so the page agrees with what you saw.
 - **Seleucus wears a helmet with a bull's horn, as on his coins.** The coins are later than this story. At the size of a thumbnail he needs something nobody else has.
 - **A captain's scar is where he was hurt.** The jaw for a blow from the side, a bandaged eye for missiles, the brow for a charge and the nose for anything else.
+
+## R22, joined and tuned
+
+- **There is one rule for getting away, and his own men are never a wall in either mode.** It was written twice, once for the story and once for War, and two rules would have made two games.
+- **His company is in trouble under two thirds of its men, or when it is wavering.** At under half the bot saved nobody in 16 campaigns, because companies that far gone broke before you could get there.
+- **A favour you call works twice in its battle.** Shouting your own name every time won 6 more of the next battles in 100 than giving it away, so what you get for a gift had to be worth more.
+- **From the Landing on, the enemy stands up to more of a beating when a marshal is with you.** Fuller companies alone made those battles hardly any longer. They end when an army loses heart, and that is now slower.
+- **The enemy who comes up late is as full as the enemy who was there from the start.** A marshal's two companies used to meet the late ones at their old size.
+- **Hanno has one more company of Iberians on the road at the Tunis.** It is the shortest battle in the story and most of all wants a second half.
+- **A marshal's companies are picked men, four levels above the army and five on Companion, and a third fuller.** Without it he earned the day too seldom for the shout to be a question.
+- **Craterus hits a company under half 50% harder.** He waits until turn 4 and was earning one day in five.
+- **The men on the walls of Eryx town stand longer than the ones at the temple.** That road was won at the first try every time.
+- **The bot borrows a marshal's company whenever it can break somebody he isn't going for.** A person would. It used to wait until things were going badly.
+- **The enemy is stiffened less when a marshal's friends have taken one of your places.** On Companion, giving the shout away every time won 57 of the next battles in 100 and keeping it won 70. You had paid a company for the marshal's men and the enemy was padded as if you hadn't.

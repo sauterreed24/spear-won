@@ -35,6 +35,7 @@ const HABIT := {
 const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
 const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.45, 1.5], [1.1, 1.25, 1.2]]
+const LEAN := 0.7               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 5]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
@@ -253,8 +254,9 @@ static func join(b: Battle) -> void:
 		var minds := passed_over(camp, who)
 		if minds != "": _move(b, minds, -1)
 	_field(b, who)
-	r.stiff = STIFF[b.chapter][_hard(b)]
-	r.heart = HEART[b.chapter][_hard(b)] * float(HILL.get(b.scenario.id(), 1.0))
+	var more := LEAN if takes(camp) else 1.0
+	r.stiff = 1.0 + (float(STIFF[b.chapter][_hard(b)]) - 1.0) * more
+	r.heart = 1.0 + (float(HEART[b.chapter][_hard(b)]) * float(HILL.get(b.scenario.id(), 1.0)) - 1.0) * more
 	for u in b.units: if u.side == "B": stiffen(b, u)
 	_favour(b, camp)
 	b.army.shown = Army.bar(b)
@@ -432,6 +434,8 @@ static func plan(b: Battle) -> Dictionary: return RivalMind.plan(b)
 ## End turn. His men go first, then your standing orders, then the enemy. True when that has ended the battle
 static func move(b: Battle) -> bool:
 	if not on(b): return false
+	# (what he does is what he drew. Worked out again once the phase has changed, a near tie can fall the other way)
+	var going := RivalMind.plan(b)
 	var u := loose(b)
 	if u:
 		of(b).tied = 0
@@ -442,7 +446,6 @@ static func move(b: Battle) -> bool:
 	if list.size():
 		b.phase = "drill"
 		b.emit("wing", {"what": "moves", "who": of(b).who, "ids": list.map(func(o: Unit) -> int: return o.id)})
-		var going := RivalMind.plan(b)
 		for o in list:
 			if b.over or Pursuit.on(b): break
 			await b._breath()
