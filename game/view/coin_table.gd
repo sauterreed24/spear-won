@@ -164,7 +164,7 @@ class Picture extends Control:
 		tw.tween_interval(0.35)
 		tw.tween_callback(func(): held = false)
 		tw.tween_method(func(v: float): fall = CUP + Vector2(0, -34 + 34 * v * v); queue_redraw(), 0.0, 1.0, 0.13)
-		tw.tween_callback(func(): fall = Vector2.INF; gone = -1; t.left -= 1; Audio.sfx("coin_cup", Vector3.INF, 2.0); queue_redraw())
+		tw.tween_callback(func(): fall = Vector2.INF; gone = -1; t.left -= 1; t._head.text = t._count_words(); Audio.sfx("coin_cup", Vector3.INF, 2.0); queue_redraw())
 		tw.tween_interval(0.3)
 		to.call(CUP + Vector2(24, -140), 0.8)
 		await tw.finished

@@ -203,7 +203,7 @@ class Card extends Button:
 		# what each of them did today, or how often each has been shouted when it's the last one
 		var n_ := Rivals.wreaths(f.camp, o.k) + (1 if o.k == f.page.earned else 0) if f.page.final else int(f.page.mine if o.k == "menon" else f.page.his) if o.k in ["menon", f.page.who] else 0
 		if n_ > 0: vb.add_child(Leaves.new(n_, f.page.final, slim))
-		var d := MenScreen.text(o.d, 16 if slim else 18, UIKit.CREAM if o.ok else Color("#f08a78"))
+		var d := MenScreen.text(o.d, 16 if slim else 18, (UIKit.CREAM if int(o.get("cost", 0)) == 0 else Color("#f0b078")) if o.ok else Color("#f08a78"))
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(d)
 		if not o.ok: por.modulate = Color(0.6, 0.58, 0.56)

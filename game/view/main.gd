@@ -557,8 +557,8 @@ func _on_finished(won: bool) -> void:
 	if str(sm.log) != "": paras.append(str(sm.log) + ".")
 	if AfterBreak.how(b) != "": paras.append(AfterBreak.how(b))
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Missed: won by turn %d (it took you %d)" % [sm.par, sm.turns], "[color=#eabd45]+500[/color]" if sm.swift else ""])
-	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Missed: no company lost (you lost %d)" % b.lost_own, "[color=#eabd45]+500[/color]" if sm.whole else ""])
-	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].%s" % [CampScreen._dr(int(sm.pay)), b.slain, _lost_too(b)])
+	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Missed: no company lost", "[color=#eabd45]+500[/color]" if sm.whole else ""])
+	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].%s" % [CampScreen._dr(int(sm.pay)), b.slain, "" if sm.whole and b.lost <= b.lost_own else "   " + _losses(b)])
 	paras.append_array(AfterBreak.brought(sm.pursuit, b))
 	if sm.unlock.size():
 		var names := []
@@ -585,10 +585,10 @@ func _on_finished(won: bool) -> void:
 		return
 	_open_camp()
 
-## the companies that weren't yours and were lost: yours have been counted already, on the line above
-static func _lost_too(b: Battle) -> String:
+## the companies we lost, yours told apart from the marshal's and the allies'
+static func _losses(b: Battle) -> String:
 	var n := b.lost - b.lost_own
-	return "" if n <= 0 else "   Lost by the men beside you [b]%d[/b]." % n
+	return "You lost [b]%s[/b] of your own companies%s." % [b.lost_own if b.lost_own else "none", "" if n <= 0 else " and [b]%d[/b] of your allies'" % n]
 
 ## he died in the battle that has just been won: his last hour, before anybody is named for anything
 func _his_hour(b: Battle) -> void:
@@ -645,7 +645,7 @@ func _defeat(b: Battle) -> void:
 		var can := Retreat.offered(b)
 		var paras := [" ".join([b.end_text, Tale.why(b), "You can fight this chapter again."].filter(func(t: String) -> bool: return t != ""))]
 		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
-		paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]%s" % [b.slain, b.lost_own, _lost_too(b)])
+		paras.append("Enemy companies destroyed: [b]%d[/b].   %s" % [b.slain, _losses(b)])
 		if can: paras.append("[color=#eabd45]Or sound the retreat. The war goes on from here, and somebody has to stay behind and hold the road.[/color]")
 		elif Retreat.sounded(b) == false and b.chapter >= Retreat.FIRST and b.chapter <= Retreat.LAST and int(camp.data.get("last_retreat", -1)) == b.chapter - 1:
 			paras.append("[color=#bfae92]You got away from the last one. The army won't do it twice running.[/color]")

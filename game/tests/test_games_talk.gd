@@ -330,7 +330,6 @@ func test_a_battle_in_which_he_stayed_up_says_nothing() -> void:
 func test_nobody_gives_an_order_to_a_company_you_havent_got() -> void:
 	for key: String in ["eryxA", "halycus", "lily", "landing", "tunis", "byrsa"]:
 		for foot: String in ["slinger", "hypaspist"]:
-			if not DB.UNITS.has(foot): continue
 			var c := _camp(AT[key])
 			c.data.roster = [Campaign.rec(foot, 2), Campaign.rec(foot, 2)]
 			c.muster()

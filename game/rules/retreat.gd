@@ -102,7 +102,7 @@ static func odds(b: Battle, u: Unit) -> Dictionary:
 	return {"dead": o[0], "captured": o[1], "waiting": o[2]}
 
 ## and why, in a few words for the page
-const WHY := {"thin": "They've lost half their men already", "whole": "Out in the open, with nowhere to slip away to",
+const WHY := {"thin": "They've lost half their men already", "whole": "Out in the open with nowhere to go",
 	"hill": "They're on a hill and know the way down the back", "forest": "They're in a wood, and it's easy to get lost in one", "ford": "They have a ford to hold and water to get away along"}
 
 static func why(b: Battle, u: Unit) -> String: return WHY["thin" if u.hp < u.maxhp * 0.5 else b.hex_of(u).t if b.hex_of(u).t in GROUND else "whole"]

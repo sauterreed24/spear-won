@@ -879,7 +879,8 @@ static func credit(camp: Campaign, wing: String) -> Array:
 ## what became of the rear. fate: dead, captured, paid, unpaid or back. a: the company, g: its captain
 static func rear(camp: Campaign, fate: String, a: String, g: String) -> Dictionary:
 	var who: String = {"dead": "scout", "captured": "envoy", "unpaid": "envoy"}.get(fate, "captain")
-	return {"c": who, "t": _fill(pick(camp, "rear" + fate, FATES[fate]), {"A": a, "G": g})}
+	var t := _fill(pick(camp, "rear" + fate, FATES[fate]), {"A": "the " + a.get_slice(",", 0).trim_prefix("The "), "G": g}).replace(". the ", ". The ")
+	return {"c": who, "t": t[0].to_upper() + t.substr(1)}
 
 ## Lilybaeum was lost and got round, and the king still has something to tell Menon there: his part of the end of that chapter
 static func kneel(sc: Scenario) -> Array:

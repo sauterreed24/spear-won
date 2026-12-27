@@ -82,7 +82,9 @@ func test_war_has_none_of_it() -> void:
 	b.auto = true
 	b.start()
 	b.end_player_turn()
-	for e in b.events: assert_false(e.e in ["plan", "look", "word", "foe_command", "foe_mom", "hide", "reveal"], str(e.e))
+	for e in b.events: assert_false(e.e in ["plan", "look", "foe_command", "foe_mom", "hide", "reveal"], str(e.e))
+	# (the king's word the morning after the landing comes by herald and is nothing to do with a plan)
+	for e in b.events: if e.e == "word": assert_true(" sends word. " in e.text, e.text)
 	var d := _again(b)
 	assert_false(Plan.on(d) or Foe.on(d))
 
