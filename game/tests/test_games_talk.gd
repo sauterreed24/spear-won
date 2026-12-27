@@ -57,7 +57,7 @@ func test_every_man_has_every_line() -> void:
 			assert_gte(l.size(), 1 if m in ONCE else 3, "%s %s" % [id, m])
 		assert_gte(GamesTalk.SECRETS[id].size(), 3, id)
 		assert_true(GamesTalk.ABOUT.has(id) and GamesTalk.TITLES.has(id) and GamesTalk.HEIR.has(id), id)
-		for d: Dictionary in [GamesTalk.MEN[id]]: for m: String in d: assert_true(m in THREE + ONCE + ["came", "loose", "sold", "paid"], "%s is a moment somebody asks for" % m)
+		for d: Dictionary in [GamesTalk.MEN[id]]: for m: String in d: assert_true(m in THREE + ONCE + ["came", "loose", "sold", "paid", "broke"], "%s is a moment somebody asks for" % m)
 	assert_eq(GamesTalk.MEN.ptolemy.came.size(), 3)
 	assert_eq(GamesTalk.MEN.seleucus.loose.size(), 3)
 	assert_true(GamesTalk.HEIR.has("menon"))
@@ -253,3 +253,85 @@ func test_an_ally_isnt_yours() -> void:
 	Rivals.of(b).log = [{"n": 1, "id": a.id, "of": "Riders"}, {"n": 1, "id": a.id, "of": "Numidians"}]
 	var r := GamesTalk.reason(b, {"on": true, "who": Rivals.of(b).who, "earned": "menon", "his": 0, "mine": 2})
 	assert_eq(r, "%s broke two of them." % a.name)
+
+# ------------------------------------------------------------------ a man you've wronged
+
+func test_a_marshal_you_wronged_says_so_once_before_anything_else() -> void:
+	for id: String in Rivals.IDS:
+		for how: String in ["passed", "robbed", "left", "refused", "broke"]:
+			assert_true(GamesTalk.SORE[id].has(how), "%s %s" % [id, how])
+		var c := _camp(3)
+		c.data.flags["sore_" + id] = {"how": "passed", "said": ""}
+		c.data = JSON.parse_string(JSON.stringify(c.data))
+		var l := GamesTalk.lines(c, "secret", id)
+		assert_eq(l[0].t, GamesTalk.SORE[id].passed, id)
+		assert_true(str(l[1].t).begins_with(GamesTalk.STILL[id][1]), "and what he came to tell you follows on from it: " + str(l[1].t))
+		c.data.ch = 4
+		assert_false(str(GamesTalk.lines(c, "secret", id)[0].t) == GamesTalk.SORE[id].passed, "once")
+
+func test_what_he_has_against_you_is_what_you_did() -> void:
+	var c := _camp(2)
+	var b := _battle("halycus", c)
+	var who: String = Rivals.of(b).who
+	var page := {"on": true, "who": who, "earned": who, "says": who, "final": false, "promised": false}
+	GamesTalk.remember(c, b, page, "menon")
+	assert_eq(c.data.flags["sore_" + who].how, "passed")
+	GamesTalk.remember(c, b, page, who)
+	assert_false(c.data.flags.has("sore_" + who), "you shouted him, so it's forgotten")
+	Rivals.of(b).left = true
+	GamesTalk.remember(c, b, {})
+	assert_eq(c.data.flags["sore_" + who].how, "left", "a retreat doesn't wipe it out")
+
+func test_a_promise_broken_to_any_of_them() -> void:
+	var c := _camp(2)
+	var b := _battle("halycus", c)
+	for to: String in Rivals.IDS:
+		var page := {"on": true, "who": Rivals.of(b).who, "earned": "menon", "says": "menon", "final": false, "promised": to}
+		var said := GamesTalk.shouted(c, b, page, "menon")
+		assert_eq(said.size(), 3, to)
+		assert_eq([said[1].c, said[2].c], ["alexander", to])
+		assert_true(said[2].t in GamesTalk.MEN[to].broke)
+		for l: Dictionary in said: _good("broke " + to, l)
+		for l: Dictionary in Story.heard(said, {"kingDead": true}): _good("broke " + to, l, true)
+		GamesTalk.remember(c, b, page, "menon")
+		assert_eq(c.data.flags["sore_" + to].how, "broke")
+
+# ------------------------------------------------------------------ the king is struck down
+
+func test_the_king_struck_down_is_spoken_of_with_what_it_cost() -> void:
+	for ch in [1, 2, 3, 5]:
+		var c := _camp(ch)
+		var b := _battle(["", "eryxB", "halycus", "lily", "landing", "tunis"][ch], c)
+		assert_eq(Tale.struck(c), 0)
+		b.king.out = true
+		Tale.mark(c, b)
+		c.data = JSON.parse_string(JSON.stringify(c.data))
+		c.data.ch = ch + 1
+		assert_eq(Tale.struck(c), King.HURT)
+		var l := Tale.struck_lines(c)
+		assert_gte(l.size(), 3)
+		assert_true(" ".join(l.map(func(x: Dictionary) -> String: return x.t.to_lower())).contains("two of"), "the price is said")
+		for x: Dictionary in l: assert_null(_marks.search(x.t.replace("{H}", "Menon").trim_suffix(".")), x.t)
+		c.data.ch = ch + 2
+		assert_eq(Tale.struck_lines(c), [], "not two evenings running")
+
+func test_a_battle_in_which_he_stayed_up_says_nothing() -> void:
+	var c := _camp(2)
+	Tale.mark(c, _battle("halycus", c))
+	c.data.ch = 3
+	assert_eq(Tale.struck_lines(c), [])
+
+# ------------------------------------------------------------------ orders are given to men who are there
+
+func test_nobody_gives_an_order_to_a_company_you_havent_got() -> void:
+	for key: String in ["eryxA", "halycus", "lily", "landing", "tunis", "byrsa"]:
+		for foot: String in ["slinger", "hypaspist"]:
+			var c := _camp(AT[key])
+			c.data.roster = [Campaign.rec(foot, 2), Campaign.rec(foot, 2)]
+			c.muster()
+			var b := _battle(key, c)
+			var said := ""
+			for l: Dictionary in Story.heard(b.scenario.intro_lines(), {}): if l.c == "menon": said += " " + str(l.t)
+			for n: String in ["Silver Shields", "Pikes at", "Pikes for", "Pikes facing", "End files"]: assert_false(n in said, "%s with only %ss: %s" % [key, foot, said])
+			if foot == "slinger": assert_false("Hypaspists" in said, "%s: %s" % [key, said])
+			assert_false("  " in said or " ." in said, said)

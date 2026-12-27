@@ -85,6 +85,7 @@ static func dress(v: BattleView) -> void:
 		if h.has_meta("chase"): h.remove_meta("chase"); h.meters.visible = true; h.threat_btn.visible = true; h._place_tools.call_deferred(); v.field.clear_marks(LAYER)
 		return
 	h.set_meta("chase", true)
+	top(h, v.b)
 	h.meters.visible = false
 	h.cmds.visible = false
 	if h.threat_btn.visible: h.threat_btn.visible = false; h._place_tools.call_deferred()       # no empty frame where it was

@@ -80,15 +80,3 @@ func test_the_page_tells_your_own_losses_from_your_allies() -> void:
 	b.apply_damage(b.side_units("A").filter(func(u: Unit) -> bool: return u.rec is Dictionary and not u.hero)[0], 9999.0, null)
 	assert_eq(Campaign.losses(b), "You lost [b]1[/b] of your own companies and [b]2[/b] of your allies'.")
 	assert_eq(b.lost, 3)
-
-func test_the_camp_can_say_what_being_struck_down_cost_the_king() -> void:
-	var c := Campaign.create()
-	c.data.ch = 2
-	assert_eq(King.toll(c), {})
-	assert_eq(King.toll_words(c), "")
-	for x: Array in [[["eryx"], 1, false], [["eryx", "eryx"], 2, true], [["beach", "eryx", "eryx", "eryx"], 3, true]]:
-		King.of(c).spent = x[0]
-		King.of(c).charges = 7 - x[0].size()
-		var t := King.toll(Campaign.from_json(c.to_json()))
-		assert_eq([t.cost, t.struck, t.left], [x[1], x[2], 7 - x[0].size()])
-	assert_eq(King.toll_words(c), "The king was struck down at Eryx and carried off. That took two charges out of him, and the one he made took another.")

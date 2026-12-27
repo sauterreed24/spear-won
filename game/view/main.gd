@@ -288,7 +288,8 @@ func _watch_opening() -> void:
 ## closed before the end of it shows it again when the campaign is carried on
 func _the_hour() -> void:
 	if not King.hour_due(camp): return
-	var film := _raise_film(VaseHour.new(str(camp.data.name), true, int(King.of(camp).charges)))
+	# (he may have died on a field that was lost and got away from)
+	var film := _raise_film(VaseHour.new(str(camp.data.name), int(camp.data.get("last_retreat", -1)) != int(camp.data.ch) - 1, int(King.of(camp).charges)))
 	_asleep(true)
 	film.play()
 	await film.finished
@@ -320,6 +321,13 @@ func _open_camp() -> void:
 	Audio.ambience(0.5, 0.3)
 	ui = _root_ui()
 	var talk := _talker()
+	# the lost field is spoken of before anything else is, and then the king, if they had to carry him off
+	var after_loss := int(camp.data.get("last_retreat", -1)) == int(camp.data.ch) - 1 and int(camp.data.ch) > 0
+	if after_loss: await _the_rear(talk)
+	if Tale.struck(camp) > 0 and not camp.data.flags.has("struck_" + id):
+		await talk.say(_heard(Tale.struck_lines(camp)))
+		camp.data.flags["struck_" + id] = 1
+		camp.save()
 	if id == "eryx" and not camp.data.flags.has("eryxPath"):
 		await talk.say(_heard(Story.eryx_lines(camp.data.flags)))
 		var i := await talk.choose("The road to Eryx", "Eryx, or its gold?", Story.ERYX_OPTIONS)
@@ -332,7 +340,7 @@ func _open_camp() -> void:
 			await talk.say(lines)
 		camp.data.flags["int_" + id] = 1
 		camp.save()
-	await _the_rear(talk)
+	if not after_loss: await _the_rear(talk)
 	await _secret(talk)
 	if view == null or not is_instance_valid(ui): return
 	var cs := CampScreen.new(camp, "%s. %s" % [meta.n, meta.date])
@@ -536,6 +544,7 @@ func _on_finished(won: bool) -> void:
 		men.king_dead = Story.now(b.scenario).has("kingDead")
 		best = await men.wreath(noms, int(camp.data.ch), camp.data.name)
 	var fought := int(camp.data.ch)
+	Tale.mark(camp, b)
 	var sm := camp.win_battle(b, res)
 	if men: Company.award(noms[best], fought)
 	if after.has("hour"): King.hour_seen(camp)
@@ -548,8 +557,8 @@ func _on_finished(won: bool) -> void:
 	if str(sm.log) != "": paras.append(str(sm.log) + ".")
 	if AfterBreak.how(b) != "": paras.append(AfterBreak.how(b))
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Missed: won by turn %d (it took you %d)" % [sm.par, sm.turns], "[color=#eabd45]+500[/color]" if sm.swift else ""])
-	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Missed: no company lost (you lost %d)" % b.lost_own, "[color=#eabd45]+500[/color]" if sm.whole else ""])
-	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].   Companies lost [b]%d[/b]." % [CampScreen._dr(int(sm.pay)), b.slain, b.lost])
+	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Missed: no company lost", "[color=#eabd45]+500[/color]" if sm.whole else ""])
+	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].%s" % [CampScreen._dr(int(sm.pay)), b.slain, "" if sm.whole and b.lost <= b.lost_own else "   " + str(sm.losses)])
 	paras.append_array(AfterBreak.brought(sm.pursuit, b))
 	if sm.unlock.size():
 		var names := []
@@ -596,14 +605,18 @@ func _his_hour(b: Battle) -> void:
 func _shout(b: Battle) -> void:
 	var page := Rivals.settle(camp, b)
 	if not page.on: return
-	if after.has("shout"): Rivals.judge(camp, b, after.shout); return
-	if view.hud.auto: Rivals.judge(camp, b, Rivals.bot_shout(camp, b)); return
+	if after.has("shout") or view.hud.auto:
+		var name_: String = after.shout if after.has("shout") else Rivals.bot_shout(camp, b)
+		Rivals.judge(camp, b, name_)
+		GamesTalk.remember(camp, b, page, name_)
+		return
 	var film := _raise_film(ShoutScene.new(camp, b, page, _heard(GamesTalk.judgement(camp, b, page)))) as ShoutScene
 	_asleep(true)
 	film.play()
 	var k := await film.ask()
 	var said := _heard(GamesTalk.shouted(camp, b, page, k))
 	Rivals.judge(camp, b, k)
+	GamesTalk.remember(camp, b, page, k)
 	after.shout = k
 	_keep_after()
 	await film.shout(k, said)
@@ -627,7 +640,7 @@ func _defeat(b: Battle) -> void:
 		var can := Retreat.offered(b)
 		var paras := [" ".join([b.end_text, Tale.why(b), "You can fight this chapter again."].filter(func(t: String) -> bool: return t != ""))]
 		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
-		paras.append("Enemy companies destroyed: [b]%d[/b]   Your companies lost: [b]%d[/b]" % [b.slain, b.lost])
+		paras.append("Enemy companies destroyed: [b]%d[/b].   %s" % [b.slain, Campaign.losses(b)])
 		if can: paras.append("[color=#eabd45]Or sound the retreat. The war goes on from here, and somebody has to stay behind and hold the road.[/color]")
 		elif Retreat.sounded(b) == false and b.chapter >= Retreat.FIRST and b.chapter <= Retreat.LAST and int(camp.data.get("last_retreat", -1)) == b.chapter - 1:
 			paras.append("[color=#bfae92]You got away from the last one. The army won't do it twice running.[/color]")
@@ -678,6 +691,8 @@ func _rear(b: Battle) -> bool:
 			called = Company.title(u.rec)
 			look = VaseGames.like(face)
 	var ch := b.chapter
+	Tale.mark(camp, b)
+	GamesTalk.remember(camp, b, {})
 	var got := Retreat.sound(camp, b, k)
 	if got.is_empty(): return false
 	camp.save()
@@ -703,7 +718,8 @@ func _rear(b: Battle) -> bool:
 	if str(got.fleet) != "": await view.watch_fleet(str(got.fleet))
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
-	paras.append("They shouted %s name for it, and he wears the wreath." % Rivals.whose(got.who))
+	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
+	paras.append("%s got the army away. He wears the wreath and picks the next road." % Rivals.NAMES[got.who])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
 	for x: Dictionary in got.captains: paras.append(x.says)
 	await _modal("%s · lost" % got.chapter, paras, ["Act I ends" if got.act_end else "To camp"], UIKit.RED)

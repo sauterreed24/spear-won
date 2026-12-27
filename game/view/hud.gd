@@ -727,8 +727,8 @@ func set_top(b: Battle, objective: String) -> void:
 	end_btn.disabled = (b.phase != "player" or b.over) and hurry_mode == ""
 	calm_end()
 	# how a war ended isn't given away while his last turn is still being shown
-	if _ended or (b.over and b.mode != "war"): _over_top(b.won, b.mode == "war")
-	elif Pursuit.on(b) or PursuitView.running(b): PursuitView.top(self, b)
+	if _ended: _over_top(b.won, b.mode == "war")
+	elif has_meta("chase") or b.mode == "war" and PursuitView.running(b): PursuitView.top(self, b)
 
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""

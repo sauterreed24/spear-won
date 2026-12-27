@@ -32,7 +32,7 @@ const ABOUT := {
 # weren't there: said afterwards). asks: he calls your debt. agreed, refused. loose: you broke your word to Seleucus.
 # gives: you call his. shouted: he earned it and you said so. gift: you earned it and shouted him. passed: he earned it and you
 # shouted yourself. fair: you earned it and said so. paid: you shouted Ptolemy because you'd promised to, and sold: from the
-# man who earned it that day. minds: passed over at Carthage. secret, kept, told. rear: he holds it for
+# man who earned it that day. minds: passed over at Carthage. broke: you'd promised him the shout and gave it to somebody else. secret, kept, told. rear: he holds it for
 # you. credit: he got the army away
 
 const MEN := {
@@ -78,6 +78,9 @@ const MEN := {
 			"The men looked at me when you said it. Some of them laughed."],
 		"sold": ["I broke more of them than anybody, and you shouted Ptolemy! He's never been in front of anything in his life!",
 			"Ptolemy? What did he give you? I'd have given you more."],
+		"broke": ["You gave me your word! You looked me in the eye and gave me your word!",
+			"I'd told the men what you were going to shout. I'd told all of them.",
+			"So that's what a promise from you is worth. I've had better ones from Persians."],
 		"fair": ["Yours. I counted too.",
 			"You had more room over there than I did. Never mind. It's yours.",
 			"You earned it. Stop looking at me."],
@@ -134,6 +137,9 @@ const MEN := {
 			"You took it for yourself, then. I've eleven dead, and I've to go and tell their friends whose day it was."],
 		"sold": ["My old lads won that, and you looked straight at me and shouted for Ptolemy.",
 			"What does Ptolemy want with it? He'll only write it down. My men would have sung about it."],
+		"broke": ["You promised me that, lad. I'd have let you off if you'd asked.",
+			"I told the old ones you'd given your word. They'd taken their caps off ready.",
+			"Your word's your word, I always thought. I'm too old to start thinking something else."],
 		"fair": ["Yours, and no argument. That was good work.",
 			"You earned that one. I was watching.",
 			"I'm not sore about it. You broke more of them than I did."],
@@ -193,6 +199,9 @@ const MEN := {
 			"The ranks heard you. They can count as well, you know. I taught them that too."],
 		"sold": ["The count said Seleucus and you reported Ptolemy. I've broken file leaders for less.",
 			"Ptolemy had no men in the line today. I looked for them. You shouted him anyway."],
+		"broke": ["You gave your word and you've broken it on parade. I heard you. The rear rank heard you.",
+			"That was an undertaking, file leader. I'd written it down as done.",
+			"I've known you since you couldn't keep step. I never knew you to lie."],
 		"fair": ["Correct. You broke more of them.",
 			"That's a fair report. I'd have made the same one.",
 			"You kept your files closed and I didn't. It was yours."],
@@ -253,6 +262,9 @@ const MEN := {
 		"paid": ["Very nicely done. You even sounded surprised.",
 			"We're even, then. I'd half expected you to forget.",
 			"Thank you. I'd written it down already, so it's as well you did."],
+		"broke": ["That isn't what we agreed. I'd already written the page.",
+			"I see. You gave me your word, and I believed it. I'll be more careful with both of us.",
+			"Do you know, I'd practised looking modest. I must have looked very foolish."],
 		"fair": ["Quite right. I arrived a little late for that one.",
 			"Yours. I'll put it in, somewhere near the end.",
 			"I make it the same. It's annoying when that happens."],
@@ -273,7 +285,7 @@ const MEN := {
 ## told the evening after a debt between you is settled. Said to Menon alone
 const SECRETS := {
 	"perdiccas": [
-		{"c": "perdiccas", "t": "You paid up, so I'll tell you something. In Babylon, when I had the ring on, I sealed one letter with it. It went to Craterus. It told him to stay in Cilicia."},
+		{"c": "perdiccas", "t": "That's one debt done with between us, so I'll tell you something. In Babylon, when I had the ring on, I sealed one letter with it. It went to Craterus. It told him to stay in Cilicia."},
 		{"c": "menon", "t": "He had ten thousand veterans with him."},
 		{"c": "perdiccas", "t": "That's why. They'd have made him king by supper. I had the ring for an hour and nobody else in that room knew what to do next, and that's what I did with it."},
 		{"c": "perdiccas", "t": "The rider was a day out when I sent another one after him to bring it back. Craterus never saw it. If he finds out he'll kill me, and I couldn't say he was wrong."}],
@@ -288,10 +300,46 @@ const SECRETS := {
 		{"c": "seleucus", "t": "I swam for it. It was wet and I needed both hands to swim. So yes, I put it on my head."},
 		{"c": "seleucus", "t": "The priests said whoever had worn it ought to lose that head. So I pointed at a sailor. They flogged him, and I stood there and counted the strokes. It fitted me, {H}. I noticed that while I was still in the water."}],
 	"ptolemy": [
-		{"c": "ptolemy", "t": "Now that's settled, a small correction to the record. I've written up how I captured Bessus. It's a very good page. I ride ten days' road in four and I surround a village."},
+		{"c": "ptolemy", "t": "That's one debt out of the way, so here's a small correction to the record. I've written up how I captured Bessus. It's a very good page. I ride ten days' road in four and I surround a village."},
 		{"c": "menon", "t": "And you didn't?"},
 		{"c": "ptolemy", "t": "I did ride. By the time I got there two of his own friends had tied him up. They walked him over to my pickets, with no clothes on and a wooden collar round his neck, and asked who they should give him to."},
 		{"c": "ptolemy", "t": "I said, me. That was the whole of it. Aristobulus knows, and he's writing a book as well. I'd like it not to come from two people."}]}
+
+## how a man who has been wronged since leads into it instead: [how it opens, what he says in place of that]
+const STILL := {
+	"perdiccas": ["That's one debt done with between us, so", "All the same, that's one debt done with, so"],
+	"craterus": ["You've been straight with me, lad, so", "Still, we've settled one debt between us, so"],
+	"seleucus": ["That's settled, file leader, so", "One debt's settled all the same, file leader, so"],
+	"ptolemy": ["That's one debt out of the way, so", "Still, that's one debt out of the way, so"]}
+
+## you wronged him in the last battle, and this is the first thing he says the next time he speaks to you, whatever else he
+## came to say. passed: you shouted your own name over his. robbed: you took his kill. left: you left him to it. refused:
+## you turned his favour down. broke: you gave him your word and broke it
+const SORE := {
+	"perdiccas": {
+		"passed": "You shouted your own name over mine. I've slept on it and I'm still angry.",
+		"robbed": "You took a kill off my men, and I haven't forgotten it. I wanted you to hear that from me.",
+		"left": "You stood and watched my men die. I've had their names read out to me. It took a while.",
+		"refused": "I asked you for one thing and you said no. My grooms still do an impression of it.",
+		"broke": "You gave me your word and then you didn't keep it. I notice that kind of thing. People say I shouldn't."},
+	"craterus": {
+		"passed": "I said I'd keep quiet about you shouting your own name. I find I'm not over it, lad.",
+		"robbed": "The lads are still on about that kill you took. So am I, if you want to know.",
+		"left": "I can't look at you without counting who's missing, lad. I'll get past it. I haven't yet.",
+		"refused": "You said no to me, lad. I've not brought it up since. I'm bringing it up now.",
+		"broke": "You gave me your word and it wasn't worth anything. I was more sorry than angry, lad. I'm a bit of both today."},
+	"seleucus": {
+		"passed": "The count had my name on it and you shouted yours. I put in a complaint. Complaints come to me, so I've read it.",
+		"robbed": "You stepped out of your place and took my kill. I haven't struck you off for it. I did get the pen out.",
+		"left": "You left my men on their own out there. I've had to train two new drivers this week.",
+		"refused": "You owed me and you wouldn't pay. It's written down, file leader, and I read it now and then.",
+		"broke": "You broke your word to me in front of two armies. I drilled you better than that."},
+	"ptolemy": {
+		"passed": "I've been writing up whose name you shouted. I had to press rather hard with the pen.",
+		"robbed": "That company you took off my men. I've put down that they fell over. I do remember that they didn't.",
+		"left": "I've been writing to the fathers of the men I lost while you looked on. I'm about halfway.",
+		"refused": "You turned me down, {H}. I said I'd only told one or two people. It's rather more than that now.",
+		"broke": "You gave me your word and then you shouted something else. I'd already written the page. I had to scrape it off."}}
 
 ## what Menon can say to a man who has just told him: keep it, or take it to the king
 const SECRET_KEEP := "Keep it to yourself"
@@ -396,7 +444,8 @@ const REASONS := {
 	"start": "He keeps the tally in his own battles, and he gave himself one to start with.",
 	"stolen": "One of the ones you broke was his by rights, and I've counted it for him.",
 	"saved": "You got his men out of trouble when you needn't have, and I've counted that.",
-	"tie": "It came out even, and even goes to the marshal."}
+	"level": "It came out even, and you haven't got the wreath.",
+	"tie": "It came out even, and even goes to the man with the wreath on."}
 
 ## Menon tells the army. [with the king alive, with him dead]
 const CRY := {
@@ -417,6 +466,14 @@ const CHANGED := {
 		["That one was yours, {H}. I won't tell them. I couldn't if I tried.", "You had it, and you gave it to {W}. I don't understand you at all."]],
 	"other": [["I said {E} and you shouted {W}. What has he got on you?", "It says {E} here, and you shouted {W}. What has he got on you?"],
 		["{W}? I said {E}. I said it twice.", "{W}? It says {E}. I read it out twice."]]}
+
+## you'd promised it to one of them and shouted another. [the king, Perdiccas once he's dead]
+const BROKE := [["I saw {P} getting ready to look surprised. You gave him your word, didn't you? I've broken mine to better men, and it cost me.",
+		"You'd promised that to {P}. Don't ask how I know, he's told everyone. He used to say a broken promise is the dearest thing a man can buy."],
+	["You promised it to {P} and shouted {K}. I won't scold you. I burned down a palace once and said it was somebody else's idea.",
+		"You promised it to {P} and shouted {K}. I'd have liked to do that to him myself, years ago. I still wouldn't have."],
+	["{P} had your word on that, {H}. The army doesn't know it. The marshals all do, and they're the ones who'll be lending you things.",
+		"{P} had your word on that, {H}. All of us knew it. Don't expect anybody to take it again in a hurry."]]
 
 ## at Carthage, the name for the Pillars: {who has most: [what the king says, what Perdiccas says when he's dead]}
 const HEIR := {
@@ -468,7 +525,7 @@ const CAPTAINS := {
 	"carthalo": {
 		"meet": "I'm Carthalo. I fought Timoleon at the Crimissus, in the hail. You won't show me anything worse than that.",
 		"flank": "I'm old and I don't hear well on that side. You found that out. My grandson's standing there today.",
-		"missile": "Your slingers knocked out the last of my good teeth. I've got a proper shield now, and I'm in no mood.",
+		"missile": "One of your people knocked out the last of my good teeth from sixty paces. I've got a proper shield now, and I'm in no mood.",
 		"charge": "At my age you only want to be ridden down once. We'll be standing still, thank you.",
 		"grudge": "I asked who they were, the ones who broke us. I've come back for them. I haven't long, so I'd like it to be today.",
 		"twice": "Still here. The young ones ask me how I do it. I leave early."},
@@ -536,6 +593,10 @@ const LOST := [["You got them out. I've left whole armies lying in the sand and 
 	["Nobody beat me in the field while I had a voice. I'd like to blame that. I was sitting right behind you, though, and I'd have done the same.",
 		{"c": "ptolemy", "t": "He was never beaten in the field, and he used to say so rather often. You'll have to get used to it, {H}. The rest of us did."}]]
 
+## and when he was killed on the field they left
+const LOST_HIM := [["ptolemy", "We lost the field and we lost him, and you still got them out. Sit down, {H}. Nobody has anything clever to say tonight."],
+	["ptolemy", "I counted them in at the gate. There are more of them than I'd expected. He'd have asked you how you did it, {H}. I'm only asking you to sit down."]]
+
 # ------------------------------------------------------------------ the supper before Eryx
 
 ## the rules of the games and the first wreath, before he says what it's for (Story.interlude)
@@ -549,8 +610,8 @@ const SUPPER := [
 	{"c": "ptolemy", "t": "It's how we do things at this table. Two men break a bone and keep half each, and whoever owes, owes. I've got a bag of them. I've got the king's cook."}]
 
 const RULES := [
-	{"c": "alexander", "t": "Here's how it's played. One of these four has the wing in every battle from now on. When it's over I'll say who broke most of them, him or you, and {H} will go out and shout the name.",
-		"dead": {"c": "perdiccas", "t": "This is how he meant it to go. One of us four has the wing in every battle. When it's over we count who broke most of them, him or you. He was going to say the name. I'll read it out, and {H} can go on shouting."}},
+	{"c": "alexander", "t": "Here's how it's played. One of these four has the wing in every battle from now on. When it's over I'll look at his best company and your best company, and whichever broke more of them, that man had the day. If it's level it's whoever has the wreath. I'll say the name, and {H} will go out and shout the name.",
+		"dead": {"c": "perdiccas", "t": "This is how he meant it to go. One of us four has the wing in every battle. When it's over we look at his best company and your best company, and whichever broke more of them, that man had the day. If it's level it's whoever has the wreath. He was going to say the name. I'll read it out, and {H} can go on shouting."}},
 	{"c": "menon", "t": "And if I shout it wrong?"},
 	{"c": "alexander", "t": "Then that's what the army heard. I can't correct you, can I?",
 		"dead": {"c": "ptolemy", "t": "Then that's what the army heard. He'd thought of that. I believe he was looking forward to it."}},
@@ -589,9 +650,15 @@ static func _kings(two: Array, args: Dictionary) -> Dictionary:
 	return {"c": "alexander", "t": _fill(two[0], args), "dead": d}
 
 ## a talk of several lines: secret (any of the four), opis, opis_call
-static func lines(_camp: Campaign, moment: String, who := "seleucus") -> Array:
+static func lines(camp: Campaign, moment: String, who := "seleucus") -> Array:
 	match moment:
-		"secret": return SECRETS[who].duplicate(true)
+		"secret":
+			var out: Array = SECRETS[who].duplicate(true)
+			var how := sore(camp, who, "secret")
+			if how != "":
+				out[0].t = STILL[who][1] + str(out[0].t).trim_prefix(STILL[who][0])
+				out.push_front({"c": who, "t": SORE[who][how]})
+			return out
 		"opis": return OPIS.duplicate(true)
 		"opis_call": return OPIS_CALL.duplicate(true)
 	return []
@@ -618,8 +685,49 @@ static func opening(sc: Scenario) -> Array:
 	if str(sc.camp.chapter_meta().id) == "byrsa":
 		var minds := Rivals.passed_over(sc.camp, who)
 		if minds != "": out.append(line(sc.camp, "minds", minds))
+	out.append_array(_sore_line(sc.camp, who, "wing"))
 	out.append(line(sc.camp, "wing", who))
 	return out
+
+# ------------------------------------------------------------------ a man you have wronged
+
+## the battle is over and `k` has been shouted ("" after a retreat, when nobody asked you). Which of the four has something
+## against you is written down, with what it was: flags.sore_<id> {how, said: where he told you, or ""}. The last thing you
+## did to him counts, and shouting his name makes up for a kill
+static func remember(camp: Campaign, b: Battle, page: Dictionary, k := "") -> void:
+	if not Rivals.on(b) or not Rivals.in_games(camp): return
+	var r := Rivals.of(b)
+	var who: String = r.who
+	var f: Dictionary = r.get("favour", {})
+	if f.size(): _wrong(camp, str(f.id), "" if f.ok else "refused")
+	if f.get("id", "") == "seleucus" and f.ok and int(r.lent) == 0 and int(r.tied) == 0 and b.turn < Rivals.TIED: _wrong(camp, "seleucus", "broke")
+	_wrong(camp, who, "left" if r.left else "robbed" if r.stolen and k != who else "")
+	if page.is_empty() or page.get("final", false): return
+	if k == "menon" and page.earned == who: _wrong(camp, who, "passed")
+	var to := promised_to(page)
+	if to != "" and k != to: _wrong(camp, to, "broke")
+	elif k in Rivals.IDS and k != "" and not (k == who and r.left): camp.data.flags.erase("sore_" + k)
+
+static func _wrong(camp: Campaign, id: String, how: String) -> void: if how != "": camp.data.flags["sore_" + id] = {"how": how, "said": ""}
+
+## whom the shout was promised to, or ""
+static func promised_to(page: Dictionary) -> String:
+	var p: Variant = page.get("promised", "")
+	return p if p is String else "ptolemy" if p else ""
+
+## what he has against you and hasn't said, or "". `where` he is speaking: he says it once, and asked again in the same place
+## on the same day he is still saying it
+static func sore(camp: Campaign, id: String, where: String) -> String:
+	var s: Variant = camp.data.flags.get("sore_" + id) if camp else null
+	if not s is Dictionary: return ""
+	var here := "%d%s" % [int(camp.data.ch), where]
+	if str(s.said) != "" and str(s.said) != here: return ""
+	s.said = here
+	return str(s.how)
+
+static func _sore_line(camp: Campaign, id: String, where: String) -> Array:
+	var how := sore(camp, id, where)
+	return [] if how == "" else [{"c": id, "t": SORE[id][how]}]
 
 ## what is said in camp that night about the games (Tale.wake)
 static func evening(camp: Campaign) -> Array:
@@ -643,7 +751,7 @@ static func opis_card(camp: Campaign) -> String: return "" if not from_opis(camp
 static func ask(camp: Campaign) -> Array:
 	var f := Rivals.today(camp)
 	if f.is_empty(): return []
-	return lines(camp, "opis_call") if f.id == "seleucus" and from_opis(camp) else [line(camp, "asks", f.id)]
+	return lines(camp, "opis_call") if f.id == "seleucus" and from_opis(camp) else _sore_line(camp, f.id, "ask") + [line(camp, "asks", f.id)]
 
 ## and what he says to your answer
 static func answered(camp: Campaign, id: String, yes: bool) -> Dictionary: return line(camp, "agreed" if yes else "refused", id)
@@ -669,22 +777,23 @@ static func judgement(camp: Campaign, b: Battle, page: Dictionary) -> Array:
 
 ## what earned it, as a sentence. `own`: Perdiccas is reading about himself
 static func reason(b: Battle, page: Dictionary, own := false) -> String:
-	if page.his == page.mine: return REASONS.tie
+	if page.his == page.mine: return REASONS.tie if page.earned == "menon" else REASONS.level
 	var log_: Array = Rivals.of(b).get("log", [])
 	var how := "self" if own else "his"
 	var ids: Array = Rivals.of(b).get("ids", [])
 	var c := ""
 	if page.earned == "menon":
-		var best: Unit = null
-		for u in b.units: if Rivals.yours(u) and (best == null or u.leaves > best.leaves): best = u
+		var best := Rivals.best_of(b, "menon")
+		if best == null: return REASONS.saved
 		how = "mine" if best.hero else "company"
 		# (an ally goes by his own name)
 		c = best.name if best.ally else "Your " + best.name
 		ids = [best.id]
+	elif Rivals.best_of(b, page.who): ids = [Rivals.best_of(b, page.who).id]
 	var got := log_.filter(func(x: Dictionary) -> bool: return int(x.n) > 0 and int(x.id) in ids)
 	var broke := got.filter(func(x: Dictionary) -> bool: return x.of != "the spear").size()
 	var R: Dictionary = REASONS[how]
-	for x: Dictionary in got: if int(x.n) == 3: return _fill(R.boss, {"G": x.of, "C": c})
+	for x: Dictionary in got: if x.get("boss", false) or int(x.n) == 3: return _fill(R.boss, {"G": x.of, "C": c})
 	if broke == 0:
 		if got.size(): return _fill(R.spear, {"C": c})
 		return REASONS.saved if page.earned == "menon" else REASONS.stolen if int(Rivals.of(b).his_x) > 0 else REASONS.start
@@ -702,13 +811,22 @@ static func shouted(camp: Campaign, _b: Battle, page: Dictionary, k: String) -> 
 		if page.says == "perdiccas": l.dead.t = HEIR_SELF[how]
 		out.append(l)
 		return out
+	var to := promised_to(page)
+	if to != "" and k != to:
+		# he had your word. Nobody talks about anything else
+		var x := _kings(pick(camp, "broke", BROKE), {"P": name_of(to), "K": "{H}" if k == "menon" else name_of(k)})
+		if to == "perdiccas": x.dead = {}
+		out.append(x)
+		out.append(line(camp, "broke", to))
+		if page.earned != to and page.earned != k and page.earned != "menon": out.append(line(camp, "passed", page.earned))
+		return out
 	if k != page.earned:
 		args.E = name_of(page.earned)
 		var l := _kings(pick(camp, "changed", CHANGED["mine" if k == "menon" else "his" if page.earned == "menon" else "other"]), args)
 		# Perdiccas has already said it for himself
 		if page.who == "perdiccas": l.dead = {}
 		out.append(l)
-	if page.get("promised", false) and k != page.earned:
+	if to != "" and k != page.earned:
 		# it was promised to Ptolemy. The man who earned it has something to say about that, if it wasn't you
 		if page.earned != "menon": out.append(line(camp, "sold", page.earned))
 		out.append(line(camp, "paid", k))
@@ -751,12 +869,20 @@ static func sounded(camp: Campaign, wing := "") -> Array:
 static func price(wing: String) -> String: return _fill(PRICE, {"W": name_of(wing if wing != "" else "perdiccas")})
 
 ## the evening after: the king, and the man who took the wreath for it
-static func credit(camp: Campaign, wing: String) -> Array: return [_kings(pick(camp, "lost", LOST), {"W": name_of(wing)}), line(camp, "credit", wing)]
+static func credit(camp: Campaign, wing: String) -> Array:
+	var k := King.of(camp)
+	if not k.alive and str(k.fell) == Campaign.CHAPTERS[maxi(0, int(camp.data.ch) - 1)].id:
+		var x: Array = pick(camp, "losthim", LOST_HIM)
+		return [{"c": x[0], "t": x[1]}, line(camp, "credit", wing)]
+	# (he wasn't sitting behind anybody if he had been carried off by then)
+	var list := LOST.slice(0, 2) if Tale.struck(camp) > 0 else LOST
+	return [_kings(pick(camp, "lost", list), {"W": name_of(wing)}), line(camp, "credit", wing)]
 
 ## what became of the rear. fate: dead, captured, paid, unpaid or back. a: the company, g: its captain
 static func rear(camp: Campaign, fate: String, a: String, g: String) -> Dictionary:
 	var who: String = {"dead": "scout", "captured": "envoy", "unpaid": "envoy"}.get(fate, "captain")
-	return {"c": who, "t": _fill(pick(camp, "rear" + fate, FATES[fate]), {"A": a, "G": g})}
+	var t := _fill(pick(camp, "rear" + fate, FATES[fate]), {"A": "the " + a.get_slice(",", 0).trim_prefix("The "), "G": g}).replace(". the ", ". The ")
+	return {"c": who, "t": t[0].to_upper() + t.substr(1)}
 
 ## Lilybaeum was lost and got round, and the king still has something to tell Menon there: his part of the end of that chapter
 static func kneel(sc: Scenario) -> Array:
@@ -809,6 +935,12 @@ static func all() -> Array:
 		for two: Array in CRY[k]:
 			put.call("cry", "menon", two[0])
 			put.call("cry dead", "menon", two[1])
+	for id: String in SORE: for how: String in SORE[id]: put.call("sore %s %s" % [id, how], id, SORE[id][how])
+	for id: String in STILL: put.call("still " + id, id, STILL[id][1] + " I'll tell you something.")
+	args.P = "Ptolemy"
+	args.K = "Menon"
+	for two: Array in BROKE: kings.call("broke", two)
+	for x: Array in LOST_HIM: put.call("lost him", x[0], x[1])
 	for k: String in CHANGED: for two: Array in CHANGED[k]: kings.call("changed " + k, two)
 	for k: String in HEIR: kings.call("heir " + k, HEIR[k])
 	for k: String in HEIR_AFTER: kings.call("heir after " + k, HEIR_AFTER[k])

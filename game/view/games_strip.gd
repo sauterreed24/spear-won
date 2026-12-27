@@ -55,7 +55,7 @@ func show_words(id: String) -> void:
 	for f in faces: if f.x.id == id: x = f.x
 	if x.is_empty(): _rest(); return
 	var me := id == "menon"
-	_line.text = "%s. %s" % ["You" if me else Rivals.NAMES[id], wreath_words(x.n)] + (". " + str(x.why) if x.why != "" else "") + ". " + ("" if me else Rivals.bone_words(id, x.bone) + ".")
+	_line.text = "%s. %s" % ["You" if me else Rivals.NAMES[id], wreath_words(x.n)] + (". " + str(x.why) if x.why != "" else "") + ". " + ("" if me else Rivals.bone_words(id, x.bone) + "." + (" " + x.broke + "." if x.broke != "" else ""))
 	var opis := GamesTalk.opis_card(camp) if id == "seleucus" else ""
 	_more.text = "Every man here wants to hear his own name." if me else opis if opis != "" else GamesTalk.ABOUT[id]
 	if gives and not me: _more.text = Rivals.HABIT[id] + ". " + _minds(id)

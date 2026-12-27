@@ -63,7 +63,7 @@ func intro_lines() -> Array:
 		{"c": "ailymas", "sub": "Master of the Numidian Horse", "t": "Elymians! The Dead King won't help you. Swear to Carthage before the sun goes down, or I burn every olive tree on this mountain and drive your herds to Utica."},
 		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain."},
 		{"c": "akestes", "t": "He's a show-off, Ailymas. He sends a few men up close to throw and laugh at you, and you're supposed to watch them. Watch what he's watching."},
-		{"c": "menon", "t": "Javelins up on the high ground. Hypaspists across the temple steps. Let them ride uphill. Horses hate it."}]
+		{"c": "menon", "t": "%s up on the high ground. %s across the temple steps. Let them ride uphill. Horses hate it." % ["Javelins" if Story.yours(self, ["skirm"]) != "" else "Archers" if Story.yours(self, ["missile"]) != "" else "Somebody", Story.yours_first(self, Story.FOOT) if Story.yours(self, Story.FOOT) != "" else "The rest of you"]}]
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk."}])

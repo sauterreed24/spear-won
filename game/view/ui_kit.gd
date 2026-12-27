@@ -155,6 +155,7 @@ class Portrait extends Control:
 	func _init(c := "scout", n := "?", px := 72) -> void:
 		who = c; initial = n.substr(0, 1).to_upper()
 		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER       # round, however tall the words beside him
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	func _draw() -> void:

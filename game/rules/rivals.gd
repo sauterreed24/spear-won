@@ -583,12 +583,20 @@ static func _leaf(b: Battle, u: Unit, n: int, what: String) -> void:
 	u.leaves += n
 	if u.wing == "" or his(b, u):
 		of(b).log.append({"w": "his" if u.wing != "" else "mine", "id": u.id, "of": what, "n": n})
-		b.emit("leaf", {"id": u.id, "n": n, "count": counts(b)})
+		_told(b, u, n, what)
 
 static func _extra(b: Battle, k: String, n: int, what: String) -> void:
 	of(b)[k] = int(of(b)[k]) + n
 	of(b).log.append({"w": "his" if k == "his_x" else "mine", "id": 0, "of": what, "n": n})
-	b.emit("leaf", {"id": 0, "n": n, "count": counts(b)})
+	b.emit("leaf", {"id": 0, "w": "his" if k == "his_x" else "mine", "n": n, "of": what, "count": counts(b)})
+
+## the screen is told, with what it was for: whom they broke, "ran" or "rallied"
+static func _told(b: Battle, u: Unit, n: int, what: String) -> void:
+	b.emit("leaf", {"id": u.id, "w": "his" if u.wing != "" else "mine", "n": n, "of": what, "count": counts(b)})
+
+## a company of ours has its feet under it again, and what it had broken counts once more
+static func rallied(b: Battle, u: Unit) -> void:
+	if on(b) and u.leaves > 0 and (yours(u) or his(b, u)): _told(b, u, u.leaves, "rallied")
 
 ## one of theirs is one leaf to whoever breaks it, the general and the captains like anybody. (They used to be three and two, which
 ## nobody could have guessed, and three for the general was most of what kept the marshals from ever winning a day.) The general is
@@ -603,7 +611,7 @@ static func broke(b: Battle, d: Unit, src: Unit) -> void:
 	if d.counted or not on(b): return
 	if d.side == "A":
 		# what it had broken leaves the count with it, and the screen is told
-		if d.leaves > 0 and (yours(d) or his(b, d)): b.emit("leaf", {"id": d.id, "n": -d.leaves, "count": counts(b)})
+		if d.leaves > 0 and (yours(d) or his(b, d)): _told(b, d, -d.leaves, "ran")
 		if his(b, d): d.counted = true; _his_ran(b, d)
 		return
 	if src == null or src.side != "A" or Pursuit.on(b) or str(b.army.get("broke", "")) != "": return

@@ -1127,7 +1127,7 @@ func start_turn(side: String) -> void:
 			emit("heal", {"id": u.id, "v": v, "hp": u.hp})
 		if u.routed and u.mor >= (25 if u.has_tr("rally") else 40) and not Fields.is_broken(self, u):
 			u.routed = false
-			emit("rally", {"id": u.id})
+			emit("rally", {"id": u.id}); Rivals.rallied(self, u)
 		if u.boss and "favor" in DB.boss(u.boss).abil and h.t == "temple" and u.hp < u.maxhp:
 			var v2 := mini(15, int(u.maxhp - u.hp))
 			u.hp += v2
@@ -2594,7 +2594,7 @@ func use_sup(u: Unit, k: String) -> bool:
 			log_chron("%s %s patched up. +%d strength." % [u.name, "was" if Tale.one_man(u) else "were", v], "good")
 		"wine":
 			u.lift(40); u.fat = 0
-			if u.routed: u.routed = false; emit("rally", {"id": u.id})
+			if u.routed: u.routed = false; emit("rally", {"id": u.id}); Rivals.rallied(self, u)
 			text(u, "Wine and bread", "heal")
 			log_chron("%s had wine and bread. Morale up." % u.name, "good")
 		"pitch":

@@ -712,7 +712,7 @@ What you see:
 ## R22, between the battles
 
 - **The king's word comes right after the battle, before the wreath for your best company.** Two names are on the table and what each one brings is written under it. You pick, Menon turns round and shouts it, and the army answers. A click hurries it and Skip passes over the rest.
-- **A name you promised away stays on the table, greyed, with the reason under it.** You should see what your word cost you.
+- **A name you promised away stays on the table, with what it costs under it.** It was greyed at first. You may break your word now, and pay for it.
 - **A battle that is over stays over.** Close the game at the king's table and it opens at the king's table. Until the page is finished the old camp is kept too, so nothing is handed out twice.
 - **The defeat page has three ways out: back to camp, sound the retreat, and fight again.** Fight again stays the bright one, because most people want that.
 - **Not yet, on the page for the rear, goes back to the defeat page.** Leaving men behind should never happen by a slip.
@@ -765,3 +765,17 @@ What you see:
 - **A free town you've sent envoys to has its goodwill beside its name.** What they did is said when they go and again when the next turn begins.
 - **A tip about a place you can't see has a button that takes you there.**
 - **Alexander's plumes lie back along his helmet.** They stood up and out, and from behind they were the ears of a hare.
+
+## R22, what they say between the battles
+
+- **After a retreat the lost field is spoken of before anything else.** The king or Ptolemy opens the evening with it, then whoever held the rear, and only then the talk about the next battle. The old evenings began with oxen and jokes as if you'd won.
+- **When the king is struck down somebody says so the next evening, with what it cost him.** The coins were going into the cup and nobody had said why.
+- **An enemy who counts what you've taken counts only what you took.** Hamilcar leaves out the river if you were driven off it.
+- **A marshal you've wronged brings it up once, the next time he has anything to say to you.** It comes before his secret, his favour or his first words on the wing. Shouting his name afterwards settles it. He doesn't go on about it, because a man who does is a chore to listen to.
+- **A broken promise has its own words from each marshal and from the king.** Nothing else is said at the table that night.
+- **The defeat card says who stayed behind and that nobody has heard from him.** Whether he lived is for the evening. The marshal who got the army away still has the wreath, and the card no longer says anybody shouted.
+- **Each card on the page for the rear has a few words under the odds.** Half their men gone, a hill, a wood, a ford or open ground is all the odds are made of.
+- **Menon gives orders to companies you've got.** He names your best foot by the name in your list. Without pikes he doesn't call for any.
+- **The page after a win counts your own losses once.** Companies lost by the marshal or an ally are given separately, and only when there were some.
+- **A name that costs you your word is in amber on the choice.** You can still shout it.
+- **In War the king, Ptolemy and the enemy general send word in the first days.** Each has one line for each thing, one a morning at the start of your turn, and none on a morning with other news. The king stays at his table and never speaks on the field. After turn 12 it stops.

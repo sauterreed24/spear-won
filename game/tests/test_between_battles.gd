@@ -575,3 +575,120 @@ func test_whoever_remembers_you_says_so_when_the_next_war_begins_by_land_or_by_s
 		assert_eq(sea[0], side[0] == "mac")
 		await _gone(m)
 	Peace.path = "user://treaties.json"
+
+# ------------------------------------------------------------------ every button in camp
+# press and release in different frames. The drills were lit and took no click for as long as there have been drills
+
+func _at_point(root: Control, p: Vector2) -> void:
+	var at := root.get_global_transform_with_canvas() * p
+	var m := InputEventMouseMotion.new()
+	m.position = get_viewport().get_screen_transform() * at
+	m.global_position = m.position
+	get_viewport().push_input(m)
+	await wait_process_frames(1)
+	_mouse(at, true)
+	await wait_process_frames(2)
+	_mouse(at, false)
+	await wait_process_frames(3)
+
+func _screen(c: Campaign) -> CampScreen:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child_autofree(root)
+	var cs := CampScreen.new(c, "The River Halycus")
+	root.add_child(cs)
+	await wait_process_frames(3)
+	return cs
+
+func _board(cs: CampScreen) -> DrillBoard: return _one(cs, DrillBoard) as DrillBoard
+
+func test_every_drill_can_be_chosen_with_a_click() -> void:
+	for t: String in ["hypaspist", "hoplite", "phalanx", "agrianian", "archer", "companion", "prodromoi", "elephantM", "lithobolos"]:
+		var c := _camp(2)
+		c.data.talents = 1000
+		c.data.roster = [Campaign.rec(t, 9)]
+		c.muster()
+		var r: Dictionary = c.data.roster[0]
+		var cs := await _screen(c)
+		await _click(_button(cs, "Choose a drill"))
+		assert_not_null(_board(cs), t)
+		for tier in 3:
+			var pair: Array = DB.drills(DB.unit(t).cls)[tier]
+			# the first of the pair, and then the other one in its place, for the money
+			for i in 2:
+				var bd := _board(cs)
+				var col: Dictionary = bd._cols.filter(func(x: Dictionary) -> bool: return x.tier == tier)[0]
+				var chest := int(c.data.talents)
+				await _at_point(bd, bd._pos(col, i) + Vector2(20, 14))
+				assert_true(pair[i] in r.get("tr", []), "%s takes %s" % [t, pair[i]])
+				assert_eq(int(c.data.talents), chest - (Campaign.RETRAIN if i else 0), "%s %s, the price" % [t, pair[i]])
+		assert_eq(r.tr.size(), 3, t)
+		if DB.unit(t).get("promo"):
+			var bd := _board(cs)
+			await _at_point(bd, bd._pos(bd._cols.filter(func(x: Dictionary) -> bool: return x.kind == "p")[0], DB.unit(t).promo.size() - 1) + Vector2(20, 14))
+			assert_eq(str(r.t), str(DB.unit(t).promo[-1]), t)
+		await _click(_button(cs, "Close"))
+		assert_null(_button(cs, "Choose a drill"), "%s have nothing left to learn" % t)
+		cs.get_parent().free()
+
+func test_a_drill_too_early_for_them_says_so_and_changes_nothing() -> void:
+	var c := _camp(1)
+	c.data.roster = [Campaign.rec("hypaspist", 3)]
+	c.muster()
+	var cs := await _screen(c)
+	await _click(_button(cs, "Choose a drill"))
+	var bd := _board(cs)
+	for n in range(1, bd._cols.size()):
+		await _at_point(bd, bd._pos(bd._cols[n], 0) + Vector2(20, 14))
+		assert_eq(c.data.roster[0].get("tr", []).size(), 0)
+	await _at_point(bd, bd._pos(bd._cols[0], 1) + Vector2(60, 40))
+	assert_eq(c.data.roster[0].get("tr", []), ["flankers"], "a click on the words does it too")
+	assert_eq(_button(cs, "Close") != null, true)
+
+## what the camp looks like and what is in the campaign, as one string
+func _state(cs: CampScreen, said: Array) -> String:
+	var words := []
+	for l: Label in cs.get_parent().find_children("*", "Label", true, false): if l.is_visible_in_tree() and not l.is_queued_for_deletion(): words.append(l.text)
+	return JSON.stringify([cs.camp.data, cs.tab, cs.sel, cs.want, words, cs._back.visible, said])
+
+func _all(cs: CampScreen) -> Array:
+	return cs.get_parent().find_children("*", "Control", true, false).filter(func(b: Control) -> bool: return (b is Button and not b.disabled or b is UIKit.PickRow and b.live) and b.is_visible_in_tree() and not b.is_queued_for_deletion())
+
+func test_every_button_in_camp_does_something() -> void:
+	var n := 0
+	for tab: String in ["army", "recruit", "stores", "hero"]:
+		var i := 0
+		while true:
+			# a camp of its own for each of them
+			var c := _camp(2)
+			c.data.talents = 2000
+			c.data.hero.sp = 3
+			c.data.roster[1].dep = false
+			c.data.roster[2].short = 20
+			for r: Dictionary in c.data.roster: r.lvl = 5
+			c.data.unlocked.append_array(["companion", "elymian"])
+			var cs := await _screen(c)
+			var said := []
+			cs.march.connect(func() -> void: said.append("march"))
+			cs.to_title.connect(func() -> void: said.append("title"))
+			cs._go_tab(tab)
+			await wait_process_frames(2)
+			var list := _all(cs)
+			if i >= list.size(): cs.get_parent().free(); break
+			var b: Control = list[i]
+			var called := "%s: %s" % [tab, b.text if b is Button and b.text != "" else (b.find_children("*", "Label", true, false)[0] as Label).text]
+			i += 1
+			# the tab you're on, and the company or kind that is picked already
+			if b is Button and b.toggle_mode and b.button_pressed or b is UIKit.PickRow and b.on: cs.get_parent().free(); continue
+			for p: Node in [b.get_parent(), b.get_parent().get_parent()]: if p and p.get_parent() is ScrollContainer: p.get_parent().ensure_control_visible(b)
+			if cs._scroll.is_ancestor_of(b): cs._scroll.ensure_control_visible(b)
+			await wait_process_frames(2)
+			var was := _state(cs, said)
+			await _click(b)
+			await wait_process_frames(2)
+			assert_ne(_state(cs, said), was, called)
+			n += 1
+			cs.get_parent().free()
+	gut.p("%d buttons clicked" % n)
+	assert_gt(n, 30)

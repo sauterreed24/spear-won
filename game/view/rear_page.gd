@@ -92,6 +92,9 @@ func _card(g: GridContainer, b: Battle, i: int) -> void:
 			var l := text("%d in 100  %s" % [x[0], x[1]], 16, (x[2] as Color).lightened(0.45))
 			rows.append(l)
 			vb.add_child(l)
+		var l := text(c.why, 16, UIKit.CREAM)
+		rows.append(l)
+		vb.add_child(l)
 	else:
 		var l := text(c.d, 17, UIKit.CREAM if c.ok else Color("#f08a78"))
 		rows.append(l)

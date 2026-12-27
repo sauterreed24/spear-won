@@ -152,7 +152,7 @@ func intro_lines() -> Array:
 		{"c": "ptolemy", "t": "The potter says Hasdrubal walks the whole of it every night with a lamp, and he always stops at the same corners. He's an orderly man. Watch which corner he goes back to."},
 		{"c": "alexander", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}. You choose. You've been doing it anyway.",
 			"dead": {"c": "perdiccas", "t": "And the main street goes straight up to Hasdrubal and passes none of them. Go up it now and he has all of that behind him. Take the city first and he has to come down to us. You'll be the one in the street, {H}, so you choose. I never expected to say that to a file leader."}},
-		{"c": "menon", "t": "Engines on the gates, Silver Shields behind them. I'll choose when I'm inside."}])
+		{"c": "menon", "t": "Engines on the gates%s. I'll choose when I'm inside." % (", and %s behind them" % Story.yours(self, Story.FOOT) if Story.yours(self, Story.FOOT) != "" else "")}])
 	return Story.heard(out, Story.now(self))
 
 func on_turn(t: int, side: String) -> void:

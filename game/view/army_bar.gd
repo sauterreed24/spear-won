@@ -148,7 +148,8 @@ func count(who: String, now: Array, new := false) -> void:
 ## what stands under our half, as [[words, is he ahead], ...]
 func _tally() -> Array:
 	if rival == "" or leaves.size() < 2: return []
-	return [["%s %d" % [Rivals.NAMES[rival], leaves[0]], leaves[0] >= leaves[1]], ["%s %d" % ["Menon", leaves[1]], leaves[1] > leaves[0]]]
+	var ours := Rivals.leads(b) == "menon"
+	return [["%s %d" % [Rivals.NAMES[rival], leaves[0]], not ours], ["%s %d" % ["Menon", leaves[1]], ours]]
 
 const TALLY_PX := 15
 func _tally_wide() -> float:
@@ -280,30 +281,7 @@ func _about(at: Vector2) -> String:
 	return (his_hand(b) if p.y > 10.0 and p.x > _pic.size.x - Foe.MAX * PIP - 10.0 and Foe.on(b) else words())
 
 ## who has broken whom, and which of it counts
-static func leaf_words(b: Battle) -> String:
-	if not Rivals.on(b): return ""
-	var r := Rivals.of(b)
-	var who: String = Rivals.NAMES[r.who]
-	var n := Rivals.counts(b)
-	var out := "Whoever broke more of them has earned the day. %s has %d and you have %d. If it's level it's his." % [who, n[0], n[1]]
-	if r.who == "ptolemy": out += "\nPtolemy keeps the count himself. He started at %d." % int(r.start)
-	if r.promise: out += "\nYou promised to shout Ptolemy, whoever earned it."
-	out += "\n" + _leaves_of("\n%s" % who, r.log.filter(func(x: Dictionary) -> bool: return x.w == "his"))
-	# one company of yours is weighed against his two: your best
-	var best: Unit = null
-	for u in b.units: if Rivals.yours(u) and u.leaves > 0 and (best == null or u.leaves > best.leaves): best = u
-	var mine: Array = r.log.filter(func(x: Dictionary) -> bool: return x.w == "mine")
-	out += _leaves_of("\nYou, by your best company%s" % (", %s" % b.called(best) if best else ""), mine.filter(func(x: Dictionary) -> bool: return int(x.id) == 0 or best and int(x.id) == best.id))
-	var rest := 0
-	for x: Dictionary in mine: if int(x.id) != 0 and best and int(x.id) != best.id: rest += int(x.n)
-	if rest > 0: out += "\nYour other companies have %d, and only the best one counts" % rest
-	return out.strip_edges()
-
-static func _leaves_of(head: String, l: Array) -> String:
-	if l.is_empty(): return ""
-	var out := head
-	for x: Dictionary in l: out += "\n%s: %+d" % [str(x.of).left(1).to_upper() + str(x.of).substr(1), int(x.n)]
-	return out + "\n"
+static func leaf_words(b: Battle) -> String: return Rivals.count_words(b)
 
 ## a finger can't hover: a tap puts the same words on the screen
 signal tapped(text: String)

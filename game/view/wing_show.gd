@@ -31,7 +31,6 @@ var _box: VBoxContainer
 func _init(view: BattleView) -> void:
 	v = view
 	name = "WingShow"
-	if Rivals.on(v.b): _read_log = (Rivals.of(v.b).log as Array).size()
 
 func _ready() -> void:
 	_root = Node3D.new()
@@ -323,7 +322,7 @@ func words(o: Unit) -> String:
 	var next := next_move(b, o)
 	if next != "": t += "\n[color=#%s]%s[/color]" % [_tint(o.wing), next]
 	if Rivals.his(b, o):
-		if Rivals.in_trouble(o): t += "\n[color=#e08a70]In trouble. If they run he loses a leaf[/color]"
+		if Rivals.in_trouble(o): t += "\n[color=#e08a70]In trouble%s[/color]" % (". If they run, what they broke doesn't count" if o.leaves > 0 else "")
 		if v.show_threats and next != "" and not Rivals.obeys(b, o): t += "\n[color=#a99a85]The danger is for where they stand now[/color]"
 	return t
 
@@ -365,7 +364,7 @@ func _his_card(u: Unit, box: VBoxContainer) -> void:
 	if not Rivals.his(b, u):
 		vb.add_child(MenScreen.text("They're lent to him today. What they break isn't yours.", 14, UIKit.MUTED))
 		return
-	if Rivals.in_trouble(u): vb.add_child(MenScreen.text("In trouble. If they run he loses a leaf.", 15, Color("#ffb070")))
+	if Rivals.in_trouble(u): vb.add_child(MenScreen.text("In trouble. If they run, what they broke doesn't count." if u.leaves > 0 else "In trouble.", 15, Color("#ffb070")))
 	if not b.turn_started: return
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -563,34 +562,25 @@ func _counted(at: int, now: Array, new := true) -> void:
 	_shown = at
 	v.hud.army.count(who(), now, new)
 
-## what a leaf was for: the rules write it down in their log as they give it, and these are read off it in the same order
-var _read_log := 0
-func _what_for(e: Dictionary) -> Dictionary:
-	var l: Array = Rivals.of(v.b).log
-	for i in range(_read_log, l.size()):
-		if int(l[i].id) == int(e.id) and int(l[i].n) == int(e.n): _read_log = i + 1; return l[i]
-	return {}
-
-## why the count has just changed, in one short line under it
-static func why_words(b: Battle, x: Dictionary, was: Array, now: Array) -> String:
-	if x.is_empty(): return ""
-	var his: bool = x.w == "his"
-	var by: String = Rivals.NAMES[Rivals.of(b).who] if his else "You"
-	var n := int(x.n)
-	var u := b.unit_by_id(int(x.id)) if int(x.id) > 0 else null
-	var what: String = x.of
-	if u: what = ("%s reached the spear" if what == "the spear" else "%s broke " + what) % b.called(u)
-	var out := "%s %+d. %s" % [by, n, what]
-	# only so many of ours are counted, and one that is behind them changes nothing yet
-	if was == now: out = "%s. That doesn't beat your best, so the count stays" % what
-	return out
+## why the count has just changed, in one short line under it, or "" when it hasn't and there's nothing to say about that
+static func why_words(b: Battle, e: Dictionary, was: Array) -> String:
+	var his: bool = e.w == "his"
+	var what: String = e.of
+	var by := int(e.count[0 if his else 1]) - int(was[0 if his else 1])
+	var u := b.unit_by_id(int(e.id)) if int(e.id) > 0 else null
+	if what in ["ran", "rallied"]:
+		if by == 0: return ""
+		what = "%s have run" % b.called(u) if what == "ran" else "%s are back in line" % b.called(u)
+	elif u: what = ("%s reached the spear" if what == "the spear" else "%s broke " + what) % b.called(u)
+	# one best company counts on each side, and a leaf to one that is behind it changes nothing yet
+	if by == 0: return "%s. That doesn't beat %s best, so the count stays" % [what, "his" if his else "your"]
+	return "%s %+d. %s" % [Rivals.NAMES[Rivals.of(b).who] if his else "You", by, what]
 
 func _say_why(e: Dictionary, was: Array) -> void:
 	if v.hud.auto or v.preview or not v.hud.army.visible: return
-	var x := _what_for(e)
-	var words := why_words(v.b, x, was, e.count)
+	var words := why_words(v.b, e, was)
 	if words == "": return
-	v.hud.army.say_why(words, UIKit.MUTED if was == e.count else UIKit.GREEN if (x.w == "his") != (int(x.n) > 0) else Color("#ffb070"))
+	v.hud.army.say_why(words, UIKit.MUTED if was == e.count else UIKit.GREEN if (e.w == "his") != (int(e.n) > 0) else Color("#ffb070"))
 
 var _last_count := []
 

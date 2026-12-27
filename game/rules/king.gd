@@ -94,21 +94,6 @@ static func settle(camp: Campaign, b: Battle) -> void:
 		k.hour = true
 		camp.data.flags.kingDead = true
 
-## what the last battle took out of him: {charged, struck: was he struck down, cost: charges gone, left}, or {} when it was nothing.
-## Read off what was written down, so a campaign saved before this has it too
-static func toll(camp: Campaign) -> Dictionary:
-	var k := of(camp)
-	var ch := int(camp.data.ch) - 1
-	if ch < 0 or ch >= Campaign.CHAPTERS.size() or not k.alive: return {}
-	var n: int = k.spent.count(str(Campaign.CHAPTERS[ch].id))
-	return {} if n == 0 else {"charged": n % 2 == 1, "struck": n >= HURT, "cost": n, "left": int(k.charges)}
-
-## and as a sentence, for the camp
-static func toll_words(camp: Campaign) -> String:
-	var t := toll(camp)
-	if t.is_empty() or not t.struck: return ""
-	return "The king was struck down %s and carried off. That took %s charges out of him%s." % [Rivals.PLACES[int(camp.data.ch) - 1], Company._num(HURT), ", and the one he made took another" if t.charged else ""]
-
 ## The hour by his bed (view/vase_hour.gd) is owed from the win he died in until it has been seen or skipped, and that
 ## is saved: closing the game before or during it only puts it off
 static func hour_due(camp: Campaign) -> bool: return camp != null and bool(of(camp).hour)

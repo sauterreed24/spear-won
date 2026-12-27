@@ -314,3 +314,22 @@ func test_the_king_knows_who_led_them_out_whoever_wears_it_now() -> void:
 	c.data.wears = ""         # the king has just taken it off him
 	c = Campaign.from_json(c.to_json())
 	assert_eq(Retreat.tonight(c).lines[0].t, Story.heard(GamesTalk.credit(c, led), c.data.flags)[0].t)
+
+func test_the_captain_left_behind_is_named_and_the_odds_have_a_reason() -> void:
+	var c := _camp(3)
+	var b := _lost("lily", c)
+	for x: Dictionary in Retreat.page(b).cards:
+		if x.k != "wing": assert_true(str(x.get("why", "")) in Retreat.WHY.values(), str(x))
+	var u: Unit = Retreat.rear(b)[0]
+	var got := Retreat.sound(c, b, u.rec.uid)
+	assert_false(got.is_empty())
+	var line := Retreat.stayed(c)
+	assert_true(u.name.get_slice(",", 0).trim_prefix("The ") in line, line)
+	if u.rec.get("cap") is Dictionary:
+		assert_true(Company.title(u.rec) in line, line)
+		assert_true(got.lines.any(func(l: Dictionary) -> bool: return Company.title(u.rec) in l.t), "and in the goodbye")
+
+func test_what_the_enemy_says_we_have_taken() -> void:
+	assert_eq(Retreat.taken({}), "So far you've taken a beach, a hill and a river.")
+	assert_false("a river" in Retreat.taken({"lost_halycus": true}))
+	assert_false("a hill and" in Retreat.taken({"lost_eryx": true}))
