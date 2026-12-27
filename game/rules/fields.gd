@@ -157,7 +157,7 @@ static func _of_two(b: Battle, f: Dictionary, g: Dictionary) -> Dictionary:
 		to.ids.merge(from.ids)
 		to.ledger = float(to.ledger) + float(from.ledger)
 		if int(from.ft) > int(to.ft): to.ft = from.ft; to.fn = from.fn
-		elif int(from.ft) == int(to.ft): to.fn = mini(Army.FLANK_MAX, int(to.fn) + int(from.fn))
+		elif int(from.ft) == int(to.ft): to.fn = mini(Army.FLANK_WAR, int(to.fn) + int(from.fn))
 		to.gen = maxi(int(to.gen), int(from.gen))
 	f.last = maxi(int(f.last), int(g.last))
 	_close(b, g, "merged", {"into": f.id})

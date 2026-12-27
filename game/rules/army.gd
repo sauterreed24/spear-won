@@ -18,6 +18,7 @@ const LOSS := 60.0           ## what losing the whole army would cost
 const ROUTED := 0.7            ## a company that has run counts for this much of its strength, until it rallies
 const FLANK := 1               ## each blow from the side or behind
 const FLANK_MAX := 2           ## and the most of that in one turn
+const FLANK_WAR := 3           ## and in War, where a field has no plan or camp to lose heart over
 const CAMP := 12
 const SPEAR := 8
 const QUARTER := 4
@@ -181,13 +182,15 @@ static func hit(b: Battle, side: String, n: float, why: String, id := 0, f := {}
 	b.emit("ledger", e)
 	note(b, f)
 
+static func flank_most(f: Dictionary) -> int: return FLANK_WAR if f.size() else FLANK_MAX
+
 ## a blow from the side or from behind, seen by the whole line
 static func flanked(b: Battle, d: Unit) -> void:
 	var f := Fields.of(b, d)
 	if f.is_empty() and (not on(b) or not b.army.has(d.side)): return
 	var s := _book(b, d.side, f)
 	if int(s.ft) != b.turn: s.ft = b.turn; s.fn = 0
-	if int(s.fn) * FLANK >= FLANK_MAX: return
+	if int(s.fn) * FLANK >= flank_most(f): return
 	s.fn = int(s.fn) + 1
 	hit(b, d.side, FLANK, "flank", d.id, f)
 
@@ -201,7 +204,7 @@ static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var s := _book(b, d.side, fld)
 	var was := _raw(b, d.side, fld)
 	var many := fielded(b, d.side, fld)
-	var side := FLANK if f.a.flank and (int(s.ft) != b.turn or int(s.fn) * FLANK < FLANK_MAX) else 0
+	var side := FLANK if f.a.flank and (int(s.ft) != b.turn or int(s.fn) * FLANK < flank_most(fld)) else 0
 	var part := _loss(fld) * (float(fld[d.side].ids[d.id]) if fld.size() else float(d.maxhp)) / maxf(1.0, _whole(b, d.side, fld)) if _in(d, fld) else 0.0
 	var runs: bool = not d.routed and not d.firm and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank, f.a.press) <= 0.0
 	# [what it costs, are they out of the fight] if the blow destroys them, and if it doesn't
@@ -303,7 +306,7 @@ static func worth(b: Battle, u: Unit, t: Unit, fc: Dictionary) -> float:
 	var s := 0.0
 	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve() + fc.a.press * b.PRESS_HEART) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
 	var book := _book(b, t.side, f)
-	if fc.a.flank and (int(book.ft) != b.turn or int(book.fn) * FLANK < FLANK_MAX): s += 4.0
+	if fc.a.flank and (int(book.ft) != b.turn or int(book.fn) * FLANK < flank_most(f)): s += 4.0
 	var home := camp(b, u.side)
 	if home and HexMap.dist(b.hex_of(t), home) <= 2: s += 10.0
 	return s

@@ -33,13 +33,13 @@ const HABIT := {
 	"perdiccas": "Goes for the nearest enemy, or one he can break now. Hits 25% harder when nobody has struck them this turn. Under half strength he takes more care",
 	"craterus": "Walks up behind your line. From turn 3, or once he's struck, he goes for anybody you've struck this turn or who is under half, and hits those under half 50% harder",
 	"seleucus": "His elephants go forward only with a company of yours within 2 hexes, or once they've stood idle for 2 turns",
-	"ptolemy": "Comes on turn 3, where the flag is. Strikes sides and rears, then steps back 2 hexes"}
+	"ptolemy": "Comes on turn 3, where the flag is. Strikes sides and rears 30% harder, then steps back 2 hexes"}
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
 const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.35, 1.35, 1.35], [1.25, 1.25, 1.25], [1.25, 1.25, 1.25]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.3, 1.3, 1.3], [1.1, 1.1, 1.1]]
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.25, 1.25, 1.25], [1.45, 1.45, 1.45], [1.1, 1.1, 1.1]]
 ## and how many companies more he has brought. A battle is as long as the enemy has companies to lose, and one more that a good
 ## blow can break beats making all of them too big to dent
 const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [3, 3, 3], [2, 2, 2]]
@@ -51,6 +51,7 @@ const FULLER := 1.35                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
 const FRESH := 1.25             ## Perdiccas, on a company nobody has struck this turn
 const FINISH := 1.5             ## Craterus, on one under half
+const ROUND := 1.3             ## Ptolemy, from the side or behind. (His two are light, and come late)
 const OPENED := 1.5            ## any of them, on an enemy one of yours has struck this turn
 const DEBTS := 2               ## debts from the marshals you can hold at once
 const ALONE := 3               ## how near one of yours has to be for him not to have been left to it
@@ -540,7 +541,7 @@ static func borrow(b: Battle) -> bool:
 static func best_of(b: Battle, id: String) -> Unit:
 	var best: Unit = null
 	for u in b.units:
-		if u.leaves < 1 or not u.alive() or u.routed or not (yours(u) if id == "menon" else his(b, u)): continue
+		if u.leaves < 1 or not (u.alive() or u.hid) or u.routed or not (yours(u) if id == "menon" else his(b, u)): continue
 		if best == null or u.leaves > best.leaves: best = u
 	return best
 
@@ -727,11 +728,12 @@ static func _open(b: Battle, d: Unit) -> void:
 static func opened(b: Battle, d: Unit) -> bool: return on(b) and int(of(b).opened.t) == b.turn and d.id in of(b).opened.ids
 
 ## the marshals' own ways of fighting, among the forecast's reasons
-static func hits(b: Battle, a: Unit, d: Unit, counter: bool, mods: Array) -> float:
+static func hits(b: Battle, a: Unit, d: Unit, counter: bool, mods: Array, flank := 0) -> float:
 	if a.wing == "" or counter or not on(b): return 1.0
 	var k := 1.0
 	if a.wing == "perdiccas" and d.hit_t != b.turn: k *= FRESH; mods.append(["Perdiccas goes in first", FRESH])
 	if a.wing == "craterus" and d.hp < d.maxhp * 0.5: k *= FINISH; mods.append(["Craterus finishes it", FINISH])
+	if a.wing == "ptolemy" and flank > 0: k *= ROUND; mods.append(["Ptolemy came round them", ROUND])
 	if opened(b, d): k *= OPENED; mods.append(["Your men struck them first", OPENED])
 	return k
 
