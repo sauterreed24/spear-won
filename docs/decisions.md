@@ -708,3 +708,17 @@ What you see:
 - **The danger marks still show where a marshal's men stand now.** What the enemy could do after he moves is a guess, and the hover says so.
 - **End turn asks about Seleucus' company with the cost on the button.** It is the question the button already asks in War, so nobody has to learn a new box.
 - **A captain who comes back stops the picture for four seconds.** He is the only one who does. A leaf flies to the count, and a captain falling or getting away has his face and a line.
+
+## R22, between the battles
+
+- **The king's word comes right after the battle, before the wreath for your best company.** Two names are on the table and what each one brings is written under it. You pick, Menon turns round and shouts it, and the army answers. A click hurries it and Skip passes over the rest.
+- **A name you promised away stays on the table, greyed, with the reason under it.** You should see what your word cost you.
+- **A battle that is over stays over.** Close the game at the king's table and it opens at the king's table. Until the page is finished the old camp is kept too, so nothing is handed out twice.
+- **The defeat page has three ways out: back to camp, sound the retreat, and fight again.** Fight again stays the bright one, because most people want that.
+- **Not yet, on the page for the rear, goes back to the defeat page.** Leaving men behind should never happen by a slip.
+- **The evening's question sits in the camp as a card, and you can change your answer until you march.** A window in the way would have come up seven times in a story.
+- **The standing is five faces with wreaths and half bones, and the words come when you point at one.** A cream half is owed to you and a red half you owe.
+- **A click on a face gives him the wing at Carthage.** It uses the faces you've been reading all along, so there is no page to learn.
+- **When a marshal wears the wreath, both roads stay on the map and his is lit.** You see what you missed.
+- **His captains sit at the edge of the peace table as tiles.** Click one and he goes home, and two pebbles are added to yours. He can't be taken back once those are spent.
+- **A captain who remembers you speaks on the first turn of the next war, in one line.** When the war opens at sea he waits until the landing title has gone.
