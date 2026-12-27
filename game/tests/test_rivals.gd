@@ -747,7 +747,7 @@ func test_the_forecast_keeps_its_word_about_his_kills() -> void:
 				b.take_events()
 	gut.p(n)
 	assert_gt(n.finishes, 5)
-	assert_gt(n.leave, 1)
+	assert_gt(n.leave, 2)
 	assert_lt(n.not, (n.finishes + n.leave) / 20 + 1)
 
 func test_asking_what_he_would_do_changes_nothing() -> void:
