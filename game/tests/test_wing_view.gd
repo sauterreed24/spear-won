@@ -557,3 +557,34 @@ func test_it_all_fits_at_1366_by_768() -> void:
 		assert_false(v.wing._panel.get_global_rect().intersects(hud.ord.get_global_rect()), key)
 		v.queue_free()
 		await wait_process_frames(2)
+
+# ------------------------------------------------------------------ his men in trouble
+
+## the order is there with the others when a company of yours stands beside them, it says what it brings, and it works
+func test_his_men_in_trouble_can_be_relieved_from_the_orders() -> void:
+	var pair := []
+	var v: BattleView = await _view("halycus", {}, {}, func(b: Battle) -> void:
+		var m := Rivals.men(b)[0]
+		var d: Unit = b.side_units("B")[0]
+		for h in b.map.cells:
+			if h.cost() > 2 or h.edge or b.nearest_dist(h, b.units.filter(func(o: Unit) -> bool: return o.alive())) < 4: continue
+			var l := b.map.neighbors(h)
+			if l.size() < 6 or l.any(func(c: Cell) -> bool: return c.cost() > 2 or c.edge or b.unit_at(c) != null): continue
+			var u: Unit = b.units.filter(func(o: Unit) -> bool: return Rivals.yours(o) and not o.hero)[0]
+			b.place_unit(m, h); b.place_unit(d, l[0])
+			for c in l: if HexMap.dist(c, l[0]) == 2: b.place_unit(u, c); break
+			m.hp = m.maxhp * 0.5
+			b.cp = 5
+			pair.assign([u, m])
+			return)
+	assert_eq(pair.size(), 2)
+	await v._select(pair[0])
+	await wait_process_frames(2)
+	var l := v._actions().filter(func(x: Array) -> bool: return str(x[0]).begins_with("Relieve ") and "Craterus" in str(x[0]))
+	assert_eq(l.size(), 1, "once, with his name on it")
+	assert_true(l[0][2])
+	assert_string_contains(l[0][3], "Saves Craterus")
+	(l[0][1] as Callable).call()
+	await wait_seconds(0.6)
+	assert_true(Rivals.of(v.b).saved)
+	assert_eq(Rivals.bone(v.b, "craterus"), 1)
