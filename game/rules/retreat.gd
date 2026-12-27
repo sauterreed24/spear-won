@@ -81,7 +81,7 @@ static func _wing(b: Battle, who: String) -> Dictionary:
 	var had := Rivals.bone(b, who)
 	var n: String = Rivals.NAMES[who]
 	var left := Rivals.men(b).any(func(u: Unit) -> bool: return u.hp > 0)
-	return {"k": "wing", "id": 0, "name": "%s's men" % n, "cap": n, "odds": {}, "ok": had >= 0 and left,
+	return {"k": "wing", "id": 0, "name": "%s men" % Rivals.whose(who), "cap": n, "odds": {}, "ok": had >= 0 and left,
 		"d": "He has nobody left to do it." if not left else "You owe %s already." % n if had < 0 else "Nobody of yours stays behind. %s" % ("You'll owe %s one." % n if had == 0 else "Then you and %s are square." % n)}
 
 static func fell(b: Battle) -> bool: return b.hero_of("A") == null
@@ -149,6 +149,7 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": LOG[sc.id()], "act_end": res.get("act_end", false), "fleet": res.get("fleet", ""),
 		"unlock": res.get("unlock", []), "captains": Captains.settle(camp, b)}
 	out.lines = Story.heard(_goodbye(b, u) + told[0] + res.get("lines", []) + told[1], camp.data.flags)
+	camp.data.rear.led = out.who if out.who in Rivals.IDS else "perdiccas"
 	camp.data.retreats = int(camp.data.get("retreats", 0)) + 1
 	camp.data.last_retreat = ch
 	camp.data.ch = ch + 1
@@ -222,10 +223,10 @@ static func tonight(camp: Campaign) -> Dictionary:
 	var x: String = r.cap if r.cap != "" else r.n
 	var l := []
 	# the king has heard who got them away, and so has the man who did it
-	if int(camp.data.last_retreat) == int(camp.data.ch) - 1: l = GamesTalk.credit(camp, camp.data.wears if camp.data.wears in Rivals.IDS else "perdiccas")
+	if int(camp.data.last_retreat) == int(camp.data.ch) - 1: l = GamesTalk.credit(camp, str(r.get("led", "perdiccas")))
 	match str(r.fate):
 		"waiting": l.append({"c": "scout", "t": "No word of %s. A goatherd saw some of ours going up into the hills with nobody behind them." % x})
-		"wing": l.append({"c": "scout", "t": "%s's rearguard came in after midnight. He's told everybody who'll listen." % r.n})
+		"wing": l.append({"c": "scout", "t": "The rearguard came in after midnight. %s has told everybody who'll listen." % r.n})
 		_: l.append(GamesTalk.rear(camp, {"ransomed": "paid", "sold": "unpaid"}.get(r.fate, r.fate), r.n, x))
 	return {"fate": r.fate, "n": r.n, "cap": r.cap, "ask": r.fate == "captured", "price": RANSOM, "can": can_pay(camp), "lines": Story.heard(l, camp.data.flags)}
 

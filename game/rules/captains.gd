@@ -12,7 +12,7 @@ extends RefCounted
 ## shut_in() down to words() goes by that and by the Unit, so it works in both.
 ##
 ## Campaign.data.captains: [{id, name, face, scar, tricks, met, by, by_n, back, fate: "free" / "taken" / "dead"}]. met is the
-## chapter he was last seen in, back the first one he can be in again. A battle writes nothing here until it is over (settle).
+## chapter he was last seen in, back the first one he can be in again, ran how often he has run from us, beat: we ran from him. A battle writes nothing here until it is over (settle).
 
 ## the new men, in the order they turn up. `rides` is the kind of company he'd sooner have. The names are real and the men aren't
 const NEW := [
@@ -79,7 +79,7 @@ static func key_of(b: Battle, u: Unit) -> String:
 	if u.wing != "" and Rivals.his(b, u): return u.wing
 	return str(u.rec.uid) if u.rec is Dictionary else u.name
 
-static func _called(b: Battle, u: Unit) -> String: return Rivals.NAMES[u.wing] + "'s men" if u.wing != "" and Rivals.his(b, u) and b.mode == "story" else u.name
+static func _called(b: Battle, u: Unit) -> String: return Rivals.whose(u.wing) + " men" if u.wing != "" and Rivals.his(b, u) and b.mode == "story" else u.name
 
 # ------------------------------------------------------------------ setting up a story battle
 
@@ -107,7 +107,7 @@ static func join(sc: Scenario) -> void:
 
 static func _man(p: Dictionary, was: Dictionary) -> Dictionary:
 	return {"id": p.id, "name": p.name, "rides": p.rides.duplicate(), "scar": int(was.get("scar", 0)), "tricks": was.get("tricks", []).duplicate(),
-		"by": str(was.get("by", "")), "by_n": str(was.get("by_n", "")), "last": str(was.get("last", "")), "out": "", "unit": 0}
+		"by": str(was.get("by", "")), "by_n": str(was.get("by_n", "")), "last": str(was.get("last", "")), "beat": bool(was.get("beat", false)), "ran": int(was.get("ran", 0)), "out": "", "unit": 0}
 
 static func _known(id: String) -> Dictionary:
 	for p: Dictionary in [AILYMAS] + NEW: if p.id == id: return p
@@ -248,9 +248,12 @@ static func settle(camp: Campaign, b: Battle) -> Array:
 	var ch := int(camp.data.ch)
 	var r := record(camp, m.id)
 	if r.is_empty():
-		r = {"id": m.id, "scar": 0, "tricks": [], "by": "", "by_n": "", "last": ""}
+		r = {"id": m.id, "scar": 0, "tricks": [], "by": "", "by_n": "", "last": "", "ran": 0}
 		camp.data.captains.append(r)
 	r.name = m.name; r.met = ch
+	# he saw us off, and his own company stood to the end of it: he has nothing to be sorry for
+	r.beat = not b.won and m.out == ""
+	if not r.beat: r.ran = int(r.get("ran", 0)) + 1
 	r.fate = m.out if m.out in ["taken", "dead"] else "free"
 	r.back = ch + (AWAY if b.won else 1)
 	r.face = face(r)
@@ -266,12 +269,12 @@ static func settle(camp: Campaign, b: Battle) -> Array:
 		r.scar = int(r.scar) + 1
 		r.face = face(r)
 		out.face = r.face
-		out.says = "%s got away.%s" % [r.name, "" if ch >= Campaign.CHAPTERS.size() - 1 else " You'll see him again."]
+		out.says = "%s has the field, and he's coming after you." % r.name if r.beat else "%s got away.%s" % [r.name, "" if ch >= Campaign.CHAPTERS.size() - 1 else " You'll see him again."]
 	return [out]
 
 static func tidy(d: Dictionary) -> void:
 	if not d.get("captains") is Array: d.captains = []
-	for c: Dictionary in d.captains: for k: String in ["met", "back", "scar"]: c[k] = int(c.get(k, 0))
+	for c: Dictionary in d.captains: for k: String in ["met", "back", "scar", "ran"]: c[k] = int(c.get(k, 0))
 
 ## he has something to say as the battle opens: his name the first time, and a word about last time after that. (Ailymas on his
 ## mountain has said his piece already)

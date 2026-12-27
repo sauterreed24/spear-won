@@ -52,11 +52,14 @@ static func _names(w: War) -> Array:
 
 const HELMS := {"car": "punic", "rom": "monte", "mac": "boeot", "syr": "cor"}
 
+static func _face(name_: String, foe: String, scar := 0) -> String:
+	var s := absi(hash([name_, foe]))
+	return "cap|%s|%d|%d|%d|%s|%d" % [HELMS[foe], 1 + s % 2, (s / 2) % 3, (s / 8) % 2, Company.CRESTS[(s / 16) % Company.CRESTS.size()], scar]
+
 static func _new(w: War) -> Dictionary:
 	var L := _names(w)
 	if L.is_empty(): return {}
-	var s := absi(hash([L[0], w.state.foe]))
-	var c := {"id": L[0], "name": L[0], "face": "cap|%s|%d|%d|%d|%s|0" % [HELMS[w.state.foe], 1 + s % 2, (s / 2) % 3, (s / 8) % 2, Company.CRESTS[(s / 16) % Company.CRESTS.size()]],
+	var c := {"id": L[0], "name": L[0], "face": _face(L[0], w.state.foe),
 		"scar": 0, "tricks": [], "met": 0, "by": {}, "back": 0, "at": "waits", "on": 0, "ran": 0, "freed": false}
 	_all(w).append(c)
 	return c
@@ -214,8 +217,9 @@ static func path() -> String:
 
 static func _file() -> Dictionary:
 	if not FileAccess.file_exists(path()): return {}
-	var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(path()))
-	return o if o is Dictionary else {}
+	# (a file cut off half way is nobody, and nothing to complain about)
+	var j := JSON.new()
+	return j.data if j.parse(FileAccess.get_file_as_string(path())) == OK and j.data is Dictionary else {}
 
 ## the war is over. Whoever is still his leads for him again, the ones you've met most first. A prisoner goes home if he is
 ## handed back, or if it's you who has to sign. (Peace._settle, which never asks for a bot's war)
@@ -234,7 +238,22 @@ static func keep(w: War, winner: String) -> void:
 static func recall(foe: String) -> Array:
 	var L: Variant = _file().get(foe, [])
 	if not L is Array: return []
-	return L.filter(func(c: Variant) -> bool: return c is Dictionary and str(c.get("name", "")) != "").slice(0, KEPT)
+	var out := []
+	for c: Variant in L:
+		if out.size() < KEPT and c is Dictionary and c.get("name") is String and c.name != "" and not out.any(func(o: Dictionary) -> bool: return o.name == c.name): out.append(_mend(c, foe))
+	return out
+
+## the file may be half written, or an older game's, or somebody has been at it with an editor: only what a captain can be
+static func _mend(c: Dictionary, foe: String) -> Dictionary:
+	var by: Variant = c.get("by")
+	var whole := func(k: String) -> int: return maxi(0, int(c[k])) if c.get(k) is float or c.get(k) is int else 0
+	var tricks := []
+	if c.get("tricks") is Array: for k: Variant in c.tricks: if k is String and TRICKS.has(k) and not k in tricks: tricks.append(k)
+	var scar := mini(WORN, whole.call("scar"))
+	var face: Variant = c.get("face")
+	if not (face is String and face.begins_with("cap|") and face.split("|").size() == 7): face = _face(c.name, foe, scar)
+	return {"id": c.name, "name": c.name, "face": face, "scar": scar, "tricks": tricks, "met": whole.call("met"),
+		"by": {"id": 0, "t": by.t, "n": by.n} if by is Dictionary and by.get("t") is String and by.get("n") is String else {}}
 
 ## the men a new war begins with
 static func enlist(w: War, old: Array) -> void:

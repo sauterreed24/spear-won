@@ -330,3 +330,16 @@ func test_he_goes_through_a_save_and_every_line_is_there() -> void:
 	for i in 2:
 		b.end_player_turn(); b2.auto = true; b2.end_player_turn()
 	assert_eq(b2.units.map(func(u: Unit) -> Array: return [u.id, roundi(u.hp), u.q, u.r]), b.units.map(func(u: Unit) -> Array: return [u.id, roundi(u.hp), u.q, u.r]))
+
+func test_a_man_who_won_didnt_run() -> void:
+	var c := _camp(2)
+	var out := _over(c, _battle("halycus", c), false)
+	assert_eq(out.size(), 1)
+	assert_string_contains(out[0].says, "has the field")
+	var m: Dictionary = c.data.captains[0]
+	assert_true(m.beat)
+	assert_eq(int(m.ran), 0)
+	c.data.ch = 3
+	assert_true(GamesTalk.captain(c, m, "back").t in GamesTalk.CAPTAIN_ANY.beat)
+	m.beat = false; m.ran = 2
+	assert_false(GamesTalk.captain(c, m, "back").t in GamesTalk.CAPTAIN_ANY.beat)

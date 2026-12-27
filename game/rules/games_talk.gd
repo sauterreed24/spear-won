@@ -31,7 +31,8 @@ const ABOUT := {
 # wing: the battle opens. came: Ptolemy arrives. saved, robbed, borrowed, ran (one of his companies), left (both, and you
 # weren't there: said afterwards). asks: he calls your debt. agreed, refused. loose: you broke your word to Seleucus.
 # gives: you call his. shouted: he earned it and you said so. gift: you earned it and shouted him. passed: he earned it and you
-# shouted yourself. fair: you earned it and said so. minds: passed over at Carthage. secret, kept, told. rear: he holds it for
+# shouted yourself. fair: you earned it and said so. paid: you shouted Ptolemy because you'd promised to, and sold: from the
+# man who earned it that day. minds: passed over at Carthage. secret, kept, told. rear: he holds it for
 # you. credit: he got the army away
 
 const MEN := {
@@ -75,6 +76,8 @@ const MEN := {
 		"passed": ["I broke more than you did, and you stood up there and shouted your own name. I was right beside you.",
 			"So that's how you're going to do it. I owned up to the ring, at least.",
 			"The men looked at me when you said it. Some of them laughed."],
+		"sold": ["I broke more of them than anybody, and you shouted Ptolemy! He's never been in front of anything in his life!",
+			"Ptolemy? What did he give you? I'd have given you more."],
 		"fair": ["Yours. I counted too.",
 			"You had more room over there than I did. Never mind. It's yours.",
 			"You earned it. Stop looking at me."],
@@ -129,6 +132,8 @@ const MEN := {
 		"passed": ["My men broke their backs out there and you shouted your own name. I'll say nothing about it. They won't be so quiet.",
 			"I've known kings do that. I'd thought better of you, lad.",
 			"You took it for yourself, then. I've eleven dead, and I've to go and tell their friends whose day it was."],
+		"sold": ["My old lads won that, and you looked straight at me and shouted for Ptolemy.",
+			"What does Ptolemy want with it? He'll only write it down. My men would have sung about it."],
 		"fair": ["Yours, and no argument. That was good work.",
 			"You earned that one. I was watching.",
 			"I'm not sore about it. You broke more of them than I did."],
@@ -186,6 +191,8 @@ const MEN := {
 		"passed": ["The count said my name and you said yours. I taught you to report better than that.",
 			"I've struck men off for a false report. They were better soldiers than you, some of them.",
 			"The ranks heard you. They can count as well, you know. I taught them that too."],
+		"sold": ["The count said Seleucus and you reported Ptolemy. I've broken file leaders for less.",
+			"Ptolemy had no men in the line today. I looked for them. You shouted him anyway."],
 		"fair": ["Correct. You broke more of them.",
 			"That's a fair report. I'd have made the same one.",
 			"You kept your files closed and I didn't. It was yours."],
@@ -243,6 +250,9 @@ const MEN := {
 		"passed": ["Did you? I must have been at some other battle.",
 			"I have the count here in my own hand. I think I'll keep it.",
 			"I see. You'll find I remember it the other way round."],
+		"paid": ["Very nicely done. You even sounded surprised.",
+			"We're even, then. I'd half expected you to forget.",
+			"Thank you. I'd written it down already, so it's as well you did."],
 		"fair": ["Quite right. I arrived a little late for that one.",
 			"Yours. I'll put it in, somewhere near the end.",
 			"I make it the same. It's annoying when that happens."],
@@ -382,7 +392,7 @@ const REASONS := {
 	"his": {"boss": "He had {G} himself.", "spear": "His men got to the spear first.", "n": "He broke {n} of them.", "one": "He broke one of them, and that was enough."},
 	"self": {"boss": "I had {G} myself.", "spear": "My men got to the spear first.", "n": "I broke {n} of them.", "one": "I broke one of them, and that was enough."},
 	"mine": {"boss": "You had {G} yourself.", "spear": "You got to the spear before anybody.", "n": "You broke {n} of them on your own.", "one": "You broke one of them, and that was enough."},
-	"company": {"boss": "Your {C} had {G}.", "spear": "Your {C} got to the spear first.", "n": "Your {C} broke {n} of them.", "one": "Your {C} broke one of them, and that was enough."},
+	"company": {"boss": "{C} had {G}.", "spear": "{C} got to the spear first.", "n": "{C} broke {n} of them.", "one": "{C} broke one of them, and that was enough."},
 	"start": "He keeps the tally in his own battles, and he gave himself one to start with.",
 	"stolen": "One of the ones you broke was his by rights, and I've counted it for him.",
 	"saved": "You got his men out of trouble when you needn't have, and I've counted that.",
@@ -404,7 +414,9 @@ const CHANGED := {
 		["I said {W}. Never mind. I've taken things that weren't mine, and some of them were countries.", "You heard me say {W}. I won't tell them. I want you to know I heard, that's all."]],
 	"his": [["You gave it away. I used to do that with cities. They always remembered who from.", "It said {H}, and you shouted {W}. What's he got on you?"],
 		["I told you to shout your own name and you shouted {W}. What did he pay you?", "That was yours and you've thrown it to him. I hope you know what you're buying."],
-		["That one was yours, {H}. I won't tell them. I couldn't if I tried.", "You had it, and you gave it to {W}. I don't understand you at all."]]}
+		["That one was yours, {H}. I won't tell them. I couldn't if I tried.", "You had it, and you gave it to {W}. I don't understand you at all."]],
+	"other": [["I said {E} and you shouted {W}. What has he got on you?", "It says {E} here, and you shouted {W}. What has he got on you?"],
+		["{W}? I said {E}. I said it twice.", "{W}? It says {E}. I read it out twice."]]}
 
 ## at Carthage, the name for the Pillars: {who has most: [what the king says, what Perdiccas says when he's dead]}
 const HEIR := {
@@ -475,6 +487,8 @@ const CAPTAIN_ANY := {
 	"charge": ["We've practised standing still. The men hate it, but they can do it.", "Bring the horses. The spears are in the ground already."],
 	"grudge": ["There's one company of yours I've come for. The others can wait.", "I know the shields of the men who broke us. I'm looking at them."],
 	"menon": ["I asked who it was doing all the shouting. So that's you."],
+	"beat": ["You left in a hurry last time. I've got two of your tents.", "I thought you'd still be running. I've had to walk my men all the way here.",
+		"We won the last one. My men wanted to go home on that and I've told them not yet."],
 	"twice": ["We keep meeting. One of us ought to be getting better at this.", "That's two I owe you for."],
 	"away": ["Not today, Macedonian! Which way is the road?", "Leave the shields! Run, and I'll find you after dark!", "I'll be back. I'm leaving you my lunch.", "You've got the field. You haven't got me."],
 	"taken": ["All right. There's nowhere left to go. Take the sword, it's a good one.", "I looked for a gap and you were standing in it. Well done. I mean it.", "Tell your men to stop. I've stopped.", "Is there water? I'll come along. I only want some water first."]}
@@ -664,7 +678,8 @@ static func reason(b: Battle, page: Dictionary, own := false) -> String:
 		var best: Unit = null
 		for u in b.units: if Rivals.yours(u) and (best == null or u.leaves > best.leaves): best = u
 		how = "mine" if best.hero else "company"
-		c = best.name
+		# (an ally goes by his own name)
+		c = best.name if best.ally else "Your " + best.name
 		ids = [best.id]
 	var got := log_.filter(func(x: Dictionary) -> bool: return int(x.n) > 0 and int(x.id) in ids)
 	var broke := got.filter(func(x: Dictionary) -> bool: return x.of != "the spear").size()
@@ -688,10 +703,16 @@ static func shouted(camp: Campaign, _b: Battle, page: Dictionary, k: String) -> 
 		out.append(l)
 		return out
 	if k != page.earned:
-		var l := _kings(pick(camp, "changed", CHANGED["mine" if k == "menon" else "his"]), args)
+		args.E = name_of(page.earned)
+		var l := _kings(pick(camp, "changed", CHANGED["mine" if k == "menon" else "his" if page.earned == "menon" else "other"]), args)
 		# Perdiccas has already said it for himself
 		if page.who == "perdiccas": l.dead = {}
 		out.append(l)
+	if page.get("promised", false) and k != page.earned:
+		# it was promised to Ptolemy. The man who earned it has something to say about that, if it wasn't you
+		if page.earned != "menon": out.append(line(camp, "sold", page.earned))
+		out.append(line(camp, "paid", k))
+		return out
 	out.append(line(camp, ("shouted" if k == page.earned else "gift") if k != "menon" else "fair" if page.earned == "menon" else "passed", page.who))
 	return out
 
@@ -715,7 +736,8 @@ static func captain(camp: Campaign, m: Dictionary, moment: String) -> Dictionary
 		k = str(m.get("last", ""))
 		if k == "grudge" and str(m.get("by", "")) == "menon": k = "menon"
 		elif not SCARS.has(k): k = "grudge"
-		if tricks.size() >= 2 and _at(camp, id + "twice", 2) == 0: k = "twice"
+		if m.get("beat", false): k = "beat"
+		elif int(m.get("ran", tricks.size())) >= 2 and _at(camp, id + "twice", 2) == 0: k = "twice"
 	var own: Dictionary = CAPTAINS.get(id, {})
 	var t: String = own[k] if own.has(k) else str(pick(camp, id + k, CAPTAIN_ANY[k]))
 	return {"c": face(id, tricks), "t": t, "n": str(m.get("name", id.capitalize()))}
@@ -761,7 +783,7 @@ static func told(camp: Campaign) -> Array:
 ## every line there is: [[where, who, words]], with the names filled in
 static func all() -> Array:
 	var out := []
-	var args := {"W": "Craterus", "R": "He broke four of them.", "n": "four", "G": "Gisgo", "C": "Hypaspists", "A": "The Pikes"}
+	var args := {"W": "Craterus", "R": "He broke four of them.", "n": "four", "G": "Gisgo", "C": "Your Hypaspists", "E": "Seleucus", "A": "The Pikes"}
 	var put := func(where: String, who: String, t: String) -> void: out.append([where, who, _fill(t, args)])
 	for id: String in ABOUT: put.call("about", "", ABOUT[id])
 	for id: String in MEN: for m: String in MEN[id]: for t: String in MEN[id][m]: put.call("%s %s" % [id, m], id, t)

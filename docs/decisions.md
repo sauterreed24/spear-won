@@ -673,3 +673,11 @@ What you see:
 - **The men on the walls of Eryx town stand longer than the ones at the temple.** That road was won at the first try every time.
 - **The bot borrows a marshal's company whenever it can break somebody he isn't going for.** A person would. It used to wait until things were going badly.
 - **The enemy is stiffened less when a marshal's friends have taken one of your places.** On Companion, giving the shout away every time won 57 of the next battles in 100 and keeping it won 70. You had paid a company for the marshal's men and the enemy was padded as if you hadn't.
+
+## R22, after somebody tried to break it
+
+- **Telling the king a marshal's secret takes the wreath off his head as well.** If he was wearing it, nobody wears it until the next battle, so you get your place and your road back. He used to keep both while saying he'd lost it.
+- **When the day was promised to Ptolemy, it's Ptolemy who thanks you.** The marshal who earned it says what he thinks of that, and the king names the man who did earn it.
+- **An enemy captain who beat you and never ran says so the next time.** He used to be written down as a man who got away.
+- **A marshal's men can't be sent up the wall at Lilybaeum.** The climb is a price you pay with a company of your own.
+- **The file of War's captains is read as if anybody could have written it.** What can't be a captain is left out and a missing face is drawn again, so a bad file never stops a war from starting.

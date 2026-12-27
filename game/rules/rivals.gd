@@ -91,6 +91,9 @@ static func join_campaign(data: Dictionary, old := false) -> void:
 
 static func _wreaths(l: Array) -> Array: return l.map(func(w: Dictionary) -> Dictionary: return {"ch": int(w.ch), "why": str(w.why)})
 
+## whose it is, as it is written on his companies
+static func whose(id: String) -> String: return NAMES[id] + ("'" if NAMES[id].ends_with("s") else "'s")
+
 static func in_games(camp: Campaign) -> bool: return camp != null and camp.data.get("rivals") is Dictionary
 
 ## who has the wing in the battle to come, or ""
@@ -206,6 +209,8 @@ static func hear(camp: Campaign, id: String, keep: bool) -> void:
 	r.done = true
 	r.bone = mini(0, int(r.bone))
 	if r.wreaths.size(): r.wreaths.pop_back()
+	# the king has had it off his head, and the place and the road that went with it
+	if camp.data.wears == id: camp.data.wears = ""
 
 static func _bones(camp: Campaign) -> Dictionary:
 	var out := {}
@@ -563,12 +568,12 @@ static func _touch(b: Battle, what: String) -> void:
 		"save":
 			r.saved = true
 			GamesTalk.say(b, r.who, "saved")
-			if _move(b, r.who, 1): b.log_chron("You got %s's men out of trouble. %s." % [who, bone_words(r.who, bone(b, r.who))], "gold")
+			if _move(b, r.who, 1): b.log_chron("You got %s men out of trouble. %s." % [whose(r.who), bone_words(r.who, bone(b, r.who))], "gold")
 			else: _extra(b, "my_x", 1, "Saved %s" % who)
 		"theft":
 			r.stolen = true
 			GamesTalk.say(b, r.who, "robbed")
-			if _move(b, r.who, -1): b.log_chron("%s's men had done the work on that one. %s." % [who, bone_words(r.who, bone(b, r.who))], "bad")
+			if _move(b, r.who, -1): b.log_chron("%s men had done the work on that one. %s." % [whose(r.who), bone_words(r.who, bone(b, r.who))], "bad")
 			else: _extra(b, "his_x", 1, "You took his kill")
 
 ## what breaking this enemy now would be to the marshal: "save", "theft" or "". A blow that is both is a save
@@ -588,7 +593,7 @@ static func _his_ran(b: Battle, u: Unit) -> void:
 	GamesTalk.say(b, r.who, "ran")
 	if int(r.broken) < 2 or r.left or b.units.any(func(o: Unit) -> bool: return yours(o) and o.alive() and not o.routed and HexMap.dist(o, u) <= ALONE): return
 	r.left = true
-	if _move(b, r.who, -1): b.log_chron("Both of %s's companies went down and nobody of yours was near them. %s." % [NAMES[r.who], bone_words(r.who, bone(b, r.who))], "bad")
+	if _move(b, r.who, -1): b.log_chron("Both of %s companies went down and nobody of yours was near them. %s." % [whose(r.who), bone_words(r.who, bone(b, r.who))], "bad")
 	else: _extra(b, "his_x", 1, "You left him to it")
 
 ## a blow has landed: who struck whom, for the thefts and for Perdiccas and Craterus
@@ -791,8 +796,9 @@ static func close(camp: Campaign, b: Battle) -> Dictionary:
 static func report(j: Dictionary) -> String:
 	if j.is_empty() or (j.his == 0 and j.mine == 0): return ""
 	var h: String = NAMES[j.earned]
-	var out := "%s earned the day, %d leaves to %d." % [h, maxi(j.his, j.mine), mini(j.his, j.mine)]
-	return out + (" They shouted his name." if j.who == j.earned and j.who != "menon" else " They shouted yours." if j.who == "menon" else " They shouted %s's name." % NAMES[j.who])
+	var top := maxi(j.his, j.mine)
+	var out := "%s earned the day, %d %s to %d." % [h, top, "leaf" if top == 1 else "leaves", mini(j.his, j.mine)]
+	return out + (" They shouted his name." if j.who == j.earned and j.who != "menon" else " They shouted yours." if j.who == "menon" else " They shouted %s name." % whose(j.who))
 
 ## the army got away from a lost field: the man on the wing took it off, and the credit with it (Retreat)
 static func retreat(camp: Campaign, b: Battle) -> String:

@@ -57,7 +57,7 @@ func test_every_man_has_every_line() -> void:
 			assert_gte(l.size(), 1 if m in ONCE else 3, "%s %s" % [id, m])
 		assert_gte(GamesTalk.SECRETS[id].size(), 3, id)
 		assert_true(GamesTalk.ABOUT.has(id) and GamesTalk.TITLES.has(id) and GamesTalk.HEIR.has(id), id)
-		for d: Dictionary in [GamesTalk.MEN[id]]: for m: String in d: assert_true(m in THREE + ONCE + ["came", "loose"], "%s is a moment somebody asks for" % m)
+		for d: Dictionary in [GamesTalk.MEN[id]]: for m: String in d: assert_true(m in THREE + ONCE + ["came", "loose", "sold", "paid"], "%s is a moment somebody asks for" % m)
 	assert_eq(GamesTalk.MEN.ptolemy.came.size(), 3)
 	assert_eq(GamesTalk.MEN.seleucus.loose.size(), 3)
 	assert_true(GamesTalk.HEIR.has("menon"))
@@ -233,3 +233,27 @@ func test_the_supper_says_what_the_wreath_does() -> void:
 		for id: String in Rivals.IDS: assert_true(who.has(id), "%s is at the table" % id)
 		var all := " ".join(l.map(func(x: Dictionary) -> String: return x.t))
 		for w in ["wreath", "the wing", "picks the road", "a place in the line", "half a knucklebone"]: assert_string_contains(all, w)
+
+## you'd promised the day to Ptolemy and another man has the wing: Ptolemy thanks you, and the king names the man who earned it
+func test_a_promise_kept_in_front_of_another_man() -> void:
+	for earned: String in ["menon", "craterus"]:
+		for dead in 2:
+			var c := _camp(2, dead == 1)
+			var b := _battle("halycus", c)
+			var page := {"on": true, "who": "craterus", "earned": earned, "promised": true, "final": false, "his": 3, "mine": 3, "says": earned}
+			var l := Story.heard(GamesTalk.shouted(c, b, page, "ptolemy"), Story.now(b.scenario))
+			assert_eq(l[-1].c, "ptolemy")
+			assert_true(l[-1].t in GamesTalk.MEN.ptolemy.paid)
+			assert_eq(l.any(func(x: Dictionary) -> bool: return x.c == "craterus"), earned == "craterus")
+			if earned == "craterus": assert_false(l.any(func(x: Dictionary) -> bool: return "yours, {H}" in x.t), "it wasn't yours to give")
+			for x: Dictionary in l: _good("promise " + earned, x, dead == 1)
+
+func test_an_ally_isnt_yours() -> void:
+	var c := _camp(1)
+	var b := _battle("eryxA", c)
+	for u in b.units: u.leaves = 0
+	var a: Unit = b.side_units("A").filter(func(u: Unit) -> bool: return u.ally and u.wing == "" and not u.king)[0]
+	a.leaves = 2
+	Rivals.of(b).log = [{"n": 1, "id": a.id, "of": "Riders"}, {"n": 1, "id": a.id, "of": "Numidians"}]
+	var r := GamesTalk.reason(b, {"on": true, "who": Rivals.of(b).who, "earned": "menon", "his": 0, "mine": 2})
+	assert_eq(r, "%s broke two of them." % a.name)

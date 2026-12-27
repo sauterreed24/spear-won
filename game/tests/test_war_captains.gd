@@ -389,3 +389,19 @@ func _open_old(o: Dictionary, name_: String) -> void:
 		WarBot.new(b).turn()
 		if not b.over: b.end_player_turn()
 	assert_true(b.over or w.state.captains.size() > 0, name_ + ", his next scheme has a captain")
+
+func test_a_broken_file_never_stops_a_war() -> void:
+	for t: String in ["", "{", "null", "[]", "{\"car\": 5}", "{\"car\": [5, null, {}, {\"name\": 3}]}", "{\"car\": [{\"name\": \"Hanno\"}, {\"name\": \"Hanno\"}]}",
+			"{\"car\": [{\"name\": \"Hanno\", \"tricks\": null, \"by\": 4, \"face\": null, \"met\": \"x\", \"scar\": 9}]}", "{\"car\": [{\"name\": \"Hanno\", \"tricks\": [\"flank\", 7, \"gone\", \"flank\"], \"by\": {\"id\": 0}, \"face\": \"cap\", \"met\": 2.0}]}"]:
+		var f := FileAccess.open(WarCaptains.path(), FileAccess.WRITE)
+		f.store_string(t)
+		f.close()
+		var old := WarCaptains.recall("car")
+		assert_eq(old.size(), 1 if "Hanno" in t else 0, t)
+		for c: Dictionary in old:
+			assert_eq(c.face.split("|").size(), 7, t)
+			assert_eq(c.tricks, ["flank"] if "flank" in t else [], t)
+		var w := _war(31, 1.0, {}, old)
+		WarCaptains.greeting(w)
+		if old.size(): assert_eq(_led(w).cap, "Hanno", t)
+		WarCaptains.keep(w, "A")

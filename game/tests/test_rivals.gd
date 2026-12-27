@@ -625,3 +625,22 @@ func test_the_campaign_round_trips() -> void:
 	assert_eq(back.data.rivals, c.data.rivals)
 	assert_eq(back.data.favour, c.data.favour)
 	assert_eq(Rivals.standing(back), Rivals.standing(c))
+
+func test_telling_the_king_takes_the_wreath_off_his_head() -> void:
+	var c := _camp(3)
+	c.data.rivals.perdiccas.bone = -1
+	c.data.favour = {"ch": 3, "id": "", "ans": 0}
+	var b := _battle("lily", c)
+	_mine(b).leaves = 5
+	Rivals.judge(c, b, "perdiccas")
+	assert_eq(c.data.wears, "perdiccas")
+	Rivals.hear(c, "perdiccas", false)
+	assert_eq(c.data.wears, "", "nobody has it now")
+	c.data.ch = 4
+	assert_eq(Rivals.takes(c), 0, "and his friends have lost their place")
+	assert_eq(Rivals.road(c, "tunis"), -1, "the road is yours again")
+
+func test_words_that_count_and_words_that_own() -> void:
+	assert_eq(Rivals.whose("craterus"), "Craterus'")
+	assert_eq(Rivals.whose("ptolemy"), "Ptolemy's")
+	for id: String in Rivals.IDS: assert_string_starts_with(Rivals.report({"on": true, "who": id, "his": 1, "mine": 0, "earned": id, "k": "menon"}), "%s earned the day, 1 leaf to 0." % Rivals.NAMES[id])
