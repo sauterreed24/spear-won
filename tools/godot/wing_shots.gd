@@ -210,3 +210,27 @@ func leaving(v: BattleView, b: Battle) -> void:
 	await v._select(b.hero_of("A"))
 	await calm(v)
 	await shot(env("CH", "x") + "-leaving")
+
+## what the marshal says as he lends his men, and a captain getting away
+func talk(v: BattleView, b: Battle) -> void:
+	v.spd = 1.0
+	var m := Rivals.men(b)[0]
+	v.rig.look_at_point(v.nodes[m.id].position, 40.0)
+	v.info_unit = m
+	v._refresh()
+	await calm(v)
+	v.wing.borrow()
+	await get_tree().create_timer(1.6).timeout
+	await shot(env("CH", "x") + "-lent")
+	await until(func() -> bool: return not v.busy)
+	hush(v)
+	var d := b.side_units("B").filter(func(x: Unit) -> bool: return v.wing.leads(x))[0] as Unit
+	b.place_unit(m, b.free_near(b.hex_of(d)))
+	v.nodes[m.id].position = v.field.cell_pos(b.hex_of(m))
+	v.rig.look_at_point(v.nodes[d.id].position, 40.0)
+	d.hp = 1.0
+	b.attack(m, d)
+	v.play(b.take_events())
+	for i in 9:
+		await get_tree().create_timer(0.35).timeout
+		await shot("%s-falls-%02d" % [env("CH", "x"), i])

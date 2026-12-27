@@ -456,7 +456,6 @@ func test_a_captain_on_his_card_in_the_story_and_in_war() -> void:
 func test_his_return_goes_by_itself_and_sooner_for_a_click() -> void:
 	for how: String in ["by itself", "click", "key"]:
 		var x := CaptainBack.new({"name": "Himilco", "face": GamesTalk.face("himilco", ["missile"]), "met": true, "tricks": [Captains.TRICKS.missile]})
-		watch_signals(x)
 		add_child(x)
 		await wait_process_frames(2)
 		assert_true(Rect2(0, 0, 1612, 906).encloses(x._words.get_global_rect()), "his words are on the screen")
@@ -465,6 +464,28 @@ func test_his_return_goes_by_itself_and_sooner_for_a_click() -> void:
 		elif how == "key": await _press(self, KEY_SPACE)
 		await wait_seconds(0.6)
 		assert_false(is_instance_valid(x), how)
+
+func test_the_battle_opens_on_a_man_we_let_go_and_gives_everything_back() -> void:
+	var v: BattleView = await _view("halycus")
+	v.spd = 1.0
+	v.wing.opening()
+	await wait_process_frames(2)
+	assert_false(v.hud.has_node("CaptainBack"), "a man we've never met is nothing to stop for")
+	v.b.scenario.state.captain.scar = 1
+	var was := v.rig._goal_dist
+	for how: String in ["story", "war"]:
+		var d := v.b.side_units("B").filter(func(x: Unit) -> bool: return v.wing.leads(x))[0] as Unit
+		if how == "story": v.wing.opening()
+		else: v.wing.returns(v.nodes[d.id], {"name": "Bodashtart", "face": "cap|punic|2|1|0|#eabd45|0", "met": true, "tricks": []})
+		await wait_seconds(0.5)
+		assert_true(v.hud.has_node("CaptainBack"), how)
+		await _click(v, Vector2(700, 300))
+		await wait_seconds(0.6)
+		assert_false(v.hud.has_node("CaptainBack"), how)
+		assert_true(v.rig.enabled)
+		assert_eq(v.rig._goal_dist, was, "the view goes back to where it was")
+		assert_true(v.hud.ord.visible and v.hud.ord.modulate.a == 1.0 and v.hud.army.visible)
+		assert_null(v.sel, "the click picked nobody up")
 
 # ------------------------------------------------------------------ spec test 11, and everything else that has to fit
 
