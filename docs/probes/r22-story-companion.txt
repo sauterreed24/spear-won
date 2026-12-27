@@ -1,0 +1,63 @@
+R22, the bot plays the whole story 96 times on Companion, up to 6 tries at each battle.
+tools/godot/story_probe.sh 96 1.25 9000 6, on seeds nothing was tuned on.
+
+What misses or sits on the edge
+  Six tries weren't enough in 3 stories of 96 on the Beach, 1 at the Halycus and 2 at the Tunis. The Beach has no marshal.
+  Before R22 it was 1 of 64 on the Beach, 2 at the Halycus and 4 at the Tunis.
+  Carthage takes 7 turns in the middle, as it did, and 0.3 more on average. The Tunis is 0.1 longer on average.
+  The temple road at Eryx is won in the same 9 turns in the middle and 0.3 fewer on average.
+
+Turns in a win, middle (mean). R20 is the story's rules as they stood before R22, played 64 times by the bot of that day.
+battle      R22 (96)     R20 (64)     R20's own file (16)
+beach        9 (9.7)      9 (9.4)        8
+eryxA        9 (8.4)      9 (8.7)        9
+eryxB        8 (8.1)      8 (8.2)        8
+halycus      9 (9.6)      8 (8.4)        8
+lily         9 (9.5)      9 (9.0)       10
+landing      7 (7.2)      7 (6.7)        6
+tunis        7 (6.7)      7 (6.6)        6
+byrsa        7 (7.9)      7 (7.6)        7
+
+battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
+beach       164   93  60/96    91/96      6-9-21    9      2       1.6   84%   3.3         1        0   59%   2.0    0.8    1.1
+eryxA        63   48  35/48    48/48       6-9-9    8      2       0.6   35%   4.7         2        0   51%   1.5    0.3    1.1
+eryxB        48   48  48/48    48/48      6-8-14    8      2       0.2   10%   6.5         0        0   12%   1.7    0.2    1.5
+halycus     168   95  56/96    93/96      6-9-17   10      2       0.9   56%   5.7        16        8   32%   2.7    1.2    1.3
+lily        119   96  77/96    96/96      6-9-14   10      2       0.1    9%   6.3         8        5   29%   2.2    0.5    1.4
+landing     130   96  70/96    96/96      4-7-12    7      2       0.4   30%   6.0         0        0   37%   2.4    0.2    2.0
+tunis       168   94  53/96    92/96      4-7-10    7      2       0.5   40%   7.5         2        1   47%   2.2    0.4    1.6
+byrsa       113   96  85/96    96/96      4-7-23    8      2       0.2   16%  10.1         0        0   51%   2.2    0.4    1.8
+
+973 battles, 666 won (68%), median 8 turns in a win and 8 in all, stalled 0
+the general's death was the breaking blow in 14 of 666 wins, and he was dead in 29
+the bar changed sides in 393 of 973 battles
+won with one company or none left standing: 0, turns gone on with after that: 0
+the king charged in 407 of the 970 battles he could have, and was struck down in 82
+how a win came: {'spirit': 602, 'last': 21, 'other': 29, 'general': 14}  a loss: {'other': 64, 'spirit': 91, 'last': 152}
+after the break: {'camp': 91, 'go': 125, 'ride': 325, 'none': 125}  their camp taken 421  what we had left, median 55.0
+heart lost besides the dead, his army in our wins: plan 22, flank 17, camp 6, quarter 2, gate 2, flags 1, city 1, faint 1, general 0
+heart lost besides the dead, ours in our losses: flank 19, plan 9, camp 3, word 1, faint 0, king 0
+
+what his bar loses a turn in turns 5 to 9 (not counting the last turn of a battle), and how many of those turns are quiet (under 4)
+beach       8.5 a turn   36% quiet, of 649
+eryxA      10.2 a turn   18% quiet, of 177
+eryxB      14.4 a turn   18% quiet, of 175
+halycus     8.7 a turn   34% quiet, of 745
+lily        8.6 a turn   35% quiet, of 524
+landing     9.8 a turn   19% quiet, of 355
+tunis      10.6 a turn   19% quiet, of 399
+byrsa      11.0 a turn   10% quiet, of 336
+all         9.6 a turn   27% quiet, of 3360
+
+the marshals
+  ptolemy    had the wing 308, his count 2.0 to our 2.7, earned 110 of 248 (44%), both companies gone 75 of 308 (24%)
+  craterus   had the wing 171, his count 1.9 to our 2.7, earned 36 of 98 (37%), both companies gone 38 of 171 (22%)
+  perdiccas  had the wing 141, his count 1.5 to our 2.9, earned 36 of 115 (31%), both companies gone 60 of 141 (43%)
+  seleucus   had the wing 189, his count 1.9 to our 2.6, earned 45 of 112 (40%), both companies gone 22 of 189 (12%)
+  the marshal earned the day 227 of 573 (40%)  we shouted Menon 332 of 573 (58%)
+  his wing gone 195 of 809 (24%)  saves 24  thefts 141  left to it 98  borrowed 280  favours called 212  asked of us 392
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 156 of 809 (19%)
+  a company of his in trouble as our turn opened: 350 battles, and we had a blow to save it in 17
+  battles that came after a shout, won at the first try: 341 of 480 (71%)
+  captains met 736  their company broke in 595  taken 321 of 595 (54%) {'shut': 285, 'ride': 36}  seen again 289  with {'grudge': 139, 'flank': 190, 'missile': 28, 'charge': 3}
+  stories that met somebody twice 94 of 96

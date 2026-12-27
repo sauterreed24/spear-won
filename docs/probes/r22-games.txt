@@ -1,0 +1,164 @@
+R22, the Funeral Games by the numbers: credit, debts, shouts, captains and retreats. Played by the bot, 26 and 27 December 2026.
+Every table here is on the rules this file is committed with and on seeds nothing was tuned on (9000 on for the story, 1800000 on for War).
+The bot plays its own companies well enough and never plays for credit, so a person who wants the shout may well do better than it.
+
+The brief's numbers                                   wanted            Veteran (96)     Companion (96)
+  Each chapter won within four tries, or six          always            671 of 672, miss 666 of 672, miss
+  Median turns in a win                               8 to 12           8                8
+  The general's death decides                         under half        23 of 671        14 of 666
+  The marshal earned the day                          35% to 50%        34%, a miss       40%
+  Either name shouted                                 two thirds most   63% ours         58% ours
+  His wing gone                                       10% to 30%        23%              24%
+  Things that moved a bone in the middle battle       1 or more         1                1
+  Captains taken when their company broke             30% to 60%        56%              54%
+  Stories that met a captain twice                    the middle one    91 of 96         94 of 96
+  Finished after a retreat at each first defeat       half              41 of 56         not played
+  War, Macedon on Medium                              60-75%, 25-40%    62% of 80        35% of 80
+
+What the shout is worth. The next battle won at the first try, when the bot always shouts its own name, when it shouts whoever
+earned it except when it matters, and when it always gives the shout away
+                       always ours        as it likes        always his        apart
+  Veteran              84.4% of 480       83.3% of 480       80.4% of 480      4.0
+  Companion            71.9% of 320       71.0% of 480       69.4% of 320      2.5
+  Always ours isn't quite always: nobody can be shouted down when you owe him already or gave Ptolemy your word.
+  Before the last change it was 85.4% against 79.2% on Veteran and 70.0% against 57.1% on Companion (seeds 7000 on). A marshal
+  who wears the wreath takes one of your places, and the enemy was made as much fuller as if he didn't.
+
+What it took to get there, one change at a time, 48 to 96 stories each
+  Fuller enemies alone (twice the men in Africa) made no battle longer. Armies lose heart before they lose their men, so the
+  enemy's companies in Africa now stand more of a beating before they run (Rivals.HEART).
+  The bot saved nobody in 16 stories when "in trouble" was under half. It is under two thirds, or wavering.
+  The marshals' men went from 3 levels above the army to 4, and 5 on Companion, and from a quarter fuller to about a third.
+  Craterus' blow at a company under half went from 25% to 50% harder. He had been earning one day in five.
+  A favour works twice in its battle. It closed the gap between the shouts on one set of seeds and not on the next.
+
+What still isn't right
+  Perdiccas' two companies are both gone in 47% of his battles on Veteran and 43% on Companion. He goes in first, and at Eryx and
+  Lilybaeum there is a lot to go into. Seleucus loses both in 9% and 12%. The brief's 10% to 30% holds only for the four together.
+  Perdiccas earned 23% of his days on Veteran. Ptolemy earned 40%.
+  A company of the marshal's in trouble can seldom be saved: we had the blow for it in 18 of the 274
+  battles on Veteran where one was, and 17 of 350 on Companion.
+  Kills taken from him are far commoner than men saved. Most debts are ones we owe.
+  One assault on Carthage in the runs above was still going at turn 30, where the probe stops. The gate was down and the city was
+  losing 4 a turn. After a retreat 9 of 150 assaults there took 17 turns or more, against 1 of 101 without one.
+
+As the bot likes, Veteran
+the marshals
+  ptolemy    had the wing 290, his count 1.9 to our 2.9, earned 102 of 252 (40%), both companies gone 73 of 290 (25%)
+  craterus   had the wing 127, his count 1.8 to our 3.0, earned 32 of 98 (33%), both companies gone 14 of 127 (11%)
+  perdiccas  had the wing 128, his count 1.4 to our 2.9, earned 26 of 112 (23%), both companies gone 60 of 128 (47%)
+  seleucus   had the wing 132, his count 2.0 to our 3.2, earned 33 of 113 (29%), both companies gone 12 of 132 (9%)
+  the marshal earned the day 193 of 575 (34%)  we shouted Menon 364 of 575 (63%)
+  his wing gone 159 of 677 (23%)  saves 19  thefts 102  left to it 68  borrowed 236  favours called 159  asked of us 302
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 155 of 677 (23%)
+  a company of his in trouble as our turn opened: 274 battles, and we had a blow to save it in 18
+  battles that came after a shout, won at the first try: 400 of 480 (83%)
+  captains met 607  their company broke in 515  taken 287 of 515 (56%) {'ride': 35, 'shut': 252}  seen again 257  with {'flank': 179, 'grudge': 97, 'charge': 15, 'missile': 19}
+  stories that met somebody twice 91 of 96
+
+As the bot likes, Companion
+the marshals
+  ptolemy    had the wing 308, his count 2.0 to our 2.7, earned 110 of 248 (44%), both companies gone 75 of 308 (24%)
+  craterus   had the wing 171, his count 1.9 to our 2.7, earned 36 of 98 (37%), both companies gone 38 of 171 (22%)
+  perdiccas  had the wing 141, his count 1.5 to our 2.9, earned 36 of 115 (31%), both companies gone 60 of 141 (43%)
+  seleucus   had the wing 189, his count 1.9 to our 2.6, earned 45 of 112 (40%), both companies gone 22 of 189 (12%)
+  the marshal earned the day 227 of 573 (40%)  we shouted Menon 332 of 573 (58%)
+  his wing gone 195 of 809 (24%)  saves 24  thefts 141  left to it 98  borrowed 280  favours called 212  asked of us 392
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 156 of 809 (19%)
+  a company of his in trouble as our turn opened: 350 battles, and we had a blow to save it in 17
+  battles that came after a shout, won at the first try: 341 of 480 (71%)
+  captains met 736  their company broke in 595  taken 321 of 595 (54%) {'shut': 285, 'ride': 36}  seen again 289  with {'grudge': 139, 'flank': 190, 'missile': 28, 'charge': 3}
+  stories that met somebody twice 94 of 96
+
+Always our name, Veteran
+the marshals
+  ptolemy    had the wing 292, his count 1.9 to our 2.8, earned 100 of 250 (40%), both companies gone 77 of 292 (26%)
+  craterus   had the wing 119, his count 1.7 to our 3.1, earned 29 of 96 (30%), both companies gone 9 of 119 (8%)
+  perdiccas  had the wing 126, his count 1.6 to our 3.0, earned 30 of 112 (27%), both companies gone 53 of 126 (42%)
+  seleucus   had the wing 132, his count 1.9 to our 3.1, earned 40 of 117 (34%), both companies gone 10 of 132 (8%)
+  the marshal earned the day 199 of 575 (35%)  we shouted Menon 414 of 575 (72%)
+  his wing gone 149 of 669 (22%)  saves 23  thefts 97  left to it 67  borrowed 236  favours called 188  asked of us 329
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 137 of 669 (20%)
+  a company of his in trouble as our turn opened: 262 battles, and we had a blow to save it in 16
+  battles that came after a shout, won at the first try: 405 of 480 (84%)
+  captains met 592  their company broke in 512  taken 298 of 512 (58%) {'ride': 43, 'shut': 255}  seen again 249  with {'grudge': 94, 'flank': 172, 'charge': 19, 'missile': 17}
+  stories that met somebody twice 88 of 96
+
+Always his name, Veteran
+the marshals
+  ptolemy    had the wing 318, his count 2.0 to our 2.9, earned 106 of 288 (37%), both companies gone 73 of 318 (23%)
+  craterus   had the wing 126, his count 2.1 to our 3.1, earned 37 of 96 (39%), both companies gone 19 of 126 (15%)
+  perdiccas  had the wing 115, his count 1.7 to our 2.9, earned 29 of 96 (30%), both companies gone 56 of 115 (49%)
+  seleucus   had the wing 131, his count 2.4 to our 3.1, earned 35 of 96 (36%), both companies gone 14 of 131 (11%)
+  the marshal earned the day 207 of 576 (36%)  we shouted Menon 47 of 576 (8%)
+  his wing gone 162 of 690 (23%)  saves 23  thefts 103  left to it 77  borrowed 272  favours called 311  asked of us 216
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 122 of 690 (18%)
+  a company of his in trouble as our turn opened: 298 battles, and we had a blow to save it in 18
+  battles that came after a shout, won at the first try: 386 of 480 (80%)
+  captains met 625  their company broke in 532  taken 316 of 532 (59%) {'ride': 47, 'shut': 269}  seen again 243  with {'flank': 151, 'grudge': 94, 'missile': 23, 'charge': 14}
+  stories that met somebody twice 94 of 96
+
+Always our name, Companion (64)
+the marshals
+  ptolemy    had the wing 209, his count 2.1 to our 2.7, earned 78 of 172 (45%), both companies gone 48 of 209 (23%)
+  craterus   had the wing 105, his count 1.9 to our 2.7, earned 30 of 64 (47%), both companies gone 22 of 105 (21%)
+  perdiccas  had the wing  92, his count 1.3 to our 3.0, earned 18 of 74 (24%), both companies gone 37 of 92 (40%)
+  seleucus   had the wing 120, his count 1.8 to our 2.7, earned 27 of 73 (37%), both companies gone 28 of 120 (23%)
+  the marshal earned the day 153 of 383 (40%)  we shouted Menon 253 of 383 (66%)
+  his wing gone 135 of 526 (26%)  saves 20  thefts 98  left to it 67  borrowed 185  favours called 180  asked of us 298
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 76 of 526 (14%)
+  a company of his in trouble as our turn opened: 237 battles, and we had a blow to save it in 15
+  battles that came after a shout, won at the first try: 230 of 320 (72%)
+  captains met 477  their company broke in 377  taken 204 of 377 (54%) {'shut': 177, 'ride': 27}  seen again 199  with {'grudge': 87, 'flank': 132, 'missile': 23, 'charge': 6}
+  stories that met somebody twice 63 of 64
+
+Always his name, Companion (64)
+the marshals
+  ptolemy    had the wing 236, his count 1.9 to our 2.8, earned 77 of 192 (40%), both companies gone 63 of 236 (27%)
+  craterus   had the wing 116, his count 2.3 to our 2.6, earned 33 of 63 (52%), both companies gone 35 of 116 (30%)
+  perdiccas  had the wing  86, his count 1.2 to our 2.7, earned 17 of 64 (27%), both companies gone 47 of 86 (55%)
+  seleucus   had the wing 124, his count 2.0 to our 2.6, earned 20 of 60 (33%), both companies gone 30 of 124 (24%)
+  the marshal earned the day 147 of 379 (39%)  we shouted Menon 26 of 379 (7%)
+  his wing gone 175 of 562 (31%)  saves 25  thefts 101  left to it 96  borrowed 211  favours called 259  asked of us 219
+  things that moved a bone in the middle battle: 1, and 2 with the favours asked of us the evening before. None at all in 75 of 562 (13%)
+  a company of his in trouble as our turn opened: 276 battles, and we had a blow to save it in 22
+  battles that came after a shout, won at the first try: 222 of 320 (69%)
+  captains met 516  their company broke in 416  taken 234 of 416 (56%) {'shut': 200, 'ride': 34}  seen again 202  with {'grudge': 105, 'flank': 115, 'missile': 24, 'charge': 3}
+  stories that met somebody twice 63 of 64
+
+A retreat at every first defeat that allows one, Veteran (96)
+RETREAT=1 tools/godot/story_probe.sh 96 1.0 9000 4
+battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
+beach        96   96  96/96    96/96      6-8-10    8      2       0.4   41%   4.8         8        5   50%   1.6    0.2    1.4
+eryxA        48   45  45/48    45/48       7-9-9    9      2       0.7   40%   4.9         2        0   52%   1.7    0.3    1.3
+eryxB        48   48  48/48    48/48      6-8-11    8      2       0.1    6%   6.8         1        1   15%   1.8    0.1    1.6
+halycus      96   74  74/96    74/96      5-9-16    9      2       0.6   38%   7.0        15        9   43%   2.6    1.0    1.5
+lily        100   87  83/96    87/96     6-10-16   10      2       0.1    7%   6.2         5        4   30%   2.2    0.6    1.4
+landing     110   70  64/96    70/96      5-7-11    7      2       0.8   45%   7.1         3        2   60%   2.3    0.2    2.0
+tunis       159   70  56/96    70/96      5-7-11    7      2       0.7   52%   7.3         0        0   74%   2.2    0.8    1.2
+byrsa       150   90  66/96    90/96      5-9-25    9      2       0.6   41%   9.0         0        0   53%   2.4    0.6    1.7
+the marshals
+  ptolemy    had the wing 292, his count 1.8 to our 2.8, earned 88 of 217 (41%), both companies gone 89 of 292 (30%)
+  craterus   had the wing 100, his count 1.6 to our 3.1, earned 22 of 77 (29%), both companies gone 10 of 100 (10%)
+  perdiccas  had the wing 115, his count 1.4 to our 2.8, earned 25 of 99 (25%), both companies gone 58 of 115 (50%)
+  seleucus   had the wing 204, his count 1.6 to our 2.8, earned 26 of 91 (29%), both companies gone 55 of 204 (27%)
+  the marshal earned the day 161 of 484 (33%)  we shouted Menon 315 of 484 (65%)
+  his wing gone 212 of 711 (30%)  saves 31  thefts 117  left to it 93  borrowed 256  favours called 198  asked of us 328
+  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 161 of 711 (23%)
+  a company of his in trouble as our turn opened: 303 battles, and we had a blow to save it in 20
+  battles that came after a shout, won at the first try: 343 of 480 (71%)
+  captains met 643  their company broke in 486  taken 260 of 486 (53%) {'ride': 21, 'shut': 239}  seen again 326  with {'flank': 224, 'grudge': 174, 'charge': 31, 'missile': 36}
+  stories that met somebody twice 93 of 96
+  retreats 74 {'halycus': 22, 'lily': 9, 'landing': 25, 'tunis': 15, 'eryxA': 3}  left behind {'dead': 24, 'captured': 20, 'waiting': 10, 'wing': 18, 'back': 2}  stories that retreated and were still finished 41 of 56
+
+War again, because the rule for a captain getting away is now the story's: his own men are never a wall to him.
+tools/godot/war_probe.sh 40 1800000 "mac:car:m:1.0 mac:rom:m:1.0 mac:car:m:1.25 mac:rom:m:1.25"
+war                     n  won seats  met turns taken busy% free left schemes ruined  off we broke he broke leads  how it ended
+mac v car m 1.0        40   21    15    6    27    18    49       11%       2      1    0        1        1     2  lost signed 16, won signed 14, won peace 7, lost asked 3
+mac v rom m 1.0        40   29    21    7    27    16    46        6%       3      2    0        1        1     2  won peace 19, won signed 10, lost signed 9, lost asked 2
+mac v car m 1.25       40   13    15    5    24    16    51        6%       2      1    1        1        0     1  lost signed 17, lost asked 10, won peace 9, won signed 4
+mac v rom m 1.25       40   15    21    7    25    16    53        4%       2      1    0        1        0     2  lost signed 16, won peace 10, lost asked 9, won signed 5
+  ok   Macedon on Medium, Veteran, 60% to 75% won: 62% of 80
+  ok   Macedon on Medium, Companion, 25% to 40% won: 35% of 80
+  MISS schemes ruined in a median war, 2: 1
+  his captains: 1.8 new and 0.3 back in a war, 0.6 got away and 0.4 taken (37% of those beaten, 30% to 60% wanted). One beaten twice in 19 wars of 160

@@ -39,9 +39,9 @@ func test_every_difficulty_has_two_besides_hannos_and_iberians_on_the_road() -> 
 		var ib := func() -> int: return b.side_units("B").filter(func(u: Unit) -> bool: return u.t == "iberian").size()
 		assert_eq(ib.call(), 0, "none are here yet")
 		b.scenario.on_turn(5, "B")
-		assert_eq(ib.call(), 3)
+		assert_eq(ib.call(), 4, "three, and one more because a marshal is with us")
 		b.scenario.on_turn(5, "B")
-		assert_eq(ib.call(), 3, "and only once")
+		assert_eq(ib.call(), 4, "and only once")
 
 func test_it_runs_three_hexes_straight_away_over_whoever_is_there() -> void:
 	var b := _tunis()
