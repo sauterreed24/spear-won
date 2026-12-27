@@ -410,13 +410,14 @@ func test_a_battle_saved_before_he_had_plans_opens_and_he_thinks_of_one() -> voi
 
 ## tools/godot/battle_probe.sh plays this for all eight battles. On Companion, 24 games of each both ways, the bot that
 ## reads him won 134 of 192 and the one that doesn't 87 (docs/probes/r20-hinges-companion.txt). Halycus is one of the
-## battles where it matters most, and it is the one played here
+## battles where it matters most, and it is the one played here. It is played harder than Companion, because since a blow from
+## behind bites this old camp wins nineteen in twenty there either way
 func test_a_bot_that_goes_for_the_hinge_does_better() -> void:
 	var kept := FileAccess.get_file_as_string("res://tests/fixtures/camp-halycus.json")
 	var won := {true: 0, false: 0}
 	for hinges: bool in won:
 		for s in 20:
-			var b := Chapters.make("halycus").build(Campaign.from_json(kept), 1.25, 7000 + s)
+			var b := Chapters.make("halycus").build(Campaign.from_json(kept), 1.45, 7000 + s)
 			var bot := Bot.new(b)
 			bot.hinges = hinges
 			if bot.play(30).win: won[hinges] += 1
