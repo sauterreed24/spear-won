@@ -551,3 +551,27 @@ func test_the_peace_table_by_the_keyboard() -> void:
 	await _key(KEY_4)
 	assert_false(v._held[0].cap.freed)
 	Peace.path = "user://treaties.json"
+
+func test_whoever_remembers_you_says_so_when_the_next_war_begins_by_land_or_by_sea() -> void:
+	Peace.path = "user://test_treaties.json"
+	for side: Array in [["mac", "car"], ["car", "mac"], ["car", "syr"]]:
+		var old := [{"name": "Hanno", "face": "", "tricks": [], "met": 2, "by": {}}]
+		var m := await _main()
+		m._start_war({"pfac": side[0], "foe": side[1], "size": "s", "diff": 1.0, "seed": 31, "treaty": {}, "captains": old})
+		var heard := []
+		var sea := [false]
+		await _until(func() -> bool:
+			if is_instance_valid(m.view) and m.view.hud and m.view.hud.dlg and m.view.hud.dlg.visible:
+				var h: Hud = m.view.hud
+				var n := str(h._lines[h._li].get("n", ""))
+				if not n in heard: heard.append(n)
+				if not "Hanno" in n: h._next_line()
+			var land: LandingView = m.view.landing if is_instance_valid(m.view) else null
+			if land:
+				land._skip = true
+				if land.choosing: sea[0] = true; land._picked.emit(Landing.bot_pick(land.w))
+			return heard.any(func(n: String) -> bool: return "Hanno" in n), 90.0)
+		assert_true(heard.any(func(n: String) -> bool: return "Hanno" in n), "%s against %s: %s" % [side[0], side[1], heard])
+		assert_eq(sea[0], side[0] == "mac")
+		await _gone(m)
+	Peace.path = "user://treaties.json"

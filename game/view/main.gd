@@ -847,12 +847,7 @@ func _start_war(cfg: Dictionary) -> void:
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
-	if view.landing and view.landing.due():
-		# it opens at sea, with its own title. Whoever remembers you has his say once they're ashore
-		var v := view
-		await v.begin([])
-		if is_instance_valid(v) and view == v and WarCaptains.greeting(w).size(): await v.hud.say([WarCaptains.greeting(w)])
-		return
+	if view.landing and view.landing.due(): _ashore(); return
 	view.hud.banner("War for Sicily", "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[w.state.foe].n], "gold")
 	if not await _still_here(1.6): return
 	var lead: String = w.state.lead
@@ -864,6 +859,14 @@ func _start_war(cfg: Dictionary) -> void:
 	var old := WarCaptains.greeting(w)
 	if old.size(): lines.append(old)
 	view.begin(lines)
+
+## a war that opens at sea has its own title. Whoever remembers you has his say once they're ashore
+func _ashore() -> void:
+	var v := view
+	await v.begin([])
+	if not is_instance_valid(v) or view != v: return
+	var old := WarCaptains.greeting(v.b.scenario as War)
+	if old.size(): v.hud.say([old])
 
 func _war_view(bt: Battle) -> bool:
 	if not await _open(bt, camp, "War for Sicily"): return false
@@ -881,7 +884,9 @@ func _continue_war() -> void:
 	camp = Campaign.create()
 	var bt := Battle.from_dict(o.battle)
 	diff = bt.diff
-	if await _war_view(bt): view.resume()
+	if not await _war_view(bt): return
+	if view.landing and view.landing.due(): _ashore()
+	else: view.resume()
 
 func _on_war_finished(won: bool) -> void:
 	var v := view
