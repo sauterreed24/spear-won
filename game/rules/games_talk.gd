@@ -283,12 +283,12 @@ const SECRETS := {
 		{"c": "craterus", "t": "He had a girl, Antigone. He bragged to her when he'd been drinking, about how he and his father had won all the king's battles. She told a friend, and it came round to me. I took her to the king, and after that she went back to his bed every night and reported to us."},
 		{"c": "craterus", "t": "It was only bragging. I knew that. They tortured him and killed him, and then they sent men to kill his father. The king told me never to speak of it, and I never have. I did well out of it, too."}],
 	"seleucus": [
-		{"c": "seleucus", "t": "We're square, file leader, so I'll make a report. It's a year late. The wind took the king's diadem off on the marshes below Babylon. It caught in the reeds by the old tombs."},
+		{"c": "seleucus", "t": "That's settled, file leader, so I'll make a report. It's a year late. The wind took the king's diadem off on the marshes below Babylon. It caught in the reeds by the old tombs."},
 		{"c": "menon", "t": "One of the sailors swam for it. Everybody knows that."},
 		{"c": "seleucus", "t": "I swam for it. It was wet and I needed both hands to swim. So yes, I put it on my head."},
 		{"c": "seleucus", "t": "The priests said whoever had worn it ought to lose that head. So I pointed at a sailor. They flogged him, and I stood there and counted the strokes. It fitted me, {H}. I noticed that while I was still in the water."}],
 	"ptolemy": [
-		{"c": "ptolemy", "t": "Now that we're even, a small correction to the record. I've written up how I captured Bessus. It's a very good page. I ride ten days' road in four and I surround a village."},
+		{"c": "ptolemy", "t": "Now that's settled, a small correction to the record. I've written up how I captured Bessus. It's a very good page. I ride ten days' road in four and I surround a village."},
 		{"c": "menon", "t": "And you didn't?"},
 		{"c": "ptolemy", "t": "I did ride. By the time I got there two of his own friends had tied him up. They walked him over to my pickets, with no clothes on and a wooden collar round his neck, and asked who they should give him to."},
 		{"c": "ptolemy", "t": "I said, me. That was the whole of it. Aristobulus knows, and he's writing a book as well. I'd like it not to come from two people."}]}

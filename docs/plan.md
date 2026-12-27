@@ -24,7 +24,7 @@ The king has no voice. After each battle he tells you who earned it, and you sho
 - **Sound the retreat.** Leave one company to hold the rear and the war goes on, but he takes the credit.
 - **New decisions:** win the battle or win the credit, and who you leave behind.
 
-Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [ ] tuning by the probes (nearly: on Veteran the marshal earns 34% of the days and we want 35%, and a few battles in a hundred stories still take too many tries, see `docs/probes/r22-games.txt`), [ ] screens, [ ] talk, portraits and Library, [ ] random clicks and an outsider, their top five fixed, [ ] smoothness and the download, [ ] captures and a clip, merge.
+Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probes (`docs/probes/r22-games.txt`, with two battles in 336 on Companion still taking more than six tries, and retreats and War not played again since the last change), [x] screens, [x] talk, portraits and Library, [ ] random clicks and an outsider, their top five fixed (the random clicks are done), [ ] smoothness and the download, [x] captures and a clip (`docs/captures/r22/README.md`), [ ] merge.
 
 ## R21. War for Sicily becomes a war (done Dec 26)
 

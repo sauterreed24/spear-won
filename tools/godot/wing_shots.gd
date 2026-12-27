@@ -153,7 +153,7 @@ func forecast(v: BattleView, b: Battle) -> void:
 	var u := b.hero_of("A")
 	for d in b.side_units("B"):
 		if not v.wing.leads(d): continue
-		d.hp = minf(d.hp, 20.0)
+		d.hp = minf(d.hp, 11.0)
 		d.his_t = b.turn
 		b.place_unit(u, b.free_near(b.hex_of(d)))
 		v.nodes[u.id].position = v.field.cell_pos(b.hex_of(u))
