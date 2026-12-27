@@ -39,6 +39,8 @@ func test_the_second_and_third_side_count_for_more() -> void:
 		var b: Battle = x.b
 		var d: Unit = x.d
 		d.maxhp = 900; d.hp = 900.0
+		Plan.end(b)      # his plan guards the front and nothing else, and that is measured in test_bite
+		for i in 3: x.by[i].atk *= 5      # big enough that rounding doesn't hide it
 		for i in 3:
 			var a: Unit = x.by[i]
 			d.facing = HexMap.dir_to(b.hex_of(d), b.hex_of(a))      # met from the front, so only the sides are measured

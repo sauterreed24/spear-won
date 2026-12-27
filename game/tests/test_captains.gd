@@ -262,7 +262,7 @@ func test_every_trick_does_what_his_card_says() -> void:
 	var with := b.calc(u, d, ring[0], false)
 	assert_true(with.mods.any(func(m: Array) -> bool: return m[0] == "Himilco has a friend beside him"))
 	d.trick = []
-	assert_almost_eq(with.dmg * 1.5, float(b.calc(u, d, ring[0], false).dmg), 2.0)
+	assert_almost_eq(with.dmg * b.side_worth(d, 2), float(b.calc(u, d, ring[0], false).dmg), 2.0)
 	# missiles
 	var shot: int = b.calc(u, d, ring[0], true).dmg
 	d.trick = ["missile"]

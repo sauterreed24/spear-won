@@ -2437,8 +2437,8 @@ func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
 		if not t in targets_from(u, p, [t]): continue
 		var f := forecast(u, t, p)
 		var s: float = f.a.dmg - (f.c.dmg * 0.8 if f.c else 0.0) + f.a.flank * 6 + terr_def(p, u) * 15 + (4 if p == cur else 0) + f.kill_p * 50
-		# men who are guarding the spear don't walk off it for a slightly better blow
-		if KingSpear.leaves(self, u, p): s -= 10.0
+		# men who are guarding the spear don't walk off it for a better blow, not even one from behind. You can still send them
+		if KingSpear.leaves(self, u, p): s -= 30.0
 		if s > bs: bs = s; best = p
 	return best
 

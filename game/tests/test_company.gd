@@ -67,6 +67,7 @@ func test_a_captain_shows_in_the_forecast() -> void:
 	for u in b.side_units("A"): if u.rec is Dictionary and not u.hero and u.rng.x <= 1: a = u; break
 	var d: Unit = null
 	for u in b.side_units("B"): if u.boss == "": d = u; break
+	a.atk *= 5        # big enough that rounding doesn't hide it
 	a.rec.cap.nat = "teacher"
 	var plain: float = b.calc(a, d, b.hex_of(a), false, false).dmg
 	a.rec.cap.nat = "bold"
