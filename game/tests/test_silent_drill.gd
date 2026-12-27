@@ -20,6 +20,10 @@ func _faced(n := 2, d := 2) -> Array:
 	var b := _battle()
 	var u := _foot(b)
 	b.place_unit(u, b.map.at(9, 7))
+	# the foot he has brought with him would stand in the way of whoever goes back
+	for o in b.side_units("B"):
+		if SilentDrill.rider(o) or o.boss != "": continue
+		for c in b.map.cells: if HexMap.dist(c, u) > 7 and c.cost() < 3 and not b.unit_at(c): b.place_unit(o, c); break
 	var riders := b.side_units("B").filter(func(o: Unit) -> bool: return SilentDrill.rider(o) and o.boss == "")
 	var k := 0
 	for c in b.map.within(b.map.at(9, 7), d):

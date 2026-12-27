@@ -184,7 +184,7 @@ func test_the_flag_and_the_count_are_there_after_a_save() -> void:
 	var w: BattleView = await _show(again, camp)
 	assert_true(is_instance_valid(w.wing._flag))
 	assert_eq(w.hud.army.rival, "ptolemy")
-	assert_eq(w.hud.army.leaves, [1, 2])
+	assert_eq(w.hud.army.leaves, [0, 2])
 	assert_string_contains(ArmyBar.leaf_words(w.b), "Numidians: +2")
 
 # ------------------------------------------------------------------ the count
@@ -285,7 +285,7 @@ func test_in_trouble_is_said_on_his_card() -> void:
 	v.info_unit = m
 	v._refresh()
 	await wait_process_frames(2)
-	assert_string_contains(_words(v.hud.card), "In trouble. If they run he loses a leaf.")
+	assert_string_contains(_words(v.hud.card), "In trouble.")
 	assert_string_contains(v.wing.words(m), "In trouble")
 
 func test_every_next_move_reads_as_a_sentence() -> void:

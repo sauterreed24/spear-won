@@ -131,10 +131,6 @@ func test_the_reason_is_what_happened() -> void:
 	assert_eq(GamesTalk.reason(b, Rivals.settle(c, b)), GamesTalk.REASONS.tie)
 	Rivals._leaf(b, mine, 1, "Chariots")
 	assert_eq(GamesTalk.reason(b, Rivals.settle(c, b)), "Your %s broke seven of them." % mine.name)
-	# Ptolemy starts at one
-	c = _camp(4)
-	b = _battle("landing", c)
-	assert_eq(GamesTalk.reason(b, Rivals.settle(c, b)), GamesTalk.REASONS.start)
 
 func test_what_is_said_on_the_field() -> void:
 	var c := _camp(3)

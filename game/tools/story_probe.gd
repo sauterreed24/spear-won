@@ -34,6 +34,8 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 	var line := []            # the bar at the end of each round
 	var ledger := {"A": {}, "B": {}}   # what each army lost heart over, besides its dead
 	var blows := []           # what each round's fighting came to: [blows, strength taken, companies struck, companies that ran or fell, strength got back] of his, then of ours
+	var hits := []            # each blow struck hand to hand before the break: [side struck, flank, sides struck before, right troops, his plan's guard, dealt and left as shares of full strength in 100, did they go, who, the round]
+	var gone := {}            # the round each company ran or fell in, by whatever it was
 	var break_i := -1
 	var alone := 0            # turns we went on with one company
 	var need := [0, 0]        # turns that opened with an enemy beside a marshal's company under half, and those we could break one of them in
@@ -46,6 +48,11 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 		var by := {"A": [0, 0, {}, 0, 0], "B": [0, 0, {}, 0, 0]}
 		for e in b.take_events():
 			if e.e == "break": break_i = blows.size()
+			if e.e in ["rout", "die"] and hits.size() and hits[-1][8] == e.id: hits[-1][7] = 1
+			if e.e in ["rout", "die"] and break_i < 0 and not gone.has(str(e.id)): gone[str(e.id)] = blows.size()
+			if e.e == "strike" and not e.counter and break_i < 0 and not e.ranged and not b.unit_by_id(e.a).king:
+				var y := b.unit_by_id(e.d)
+				if y.boss == "" and not y.hero and not y.king: hits.append([y.side, e.flank, e.press, int(e.right), int(e.guard), roundi(100.0 * e.dmg / y.maxhp), roundi(100.0 * e.hp / y.maxhp), 0, e.d, blows.size()])
 			if e.e == "strike" and not e.counter and break_i < 0:
 				var x: Array = by["A" if b.unit_by_id(e.d).side == "A" else "B"]
 				x[0] += 1; x[1] += e.dmg; x[2][e.d] = true
@@ -75,7 +82,7 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 		"fielded": Army.fielded(b, "A"), "standing": Army.fighting(b, "A"), "alone": alone,
 		"boss_dead": gen > 0, "boss_blow": b.won and str(state.get("how", "")) == "boss",
 		"end": ("spirit" if b.army.get("how", "") == "spirit" else "last" if b.army.get("how", "") == "last" else "other"),
-		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "chase": bot.chase, "plans": plans, "ledger": ledger,
+		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "hits": hits, "gone": gone, "chase": bot.chase, "plans": plans, "ledger": ledger,
 		"king_used": b.king.get("used", false), "king_here": not b.king.is_empty() and int(b.king.left) > 0, "king_out": b.king.get("out", false) or b.king.get("dead", false),
 		"rival": rival(b), "need": need, "bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
 

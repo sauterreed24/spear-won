@@ -219,7 +219,7 @@ func test_he_leaves_the_spear_and_the_camps_alone() -> void:
 
 # ------------------------------------------------------------------ 3. leaves
 
-func test_a_leaf_for_each_company_and_three_for_the_general() -> void:
+func test_a_leaf_for_each_company_and_the_general_is_one_of_them() -> void:
 	var b := _battle("lily")
 	var u := _mine(b)
 	var d := _foe(b)
@@ -231,8 +231,9 @@ func test_a_leaf_for_each_company_and_three_for_the_general() -> void:
 	assert_eq(u.leaves, 1, "once a company")
 	var g := Army.general(b, "B")
 	Rivals.broke(b, g, u)
-	assert_eq(u.leaves, 4, "the general is three")
-	assert_eq(Rivals.counts(b)[1], 4)
+	assert_eq(u.leaves, 2, "the general counts like anybody")
+	assert_eq(Rivals.counts(b)[1], 2)
+	assert_true(Rivals.of(b).log[-1].boss, "but he is written down")
 
 func test_no_leaf_for_fire_panic_the_king_or_the_pursuit() -> void:
 	var b := _battle("lily")
@@ -253,9 +254,9 @@ func test_the_general_goes_to_whoever_struck_him_last() -> void:
 	var u := _mine(b)
 	g.struck_by = u.id
 	Rivals.fell_with(b, g)
-	assert_eq(u.leaves, 3)
+	assert_eq(u.leaves, 1)
 	Rivals.fell_with(b, g)
-	assert_eq(u.leaves, 3)
+	assert_eq(u.leaves, 1)
 
 func test_first_to_the_spear_is_a_leaf_once() -> void:
 	var b := _battle("lily")
@@ -264,24 +265,46 @@ func test_first_to_the_spear_is_a_leaf_once() -> void:
 	Rivals.reached_spear(b, u)
 	assert_eq(u.leaves, 1)
 
-func test_the_king_weighs_your_best_against_his_two() -> void:
+func test_his_best_company_against_your_best() -> void:
 	var b := _battle("lily")
 	var l := b.side_units("A").filter(func(u: Unit) -> bool: return Rivals.yours(u))
 	l[0].leaves = 2; l[1].leaves = 3
-	Rivals.men(b)[0].leaves = 1; Rivals.men(b)[1].leaves = 1
-	assert_eq(Rivals.counts(b), [2, 3])
+	Rivals.men(b)[0].leaves = 1; Rivals.men(b)[1].leaves = 2
+	assert_eq(Rivals.counts(b), [2, 3], "neither side is added up")
+	assert_eq(Rivals.best_of(b, "menon"), l[1])
+	assert_eq(Rivals.leads(b), "menon")
+	l[1].routed = true
+	assert_eq(Rivals.counts(b), [2, 2], "a company that has run doesn't count")
+	Rivals.men(b)[1].routed = true
+	assert_eq(Rivals.counts(b), [1, 2], "his or yours")
+	l[1].routed = false
+	assert_eq(Rivals.counts(b), [1, 3], "until it rallies")
 
-func test_what_he_loses_comes_off_his_count_and_never_below_none() -> void:
+func test_the_words_under_the_count_say_what_it_is() -> void:
 	var b := _battle("lily")
-	var m := Rivals.men(b)
-	m[0].leaves = 1
-	_pair(b, _mine(b), m[1])
-	b.apply_damage(m[0], 9999.0, _foe(b))
-	assert_eq(Rivals.counts(b)[0], 0)
-	b.apply_damage(m[1], 9999.0, _foe(b))
-	assert_eq(Rivals.counts(b)[0], 0)
-	assert_eq(int(Rivals.of(b).broken), 2)
-	assert_eq(Rivals.bone(b, "perdiccas"), 0, "one of yours was beside them")
+	var u := _mine(b)
+	var m := Rivals.men(b)[0]
+	Rivals._leaf(b, u, 2, "Gisgo's Guard")
+	Rivals._leaf(b, m, 1, "Libyan Spearmen")
+	Rivals.of(b).wears = "craterus"
+	var t := Rivals.count_words(b)
+	for x: String in ["Perdiccas has 1 and you have 2", "If it's level it's his", "Gisgo's Guard: +2", "Libyan Spearmen: +1", u.name, m.name]: assert_string_contains(t, x)
+	Rivals.of(b).wears = "menon"
+	assert_string_contains(Rivals.count_words(b), "If it's level it's yours")
+
+func test_a_company_that_goes_down_takes_its_leaves_with_it_and_the_screen_hears() -> void:
+	for mine: bool in [true, false]:
+		var b := _battle("lily")
+		var u: Unit = _mine(b) if mine else Rivals.men(b)[0]
+		var other: Unit = b.side_units("A").filter(func(o: Unit) -> bool: return o != u and not o.hero and (Rivals.yours(o) if mine else Rivals.his(b, o)))[0]
+		u.leaves = 3; other.leaves = 1
+		b.take_events()
+		b.apply_damage(u, 9999.0, _foe(b))
+		var i := 1 if mine else 0
+		assert_eq(Rivals.counts(b)[i], 1)
+		var told := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "leaf")
+		assert_eq(told.size(), 1)
+		assert_eq([int(told[0].id), int(told[0].n), told[0].count[i]], [u.id, -3, 1])
 
 func test_left_to_it_costs_you() -> void:
 	var b := _battle("lily")
@@ -363,7 +386,7 @@ func test_the_bot_looks_after_the_wing() -> void:
 ## [he had, who earned it, the name you shout, may you, the bone after]
 const TABLE := [
 	[0, "his", "his", true, 0], [1, "his", "his", true, 1], [-1, "his", "his", true, -1],
-	[0, "his", "menon", true, -1], [1, "his", "menon", true, 0], [-1, "his", "menon", false, -1],
+	[0, "his", "menon", true, -1], [1, "his", "menon", true, 0], [-1, "his", "menon", true, -1],
 	[0, "menon", "his", true, 1], [1, "menon", "his", true, 1], [-1, "menon", "his", true, 0],
 	[0, "menon", "menon", true, 0], [1, "menon", "menon", true, 1], [-1, "menon", "menon", true, -1]]
 
@@ -381,7 +404,7 @@ func test_every_row_of_the_bone_table() -> void:
 		assert_eq(page.options.filter(func(o: Dictionary) -> bool: return o.k == k)[0].ok, row[3], str(row))
 		var j := Rivals.judge(c, b, k)
 		assert_eq(int(c.data.rivals.perdiccas.bone), row[4], str(row))
-		assert_eq(j.who, k if row[3] else "perdiccas", "a name you may not shout falls back on his")
+		assert_eq(j.who, k)
 		assert_eq(c.data.wears, j.who)
 		assert_eq(Rivals.wreaths(c, j.who), 1)
 		Rivals.judge(c, b, "menon" if k != "menon" else "perdiccas")
@@ -397,28 +420,72 @@ func test_no_more_than_two_debts() -> void:
 	assert_eq(int(c.data.rivals.perdiccas.bone), 0, "a third isn't to be had")
 	assert_eq(c.data.wears, "perdiccas")
 
-func test_a_tie_is_his_and_a_dead_king_leaves_it_to_perdiccas() -> void:
-	var c := _camp(3)
-	var b := _battle("lily", c)
-	_mine(b).leaves = 1
-	Rivals.men(b)[0].leaves = 1
-	assert_eq(Rivals.settle(c, b).earned, "perdiccas")
-	assert_eq(Rivals.settle(c, b).reader, "alexander")
-	b.king.dead = true
-	assert_eq(Rivals.settle(c, b).reader, "perdiccas")
+func test_a_level_day_goes_to_the_wreath_and_a_dead_king_leaves_it_to_perdiccas() -> void:
+	for wears: String in ["menon", "craterus", ""]:
+		var c := _camp(3)
+		c.data.wears = wears
+		var b := _battle("lily", c)
+		_mine(b).leaves = 1
+		Rivals.men(b)[0].leaves = 1
+		var who := "menon" if wears == "menon" else "perdiccas"
+		assert_eq(Rivals.settle(c, b).earned, who)
+		assert_eq(Rivals.settle(c, b).reader, "alexander")
+		b.king.dead = true
+		assert_eq(Rivals.settle(c, b).reader, "perdiccas")
+		Rivals.judge(c, b, "perdiccas")
+		assert_eq(Rivals.settle(c, b).earned, who, "the wreath changing hands afterwards doesn't change the day")
 
-func test_ptolemy_holds_you_to_your_word() -> void:
+func test_a_promise_to_ptolemy_can_be_kept_or_broken() -> void:
+	for keep: bool in [true, false]:
+		var c := _camp(3)
+		c.data.rivals.ptolemy.bone = -1
+		assert_eq(Rivals.today(c).id, "ptolemy")
+		var b := _battle("lily", c)
+		_mine(b).leaves = 9
+		var page := Rivals.settle(c, b)
+		assert_true(page.promised)
+		assert_eq(page.options.map(func(o: Dictionary) -> Array: return [o.k, o.ok, o.cost]), [["ptolemy", true, 0], ["menon", true, Rivals.COST]])
+		assert_string_contains(page.options[1].d, "starts the next battle %d morale down" % Rivals.COST)
+		if keep: assert_eq(Rivals.close(c, b).who, "ptolemy", "left alone, you keep it")
+		else: Rivals.judge(c, b, "menon")
+		assert_eq(c.data.wears, "ptolemy" if keep else "menon")
+		assert_eq(int(c.data.rivals.ptolemy.bone), 0 if keep else -1)
+		assert_eq(c.data.rivals.ptolemy.broke, [] if keep else [3])
+
+## nobody's name is ever shut. Your own over his day when you owe him already costs the next battle's morale, said on the button
+func test_every_name_is_open_and_a_broken_word_is_paid_for_and_remembered() -> void:
 	var c := _camp(3)
-	c.data.rivals.ptolemy.bone = -1
-	assert_eq(Rivals.today(c).id, "ptolemy")
+	c.data.rivals.perdiccas.bone = -1
+	c.data.favour = {"ch": 3, "id": "", "ans": 0}
 	var b := _battle("lily", c)
-	_mine(b).leaves = 9
-	var page := Rivals.settle(c, b)
-	assert_true(page.promised)
-	assert_eq(page.options.map(func(o: Dictionary) -> String: return o.k), ["ptolemy"])
+	Rivals.men(b)[0].leaves = 5
+	var o: Dictionary = Rivals.settle(c, b).options[1]
+	assert_eq([o.k, o.ok, o.cost], ["menon", true, Rivals.COST])
+	assert_string_contains(o.d, "You'll still owe Perdiccas")
+	assert_eq(Rivals.settle(c, b).options[0].cost, 0)
 	Rivals.judge(c, b, "menon")
-	assert_eq(c.data.wears, "ptolemy")
-	assert_eq(int(c.data.rivals.ptolemy.bone), 0)
+	assert_eq(c.data.wears, "menon")
+	c.data.ch = 4
+	c = Campaign.from_json(c.to_json())
+	assert_eq(c.data.word, {"ch": 4, "id": "perdiccas", "promise": false})
+	assert_string_contains(Rivals.standing(c).filter(func(x: Dictionary) -> bool: return x.id == "perdiccas")[0].broke, "at Lilybaeum")
+	c.data.favour = {"ch": 4, "id": "", "ans": 0}
+	var paid: float = _battle("landing", c).army.A.ledger
+	assert_eq(_battle("landing", c).army.A.ledger, paid, "and again if it has to be fought again")
+	c.data.word = {}
+	assert_eq(paid - float(_battle("landing", c).army.A.ledger), float(Rivals.COST))
+
+func test_a_save_from_before_the_price_still_opens() -> void:
+	var c := _camp(3)
+	c.data.erase("word")
+	for id: String in Rivals.IDS: c.data.rivals[id].erase("broke")
+	var back := Campaign.from_json(c.to_json())
+	assert_eq(back.data.word, {})
+	assert_eq(back.data.rivals.craterus.broke, [])
+	var b := _battle("lily", c)
+	b.scenario.state.rival.erase("wears")
+	Rivals.tidy(b)
+	assert_eq(Rivals.of(b).wears, str(c.data.wears))
 
 func test_refusing_a_favour_squares_it_and_the_army_hears() -> void:
 	var c := _camp(3)
@@ -697,7 +764,7 @@ func test_driving_them_off_him_saves_him() -> void:
 		var u := _mine(b)
 		_spot(b, m, d, u, 1)
 		m.hp = m.maxhp * 0.5
-		u.atk *= 3
+		u.atk *= 4
 		d.maxhp = 90; d.hp = 90.0; d.mor = 95.0
 		d.facing = HexMap.dir_to(d, u)
 		var f := b.forecast(u, d)

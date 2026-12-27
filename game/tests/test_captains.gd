@@ -107,7 +107,7 @@ func test_he_is_taken_or_gets_away_and_once_taken_stays_so() -> void:
 		assert_eq(Captains.of(b, d.cap).out, "taken" if shut else "away")
 		assert_eq(b.units.filter(func(u: Unit) -> bool: return u.leaves > 0).size(), 1)
 
-func test_a_captain_is_two_leaves_either_way() -> void:
+func test_a_captain_is_one_leaf_either_way() -> void:
 	for shut: bool in [false, true]:
 		var b := _battle("halycus")
 		var d := _cap(b)
@@ -117,7 +117,7 @@ func test_a_captain_is_two_leaves_either_way() -> void:
 		if shut: b.place_unit(men[1], ring[3])
 		d.hp = 1.0
 		b.attack(men[0], d)
-		assert_eq(men[0].leaves, 2)
+		assert_eq(men[0].leaves, 1)
 
 func test_the_pursuit_can_catch_him() -> void:
 	var b := _battle("halycus")
@@ -262,7 +262,7 @@ func test_every_trick_does_what_his_card_says() -> void:
 	var with := b.calc(u, d, ring[0], false)
 	assert_true(with.mods.any(func(m: Array) -> bool: return m[0] == "Himilco has a friend beside him"))
 	d.trick = []
-	assert_almost_eq(with.dmg * 1.5, float(b.calc(u, d, ring[0], false).dmg), 2.0)
+	assert_almost_eq(with.dmg * b.side_worth(d, 2), float(b.calc(u, d, ring[0], false).dmg), 2.0)
 	# missiles
 	var shot: int = b.calc(u, d, ring[0], true).dmg
 	d.trick = ["missile"]
