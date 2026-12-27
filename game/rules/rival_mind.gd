@@ -2,7 +2,8 @@ class_name RivalMind
 extends RefCounted
 ## How each marshal's companies fight when nobody has borrowed them. plan() is what they will do if the turn ends now and
 ## act() does exactly that, so the line drawn on the field is the move (Standing does the same for War). Nobody rolls a die to
-## make up his mind. They go one after another, and each knows where the ones before it will be standing.
+## make up his mind. They go one after another, and each knows where the ones before it will be standing and what their blows
+## are certain to have done.
 ##
 ## Whoever they are they leave alone what is yours to take: the spear, his camp, the quarters of a town, and the wood or
 ## the hollow his hidden men are in.
@@ -32,13 +33,23 @@ static func plan(b: Battle) -> Dictionary:
 	if b.wing_plan.size() and b.wing_plan[0] == key: return b.wing_plan[1]
 	var out := {}
 	var was := Standing._spots(b, who)
+	var ran := {}
+	var moved := {}
 	for u in who:
 		# (what the enemy can reach is kept by where the enemy stands. You've moved since then, and so has the one before him)
 		b._threat_key = ""
 		out[u.id] = think(b, u)
+		var t := b.unit_by_id(out[u.id].strike) if out[u.id].strike >= 0 else null
+		if t and u != who[-1]:
+			# the next of them goes by what this blow is certain to do: they'll have run, or they'll be a hex farther back
+			var f := b.forecast(u, t, out[u.id].go)
+			if sure(b, u, t, f): ran[t] = t.hp; t.hp = 0.0
+			elif f.ground == "back" and not moved.has(t): moved[t] = b.hex_of(t); b.place_unit(t, Ground.way_out(b, t, out[u.id].go))
 		var to: Cell = out[u.id].back if out[u.id].back else out[u.id].go
 		if to != was[u]: b.place_unit(u, to)
-	Standing._back(b, who, was)
+	for t: Unit in ran: t.hp = ran[t]
+	was.merge(moved)
+	Standing._back(b, Array(was.keys(), TYPE_OBJECT, &"RefCounted", Unit), was)
 	b._threat_key = ""
 	b.wing_plan = [key, out]
 	return out
@@ -253,7 +264,7 @@ static func _craterus(b: Battle, u: Unit) -> Dictionary:
 	if best.is_empty() and _tired_of_it(b, u): best = _any(b, u, l)
 	if best.size(): return _does(best[0], best[1].id)
 	if l.size() and b.in_contact(u): return _does(b.hex_of(u))      # he won't turn his back on men he can't yet beat
-	if not Rivals.of(b).woke: return _does(_behind_you(b, u, foes))      # nobody in reach yet, and he doesn't go looking for them on his own
+	if b.turn <= WAITS and not Rivals.of(b).woke: return _does(_behind_you(b, u, foes))      # nobody in reach yet, and he won't march off to look for them till next turn
 	var worn := foes.filter(func(o: Unit) -> bool: return o.hp < o.maxhp * 0.5 and HexMap.dist(o, u) <= 8)
 	return _go_at(b, u, ground, _nearest(b, u, worn if worn.size() else foes))
 
