@@ -712,7 +712,7 @@ What you see:
 ## R22, between the battles
 
 - **The king's word comes right after the battle, before the wreath for your best company.** Two names are on the table and what each one brings is written under it. You pick, Menon turns round and shouts it, and the army answers. A click hurries it and Skip passes over the rest.
-- **A name you promised away stays on the table, greyed, with the reason under it.** You should see what your word cost you.
+- **A name you promised away stays on the table, with what it costs under it.** It was greyed at first. You may break your word now, and pay for it.
 - **A battle that is over stays over.** Close the game at the king's table and it opens at the king's table. Until the page is finished the old camp is kept too, so nothing is handed out twice.
 - **The defeat page has three ways out: back to camp, sound the retreat, and fight again.** Fight again stays the bright one, because most people want that.
 - **Not yet, on the page for the rear, goes back to the defeat page.** Leaving men behind should never happen by a slip.
