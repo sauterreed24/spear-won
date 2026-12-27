@@ -81,6 +81,11 @@ func _lay() -> void:
 	var narrow := s.x < 900
 	low = (0.62 if narrow else 0.75) if picked == "" else 0.955
 	var w := minf(1180.0, s.x - 32.0)
+	# in a low window the words move up until the cards fit under them
+	if picked == "" and not narrow and _cards.size():
+		var tall := 132.0
+		for c in _cards: tall = maxf(tall, c._in.get_combined_minimum_size().y)
+		low = clampf((s.y - tall - 32.0) / s.y, 0.5, 0.75)
 	_row.position = Vector2((s.x - w) * 0.5, s.y * low + 16.0)
 	_row.size = Vector2(w, minf(s.y - s.y * low - 32.0, 400.0 if narrow else 158.0))
 	for c in _cards: c.custom_minimum_size.x = minf(580.0, (w - 18.0 * (_cards.size() - 1)) / _cards.size())
@@ -204,7 +209,11 @@ class Card extends Button:
 		mouse_entered.connect(func() -> void: film.hot(i))
 		pressed.connect(func() -> void: film.press(i))
 		dress()
-	func _process(_d: float) -> void: custom_minimum_size.y = maxf(_in.get_combined_minimum_size().y, 132.0)
+	func _process(_d: float) -> void: 
+		var h := maxf(_in.get_combined_minimum_size().y, 132.0)
+		if h == custom_minimum_size.y: return
+		custom_minimum_size.y = h
+		film._lay()
 	func dress() -> void:
 		var on := film._hot == i and not disabled
 		var b := UIKit.box(Color("#4a2f1a") if on else Color(UIKit.GLAZE2, 0.97), UIKit.GOLD if on else Color(UIKit.TERRA, 0.8 if not disabled else 0.3), 2 if on else 1, 12, 14)

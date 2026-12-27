@@ -169,8 +169,10 @@ func _process(_d: float) -> void:
 	var w := vs.x - x0 * 2
 	_mid.position = Vector2(x0, y)
 	_mid.size = Vector2(w, 0)
-	_talk.size = Vector2(minf(w, 640.0), 0)
-	_talk.position = Vector2(x0 + (w - _talk.size.x) * 0.5, vs.y - PAD - _talk.get_combined_minimum_size().y)
+	# (on a phone the king's table is wider than the column over it)
+	var tw := minf(w, coins.position.x - PAD - x0) if coins.visible and coins.get_parent() == self else w
+	_talk.size = Vector2(minf(tw, 640.0), 0)
+	_talk.position = Vector2(x0 + (tw - _talk.size.x) * 0.5, vs.y - PAD - _talk.get_combined_minimum_size().y)
 
 ## hide the camp to look over the battlefield ahead; the camera can be moved while it's hidden
 func _scout(on: bool) -> void:

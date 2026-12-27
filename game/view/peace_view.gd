@@ -809,7 +809,7 @@ class Captive extends Control:
 		mouse_entered.connect(func() -> void: hot = true; view.hint(tell()); queue_redraw())
 		mouse_exited.connect(func() -> void: hot = false; view.hint(); queue_redraw())
 	func tell() -> String:
-		return ("%s goes home, and he'll lead against you in the next war. Click to keep him." if cap.freed else "Hand back %s and you have 10 more to spend. He'll lead against you in the next war.") % cap.name
+		return ("%s goes home, and he'll lead against you in the next war. Click to keep him." if cap.freed else "Hand back %s and you have two more pebbles. He'll lead against you in the next war.") % cap.name
 	func _gui_input(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and view.meant(): view.hand_back(cap)
 	func _draw() -> void:
@@ -819,7 +819,9 @@ class Captive extends Control:
 		draw_texture_rect(Portraits.texture(cap.face, 96), Rect2(size.y * 0.5 - r + 2, size.y * 0.5 - r, r * 2, r * 2), false)
 		var x := size.y + 8.0
 		var px := view._px(16)
-		draw_string(UIKit.heavy_font, Vector2(x, size.y * 0.5 + px * 0.35), ("%s goes home" if on else "Hand back %s") % cap.name, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 40.0 * view._k, px, UIKit.CREAM)
+		var two := size.y > px * 2.4
+		draw_string(UIKit.heavy_font, Vector2(x, size.y * 0.5 + (-px * 0.15 if two else px * 0.35)), cap.name, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 40.0 * view._k, px, UIKit.CREAM)
+		if two: draw_string(UIKit.body_font, Vector2(x, size.y * 0.5 + px * 1.0), "goes home" if on else "hand him back", HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 40.0 * view._k, view._px(14), UIKit.GOLD if on else UIKit.MUTED)
 		for i in Peace.HANDED / PeaceView.STONE: draw_circle(Vector2(size.x - (14.0 + i * 15.0) * view._k, size.y * 0.5), 5.5 * view._k, Color(UIKit.CREAM, 0.9) if on else Color(UIKit.MUTED, 0.6), on, -1.0 if on else 1.4, true)
 
 # ------------------------------------------------------------------ the pebbles
