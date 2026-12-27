@@ -40,6 +40,24 @@ func _breaks(b: Battle, u: Unit, d: Unit) -> void:
 	b.attack(u, d)
 	b.take_events()
 
+## a blow, and what Battle does after a man has been driven back (it asks Rivals.drove itself, and asking twice changes nothing)
+func _blow(b: Battle, u: Unit, d: Unit) -> void:
+	var was := b.hex_of(d)
+	b.attack(u, d)
+	if b.hex_of(d) != was: Rivals.drove(b, u, d, was)
+
+## his company in trouble, an enemy on it, and one of yours at its other side, on open ground with nobody else near
+func _spot(b: Battle, m: Unit, d: Unit, u: Unit, apart := 3) -> void:
+	for h in b.map.cells:
+		if h.cost() > 2 or h.edge or b.nearest_dist(h, b.units.filter(func(o: Unit) -> bool: return o.alive() and not o in [m, d, u])) < 4: continue
+		var l := b.map.neighbors(h)
+		if l.size() < 6 or l.any(func(c: Cell) -> bool: return c.cost() > 2 or c.edge or b.unit_at(c) != null and not b.unit_at(c) in [m, d, u]): continue
+		var at := b.map.neighbors(h)[0]
+		for c in l:
+			if HexMap.dist(c, at) != mini(apart, 2) and apart < 3 or apart == 3 and HexMap.dir_diff(HexMap.dir_to(h, at), HexMap.dir_to(h, c)) != 3: continue
+			b.place_unit(m, h); b.place_unit(d, at); b.place_unit(u, c)
+			return
+
 func _leaves(b: Battle) -> int: return b.units.reduce(func(n: int, u: Unit) -> int: return n + u.leaves, 0) + int(Rivals.of(b).his_x) + int(Rivals.of(b).my_x)
 
 # ------------------------------------------------------------------ 1. the line is the move
@@ -591,10 +609,15 @@ func test_the_forecast_never_lies_about_him() -> void:
 		var says: String = Rivals.words(b, u, d, f)
 		var had: int = Rivals.of(b).bones[who]
 		var x := [int(Rivals.of(b).his_x), int(Rivals.of(b).my_x)]
-		b.attack(u, d)
+		var off := Rivals.drives_off(b, d, f, b.hex_of(u))
+		var here := b.hex_of(d)
+		_blow(b, u, d)
 		var got: int = Rivals.of(b).bones[who] - had
 		var fell: bool = d.counted
-		if not fell: assert_eq(got, 0, "nothing broke, nothing moved"); continue
+		if not fell:
+			if off and b.hex_of(d) != here: assert_eq(got, 1 if had < 1 else 0, "driven off him"); assert_string_starts_with(says, "Saves")
+			else: assert_eq(got, 0, "nothing broke, nothing moved")
+			continue
 		n[kind] += 1
 		if says == "": assert_eq(got, 0, "seed %d: it said nothing" % i); assert_eq(kind, "none"); continue
 		assert_true(says.begins_with("Saves") == (kind == "save"), says)
@@ -605,6 +628,204 @@ func test_the_forecast_never_lies_about_him() -> void:
 			assert_eq(int(Rivals.of(b).my_x if kind == "save" else Rivals.of(b).his_x), x[1 if kind == "save" else 0] + 1, says)
 	gut.p(n)
 	for k: String in n: assert_gt(n[k], 20, k)
+
+# ------------------------------------------------------------------ working with his line
+
+func test_relieving_his_men_saves_them_once() -> void:
+	for had: int in [-1, 0, 1]:
+		var c := _camp(2)
+		c.data.favour = {"ch": 2, "id": "", "ans": 0}
+		var b := _battle("halycus", c)
+		b.cp = 5
+		Rivals.of(b).bones.craterus = had
+		var m := Rivals.men(b)[0]
+		var u := _mine(b)
+		var d := _foe(b)
+		_spot(b, m, d, u)
+		assert_eq(Rivals.relief(b, u).size(), 0, "they're all right")
+		m.hp = m.maxhp * 0.5
+		assert_eq(Rivals.relief(b, u), [m] as Array[Unit])
+		assert_false(m in b.relief_targets(u), "the button is there once")
+		assert_string_contains(Rivals.relief_words(b, u, m), {-1: "Then you're square.", 0: "He'll owe you one.", 1: "One more leaf for you."}[had])
+		var was := [b.hex_of(u), b.hex_of(m), b.cp]
+		assert_true(Rivals.relieve(b, u, m))
+		assert_eq([b.hex_of(m), b.hex_of(u)], [was[0], was[1]])
+		assert_lt(b.cp, int(was[2]), "it costs what any relief costs")
+		assert_true(m.acted and u.acted)
+		assert_true(Rivals.of(b).saved)
+		assert_eq(Rivals.bone(b, "craterus"), mini(1, had + 1))
+		assert_eq(int(Rivals.of(b).my_x), 1 if had == 1 else 0)
+		assert_eq(T.invariants(b), [])
+		u.acted = false
+		_spot(b, m, d, u)
+		assert_false(Rivals.relief_words(b, u, m).contains("Saves"), "once a battle")
+		assert_true(Rivals.relieve(b, u, m), "though you may still do it")
+		assert_eq(Rivals.bone(b, "craterus"), mini(1, had + 1))
+
+func test_relieving_them_into_the_same_enemy_saves_nobody() -> void:
+	var b := _battle("halycus")
+	b.cp = 5
+	var m := Rivals.men(b)[0]
+	var u := _mine(b)
+	_spot(b, m, _foe(b), u, 1)
+	m.hp = m.maxhp * 0.5
+	assert_string_contains(Rivals.relief_words(b, u, m), "won't count")
+	assert_true(Rivals.relieve(b, u, m))
+	assert_false(Rivals.of(b).saved)
+	assert_eq(Rivals.bone(b, "craterus"), 0)
+
+func test_driving_them_off_him_saves_him() -> void:
+	var n := 0
+	for i in 30:
+		var b := _battle("halycus", null, 40 + i)
+		var m := Rivals.men(b)[0]
+		var d := _foe(b)
+		var u := _mine(b)
+		_spot(b, m, d, u, 1)
+		m.hp = m.maxhp * 0.5
+		u.atk *= 3
+		d.maxhp = 90; d.hp = 90.0; d.mor = 95.0
+		d.facing = HexMap.dir_to(d, u)
+		var f := b.forecast(u, d)
+		if not Rivals.drives_off(b, d, f, b.hex_of(u)): continue
+		assert_eq(Rivals.words(b, u, d, f), "Saves Craterus. He'll owe you one.")
+		u.acted = false
+		_blow(b, u, d)
+		if not d.alive() or d.routed: continue
+		n += 1
+		assert_true(Rivals.of(b).saved)
+		assert_eq(Rivals.bone(b, "craterus"), 1)
+	gut.p(n)
+	assert_gt(n, 4)
+
+func test_he_hits_harder_where_yours_have_struck() -> void:
+	var b := _battle("tunis")
+	var m := Rivals.men(b)[1]
+	var u := _mine(b)
+	var d := _foe(b)
+	_spot(b, m, d, u, 1)
+	var named := func() -> bool: return b.forecast(m, d).a.mods.any(func(x: Array) -> bool: return x[0] == "Your men struck them first" and x[1] == Rivals.OPENED)
+	assert_false(named.call())
+	d.maxhp = 500; d.hp = 500.0
+	u.acted = false
+	b.attack(u, d)
+	assert_true(named.call())
+	assert_false(b.forecast(u, d).a.mods.any(func(x: Array) -> bool: return x[0] == "Your men struck them first"), "it's his bonus and not yours")
+	b.turn += 1
+	assert_false(named.call(), "this turn only")
+
+## "Craterus finishes them." means that he does, and "breaks them if you leave them" too
+func test_the_forecast_keeps_its_word_about_his_kills() -> void:
+	var n := {"finishes": 0, "leave": 0, "not": 0}
+	for s in range(700, 708):
+		for key: String in ["lily", "halycus", "tunis", "eryxB"]:
+			var b := _battle(key, null, s)
+			var bot := Bot.new(b)
+			while not b.over and b.turn < 11 and not Pursuit.on(b):
+				var did := -1
+				var kind := ""
+				for u in b.side_units("A"):
+					if did >= 0 or not Rivals.yours(u) or u.hero or not b.can_order(u) or b.cp < b.cost(u): continue
+					var spots := {}      # the best place to strike each of them from
+					var rg := b.move_range(u)
+					for i: int in rg: for t in b.targets_from(u, rg[i].h):
+						var f := b.forecast(u, t, rg[i].h)
+						if not spots.has(t) or f.a.dmg > spots[t][0].a.dmg: spots[t] = [f, rg[i].h]
+					for t: Unit in spots:
+						var says := Rivals.words(b, u, t, spots[t][0], spots[t][1])
+						if s % 2 == 0 and says.ends_with("finishes them.") and b.order_attack(u, t, spots[t][1]): did = t.id; kind = "finishes"
+						elif s % 2 and says.ends_with("if you leave them."): did = t.id; kind = "leave"
+						if did >= 0: break
+				if did >= 0 and not Pursuit.on(b) and not b.over:
+					var t := b.unit_by_id(did)
+					if t.alive() and not t.routed:
+						await Rivals.move(b)
+						if t.alive() and not t.routed: n.not += 1
+						else: n[kind] += 1
+				if not b.over and not Pursuit.on(b): bot.turn()
+				if not b.over: await b.end_player_turn()
+				b.take_events()
+	gut.p(n)
+	assert_gt(n.finishes, 5)
+	assert_gt(n.leave, 2)
+	assert_lt(n.not, (n.finishes + n.leave) / 20 + 1)
+
+func test_asking_what_he_would_do_changes_nothing() -> void:
+	for key: String in ["lily", "halycus", "tunis"]:
+		var b := _battle(key)
+		var bot := Bot.new(b)
+		for i in 3: bot.turn(); await b.end_player_turn()
+		var was := JSON.stringify(b.to_dict())
+		var asked := 0
+		for u in b.side_units("A"):
+			if not Rivals.yours(u): continue
+			var rg := b.move_range(u)
+			for i: int in rg: for t in b.targets_from(u, rg[i].h): b.stakes(u, t, rg[i].h, b.forecast(u, t, rg[i].h)); asked += 1
+		Bot.chances(b)
+		assert_gt(asked, 0)
+		assert_eq(JSON.stringify(b.to_dict()), was, key)
+		assert_eq(T.invariants(b), [])
+
+func test_nobody_on_the_wing_stands_idle_for_three_turns() -> void:
+	var turns := 0
+	for s in range(500, 503):
+		for key: String in ["lily", "halycus", "tunis", "landing"]:
+			var b := _battle(key, null, s)
+			var bot := Bot.new(b)
+			while not b.over and b.turn < 14 and not Pursuit.on(b):
+				bot.turn()
+				if b.over or Pursuit.on(b): break
+				await b.end_player_turn()
+				b.take_events()
+				turns += 1
+				for u in Rivals.men(b): assert_lt(Rivals.idle(b, u), 3, "%s %d turn %d: %s" % [key, s, b.turn, u.name])
+	gut.p(turns)
+
+func test_craterus_walks_up_behind_you() -> void:
+	var came := 0
+	for s in range(20, 26):
+		var b := _battle("halycus", null, s)
+		var foes := b.side_units("B")
+		while b.turn < RivalMind.WAITS and not b.over and not Rivals.of(b).woke:
+			Bot.new(b).turn()
+			var front: int = b.side_units("A").filter(func(o: Unit) -> bool: return Rivals.yours(o) and not o.routed).map(func(o: Unit) -> int: return b.nearest_dist(b.hex_of(o), foes)).min()
+			var p := Rivals.plan(b)
+			for id: int in p:
+				if p[id].go == b.hex_of(b.unit_by_id(id)): continue
+				came += 1
+				assert_gt(b.nearest_dist(p[id].go, foes), front, "seed %d turn %d" % [s, b.turn])
+			await b.end_player_turn()
+			b.take_events()
+			foes = b.side_units("B")
+	assert_gt(came, 6)
+
+func test_perdiccas_looks_first_when_half_his_men_are_gone() -> void:
+	var b := _battle("lily")
+	var m := Rivals.men(b)[1]
+	var foes := b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and u.cls in Commands.FOOT and u.rng.y <= 1)
+	_spot(b, m, foes[0], foes[1])
+	for d: Unit in foes.slice(0, 2): d.maxhp = 400; d.hp = 400.0; d.mor = 95.0
+	assert_gte(Rivals.plan(b)[m.id].strike, 0, "he goes in, two of them or not")
+	m.hp = m.maxhp * 0.4
+	var p: Dictionary = Rivals.plan(b)[m.id]
+	assert_eq(p.strike, -1)
+	assert_lt(foes.filter(func(o: Unit) -> bool: return HexMap.dist(o, p.go) == 1).size(), 2, "he steps out from between them")
+	assert_lte(b.threat_at(m, p.go), b.threat_at(m, b.hex_of(m)))
+	foes[0].hp = 3.0
+	assert_eq(int(Rivals.plan(b)[m.id].strike), foes[0].id, "unless he can finish one")
+
+func test_what_he_remembers_is_saved() -> void:
+	var b := _battle("tunis")
+	Rivals.of(b).opened = {"t": b.turn, "ids": [_foe(b).id]}
+	Rivals.of(b).idle = {str(Rivals.men(b)[0].id): 2}
+	var o: Dictionary = JSON.parse_string(JSON.stringify(b.to_dict()))
+	var y := Battle.from_dict(o, b.scenario.camp.data.roster, b.scenario.camp.data.hero)
+	assert_true(Rivals.opened(y, y.unit_by_id(_foe(b).id)))
+	assert_eq(Rivals.idle(y, Rivals.men(y)[0]), 2)
+	Rivals.of(y).erase("opened"); Rivals.of(y).erase("idle")
+	Rivals.tidy(y)
+	assert_false(Rivals.opened(y, _foe(y)), "a battle saved before there was any of this")
+	assert_eq(Rivals.idle(y, Rivals.men(y)[0]), 0)
 
 # ------------------------------------------------------------------ 9. saves
 

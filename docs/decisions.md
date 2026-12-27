@@ -684,3 +684,16 @@ What you see:
 - **A marshal draws the same line when a saved battle is opened again.** He was weighing up the danger from before you had moved, so the line could change when you came back to it.
 - **The battle's log says so when a favour ties up a company of yours.** It names the company that fights under Craterus or stays by the elephants, and what it costs to break your word.
 - **A marshal never stops beside the wood or the hollow where the enemy's hidden men are.** Standing there breaks the plan, and that is for you to find. At the Landing Ptolemy comes ashore two hexes from it and could do it by accident.
+
+## R22, the wing that matters
+
+- **You save a marshal's company by relieving it or by driving the enemy off it, and no longer only by breaking that enemy.** A blow that saved him was on offer in 18 of 274 battles where his men were in trouble. Your company takes the place of his and gives up its own blow. If his men would still have an enemy beside them where they step back to, it doesn't count.
+- **You may march up and relieve his men in the same turn.** Your own companies have to be standing beside each other already. His are out on the wing, and a man who is calling for help is worth a march.
+- **Strike an enemy and the marshal hits that one 30% harder this turn.** It's any enemy, and not only the one his line points at, because his line swings round to follow. Leave him the kill, take it, or set it up for him.
+- **The forecast says when he finishes them, and only when it's certain.** "Craterus finishes them" holds at the bottom of your dice and of his. When it's only likely it says he may.
+- **Craterus walks up a hex behind your line from turn 2 and goes from turn 3.** He stood until turn 4 and struck on a third of his turns. If nobody is in reach he keeps behind you and doesn't march off alone. He also goes for anybody you've struck this turn, so you can point him at a man.
+- **A marshal keeps off the hex the enemy means to close on from both ends.** Standing there breaks that plan, and it's yours to break.
+- **No marshal's company lets an enemy in reach be for more than two turns running.** After that it takes the best blow there is, unless the answer could well destroy it.
+- **Perdiccas takes more care once half his men are gone.** He still goes in first. Then he strikes only where it pays and no more than one of them can get at him, or where he can break somebody, and otherwise he falls back towards you. He was losing both companies in half his battles.
+- **When a marshal's friends have a place of yours the enemy keeps 55% of his padding, where it was 70%.** With the marshals doing more, shouting your own name every time won 6 more of the next battles in 100 than giving it away.
+- **The enemy at the Halycus and the Tunis on Veteran is a little stiffer.** A marshal who does more made both shorter.

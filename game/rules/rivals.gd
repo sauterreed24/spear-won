@@ -10,7 +10,8 @@ extends RefCounted
 ## fought again never happened: {who, ids: [his two companies], flag: the hex he comes on at or -1, came, start, woke,
 ## bones: {id: bone}, done: [men who are finished with favours], borrowed: the turn, saved, stolen, left, broken: how many of
 ## his have run, his_x and my_x: leaves counted outside the companies, spear: has the leaf for it gone, called: whose
-## favour you called, calls, favour: {id, ok} he called of yours, lent, tied: company ids, promise: must you shout Ptolemy,
+## favour you called, calls, favour: {id, ok} he called of yours, opened: {t: the turn, ids: whom yours have struck in it},
+## idle: {id: turns running a company of his could have struck somebody and didn't}, lent, tied: company ids, promise: must you shout Ptolemy,
 ## settled: [men who were paid today], kept: whose secret you kept, log: [{w: "his" / "mine", id, of, n}], closed, judged}
 ##
 ## Campaign.data: rivals {id: {wreaths: [{ch, why}], bone, since, told, secret, done}}, menon_wreaths, wears, favour {ch, id,
@@ -24,18 +25,20 @@ const MEN := {
 	"craterus": [["phalanx", "Craterus' Veterans"], ["phalanx", "Craterus' Second File"]],
 	"seleucus": [["elephantM", "Seleucus' Elephants"], ["hypaspist", "Seleucus' Hypaspists"]],
 	"ptolemy": [["prodromoi", "Ptolemy's Scouts"], ["agrianian", "Ptolemy's Agrianians"]]}
+## what all four of them do, for the card
+const TOGETHER := "Strike an enemy and he hits that one 30% harder this turn"
 const HABIT := {
-	"perdiccas": "Goes for the nearest enemy, or one he can break now. Hits 25% harder when nobody has struck them this turn",
-	"craterus": "Stands until turn 4 or until he's struck. Then he goes for anybody under half, and hits them 50% harder",
-	"seleucus": "His elephants go forward only with a company of yours within 2 hexes",
+	"perdiccas": "Goes for the nearest enemy, or one he can break now. Hits 25% harder when nobody has struck them this turn. Under half strength he takes more care",
+	"craterus": "Walks up behind your line. From turn 3, or once he's struck, he goes for anybody you've struck this turn or who is under half, and hits those under half 50% harder",
+	"seleucus": "His elephants go forward only with a company of yours within 2 hexes, or once they've stood idle for 2 turns",
 	"ptolemy": "Comes on turn 3, where the flag is. Strikes sides and rears, then steps back 2 hexes"}
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
+const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.3, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.45, 1.5], [1.1, 1.25, 1.2]]
-const LEAN := 0.7               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.55, 1.5], [1.1, 1.25, 1.2]]
+const LEAN := 0.55               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 5]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
@@ -43,6 +46,7 @@ const FULLER := 1.35                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
 const FRESH := 1.25             ## Perdiccas, on a company nobody has struck this turn
 const FINISH := 1.5             ## Craterus, on one under half
+const OPENED := 1.3            ## any of them, on an enemy one of yours has struck this turn
 const DEBTS := 2               ## debts from the marshals you can hold at once
 const ALONE := 3               ## how near one of yours has to be for him not to have been left to it
 const JUDGED := 1              ## how many of yours the king weighs against his two: your best
@@ -247,7 +251,7 @@ static func join(b: Battle) -> void:
 	var who := wing_of(camp)
 	if who == "": return
 	var r := {"who": who, "ids": [], "flag": -1, "came": true, "start": 1 if who == "ptolemy" else 0, "woke": false, "bones": _bones(camp), "done": _done(camp), "borrowed": 0,
-		"saved": false, "stolen": false, "left": false, "broken": 0, "his_x": 0, "my_x": 0, "spear": false, "called": "", "calls": 0, "favour": {}, "lent": 0, "tied": 0,
+		"saved": false, "stolen": false, "left": false, "broken": 0, "opened": {"t": 0, "ids": []}, "idle": {}, "his_x": 0, "my_x": 0, "spear": false, "called": "", "calls": 0, "favour": {}, "lent": 0, "tied": 0,
 		"promise": false, "settled": [], "kept": "", "log": [], "closed": false, "judged": ""}
 	b.scenario.state.rival = r
 	# nobody answered him last night: a secret is kept unless you say otherwise
@@ -381,6 +385,10 @@ static func tidy(b: Battle) -> void:
 	if r.is_empty(): return
 	for k: String in ["flag", "start", "borrowed", "broken", "his_x", "my_x", "calls", "lent", "tied"]: r[k] = int(r[k])
 	for k: String in ["came", "woke", "saved", "stolen", "left", "spear", "promise", "closed"]: r[k] = bool(r[k])
+	if not r.has("opened"): r.opened = {"t": 0, "ids": []}
+	if not r.has("idle"): r.idle = {}
+	r.opened = {"t": int(r.opened.t), "ids": r.opened.ids.map(func(i: Variant) -> int: return int(i))}
+	for k: String in r.idle: r.idle[k] = int(r.idle[k])
 	r.ids = r.ids.map(func(i: Variant) -> int: return int(i))
 	for id: String in IDS: r.bones[id] = int(r.bones[id])
 	for x: Dictionary in r.log: x.id = int(x.id); x.n = int(x.n)
@@ -453,6 +461,7 @@ static func move(b: Battle) -> bool:
 		Army.hit(b, "A", COST, "word", u.id)
 	var list := RivalMind.pending(b)
 	if list.size():
+		var could := list.filter(func(o: Unit) -> bool: return RivalMind.in_reach(b, o))
 		b.phase = "drill"
 		b.emit("wing", {"what": "moves", "who": of(b).who, "ids": list.map(func(o: Unit) -> int: return o.id)})
 		for o in list:
@@ -460,8 +469,12 @@ static func move(b: Battle) -> bool:
 			await b._breath()
 			RivalMind.act(b, o, going.get(o.id, {}))
 			if b.check_end(): return true
+		for o in list: of(b).idle[str(o.id)] = idle(b, o) + 1 if o in could and o.struck_t != b.turn else 0
 		b.phase = "player"
 	return b.over or b.check_end()
+
+## how many turns running this company of his has had somebody in reach and let him be
+static func idle(b: Battle, u: Unit) -> int: return int(of(b).get("idle", {}).get(str(u.id), 0))
 
 ## the company Seleucus named, when it's too far from his elephants to end the turn. Null when all's well
 static func loose(b: Battle) -> Unit:
@@ -580,6 +593,56 @@ static func _touch(b: Battle, what: String) -> void:
 			if _move(b, r.who, -1): b.log_chron("%s men had done the work on that one. %s." % [whose(r.who), bone_words(r.who, bone(b, r.who))], "bad")
 			else: _extra(b, "his_x", 1, "You took his kill")
 
+## your blow has driven an enemy back from `was`. If he was on a company of the marshal's in trouble and isn't now, that saves it
+static func drove(b: Battle, a: Unit, d: Unit, was: Cell) -> void:
+	if on(b) and not of(b).saved and not Pursuit.on(b) and _chosen(b, a, d) and d.alive() and not d.routed and _frees(b, was, b.hex_of(d)): _touch(b, "save")
+
+static func _frees(b: Battle, was: Cell, to: Cell) -> bool:
+	return men(b).any(func(u: Unit) -> bool: return in_trouble(u) and HexMap.dist(was, u) == 1 and HexMap.dist(to, u) > 1)
+
+## would this blow, as forecast, drive them off a company of his in trouble
+static func drives_off(b: Battle, d: Unit, f: Dictionary, from: Cell) -> bool:
+	if not on(b) or of(b).saved or f.ground != "back": return false
+	var to := Ground.way_out(b, d, from)
+	return to != null and _frees(b, b.hex_of(d), to)
+
+## the marshal's companies this one of yours could relieve: in trouble, with an enemy beside them, and next to it. It may have
+## marched this turn. On the turn you borrow them they are yours, and Battle.relief_targets has them
+static func relief(b: Battle, u: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
+	if not on(b) or not yours(u) or not b.can_order(u) or u.hero or u.cls == "siege" or u.away or Pursuit.on(b) or int(of(b).borrowed) == b.turn: return out
+	for o in men(b): if in_trouble(o) and HexMap.dist(o, u) == 1 and _can_swap(b, u, o, b.hex_of(u)): out.append(o)
+	return out
+
+static func _can_swap(b: Battle, u: Unit, o: Unit, from: Cell) -> bool: return b.in_contact(o) and b.step_cost(u, b.hex_of(o)) < 99 and b.step_cost(o, from) < 99
+
+## yours take their place in the line and his step back to where yours stood. It costs what any relief costs, and it saves them
+## if no enemy is beside them there
+static func relieve(b: Battle, u: Unit, o: Unit) -> bool:
+	if not o in relief(b, u) or not b.pay(u): return false
+	var saves: bool = not of(b).saved and clear(b, b.hex_of(u))
+	b._change_places(u, o)
+	if saves: _touch(b, "save")
+	b.finish_unit(u)
+	return true
+
+## has this hex no enemy in good order beside it
+static func clear(b: Battle, h: Cell) -> bool:
+	return not b.map.neighbors(h).any(func(n: Cell) -> bool:
+		var o := b.unit_at(n)
+		return o != null and o.alive() and o.side != "A" and not o.routed)
+
+## what relieving them does, for the button
+static func relief_words(b: Battle, u: Unit, o: Unit) -> String:
+	var out := "Take their place in the line. They have %d of %d strength and step back to where these men stand." % [ceili(o.hp), o.maxhp]
+	if of(b).saved: return out
+	return out + (" " + save_words(b) if clear(b, b.hex_of(u)) else " There's an enemy beside them there too, so it won't count as saving them.")
+
+static func save_words(b: Battle) -> String:
+	var r := of(b)
+	var can := _step(r.bones.duplicate(), r.done, r.who, 1)
+	return "Saves %s. %s" % [NAMES[r.who], "One more leaf for you." if not can else "He'll owe you one." if bone(b, r.who) == 0 else "Then you're square."]
+
 ## what breaking this enemy now would be to the marshal: "save", "theft" or "". A blow that is both is a save
 static func touches(b: Battle, d: Unit) -> String:
 	if not on(b) or d.counted or d.side != "B": return ""
@@ -607,26 +670,94 @@ static func struck(b: Battle, x: Unit, y: Unit, is_counter: bool) -> void:
 	if not on(b): return
 	if y.wing == "craterus" and x.side == "B": of(b).woke = true
 	if not is_counter and his(b, x): y.his_t = b.turn
+	if not is_counter and yours(x) and b.phase == "player": _open(b, y)
+
+static func _open(b: Battle, d: Unit) -> void:
+	var r := of(b)
+	if int(r.opened.t) != b.turn: r.opened = {"t": b.turn, "ids": []}
+	if not d.id in r.opened.ids: r.opened.ids.append(d.id)
+
+## has one of yours struck them this turn
+static func opened(b: Battle, d: Unit) -> bool: return on(b) and int(of(b).opened.t) == b.turn and d.id in of(b).opened.ids
 
 ## the marshals' own ways of fighting, among the forecast's reasons
 static func hits(b: Battle, a: Unit, d: Unit, counter: bool, mods: Array) -> float:
 	if a.wing == "" or counter or not on(b): return 1.0
-	if a.wing == "perdiccas" and d.hit_t != b.turn: mods.append(["Perdiccas goes in first", FRESH]); return FRESH
-	if a.wing == "craterus" and d.hp < d.maxhp * 0.5: mods.append(["Craterus finishes it", FINISH]); return FINISH
-	return 1.0
+	var k := 1.0
+	if a.wing == "perdiccas" and d.hit_t != b.turn: k *= FRESH; mods.append(["Perdiccas goes in first", FRESH])
+	if a.wing == "craterus" and d.hp < d.maxhp * 0.5: k *= FINISH; mods.append(["Craterus finishes it", FINISH])
+	if opened(b, d): k *= OPENED; mods.append(["Your men struck them first", OPENED])
+	return k
 
-## what the forecast says about the marshal when this blow may break them, or ""
-static func words(b: Battle, a: Unit, d: Unit, f: Dictionary) -> String:
-	if not on(b) or not yours(a) or b.phase != "player" or Pursuit.on(b) or not may_break(b, a, d, f): return ""
+## what the forecast says about the marshal and this blow from `from`, or "". The bone comes first, then whose kill it will be
+static func words(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell = null) -> String:
+	if not on(b) or not yours(a) or b.phase != "player" or Pursuit.on(b) or d.side != "B": return ""
+	if from == null: from = b.hex_of(a)
 	var r := of(b)
 	var who: String = NAMES[r.who]
 	var had := bone(b, r.who)
-	match touches(b, d):
-		"save":
-			var can := _step(r.bones.duplicate(), r.done, r.who, 1)
-			return "Saves %s. %s" % [who, "One more leaf for you." if not can else "He'll owe you one." if had == 0 else "Then you're square."]
-		"theft": return "Takes his kill. %s" % ("One more leaf for %s." % who if had < 0 else "You'll owe him one." if had == 0 else "Then you're square.")
+	if may_break(b, a, d, f):
+		match touches(b, d):
+			"save": return save_words(b)
+			"theft": return "Takes his kill. %s" % ("One more leaf for %s." % who if had < 0 else "You'll owe him one." if had == 0 else "Then you're square.")
+	if drives_off(b, d, f, from): return save_words(b)
+	if finisher(b, d) == 2: return "%s breaks them this turn if you leave them." % who
+	if may_break(b, a, d, f) or d.counted: return ""
+	match after(b, a, d, f, from):
+		2: return "%s finishes them." % who
+		1: return "%s may finish them." % who
 	return ""
+
+## will he break this enemy if you end the turn now, with one of his companies or with the two of them: 2 for sure, at the bottom
+## of his dice, 1 more likely than not, 0 no
+static func finisher(b: Battle, d: Unit) -> int:
+	var p := RivalMind.plan(b)
+	var who := p.keys().filter(func(id: int) -> bool: return p[id].strike == d.id)
+	if who.is_empty(): return 0
+	return 2 if _fells(b, d, p, who, 0.92) else 1 if _fells(b, d, p, who, 1.0) else 0
+
+## his companies strike them one after another, each blow this much of its forecast
+static func _fells(b: Battle, d: Unit, p: Dictionary, who: Array, part: float) -> bool:
+	var was := [d.hp, d.mor, d.hit_t, d.sides, d.facing]
+	var out := false
+	for id: int in who:
+		var u := b.unit_by_id(id)
+		var f := b.forecast(u, d, p[id].go)
+		out = RivalMind.sure(b, u, d, f) if part < 1.0 else RivalMind.breaks(b, u, d, f) >= 0.5
+		if out or f.vantage or f.ground == "back": break      # driven back, they aren't where the second of them was going to strike
+		_bruise(b, u, d, f, p[id].go, part)
+		if d.hp <= 0.0 or d.mor <= 0.0: break
+	d.hp = was[0]; d.mor = was[1]; d.hit_t = was[2]; d.sides = was[3]; d.facing = was[4]
+	return out
+
+## what a blow leaves behind it, for a sum nobody rolls dice for
+static func _bruise(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell, part: float) -> void:
+	var dmg := floorf(f.a.dmg * part)
+	d.mor -= b.dread(d, dmg, a, f.a.flank, f.a.press) + (Ground.PINNED if f.ground == "pinned" else 0)
+	d.hp -= dmg
+	d.hit_t = b.turn
+	if f.ranged: return
+	d.facing = HexMap.dir_to(b.hex_of(d), from)
+	d.sides |= 1 << d.facing
+
+## the same if you strike this blow first: 2 is at the bottom of your dice too. Everything is put back as it was
+static func after(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell) -> int:
+	return 0 if _after(b, a, d, f, from, 1.0) == 0 else maxi(1, _after(b, a, d, f, from, 0.92))
+
+static func _after(b: Battle, a: Unit, d: Unit, f: Dictionary, from: Cell, part: float) -> int:
+	var r := of(b)
+	var was := [d.hp, d.mor, d.hit_t, d.sides, d.facing, b.hex_of(d), b.hex_of(a), a.facing, r.opened, b.wing_plan]
+	_bruise(b, a, d, f, from, part)
+	if from != was[6]: b.place_unit(a, from)
+	r.opened = r.opened.duplicate(true)
+	_open(b, d)
+	if f.ground == "back": b.place_unit(d, Ground.way_out(b, d, from))
+	var out := finisher(b, d) if d.hp > 0.0 and d.mor > 0.0 else 0
+	if b.hex_of(d) != was[5]: b.place_unit(d, was[5])
+	if from != was[6]: b.place_unit(a, was[6])
+	d.hp = was[0]; d.mor = was[1]; d.hit_t = was[2]; d.sides = was[3]; d.facing = was[4]; a.facing = was[7]; r.opened = was[8]; b.wing_plan = was[9]
+	b._threat_key = ""
+	return out
 
 ## could the blow make them run or destroy them, at the top of its dice
 static func may_break(b: Battle, a: Unit, d: Unit, f: Dictionary) -> bool:
@@ -838,12 +969,25 @@ static func bot_shout(camp: Campaign, b: Battle, way := "") -> String:
 const SAVES := 45.0
 const HELPS := 25.0           ## and a blow that only softens somebody who is killing his men
 const STEALS := 40.0
+const LEAVES := 20.0          ## one he is likely to break by himself
+const SETS := 12.0            ## and one he is going for, struck first
+static var _aims := []        ## [the battle, the turn, {unit id: will he break them}]: what he was going for when the bot last looked
+
+## the bot looks where his lines point before each order it gives (Bot)
+static func look(b: Battle) -> void:
+	var out := {}
+	if on(b): for x: Dictionary in RivalMind.plan(b).values(): if x.strike >= 0: out[x.strike] = finisher(b, b.unit_by_id(x.strike)) > 0
+	_aims = [b.get_instance_id(), b.turn, out]
 
 ## what the marshal's part in it is worth to a bot choosing a blow
 static func worth(b: Battle, u: Unit, t: Unit, f: Dictionary) -> float:
 	if not on(b) or not yours(u) or b.phase != "player": return 0.0
-	if f.kill_p < 0.3 and not may_break(b, u, t, f): return HELPS if touches(b, t) == "save" else 0.0
+	var proud: bool = t.boss == "" and Army.bar(b)[0] >= 50
+	var aims: Dictionary = _aims[2] if _aims.size() and _aims[0] == b.get_instance_id() and _aims[1] == b.turn else {}
+	var his_kill := -LEAVES if proud and aims.get(t.id, false) else 0.0
+	if f.ground == "back" and touches(b, t) == "save": return SAVES
+	if f.kill_p < 0.3 and not may_break(b, u, t, f): return HELPS if touches(b, t) == "save" else his_kill if his_kill < 0.0 else SETS if aims.has(t.id) else 0.0
 	match touches(b, t):
 		"save": return SAVES
-		"theft": return 0.0 if t.boss != "" or Army.bar(b)[0] < 50 else -STEALS
-	return 0.0
+		"theft": return -STEALS if proud else 0.0
+	return his_kill

@@ -285,6 +285,7 @@ func _orders() -> void:
 	_break_plan()
 	if b.over or Pursuit.on(b): return
 	_borrow()
+	_relieve()
 	if b.over or Pursuit.on(b): return
 	var list: Array[Unit] = []
 	for u in b.side_units("A"):
@@ -299,6 +300,8 @@ func _orders() -> void:
 		var u: Unit = list[mini(i, list.size() - 1)] if list.size() else null
 		if u == null or not u.alive() or u.acted: continue
 		if u.hero or u.king: hero_turn(u); continue
+		if rivals: Rivals.look(b)
+		if watch.is_valid(): watch.call()
 		if u.hp < u.maxhp * 0.35 and b.sup.get("kit", 0) > 1 and b.cp >= b.cost(u) and u.lvl >= 5:
 			b.use_sup(u, "kit"); continue
 		var rg := b.move_range(u)
@@ -324,8 +327,11 @@ func _orders() -> void:
 
 # ------------------------------------------------------------------ the marshal on the wing (Rivals)
 
+## called before each order, for a probe that wants to see what there was to choose from
+var watch := Callable()
 ## favours and borrowed men, while they last. Off, it fights as if the marshal weren't there
 var rivals := true
+const WASTED := 25.0          ## the most a company's own blow may be worth for it to be sent to relieve his men instead
 const SURE := 0.6             ## how likely a blow has to be to finish somebody before a favour goes on it
 
 ## the company it promised to Seleucus stays by his elephants, and strikes whoever it can from there
@@ -368,6 +374,66 @@ func _borrow() -> void:
 				if p >= SURE and (best.is_empty() or p > best.p): best = {"p": p, "u": u, "t": t, "h": rg[i].h}
 	if best.is_empty() or not Rivals.borrow(b): return
 	b.order_attack(best.u, best.t, best.h)
+
+## [company of yours, the hex to stop on, his company]: every way there is to relieve one of the marshal's in trouble so that it's
+## clear of the enemy, marching there first if need be
+static func reliefs(b: Battle) -> Array:
+	var out := []
+	if not Rivals.on(b) or Rivals.of(b).saved or int(Rivals.of(b).borrowed) == b.turn: return out
+	for o in Rivals.men(b):
+		if not Rivals.in_trouble(o) or not b.in_contact(o): continue
+		for h in b.map.neighbors(b.hex_of(o)):
+			if not Rivals.clear(b, h): continue
+			for u in b.side_units("A"):
+				if not Rivals.yours(u) or u.hero or u.cls == "siege" or u.away or not b.can_order(u) or b.cp < b.cost(u): continue
+				if (h == b.hex_of(u) or b.unit_at(h) == null and b.move_range(u).has(h.i)) and Rivals._can_swap(b, u, o, h): out.append([u, h, o])
+	return out
+
+## a fresh company goes in for his when it has nothing much to strike itself
+func _relieve() -> void:
+	if not rivals or b.over or Pursuit.on(b): return
+	var best := []
+	var least := WASTED
+	for x: Array in reliefs(b):
+		if x[0].rng.y > 1 or x[0].hp < x[0].maxhp * 0.6: continue
+		var s := best_blow(x[0])
+		if s < least: least = s; best = x
+	if best.is_empty(): return
+	if best[1] != b.hex_of(best[0]): b.order_move(best[0], best[1])
+	if best[2] in Rivals.relief(b, best[0]): Rivals.relieve(b, best[0], best[2])
+
+## what there is to decide about the marshal as our orders begin, for the probes: how many ways there are to
+## {save: relieve his men, break the enemy on them or drive him off, leave: break somebody he's likely to break himself, theft: break
+## somebody he has been at, set: strike somebody and make him likely to break them, or sure to, when he wasn't, borrow: have his men break somebody he isn't going for}
+static func chances(b: Battle) -> Dictionary:
+	var n := {"save": 0, "leave": 0, "theft": 0, "set": 0, "borrow": 0}
+	if not Rivals.on(b) or not Rivals.of(b).came or Pursuit.on(b): return n
+	n.save += reliefs(b).size()
+	var going := Rivals.plan(b)
+	for u in b.side_units("A"):
+		if not Rivals.yours(u) or not b.can_order(u) or b.cp < b.cost(u): continue
+		var rg := b.move_range(u)
+		var hits := {}
+		for i: int in rg: for t in b.targets_from(u, rg[i].h):
+			var f := b.forecast(u, t, rg[i].h)
+			if Rivals.drives_off(b, t, f, rg[i].h): n.save += 1
+			if not hits.has(t) or f.a.dmg > hits[t][0].a.dmg: hits[t] = [f, rg[i].h]
+		for t: Unit in hits:
+			var f: Dictionary = hits[t][0]
+			var his := Rivals.finisher(b, t)
+			if Rivals.may_break(b, u, t, f):
+				var k := Rivals.touches(b, t)
+				if k == "save": n.save += 1
+				elif k == "theft": n.theft += 1
+				elif his > 0: n.leave += 1
+			elif not t.counted and Rivals.after(b, u, t, f, hits[t][1]) > his: n.set += 1
+	if Rivals.why_not_borrow(b) == "":
+		for u in Rivals.men(b):
+			if not u.alive() or u.routed or u.acted: continue
+			var rg := b.move_range(u)
+			for i: int in rg: for t in b.targets_from(u, rg[i].h):
+				if going.get(u.id, {}).get("strike", -1) != t.id and RivalMind.breaks(b, u, t, b.forecast(u, t, rg[i].h)) >= SURE: n.borrow += 1
+	return n
 
 ## what the marshals owe us, once everybody has had his orders
 func _call_in() -> void:

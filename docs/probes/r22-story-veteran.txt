@@ -1,63 +1,69 @@
-R22, the bot plays the whole story 96 times on Veteran, up to 4 tries at each battle. A marshal has two companies on the wing from Eryx on.
-tools/godot/story_probe.sh 96 1.0 9000 4, on seeds nothing was tuned on.
+R22, the bot plays the whole story 64 times on Veteran, up to 4 tries at each battle. A marshal has two companies on the wing from Eryx on.
+27 December 2026, on the rules of the wing that matters. Two batches: tools/godot/story_probe.sh 32 1.0 9000 4, and 32 1.0 40000 4.
+The rules of the wing were tuned while looking at seeds 9000 on. Nobody looked at 40000 on until the rules were finished.
+Both were played with the three lines in Battle that tell the wing a blow has driven an enemy back.
 
 What misses or sits on the edge
-  The marshal earned the day in 34% of wins and the brief asks for 35% to 50%. Two batches of 96 on nearly the same rules read 37% and 36%, so it is on the line.
-  The Landing was lost four times running in 1 story of 96. Every other chapter was won within four tries every time.
-  The Tunis is still the shortest battle, 7 turns, and so is the Landing. Both are longer than in R20 and neither reaches 8.
+  Every chapter was won within four tries, 448 of 448, and in each batch alone.
+  The Tunis and the Landing are still the shortest battles, 7 turns. Both are longer than in R20 and neither reaches 8.
   The temple road at Eryx is won in the same 9 turns in the middle and 0.4 fewer on average.
+  One assault on Carthage was still going at turn 30, where the probe stops. The bot had stopped breaking companies by then and
+  the city was losing 4 a turn, with 8 left.
+  Craterus earned 38% of his days in the first batch and 15% in the second. Both companies gone: Perdiccas 29%, Seleucus 9%.
+  "We had a blow to save it" further down counts only blows that break the enemy, as it always did. It misses relief and driving
+  them off, so it reads 7 battles where 77 had a save in them.
 
 Turns in a win, middle (mean). R20 is the story's rules as they stood before R22, played 64 times by the bot of that day.
-battle      R22 (96)     R20 (64)     R20's own file (16)
-beach      7.5 (7.7)      7 (7.6)        7
-eryxA        9 (8.5)      9 (8.9)        9
-eryxB        8 (8.2)      8 (8.2)        9
-halycus      9 (9.3)      9 (8.7)        8
-lily        10 (9.8)      9 (9.3)       10
-landing      7 (7.3)      6 (6.4)        6
-tunis        7 (6.6)      6 (6.4)        6
-byrsa        8 (8.3)      7 (7.4)        6
+battle      now (64)     R22 before (96)   R20 (64)
+beach        8 (7.8)      7.5 (7.7)         7 (7.6)
+eryxA        9 (8.5)        9 (8.5)         9 (8.9)
+eryxB        8 (8.0)        8 (8.2)         8 (8.2)
+halycus      9 (9.0)        9 (9.3)         9 (8.7)
+lily       9.5 (9.9)       10 (9.8)         9 (9.3)
+landing      7 (7.1)        7 (7.3)         6 (6.4)
+tunis        7 (7.0)        7 (6.6)         6 (6.4)
+byrsa        8 (8.4)        8 (8.3)         7 (7.4)
 
 battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
-beach        96   96  96/96    96/96      6-8-10    8      2       0.4   41%   4.8         8        5   50%   1.6    0.2    1.4
-eryxA        51   48  45/48    48/48       6-9-9    9      2       0.6   37%   5.0         3        0   53%   1.7    0.3    1.3
-eryxB        48   48  48/48    48/48      6-8-11    8      2       0.1    6%   6.8         1        1   15%   1.8    0.1    1.6
-halycus     125   96  74/96    96/96      5-9-16   10      2       0.7   38%   6.8        17       10   38%   2.6    1.0    1.5
-lily        110   96  83/96    96/96     6-10-16   10      2       0.1    6%   6.4         6        4   28%   2.2    0.5    1.5
-landing     127   95  72/96    95/96      5-7-12    7      2       0.4   25%   7.1         2        2   50%   2.3    0.2    2.0
-tunis       115   96  79/96    96/96      5-7-10    7      2       0.3   19%   8.5         0        0   63%   2.1    0.2    1.7
-byrsa       101   96  92/96    96/96      5-8-23    8      2       0.1    6%  10.8         1        1   55%   2.2    0.4    1.8
+beach        64   64  64/64    64/64      6-8-11    8      2       0.5   41%   4.9         4        3   42%   1.6    0.2    1.4
+eryxA        37   32  27/32    32/32       7-9-9    9      2       0.7   43%   5.0         1        0   49%   1.6    0.3    1.2
+eryxB        32   32  32/32    32/32      7-8-11    8      2       0.2    9%   7.0         0        0   19%   1.7    0.1    1.6
+halycus      79   64  52/64    64/64      6-9-16    9      2       0.7   33%   7.0        12        8   34%   2.6    0.9    1.5
+lily         76   64  55/64    64/64     6-10-14   10      2       0.2   16%   6.8         7        3   25%   2.2    0.5    1.5
+landing      71   64  57/64    64/64      4-7-10    7      2       0.3   15%   6.4         0        0   44%   2.3    0.1    2.1
+tunis        81   64  52/64    64/64      5-7-10    7      2       0.3   25%   8.4         2        1   57%   2.2    0.3    1.7
+byrsa        70   64  58/64    64/64      5-8-25    8      2       0.3   19%  10.5         0        0   63%   2.2    0.5    1.7
 
-773 battles, 671 won (87%), median 8 turns in a win and 8 in all, stalled 0
-the general's death was the breaking blow in 23 of 671 wins, and he was dead in 38
-the bar changed sides in 175 of 773 battles
+510 battles, 448 won (88%), median 8 turns in a win and 8 in all, stalled 1
+the general's death was the breaking blow in 15 of 448 wins, and he was dead in 26
+the bar changed sides in 127 of 510 battles
 won with one company or none left standing: 0, turns gone on with after that: 0
-the king charged in 350 of the 772 battles he could have, and was struck down in 35
-how a win came: {'spirit': 578, 'last': 36, 'other': 34, 'general': 23}  a loss: {'spirit': 42, 'last': 49, 'other': 11}
-after the break: {'ride': 335, 'camp': 112, 'go': 94, 'none': 130}  their camp taken 432  what we had left, median 63
-heart lost besides the dead, his army in our wins: plan 21, flank 18, camp 6, quarter 2, gate 1, flags 1, city 1, faint 1, general 0
-heart lost besides the dead, ours in our losses: flank 22, plan 8, camp 3, word 0, faint 0
+the king charged in 218 of the 510 battles he could have, and was struck down in 26
+how a win came: {'spirit': 382, 'last': 29, 'other': 22, 'general': 15}  a loss: {'last': 21, 'spirit': 29, 'other': 12}
+after the break: {'ride': 226, 'camp': 72, 'go': 64, 'none': 86}  their camp taken 293  what we had left, median 63.0
+heart lost besides the dead, his army in our wins: plan 21, flank 17, camp 6, quarter 2, gate 1, city 1, flags 1, faint 1, general 0
+heart lost besides the dead, ours in our losses: flank 22, plan 10, camp 2, word 1, king 0, faint 0
 
 what his bar loses a turn in turns 5 to 9 (not counting the last turn of a battle), and how many of those turns are quiet (under 4)
-beach      13.3 a turn   13% quiet, of 309
-eryxA       9.2 a turn   19% quiet, of 149
-eryxB      14.0 a turn   20% quiet, of 177
-halycus    10.3 a turn   22% quiet, of 536
-lily        8.2 a turn   39% quiet, of 499
-landing    10.5 a turn   16% quiet, of 378
-tunis      11.9 a turn   10% quiet, of 272
-byrsa      11.8 a turn    8% quiet, of 295
-all        10.8 a turn   20% quiet, of 2615
+beach      13.0 a turn   14% quiet, of 214
+eryxA       9.4 a turn   26% quiet, of 110
+eryxB      15.0 a turn   16% quiet, of 117
+halycus    11.5 a turn   20% quiet, of 323
+lily        8.5 a turn   40% quiet, of 339
+landing    10.5 a turn   16% quiet, of 194
+tunis      10.6 a turn   13% quiet, of 214
+byrsa      10.5 a turn   10% quiet, of 214
+all        10.8 a turn   21% quiet, of 1725
 
 the marshals
-  ptolemy    had the wing 290, his count 1.9 to our 2.9, earned 102 of 252 (40%), both companies gone 73 of 290 (25%)
-  craterus   had the wing 127, his count 1.8 to our 3.0, earned 32 of 98 (33%), both companies gone 14 of 127 (11%)
-  perdiccas  had the wing 128, his count 1.4 to our 2.9, earned 26 of 112 (23%), both companies gone 60 of 128 (47%)
-  seleucus   had the wing 132, his count 2.0 to our 3.2, earned 33 of 113 (29%), both companies gone 12 of 132 (9%)
-  the marshal earned the day 193 of 575 (34%)  we shouted Menon 364 of 575 (63%)
-  his wing gone 159 of 677 (23%)  saves 19  thefts 102  left to it 68  borrowed 236  favours called 159  asked of us 302
-  things that moved a bone in the middle battle: 1, and 1 with the favours asked of us the evening before. None at all in 155 of 677 (23%)
-  a company of his in trouble as our turn opened: 274 battles, and we had a blow to save it in 18
-  battles that came after a shout, won at the first try: 400 of 480 (83%)
-  captains met 607  their company broke in 515  taken 287 of 515 (56%) {'ride': 35, 'shut': 252}  seen again 257  with {'flank': 179, 'grudge': 97, 'charge': 15, 'missile': 19}
-  stories that met somebody twice 91 of 96
+  ptolemy    had the wing 191, his count 2.3 to our 2.8, earned 86 of 174 (49%), both companies gone 40 of 191 (21%)
+  craterus   had the wing  80, his count 1.9 to our 3.5, earned 17 of 65 (26%), both companies gone 12 of 80 (15%)
+  perdiccas  had the wing  83, his count 1.9 to our 2.8, earned 27 of 70 (39%), both companies gone 24 of 83 (29%)
+  seleucus   had the wing  92, his count 2.2 to our 3.4, earned 25 of 75 (33%), both companies gone 8 of 92 (9%)
+  the marshal earned the day 155 of 384 (40%)  we shouted Menon 215 of 384 (56%)
+  his wing gone 84 of 446 (19%)  saves 77  thefts 66  left to it 29  borrowed 262  favours called 162  asked of us 204
+  things that moved a bone in the middle battle: 1, and 2 with the favours asked of us the evening before. None at all in 55 of 446 (12%)
+  a company of his in trouble as our turn opened: 171 battles, and we had a blow to save it in 7
+  battles that came after a shout, won at the first try: 274 of 320 (86%)
+  captains met 401  their company broke in 347  taken 195 of 347 (56%) {'shut': 176, 'ride': 19}  seen again 158  with {'flank': 103, 'grudge': 73, 'missile': 12, 'charge': 3}
+  stories that met somebody twice 62 of 64
