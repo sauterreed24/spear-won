@@ -18,7 +18,7 @@ const SCREEN := 0.65            ## the Companions keep missiles off him
 const HURT := 2                 ## what being struck down takes out of him. With fewer left than that, it kills him
 const GRIEF := 25               ## what his death costs every company of ours that day
 const CEILING := 15             ## and how much lower their spirits stand ever after
-const STIFF := [1.22, 1.17, 1.08, 1.22, 1.24, 1.04, 1.04]   ## how much fuller the enemy's companies are in each chapter
+const STIFF := [1.32, 1.17, 1.08, 1.22, 1.24, 1.04, 1.04]   ## how much fuller the enemy's companies are in each chapter
 const LVL := [4, 5, 6, 7, 8, 9, 10]
 
 static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": "", "hour": false}
@@ -93,6 +93,21 @@ static func settle(camp: Campaign, b: Battle) -> void:
 		k.fell = str(camp.chapter_meta().id)
 		k.hour = true
 		camp.data.flags.kingDead = true
+
+## what the last battle took out of him: {charged, struck: was he struck down, cost: charges gone, left}, or {} when it was nothing.
+## Read off what was written down, so a campaign saved before this has it too
+static func toll(camp: Campaign) -> Dictionary:
+	var k := of(camp)
+	var ch := int(camp.data.ch) - 1
+	if ch < 0 or ch >= Campaign.CHAPTERS.size() or not k.alive: return {}
+	var n: int = k.spent.count(str(Campaign.CHAPTERS[ch].id))
+	return {} if n == 0 else {"charged": n % 2 == 1, "struck": n >= HURT, "cost": n, "left": int(k.charges)}
+
+## and as a sentence, for the camp
+static func toll_words(camp: Campaign) -> String:
+	var t := toll(camp)
+	if t.is_empty() or not t.struck: return ""
+	return "The king was struck down %s and carried off. That took %s charges out of him%s." % [Rivals.PLACES[int(camp.data.ch) - 1], Company._num(HURT), ", and the one he made took another" if t.charged else ""]
 
 ## The hour by his bed (view/vase_hour.gd) is owed from the win he died in until it has been seen or skipped, and that
 ## is saved: closing the game before or during it only puts it off

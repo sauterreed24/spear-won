@@ -256,6 +256,12 @@ func unlearn_all() -> void:
 func sup_cost(k: String) -> int:
 	return roundi(int(DB.data().supplies[k].cost) * (0.67 if "t2" in data.hero.skills else 1.0))
 
+## the companies we lost, for the page after a battle. Yours are told apart from the marshal's and the allies', because only yours
+## count for bringing everybody home
+static func losses(b: Battle) -> String:
+	var theirs := b.lost - b.lost_own
+	return "You lost [b]%s[/b] of your own companies%s." % [b.lost_own if b.lost_own else "none", "" if theirs <= 0 else " and [b]%d[/b] of your allies'" % theirs]
+
 ## after a won battle: pay, honours (a quick win and an army brought home whole), spoils, the next chapter.
 ## `res` is what the scenario's choose() returned. Returns a summary for the victory screen.
 func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictionary:
@@ -281,7 +287,7 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 		if k != "" and sup_count() < SUP_MAX:
 			data.sup[k] = int(data.sup.get(k, 0)) + 1
 			spoils.append(DB.data().supplies[k].n)
-	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "spoils": spoils,
+	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "losses": losses(b), "spoils": spoils,
 		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b), "pursuit": after, "judged": judged, "captains": Captains.settle(self, b)}
 	data.ch = int(data.ch) + 1
 	Rivals.trim(self)

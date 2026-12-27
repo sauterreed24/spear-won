@@ -23,6 +23,9 @@ func after_action() -> void: pass
 ## won or lost for this chapter's own reasons ("win", "lose"), or "" to leave it to the armies (Army.verdict). The
 ## general's death is never one of them
 func check() -> String: return ""
+## "win" when it's won because this turn is over, asked once both sides have had it, so the turn it ended in is the turn the player
+## saw last
+func turn_done() -> String: return ""
 ## after a win: {lines, prompt, options: [{t, s}]}
 func outro() -> Dictionary: return {"lines": [], "prompt": "", "options": []}
 ## the player's choice: {lines, talents, unlock, log}

@@ -95,10 +95,12 @@ func on_turn(t: int, side: String) -> void:
 		u.goal_q = at(8, 1).q; u.goal_r = at(8, 1).r
 
 func check() -> String:
-	if battle.turn > HOLD and battle.turn_side == "A": return "win"
 	var t := battle.unit_at(at(8, 1))
 	if t and t.side == "B": return "lose"
 	return ""
+
+## held to the end of the last turn. (The turn number doesn't go up for it: held for 8 turns is won in 8)
+func turn_done() -> String: return "win" if battle.turn >= HOLD else ""
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard(([{"c": "scout", "t": "Ailymas got away. He was the first one down the mountain."}] if state.get("general") == "away" else []) + Tale.after(self, "ailymas") + [

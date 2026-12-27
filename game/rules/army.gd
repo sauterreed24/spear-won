@@ -14,7 +14,7 @@ extends RefCounted
 ## In War there are many fights at once and each keeps count for itself (Fields). Whatever here takes `f` asks about that
 ## fight alone when it's given one, and about everybody on the field when it isn't.
 
-const LOSS := 70.0           ## what losing the whole army would cost
+const LOSS := 60.0           ## what losing the whole army would cost
 const ROUTED := 0.7            ## a company that has run counts for this much of its strength, until it rallies
 const FLANK := 1               ## each blow from the side or behind
 const FLANK_MAX := 2           ## and the most of that in one turn

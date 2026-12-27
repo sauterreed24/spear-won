@@ -1169,6 +1169,7 @@ func start_turn(side: String) -> void:
 		Foe.done(self)
 		Army.falter(self)
 		if check_end(): return
+		if scenario and scenario.turn_done() == "win": _finish(true, ""); return
 		Plan.finish(self)
 		turn += 1
 		await _breath()

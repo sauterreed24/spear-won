@@ -2,7 +2,7 @@ class_name Rivals
 extends RefCounted
 ## The Funeral Games. Four marshals want what Menon wants: to be the man the king names. From Eryx on one of them has
 ## the wing: two companies of his own at one end of our line, who go by his habits and not by your orders (RivalMind). After a
-## win whoever broke more of the enemy has earned the day, and you shout his name to the army or your own.
+## win the day belongs to the company that broke most of the enemy, his or yours, and you shout his name to the army or your own.
 ##
 ## A debt is half a knucklebone with a man's name on it. bone 1: he owes you. -1: you owe him. 0: you're square.
 ##
@@ -12,10 +12,12 @@ extends RefCounted
 ## his have run, his_x and my_x: leaves counted outside the companies, spear: has the leaf for it gone, called: whose
 ## favour you called, calls, favour: {id, ok} he called of yours, opened: {t: the turn, ids: whom yours have struck in it},
 ## idle: {id: turns running a company of his could have struck somebody and didn't}, lent, tied: company ids, promise: must you shout Ptolemy,
-## settled: [men who were paid today], kept: whose secret you kept, log: [{w: "his" / "mine", id, of, n}], closed, judged}
+## wears: who had the wreath when it began, settled: [men who were paid today], kept: whose secret you kept, log: [{w: "his" / "mine", id, of, n}], closed, judged}
 ##
 ## Campaign.data: rivals {id: {wreaths: [{ch, why}], bone, since, told, secret, done}}, menon_wreaths, wears, favour {ch, id,
-## ans}, wing: who you chose for Carthage, heir_said. secret: "" / "due" / "kept" / "king"
+## ans}, wing: who you chose for Carthage, heir_said. secret: "" / "due" / "kept" / "king". word {ch, id, promise}: the last time you
+## shouted your own name over a debt or a promise, and the battle (its chapter) your army goes into with that behind it. Each
+## marshal keeps his own list of those as well, broke: [chapters]
 
 const IDS := ["perdiccas", "craterus", "seleucus", "ptolemy"]
 const NAMES := {"perdiccas": "Perdiccas", "craterus": "Craterus", "seleucus": "Seleucus", "ptolemy": "Ptolemy", "menon": "Menon"}
@@ -26,7 +28,7 @@ const MEN := {
 	"seleucus": [["elephantM", "Seleucus' Elephants"], ["hypaspist", "Seleucus' Hypaspists"]],
 	"ptolemy": [["prodromoi", "Ptolemy's Scouts"], ["agrianian", "Ptolemy's Agrianians"]]}
 ## what all four of them do, for the card
-const TOGETHER := "Strike an enemy and he hits that one 30% harder this turn"
+const TOGETHER := "Strike an enemy and he hits that one 50% harder this turn"
 const HABIT := {
 	"perdiccas": "Goes for the nearest enemy, or one he can break now. Hits 25% harder when nobody has struck them this turn. Under half strength he takes more care",
 	"craterus": "Walks up behind your line. From turn 3, or once he's struck, he goes for anybody you've struck this turn or who is under half, and hits those under half 50% harder",
@@ -35,12 +37,12 @@ const HABIT := {
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.15, 1.2, 1.15], [1.2, 1.25, 1.2], [1.2, 1.25, 1.2]]
+const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.35, 1.35, 1.35], [1.25, 1.25, 1.25], [1.25, 1.25, 1.25]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.1, 1.1], [1.0, 1.0, 1.0]]
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.3, 1.3, 1.3], [1.1, 1.1, 1.1]]
 ## and how many companies more he has brought. A battle is as long as the enemy has companies to lose, and one more that a good
 ## blow can break beats making all of them too big to dent
-const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
+const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [3, 3, 3], [2, 2, 2]]
 const LEAN := 0.55               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
@@ -49,11 +51,10 @@ const FULLER := 1.35                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
 const FRESH := 1.25             ## Perdiccas, on a company nobody has struck this turn
 const FINISH := 1.5             ## Craterus, on one under half
-const OPENED := 1.3            ## any of them, on an enemy one of yours has struck this turn
+const OPENED := 1.5            ## any of them, on an enemy one of yours has struck this turn
 const DEBTS := 2               ## debts from the marshals you can hold at once
 const ALONE := 3               ## how near one of yours has to be for him not to have been left to it
-const JUDGED := 1              ## how many of yours the king weighs against his two: your best
-const COST := 15               ## what your army starts down when you refuse a favour, or break one to Seleucus
+const COST := 15               ## what your army starts down when you refuse a favour, break one to Seleucus, or shout your own name over a debt or a promise
 const KEEP := 2                ## how near Seleucus' elephants the company he named has to stay
 const HURT := 2.0 / 3.0        ## strength under which a company of his is in trouble
 const WAVERS := 30.0          ## morale under which a company is wavering, as Battle.calc has it
@@ -70,7 +71,7 @@ const NOT_BEFORE := 0          ## the first turn one can be called
 
 static func fresh() -> Dictionary:
 	var out := {}
-	for id: String in IDS: out[id] = {"wreaths": [], "bone": 0, "since": 0, "told": -1, "secret": "", "done": false}
+	for id: String in IDS: out[id] = {"wreaths": [], "bone": 0, "since": 0, "told": -1, "secret": "", "done": false, "broke": []}
 	# from the river. He hasn't said what for
 	out.seleucus.bone = -1
 	out.seleucus.since = -1
@@ -86,15 +87,17 @@ static func join_campaign(data: Dictionary, old := false) -> void:
 			for ch in int(data.ch): data.menon_wreaths.append({"ch": ch, "why": _why("menon", ch, 0)})
 			data.wears = "menon"
 			if int(data.ch) > 5: data.rivals.seleucus.bone = 0
-	for x: Array in [["menon_wreaths", []], ["wears", ""], ["favour", {}], ["heir_said", ""], ["wing", ""]]:
+	for x: Array in [["menon_wreaths", []], ["wears", ""], ["favour", {}], ["heir_said", ""], ["wing", ""], ["word", {}]]:
 		if not data.has(x[0]) or data[x[0]] == null: data[x[0]] = x[1]
 	# a save's numbers come back as fractions
 	for id: String in IDS:
 		var r: Dictionary = data.rivals.get(id, {})
 		data.rivals[id] = {"wreaths": _wreaths(r.get("wreaths", [])), "bone": clampi(int(r.get("bone", 0)), -1, 1), "since": int(r.get("since", 0)),
-			"told": int(r.get("told", -1)), "secret": str(r.get("secret", "")), "done": bool(r.get("done", false))}
+			"told": int(r.get("told", -1)), "secret": str(r.get("secret", "")), "done": bool(r.get("done", false)),
+			"broke": r.get("broke", []).map(func(c: Variant) -> int: return int(c))}
 	data.menon_wreaths = _wreaths(data.menon_wreaths)
 	if data.favour.size(): data.favour = {"ch": int(data.favour.ch), "id": str(data.favour.id), "ans": int(data.favour.ans)}
+	if data.word.size(): data.word = {"ch": int(data.word.ch), "id": str(data.word.id), "promise": bool(data.word.get("promise", false))}
 
 static func _wreaths(l: Array) -> Array: return l.map(func(w: Dictionary) -> Dictionary: return {"ch": int(w.ch), "why": str(w.why)})
 
@@ -149,12 +152,14 @@ static func trim(camp: Campaign) -> void:
 			if r.get("dep", true) and (out.is_empty() or int(r.lvl) <= int(out.lvl)): out = r
 		out.dep = false
 
-## the standing: [{id, n: wreaths, bone, why: the last reason, wears}], most wreaths first
+## the standing: [{id, n: wreaths, bone, why: the last reason, wears, broke: when you last broke your word to him, or ""}], most
+## wreaths first
 static func standing(camp: Campaign) -> Array:
 	var out := []
 	for id: String in ["menon"] + IDS:
 		var l: Array = camp.data.menon_wreaths if id == "menon" else camp.data.rivals[id].wreaths
-		out.append({"id": id, "n": l.size(), "bone": 0 if id == "menon" else int(camp.data.rivals[id].bone), "why": l[-1].why if l.size() else "", "wears": camp.data.wears == id})
+		out.append({"id": id, "n": l.size(), "bone": 0 if id == "menon" else int(camp.data.rivals[id].bone), "why": l[-1].why if l.size() else "", "wears": camp.data.wears == id,
+			"broke": "" if id == "menon" or camp.data.rivals[id].broke.is_empty() else "You shouted your own name over his %s" % PLACES[int(camp.data.rivals[id].broke[-1])]})
 	var at := out.duplicate()
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.n > y.n or (x.n == y.n and at.find(x) < at.find(y)))
 	return out
@@ -253,7 +258,7 @@ static func join(b: Battle) -> void:
 	var camp: Campaign = b.scenario.camp
 	var who := wing_of(camp)
 	if who == "": return
-	var r := {"who": who, "ids": [], "flag": -1, "came": true, "start": 1 if who == "ptolemy" else 0, "woke": false, "bones": _bones(camp), "done": _done(camp), "borrowed": 0,
+	var r := {"who": who, "ids": [], "flag": -1, "came": true, "start": 0, "wears": str(camp.data.wears), "woke": false, "bones": _bones(camp), "done": _done(camp), "borrowed": 0,
 		"saved": false, "stolen": false, "left": false, "broken": 0, "opened": {"t": 0, "ids": []}, "idle": {}, "his_x": 0, "my_x": 0, "spear": false, "called": "", "calls": 0, "favour": {}, "lent": 0, "tied": 0,
 		"promise": false, "settled": [], "kept": "", "log": [], "closed": false, "judged": ""}
 	b.scenario.state.rival = r
@@ -272,6 +277,7 @@ static func join(b: Battle) -> void:
 	for i in int(BROUGHT[b.chapter][_hard(b)]): Retreat.one_more(b.scenario)
 	for u in b.units: if u.side == "B": stiffen(b, u)
 	_favour(b, camp)
+	_word(b, camp)
 	b.army.shown = Army.bar(b)
 
 ## the enemy has brought more men because a marshal is with you, and so have the ones who come up later (Scenario.reinforce)
@@ -368,6 +374,13 @@ static func _favour(b: Battle, camp: Campaign) -> void:
 				b.log_chron("Seleucus named %s. They end each turn within %d hexes of his elephants until turn %d, or your army loses %d morale." % [b.called(best), KEEP, TIED, COST], "warn")
 		"ptolemy": r.promise = true
 
+## you shouted your own name over a debt or a promise after the last one, and the army hasn't forgotten it
+static func _word(b: Battle, camp: Campaign) -> void:
+	var w: Dictionary = camp.data.get("word", {})
+	if w.is_empty() or int(w.ch) != int(camp.data.ch): return
+	b.army.A.ledger = float(b.army.A.ledger) + COST
+	b.log_chron("You %s, and the army has heard about it. It starts %d morale down." % ["broke your promise to Ptolemy" if w.promise else "shouted your own name when you owed %s" % NAMES[w.id], COST], "bad")
+
 ## the last thing Scenario.build does: Perdiccas throws the spear, now that everybody stands where he stands
 static func throws(b: Battle) -> void:
 	if not on(b) or of(b).favour.get("id", "") != "perdiccas" or not of(b).favour.ok: return
@@ -391,6 +404,7 @@ static func tidy(b: Battle) -> void:
 	for k: String in ["came", "woke", "saved", "stolen", "left", "spear", "promise", "closed"]: r[k] = bool(r[k])
 	if not r.has("opened"): r.opened = {"t": 0, "ids": []}
 	if not r.has("idle"): r.idle = {}
+	if not r.has("wears"): r.wears = str(b.scenario.camp.data.wears) if in_games(b.scenario.camp) else ""
 	r.opened = {"t": int(r.opened.t), "ids": r.opened.ids.map(func(i: Variant) -> int: return int(i))}
 	for k: String in r.idle: r.idle[k] = int(r.idle[k])
 	r.ids = r.ids.map(func(i: Variant) -> int: return int(i))
@@ -519,19 +533,47 @@ static func borrow(b: Battle) -> bool:
 
 # ------------------------------------------------------------------ the count
 
-## the two counts: [his, yours]. He is judged on his two companies, and you on the best you have, yourself included. With two of
-## yours against two of his the best of nine beat him nine times in ten
+## The company that broke most wins the day for its man, his or yours, and one that has run doesn't count until it rallies.
+## Level, and the man who wears the wreath keeps it. The same for both, so it can be said in a breath: his best against your best.
+
+## his best company still on its feet, or yours ("menon"). Null when none of them has broken anybody
+static func best_of(b: Battle, id: String) -> Unit:
+	var best: Unit = null
+	for u in b.units:
+		if u.leaves < 1 or not u.alive() or u.routed or not (yours(u) if id == "menon" else his(b, u)): continue
+		if best == null or u.leaves > best.leaves: best = u
+	return best
+
+## the two counts: [his, yours]
 static func counts(b: Battle) -> Array:
 	if not on(b): return [0, 0]
 	var r := of(b)
-	var h := int(r.start) + int(r.his_x)
-	for u in men(b): h += u.leaves
-	var l := b.units.filter(func(u: Unit) -> bool: return yours(u)).map(func(u: Unit) -> int: return u.leaves)
-	l.sort()
-	l.reverse()
-	var m := int(r.my_x)
-	for i in mini(JUDGED, l.size()): m += int(l[i])
-	return [maxi(0, h), m]
+	var h := best_of(b, r.who)
+	var m := best_of(b, "menon")
+	return [maxi(0, int(r.start) + int(r.his_x) + (h.leaves if h else 0)), maxi(0, int(r.my_x) + (m.leaves if m else 0))]
+
+## who has earned it as things stand: his id or "menon"
+static func leads(b: Battle) -> String:
+	var n := counts(b)
+	return "menon" if n[1] > n[0] or (n[1] == n[0] and of(b).get("wears", "") == "menon") else str(of(b).who)
+
+## the rule and where it stands, for whoever points at the count
+static func count_words(b: Battle) -> String:
+	if not on(b): return ""
+	var r := of(b)
+	var who: String = NAMES[r.who]
+	var n := counts(b)
+	var out := "The company that breaks the most of them wins the day, his or yours. One that has run doesn't count. %s has %d and you have %d. " % [who, n[0], n[1]]
+	out += "If it's level it's yours, because you wear the wreath." if r.get("wears", "") == "menon" else "If it's level it's his, because you don't wear the wreath."
+	if r.promise: out += "\nYou promised to shout Ptolemy, whoever earned it."
+	for id: String in [r.who, "menon"]:
+		var best := best_of(b, id)
+		var w := "mine" if id == "menon" else "his"
+		var got: Array = r.log.filter(func(x: Dictionary) -> bool: return x.w == w and (int(x.id) == 0 or best and int(x.id) == best.id))
+		if got.is_empty(): continue
+		out += "\n\n%s" % ("%s%s" % ["You" if w == "mine" else who, ", by your best company, %s" % b.called(best) if best and w == "mine" else ", by %s" % best.name if best else ""])
+		for x: Dictionary in got: out += "\n%s: %+d" % [str(x.of).left(1).to_upper() + str(x.of).substr(1), int(x.n)]
+	return out
 
 static func _leaf(b: Battle, u: Unit, n: int, what: String) -> void:
 	if u == null or u.king or u.side != "A": return
@@ -552,6 +594,8 @@ static func worth_of(d: Unit) -> int: return 3 if d.boss != "" else 2 if d.cap !
 static func broke(b: Battle, d: Unit, src: Unit) -> void:
 	if d.counted or not on(b): return
 	if d.side == "A":
+		# what it had broken leaves the count with it, and the screen is told
+		if d.leaves > 0 and (yours(d) or his(b, d)): b.emit("leaf", {"id": d.id, "n": -d.leaves, "count": counts(b)})
 		if his(b, d): d.counted = true; _his_ran(b, d)
 		return
 	if src == null or src.side != "A" or Pursuit.on(b) or str(b.army.get("broke", "")) != "": return
@@ -655,11 +699,9 @@ static func touches(b: Battle, d: Unit) -> String:
 	if not r.stolen and d.his_t > 0 and d.his_t >= b.turn - 1: return "theft"
 	return ""
 
-## a company of his has run or gone down: a leaf off his count, down to none. When it's both of them and nobody of yours is
-## near, you left him to it
+## a company of his has run or gone down. When it's both of them and nobody of yours is near, you left him to it
 static func _his_ran(b: Battle, u: Unit) -> void:
 	var r := of(b)
-	if counts(b)[0] > 0: _extra(b, "his_x", -1, "%s ran" % u.name)
 	r.broken = int(r.broken) + 1
 	GamesTalk.say(b, r.who, "ran")
 	if int(r.broken) < 2 or r.left or b.units.any(func(o: Unit) -> bool: return yours(o) and o.alive() and not o.routed and HexMap.dist(o, u) <= ALONE): return
@@ -838,20 +880,20 @@ static func _relieve(b: Battle, u: Unit) -> void:
 
 ## the battle is won. What it did to the bones is written down, once, and the page to shout from comes back:
 ## {on, who: the marshal, his, mine, earned: his id or "menon", reader, final, says: the name the king gives, promised,
-## options: [{k: a name, ok, d: what it does}]}. A battle with nobody on the wing has no page ({on: false})
+## options: [{k: a name, ok, d: what it does, cost: the morale your army starts the next battle down for it, or 0}]}. Every name
+## can be shouted (ok is always true): breaking your word has a price, and it's yours to pay. A battle with nobody on the wing has no page ({on: false})
 static func settle(camp: Campaign, b: Battle) -> Dictionary:
 	if not on(b) or not in_games(camp): return {"on": false}
 	var r := of(b)
 	if not r.closed: _write(camp, r)
 	var n := counts(b)
-	var earned: String = r.who if n[0] >= n[1] else "menon"
+	var earned := leads(b)
 	var last := int(camp.data.ch) == Campaign.CHAPTERS.size() - 1
 	var out := {"on": true, "who": r.who, "his": n[0], "mine": n[1], "earned": earned, "reader": "perdiccas" if b.king.get("dead", false) or not King.lives(camp) else "alexander",
 		"final": last, "says": heir(camp, earned) if last else earned, "promised": r.promise, "options": []}
-	var names: Array = ["ptolemy"] if r.promise else [out.says, "menon"] if out.says != "menon" else [r.who, "menon"] if not last else ["menon"]
+	var names: Array = ["ptolemy", "menon"] if r.promise else [out.says, "menon"] if out.says != "menon" else [r.who, "menon"] if not last else ["menon"]
 	for k: String in names:
-		var ok: bool = last or r.promise or shout_bone(camp, r.who, earned, k)[0]
-		out.options.append({"k": k, "ok": ok, "d": shout_words(camp, r.who, earned, k, r.promise, last)})
+		out.options.append({"k": k, "ok": true, "d": shout_words(camp, r.who, earned, k, r.promise, last), "cost": COST if not last and breaks_word(camp, r.who, earned, k, r.promise) else 0})
 	return out
 
 static func _write(camp: Campaign, r: Dictionary) -> void:
@@ -863,12 +905,15 @@ static func _write(camp: Campaign, r: Dictionary) -> void:
 		if id == r.kept and x.secret == "due": x.secret = "kept"; x.told = ch
 		elif id in r.settled and x.secret == "" and not x.done: x.secret = "due"
 
-## what shouting a name does to the bone between you and the man on the wing: [may you, the step]
-static func shout_bone(camp: Campaign, who: String, earned: String, k: String) -> Array:
-	var had := int(camp.data.rivals[who].bone)
-	if earned == who: return [true, 0] if k == who else [had >= 0, -1]
-	if k == "menon": return [true, 0]
-	return [true, 1 if _step(_bones(camp), _done(camp), who, 1) else 0]
+## what shouting a name does to the bone between you and the man on the wing
+static func shout_bone(camp: Campaign, who: String, earned: String, k: String) -> int:
+	if earned == who: return 0 if k == who or int(camp.data.rivals[who].bone) < 0 else -1
+	return 1 if k != "menon" and _step(_bones(camp), _done(camp), who, 1) else 0
+
+## your own name over his day when you owe him already, or over a promise. Nobody stops you. The debt stands (or comes back), and
+## the army goes into the next battle COST morale down for it
+static func breaks_word(camp: Campaign, who: String, earned: String, k: String, promised := false) -> bool:
+	return k == "menon" and (promised or earned == who and int(camp.data.rivals[who].bone) < 0)
 
 static func shout_words(camp: Campaign, who: String, earned: String, k: String, promised := false, last := false) -> String:
 	if last: return "It's the last thing anybody shouts in this war."
@@ -877,13 +922,14 @@ static func shout_words(camp: Campaign, who: String, earned: String, k: String, 
 	var out := ""
 	if k == "menon": out = "You pick the road and march with %d companies in place of %d." % [full, full - 1]
 	else: out = "He picks the %s road, and his friends take one of your places." % ("long" if k in WHY_LONG else "short")
+	if breaks_word(camp, who, earned, k, promised):
+		return out + (" You promised Ptolemy, so you'll owe him one" if promised else " You owe %s already and you still will" % NAMES[who]) + ", and your army starts the next battle %d morale down." % COST
 	if promised: return out + " You gave him your word."
 	var s := shout_bone(camp, who, earned, k)
 	var had := int(camp.data.rivals[who].bone)
 	var n: String = NAMES[who]
-	if not s[0]: return "You owe %s already. He won't have it twice." % n
-	if s[1] < 0: out += " You'll owe %s one." % n if had == 0 else " Then you and %s are square." % n
-	elif s[1] > 0: out += " He'll owe you one." if had == 0 else " Then you and %s are square." % n
+	if s < 0: out += " You'll owe %s one." % n if had == 0 else " Then you and %s are square." % n
+	elif s > 0: out += " He'll owe you one." if had == 0 else " Then you and %s are square." % n
 	elif earned == "menon" and k != "menon": out += " He owes you one already." if had > 0 else " He's done with favours, so it buys nothing." if camp.data.rivals[who].done else " You hold %d debts, so it buys nothing." % DEBTS
 	return out
 
@@ -893,17 +939,25 @@ static func judge(camp: Campaign, b: Battle, k: String) -> Dictionary:
 	if not page.on: return {}
 	var r := of(b)
 	if r.judged != "": return r.get("out", {})
-	if not page.options.any(func(o: Dictionary) -> bool: return o.k == k and o.ok): k = page.options[0].k
+	if not page.options.any(func(o: Dictionary) -> bool: return o.k == k): k = page.options[0].k
 	r.judged = k
 	if page.final:
 		# the wreath for the day goes to whoever earned it. The one name left to shout is the other one
 		_wreath(camp, page.earned, _best(b, page.earned))
 		camp.data.heir_said = k
 	else:
-		if not page.promised: _campaign_step(camp, r.who, shout_bone(camp, r.who, page.earned, k)[1])
+		if breaks_word(camp, r.who, page.earned, k, page.promised): _break_word(camp, "ptolemy" if page.promised else r.who, page.promised)
+		elif not page.promised: _campaign_step(camp, r.who, shout_bone(camp, r.who, page.earned, k))
 		_wreath(camp, k, _best(b, k))
 	r.out = {"who": k, "earned": page.earned, "his": page.his, "mine": page.mine, "says": page.says}
 	return r.out
+
+static func _break_word(camp: Campaign, id: String, promise: bool) -> void:
+	var x: Dictionary = camp.data.rivals[id]
+	x.broke.append(int(camp.data.ch))
+	if int(x.bone) >= 0: x.since = int(camp.data.ch)
+	x.bone = -1
+	camp.data.word = {"ch": int(camp.data.ch) + 1, "id": id, "promise": promise}
 
 ## how many companies he broke today, for the reason in the standing
 static func _best(b: Battle, id: String) -> int:
@@ -931,11 +985,11 @@ static func heir(camp: Campaign, plus := "") -> String:
 		if n > bn or (n == bn and id == wears): bn = n; best = id
 	return best
 
-## a battle is over and won, whoever was asked about it. If nobody shouted, the man who earned it is the one they shout. A battle
+## a battle is over and won, whoever was asked about it. If nobody shouted, it's the man you promised or the man who earned it. A battle
 ## with no marshal in it is Menon's
 static func close(camp: Campaign, b: Battle) -> Dictionary:
 	if not in_games(camp): return {}
-	if on(b): return judge(camp, b, of(b).judged if of(b).judged != "" else settle(camp, b).says)
+	if on(b): return judge(camp, b, of(b).judged if of(b).judged != "" else "ptolemy" if of(b).promise else settle(camp, b).says)
 	_wreath(camp, "menon", b.units.filter(func(u: Unit) -> bool: return yours(u)).reduce(func(n: int, u: Unit) -> int: return n + u.kills, 0))
 	return {"who": "menon", "earned": "menon", "his": 0, "mine": 0, "says": "menon"}
 
@@ -945,6 +999,7 @@ static func report(j: Dictionary) -> String:
 	var h: String = "You" if j.earned == "menon" else NAMES[j.earned]
 	var top := maxi(j.his, j.mine)
 	var out := "%s earned the day, %d %s to %d." % [h, top, "leaf" if top == 1 else "leaves", mini(j.his, j.mine)]
+	if j.his == j.mine: out = "It was level at %d, and %s because %s the wreath." % [top, "the day is yours" if j.earned == "menon" else "the day is %s" % whose(j.earned), "you wore" if j.earned == "menon" else "you didn't wear"]
 	return out + (" They shouted his name." if j.who == j.earned and j.who != "menon" else " They shouted your name." if j.who == "menon" else " They shouted %s name." % whose(j.who))
 
 ## the army got away from a lost field: the man on the wing took it off, and the credit with it (Retreat)
@@ -967,12 +1022,13 @@ static func bot_evening(camp: Campaign) -> void:
 	if s != "": hear(camp, s, true)
 	answer(camp, true)
 
-## whose name the bot shouts. way: "" (whoever earned it, but it gives its own day away when no road comes next, they're
+## whose name the bot shouts. "mine" is always your own, whatever it costs. way: "" (whoever earned it, but it gives its own day away when no road comes next, they're
 ## square and it holds fewer than two debts), "mine", "his"
 static func bot_shout(camp: Campaign, b: Battle, way := "") -> String:
 	var p := settle(camp, b)
-	if not p.on or p.promised or p.final: return p.get("says", "menon")
-	if way == "mine": return "menon" if p.options.any(func(o: Dictionary) -> bool: return o.k == "menon" and o.ok) else p.who
+	if not p.on or p.final: return p.get("says", "menon")
+	if way == "mine": return "menon"
+	if p.promised: return "ptolemy"
 	if way == "his": return p.who
 	var next: Dictionary = Campaign.CHAPTERS[int(camp.data.ch) + 1]
 	if p.earned == "menon" and not Roads.asks(next.id) and int(camp.data.rivals[p.who].bone) == 0 and _held(_bones(camp)) < DEBTS: return p.who
