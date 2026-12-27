@@ -97,8 +97,13 @@ func _say(secs := 0.0) -> void:
 	if secs > 0: _until = Time.get_ticks_msec() + int(secs * 1000)
 	_head.text = _count_words()
 	_head.add_theme_color_override("font_color", UIKit.GOLD)
-	_line.text = line(left, alive, str(camp.data.name))
+	_line.text = _fall() + line(left, alive, str(camp.data.name))
 	_line.visible = true
+
+## where some of them went, on the evening after he was struck down
+func _fall() -> String:
+	var n := Tale.struck(camp)
+	return "" if n == 0 or not alive else "They carried him off %s, and that took %s. " % [Rivals.PLACES[int(camp.data.ch) - 1], Company._num(n)]
 
 ## his hand comes down, picks up the last coin of the row, carries it across and lets it go
 func _count() -> void:

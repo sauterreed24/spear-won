@@ -28,6 +28,9 @@ extends RefCounted
 ##   to_throw_general {me}, begun, to_met, to_held, to_robbed,
 ##   to_untaken, to_off, to_trap {town: where his stores were, aim: the towns he was after}
 ##
+## The first days (EARLY, each once in a war, by herald like the rest): ashore (the king), town {town} and canvas {town}
+##   (Ptolemy) when you serve Macedon. sight and later {me} from the man you're fighting
+##
 ## War.state.talk: {from: how many wars came before this one, turn, A, B: lines said this turn by each side, gifts: [towns
 ## remarked on], due: {m, town, aim, turn} the word on its way to you, every moment used: [how many times, the turn it was last asked for]}
 
@@ -379,6 +382,49 @@ const WORD := {
 		"to_off": ["From today {aim} will vote with Syracuse. Nobody was thrown out of his house.", "I was cheered on the quay for {aim}. It doesn't happen often, so I thought I'd tell you."],
 		"to_trap": ["They'd shut the gate at {town} before I could say stop. You can come for your dead.", "I'm not proud of what we did at {town}. The city is, and I have to live there."]}}
 ## which of his moments he sends word about
+# ------------------------------------------------------------------ the first days
+
+const EARLY := {
+	"alexander": {"ashore": [
+		"I've sand in everything and I haven't been this happy in a year. Find me a town, {me}.",
+		"I fell asleep in the boat and woke up in Sicily. Go and get us a town, {me}. One with a bath."]},
+	"ptolemy": {
+		"town": [
+			"I've put {town} on the king's list. He read it twice and asked me what comes next.",
+			"The king wants to see {town}. I said it's like the others and he's sent for his horse."],
+		"canvas": [
+			"The merchants at {town} won't tell me what he's buying. I offered them good money, too.",
+			"Do send a man to look at {town}. The king has guessed four times and he wants to know if he's won."],
+		"sight": [
+			"We can see your men from the king's tent. They look very tidy. I'm sorry about all this.",
+			"That's you across there, {me}, isn't it? The king waved. I don't suppose you saw."],
+		"later": [
+			"The king asks after you at supper, {me}. I tell him you're being difficult and he's delighted.",
+			"I'm writing up this week, {me}. You come out of it rather well. I may have to change that."]},
+	"hamilcar": {
+		"sight": [
+			"My sentries can see your men, {me}. There's good water on my side, if you'd care to surrender.",
+			"So that's your army. I'd been told there were more of you, and I paid for that report."],
+		"later": [
+			"The Council has written to ask what you're like, {me}. I've told them you get up early.",
+			"I'd hoped you would be gone by now, {me}. I only hired the horses for a week."]},
+	"postumius": {
+		"sight": [
+			"I've had a look at you, {me}. Your men keep a good line. So do mine.",
+			"My scouts have found you, {me}. I'd have been disappointed if you had been hiding."],
+		"later": [
+			"I've written to my sons about you, {me}. The younger one wants to know if you're tall.",
+			"You're still here, {me}, and so am I. My centurions had a bet on it."]},
+	"sosistratus": {
+		"sight": [
+			"Is that all you've brought, {me}? I turned out the whole city guard to look at you.",
+			"I can see your men, {me}. Half my council is up on the wall asking which one is you."],
+		"later": [
+			"Two of my council want to make peace with you, {me}. I've got them carrying baskets.",
+			"They're betting on you in the market, {me}. I've had the bookmaker arrested."]}}
+const NEAR := 7                  ## he has seen you when two companies are this close
+const EARLY_DAYS := 12           ## after this nobody starts introducing himself
+
 const SENDS := {"canvas": "begun", "met": "to_met", "held": "to_held", "robbed": "to_robbed", "untaken": "to_untaken", "off": "to_off", "off_trap": "to_trap"}
 
 ## one of his officers at the table, when he can't be there himself
@@ -580,8 +626,9 @@ static func _send(w: War, moment: String) -> void:
 static func morning(w: War) -> void:
 	var T: Dictionary = w.state.get("talk", {})
 	var due: Dictionary = T.get("due", {})
-	if due.is_empty(): return
+	if due.is_empty(): _early(w); return
 	T.erase("due")
+	T.sent = w.battle.turn
 	if w.state.why != "" or away(w) or Peace.offers(w) or War._i(due.turn) < w.battle.turn - 1: return
 	var l := line(w, due.m, {"town": due.town if due.town != "" else "?", "aim": due.aim if due.aim != "" else "?"})
 	var u := _speaker(w, "A", due.m)
@@ -589,6 +636,47 @@ static func morning(w: War) -> void:
 	if l.is_empty() or " ?" in l.t or l.t.begins_with("?") or u == null: return
 	w.battle.emit("word", {"id": u.id, "c": l.c, "text": "%s sends word. “%s”" % [l.n, l.t]})
 	w.battle.log_chron("%s sent you word by a herald. “%s”" % [l.n, l.t], "foe")
+
+## what he'd send word about this morning, if he hasn't already: [who, moment, town]. The best first
+static func _news(w: War) -> Array:
+	var b := w.battle
+	var T: Dictionary = w.state.talk
+	var out := []
+	var his := foe(w)
+	var held: Array = w.towns_of("A").map(func(t: Dictionary) -> int: return War._i(t.i))
+	if not T.has("mine"): T.mine = held          # the towns you began with
+	if not away(w):
+		if b.turn >= 8: out.append([his, "later", ""])
+		for u in b.side_units("B"):
+			if u.routed or b.side_units("A").all(func(o: Unit) -> bool: return HexMap.dist(o, u) > NEAR): continue
+			out.push_front([his, "sight", ""])
+			break
+	if w.state.pfac == "mac":
+		var won := held.filter(func(i: int) -> bool: return not T.mine.any(func(m: Variant) -> bool: return int(m) == i))
+		if won.size(): out.append(["ptolemy", "town", w.town_at(b.map.cells[won[0]]).name])
+		if T.has("canvas") and War._i(w.state.scheme.base) >= 0 and w.state.scheme.stage == "prepare" and not w.state.scheme.seen:
+			out.append(["ptolemy", "canvas", w.town_at(b.map.cells[War._i(w.state.scheme.base)]).name])
+		if b.turn >= 2 and b.turn <= 4: out.push_front(["alexander", "ashore", ""])
+	return out.filter(func(x: Array) -> bool: return not x[1] in T.get("early", []))
+
+## the people in this war let you hear from them in the first days: one a morning, each thing once, and only on a morning with
+## nothing else in it
+static func _early(w: War) -> void:
+	var b := w.battle
+	if b.turn < 2 or b.turn > EARLY_DAYS or w.state.why != "" or Peace.offers(w): return
+	var T: Dictionary = w.state.talk
+	if War._i(T.get("sent", 0)) == b.turn or War._i(T.get("turn", 0)) == b.turn and War._i(T.A) > 0: return
+	var L := _news(w)
+	var u := _speaker(w, "A", "")
+	if L.is_empty() or u == null: return
+	var x: Array = L[0]
+	T.sent = b.turn
+	T.get_or_add("early", []).append(x[1])
+	var lines_: Array = EARLY[x[0]][x[1]]
+	var t: String = lines_[War._i(T.get("from", 0)) % lines_.size()].format({"me": b.hero_name, "town": x[2]})
+	var n := _name(w, x[0]) if x[0] != "ptolemy" or foe(w) == "ptolemy" else "Ptolemy"
+	b.emit("word", {"id": u.id, "c": x[0], "text": "%s sends word. “%s”" % [n, t]})
+	b.log_chron("%s sent you word. “%s”" % [n, t], "foe" if x[0] == foe(w) else "good")
 
 static func _speaker(w: War, side: String, _moment: String) -> Unit:
 	var b := w.battle
@@ -607,6 +695,7 @@ static func all() -> Array:
 	for m: String in KING: for t: String in KING[m]: out.append(["alexander", m, t])
 	for who: String in HIS: for m: String in HIS[who]: for t: String in HIS[who][m]: out.append([who, m, t])
 	for who: String in WORD: for m: String in WORD[who]: for t: String in WORD[who][m]: out.append([who, m, t])
+	for who: String in EARLY: for m: String in EARLY[who]: for t: String in EARLY[who][m]: out.append([who, m, t])
 	for m: String in DEPUTY: for t: String in DEPUTY[m]: out.append(["deputy", m, t])
 	for t: String in AT_HOME: out.append(["deputy", "herald", t])
 	for m: String in OFFICER: for t: String in OFFICER[m]: out.append(["officer", m, t])

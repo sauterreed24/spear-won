@@ -63,7 +63,8 @@ func intro_lines() -> Array:
 		{"c": "menon", "t": "He's been to Ammon! He came back!", "dead": {}}]
 	if _flag("agaHired"):
 		out.append({"c": "agathocles", "t": "Look at all this, {H}. Farms and olive presses, and not one decent wall. Carthage has spent a hundred years fighting in Sicily and never thought anyone would come here."})
-	out.append({"c": "menon", "t": "Pikes facing the hills, archers on the dunes. Nobody chases anybody. I want to see what he's looking at first."})
+	out.append({"c": "menon", "t": "%s facing the hills%s. Nobody chases anybody. I want to see what he's looking at first." % ["Pikes" if Story.yours(self, ["pike"]) != "" else Story.yours_first(self, Story.FOOT) if Story.yours(self, Story.FOOT) != "" else "Everybody",
+		", archers on the dunes" if Story.yours(self, ["missile"]) != "" else ", javelins on the dunes" if Story.yours(self, ["skirm"]) != "" else ""]})
 	return Story.heard(out, Story.now(self))
 
 func coming() -> Array:

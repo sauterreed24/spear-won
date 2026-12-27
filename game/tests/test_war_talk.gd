@@ -144,3 +144,54 @@ func test_they_read_like_speech() -> void:
 
 func test_the_sounds_are_there() -> void:
 	for n: String in WarSound.ALL: assert_true(ResourceLoader.exists(Audio.DIR + "sfx/%s.ogg" % n), n)
+
+func test_the_first_days_bring_word_from_everybody_once() -> void:
+	var w := _war()
+	var b := w.battle
+	WarTalk.morning(w)
+	assert_eq(_words(w).size(), 0, "nobody writes on the first morning")
+	var got := []
+	for turn in range(2, 11):
+		b.turn = turn
+		if turn == 4:
+			var t: Dictionary = w.state.towns.filter(func(x: Dictionary) -> bool: return x.side == "N")[0]
+			t.side = "A"
+		if turn == 6:
+			w.state.scheme.merge({"kind": "cut", "stage": "prepare", "base": int(w.cap_town("B").i), "seen": false}, true)
+			w.state.talk.canvas = [0, 5]
+		if turn == 7:
+			var mine := b.hero_of("A")
+			var his: Unit = b.side_units("B")[0]
+			var c := b.free_near(b.hex_of(mine))
+			his.q = c.q; his.r = c.r
+		b.events.clear()
+		WarTalk.morning(w)
+		var said := _words(w)
+		assert_lte(said.size(), 1, "one a morning")
+		for e: Dictionary in said:
+			got.append([turn, e.c])
+			assert_false("{" in e.text, e.text)
+			assert_true(" sends word. " in e.text, e.text)
+			assert_true(b.unit_by_id(e.id).side == "A", "it reaches you, nobody is on the field")
+	assert_eq(got, [[2, "alexander"], [4, "ptolemy"], [6, "ptolemy"], [7, "hamilcar"], [8, "hamilcar"]])
+	b = Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	b.turn = 11
+	b.events.clear()
+	WarTalk.morning(b.scenario)
+	assert_eq(_words(b.scenario).size(), 0, "a save remembers what has been said")
+
+func test_the_first_days_leave_a_busy_morning_alone() -> void:
+	var w := _war()
+	w.battle.turn = 2
+	WarTalk.say(w, "their_army")
+	w.battle.events.clear()
+	WarTalk.morning(w)
+	assert_eq(_words(w).size(), 0)
+	w = _war("rom", "syr")
+	w.battle.turn = 8
+	WarTalk.morning(w)
+	assert_eq(_words(w)[0].c, "sosistratus", "against anybody else it's the man you are fighting")
+	w = _war()
+	w.battle.turn = 30
+	WarTalk.morning(w)
+	assert_eq(_words(w).size(), 0, "an old war isn't introduced again")

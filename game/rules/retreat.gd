@@ -63,7 +63,7 @@ static func page(b: Battle) -> Dictionary:
 	var cards := []
 	for u in rear(b):
 		var o := odds(b, u)
-		cards.append({"k": u.rec.uid, "id": u.id, "name": u.name, "cap": Company.title(u.rec) if u.rec.get("cap") is Dictionary else "", "odds": o, "ok": true,
+		cards.append({"k": u.rec.uid, "id": u.id, "name": u.name, "cap": Company.title(u.rec) if u.rec.get("cap") is Dictionary else "", "odds": o, "why": why(b, u), "ok": true,
 			"d": "%d in 100 they die there. %d in 100 they're captured. %d in 100 they get away into the hills." % [o.dead, o.captured, o.waiting]})
 	if Rivals.on(b): cards.append(_wing(b, who))
 	return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
@@ -100,6 +100,22 @@ static func rear(b: Battle) -> Array[Unit]:
 static func odds(b: Battle, u: Unit) -> Dictionary:
 	var o: Array = ODDS["thin" if u.hp < u.maxhp * 0.5 else "ground" if b.hex_of(u).t in GROUND else "whole"]
 	return {"dead": o[0], "captured": o[1], "waiting": o[2]}
+
+## and why, in a few words for the page
+const WHY := {"thin": "They've lost half their men already", "whole": "Out in the open, with nowhere to slip away to",
+	"hill": "They're on a hill and know the way down the back", "forest": "They're in a wood, and it's easy to get lost in one", "ford": "They have a ford to hold and water to get away along"}
+
+static func why(b: Battle, u: Unit) -> String: return WHY["thin" if u.hp < u.maxhp * 0.5 else b.hex_of(u).t if b.hex_of(u).t in GROUND else "whole"]
+
+## who stayed, for the card after the battle. What became of them is heard in camp
+static func stayed(camp: Campaign) -> String:
+	var r: Dictionary = camp.data.get("rear", {})
+	if r.is_empty(): return ""
+	if r.fate == "wing": return "%s and his men held the road, and nobody of yours stayed behind." % r.n
+	return ("%s stayed behind to hold the road with the %s. Nobody has heard from him yet." % [r.cap, _short(r.n)]) if r.cap != "" else "The %s stayed behind to hold the road. Nobody has heard from them yet." % _short(r.n)
+
+## a company's name without what it has been called since: "Hypaspists of the Line, Bane of Bostar"
+static func _short(n: String) -> String: return n.get_slice(",", 0).trim_prefix("The ")
 
 ## the battle's own seed and the company settle it, so there's nothing to be had from loading it again
 static func roll(b: Battle, u: Unit) -> String:
@@ -275,7 +291,7 @@ static func arrival(sc: Scenario) -> Array:
 # ------------------------------------------------------------------ how the army got past each lost field
 
 static func _goodbye(b: Battle, u: Unit) -> Array:
-	return GamesTalk.sounded(b.scenario.camp, "" if u else leader(b)) + ([{"c": "scout", "t": "%s stayed behind to hold them. We could hear it for about an hour." % u.name}] if u else [])
+	return GamesTalk.sounded(b.scenario.camp, "" if u else leader(b)) + ([{"c": "scout", "t": ("%s stayed behind with the %s. We could hear it for about an hour." % [Company.title(u.rec), _short(u.name)]) if u.rec.get("cap") is Dictionary else "The %s stayed behind to hold them. We could hear it for about an hour." % _short(u.name)}] if u else [])
 
 ## [before the marshal's choice is carried out, after it]
 static func _told(sc: Scenario, down: bool) -> Array:
@@ -323,12 +339,24 @@ const AFTER := {"lily": "halycus", "byrsa": "tunis"}
 static func news(id: String, f: Dictionary) -> String: return NEWS[id] if AFTER.has(id) and f.get("lost_" + AFTER[id]) else ""
 
 const INSTEAD := {
+	"lily": ["halycus", {
+		"Give him the oxen": "Give him the oxen from my own baggage. At Tyre I had to build a road into the sea to reach the walls. These are on dry land. I told you the river would go like Gaugamela, so I won't tell you anything about this.",
+		"Give him the king's own": "Give him the king's own. At Tyre we had to build a road into the sea to reach the walls. He'd have told you this would be easy. We were told the river would go like Gaugamela.",
+		"Easy. He said": "Thank you. You said it at Aornos, too.",
+		"He said the same at Aornos": "He said that at Aornos, too.",
+		"You see how it works": "You see how it works, {H}? We lose a river, and they still find the time to steal each other's guides."}],
 	"halycus": ["eryx", {
 		"You did well on the mountain, {H}. The king": "You got them down off that mountain, {H}, and the king noticed who was last. He's started to rely on you. Be careful with that.",
 		"You did well on the mountain, {H}. The men": "You got them down off that mountain, {H}. The men go where you shout now, and they don't ask who thought of it. Be careful with that."}],
 	"tunis": ["landing", {
 		"You're starting to sound like me": "You're starting to sound like me, {H}. You gave orders at the landing that I never gave you, and they got my army back to the ships. Ptolemy, should I worry?",
 		"That's what Alexander would have said": "That's what Alexander would have said. He gave orders at the landing nobody had given him, too, and most of us got back to the ships."}]}
+
+## what the enemy can say we've taken in Sicily by the time we get to Lilybaeum. A field we were driven off isn't one of them
+static func taken(f: Dictionary) -> String:
+	if f.get("lost_halycus"): return "So far you've taken a beach and a hill. You didn't take the river. Gisgo left it because of some Greeks."
+	if f.get("lost_eryx"): return "So far you've taken a beach and a river. The hill came over to you after you'd been thrown off it."
+	return "So far you've taken a beach, a hill and a river."
 
 static func mend(id: String, f: Dictionary, talk: Array) -> Array:
 	if not INSTEAD.has(id) or not f.get("lost_" + INSTEAD[id][0]): return talk

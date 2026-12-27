@@ -36,6 +36,22 @@ static func heard(lines: Array, flags: Dictionary) -> Array:
 		elif l.get("c", "") != "alexander": out.append(l)
 	return out
 
+## the best of your own companies of these kinds in the line today, as people call it: "the Hypaspists of the Line". "" when you
+## have none, so that nobody gives an order to men who aren't there
+static func yours(sc: Scenario, kinds: Array) -> String:
+	if sc.battle == null: return ""
+	var best: Unit = null
+	for u in sc.battle.units:
+		if u.side == "A" and u.rec is Dictionary and not u.hero and u.cls in kinds and (best == null or u.lvl > best.lvl): best = u
+	return "" if best == null else "the " + best.name.get_slice(",", 0).trim_prefix("The ")
+
+## the same to begin a sentence with
+static func yours_first(sc: Scenario, kinds: Array) -> String:
+	var n := yours(sc, kinds)
+	return n if n == "" else n[0].to_upper() + n.substr(1)
+
+const FOOT := ["heavy", "spear", "pike"]
+
 static func _named(lines: Array, hero) -> Array:
 	var n: String = hero.name if hero is Unit else str(hero)
 	for l: Dictionary in lines: l.t = str(l.t).replace("{H}", n)

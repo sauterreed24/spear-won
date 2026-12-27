@@ -59,7 +59,7 @@ func intro_lines() -> Array:
 			"dead": {"c": "gisgo", "sub": "Master of Chariots", "t": "The Halycus has been our border since Timoleon's peace. You'll have to get past my chariots first, Macedonian. They tell me your king is dead. They told me that last year as well."}},
 		{"c": "alexander", "t": "Tell him Darius had chariots."},
 		{"c": "menon", "t": "He says Darius had chariots!", "dead": {"c": "menon", "t": "Darius had chariots too!"}},
-		{"c": "menon", "t": "Pikes at the fords. If the chariots want us, they can come through the water."}], Story.now(self))
+		{"c": "menon", "t": ("Pikes" if Story.yours(self, ["pike"]) != "" else Story.yours_first(self, Story.FOOT) if Story.yours(self, Story.FOOT) != "" else "Everybody") + " at the fords. If the chariots want us, they can come through the water."}], Story.now(self))
 
 func coming() -> Array:
 	var out := super()

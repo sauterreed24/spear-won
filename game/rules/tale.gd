@@ -231,6 +231,39 @@ static func keep(camp: Campaign, k: String, caught: int, got: bool) -> void:
 	w.last = {"ch": int(camp.data.ch), "k": k, "n": int(w.said.get(k, 0))}
 	w.said[k] = int(w.said.get(k, 0)) + 1
 
+# ------------------------------------------------------------------ the king was struck down and lived
+
+## said the next evening, before anything else but the lost field. {N} is how many of his charges it cost, {n} the same
+## without the capital. {H} is left for the screen
+const STRUCK := [
+	[{"c": "ptolemy", "t": "You came off your horse {where}, Basileus. The doctor would like a word about it."},
+		{"c": "alexander", "t": "I was on the ground for about as long as it takes to say so. What does he want for it?"},
+		{"c": "ptolemy", "t": "{N} of your charges. I'm taking the {coins} off the table tonight, and you can watch me do it."}],
+	[{"c": "perdiccas", "t": "They had him across a saddle {where}, {H}. I saw his feet."},
+		{"c": "menon", "t": "So did half the army. What does the doctor say?"},
+		{"c": "ptolemy", "t": "That he'll live, and that it cost him {n} of the charges he had left. The {coins} go in the cup tonight."}],
+	[{"c": "alexander", "t": "Somebody threw me over a saddle like a dead goat. Find out who, {H}. I'd like to thank him, and I'd shout at him if I could."},
+		{"c": "menon", "t": "He's outside, Basileus. He thinks you'll have his head."},
+		{"c": "ptolemy", "t": "He should have seen the doctor. That fall cost you {n} of the charges you had left. I tried to beat him down and he wouldn't have it."}]]
+
+## a battle is over, won or got away from: was the king struck down in it, and what did it cost him. Called before the campaign
+## moves on. Campaign.data.king.hurt: {ch, n}
+static func mark(camp: Campaign, b: Battle) -> void:
+	var k := King.of(camp)
+	if not b.king.get("out", false) or b.king.get("dead", false): return
+	k.hurt = {"ch": int(camp.data.ch), "n": clampi(int(k.charges) - (1 if b.king.get("used", false) else 0), 0, King.HURT)}
+
+## how many of the king's charges it cost when he was struck down in the last battle, or 0
+static func struck(camp: Campaign) -> int:
+	var h: Variant = King.of(camp).get("hurt")
+	return int(h.n) if h is Dictionary and King.lives(camp) and int(h.ch) == int(camp.data.ch) - 1 else 0
+
+static func struck_lines(camp: Campaign) -> Array:
+	var n := struck(camp)
+	if n == 0: return []
+	var few := Company._num(n)
+	return STRUCK[(int(camp.data.ch) + 1) % STRUCK.size()].map(func(l: Dictionary) -> Dictionary: return {"c": l.c, "t": l.t.format({"N": few.capitalize(), "n": few, "coins": "coin" if n == 1 else "coins", "where": Rivals.PLACES[int(camp.data.ch) - 1]})})
+
 static func wake(camp: Campaign) -> Array: return _wake(camp) + GamesTalk.evening(camp)
 
 static func _wake(camp: Campaign) -> Array:

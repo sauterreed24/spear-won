@@ -109,8 +109,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	match (e as InputEventKey).keycode:
 		KEY_1, KEY_KP_1: press(0, true)
 		KEY_2, KEY_KP_2: press(1, true)
-		KEY_LEFT, KEY_A: hot(0); _by_key = true
-		KEY_RIGHT, KEY_D: hot(_cards.size() - 1); _by_key = true
+		KEY_3, KEY_KP_3: press(2, true)
+		KEY_LEFT, KEY_A: hot(maxi(_hot - 1, 0)); _by_key = true
+		KEY_RIGHT, KEY_D: hot(mini(_hot + 1, _cards.size() - 1)); _by_key = true
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if _by_key or _cards.size() == 1: press(maxi(_hot, 0), _by_key)
 
 ## Menon goes out and shouts it. `lines` are his own cry and then whoever has something to say about it
@@ -186,7 +187,7 @@ class Card extends Button:
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_in.add_child(hb)
 		var slim := f.size.x < 900
-		var por := UIKit.Portrait.new(o.k, "", 64 if slim else 116)
+		var por := UIKit.Portrait.new(o.k, "", 64 if slim else 84 if f.page.options.size() > 2 else 116)
 		por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(por)
 		var vb := VBoxContainer.new()
@@ -195,7 +196,7 @@ class Card extends Button:
 		vb.add_theme_constant_override("separation", 4)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(vb)
-		var t := UIKit.title("Shout %s" % f.name_of(o.k), 22 if slim else 31, UIKit.GOLD if o.ok else UIKit.MUTED)
+		var t := UIKit.title("Shout %s" % f.name_of(o.k), 22 if slim else 25 if f.page.options.size() > 2 else 31, UIKit.GOLD if o.ok else UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(t)

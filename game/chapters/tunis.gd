@@ -77,7 +77,7 @@ func intro_lines() -> Array:
 		{"c": "ptolemy", "t": "Watching. Leave his horse alone, {H}, and he may do exactly that. Hit it and he'll have to fight."},
 		{"c": "alexander", "t": "Their centre is heavy and slow to turn. Hanno won't have told anyone what he means to do with it, so get it from his face. Break his army, {H}, and we'll see what the clever one does.",
 			"dead": {"c": "perdiccas", "t": "Their centre is heavy and slow to turn. Hanno won't have told anyone what he means to do with it, so get it from his face. Break his army, {H}, and we'll see what the clever one does. I know what I'd do."}},
-		{"c": "menon", "t": "Pikes for the elephants, with lanes open to let them through. The Silver Shields go for Hanno."}])
+		{"c": "menon", "t": ("Pikes for the elephants, with lanes open to let them through." if Story.yours(self, ["pike"]) != "" else "Nobody stands in front of an elephant. Open a lane and let it through.") + (" %s go for Hanno." % Story.yours_first(self, ["heavy", "spear"]) if Story.yours(self, ["heavy", "spear"]) != "" else "")}])
 	return Story.heard(out, Story.now(self))
 
 ## the wing fights once any of it is hurt. It keeps to its own end of the field until Hanno sends for it
