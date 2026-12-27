@@ -32,3 +32,7 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - **between-10 to 12:** a lost battle, who holds the rear, and saying goodbye to them.
 - **between-13 and 14:** Carthage wants money for the ones they caught. The others found their own way home.
 - **between-15:** a captain on the table at the end of a War.
+
+**The download**
+
+The first visit fetches 15.6 MB before the menu shows, against 15.3 for R21, and that takes about ten seconds on a 50 Mbit line. The builds haven't been compared for smoothness yet.
