@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 #include "res://view/see_through.gdshaderinc"
+#include "res://view/sink.gdshaderinc"
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float intensity = 2.6;
@@ -27,7 +28,11 @@ void vertex() {
 	float lift = halo > 0.5 ? 0.0 : 0.5;
 	// a fire on a tower that has been cut away before a company goes with it
 	float g = MODEL_MATRIX[3].y;
-	float stay = 1.0 - men_behind(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD, g);
+	float stay;
+	if (sink_map.x > 0.5) {
+		vec2 at = MODEL_MATRIX[3].xz;
+		stay = g - textureLod(sight_tex, (at - sight_rect.xy) * sight_rect.zw, 0.0).g * sight_h > 3.5 ? 1.0 - sunk(at).r : 1.0;
+	} else stay = 1.0 - men_behind(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD, g);
 	sx *= stay; sy *= stay;
 	vec3 v = c + right * VERTEX.x * sx + up * (VERTEX.y + lift) * sy;
 	// pull toward the camera a little so the flame isn't cut by its own brazier

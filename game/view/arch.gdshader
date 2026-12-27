@@ -6,16 +6,19 @@ shader_type spatial;
 // roof, and a wall stretched along its run joins the next module without a seam.
 // Grime rises from the foot of every wall; in the storm everything darkens and shines wet; at night the
 // braziers and torches light the stone round them (warm pools from a short list of fire points); tall
-// pieces between the camera and the fight thin out like the trees. A wall or a house with a company behind it, as
-// seen from where the player stands, is cut down to its foot there, so the men and their hex can be seen.
+// pieces between the camera and the fight thin out like the trees. A wall, a tower, a gate or a house that stands between
+// the player and a fight goes down whole to its foot (sink.gdshaderinc), so the men and their hexes can be seen. A big
+// landmark, and a house in War, opens over the men behind it instead.
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://view/see_through.gdshaderinc"
+#include "res://view/sink.gdshaderinc"
 
 uniform sampler2DArray arch_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray arch_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_noise : filter_linear_mipmap, repeat_enable;
-uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = sway phase
+uniform bool use_custom = true;      // MultiMesh custom data: rgb tint, a = sway phase, -1 for a length of curtain wall
+uniform float passage = 0.0;         // a gatehouse: half the width of the way through it
 uniform float see_through = 1.0;     // 0 for low pieces that never hide anyone
 uniform float gone = 0.0;            // 1 while we look over a general's shoulder: walls in the way go altogether
 uniform float film = 0.0;            // 1 while a film is on: the way to what it looks at is kept clear, and nothing else
@@ -45,11 +48,16 @@ varying float local_y;
 varying vec3 itint;
 varying float iphase;
 varying flat float foot;     // where the piece stands
+varying flat float opens;    // 1 where men behind it are seen through a hole in it
+varying vec3 up_was;         // x along it, how high the point was before the piece went down, and how far it has gone
 // the piece's axes in the world; MODEL_MATRIX in fragment() leaves out the MultiMesh instance, so
 // they come from vertex()
 varying vec3 ax;
 varying vec3 ay;
 varying vec3 az;
+
+const float STUB = 0.9;      // how much of a wall is left standing in front of a company
+const float WALLS = 2.3;     // in War a house in front of a company keeps this much and is cut clean above it: seen from over it, a town is still a town
 
 void vertex() {
 	layer = floor(UV.x);
@@ -66,12 +74,37 @@ void vertex() {
 		VERTEX.x += sin(TIME * 1.7 + ph) * 0.05 * k * sway;
 	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	foot = MODEL_MATRIX[3].y;
+	opens = town;
+	up_was = vec3(VERTEX.x, wpos.y - foot, 0.0);
+	if (sink_map.x > 0.5 && see_through > 0.0) {
+		vec2 at = MODEL_MATRIX[3].xz;
+		vec2 how = sunk(at);
+		opens = step(0.4, how.g);
+		// a length of wall slopes down to the part that has gone. Everything else goes all of a piece
+		float s = use_custom && INSTANCE_CUSTOM.a < -0.5 ? sunk(wpos.xz).r : how.r;
+		if (s > 0.0 && opens < 0.5) {
+			up_was.z = s;
+			float on = foot - textureLod(sight_tex, (at - sight_rect.xy) * sight_rect.zw, 0.0).g * sight_h;
+			float dy = 0.0;
+			if (on > 3.0) {
+				// what stands on a tower goes with it
+				VERTEX *= 1.0 - s;
+				dy = -on * s;
+			} else {
+				// the courses keep a hair's breadth between them, so the top one is the one that is seen
+				float cap = mix(11.0, STUB, s);
+				if (up_was.y > cap) dy = cap + (up_was.y - cap) * 0.012 - up_was.y;
+			}
+			VERTEX += transpose(R) * vec3(0.0, dy, 0.0) / vec3(length(bx), length(by), length(bz));
+			wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		}
+	}
 	tpos = transpose(R) * wpos;
 	tnrm = normalize(transpose(R) * normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	local_y = VERTEX.y;
-	foot = MODEL_MATRIX[3].y;
 	itint = use_custom ? INSTANCE_CUSTOM.rgb : vec3(1.0);
-	iphase = use_custom ? INSTANCE_CUSTOM.a : 0.37;
+	iphase = use_custom ? max(INSTANCE_CUSTOM.a, 0.0) : 0.37;
 }
 
 vec3 unpack_n(vec4 t) {
@@ -79,15 +112,15 @@ vec3 unpack_n(vec4 t) {
 	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
 }
 
-const float WALLS = 2.3;     // in War a house in front of a company keeps this much and is cut clean above it: seen from over it, a town is still a town
-const float STUB = 0.9;      // how much of a wall is left standing in front of a company
 
 void fragment() {
+	// over the way through a gate that has gone down there is nothing left to hold a lintel
+	if (passage > 0.0 && up_was.z > 0.0 && abs(up_was.x) < passage && up_was.y > 11.0 + (STUB - 11.0) * up_was.z) discard;
 	// only close to the lens, unless there is a film or we are looking over a general's shoulder: past that men_behind
 	// sees to it
 	if (see_through > 0.0 && (gone > 0.0 || film > 0.0 || length(wpos - CAMERA_POSITION_WORLD) < SEE_NEAR) && local_y > mix(2.4, 0.4, gone) && see_through_cut_r(wpos, CAMERA_POSITION_WORLD, FRAGCOORD.xy, PROJECTION_MATRIX, 5.0, mix(0.8, 1.3, gone) * see_through)) discard;
 	float raw = 0.0;      // stone laid bare round the hole
-	if (see_through > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
+	if (opens > 0.5 && see_through > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
 		float g = foot;
 		float open = men_behind(wpos, CAMERA_POSITION_WORLD, g);
 		if (town > 0.5) {

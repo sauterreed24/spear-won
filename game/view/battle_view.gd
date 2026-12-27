@@ -145,6 +145,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		base = 2.0 if base == 1.0 else 3.0 if base == 2.0 else 1.0
 		spd = base * k
 		hud.speed_btn.text = "Speed %dx" % int(base))
+	_stems = Control.new()
+	_stems.name = "Stems"
+	_stems.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stems.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stems.draw.connect(_draw_stems)
+	hud.add_child(_stems)
+	hud.move_child(_stems, 0)
 	prompts = FieldPrompts.new(self)
 	hud.add_child(prompts)
 	general = GeneralShow.new(self)
@@ -338,40 +345,45 @@ var pressing := false
 const SPOTS := [Vector2.ZERO, Vector2(0, 27), Vector2(-56, 0), Vector2(56, 0), Vector2(-56, 27), Vector2(56, 27), Vector2(0, 54), Vector2(0, -27),
 	Vector2(-56, 54), Vector2(56, 54), Vector2(0, 81), Vector2(-56, -27), Vector2(56, -27), Vector2(-56, 81), Vector2(56, 81), Vector2(-112, 0), Vector2(112, 0), Vector2(-112, 27), Vector2(112, 27), Vector2(0, 108), Vector2(-112, 54), Vector2(112, 54), Vector2(-168, 0), Vector2(168, 0)]
 var plates: Array[Rect2] = []    ## where the name bars are on the screen, for whatever else is put there (FoeMarker)
+var _stems: Control = null       ## the lines from the signs that had to move to the men they belong to
+var _stem_from := {}             ## unit id -> where its plate would stand if nothing were in its way
 var _plates_in := 0          ## pictures until they are sorted out again; they glide there in between
 
 ## no plate or town name covers another: the nearest keeps its place and the ones behind move clear of it
 func _spread_plates(delta: float) -> void:
 	_plates_in -= 1
+	if _stems: _stems.queue_redraw()
 	if _plates_in > 0:
 		var g := 1.0 - exp(-delta * 14.0)
 		for id: int in nodes: if is_instance_valid(nodes[id]) and nodes[id].bar_bg: (nodes[id] as UnitNode).glide_plate(g)
 		return
 	_plates_in = 4
+	_who_is_in_a_crush()
 	var high := get_viewport().get_visible_rect().size.y
 	var one := high / 900.0
 	var k := 1.0 - exp(-delta * 14.0)
 	var all: Array = []
+	var war := b.mode == "war"
 	for id in nodes:
 		var n: UnitNode = nodes[id]
 		if not is_instance_valid(n) or not n.bar_bg or not n.bar_bg.is_visible_in_tree(): continue
-		if b.mode == "war":
-			n.ground_dye(smoothstep(38.0, 72.0, rig.dist))
-			if _matters(n): n.plate_as("all")
-			elif rig.dist > SIGNS_FROM or n.small and rig.dist > SIGNS_FROM - 6.0: n.plate_as("sign")
+		if war: n.ground_dye(smoothstep(38.0, 72.0, rig.dist))
+		if _matters(n): n.plate_as("all")
+		elif war and (rig.dist > SIGNS_FROM or n.small and rig.dist > SIGNS_FROM - 6.0): n.plate_as("sign")
 		var r := n.plate_box(rig.cam, high)
 		if r.size.x > 0.0: all.append([r, n, n.small])
-	# in War whoever the player has to do with keeps his own place, and the rest give way to him
+	# whoever the player has to do with keeps his own place, and the rest give way to him
 	all.sort_custom(func(x: Array, y: Array) -> bool:
-		if b.mode == "war" and _matters(x[1]) != _matters(y[1]): return _matters(x[1])
+		if _matters(x[1]) != _matters(y[1]): return _matters(x[1])
 		return x[0].position.y > y[0].position.y)
 	var set_down: Array[Rect2] = kept.duplicate()
-	var under := _under_panels() if b.mode == "war" else ([] as Array[Rect2])
+	var under := _under_panels()
 	plates.clear()
 	_plate_on.clear()
+	_stem_from.clear()
 	for x: Array in all:
 		var n: UnitNode = x[1]
-		if b.mode == "war" and not _matters(n) and rig.dist <= SIGNS_FROM - (6.0 if n.small else 0.0):
+		if not _matters(n) and (not war or rig.dist <= SIGNS_FROM - (6.0 if n.small else 0.0)):
 			# a whole plate where there is room for one, and only the sign where it would lie over another. A plate that
 			# has given way wants a little more room before it opens again, or it would flicker
 			n.plate_as("plate")
@@ -380,19 +392,18 @@ func _spread_plates(delta: float) -> void:
 			if set_down.any(func(o: Rect2) -> bool: return o.intersects(whole.grow(6.0 * one if x[2] else 0.0))): n.plate_as("sign")
 			x[0] = n.plate_box(rig.cam, high)
 		var about := set_down
-		if b.mode == "war":
-			n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id else 1 if n.id == _over else 0)
-			# a sign half under a panel comes out from it. One that is all the way under stays there, or it would stand by the
-			# panel's edge as if its men did
-			var half := under.filter(func(o: Rect2) -> bool: return o.intersects(x[0]) and not o.has_point((x[0] as Rect2).get_center()))
-			if half.size(): about = set_down.duplicate(); about.append_array(under)
-		elif n._lit > 0 or wing.wants(n.id): n.light(2 if wing.wants(n.id) else 0)
+		n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id or wing and wing.wants(n.id) else 1 if n.id == _over else 0)
+		# a sign half under a panel comes out from it. One that is all the way under stays there, or it would stand by the
+		# panel's edge as if its men did
+		var half := under.filter(func(o: Rect2) -> bool: return o.intersects(x[0]) and not o.has_point((x[0] as Rect2).get_center()))
+		if half.size(): about = set_down.duplicate(); about.append_array(under)
 		var spot := _spot_for(x[0], about, one, n.plate_to, SPOTS if not n.small else SIGN_SPOTS)
-		if b.mode == "war" and not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
+		if not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
 		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
 		plates.append(set_down[-1])
 		_plate_on[n.id] = set_down[-1]
 		n.plate_to = spot
+		if spot.length() > STEM: _stem_from[n.id] = x[0]
 		n.glide_plate(k)
 	_name_on.clear()
 	var names: Array = _town_marks.values().map(func(x: Array) -> Variant: return x.back() if x.size() else null)
@@ -423,6 +434,49 @@ func _spread_plates(delta: float) -> void:
 		# a sign put up this moment goes straight to its place
 		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k if l.has_meta("placed") else 1.0)
 		l.set_meta("placed", true)
+
+const STEM := 20.0               ## a plate moved further than this has a line to its men
+func _draw_stems() -> void:
+	if busy and hud.modulate.a < 0.5: return
+	var one := get_viewport().get_visible_rect().size.y / 900.0
+	for id: int in _stem_from:
+		var n: UnitNode = nodes.get(id)
+		if not is_instance_valid(n) or not n.bar_bg or not n.bar_bg.is_visible_in_tree() or rig.cam.is_position_behind(n.position): continue
+		var box: Rect2 = _stem_from[id]
+		var up := n.bar_bg.global_position
+		# from the nearest edge of the sign to the heads of the men in the middle of them
+		var at := Rect2(box.position + Vector2(n._plate_at.x, -n._plate_at.y) * one, box.size).grow(-3.0 * one)
+		var foot := rig.cam.unproject_position(Vector3(up.x, lerpf(n.position.y, up.y, 0.45), up.z))
+		if at.grow(6.0 * one).has_point(foot): continue
+		var from := foot.clamp(at.position, at.end)
+		var col := (UnitNode.sides.get(n.info.side, n.side_col) as Color).lightened(0.45)
+		_stems.draw_line(from, foot, Color(UIKit.GLAZE, 0.8), 4.5 * one, true)
+		_stems.draw_circle(foot, 4.6 * one, Color(UIKit.GLAZE, 0.85), true, -1.0, true)
+		_stems.draw_line(from, foot, col, 2.0 * one, true)
+		_stems.draw_circle(foot, 3.0 * one, col, true, -1.0, true)
+
+## Where companies stand shoulder to shoulder they close up a little, so that there is ground to be seen between them, and
+## the pikes and standards of all but those who matter just now come down out of the way of the men behind
+const PRESSED := 3               ## so many others about a company, or one of theirs and one more, and it is in a crush
+const BESIDE := HexMap.HW * 1.15
+var _crush_in := 0
+func _who_is_in_a_crush() -> void:
+	_crush_in -= 1
+	var look := _crush_in <= 0
+	if look: _crush_in = 4
+	var on: Array[UnitNode] = []
+	for id: int in nodes:
+		var n: UnitNode = nodes[id]
+		if is_instance_valid(n) and n.is_inside_tree() and n.hp > 0.0: on.append(n)
+	if look:
+		for n in on:
+			var by := 0
+			for o in on:
+				if o == n or not o.visible or n.position.distance_squared_to(o.position) > BESIDE * BESIDE: continue
+				by += 2 if o.info.side != n.info.side else 1
+			n.pressed = by >= PRESSED
+	# not in the middle of a blow: nobody looks at plates then, and the men have their pikes to use
+	for n in on: n.make_way(n.pressed and not busy and not _matters(n))
 
 ## with the eye higher than this every company in War is only its sign
 const SIGNS_FROM := 58.0
@@ -2529,8 +2583,12 @@ func _on_tap(sp: Vector2) -> void:
 	var pu := _pick_unit(sp)
 	var h := _pick_cell(sp)
 	if pu: h = b.hex_of(pu)
-	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
 	var u := sel
+	# what glows under the pointer takes the click, however much of the field lies behind it
+	if pu == null and aim_k == "":
+		var g := _glowing(sp)
+		if g: h = g
+	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
 	if royal.throwing: royal.tap(o, h); return
 	if drawing: _draw_tap(o, h); return
 	hud.hover_tip("")
@@ -2577,7 +2635,12 @@ func _on_tap(sp: Vector2) -> void:
 		if o:
 			if o.side != "A": _too_far(u, o)
 			info_unit = o; _refresh(); return
-		_deselect(); hud.show_tip(h); _war_tap(h); return
+		if b.mode == "war" and h and not (b.scenario as War).town_at(h).is_empty(): _deselect(); hud.show_tip(h); _war_tap(h); return
+		# a miss says so, and whoever was picked stays picked
+		hud.show_tip(h)
+		hud.say_hint("%s can't go there this turn" % called(u) if h else "Nothing there")
+		_hint_until = Time.get_ticks_msec() + 4000
+		return
 	if u and (mode == "act" or (mode == "target" and moved)):
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
 		if o and o.side != "A" and o in b.targets_from(u, b.hex_of(u)): _plan_attack(u, o); return
@@ -2596,6 +2659,30 @@ func _on_tap(sp: Vector2) -> void:
 	_war_tap(h)
 
 # ------------------------------------------------------------------ orders
+
+## the lit target the pointer is on, as it stands up from the ground: a gate is tall, and the ground straight behind the
+## pointer is the town at the back of it. null when it is on none, or on ground the chosen company could march to
+func _glowing(sp: Vector2) -> Cell:
+	if sel == null or not mode in ["move", "act", "target"] or sel.away: return null
+	var on: Array[Cell] = []
+	if moved:
+		for t in b.targets_from(sel, b.hex_of(sel)): on.append(b.hex_of(t))
+		on.append_array(b.struct_targets(sel, b.hex_of(sel)))
+	else:
+		for i: int in atk_set:
+			var o := b.unit_at(b.map.cells[i])
+			if o and o.side != "A" or o == null and _enemy_gate(b.map.cells[i]): on.append(b.map.cells[i])
+	var g := rig.ground_at(sp)
+	var under := field.cell_at_world(g.x, g.z) if g != Vector3.INF else null
+	if under in on: return under
+	var best: Cell = null
+	var near := INF
+	for c in on:
+		var tall := c.t == "gate" and field.sunk_at(c) < 0.5
+		if not _box_on(field.cell_pos(c), 2.0, 1.4, 6.0 if tall else 2.2).has_point(sp) or not tall and under and rg.has(under.i): continue
+		var far := rig.cam.global_position.distance_to(field.cell_pos(c))
+		if far < near: near = far; best = c
+	return best
 
 func _enemy_gate(c: Cell) -> bool: return c != null and c.has_gate() and c.gate_side != "A"
 

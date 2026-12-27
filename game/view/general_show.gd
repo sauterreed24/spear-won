@@ -202,6 +202,7 @@ func _raise_flag() -> void:
 func _turn_men(d: float) -> void:
 	var n: UnitNode = v.nodes.get(_flag_of)
 	if n == null: return
+	if is_instance_valid(_flag): _flag.low = move_toward(_flag.low, n._way_to, d * 4.0)
 	var want := 0.0
 	if _at >= 0 and not n.routed and n._step <= 0.5 and not n.fighting:
 		var to := v.field.cell_pos(v.b.map.cells[_at]) - n.position
