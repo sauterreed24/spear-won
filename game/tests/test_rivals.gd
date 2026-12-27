@@ -219,7 +219,7 @@ func test_he_leaves_the_spear_and_the_camps_alone() -> void:
 
 # ------------------------------------------------------------------ 3. leaves
 
-func test_a_leaf_for_each_company_and_three_for_the_general() -> void:
+func test_a_leaf_for_each_company_and_the_general_is_one_of_them() -> void:
 	var b := _battle("lily")
 	var u := _mine(b)
 	var d := _foe(b)
@@ -231,8 +231,9 @@ func test_a_leaf_for_each_company_and_three_for_the_general() -> void:
 	assert_eq(u.leaves, 1, "once a company")
 	var g := Army.general(b, "B")
 	Rivals.broke(b, g, u)
-	assert_eq(u.leaves, 4, "the general is three")
-	assert_eq(Rivals.counts(b)[1], 4)
+	assert_eq(u.leaves, 2, "the general counts like anybody")
+	assert_eq(Rivals.counts(b)[1], 2)
+	assert_true(Rivals.of(b).log[-1].boss, "but he is written down")
 
 func test_no_leaf_for_fire_panic_the_king_or_the_pursuit() -> void:
 	var b := _battle("lily")
@@ -253,9 +254,9 @@ func test_the_general_goes_to_whoever_struck_him_last() -> void:
 	var u := _mine(b)
 	g.struck_by = u.id
 	Rivals.fell_with(b, g)
-	assert_eq(u.leaves, 3)
+	assert_eq(u.leaves, 1)
 	Rivals.fell_with(b, g)
-	assert_eq(u.leaves, 3)
+	assert_eq(u.leaves, 1)
 
 func test_first_to_the_spear_is_a_leaf_once() -> void:
 	var b := _battle("lily")
@@ -460,7 +461,7 @@ func test_every_name_is_open_and_a_broken_word_is_paid_for_and_remembered() -> v
 	Rivals.men(b)[0].leaves = 5
 	var o: Dictionary = Rivals.settle(c, b).options[1]
 	assert_eq([o.k, o.ok, o.cost], ["menon", true, Rivals.COST])
-	assert_string_contains(o.d, "You owe Perdiccas already")
+	assert_string_contains(o.d, "You'll still owe Perdiccas")
 	assert_eq(Rivals.settle(c, b).options[0].cost, 0)
 	Rivals.judge(c, b, "menon")
 	assert_eq(c.data.wears, "menon")

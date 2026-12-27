@@ -12,7 +12,7 @@ extends RefCounted
 ## his have run, his_x and my_x: leaves counted outside the companies, spear: has the leaf for it gone, called: whose
 ## favour you called, calls, favour: {id, ok} he called of yours, opened: {t: the turn, ids: whom yours have struck in it},
 ## idle: {id: turns running a company of his could have struck somebody and didn't}, lent, tied: company ids, promise: must you shout Ptolemy,
-## wears: who had the wreath when it began, settled: [men who were paid today], kept: whose secret you kept, log: [{w: "his" / "mine", id, of, n}], closed, judged}
+## wears: who had the wreath when it began, settled: [men who were paid today], kept: whose secret you kept, log: [{w: "his" / "mine", id, of, n, boss: was it the general}], closed, judged}
 ##
 ## Campaign.data: rivals {id: {wreaths: [{ch, why}], bone, since, told, secret, done}}, menon_wreaths, wears, favour {ch, id,
 ## ans}, wing: who you chose for Carthage, heir_said. secret: "" / "due" / "kept" / "king". word {ch, id, promise}: the last time you
@@ -47,7 +47,7 @@ const LEAN := 0.55               ## how much of all that is left when the marsha
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 5]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
-const FULLER := 1.35                   ## and fuller
+const FULLER := 1.45                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
 const FRESH := 1.25             ## Perdiccas, on a company nobody has struck this turn
 const FINISH := 1.5             ## Craterus, on one under half
@@ -572,7 +572,9 @@ static func count_words(b: Battle) -> String:
 		var w := "mine" if id == "menon" else "his"
 		var got: Array = r.log.filter(func(x: Dictionary) -> bool: return x.w == w and (int(x.id) == 0 or best and int(x.id) == best.id))
 		if got.is_empty(): continue
-		out += "\n\n%s" % ("%s%s" % ["You" if w == "mine" else who, ", by your best company, %s" % b.called(best) if best and w == "mine" else ", by %s" % best.name if best else ""])
+		var head: String = "You" if w == "mine" else who
+		if best: head = "%s best company, %s" % ["Your" if w == "mine" else "His", b.called(best)]
+		out += "\n\n" + head
 		for x: Dictionary in got: out += "\n%s: %+d" % [str(x.of).left(1).to_upper() + str(x.of).substr(1), int(x.n)]
 	return out
 
@@ -588,8 +590,13 @@ static func _extra(b: Battle, k: String, n: int, what: String) -> void:
 	of(b).log.append({"w": "his" if k == "his_x" else "mine", "id": 0, "of": what, "n": n})
 	b.emit("leaf", {"id": 0, "n": n, "count": counts(b)})
 
-## what one of his is worth to whoever breaks it
-static func worth_of(d: Unit) -> int: return 3 if d.boss != "" else 2 if d.cap != "" else 1
+## one of theirs is one leaf to whoever breaks it, the general and the captains like anybody. (They used to be three and two, which
+## nobody could have guessed, and three for the general was most of what kept the marshals from ever winning a day.) The general is
+## marked in the log, so the king can say his name
+static func _broke_one(b: Battle, u: Unit, d: Unit) -> void:
+	var was: int = of(b).log.size()
+	_leaf(b, u, 1, d.name)
+	if d.boss != "" and of(b).log.size() > was: of(b).log[-1].boss = true
 
 ## a blow has made a company run or destroyed it. `src` is null when it wasn't a man's blow
 static func broke(b: Battle, d: Unit, src: Unit) -> void:
@@ -603,14 +610,14 @@ static func broke(b: Battle, d: Unit, src: Unit) -> void:
 	var what := touches(b, d) if _chosen(b, src, d) else ""
 	d.counted = true
 	if src.king: return
-	_leaf(b, src, worth_of(d), d.name)
+	_broke_one(b, src, d)
 	if what != "": _touch(b, what)
 
-## the general outlived his army: whoever struck him last gets the three
+## the general outlived his army: whoever struck him last has him
 static func fell_with(b: Battle, g: Unit) -> void:
 	if not on(b) or g == null or g.side != "B" or g.counted or g.struck_by == 0: return
 	g.counted = true
-	_leaf(b, b.unit_by_id(g.struck_by), worth_of(g), g.name)
+	_broke_one(b, b.unit_by_id(g.struck_by), g)
 
 static func reached_spear(b: Battle, u: Unit) -> void:
 	if not on(b) or of(b).spear: return
@@ -925,7 +932,7 @@ static func shout_words(camp: Campaign, who: String, earned: String, k: String, 
 	if k == "menon": out = "You pick the road and march with %d companies in place of %d." % [full, full - 1]
 	else: out = "He picks the %s road, and his friends take one of your places." % ("long" if k in WHY_LONG else "short")
 	if breaks_word(camp, who, earned, k, promised):
-		return out + (" You promised Ptolemy, so you'll owe him one" if promised else " You owe %s already and you still will" % NAMES[who]) + ", and your army starts the next battle %d morale down." % COST
+		return out + (" You promised Ptolemy, so you'll owe him one" if promised else " You'll still owe %s" % NAMES[who]) + ", and your army starts the next battle %d morale down." % COST
 	if promised: return out + " You gave him your word."
 	var s := shout_bone(camp, who, earned, k)
 	var had := int(camp.data.rivals[who].bone)
