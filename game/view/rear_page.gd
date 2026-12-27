@@ -89,7 +89,7 @@ func _card(g: GridContainer, b: Battle, i: int) -> void:
 		var bar := Odds.new(c.odds)
 		vb.add_child(bar)
 		for x: Array in [[c.odds.dead, "they die there", Odds.COLS[0]], [c.odds.captured, "they're captured", Odds.COLS[1]], [c.odds.waiting, "they reach the hills", Odds.COLS[2]]]:
-			var l := text("%d in 100  %s" % [x[0], x[1]], 16, (x[2] as Color).lightened(0.25))
+			var l := text("%d in 100  %s" % [x[0], x[1]], 16, (x[2] as Color).lightened(0.45))
 			rows.append(l)
 			vb.add_child(l)
 	else:

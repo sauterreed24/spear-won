@@ -19,6 +19,7 @@ var _cards: Array[Card] = []
 var _row: HBoxContainer
 var _guard: PressGuard
 var _hot := -1
+var _by_key := false             ## and it was the keyboard that lit it
 
 func _init(c: Campaign = null, b: Battle = null, p := {}, said := []) -> void:
 	camp = c; page = p; told = said
@@ -101,11 +102,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo() or not e is InputEventKey: return
 	get_viewport().set_input_as_handled()
 	match (e as InputEventKey).keycode:
-		KEY_1, KEY_KP_1: press(0)
-		KEY_2, KEY_KP_2: press(1)
-		KEY_LEFT, KEY_A: hot(0)
-		KEY_RIGHT, KEY_D: hot(_cards.size() - 1)
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if _hot >= 0 or _cards.size() == 1: press(maxi(_hot, 0))
+		KEY_1, KEY_KP_1: press(0, true)
+		KEY_2, KEY_KP_2: press(1, true)
+		KEY_LEFT, KEY_A: hot(0); _by_key = true
+		KEY_RIGHT, KEY_D: hot(_cards.size() - 1); _by_key = true
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if _by_key or _cards.size() == 1: press(maxi(_hot, 0), _by_key)
 
 ## Menon goes out and shouts it. `lines` are his own cry and then whoever has something to say about it
 func shout(k: String, lines: Array) -> void:

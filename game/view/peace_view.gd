@@ -43,6 +43,7 @@ var _seals := {}
 var _hint: Label
 var _said: Label
 var _row: HBoxContainer
+var _held: Array = []                  ## his captains, to keep or hand back
 var _men: Array = []                   ## [mine, his], each {all, neck, jaw, eye}
 var _flame: Node2D
 var _glow: TextureRect
@@ -374,6 +375,19 @@ func _make_terms() -> void:
 		_stage.add_child(s)
 		_seals[k] = s
 		n += 1
+	# his captains your men have taken, under his own nose at his end of the table
+	_held = []
+	if mine():
+		var got := WarCaptains.prisoners(w).slice(0, 4)
+		var tall := minf(56.0, 168.0 / maxi(got.size(), 1))
+		for i in got.size():
+			var c := Captive.new()
+			c.view = self
+			c.cap = got[i]
+			c.position = p(1092, TABLE + 34 + i * tall)
+			c.size = Vector2(minf(250.0, (size.x - _off.x) / _k - 1100.0), tall - 6.0) * _k
+			_stage.add_child(c)
+			_held.append(c)
 	_pile = Pebbles.new()
 	_pile.view = self
 	_pile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -422,6 +436,23 @@ func pick(term: String) -> void:
 	Audio.sfx("coin_cup" if term == "tribute" else "click")
 	refresh()
 
+## send one of his captains home with the herald, or keep him after all. What he brings is on the table at once
+func hand_back(c: Dictionary) -> void:
+	if not mine() or _done: return
+	var yes := not bool(c.freed)
+	Peace.hand_back(w, c.id, yes)
+	if left() < 0:
+		Peace.hand_back(w, c.id, true)      # the pebbles he brought are spent
+		_too_dear()
+		return
+	Audio.sfx("coin_cup" if yes else "click")
+	var l := WarTalk.captain_line(w, "cap_freed" if yes else "cap_kept", c)
+	if l.size():
+		_talk = 0.0
+		_said.text = "%s: “%s”" % [c.name, l.t]
+		_said.add_theme_color_override("font_color", UIKit.CREAM)
+	refresh()
+
 func _too_dear() -> void:
 	Audio.sfx("thud")
 	hint("He won't stand for that as well. Give something back first.")
@@ -434,6 +465,7 @@ func _too_dear() -> void:
 func refresh() -> void:
 	if _map: _map.paint()
 	for k: String in _seals: _seals[k].queue_redraw()
+	for c: Control in _held: c.queue_redraw()
 	if _pile: _pile.settle()
 
 ## one of the buttons
@@ -750,6 +782,29 @@ class Seal extends Control:
 		var px := view._px(18)
 		draw_string(UIKit.heavy_font, Vector2(size.y * 1.12, size.y * 0.38), view.name_of(term), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(UIKit.CREAM, a))
 		if view.mine() or on: for i in n(): Pebbles.socket(self, hole(i) - position, 7.5 * view._k, a)
+
+## one of his captains whom your men took: his face, and the two pebbles he's worth
+class Captive extends Control:
+	var view: PeaceView
+	var cap := {}
+	var hot := false
+	func _ready() -> void:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(func() -> void: hot = true; view.hint(tell()); queue_redraw())
+		mouse_exited.connect(func() -> void: hot = false; view.hint(); queue_redraw())
+	func tell() -> String:
+		return ("%s goes home, and he'll lead against you in the next war. Click to keep him." if cap.freed else "Hand back %s and you have 10 more to spend. He'll lead against you in the next war.") % cap.name
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and view.meant(): view.hand_back(cap)
+	func _draw() -> void:
+		var on: bool = cap.freed
+		draw_style_box(UIKit.box(Color("#5a3312") if on else Color("#33211a") if hot else Color("#261913"), Color(UIKit.GOLD if on else UIKit.TERRA, 1.0 if on or hot else 0.55), 2 if on or hot else 1, roundi(10 * view._k), 0), Rect2(Vector2.ZERO, size))
+		var r := size.y * 0.44
+		draw_texture_rect(Portraits.texture(cap.face, 96), Rect2(size.y * 0.5 - r + 2, size.y * 0.5 - r, r * 2, r * 2), false)
+		var x := size.y + 8.0
+		var px := view._px(16)
+		draw_string(UIKit.heavy_font, Vector2(x, size.y * 0.5 + px * 0.35), ("%s goes home" if on else "Hand back %s") % cap.name, HORIZONTAL_ALIGNMENT_LEFT, size.x - x - 40.0 * view._k, px, UIKit.CREAM)
+		for i in Peace.HANDED / PeaceView.STONE: draw_circle(Vector2(size.x - (14.0 + i * 15.0) * view._k, size.y * 0.5), 5.5 * view._k, Color(UIKit.CREAM, 0.9) if on else Color(UIKit.MUTED, 0.6), on, -1.0 if on else 1.4, true)
 
 # ------------------------------------------------------------------ the pebbles
 

@@ -847,7 +847,12 @@ func _start_war(cfg: Dictionary) -> void:
 	bt.take_events()
 	if not await _war_view(bt): return
 	var w := bt.scenario as War
-	if view.landing and view.landing.due(): view.begin([]); return      # it opens at sea, with its own title
+	if view.landing and view.landing.due():
+		# it opens at sea, with its own title. Whoever remembers you has his say once they're ashore
+		var v := view
+		await v.begin([])
+		if is_instance_valid(v) and view == v and WarCaptains.greeting(w).size(): await v.hud.say([WarCaptains.greeting(w)])
+		return
 	view.hud.banner("War for Sicily", "%s against %s" % [War.FAC[cfg.pfac].n, War.FAC[w.state.foe].n], "gold")
 	if not await _still_here(1.6): return
 	var lead: String = w.state.lead

@@ -95,7 +95,7 @@ func main_with(c: Campaign) -> void:
 	add_child(m)
 	for i in 4: await get_tree().process_frame
 
-func until(f: Callable, most := 60.0) -> bool:
+func until(f: Callable, most := 160.0) -> bool:
 	var a := Time.get_ticks_msec()
 	while not f.call():
 		await get_tree().process_frame
@@ -125,7 +125,7 @@ func want_camp() -> void:
 	for fate: String in ["captured", "waiting", "dead"]:
 		if not fate in set_: continue
 		var r: Dictionary = c.data.roster.pop_back()
-		c.data.rear = {"fate": fate, "due": c.data.ch, "told": c.data.ch, "n": r.name, "cap": Company.title(r), "company": r, "led": "perdiccas"}
+		c.data.rear = {"fate": fate, "due": c.data.ch, "told": c.data.ch, "n": r.get("name", DB.unit(r.t).n), "cap": Company.title(r), "company": r, "led": "perdiccas"}
 		c.data.last_retreat = int(c.data.ch) - 1
 	if "waiting" in set_: Retreat.evening(c)
 	c.data.talents = 420
