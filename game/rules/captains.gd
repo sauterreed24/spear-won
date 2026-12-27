@@ -27,8 +27,6 @@ const ANY := ["libyan", "iberian", "celt", "hoplite", "elymian", "militia", "sac
 const FULLER := 1.15            ## his company, in the story. In War they're no fuller than the rest
 const ROOM := 5                 ## hexes he can step to from where he starts
 const AWAY := 2                 ## chapters until he's back
-const FRONT := {1: 1.25, 2: 1.5}      ## what a blow from the side or the rear is worth (Battle.calc), and against pikes
-const PIKES := {1: 1.45, 2: 1.8}
 const HALF := 0.5
 const GRUDGE := 1.15
 
@@ -206,7 +204,7 @@ static func hits(b: Battle, a: Unit, d: Unit, ranged: bool, _counter: bool, flan
 	if flank > 0 and _knows(b, d, "flank") and b.map.neighbors(b.hex_of(d)).any(func(n: Cell) -> bool:
 			var o := b.unit_at(n)
 			return o != null and o != d and o.side == d.side and not o.routed):
-		var x: float = 1.0 / (PIKES if d.d.has("front") else FRONT)[flank]
+		var x: float = 1.0 / b.side_worth(d, flank)
 		k *= x; mods.append(["%s has a friend beside him" % name_of(b, d), x])
 	if ranged and _knows(b, d, "missile"): k *= HALF; mods.append(["%s knows about missiles" % name_of(b, d), HALF])
 	if _knows(b, a, "grudge") and str(of(b, a.cap).get("by", "")) == key_of(b, d): k *= GRUDGE; mods.append(["%s remembers them" % name_of(b, a), GRUDGE])

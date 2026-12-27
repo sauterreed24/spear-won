@@ -21,7 +21,7 @@ const GROUND := ["hill", "forest", "ford"]
 const RANSOM := 100             ## in tens of drachmae, as in the war chest
 const HALF := 0.5
 const DOWN := 2.0 / 3.0          ## Menon's strength in the next battle if he fell in this one
-const MORE := {2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan"}      ## the company more they bring to each
+const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan"}      ## the company more they bring to each
 
 ## which of a chapter's options the marshal takes, and the words for it
 const CHOICE := {
@@ -253,17 +253,24 @@ static func arrive(sc: Scenario) -> void:
 	var h := b.hero_of("A")
 	if h and int(sc.camp.data.hero.get("down", -1)) == b.chapter: h.hp = roundi(h.maxhp * DOWN)
 	if not followed(sc): return
-	var t: String = MORE[b.chapter]
+	var more := one_more(sc)
+	if more == null: return
+	sc.state.more = more.id
+	if Army.on(b): b.army.shown = Army.bar(b)
+	b.log_chron("They've been coming on since you left the last field to them. They have one more company, and their general has 1 more momentum.", "bad")
+
+## another company for his line, of the kind he has most use for here, beside his general and as good as the ones like it
+static func one_more(sc: Scenario) -> Unit:
+	var b := sc.battle
+	var t: String = "militia" if sc.id() == "eryxB" else MORE[b.chapter]
 	var like: Unit = null
 	for u in b.side_units("B"): if u.t == t and u.name == str(u.d.n) and (like == null or u.lvl < like.lvl): like = u
 	var g := Plan.general(b)
 	var c := b.free_near(b.hex_of(g)) if g else null
-	if c == null: return
-	var more := b.mk_unit(t, "B", c.q, c.r, {"lvl": like.lvl if like else sc.Lv(Rivals.LVL[b.chapter])})
-	if like: more.maxhp = like.maxhp; more.hp = more.maxhp; more.guard = like.guard
-	sc.state.more = more.id
-	if Army.on(b): b.army.shown = Army.bar(b)
-	b.log_chron("They've been coming on since you left the last field to them. They have one more company, and their general has 1 more momentum.", "bad")
+	if c == null: return null
+	var more := b.mk_unit(t, "B", c.q, c.r, {"lvl": like.lvl if like else sc.Lv(Rivals.LVL[b.chapter]), "fac": like.fac if like else g.fac})
+	if like: more.maxhp = like.maxhp; more.hp = more.maxhp; more.guard = like.guard; more.heart = like.heart
+	return more
 
 ## and once he has a plan: the momentum of a man who is winning
 static func presses(b: Battle) -> void: if b.scenario.state.has("more"): b.foe_mom = mini(Foe.MAX, b.foe_mom + 1)

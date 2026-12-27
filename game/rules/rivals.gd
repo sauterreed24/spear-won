@@ -35,9 +35,12 @@ const HABIT := {
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.25, 1.25, 1.2], [1.25, 1.3, 1.2], [1.25, 1.25, 1.2], [1.6, 1.8, 1.5], [1.6, 1.8, 1.55], [1.5, 1.75, 1.4]]
+const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.15, 1.2, 1.15], [1.2, 1.25, 1.2], [1.2, 1.25, 1.2]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.2, 1.3, 1.3], [1.3, 1.55, 1.5], [1.1, 1.25, 1.2]]
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.1, 1.1], [1.0, 1.0, 1.0]]
+## and how many companies more he has brought. A battle is as long as the enemy has companies to lose, and one more that a good
+## blow can break beats making all of them too big to dent
+const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [2, 2, 2], [2, 2, 2]]
 const LEAN := 0.55               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
 const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
@@ -266,6 +269,7 @@ static func join(b: Battle) -> void:
 	var more := LEAN if takes(camp) else 1.0
 	r.stiff = 1.0 + (float(STIFF[b.chapter][_hard(b)]) - 1.0) * more
 	r.heart = 1.0 + (float(HEART[b.chapter][_hard(b)]) * float(HILL.get(b.scenario.id(), 1.0)) - 1.0) * more
+	for i in int(BROUGHT[b.chapter][_hard(b)]): Retreat.one_more(b.scenario)
 	for u in b.units: if u.side == "B": stiffen(b, u)
 	_favour(b, camp)
 	b.army.shown = Army.bar(b)
