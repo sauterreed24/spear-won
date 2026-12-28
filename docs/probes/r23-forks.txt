@@ -1,0 +1,49 @@
+R23, the Caudine Forks. Played by the bot, 28 December 2026.
+Each row is eight armies that came to the battle out of whole stories (story_probe.sh, seeds 100 to 107), fighting it up to four
+times each as a player would. tools/godot/forks_probe.sh with CAMPS set to them.
+  good    the bot as it is. It baits, waits for two or three, drops the trees, walks round the rim, and puts foot that will
+          stand on the paths it means to keep
+  loose   the same, but any company will do to stand on a path. Closest to somebody who is new to it
+  still   four ways shown for good and everybody behind the other two
+  hold    every way shown and nothing else done, waiting for them to starve
+0.8 is Story, 1.0 Veteran, 1.25 Companion. tarentum and neapolis are the two roads there. No name is neither. (Tarentum's silver
+isn't spent here, so its row is a little harder than it is in play.)
+
+first: won at the first try. ever: won within the tries. traps: how many trees came down on none, one, two, three
+                     armies  first  ever tries       turns  out laid slain we lost leads  traps 0/1/2/3 a battle found our bar  battles lost by
+good neapolis 0.8         8   100%  100%   1.0   10 (7-11)  1.4  9.8   0.0     0.4   0.0   0.0 / 0.0 / 3.1 / 1.5   0.2      89  
+good tarentum 0.8         8    88%  100%   1.0  10 (10-12)  2.6  9.6   0.0     0.2   0.0   0.0 / 0.0 / 3.7 / 1.3   0.2      81  got out 1
+good 0.8                  8   100%  100%   1.0   10 (9-11)  1.0 10.4   0.0     0.4   0.0   0.0 / 0.0 / 3.6 / 1.4   0.2      90  
+good 1.0                  8   100%  100%   1.0  11 (10-12)  1.0  9.1   0.1     0.6   0.0   0.0 / 0.0 / 3.8 / 1.0   0.0      88  
+good tarentum 1.0         8   100%  100%   1.0  11 (10-12)  1.9 10.1   0.0     0.2   0.5   0.0 / 0.0 / 4.1 / 1.0   0.0      80  
+good neapolis 1.0         8    88%  100%   1.0    9 (8-12)  1.7  9.1   0.0     0.2   0.4   0.0 / 0.0 / 3.6 / 1.0   0.0      90  got out 1
+good 1.25                 8   100%  100%   1.0   10 (9-13)  1.8  8.9   0.0     1.4   0.0   0.0 / 0.0 / 3.0 / 1.4   0.1      85  
+good tarentum 1.25        8   100%  100%   1.0  12 (10-16)  2.5  9.2   0.0     1.1   0.4   0.0 / 0.0 / 3.2 / 1.5   0.5      76  
+good neapolis 1.25        8    88%  100%   1.0   10 (8-16)  2.1  8.6   0.1     1.0   0.0   0.0 / 0.0 / 2.8 / 1.4   0.4      82  got out 1
+loose 0.8                 8    88%  100%   1.0   10 (9-12)  2.3  8.3   0.1     0.7   0.3   0.0 / 0.0 / 3.0 / 1.3   0.0      82  got out 1
+loose tarentum 0.8        8    88%  100%   1.0   10 (8-11)  2.6  9.7   0.0     0.4   0.7   0.0 / 0.0 / 3.7 / 1.2   0.0      78  got out 1
+loose neapolis 0.8        8    88%   88%   1.0   10 (9-12)  2.9  8.0   0.1     0.8   0.5   0.0 / 0.0 / 2.9 / 1.5   0.0      88  got out 4
+loose 1.0                 8   100%  100%   1.0   11 (8-13)  2.9  7.8   0.4     1.6   0.6   0.0 / 0.0 / 2.5 / 1.5   0.2      70  
+loose tarentum 1.0        8   100%  100%   1.0   10 (9-17)  2.2  9.2   0.0     1.0   0.4   0.0 / 0.0 / 3.5 / 1.2   0.0      80  
+loose neapolis 1.0        8    62%  100%   1.0   10 (9-16)  2.9  7.5   0.1     1.8   0.5   0.0 / 0.0 / 2.3 / 1.6   0.0      82  got out 3
+loose 1.25                8    50%   88%   1.0   11 (8-14)  4.2  5.7   0.1     1.6   0.8   0.0 / 0.0 / 1.6 / 1.3   0.2      76  got out 13
+loose tarentum 1.25       8    88%   88%   1.0   10 (9-13)  3.5  7.5   0.0     1.5   1.0   0.0 / 0.0 / 2.3 / 1.5   0.1      75  got out 4
+loose neapolis 1.25       8    50%  100%   1.5   10 (9-12)  3.9  6.2   0.0     1.3   0.6   0.0 / 0.0 / 2.1 / 1.1   0.3      74  got out 9
+
+the longest his whole turn took: 284 ms
+
+first: won at the first try. ever: won within the tries. traps: how many trees came down on none, one, two, three
+                     armies  first  ever tries       turns  out laid slain we lost leads  traps 0/1/2/3 a battle found our bar  battles lost by
+still 0.8                 8     0%   75%   3.0  18 (18-19)  4.5  4.0   0.2     0.1   0.8   0.0 / 0.0 / 2.0 / 0.0   1.5      74  got out 18
+still 1.0                 8    12%   75%   2.0  20 (19-20)  4.6  4.0   0.0     0.0   1.1   0.0 / 0.0 / 2.0 / 0.0   1.6      70  got out 15
+still 1.25                8    12%   62%   2.0  19 (19-20)  4.6  4.0   0.0     0.1   0.9   0.0 / 0.0 / 2.0 / 0.0   1.5      65  got out 18
+hold 0.8                  8     0%   12%   4.0  25 (25-25)  5.1  0.0   0.0     0.4   1.7   0.0 / 0.0 / 0.0 / 0.0   0.8      74  got out 31
+hold 1.0                  8     0%    0%   0.0     0 (0-0)  5.3  0.0   0.0     0.5   1.0   0.0 / 0.0 / 0.0 / 0.0   1.1       0  got out 32
+hold 1.25                 8     0%    0%   0.0     0 (0-0)  5.1  0.0   0.0     0.3   0.2   0.0 / 0.0 / 0.0 / 0.0   1.0       0  got out 32
+
+the longest his whole turn took: 604 ms
+
+In the 179 battles the good and the loose bot fought, a consul went after our backs on 42 turns, in 29 of them. The lead on the
+bar changed hands 0.4 times a battle. What goes up and down is the count of companies that have got away: five of them lose it.
+
+In whole stories (earlier numbers, close to these) it was won at the first try 7 times of 7 on Story, 7 of 7 on Veteran and 4 of 7 on Companion.
