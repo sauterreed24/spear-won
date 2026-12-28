@@ -252,7 +252,9 @@ async function battle(p, tag, notes) {
         const z = await look();
         if (!wait.heard && z.says !== first) wait.heard = Date.now() - pressed;
         if (/^Hurry/.test(z.says)) { wait.moves = Date.now() - pressed; return; }
-        if (z.done || z.turn !== s.turn) return;
+        // his turn can be over before anybody has seen the button say Hurry, and then he has moved
+        if (z.turn !== s.turn) { wait.moves = Date.now() - pressed; return; }
+        if (z.done) return;
       }
     })();
     await corner(); await snap('the enemy turn'); await both;
