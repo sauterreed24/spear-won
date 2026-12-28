@@ -1338,7 +1338,10 @@ func run_ai(side: String) -> void:
 	var sally := _sallies(side)
 	if sally and not sallied.get(side, false):
 		sallied[side] = true
-		emit("banner", {"text": "The garrison sallies", "sub": "They've seen the attack falter", "kind": "red" if side == "B" else "gold"})
+		var walls: bool = side == "B" and scenario != null and scenario.id() in ["lily", "byrsa"]
+		emit("banner", {"text": "The garrison sallies" if walls else "They're all coming" if side == "B" else "Everybody goes at them",
+			"sub": "They've seen the attack falter" if walls else "They're twice what you have left, and they know it" if side == "B" else "You're twice what they have left",
+			"kind": "red" if side == "B" else "gold"})
 	# missiles and engines shoot first, the general goes last
 	var keyed := []
 	for i in list.size():
@@ -1388,7 +1391,7 @@ func check_end() -> bool:
 	var hero := hero_of("A")
 	# in War a general carried off comes back; the war's own rules say when it is lost
 	if not hero and mode != "war":
-		_finish(false, "%s is dead." % hero_name)
+		_finish(false, "%s is down." % hero_name)
 		return true
 	var r: String = scenario.check() if scenario else ""
 	if r == "win": _finish(true, ""); return true

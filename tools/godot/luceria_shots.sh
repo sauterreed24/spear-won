@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pictures of Luceria at 1366x768 in the browser's renderer, with software rendering (slow).
-# Usage: tools/godot/luceria_shots.sh <output folder> [open weigh kneel roof side reserve owes ...]
+# Usage: tools/godot/luceria_shots.sh <output folder> [open weigh kneel roof side reserve turn won owes clip ...]
 # FPS=8: how many frames a second of the battle gets, however long each takes to draw. LEVEL=0..2 the graphics setting, TEACH=1 with the prompts, FWD=1 the desktop's renderer
 set -euo pipefail
 out=$(realpath -m "${1:?output folder}"); shift; mkdir -p "$out"

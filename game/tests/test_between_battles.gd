@@ -346,11 +346,25 @@ func test_every_lost_chapter_has_a_page_that_fits_and_says_the_odds() -> void:
 
 # ------------------------------------------------------------------ in camp
 
-func _camp_screen(c: Campaign) -> CampScreen:
+func _camp_screen(c: Campaign, settled := true) -> CampScreen:
 	var cs := CampScreen.new(c, "Next")
 	add_child_autofree(cs)
 	await wait_process_frames(8)
+	if settled: await wait_seconds(0.8)
 	return cs
+
+func test_clicking_on_through_the_talk_agrees_to_nothing() -> void:
+	var c := _camp(3)
+	c.data.rivals.perdiccas.bone = -1
+	c.data.rivals.perdiccas.since = 1
+	var cs := await _camp_screen(c, false)
+	for i in 5:
+		await _click(_button(cs._talk, "All right"))
+		await wait_seconds(0.15)
+	assert_eq(int(c.data.favour.get("ans", 0)), 0, "he was still clicking the talk away")
+	await wait_seconds(0.8)
+	await _click(_button(cs._talk, "All right"))
+	assert_eq(int(c.data.favour.ans), 1)
 
 func test_a_favour_is_answered_with_a_click_and_kept() -> void:
 	for id: String in ["perdiccas", "craterus", "ptolemy"]:
@@ -669,6 +683,7 @@ func test_every_button_in_camp_does_something() -> void:
 			for r: Dictionary in c.data.roster: r.lvl = 5
 			c.data.unlocked.append_array(["companion", "elymian"])
 			var cs := await _screen(c)
+			cs._frames = 9; cs._still_from = -9999
 			var said := []
 			cs.march.connect(func() -> void: said.append("march"))
 			cs.to_title.connect(func() -> void: said.append("title"))

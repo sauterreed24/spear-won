@@ -370,7 +370,7 @@ static func _told(sc: Scenario, down: bool) -> Array:
 		"luceria": return [[
 			{"c": "seleucus", "sub": "Who brought the army off", "t": "We went back by files, right to left, with the spears facing him. He came after us for a mile. Then he stopped to watch how it was done."},
 			{"c": "ptolemy", "t": "He's had a table carried out and he's sitting at it. He's writing again."},
-			{"c": "scout", "t": "He let the garrison keep their shirts. He counted them out through the gate, and he'd got the number right before they started."},
+			{"c": "scout", "t": "He put the garrison under the yoke and let them keep their shirts. He counted them as they went, and he'd got the number right before they started."},
 			{"c": "seleucus", "t": "He sent to ask me how I turn the rear files. I've written him a short answer, and it's wrong."}], []]
 	return [[], []]
 

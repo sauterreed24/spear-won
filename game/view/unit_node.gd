@@ -168,6 +168,13 @@ func _build_ring() -> void:
 	add_child(ring)
 
 var _ring_mat: ShaderMaterial
+var _by := false
+## he is on their side of the field and takes no part: a pale ring, neither army's
+func stand_by(on: bool) -> void:
+	if on == _by: return
+	_by = on
+	if on: set_meta("ring", _ring_mat.get_shader_parameter("army"))
+	_ring_mat.set_shader_parameter("army", Color(0.86, 0.84, 0.78) if on else get_meta("ring"))
 var _plate: ShaderMaterial
 var _half := Vector2(1.7, 1.7)      ## half the company's front and half its depth
 var _mid := 0.0                     ## how far behind the hex's centre the middle of it stands

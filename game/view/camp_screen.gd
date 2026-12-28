@@ -160,6 +160,9 @@ func _layout() -> void:
 func _process(_d: float) -> void:
 	if not _top.visible: return
 	_layout()
+	_frames += 1
+	if _frames < 4: _still_from = Time.get_ticks_msec()
+	_wake_answers()
 	var vs := get_viewport_rect().size
 	var y := _sheet.position.y
 	if _sheet.visible:
@@ -404,9 +407,21 @@ func _card(face: Control, head: String, words: Array, ways: Array, small := "") 
 		b.custom_minimum_size.x = 130
 		if o.size() > 2 and not o[2]: b.disabled = true
 		row.add_child(b)
+		if _running_on(): b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_answers = row
 
 var _answers: Control = null        ## the buttons 1 and 2 press
+
+## Whoever clicks his way through the evening's talk is still clicking when the camp opens, and the answers to a marshal lie
+## where the talk was. They take no notice of the mouse until it has been let alone for a moment
+var _still_from := Time.get_ticks_msec()
+var _frames := 0                    ## the first few take a while, and nothing can be read before they've been drawn
+func _running_on() -> bool: return Time.get_ticks_msec() - _still_from < UIKit.RUN_ON
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and _running_on(): _still_from = Time.get_ticks_msec()
+func _wake_answers() -> void:
+	if not is_instance_valid(_answers) or _running_on(): return
+	for b: Control in _answers.get_children(): b.mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _ask() -> void:
 	if _envoy() or _favour(): return

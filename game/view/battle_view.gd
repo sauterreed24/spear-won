@@ -1353,8 +1353,45 @@ func show_all(pts: Array[Vector3], near := 34.0, foot := 150.0) -> void:
 		if cost < least: least = cost; best = [rig._goal_target, rig._goal_dist]
 	rig._goal_target = best[0]; rig._goal_dist = best[1]
 
-## one of our turns begins: look to Menon, and see that neither he nor the front of either army is under the words at the top
+## the thick of it: the company of ours with most of the fight round it, with everybody of both sides who is in that fight.
+## Menon is in it if he's near. Empty while the armies are still apart
+func _thick(hero: Vector3) -> Array[Vector3]:
+	var foes := b.side_units("B").filter(func(u: Unit) -> bool: return nodes.has(u.id) and not u.unseen and not u.routed and not (Tablet.on(b) and Tablet.idle(b, u)))
+	var ours := b.side_units("A").filter(func(u: Unit) -> bool: return nodes.has(u.id) and not u.routed and foes.any(func(o: Unit) -> bool: return HexMap.dist(u, o) <= CLASH))
+	var best: Unit = null
+	var most := 0.0
+	for u: Unit in ours:
+		var n: float = -nodes[u.id].position.distance_to(hero) / (HexMap.HW * 6.0)
+		for o: Unit in ours: if HexMap.dist(u, o) <= THICK: n += 1.0
+		if best == null or n > most: best = u; most = n
+	var out: Array[Vector3] = []
+	if best == null: return out
+	for u: Unit in ours: if HexMap.dist(best, u) <= THICK: out.append(nodes[u.id].position)
+	for o: Unit in foes: if HexMap.dist(best, o) <= THICK and ours.any(func(u: Unit) -> bool: return HexMap.dist(u, o) <= CLASH): out.append(nodes[o.id].position)
+	if hero.distance_to(nodes[best.id].position) < HexMap.HW * 6.0: out.append(hero)
+	return out
+const CLASH := 2         ## hexes between two companies who are as good as fighting
+const THICK := 4         ## and how far one fight reaches
+
+## one of our turns begins. Once the armies have met it opens on the fight, as he had it if the fight is in the picture
+## already. Before that it looks to Menon
 func _turn_view(hero: Vector3) -> void:
+	if b.mode != "war" and not hud.narrow:
+		var thick := _thick(hero)
+		if thick.size():
+			if rig._goal_dist > OPEN_FAR or not _well_seen(thick): show_all(thick, clampf(rig._goal_dist, 34.0, 60.0))
+			return
+	_hero_view(hero)
+
+## where the view is going, is every one of these well inside it and clear of the panels?
+func _well_seen(pts: Array[Vector3]) -> bool:
+	var vs := get_viewport().get_visible_rect().size
+	var room := Rect2(vs.x * 0.09, hud.under() + 20.0, vs.x * 0.86, vs.y - hud.under() - 120.0)
+	var at := rig.seen_from_goal(pts)
+	return at.all(func(p: Vector2) -> bool: return room.has_point(p)) and _covered(at, _panels()) == 0
+
+## look to Menon, and see that neither he nor the front of either army is under the words at the top
+func _hero_view(hero: Vector3) -> void:
 	# where the view is going counts, and not where it is: it may still be on its way back from the last blow
 	var vs := get_viewport().get_visible_rect().size
 	# (in War the top of the picture is the far end of the steep view, where a general stands small among the names)
@@ -1369,6 +1406,15 @@ func _turn_view(hero: Vector3) -> void:
 	for u: Unit in foes.slice(0, FRONT): if nodes[u.id].position.distance_to(hero) < HexMap.HW * 9.0: near.append(nodes[u.id].position)
 	for u in b.side_units("A"): if nodes.has(u.id) and nodes[u.id].position.distance_to(hero) < HexMap.HW * 4.0: near.append(nodes[u.id].position)
 	if _covered(rig.seen_from_goal(near), [words.grow(6.0)]) > 0: show_all(near, clampf(rig._goal_dist, 34.0, 60.0))
+
+## the talk after a win: Menon and whoever is round him, over the panel with the words in it
+func after_view() -> void:
+	var h := b.hero_of("A")
+	if h == null or not nodes.has(h.id) or hud.auto or forks.here: return
+	var at: Vector3 = nodes[h.id].position
+	var near: Array[Vector3] = [at]
+	for u in b.side_units("A"): if nodes.has(u.id) and u != h and nodes[u.id].position.distance_to(at) < HexMap.HW * 3.5: near.append(nodes[u.id].position)
+	show_all(near, 24.0, 230.0)
 
 ## what it would cost to look at a company from there: trees in the next hex hide half of it, and a wall or a roof all of it
 func _hides(p: Vector3, yaw: float) -> float:
@@ -3272,6 +3318,7 @@ func _end_it() -> void:
 	if chasing:
 		if WarPursuit.running(b): await PursuitView.call_off(self)
 		return
+	if hud.asking_end and not hud.auto and not hud.meant_it(): return
 	if b.mode == "war" and not hud.auto and not hud.asking_end and _worth_asking():
 		hud.ask_end(b.cp)
 		return

@@ -4,13 +4,15 @@ extends Node3D
 ## over their heads, and the arrow that says which end of his line the reserve would go to. BattleView owns one. In any other
 ## battle it does nothing at all.
 
-const DYE := Color("#ffe08a")          ## not the red of his rings, which it runs across
+const DYE := Color("#ffb300")          ## not the red of his rings, which it runs across
+const INK := "#ffc24a"                 ## the same in words
 const GOLD := "#eabd45"
 
 var v: BattleView
 var here := false
 var tablet: TabletCard = null
 var line: GroundLine = null          ## where the reserve goes
+var says: Label3D = null             ## and the words at the end of it
 
 func _init(view: BattleView) -> void:
 	v = view
@@ -22,6 +24,9 @@ func plant() -> void:
 	if not here: return
 	line = GroundLine.new(v.field, DYE)
 	add_child(line)
+	says = v._place_name("His reserve\ngoes here", Color("#fff0c0"), 38)
+	says.reparent(self)
+	says.visible = false
 
 func sync() -> void:
 	if not here or v.preview: return
@@ -38,18 +43,25 @@ func sync() -> void:
 func _process(_d: float) -> void:
 	if tablet == null: return
 	var h := v.hud
-	tablet.visible = not v.b.over and h.top.visible and not h.dialogue_open() and not h.modal
+	tablet.visible = not v.b.over and not Pursuit.on(v.b) and h.top.visible and not h.dialogue_open() and not h.modal
 	tablet.size = Vector2.ZERO
 	tablet.position = Vector2(h.top.position.x, h.under())
 	h.corner = Rect2(tablet.position, tablet.size) if tablet.visible else Rect2()
 	line.fade(move_toward(line.strong, 0.95 if (v.b.phase == "player" or v.drawing) and not v.busy else 0.0, _d * 5.0))
+	says.visible = line.visible and line.strong > 0.05
+	says.pixel_size = 0.00046 * v.rig.dist        # about as big on the screen from any height
+	says.modulate.a = line.strong
+	says.outline_modulate.a = line.strong * 0.9
 
 ## how his men are standing
 func stand() -> void:
 	var k := Tablet.ready(v.b)
 	for u in v.b.side_units("B"):
 		var n: UnitNode = v.nodes.get(u.id)
-		if n == null or n.out or u.routed or Tablet.idle(v.b, u): continue
+		if n == null or n.out or u.routed: continue
+		var idle := Tablet.idle(v.b, u)
+		n.stand_by(idle)
+		if idle: continue
 		if not u.cls in ["heavy", "spear"]: continue
 		n.strike("kneel" if u.braced and Tablet.role(v.b, u) == "spear" else "roof" if k == "shot" and u.boss == "" else "")
 
@@ -69,6 +81,7 @@ func aim() -> void:
 	if far == null: line.visible = false; return
 	var q := v.field.cell_pos(v.b.hex_of(far))
 	line.aim(PackedVector2Array([from, (from + Vector2(q.x, q.z)) * 0.5 + Vector2(2.5, end * 1.5), Vector2(q.x, q.z)]), end)
+	says.position = v.field.cell_pos(v.b.hex_of(far)) + Vector3(0, 2.0, end * 5.4)
 
 # ------------------------------------------------------------------ what is watched
 

@@ -608,10 +608,19 @@ func _say_left() -> void:
 var asking_end := false
 func ask_end(n: int) -> void:
 	asking_end = true
+	_asked_at = Time.get_ticks_msec()
 	end_btn.text = "%d command%s left.\nEnd the turn?" % [n, "" if n == 1 else "s"]
 	end_btn.add_theme_font_size_override("font_size", 16)
 	_left_l.text = ""
 	for k: String in ["normal", "hover"]: end_btn.add_theme_stylebox_override(k, _end_box(Color("#8c2f1c"), false))
+
+## has he had time to read it? Presses that come right behind the one that raised the question are the same press going on
+func meant_it() -> bool:
+	var now := Time.get_ticks_msec()
+	var ok := now - _asked_at > UIKit.RUN_ON
+	if not ok: _asked_at = now
+	return ok
+var _asked_at := 0
 
 ## the same about something else: `t` on the button, and what there is to say about it over the field
 func ask_end_word(t: String, why: String) -> void:

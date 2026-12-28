@@ -17,6 +17,7 @@ var weighed := ""                ## the kind of blow being weighed up, or ""
 var _next := ""                  ## what he'd turn to, with that blow in it
 var _pic: Control
 var _line: RichTextLabel
+var _wait: RichTextLabel         ## where the reserve would go, in the colour of the line on the ground
 var _bump := 0.0                 ## he has just turned round
 
 func _init() -> void:
@@ -46,11 +47,17 @@ func _init() -> void:
 	_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_line.custom_minimum_size = Vector2(ONE.x * 4 + 12, 0)
 	vb.add_child(_line)
+	_wait = UIKit.rich(15)
+	_wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wait.custom_minimum_size = Vector2(ONE.x * 4 + 12, 0)
+	vb.add_child(_wait)
 
 func sync(battle: Battle) -> void:
 	b = battle
 	_next = Tablet.next(b)
 	_line.text = words()
+	_wait.text = waits()
+	_wait.visible = _wait.text != ""
 	_pic.queue_redraw()
 
 ## he has changed: the new one shows bright for a moment
@@ -80,6 +87,11 @@ func words() -> String:
 	if _next != ready: out += "[color=#ffd76a]%s he gets ready for %s[/color]" % ["After this blow" if weighed != "" and Tablet.next(b) != _next else "End the turn now and", TO[_next]]
 	else: out += "End the turn now and he stays as he is"
 	return out
+
+## the reserve goes once. Which end it would go to if the turn ended now, and whether it would
+func waits() -> String:
+	if int(Tablet.of(b).sent) != 0 or Tablet._men(b, "reserve").is_empty(): return ""
+	return "[color=%s]%s your %s[/color]" % [PieceD.INK, "His reserve goes now, to" if b.turn_started and Tablet.goes(b) else "His reserve is watching", "left" if Tablet.end(b) < 0 else "right"]
 
 func _paint() -> void:
 	if b == null: return

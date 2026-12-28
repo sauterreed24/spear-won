@@ -45,7 +45,7 @@ const WROTE := {
 static func read(f: Dictionary, r: Dictionary) -> Array:
 	var out: Array = [
 		{"c": "scout", "t": "We caught one of their riders by the river, going like mad. He had this inside his tunic. It's all writing."},
-		{"c": "ptolemy", "t": "It's a wax tablet. It's Latin, and very bad handwriting. Give me the lamp. {H}, it's about you."}]
+		{"c": "ptolemy", "t": "It's a wax tablet. It's Latin, and very bad handwriting. Turn it to the light. {H}, it's about you."}]
 	if int(r.n) > 0:
 		out.append({"c": "ptolemy", "t": "He's been asking people who fought us. He has your last %s written down here, with who fell and what killed them. Of every hundred men we've put on the ground, %d went down %s." % [
 			"battle" if int(r.n) == 1 else "%s battles" % Company._num(int(r.n)), int(r[r.top]), {"side": "with one of ours beside them or behind them", "shot": "to arrows and javelins", "charge": "under a horse", "front": "facing us"}[r.top]]})

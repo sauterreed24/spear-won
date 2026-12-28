@@ -22,7 +22,7 @@ const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, 
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["ways", "axe", "tablet", "draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["ways", "axe", "tablet", "fresh", "draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
@@ -83,7 +83,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"ways": return "%s the sign at the top of a path and the men there stand up or lie flat, and the Romans go where they see the fewest shields." % click
 		"eyes": return "The two lines show where each consul goes when you end your turn, and they swing round as soon as he sees something he likes better."
 		"tablet": return "The tablet on the left shows which kind of blow he's ready for, so hit him with one of the others and watch the arrow to see what he'd turn to next."
-		"fresh": return "The yellow line is his reserve, which goes to whichever end of his line you've hurt more, so hurt one end and win it at the other."
+		"fresh": return "The yellow line on the ground runs to the end of his line you've hurt more, which is where his reserve will go, so hurt one end and win it at the other."
 		"axe": return "There are Romans past the pines on this path, and the axe beside its sign brings the trees down behind them, so have somebody at the top first."
 		"overwall": return "Once, from a hex beside the wall, the king can jump down inside, and if none of ours gets beside him within %d turns he's carried off hurt." % Leap.TURNS
 	return ""

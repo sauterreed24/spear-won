@@ -75,7 +75,7 @@ func _go() -> void:
 	await calm()
 	for i in 3: await get_tree().process_frame
 	hush()
-	for what: String in ["open", "weigh", "kneel", "roof", "side", "reserve", "owes", "clip"]: if what in want: await call("_" + what)
+	for what: String in ["open", "weigh", "kneel", "roof", "side", "reserve", "turn", "won", "owes", "clip"]: if what in want: await call("_" + what)
 	print("DONE")
 	get_tree().quit()
 
@@ -152,3 +152,46 @@ func _owes() -> void:
 	v.rig.look_at_point(v.nodes[u.id].position, 22.0)
 	await calm()
 	await shot("owes")
+## how one of our turns opens, with Menon in the grass and the fight somewhere else
+func _turn() -> void:
+	var foes := b.side_units("B").filter(func(u: Unit) -> bool: return u.boss == "" and u.cls == "heavy" and not Tablet.idle(b, u))
+	var ours := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.king and u.wing == "")
+	for i in mini(4, foes.size()): b.place_unit(ours[i], b.free_near(b.hex_of(foes[i])))
+	b.take_events()
+	v._sync()
+	await home()
+	v.rig.look_at_point(v.nodes[b.hero_of("A").id].position, 34.0)
+	await calm()
+	await shot("turn-before")
+	v._turn_view(v.nodes[b.hero_of("A").id].position)
+	await calm()
+	await shot("turn")
+## where the talk after a win is held
+func _won() -> void:
+	v.after_view()
+	await calm()
+	await shot("won")
+## the trumpet, and his line putting its shields up over its heads
+func _clip() -> void:
+	ready_for("front")
+	await home()
+	v.rig._goal_yaw += PI * 0.9
+	await near("", 21.0)
+	Engine.time_scale = 1.0
+	v._refresh()
+	await film_(20)
+	var t := Tablet.of(b)
+	t.was = "front"; t.ready = "shot"; t.since = b.turn; t.moved = b.turn
+	v.busy = true
+	v.play([{"e": "tablet"}])
+	await film_(3)
+	while v._playing: await film_(1)
+	v.busy = false
+	await film_(int(OS.get_environment("LONG")) if OS.has_environment("LONG") else 40)
+var _frame := 0
+func film_(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_tree().root.get_texture().get_image().save_jpg("%s/f-%04d.jpg" % [out, _frame], 0.92)
+		_frame += 1

@@ -525,6 +525,7 @@ func _on_finished(won: bool) -> void:
 	if i < 0:
 		var o := sc.outro()
 		await view.forks.evening()
+		view.after_view()
 		await hud.say(_heard(o.lines))
 		var ops := []
 		for x in o.options: ops.append([x.t, x.s])
@@ -722,6 +723,7 @@ func _rear(b: Battle) -> bool:
 	if str(got.fleet) != "": await view.watch_fleet(str(got.fleet))
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
+	if Retreat.fell(b): paras.append("You went down in the last of it and they carried you off on a shield. You start the next battle at two thirds of your strength.")
 	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
 	paras.append("%s got the army away. He wears the wreath%s." % [Rivals.NAMES[got.who], "" if got.final else " and picks the next road"])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
