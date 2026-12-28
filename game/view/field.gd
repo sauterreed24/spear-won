@@ -1290,16 +1290,17 @@ func _build_light() -> void:
 			_aim_sun(62.0, 44.0)
 			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 62.0)
 			sun.light_color = Color("#ffd9a6")
-			sun.light_energy = 2.5
+			sun.light_energy = 2.3
+			sun.shadow_opacity = 0.86
 			pano.energy_multiplier = 1.0
 			e.ambient_light_sky_contribution = 0.75
 			e.ambient_light_color = Color("#c8b894")
-			e.ambient_light_energy = 0.66
+			e.ambient_light_energy = 0.95
 			e.tonemap_exposure = 0.58
 			e.fog_light_color = Color("#cfcabc")
 			e.fog_density = 0.0011
 			e.fog_sun_scatter = 0.12
-			_grade(Color("#0f1420"), Color("#fff2dc"), 1.14, 1.06)
+			_grade(Color("#0f1420"), Color("#fff2dc"), 1.06, 0.96)
 		"dusk":
 			# the Halycus at dusk: an orange sun low behind the far bank, purple shade, mist in the river bed
 			_aim_sun(348.0, 13.0)

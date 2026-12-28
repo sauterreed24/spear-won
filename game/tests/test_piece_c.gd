@@ -180,7 +180,7 @@ func test_one_that_gets_out() -> void:
 	Ring._out(v.b, u)
 	await _watch(v, v.b.take_events())
 	assert_false(v.nodes.has(u.id))
-	assert_string_contains(v.b.scenario.objective(), "1 out so far")
+	assert_string_contains(v.b.scenario.objective(), "1 of 5 are out")
 
 func test_nobody_runs_at_the_end() -> void:
 	var v := await _view()

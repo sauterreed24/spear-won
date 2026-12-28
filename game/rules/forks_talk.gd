@@ -91,8 +91,8 @@ static func stage_words(n: int) -> String: return STAGES[clampi(n, 0, STAGES.siz
 
 static func objective(out := 0, lose := 5) -> String:
 	if out <= 0: return "Shut the Romans in until they give up. If %d companies get out, it's lost" % lose
-	if out >= lose - 1: return "Shut the Romans in until they give up. %d companies are out, and one more loses it" % out
-	return "Shut the Romans in until they give up. %d out so far, and %d loses it" % [out, lose]
+	if out >= lose - 1: return "Shut the Romans in until they give up. %d of %d are out. One more loses it" % [out, lose]
+	return "Shut the Romans in until they give up. %d of %d are out" % [out, lose]
 
 static func meet(who: String) -> String: return Duel.MEET.get(who, "") if who != "postumius" else "I've had a bad morning and you're the first thing in it I can reach. Draw your sword."
 
