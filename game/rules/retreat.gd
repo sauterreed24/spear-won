@@ -70,11 +70,16 @@ static func page(b: Battle) -> Dictionary:
 		cards.append({"k": u.rec.uid, "id": u.id, "name": u.name, "cap": Company.title(u.rec) if u.rec.get("cap") is Dictionary else "", "odds": o, "why": why(b, u), "ok": true,
 			"d": "%d in 100 they die there. %d in 100 they're captured. %d in 100 they get away into the hills." % [o.dead, o.captured, o.waiting]})
 	if Rivals.on(b): cards.append(_wing(b, who))
+	# after the last battle there's no road for him to pick yet, nor an army waiting on it
+	if last(b.scenario.id()): return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
+		GamesTalk.price(who), "No pay and no plunder. He wears the wreath. %s" % CHOICE[b.scenario.id()][1]]}
 	return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
 		GamesTalk.price(who),
 		"No pay and no plunder. He wears the wreath and picks the next road. %s" % CHOICE[b.scenario.id()][1],
 		"Their next army has one more company and 1 more momentum%s." % (", and %s is with it" % _captain(b) if _captain(b) != "" else "")]
 		+ (["You fell, so you start the next battle at two thirds of your strength."] if fell(b) else [])}
+
+static func last(id: String) -> bool: return Campaign.CHAPTERS[-1].id == id
 
 static func _captain(b: Battle) -> String:
 	var m: Dictionary = b.scenario.state.get("captain", {})

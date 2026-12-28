@@ -721,7 +721,7 @@ func _rear(b: Battle) -> bool:
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
 	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
-	paras.append("%s got the army away. He wears the wreath and picks the next road." % Rivals.NAMES[got.who])
+	paras.append("%s got the army away. He wears the wreath%s." % [Rivals.NAMES[got.who], "" if got.final else " and picks the next road"])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
 	for x: Dictionary in got.captains: paras.append(x.says)
 	await _modal("%s · lost" % got.chapter, paras, ["%s ends" % ACTS[got.act] if got.act_end else "That night" if got.final else "To camp"], UIKit.RED)

@@ -334,3 +334,9 @@ func test_what_the_enemy_says_we_have_taken() -> void:
 	assert_eq(Retreat.taken({}), "So far you've taken a beach, a hill and a river.")
 	assert_false("a river" in Retreat.taken({"lost_halycus": true}))
 	assert_false("a hill and" in Retreat.taken({"lost_eryx": true}))
+
+func test_nothing_is_promised_after_the_last_battle() -> void:
+	for id: String in ["byrsa", "forks"]:
+		var c := _camp(Campaign.CHAPTERS.find_custom(func(x: Dictionary) -> bool: return x.id == id))
+		var said := " ".join(Retreat.page(_lost(id, c)).price)
+		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "forks", "%s: %s" % [id, said])
