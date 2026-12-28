@@ -30,14 +30,18 @@ const CHOICE := {
 	"halycus": [1, "Craterus hands Agathocles to Syracuse."],
 	"lily": [1, "Perdiccas sacks Lilybaeum."],
 	"landing": [1, "Ptolemy keeps the fleet."],
-	"tunis": [0, "Seleucus takes Bomilcar's offer."]}
+	"tunis": [0, "Seleucus takes Bomilcar's offer."],
+	"byrsa": [1, "The marshals burn Carthage."],
+	"forks": [ChapterForks.LEFT, "Both consuls march out to Luceria."]}
 const LOG := {
 	"eryxA": "Driven off the mountain. Ptolemy made friends of the Elymians",
 	"eryxB": "Driven off the mountain. Ptolemy looted the sanctuary",
 	"halycus": "Beaten at the Halycus. Craterus handed Agathocles to Syracuse, and he escaped",
 	"lily": "Beaten back from the walls. Perdiccas starved Lilybaeum out and sacked it",
 	"landing": "Beaten on the beach. Ptolemy held the ships and kept the fleet",
-	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer"}
+	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer",
+	"byrsa": "Beaten back from the walls of Carthage. The marshals starved it out and burned it",
+	"forks": "Both consuls got out of the Caudine Forks"}
 
 # ------------------------------------------------------------------ can it be sounded
 
