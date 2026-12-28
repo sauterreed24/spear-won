@@ -20,11 +20,11 @@ Rome sends the general who has written down how you win. Full design: `docs/r24-
 - **He has a tablet, and you can read it.** It names the kind of harm he has made ready for: the flank, the shot, the charge or the push from the front. A blow he is ready for does less. A company broken in a way he isn't ready for shakes his whole army.
 - **It starts from your own campaign.** He opens with whatever has broken the most enemies for you so far, and changes his mind when you change yours.
 - **His spears show it on the field,** by where they stand and whether they kneel.
-- **He keeps a reserve and commits it once,** to the end of his line you hurt first.
+- **He keeps a reserve and commits it once,** to whichever end of his line you've hurt more. A line on the ground shows which end that is.
 - **What you did at the Forks is standing there:** freed men who won't lift a hand, yoked men who won't run, or a Rome that is short of men and owes you nothing.
 - **New decision:** win the way you always win against a man who's ready for it, or learn another way in the middle of a battle.
 
-Steps: [x] design, [ ] rules, tests, bots, saves, [ ] tuning by the probe, [ ] talk, portraits, Library, [ ] the battle on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r24-luceria.txt`), [x] talk, portraits, Library, [x] the battle on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
 ## R23. The Caudine Forks (done Dec 28)
 

@@ -836,3 +836,18 @@ What you see:
 - **The top of each way and the rim beside it are ringed while a company is in hand or a sign is pointed at.** Who stands where is what this battle turns on, and the hexes looked like any others.
 - **The talk about the prisoners is held beside them, with the sun going down.** It's the biggest choice of the act and it was made over a map.
 - **A company laying down its shields is watched up close once a turn.** The second and third in the same turn are seen from where you are.
+
+## R24, Papirius at Luceria
+
+- **What he's ready for does half, not seven tenths.** With 30 in 100 off, a player could take no notice and hardly feel it. And they strike back harder, so it costs men as well.
+- **He's worst off in the turn after he changes.** Without that, turning him round was only a way to get back to normal. Now there's a prize to work for: his men have moved and they're facing the wrong thing, and for one turn the old way does half as much again.
+- **The tablet is always right.** Whatever it says he'll do if you stop now is what he does, and so is the line that shows where the reserve would go. Outsmarting him only means something if you can see it coming.
+- **While you weigh up a blow the tablet shows which of the four it is, and what he'd be ready for after it.** You learn the rule by pointing at things.
+- **His spearmen show it as well.** They kneel for horse, stand at the ends and face outwards for a blow from the side, and all his foot put their shields over their heads for shooting.
+- **He doesn't change for a scratch, and he keeps to a thing for two turns.** Otherwise two slingers could have had his army spinning round all day.
+- **It starts from your own last four battles.** An old save has none written down, so he counts who marches with you.
+- **He has no hidden plan.** Everything he means to do is on the tablet, and a secret on top would make a liar of it.
+- **Looking at the tablet makes less difference than the design asked for** (8 to 15 in 100 on Companion, where we wanted 25). Harsher numbers made him a wall for armies that have only one way to fight, and those already lose nearly half their chances. It stays where it is.
+- **The men you let go at the Forks stand and watch until one of them is struck.** They're four companies you can beat by leaving them alone, and the worst thing you can do is ride one down by accident, so pointing at them says so.
+- **If you killed them all, no town will sell you a new man or mend an old one.** That lasts to the end of the campaign.
+- **The town starves from turn 12.** Without it a careful player could stand back and shoot.
