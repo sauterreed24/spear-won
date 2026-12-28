@@ -41,6 +41,9 @@ const LOOKS := {
 	"syr": {"helm": "cor", "beard": 2, "age": 1, "crest": "#45c0e0"},
 	"sosistratus": {"helm": "cor", "beard": 2, "age": 2, "crest": "#45c0e0"},
 	"postumius": {"helm": "monte", "beard": 1, "age": 1, "crest": "#f2643f"},
+	"veturius": {"helm": "bald", "beard": 1, "age": 2, "crest": "#8f2f2a"},
+	"pontius": {"helm": "samnite", "beard": 1, "age": 0, "crest": "#efe2c6"},
+	"herennius": {"helm": "rug", "beard": 3, "age": 2, "crest": "#7c8f5a"},
 	"diades": {"helm": "cap", "beard": 2, "age": 2, "crest": "#eabd45"},
 }
 
@@ -90,7 +93,8 @@ static func svg(id: String) -> String:
 	s += '<defs><clipPath id="c"><circle cx="100" cy="100" r="86"/></clipPath></defs>'
 	s += '<circle cx="100" cy="100" r="99" fill="%s"/>' % K
 	s += _border()
-	s += '<g clip-path="url(#c)"><g transform="translate(98 100) scale(1.22) translate(-106 -94)">'
+	# (the Samnite stands a little farther off, so that his breastplate and his feathers get into the picture)
+	s += '<g clip-path="url(#c)"><g transform="translate(98 100) scale(%s)">' % ("1.05) translate(-104 -103" if L.helm == "samnite" else "1.22) translate(-106 -94")
 	s += _body(L)
 	s += _head(L)
 	s += _hair(L)
@@ -119,12 +123,17 @@ static func _body(L: Dictionary) -> String:
 		s += '<ellipse cx="76" cy="96" rx="37" ry="55" transform="rotate(16 76 96)" fill="%s" stroke="%s" stroke-width="2"/>' % [L.crest, T]
 		s += '<path d="M 66 50 C 50 70 44 106 56 140" fill="none" stroke="%s" stroke-width="1.4"/>' % K
 		s += '<path d="M 58 62 C 40 74 34 104 46 124 C 50 104 52 84 58 62 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [DIL, T]
+	if L.helm == "rug":
+		# the wagon rug, up over the back of his head and down his back
+		s += '<path d="M 24 200 C 28 150 40 118 54 92 C 58 58 84 32 116 38 L 118 52 C 100 66 92 100 96 160 L 92 200 Z" fill="%s" stroke="%s" stroke-width="1.8"/>' % [T2, K]
 	# far shoulder, a little darker so the near one reads in front
 	s += '<path d="M 30 200 C 34 176 58 166 84 162 L 92 200 Z" fill="%s"/>' % T2
 	# neck
 	s += '<path d="M 92 128 C 92 142 88 154 84 166 L 128 168 C 124 156 122 146 123 136 Z" fill="%s"/>' % T
 	# near shoulder and chest
 	s += '<path d="M 60 200 C 62 182 76 168 96 164 C 112 166 124 165 136 160 C 158 164 176 178 182 200 Z" fill="%s"/>' % T
+	if L.helm == "samnite": return s + _discs()
+	if L.helm == "bald": return s + _cloak(L.crest)
 	# the neckline of the garment and its folds
 	s += '<path d="M 88 166 C 100 176 118 176 132 162" fill="none" stroke="%s" stroke-width="1.8"/>' % K
 	if L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic", "horned"]:
@@ -142,6 +151,22 @@ static func _body(L: Dictionary) -> String:
 	s += '<path d="M 122 142 C 121 150 122 156 125 162" fill="none" stroke="%s" stroke-width="1.2"/>' % K
 	return s
 
+## the Samnite breastplate, three bronze discs on broad straps, over a bordered tunic. The third is below the edge of the picture
+static func _discs() -> String:
+	var s := '<path d="M 88 166 C 100 176 118 176 132 162" fill="none" stroke="%s" stroke-width="1.8"/>' % K
+	s += '<path d="M 90 168 L 82 200 M 98 171 L 91 200 M 134 162 L 148 200 M 141 163 L 156 200" fill="none" stroke="%s" stroke-width="1.4"/>' % K
+	for c in [[103, 177, 11.5], [133, 175, 11.5]]:
+		s += '<circle cx="%d" cy="%d" r="%.1f" fill="%s" stroke="%s" stroke-width="1.8"/>' % [c[0], c[1], c[2], DIL, K]
+		s += '<circle cx="%d" cy="%d" r="%.1f" fill="none" stroke="%s" stroke-width="1.6"/>' % [c[0], c[1], c[2] - 3.0, T]
+		s += '<circle cx="%d" cy="%d" r="3.2" fill="%s" stroke="%s" stroke-width="1"/>' % [c[0], c[1], T, K]
+	return s
+
+## a general's cloak, pinned on the near shoulder
+static func _cloak(col: String) -> String:
+	var s := '<path d="M 30 200 C 34 172 58 158 80 146 C 88 154 104 160 126 152 C 140 156 156 164 168 176 L 170 200 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [col, T]
+	s += '<path d="M 80 146 C 84 162 104 170 128 160 M 76 150 C 74 166 92 180 122 178 M 66 156 C 56 170 56 184 62 200" fill="none" stroke="%s" stroke-width="1.6"/>' % T
+	return s + '<circle cx="125" cy="158" r="5.5" fill="%s" stroke="%s" stroke-width="1.6"/><circle cx="125" cy="158" r="1.8" fill="%s"/>' % [T, K, K]
+
 ## the head in profile, facing right: a straight classical brow and nose
 static func _head(L: Dictionary) -> String:
 	var jaw := "C 118 150 104 148 98 138" if L.beard == 0 else "C 118 150 104 150 96 140"
@@ -150,7 +175,7 @@ static func _head(L: Dictionary) -> String:
 
 static func _hair(L: Dictionary) -> String:
 	var s := ""
-	var hidden: bool = L.helm in ["phryg", "cor", "punic", "monte", "cap", "wrap", "attic", "horned"]
+	var hidden: bool = L.helm in ["phryg", "cor", "punic", "monte", "cap", "wrap", "attic", "horned", "samnite"]
 	var grey: bool = int(L.age) >= 2
 	var col := W if grey else K
 	if L.helm == "diadem":
@@ -159,6 +184,16 @@ static func _hair(L: Dictionary) -> String:
 		s += '<path d="%s" fill="%s" stroke="%s" stroke-width="1.6"/>' % [d, K, T]
 		for p in [[80, 50], [92, 44], [104, 42], [116, 40], [76, 64], [74, 80], [74, 96], [76, 112], [80, 124], [86, 62], [84, 78], [84, 94]]:
 			s += '<path d="M %d %d q 4 -5 8 0" fill="none" stroke="%s" stroke-width="1.3"/>' % [p[0], p[1], T]
+		return s
+	if L.helm == "bald":
+		# what he has left, round the back from the ear to the nape
+		s += '<path d="M 101 82 C 94 74 82 72 72 74 C 66 84 66 100 71 112 C 74 122 80 129 88 128 C 93 126 92 118 91 110 C 89 104 90 98 92 91 C 95 87 99 88 101 96 L 103 90 Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % [col, K]
+		s += '<path d="M 72 82 q 8 -4 16 0 M 70 91 q 7 -4 15 0 M 71 101 q 7 -4 14 0 M 74 111 q 6 -4 12 0 M 78 119 q 5 -3 10 0" fill="none" stroke="%s" stroke-width="1.2"/>' % DIL
+		return s
+	if L.helm == "rug":
+		# thin white hair combed forward from under it
+		s += '<path d="M 96 50 C 106 42 120 42 127 50 C 120 52 112 56 106 62 C 102 70 100 80 98 92 C 92 88 90 66 96 50 Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % [W, K]
+		s += '<path d="M 100 56 C 108 48 116 46 122 48 M 99 66 C 103 58 110 53 115 52" fill="none" stroke="%s" stroke-width="1.1"/>' % DIL
 		return s
 	if hidden:
 		# curls show under the helmet at the temple and the nape
@@ -190,7 +225,7 @@ static func _beard(L: Dictionary) -> String:
 		# long and square, going white down the middle
 		d = "M 92 104 C 92 126 96 150 108 168 C 118 176 134 172 142 160 C 141 146 135 134 134 126 C 130 122 126 120 122 118 C 112 120 102 114 92 104 Z"
 	var s := '<path d="%s" fill="%s" stroke="%s" stroke-width="1.4"/>' % [d, col, line]
-	if int(L.beard) == 3: s += '<path d="M 112 126 C 112 144 116 158 123 170 M 121 127 C 121 144 125 156 131 168 M 104 122 C 104 138 108 152 113 164" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % W
+	if int(L.beard) == 3: s += '<path d="M 112 126 C 112 144 116 158 123 170 M 121 127 C 121 144 125 156 131 168 M 104 122 C 104 138 108 152 113 164" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % (DIL if grey else W)
 	# the moustache over the lip
 	s += '<path d="M 136 110 C 132 110 126 112 120 118 C 124 120 130 118 133 116 C 135 115 136 113 136 110 Z" fill="%s"/>' % col
 	# strands in relief line
@@ -237,7 +272,7 @@ static func _face_lines(L: Dictionary) -> String:
 		s += '<path d="M 104 92 C 112 80 124 76 133 80 L 135 87 C 126 87 114 92 106 100 Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % [W, K]
 		s += '<path d="M 110 91 C 118 84 126 82 133 83" fill="none" stroke="%s" stroke-width="1"/>' % DIL
 	# the ear, unless a helmet covers it
-	if not L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic", "horned"]:
+	if not L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic", "horned", "samnite", "rug"]:
 		s += '<path d="M 92 88 C 98 84 104 88 102 96 C 101 102 98 104 95 104 C 98 100 98 94 94 92" fill="none" stroke="%s" stroke-width="1.5"/>' % K
 	return s
 
@@ -289,6 +324,25 @@ static func _helm(L: Dictionary) -> String:
 			s += '<circle cx="106" cy="32" r="5" fill="%s" stroke="%s" stroke-width="1.4"/>' % [T, K]
 			s += '<path d="M 106 28 C 100 10 90 4 80 6 M 106 28 C 112 10 122 6 132 10" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % cr
 			s += '<path d="M 104 84 C 110 94 112 106 110 118 C 104 122 98 120 94 114 C 94 104 98 92 104 84 Z" fill="%s" stroke="%s" stroke-width="1.5"/>' % [T2, K]
+		"samnite":
+			# a hill man's bronze helmet: open at the face, hinged cheek pieces, and a tall feather in a socket on either side
+			for x in [[86, 50, 50, 31], [106, 43, 84, 19]]:
+				var a := Vector2(x[0], x[1])
+				var z := Vector2(x[2], x[3])
+				var n := (z - a).orthogonal().normalized() * 5.5
+				var mid := a.lerp(z, 0.62)
+				s += '<path d="M %.1f %.1f Q %.1f %.1f %.1f %.1f Q %.1f %.1f %.1f %.1f Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % [a.x, a.y, mid.x + n.x * 1.5, mid.y + n.y * 1.5, z.x, z.y, mid.x - n.x * 1.5, mid.y - n.y * 1.5, a.x, a.y, cr, K]
+				s += '<path d="M %.1f %.1f L %.1f %.1f" stroke="%s" stroke-width="1.1"/>' % [a.x, a.y, z.x, z.y, DIL]
+			s += '<path d="M 70 92 C 64 62 82 42 106 41 C 126 41 138 56 136 76 L 120 76 C 110 78 104 84 104 94 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [DIL, T]
+			s += '<path d="M 71 82 C 88 74 116 70 137 72" fill="none" stroke="%s" stroke-width="3"/>' % T
+			s += '<path d="M 84 66 C 80 56 88 48 96 54 C 102 60 96 68 90 64" fill="none" stroke="%s" stroke-width="1.6"/>' % T
+			s += '<path d="M 90 52 l -7 -3 M 108 46 l -4 -6" stroke="%s" stroke-width="5" stroke-linecap="round"/>' % T
+			s += '<path d="M 104 84 C 110 90 111 98 107 102 C 112 106 111 116 107 121 C 100 121 95 118 93 112 C 93 102 98 92 104 84 Z" fill="%s" stroke="%s" stroke-width="1.5"/>' % [DIL, T]
+		"rug":
+			# its edge drawn round his face, striped, with a fringe
+			s += '<path d="M 116 38 C 92 34 66 48 60 82 C 56 116 62 150 72 200 L 98 200 C 88 160 84 120 90 92 C 94 70 104 58 120 50 Z" fill="%s" stroke="%s" stroke-width="1.8"/>' % [cr, K]
+			s += '<path d="M 112 43 C 90 44 72 58 68 86 C 64 118 70 156 79 200 M 114 47 C 96 50 80 62 76 88 C 72 118 77 158 87 200" fill="none" stroke="%s" stroke-width="2.4"/>' % W
+			for p in [[118, 50, 5, 3], [108, 57, 5, 4], [100, 66, 6, 3], [94, 77, 6, 2], [90, 90, 6, 1], [87, 104, 6, 1], [86, 118, 6, 0], [87, 132, 6, 0], [88, 146, 6, -1], [90, 160, 6, -1]]: s += '<path d="M %d %d l %d %d" stroke="%s" stroke-width="2" stroke-linecap="round"/>' % [p[0], p[1], p[2], p[3], cr]
 		"band":
 			# an elder's fillet
 			s += '<path d="M 76 66 C 94 58 114 56 130 62" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % cr

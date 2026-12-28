@@ -61,6 +61,7 @@ func test_every_man_has_every_line() -> void:
 	assert_eq(GamesTalk.MEN.ptolemy.came.size(), 3)
 	assert_eq(GamesTalk.MEN.seleucus.loose.size(), 3)
 	assert_true(GamesTalk.HEIR.has("menon"))
+	for side in ["his", "mine"]: assert_eq(GamesTalk.JUDGE.forks[side].size(), 2, "forks")
 	for key: String in AT:
 		for side in ["his", "mine"]: assert_eq(GamesTalk.JUDGE[key][side].size(), 2, key)
 

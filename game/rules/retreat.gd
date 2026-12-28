@@ -30,14 +30,16 @@ const CHOICE := {
 	"halycus": [1, "Craterus hands Agathocles to Syracuse."],
 	"lily": [1, "Perdiccas sacks Lilybaeum."],
 	"landing": [1, "Ptolemy keeps the fleet."],
-	"tunis": [0, "Seleucus takes Bomilcar's offer."]}
+	"tunis": [0, "Seleucus takes Bomilcar's offer."],
+	"forks": [0, "Craterus lets the men who sat down go home with their swords."]}
 const LOG := {
 	"eryxA": "Driven off the mountain. Ptolemy made friends of the Elymians",
 	"eryxB": "Driven off the mountain. Ptolemy looted the sanctuary",
 	"halycus": "Beaten at the Halycus. Craterus handed Agathocles to Syracuse, and he escaped",
 	"lily": "Beaten back from the walls. Perdiccas starved Lilybaeum out and sacked it",
 	"landing": "Beaten on the beach. Ptolemy held the ships and kept the fleet",
-	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer"}
+	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer",
+	"forks": "Beaten at the Caudine Forks. Craterus let the prisoners go home with their swords"}
 
 # ------------------------------------------------------------------ can it be sounded
 
@@ -333,6 +335,12 @@ static func _told(sc: Scenario, down: bool) -> Array:
 				else {"c": "scout", "t": "Hanno came after us with his elephants, right along the edge of the lake. Seleucus turned round and waited for him there. Hanno's dead."},
 			{"c": "scout", "t": "Bomilcar took his horse home. He didn't stop to help and he didn't stop to look."},
 			{"c": "seleucus", "sub": "Commander of the elephants", "t": "A rider came in after dark with an olive branch. Bomilcar will open the Tunis gate for us if he can be lord of the city afterwards. I said yes. You were busy."}], []]
+		"forks": return [[
+			{"c": "craterus", "sub": "Who brought the veterans back", "t": "We got our backs against Pontius's sheepfolds and stood there, and they went straight past the end of the road. They didn't want us, lad. They wanted to go home."},
+			{"c": "scout", "t": "Both consuls are on the road to Luceria. They haven't stopped to bury anybody."},
+			{"c": "pontius", "t": "When it got dark there were still Romans shut in behind the trees. I'd have kept them."},
+			{"c": "craterus", "t": "I let them go, with their swords. They'd sat down. I've helped kill men who weren't fighting, and I'm not doing any more of it."},
+			{"c": "pontius", "t": "My father says he'd have done the same. He'd have done it after winning, though. I'm taking my men home."}], []]
 	return [[], []]
 
 # ---- the lines of the evenings after that take a win for granted

@@ -175,6 +175,48 @@ func test_the_fourteenth_man_is_kept_for_lilybaeum() -> void:
 				if line.strip_edges().begins_with("#") or not "\"" in line: continue
 				assert_null(_fourteen.search(line.split("#")[0]), f + ": " + line.strip_edges())
 
+## the Forks (ForksTalk): every scene with every choice, the king alive and dead, and whichever consul was taken
+func test_what_is_said_at_the_forks() -> void:
+	for dead in [false, true]:
+		var f := DEAD.duplicate() if dead else {}
+		for x in ForksTalk.all(f): _read("forks " + x[0], x[1], dead)
+		_read("forks evening", Story.interlude("forks", {"kingDead": true, "kingMourned": 1} if dead else {}), dead)
+		assert_between(ForksTalk.intro(f).size(), 6, 9)
+		var kings := ForksTalk.all(f).filter(func(x: Array) -> bool: return x[1].any(func(l: Dictionary) -> bool: return l.c == "alexander"))
+		assert_eq(kings.size() > 5, not dead)
+		for i in 3:
+			for l in ForksTalk.after(i, f, ["veturius"]): assert_false(l.c == "postumius" or "Spurius" in l.t or "Postumius" in l.t, "he got away: " + l.t)
+			for l in ForksTalk.after(i, f, []): assert_false(l.c in ForksTalk.NAMES or "Consuls first" in l.t, l.t)
+			assert_gt(ForksTalk.after(i, f, []).filter(func(l: Dictionary) -> bool: return l.c == "captain").size(), 0, "a tribune speaks for them")
+		assert_eq(ForksTalk.after(0, {"lost_forks": 1}), [], "Craterus saw to it")
+		# both of the old man's answers are heard before you choose, and what he thinks of the third
+		var said := " ".join(ForksTalk.night(f).map(func(l: Dictionary) -> String: return l.t))
+		for w: String in ["with their swords", "kill every one", "third way", "won't get you a friend"]: assert_string_contains(said, w)
+	assert_eq(ForksTalk.options().size(), 3)
+	assert_eq(ForksTalk.listed(["The Hastati", "Principes", "Principes", "The Triarii"]), "The Hastati, two companies of Principes and the Triarii")
+	assert_eq(ForksTalk.listed(["A", "B", "C", "D", "E", "F", "G"]), "The A, the B, the C, the D, the E and two more")
+	assert_eq(ForksTalk.listed([]), "")
+	assert_eq(ForksTalk.stage_words(5), ForksTalk.STAGES[2])
+	for n in 5: assert_string_contains(ForksTalk.objective(n), str(n) if n else "5")
+
+## the page after them says what is waiting for each choice, and that there's no more yet
+func test_the_story_so_far() -> void:
+	var seen := {}
+	for dead in [false, true]:
+		for k in ["forksFreed", "forksKilled", "forksYoke", "lost_forks"]:
+			var f := {k: 1}
+			if k == "lost_forks": f.forksFreed = 1
+			if dead: f.kingDead = true
+			var l := Story.act_three_so_far(f)
+			seen[l[0]] = 1
+			var t := "\n".join(l)
+			assert_string_contains(t, "Luceria")
+			assert_string_contains(t, "stops here for now")
+			assert_eq("The king has" in t, not dead)
+			assert_null(_bad.search(t.replace("\n", " ")), t)
+			assert_null(_fourteen.search(t))
+	assert_eq(seen.size(), 4)
+
 func test_heard_swaps_and_drops() -> void:
 	var l := [{"c": "alexander", "t": "a"}, {"c": "alexander", "t": "b", "dead": {"c": "ptolemy", "t": "c"}}, {"c": "menon", "t": "d", "dead": {}}, {"c": "menon", "t": "e"}]
 	assert_eq(Story.heard(l, {}).size(), 4)
@@ -214,5 +256,7 @@ func test_the_endings_change() -> void:
 		var a := "\n".join(Story.act_two_end(f)); var d := "\n".join(Story.act_two_end(g))
 		assert_true("name his heir" in a)
 		assert_true("Arrhidaeus" in d)
+		assert_true("Ptolemy has the king" in d, "he hasn't left with him")
+		for t in [a, d]: assert_true("sails for Italy" in t and "Pillars of Heracles" in t)
 		assert_false("Arrhidaeus" in a)
 		assert_ne(Story.news("eryx", g), Story.news("eryx", f))
