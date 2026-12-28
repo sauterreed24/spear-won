@@ -22,7 +22,7 @@ var bot_how := "good"   ## how the bot plays it (Ring.bot)
 var looked := {}        ## where the consuls were looking when the screen was last told
 
 func id() -> String: return "forks"
-func objective() -> String: return ForksTalk.objective(Ring.out(battle), Ring.LOSE)
+func objective() -> String: return ForksTalk.objective(Ring.out(battle), Ring.LOSE) if Ring.out(battle) < Ring.LOSE else lose_text().trim_suffix(".")
 func enemy_name() -> String: return "The consuls move"
 func lose_text() -> String: return "%s of their companies are on the road behind you." % Company._num(Ring.LOSE).capitalize() if Ring.out(battle) >= Ring.LOSE else "The army is broken."
 func intro_lines() -> Array: return ForksTalk.intro(Story.now(self))
