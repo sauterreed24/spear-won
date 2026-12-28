@@ -13,6 +13,22 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R23. The Caudine Forks (now)
+
+Act III opens. Two Roman armies have walked into a bowl in the hills with six ways out, and you haven't enough men to stand on all six. Full design: `docs/r23-the-forks.md`.
+
+- **You move his eye.** Click a way out and your men stand up with their shields or lie down in the grass. Each consul marches for the way where he sees fewest shields, and a dashed line shows which one.
+- **The trees are sawn nearly through.** Let them climb, then drop the trees behind them. Men who are shut in have one go at cutting their way out before they lay down their shields. Each way can be dropped once.
+- **The consuls learn,** each from his own mistakes: first an empty ridge is enough, then he sends riders to look, then he only believes your backs.
+- **Five companies out loses it.** It's won when the rest sit down.
+- **That night old Herennius says free them all or kill them all.** There's a third choice, and it looks the best. All three are remembered at Luceria.
+- **The story goes on after Carthage.** Two roads into Italy, and a finished campaign carries on from where it stopped.
+- **New decisions:** which ways to guard with men and which with a show of shields, and how long to wait before the trees come down.
+
+Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r23-forks.txt`), [x] talk, portraits, Library, [x] Italy on the map, [ ] the battle on screen, [ ] joined and tested whole, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+
+Next in Act III: R24 Papirius Cursor at Luceria, who has studied how you win. R25 Decius Mus under Vesuvius, who must be taken alive. R26 Rome, then the Pillars and the heir.
+
 ## R22. The Funeral Games (done Dec 28)
 
 The king has no voice. After each battle he tells you who earned it, and you shout that man's name to the army, or your own. Full design: `docs/r22-the-funeral-games.md`.
