@@ -93,7 +93,7 @@ func give_pins(ways: Array) -> void:
 		var out := (_pos(w.rim) - _pos(w.top)) * Vector3(1, 0, 1)
 		var who := []
 		for id: int in eyes: if eyes[id].way == w.k: var a: String = Ring.of(v.b).armies[eyes[id].army].k; who.append([ForksTalk.NAMES[a], DYE[a]])
-		var state := "open" if w.open else "shut" if w.spent and w.shut.size() else "spent" if w.spent else "up" if w.shown or w.shields > 0 else "low"
+		var state := "open" if w.open else "shut" if w.spent and w.shut.size() else "spent" if w.spent else "up" if w.shown or w.shields > 0 else "low" if w.there else "none"
 		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "axe": not w.spent and v.b.turn_started, "who": who})
 	pins.give(list)
 
@@ -192,7 +192,8 @@ func way_words(w: int) -> String:
 	var why := Ring.show_why(v.b, w)
 	if why != "": return t + "[color=%s]%s[/color]" % [BAD, why]
 	_would = peek(w)
-	var act := ("%s to lie flat. " if x.shown else "%s to stand up and show your shields. ") % ("Tap" if v.touch else "Click")
+	var act := ("%s to lie flat. " if x.shown else "%s to show shields here. " if x.there == 0 else "%s to stand up and show your shields. ") % ("Tap" if v.touch else "Click")
+	if x.there == 0: act = "[color=%s]None of our companies is up here.[/color] " % (BAD if not x.band else GOLD) + act
 	return t + act + _change(w)
 
 func _change(w: int) -> String:

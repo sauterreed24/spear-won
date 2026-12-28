@@ -43,7 +43,7 @@ func _init(f: Field, dye: Color) -> void:
 	_field = f
 	if _shader == null:
 		_shader = Shader.new(); _shader.code = CODE % ["", "0.95"]
-		_ghost = Shader.new(); _ghost.code = CODE % [", depth_test_disabled", "0.72"]
+		_ghost = Shader.new(); _ghost.code = CODE % [", depth_test_disabled", "0.85"]
 	_mat = ShaderMaterial.new(); _mat.shader = _shader
 	_under = ShaderMaterial.new(); _under.shader = _ghost
 	_mat.next_pass = _under           # where men or trees stand in front of it, it can still be made out
@@ -86,7 +86,7 @@ func _process(d: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or points.is_empty(): return
 	var mid := points[STEPS / 2]
-	var w := snappedf(clampf(cam.global_position.distance_to(Vector3(mid.x, 2.0, mid.y)) * 0.0072, 0.3, 0.85), 0.02)
+	var w := snappedf(clampf(cam.global_position.distance_to(Vector3(mid.x, 2.0, mid.y)) * 0.0078, 0.3, 0.92), 0.02)
 	if w != _wide:
 		_wide = w
 		for m: ShaderMaterial in [_mat, _under]: m.set_shader_parameter("wide", w); m.set_shader_parameter("dash", 1.2 + w * 3.4)

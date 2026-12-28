@@ -1003,6 +1003,8 @@ func _build_water() -> void:
 	water.position = Vector3((min_x + max_x) / 2, WATER_Y, (min_z + max_z) / 2)
 	_water_mat = ShaderMaterial.new()
 	_water_mat.shader = preload("res://view/water.gdshader")
+	if vale:      # a brook in a meadow, and no surf on it
+		for k: Array in [["shallow", Color("#6f8a72")], ["mid", Color("#33564f")], ["deep", Color("#1f3b3a")], ["foam_col", Color("#8a9479")], ["wave_strength", 0.3]]: _water_mat.set_shader_parameter(k[0], k[1])
 	_water_mat.set_shader_parameter("ctrl_b", _ctrl_b_tex)
 	_water_mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
 	_water_mat.set_shader_parameter("max_depth", MAX_DEPTH)

@@ -12,7 +12,7 @@ func shot(n: String) -> void:
 	print("shot ", n, " ", Time.get_ticks_msec())
 func calm() -> void:
 	v.rig.snap()
-	for i in 3: await get_tree().process_frame
+	for i in 2: await get_tree().process_frame
 func hush() -> void:
 	if v.hud._ban_tw: v.hud._ban_tw.kill()
 	v.hud.ban.modulate.a = 0.0
@@ -53,6 +53,7 @@ func _go() -> void:
 		return
 	if OS.get_environment("WARM"): await v.warm_up()
 	want = OS.get_environment("WANT").split(" ", false)
+	Engine.time_scale = 12.0        # every frame is slow to draw here, so as few of them as will do
 	v.begin([])
 	await until(func() -> bool: return v.drawing)
 	await calm()
@@ -63,7 +64,7 @@ func _go() -> void:
 	await until(func() -> bool: return not v.busy and b.turn_started)
 	v.spd = 1.0
 	await calm()
-	for i in 20: await get_tree().process_frame
+	for i in 3: await get_tree().process_frame
 	hush()
 	for what: String in ["open", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
 	print("DONE")
@@ -82,37 +83,40 @@ func home() -> void:
 ## a picture every so many frames while something runs
 func strip(n: String, every: float, most: int) -> void:
 	var i := 0
+	Engine.time_scale = 1.0
 	while i < most:
 		await shot("%s-%02d" % [n, i])
 		await get_tree().create_timer(every).timeout
 		i += 1
+	Engine.time_scale = 12.0
 
 func _open() -> void:
 	await shot("open")
 
 func _swing() -> void:
 	await home()
-	v._on_hover(pin(0))
-	for i in 6: await get_tree().process_frame
+	v._on_hover(pin(4))
+	for i in 2: await get_tree().process_frame
 	await shot("swing-hover")
 	var t0 := Time.get_ticks_usec()
-	v._on_tap(pin(0))
+	Engine.time_scale = 1.0
+	v._on_tap(pin(4))
 	print("tap ", (Time.get_ticks_usec() - t0) / 1000.0, " ms to the line starting")
 	await shot("swing-mid")
 	await until(func() -> bool: return not v.busy)
 	print("tap ", (Time.get_ticks_usec() - t0) / 1000.0, " ms to the end")
-	for i in 14: await get_tree().process_frame
+	for i in 4: await get_tree().process_frame
 	hush()
 	await shot("swing-after")
-	v._on_tap(pin(0))
+	v._on_tap(pin(4))
 	await until(func() -> bool: return not v.busy)
-	for i in 14: await get_tree().process_frame
+	for i in 4: await get_tree().process_frame
 
 func near(w: int, d := 20.0, yaw := PI, step := "top") -> void:
 	v.rig.look_at_point(v.forks._pos(Ring.ground(b).ways[w][step]), d)
 	v.rig._goal_yaw = yaw
 	await calm()
-	for i in 16: await get_tree().process_frame
+	for i in 3: await get_tree().process_frame
 	hush()
 
 func _paths() -> void:
@@ -145,7 +149,7 @@ func _trees() -> void:
 	b.take_events()
 	await home()
 	v._on_hover(pin(3, true))
-	for i in 6: await get_tree().process_frame
+	for i in 2: await get_tree().process_frame
 	await shot("trees-before")
 	v._on_tap(pin(3, true))
 	await strip("trees", 0.12, 16)
@@ -163,7 +167,7 @@ func _down() -> void:
 	await strip("down", 0.3, 14)
 	await until(func() -> bool: return v._playing == 0)
 	v.busy = false
-	for i in 50: await get_tree().process_frame
+	for i in 12: await get_tree().process_frame
 	await home()
 	await near(3, 18.0, PI, "mouth"); await shot("down-pile")
 
@@ -181,7 +185,8 @@ func _out() -> void:
 func _end() -> void:
 	await home()
 	b.army.B.m = 1.0
-	Army.hit(b, "B", 50.0, "hunger")
+	Army.hit(b, "B", 500.0, "hunger")
+	b.check_end()
 	v.busy = true
 	v._after()
 	await strip("end", 0.6, 14)
