@@ -64,6 +64,7 @@ func _ready() -> void:
 	v.hud.add_child(marker)
 	v.hud.move_child(marker, 0)
 	tablet.closed.connect(_come_down)
+	tablet.closed.connect(func() -> void: if v.sel and not v.busy: v._refresh_card())        # his own company's card comes back
 	_note = PanelContainer.new()
 	_note.name = "Advice"
 	_note.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.GOLD, 0.6), 1, 8, 9))
@@ -252,7 +253,7 @@ func tap(o: Unit) -> void:
 	var can := Plan.can_call(v.b)
 	await look(can)
 	v.busy = false
-	if v.sel == null: v.info_unit = o
+	if v.sel == null: v.info_unit = null if can else o       # the tablet has the foot of the screen to itself
 	v._refresh()
 	offer()
 	if not tablet.visible: _come_down()
@@ -490,7 +491,7 @@ func _note_input(ev: InputEvent) -> void:
 	Audio.sfx("click")
 	show_advice()
 
-## where the tablet lies: along the foot of the screen beside the orders, over the card of a chosen company if one is up
+## where the tablet lies: along the foot of the screen beside the orders. A chosen company's card makes way for it
 func _tablet_at() -> Rect2:
 	var vs := v.get_viewport().get_visible_rect().size
 	var low := vs.y - 10.0
@@ -499,7 +500,6 @@ func _tablet_at() -> Rect2:
 	if o and o.is_visible_in_tree():
 		if o.position.x > vs.x * 0.6: right = o.position.x - 8.0
 		else: low = o.position.y - 8.0
-	for c: Control in [v.hud.card, v.hud.actp]: if c and c.is_visible_in_tree(): low = minf(low, c.position.y - 8.0)
 	var left := v.hud.roll.get_global_rect().end.x + 8.0 if v.hud.roll and v.hud.roll.is_visible_in_tree() else 10.0
 	if right - left < 420.0: left = 10.0; right = vs.x - 10.0; if o and o.is_visible_in_tree(): low = minf(low, o.position.y - 8.0)
 	tablet.fold(right - left)
@@ -511,6 +511,9 @@ func _place() -> void:
 	var vs := v.get_viewport().get_visible_rect().size
 	if tablet.visible:
 		if v.busy or v.hud.forecast.visible or v.b.over or not can_ask(): tablet.close()
+		else:
+			v.hud.card.visible = false
+			v.hud.actp.visible = false
 		var at := _tablet_at()
 		tablet.size = at.size
 		tablet.position = at.position

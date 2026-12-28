@@ -24,7 +24,10 @@ The king has no voice. After each battle he tells you who earned it, and you sho
 - **Sound the retreat.** Leave one company to hold the rear and the war goes on, but he takes the credit.
 - **New decisions:** win the battle or win the credit, and who you leave behind.
 
-Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probes (`docs/probes/r22-games.txt`, with two battles in 336 on Companion still taking more than six tries, and retreats and War not played again since the last change), [x] screens, [x] talk, portraits and Library, [ ] random clicks and an outsider, their top five fixed (the random clicks are done), [ ] smoothness and the download, [x] captures and a clip (`docs/captures/r22/README.md`), [ ] merge.
+Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probes (`docs/probes/r22-games.txt`, played again after the fighting changed, with one battle in 448 on Veteran taking more than four tries and one in 336 on Companion more than six), [x] screens, [x] talk, portraits and Library, [x] random clicks and an outsider, all twenty of his findings gone through and his top five fixed, [x] smoothness and the download (`docs/captures/r22/README.md`), [x] captures and a clip, [ ] merge.
+
+- **In the browser:** the first fetch is 15.6 MB against R21's 15.3, and the longest pictures are level with R21's or shorter.
+- **Left open:** picking a company from the list when it stands near the edge of the screen doesn't bring the view to it.
 
 ## R21. War for Sicily becomes a war (done Dec 26)
 

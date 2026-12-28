@@ -182,6 +182,21 @@ func test_the_standard_drops_when_his_plan_is_broken() -> void:
 	assert_eq(Engine.time_scale, 1.0)
 	await wait_process_frames(2)
 
+func test_a_chosen_company_makes_way_for_the_drawings_and_comes_back() -> void:
+	var v: BattleView = await _view()
+	var u: Unit = v.b.side_units("A").filter(func(x: Unit) -> bool: return v.b.can_order(x))[0]
+	await v._select(u)
+	assert_true(v.hud.card.visible)
+	await v.general.tap(Plan.general(v.b))
+	await wait_process_frames(2)
+	assert_true(v.general.tablet.visible)
+	assert_false(v.hud.card.visible or v.hud.actp.visible)
+	assert_gt(v.general.tablet.get_global_rect().end.y, v.hud.get_viewport_rect().size.y - 24.0)
+	assert_true(v.general.back_out())
+	await wait_process_frames(2)
+	assert_eq(v.sel, u)
+	assert_true(v.hud.card.visible and v.hud.actp.visible, "he can be given his orders again")
+
 func test_it_all_fits_on_a_small_screen() -> void:
 	var v: BattleView = await _view()
 	await v.general.tap(Plan.general(v.b))
@@ -190,6 +205,8 @@ func test_it_all_fits_on_a_small_screen() -> void:
 	assert_lt(s.y, v.hud.get_viewport_rect().size.y * 0.27, "the drawings lie in one low strip, and the field is seen over them")
 	assert_true(v.hud.get_viewport_rect().encloses(v.general.tablet.get_global_rect()))
 	assert_false(v.general.tablet.get_global_rect().intersects(v.hud.ord.get_global_rect()), "and End turn is left alone")
+	assert_gt(v.general.tablet.get_global_rect().end.y, v.hud.get_viewport_rect().size.y - 24.0, "it lies at the very foot, with no card under it")
+	assert_false(v.hud.card.visible)
 	var vs := v.hud.get_viewport_rect().size
 	var r := v.hud.army.get_global_rect()
 	assert_false(r.intersects(v.hud.top.get_global_rect()))

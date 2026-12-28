@@ -608,7 +608,7 @@ What you see:
 
 ## R22, the wing and the count
 
-- **The king weighs the marshal's two companies against the best one you have, where the plan said your best two.** With two against two the best of nine beat him nine times in ten, and the count was never in doubt. Now he earns between a third and a half of the days.
+- **The king weighs the marshal's two companies against the best one you have, where the plan said your best two.** With two against two the best of nine beat him nine times in ten, and the count was never in doubt. Now he earns between a third and a half of the days. (Changed again below: one company against one company, his or yours.)
 - **A marshal's men are picked: three levels above the rest of the army and a quarter fuller.** At the army's own level they were spent by the time you had finished, and a debt to somebody useless is no debt.
 - **Perdiccas goes for a company he can break now before he goes for the nearest one.** Going only for the nearest, he struck fresh spearmen all day and broke nobody.
 - **The enemy is a quarter fuller in Sicily and up to four fifths fuller in Africa when a marshal is with you.** Two more companies made the short battles shorter.
@@ -787,3 +787,6 @@ What you see:
 - **The camp says drill everywhere.** One button said drill and the page behind it said doctrine.
 - **In War a word from the king waits seven seconds for a lesson and then he's heard.** It used to wait until the lesson was closed, and a player who left the lesson up never heard from anybody. It also waits while a town's page is open, because the bubble was behind the page.
 - **What envoys did stays on the screen after the town's page is drawn again.** Sending them from that page wiped the answer out at once.
+- **A plate takes the click even when it lies over another company's men.** It is what the player sees under the pointer. A click on men no plate covers always picks them.
+- **The browser's engine stays without Godot's deprecated calls,** and a test looks for the one that crept in. Put back, they would make the first download bigger for everybody.
+- **The card of whoever you clicked makes way for the five drawings of his plan.** They're meant to lie along the foot of the screen, and clicking the general put up his card and pushed them into the middle of the field.

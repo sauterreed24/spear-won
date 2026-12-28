@@ -49,4 +49,13 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 
 **The download**
 
-The first visit fetches 15.6 MB before the menu shows, against 15.3 for R21, and that takes about ten seconds on a 50 Mbit line. The builds haven't been compared for smoothness yet.
+The first visit fetches 15.61 MB before the menu shows, against 15.33 for R21 and 14.65 for R18, and that takes about seven seconds on a 50 Mbit line.
+
+**Smoothness**
+
+Played by `tools/godot/websmooth.js` in the browser beside R18 and R21, taking turns on one machine without a graphics chip. The figures are the longest picture in milliseconds, the middle one of the runs.
+
+- **The Beach, four turns, three runs, on a small page:** 34 against R21's 39 and R18's 37. No stretch of it is worse than R21 beyond the noise.
+- **War, four turns, three runs at 1366 by 768:** once the war is on, 57 against R21's 83. The landing gave one picture of 148 in the first set. Four more runs beside R21 gave 42 against 46, so it was the machine.
+- **The page of choices in War** holds one picture of about two thirds of a second in all three builds.
+- R18 started a war in only one run of three, so its War figures are one run.
