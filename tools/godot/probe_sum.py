@@ -27,7 +27,7 @@ if kind == "untold":
     sys.exit()
 
 if kind == "forks":
-    for r in sorted(rows, key=lambda r: (["good", "still", "hold"].index(r["how"]), r["diff"])): by.setdefault((r["how"] + {"0": " tarentum", "1": " neapolis"}.get(r.get("road"), ""), r["diff"]), []).append(r)
+    for r in sorted(rows, key=lambda r: (["good", "loose", "still", "hold"].index(r["how"]), r["diff"])): by.setdefault((r["how"] + {"0": " tarentum", "1": " neapolis"}.get(r.get("road"), ""), r["diff"]), []).append(r)
     print("first: won at the first try. ever: won within the tries. traps: how many trees came down on none, one, two, three")
     print(f"{'':20}{'armies':>7}{'first':>7}{'ever':>6}{'tries':>6}{'turns':>12}{'out':>5}{'laid':>5}{'slain':>6}{'we lost':>8}{'leads':>6}{'traps 0/1/2/3 a battle':>24}{'found':>6}{'our bar':>8}  battles lost by")
     for k, v in by.items():

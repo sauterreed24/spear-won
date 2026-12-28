@@ -1,7 +1,7 @@
 extends SceneTree
 ## The Caudine Forks alone (docs/r23-the-forks.md), fought by the armies that came to it in whole stories (story_probe.gd with
 ## CAMPS set), up to `tries` times each as a player would.
-## how: "good", the bot as it is. "still": four ways shown for good and everybody behind the other two. "hold": every way
+## how: "good", the bot as it is. "loose": the same, but any company will do to stand on a path. "still": four ways shown for good and everybody behind the other two. "hold": every way
 ## shown and nothing else done, waiting for them to starve (Ring.bot).
 ## godot --headless --path . -s tools/forks_probe.gd -- <how> <diff> <tries> <kept camp> [...]
 ## ROAD: 0 round by Tarentum, 1 straight over to Neapolis, anything else no road at all.
@@ -50,7 +50,10 @@ static func play(b: Battle, say: bool) -> Dictionary:
 		for id: int in e: went[e[id].how] = went.get(e[id].how, 0) + 1
 		if say: _board(b)
 		var t0 := Time.get_ticks_usec()
+		var stood := {}
+		for u in b.side_units("A"): stood[u] = [Ring.post(b, u), b.hex_of(u)]
 		if not b.over: b.end_player_turn()
+		if say: for u: Unit in stood: if u.alive() and Ring.post(b, u) != stood[u][0]: print("      ", u.name, " left ", stood[u][0], " for ", Ring.post(b, u), " wing ", u.wing, " order ", u.order, " at ", b.hex_of(u).col, ",", b.hex_of(u).row, " ", Ring.stands(b, u), " low ", Ring.ground(b).low.has(b.hex_of(u).i))
 		slow = maxi(slow, (Time.get_ticks_usec() - t0) / 1000)
 		for x in b.take_events():
 			if x.e == "ledger" and x.side == "B": why[x.why] = why.get(x.why, 0.0) + x.n

@@ -66,7 +66,7 @@ func setup() -> void:
 		state["out_%d" % u.id] = true
 	for row in [["equites", 8, 8], ["velites", 8, 7], ["hastati", 8, 9], ["hastati", 7, 8], ["principes", 8, 10], ["triarii", 9, 10],
 			["equites", 13, 9], ["velites", 12, 7], ["hastati", 13, 8], ["hastati", 12, 9], ["principes", 12, 10], ["triarii", 11, 9]]:
-		E(row[0], row[1], row[2], {"lvl": Lv(13)})
+		E(row[0], row[1], row[2], {"lvl": Lv(14)})
 	boss = first
 	state.boss = first.id
 

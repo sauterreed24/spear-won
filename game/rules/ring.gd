@@ -33,7 +33,7 @@ const TREES := 90               ## strokes of an axe
 const COLUMN := 3               ## companies he sends into a path that he believes in
 const STORM := 2                ## and into one he doesn't
 const PUSH := 0.3               ## how much harder a company strikes up a path for each one of theirs right behind it
-const CORNERED := 1.6           ## and one that has been shut in, which has one go at it
+const CORNERED := 1.8           ## and one that has been shut in, which has one go at it
 const FEAR := 90                ## how he counts an empty way when he no longer believes in one
 const STEPS := ["trees", "mouth", "neck", "top"]
 
@@ -761,7 +761,7 @@ static func note(b: Battle, c: Cell) -> String:
 # ------------------------------------------------------------------ the bot
 
 ## what it does: it shows shields where it isn't and lies down where it is, waits until there are enough of them on a path, drops the
-## trees, and walks round to the next one. how: "good", "still" (four ways shown for good and everybody behind the other two) or
+## trees, and walks round to the next one. how: "good", "loose" (the same, and it doesn't care who it puts where), "still" (four ways shown for good and everybody behind the other two) or
 ## "hold" (every way shown, no trees, wait for hunger). Those two are for the probe
 static func bot(me: Bot, when: String, how := "") -> void:
 	var b := me.b
@@ -790,6 +790,7 @@ static func _send(b: Battle, men: Array, w: int, n: int, but: Array = []) -> int
 	var g := ground(b)
 	var spots: Array = g.beside[w] + [g.ways[w].top]
 	var sent := 0
+	var loose: bool = (b.scenario as ChapterForks).bot_how == "loose"
 	while sent < n:
 		var best := {}
 		for u: Unit in men:
@@ -799,7 +800,8 @@ static func _send(b: Battle, men: Array, w: int, n: int, but: Array = []) -> int
 			var rg := b.move_range(u)
 			for i: int in spots:
 				if not rg.has(i) or b.unit_at(_cell(b, i)): continue
-				var s: float = rg[i].c + (6 if i == g.ways[w].top else 0) + (20 if u.hero or u.king else 0) - u.hp / 30.0
+				# foot in good order stands where it's put. The others are easily driven off
+				var s: float = rg[i].c + (6 if i == g.ways[w].top else 0) + (20 if u.hero or u.king else 0) + (0 if loose or u.cls in ["heavy", "pike", "spear"] else 6) - u.hp / (30.0 if loose else 15.0)
 				if best.is_empty() or s < best.s: best = {"s": s, "u": u, "i": i}
 		if best.is_empty(): break
 		b.order_move(best.u, _cell(b, best.i))
@@ -882,6 +884,7 @@ static func _bot_good(b: Battle) -> void:
 		if b.over: return
 	_bot_gives(b)
 	_bot_shows(b)
+	var loose: bool = (b.scenario as ChapterForks).bot_how == "loose"
 	# then somebody to be there when they come, and two or three where there are no trees any more
 	var now := eyes(b)
 	var need := []
@@ -890,7 +893,8 @@ static func _bot_good(b: Battle) -> void:
 	for w in r.fell.size(): if closed_off(b, w) and _in_path(b, w).size(): keep.append(w); need.push_front(w)
 	for w: int in need:
 		var want := 1 if closed_off(b, w) else 3 if r.fell[w] else 2
-		var there := _ours_at(b, w).size()
+		# (one that's nearly done for can't be counted on to hold anything)
+		var there := _ours_at(b, w).filter(func(u: Unit) -> bool: return u.hp > 60 or loose).size()
 		if there < want: _send(b, _hands(b), w, want - there, keep)
 	for w: int in gets_out(b).map(func(id: int) -> int: return stands(b, b.unit_by_id(id))[0]): _send(b, _hands(b), w, 1, keep)
 	_bot_shows(b)
