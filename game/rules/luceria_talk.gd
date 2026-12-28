@@ -23,7 +23,16 @@ const WAYS := {
 	"charge": {"n": "On horseback", "short": "horse", "d": "Horse, elephants and the king's charge", "how": "His spears kneel in front of the line."},
 	"front": {"n": "Straight ahead", "short": "front", "d": "Foot who strike from in front", "how": "His spears stand close behind the line and push."}}
 
-static func _pct(r: Dictionary, k: String) -> String: return "%d in every hundred" % int(r[k])
+## what Tablet.record says when nobody has asked it
+const UNREAD := {"n": 0, "side": 0, "shot": 0, "charge": 0, "front": 100, "top": "front", "king": 0}
+
+## what the Forks has left waiting there, for the campaign map
+static func news(f: Dictionary) -> String:
+	if f.get("lost_forks") and f.get("caudine", {}).get("sat", []).is_empty(): return "Both consuls got back to him over the hills with most of their men."
+	if f.get("lost_forks"): return "Both consuls got back to him, and Craterus sent the ones who hadn't after them with their swords."
+	if f.get("forksKilled"): return "The men who sat down at Caudium won't be there, and he has been filling their places with boys. The towns have shut their gates to you. Until Rome is beaten nobody will find you new men or sell you supplies."
+	if f.get("forksYoke"): return "The Senate threw out the peace. The companies that went under your spear are in his line, and they've sworn not to run from you."
+	return "The men you let go at Caudium are there too. They've said they'll stand and watch, as long as nobody strikes them first."
 
 # ------------------------------------------------------------------ the evening before
 
@@ -94,7 +103,7 @@ const ONCE := {
 	"reserve": [{"c": "fabius", "t": "That's us! At last! Follow me!"},
 		{"c": "menon", "t": "There goes his reserve. He hasn't got another one. The other end's on its own now!"}],
 	"hunger": [{"c": "scout", "t": "There's a man on the wall at Luceria waving an empty sack at us. They can't hold out another day."}],
-	"gates": [{"c": "pontius", "t": "The gate's open! That's our garrison coming out! Look at the state of them!"},
+	"gates": [{"c": "scout", "t": "The gate's open! That's the garrison coming out! Look at the state of them!"},
 		{"c": "menon", "t": "They're behind him! Everybody forward!"}],
 	"owed": [{"c": "captain", "sub": "Centurion", "t": "We stood here and did nothing for you! All right, then! Swords out!"}]}
 static func once(k: String, f := {}) -> Array: return Story.heard(ONCE[k].duplicate(true), f)
@@ -104,6 +113,14 @@ static func meet() -> String: return "I've read about you. You drop your left sh
 static func commit() -> Array: return [{"c": "papirius", "t": "I used to outrun every man in this army. Get out of my way and I'll show you."}]
 
 # ------------------------------------------------------------------ after it
+
+const FOUND := {"c": "scout", "t": "Papirius is alive. He'd got up and walked half a mile before anybody thought to stop him."}
+
+## how the day went for the tablet. n: how often the trumpet blew
+static func score(n: int) -> Array:
+	if n == 0: return [{"c": "papirius", "t": "I was ready for you from start to finish, and you did it to me anyway. I don't know how I'm to write that down."}]
+	if n == 1: return [{"c": "papirius", "t": "I had one good look at you, turned my whole line round, and you went and did the other thing. Who taught you that?"}, {"c": "menon", "t": "You did, about noon."}]
+	return [{"c": "papirius", "t": "I turned my army round %s times today. My trumpeter has a split lip and won't speak to me." % Company._num(n)}, {"c": "menon", "t": "You kept getting ready for the thing we'd just stopped doing."}]
 
 const PROMPT := "The lictor is standing behind Fabius with the axe. Papirius is waiting for your answer."
 
@@ -144,7 +161,7 @@ static func after(i: int, f: Dictionary) -> Array:
 # ------------------------------------------------------------------ for the tests
 
 static func all(f: Dictionary) -> Array:
-	var out := [["again", again()], ["lost", lost()], ["night", night(f)], ["commit", commit()], ["meet", [{"c": "papirius", "t": meet()}]]]
+	var out := [["found", [FOUND]], ["score 0", score(0)], ["score 1", score(1)], ["score 3", score(3)], ["again", again()], ["lost", lost()], ["night", night(f)], ["commit", commit()], ["meet", [{"c": "papirius", "t": meet()}]]]
 	for k: String in Tablet.KINDS:
 		for n in [0, 1, 4]: out.append(["read %s %d" % [k, n], read(f, {"n": n, "top": k, "side": 40, "shot": 40, "charge": 40, "front": 40, "king": 4 if n > 1 else 0})])
 		out.append(["next " + k, NEXT[k]])

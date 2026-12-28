@@ -2,7 +2,7 @@ extends GutTest
 ## The story with the king alive and with him dead: who speaks, what is never left empty, and what is kept
 ## back until Lilybaeum. Every spoken line is put together as the player would see it and read for the house rules.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
 const FLAGS := [{}, {"bostarSpared": 1, "elyAlly": 1, "agaHired": 1, "mercy": 1, "numidAlly": 1, "burned": 1, "bomilcarDeal": 1, "carthSpared": 1, "road_landing": 1},
 	{"bostarExecuted": 1, "looted": 1, "agaBetrayed": 1, "sacked": 1, "numidAlly": 1, "fleetKept": 1, "bomilcarExposed": 1, "carthBurned": 1}]
 const DEAD := {"kingDead": true}
@@ -200,20 +200,42 @@ func test_what_is_said_at_the_forks() -> void:
 	assert_eq(ForksTalk.stage_words(5), ForksTalk.STAGES[2])
 	for n in 5: assert_string_contains(ForksTalk.objective(n), str(n) if n else "5")
 
-## the page after them says what is waiting for each choice, and that there's no more yet
+## the map says what each choice has left waiting at Luceria
+func test_what_the_forks_leave_waiting() -> void:
+	var seen := {}
+	for k in ["forksFreed", "forksKilled", "forksYoke", "lost_forks"]:
+		var f := {k: 1}
+		if k == "lost_forks": f.forksFreed = 1
+		var t := Story.news("luceria", f)
+		assert_string_contains(t, "Papirius")
+		assert_null(_bad.search(t), t)
+		seen[t] = 1
+	assert_eq(seen.size(), 4)
+
+## Luceria (LuceriaTalk): every scene with every choice, the king alive and dead, and whatever the Forks left
+func test_what_is_said_at_luceria() -> void:
+	for dead in [false, true]:
+		for k in ["", "forksFreed", "forksKilled", "forksYoke", "lost_forks"]:
+			var f := DEAD.duplicate() if dead else {}
+			if k != "": f[k] = 1
+			for x in LuceriaTalk.all(f): _read("luceria " + x[0], x[1], dead)
+			_read("luceria evening", Story.interlude("luceria", f), dead)
+			assert_between(LuceriaTalk.intro(f).size(), 6, 9)
+			assert_eq(LuceriaTalk.intro(f).any(func(l: Dictionary) -> bool: return l.c == "alexander"), not dead)
+
+## the page after it says how it was settled, and what's next
 func test_the_story_so_far() -> void:
 	var seen := {}
 	for dead in [false, true]:
-		for k in ["forksFreed", "forksKilled", "forksYoke", "lost_forks"]:
+		for k in ["papiriusOwes", "papiriusHeld", "fabiusJoined", "lost_luceria"]:
 			var f := {k: 1}
-			if k == "lost_forks": f.forksFreed = 1
 			if dead: f.kingDead = true
 			var l := Story.act_three_so_far(f)
 			seen[l[0]] = 1
 			var t := "\n".join(l)
-			assert_string_contains(t, "Luceria")
-			assert_string_contains(t, "The next battle is Luceria")
-			assert_eq("The king has" in t, not dead)
+			assert_string_contains(t, "Papirius")
+			assert_string_contains(t, "Decius Mus")
+			assert_eq("The king asked" in t, not dead)
 			assert_null(_bad.search(t.replace("\n", " ")), t)
 			assert_null(_fourteen.search(t))
 	assert_eq(seen.size(), 4)

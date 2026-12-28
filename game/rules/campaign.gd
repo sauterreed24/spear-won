@@ -136,11 +136,17 @@ func absorb(b: Battle) -> void:
 					muster()
 					Company.note(r, b.chapter, "%s took over the company." % Company.title(r))
 
+## you killed the prisoners at the Forks: no town in Italy will find you men or sell you anything while Rome stands
+func shut_out() -> bool: return flag("forksKilled") and int(data.ch) >= 8
+
+## what new men for this company cost, or 0 when it needs none or there are none to be had
+func fill_cost(r: Dictionary) -> int: return 0 if shut_out() else Company.fill_cost(r)
+
 ## new men for every company that marches, best companies first, as far as the money goes. Returns what it cost
 func fill_all() -> int:
 	var spent := 0
 	for r in data.roster:
-		var c := Company.fill_cost(r)
+		var c := fill_cost(r)
 		if not r.get("dep", true) or c <= 0 or c > int(data.talents): continue
 		data.talents = int(data.talents) - c
 		spent += c
@@ -149,7 +155,7 @@ func fill_all() -> int:
 
 func fill_all_cost() -> int:
 	var n := 0
-	for r in data.roster: if r.get("dep", true): n += Company.fill_cost(r)
+	for r in data.roster: if r.get("dep", true): n += fill_cost(r)
 	return n
 
 func gain_xp_hero(n: int) -> void:
@@ -236,7 +242,7 @@ func sup_count() -> int:
 	return n
 
 func can_buy_sup(k: String) -> bool:
-	return sup_count() < SUP_MAX and int(data.talents) >= sup_cost(k)
+	return not shut_out() and sup_count() < SUP_MAX and int(data.talents) >= sup_cost(k)
 
 func buy_sup(k: String) -> bool:
 	if not can_buy_sup(k): return false

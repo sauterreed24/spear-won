@@ -160,7 +160,7 @@ func after_action() -> void:
 # ------------------------------------------------------------------ that evening
 
 func outro() -> Dictionary:
-	return {"lines": Tale.after(self, "papirius") + LuceriaTalk.night(Story.now(self)), "who": "menon", "prompt": LuceriaTalk.PROMPT,
+	return {"lines": ([LuceriaTalk.FOUND.duplicate()] if state.get("general") == "dead" else []) + LuceriaTalk.score(int(state.tab.n)) + LuceriaTalk.night(Story.now(self)), "who": "menon", "prompt": LuceriaTalk.PROMPT,
 		"options": LuceriaTalk.options().map(func(o: Array) -> Dictionary: return {"t": o[0], "s": o[1]})}
 
 const DID := ["papiriusOwes", "papiriusHeld", "fabiusJoined"]

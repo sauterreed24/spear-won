@@ -185,7 +185,8 @@
     "rome",
     "caudineforks",
     "alexepirus",
-    "lastplans"
+    "lastplans",
+    "papirius"
    ],
    "por": ""
   },
@@ -292,7 +293,8 @@
     "samnites",
     "legion",
     "livy",
-    "messana"
+    "messana",
+    "papirius"
    ],
    "por": ""
   },
@@ -643,6 +645,23 @@
     "postumius"
    ],
    "por": "pontius"
+  },
+  {
+   "id": "papirius",
+   "cat": "leaders",
+   "t": "Papirius Cursor and Quintus Fabius",
+   "sub": "The runner and his master of horse",
+   "b": "Lucius Papirius Cursor was consul five times and dictator twice. Livy has more stories about him than about anybody else in the Samnite wars, and most of them are about discipline.\n\nThe best known is from about 325 BC. Papirius was dictator and had to go back to Rome to take the omens again. He left the army with his master of horse, Quintus Fabius Rullianus, and told him not to fight. Fabius fought and won. Papirius came back and called for the rods and the axe. Fabius got away to Rome in the night, Papirius went after him, and the young man’s father appealed to the people. In the end the whole city was asking Papirius to let him off. He did, once everybody had agreed that he didn’t have to.\n\nIn 320, Livy says, envoys from Tarentum turned up between the two armies in Apulia and ordered both of them to stop fighting. Papirius told them that the keeper of the sacred chickens said the signs were good, and that he was going out to fight. Roman armies carried chickens with them. If the birds ate greedily, the gods were in favour.",
+   "h": "Fabius did better than his commander in the end. He was consul five times himself and beat the Samnites and the Gauls together at Sentinum in 295 BC. The family that later fought Hannibal by not fighting him was his.",
+   "a": "The tablet is invented, and so is the idea that Papirius studied Alexander’s officers. Fabius wasn’t his master of horse at Luceria. I put him there so that the two of them could have the same argument again.",
+   "pl": "At Luceria he gets ready for whichever way of fighting has hurt him most over your last two turns. The four are blows from the side, from a distance, on horseback and straight ahead. What he’s ready for does half the harm and gets a harder answer. What he has just stopped getting ready for does half as much again, for one turn.",
+   "rel": [
+    "livy",
+    "luceria",
+    "legion",
+    "rome"
+   ],
+   "por": "papirius"
   },
   {
    "id": "invented",
@@ -1188,6 +1207,23 @@
    "por": ""
   },
   {
+   "id": "luceria",
+   "cat": "places",
+   "t": "Luceria",
+   "sub": "A town on a hill in Apulia",
+   "b": "Luceria stood on a long hill at the edge of the Apulian plain, with the Samnite mountains behind it. Whoever held it could watch the roads down from the hills to the winter pastures.\n\nIn Livy the Romans were on their way to help it when they walked into the Caudine Forks. The Samnites took the town and kept their six hundred Roman hostages in it. The next year the Romans came back and shut the Samnites in. Livy says the besiegers nearly starved as well, because the hill people had cut every road and only Arpi would sell them grain, which came over in small bags on the horses’ backs. The Samnites gave up first. Seven thousand of them were sent out under the yoke in one garment each.",
+   "h": "Livy admits he can’t be sure who won it. Some of his sources gave the victory to a dictator called Lucius Cornelius, with Papirius under him as master of horse. Many historians think the whole victory was made up later to pay back the Forks. The town changed sides again, and Rome settled 2,500 families there in 314 BC. It is Lucera today, with a castle on the hill that Frederick II began and the kings of Naples finished.",
+   "a": "Here you get there while the Samnite garrison is still holding out, and the battle is fought in the plain below. A garrison coming out of the gates in the middle of it is invented.",
+   "pl": "From turn 12 the garrison is starving and your army loses morale every turn. When Papirius’ army is badly shaken, the gates open and the garrison joins you.",
+   "rel": [
+    "papirius",
+    "caudineforks",
+    "samnites",
+    "yoke"
+   ],
+   "por": ""
+  },
+  {
    "id": "pillars",
    "cat": "places",
    "t": "The Pillars of Heracles",
@@ -1368,7 +1404,8 @@
    "rel": [
     "rome",
     "postumius",
-    "samnites"
+    "samnites",
+    "papirius"
    ],
    "por": ""
   },
@@ -1710,7 +1747,8 @@
     "yoke",
     "litana",
     "samnites",
-    "livy"
+    "livy",
+    "luceria"
    ],
    "por": ""
   },

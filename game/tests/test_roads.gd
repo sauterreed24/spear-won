@@ -144,8 +144,8 @@ func test_only_the_maps_that_reach_italy_have_the_mainland_on_them() -> void:
 		var id: String = Campaign.CHAPTERS[ch].id
 		assert_true(RoadMap.FRAME.has(id), id + " has a map")
 		var m := _map(ch)
-		assert_eq(m._far, id == "forks", id)
-		assert_eq(m._towns.any(func(t: Array) -> bool: return t[0] == "Rome"), id == "forks", id)
+		assert_eq(m._far, id in ["forks", "luceria"], id)
+		assert_eq(m._towns.any(func(t: Array) -> bool: return t[0] == "Luceria"), id in ["forks", "luceria"], id)
 
 func test_the_ships_keep_to_the_water_and_the_army_to_the_land_on_the_way_to_the_forks() -> void:
 	var m := _map(_index("forks"))
@@ -160,11 +160,11 @@ func test_the_ships_keep_to_the_water_and_the_army_to_the_land_on_the_way_to_the
 		# and between them, once they're clear of the harbour
 		for j in range(RoadMap.STEPS, (int(r.ashore) - 1) * RoadMap.STEPS): assert_false(_on_land(m, m._paths[i][j]), "%s: %d" % [r.n, j])
 
-func test_everything_named_on_the_way_to_the_forks_is_on_dry_land_and_in_the_window() -> void:
-	var m := _map(_index("forks"))
+func test_everything_named_on_the_way_through_italy_is_on_dry_land_and_in_the_window(p: Array = use_parameters([["forks", 10], ["luceria", 4]])) -> void:
+	var m := _map(_index(p[0]))
 	await wait_process_frames(2)
-	assert_gt(m._towns.size(), 10)
+	assert_gt(m._towns.size(), int(p[1]))
 	for t: Array in m._towns:
 		assert_true(_on_land(m, m._town_at(t)), t[0])
 		assert_true(m._free.grow(10).has_point(m._town_at(t)), t[0])
-	for i in m._paths.size(): for p: Vector2 in m._paths[i]: assert_true(m._free.has_point(p), "%s stays on the map" % m.roads[i].n)
+	for i in m._paths.size(): for q: Vector2 in m._paths[i]: assert_true(m._free.has_point(q), "%s stays on the map" % m.roads[i].n)

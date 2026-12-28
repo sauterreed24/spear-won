@@ -523,7 +523,7 @@ func _place() -> void:
 	if _note.visible:
 		_note.modulate.a = v.hud.card.modulate.a
 		_note.size = Vector2.ZERO
-		_note.position = Vector2(v.hud.roll.get_global_rect().end.x + 10.0 if v.hud.roll and v.hud.roll.visible else 10.0, v.hud.under())
+		_note.position = Vector2(v.hud.side() + 10.0, v.hud.under())
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
 		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under_why())

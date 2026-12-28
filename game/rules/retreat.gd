@@ -367,6 +367,11 @@ static func _told(sc: Scenario, down: bool) -> Array:
 			{"c": "pontius", "t": "When it got dark there were still Romans shut in behind the trees. I'd have kept them."},
 			{"c": "craterus", "t": "I let them go, with their swords. They'd sat down. I've helped kill men who weren't fighting, and I'm not doing any more of it."},
 			{"c": "pontius", "t": "My father says he'd have done the same. He'd have done it after winning, though. I'm taking my men home."}], []]
+		"luceria": return [[
+			{"c": "seleucus", "sub": "Who brought the army off", "t": "We went back by files, right to left, with the spears facing him. He came after us for a mile. Then he stopped to watch how it was done."},
+			{"c": "ptolemy", "t": "He's had a table carried out and he's sitting at it. He's writing again."},
+			{"c": "scout", "t": "He let the garrison keep their shirts. He counted them out through the gate, and he'd got the number right before they started."},
+			{"c": "seleucus", "t": "He sent to ask me how I turn the rear files. I've written him a short answer, and it's wrong."}], []]
 	return [[], []]
 
 # ---- the lines of the evenings after that take a win for granted

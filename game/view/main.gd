@@ -335,6 +335,7 @@ func _open_camp() -> void:
 		camp.save()
 		if i == 1: _open_camp(); return   # the storm road has its own field
 	if not camp.data.flags.has("int_" + id):
+		if id == "luceria": camp.data.flags.tablet = Tablet.record(camp)
 		var lines := _heard(Story.interlude(id, camp.data.flags, Tale.wake(camp)))
 		if lines.size():
 			await talk.say(lines)
@@ -576,12 +577,12 @@ func _on_finished(won: bool) -> void:
 	if sm.final: await _so_far(); return
 	_open_camp()
 
-## the last battle there is so far has been fought: what is waiting at Luceria, the men, and back to the title
+## the last battle there is so far has been fought: what is waiting on the road, the men, and back to the title
 func _so_far() -> void:
 	var lines := [_who_i_am()]
 	lines.append_array(Story.act_three_so_far(camp.data.flags))
 	lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
-	await _modal("Act III · The Caudine Forks", lines, ["The men"])
+	await _modal("Act III · Luceria", lines, ["The men"])
 	var bye := MenScreen.new()
 	_root_ui().add_child(bye)
 	await bye.farewell(camp)

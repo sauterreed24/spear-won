@@ -2,7 +2,7 @@ extends GutTest
 ## What an army has left: what takes it down, what brings it back, the camps, the break, and that killing the general
 ## never decides a battle alone.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
 
 func _battle(key := "beach", seed_v := 7) -> Battle:
 	var c := Campaign.create()
@@ -220,7 +220,7 @@ func test_the_break_ends_a_battle_with_nothing_to_chase() -> void:
 	assert_eq(T.invariants(b), [])
 
 func test_what_becomes_of_each_general() -> void:
-	var want := {"beach": "taken", "eryxA": "away", "eryxB": "taken", "halycus": "taken", "lily": "taken", "landing": "taken", "tunis": "fell", "byrsa": "taken", "forks": "taken"}
+	var want := {"beach": "taken", "eryxA": "away", "eryxB": "taken", "halycus": "taken", "lily": "taken", "landing": "taken", "tunis": "fell", "byrsa": "taken", "forks": "taken", "luceria": "taken"}
 	for key: String in KEYS:
 		var b := _battle(key)
 		b.army.B.ledger = 200.0
@@ -269,7 +269,7 @@ func test_every_quarter_of_carthage_costs_him_four() -> void:
 # ------------------------------------------------------------------ camps
 
 func test_each_camp_stands_where_someone_can_walk_to_it() -> void:
-	var want := {"beach": [5, 2], "eryxA": [9, 11], "eryxB": [8, 1], "halycus": [9, 0], "lily": [3, 3], "landing": [9, 0], "tunis": [8, 0], "byrsa": [], "forks": []}
+	var want := {"beach": [5, 2], "eryxA": [9, 11], "eryxB": [8, 1], "halycus": [9, 0], "lily": [3, 3], "landing": [9, 0], "tunis": [8, 0], "byrsa": [], "forks": [], "luceria": [14, 8]}
 	for key: String in KEYS:
 		var b := _battle(key)
 		var c := Army.camp(b, "B")

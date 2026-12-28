@@ -165,6 +165,7 @@ static func tidy(b: Battle) -> void:
 	t.roles = roles
 	t.out = t.out.map(func(x: Variant) -> int: return int(x))
 	if t.go.size(): t.go.end = int(t.go.end)
+	for k: String in t.said: t.said[k] = 1
 
 static func role(b: Battle, u: Unit) -> String: return str(of(b).get("roles", {}).get(u.id, ""))
 static func _men(b: Battle, r: String) -> Array[Unit]: return b.side_units("B").filter(func(u: Unit) -> bool: return role(b, u) == r and not u.routed)
@@ -180,6 +181,14 @@ static func next(b: Battle) -> String:
 	var best: String = t.ready
 	for k: String in KINDS: if harm(b, k) > harm(b, best): best = k
 	return best if best != t.ready and harm(b, best) >= LEAST and harm(b, best) > harm(b, t.ready) * MORE else str(t.ready)
+
+## and what he would be ready for then if a blow of this kind did this much more harm first
+static func after(b: Battle, k: String, dmg: int) -> String:
+	var now: Dictionary = of(b).now
+	now[k] = int(now[k]) + dmg
+	var out := next(b)
+	now[k] = int(now[k]) - dmg
+	return out
 
 ## which end of the line the reserve would go to now: -1 north, 1 south
 static func end(b: Battle) -> int:

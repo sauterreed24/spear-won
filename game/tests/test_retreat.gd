@@ -1,7 +1,7 @@
 extends GutTest
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7, and 13's test 8)
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
 const TAKES := {"eryxA": ["elyAlly"], "eryxB": ["elySubject", "looted"], "halycus": ["agaBetrayed"], "lily": ["sacked"], "landing": ["fleetKept"], "tunis": ["bomilcarDeal"], "byrsa": ["carthBurned"]}
 
 func _camp(ch: int) -> Campaign:
@@ -205,15 +205,15 @@ func test_the_man_who_walks_back_in() -> void:
 	assert_eq(Retreat.tonight(c), {})
 	assert_true(_has(c, x[1]).size() > 0)
 
-func test_by_the_forks_at_the_latest() -> void:
+func test_by_luceria_at_the_latest() -> void:
 	for s in 60:
-		var c := _camp(6)
-		var b := _lost("byrsa", c, 200 + s)
+		var c := _camp(7)
+		var b := _lost("forks", c, 200 + s)
 		var u := Retreat.rear(b)[0]
 		if Retreat.roll(b, u) != "waiting": continue
 		var r: Dictionary = u.rec
 		Retreat.sound(c, b, r.uid)
-		assert_true(_has(c, r).size() > 0, "he's in camp before the Forks")
+		assert_true(_has(c, r).size() > 0, "he's in camp before Luceria")
 		assert_eq(Retreat.tonight(c).fate, "back")
 		return
 	fail_test("nobody got away")
@@ -336,7 +336,7 @@ func test_what_the_enemy_says_we_have_taken() -> void:
 	assert_false("a hill and" in Retreat.taken({"lost_eryx": true}))
 
 func test_nothing_is_promised_after_the_last_battle() -> void:
-	for id: String in ["byrsa", "forks"]:
+	for id: String in ["byrsa", "forks", "luceria"]:
 		var c := _camp(Campaign.CHAPTERS.find_custom(func(x: Dictionary) -> bool: return x.id == id))
 		var said := " ".join(Retreat.page(_lost(id, c)).price)
-		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "forks", "%s: %s" % [id, said])
+		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "luceria", "%s: %s" % [id, said])

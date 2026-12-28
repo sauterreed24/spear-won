@@ -28,8 +28,8 @@ static func learn() -> void:
 	var raw := FileAccess.get_file_as_bytes(Crowd.DIR + "anim.bin")
 	var wide := int(Crowd.meta.anim_floats_per_row)
 	var at := int(Crowd.meta.anim_rows)
-	for c: String in ["lie", "lie_down", "lie_up", "sit", "sit_down", "hail"]:
-		var n: int = {"lie": 2, "sit": 2, "hail": 25}.get(c, FULL)
+	for c: String in ["lie", "lie_down", "lie_up", "sit", "sit_down", "hail", "kneel", "kneel_down", "roof", "roof_down"]:
+		var n: int = {"lie": 2, "sit": 2, "hail": 25, "kneel": 2, "roof": 2}.get(c, FULL)
 		for i in n:
 			var k := smoothstep(0.0, 1.0, float(i) / (n - 1))
 			match c:
@@ -38,8 +38,12 @@ static func learn() -> void:
 				"lie_up": rows.append(_row(raw, wide, "idle", 0, _lie(1.0 - k)))
 				"sit": rows.append(_row(raw, wide, "idle_free", 0, _sit(1.0)))
 				"sit_down": rows.append(_row(raw, wide, "idle_free", 0, _sit(k)))
+				"kneel": rows.append(_row(raw, wide, "ready", 0, _kneel(1.0)))
+				"kneel_down": rows.append(_row(raw, wide, "ready", 0, _kneel(k)))
+				"roof": rows.append(_row(raw, wide, "ready", 0, _roof(1.0)))
+				"roof_down": rows.append(_row(raw, wide, "ready", 0, _roof(k)))
 				"hail": rows.append(_row(raw, wide, "idle", 0, _hail(sin(TAU * i / (n - 1.0)))))
-		var loop := c in ["lie", "sit", "hail"]
+		var loop := c in ["lie", "sit", "hail", "kneel", "roof"]
 		Crowd.meta.clips[c] = {"row": at, "frames": n, "loop": loop, "fps": 24}
 		Crowd.clips[c] = float((at * 256 + n) * 2 + (1 if loop else 0))
 		at += n
@@ -56,6 +60,16 @@ static func _sit(k: float) -> Dictionary:
 	var x := func(a: float) -> Basis: return Basis(Vector3.RIGHT, deg_to_rad(a * k))
 	return {"at": Vector3(0, -0.83 * k, 0.12 * k), "thigh_l": x.call(133.0), "calf_l": x.call(38.0), "foot_l": x.call(5.0), "thigh_r": x.call(126.0), "calf_r": x.call(30.0), "foot_r": x.call(5.0),
 		"spine_01": x.call(-24.0), "neck_01": x.call(-46.0), "upperarm_l": x.call(34.0), "lowerarm_l": x.call(48.0), "upperarm_r": x.call(34.0), "lowerarm_r": x.call(48.0)}
+
+## on one knee behind the shield, with the point out in front
+static func _kneel(k: float) -> Dictionary:
+	var x := func(a: float) -> Basis: return Basis(Vector3.RIGHT, deg_to_rad(a * k))
+	return {"at": Vector3(0, -0.45 * k, 0), "thigh_l": x.call(80.0), "calf_l": x.call(0.0), "foot_l": x.call(0.0), "thigh_r": x.call(-8.0), "calf_r": x.call(-88.0), "foot_r": x.call(-60.0)}
+
+## the shield flat over his head
+static func _roof(k: float) -> Dictionary:
+	var x := func(a: float) -> Basis: return Basis(Vector3.RIGHT, deg_to_rad(a * k))
+	return {"upperarm_l": x.call(80.0), "lowerarm_l": x.call(88.0)}
 
 static func _hail(s: float) -> Dictionary:
 	var x := func(a: float) -> Basis: return Basis(Vector3.RIGHT, deg_to_rad(a))

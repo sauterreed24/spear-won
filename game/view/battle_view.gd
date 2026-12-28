@@ -50,6 +50,7 @@ var wing: WingShow = null            ## the marshal on the wing, favours, and th
 var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
 var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var forks: PieceC                    ## the six ways out at the Caudine Forks
+var reader: PieceD                   ## Papirius and his tablet, at Luceria
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
 var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
@@ -72,6 +73,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(feats)
 	forks = PieceC.new(self)
 	add_child(forks)
+	reader = PieceD.new(self)
+	add_child(reader)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -91,6 +94,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
 	else: field.build(b.map, tod, b.weather)
 	forks.plant()
+	reader.plant()
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
@@ -545,7 +549,7 @@ func _matters(n: UnitNode) -> bool:
 ## what lies over the field: nothing painted on the field is worth reading half hidden behind it
 func _under_panels() -> Array[Rect2]:
 	var out: Array[Rect2] = [Rect2(0, 0, get_viewport().get_visible_rect().size.x, hud.under() - 8.0)]
-	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, war_ui.side if war_ui else null, general.tablet if general else null]:
+	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, reader.tablet, war_ui.side if war_ui else null, general.tablet if general else null]:
 		if c and c.is_visible_in_tree() and c.modulate.a > 0.2: out.append(c.get_global_rect())
 	return out
 
@@ -993,7 +997,7 @@ func _sync() -> void:
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
 	if wing: wing.sync()
-	if not preview: forks.sync()
+	if not preview: forks.sync(); reader.sync()
 	if fields: fields.sync()
 
 ## the small signs over a company
@@ -1254,6 +1258,7 @@ func _words_at() -> Rect2:
 	if hud.narrow or hud.auto: return Rect2()
 	var x := 10.0
 	if b.turn_started: x += maxf(48.0, hud.roll.get_global_rect().size.x if hud.roll and hud.roll.visible else 0.0) + 10.0
+	x = maxf(x, hud.corner.end.x + 10.0)
 	var at := Vector2(x, hud.under())
 	if general and general.advising() and not drawing and not royal.throwing: return Rect2(at, Vector2(GeneralShow.NOTE + 20.0, 84.0).max(general._note.get_combined_minimum_size()))
 	if prompts == null: return Rect2()
@@ -1266,6 +1271,7 @@ func _panels() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var w := _words_at()
 	if w.has_area(): out.append(w.grow(6.0))
+	if hud.corner.has_area(): out.append(hud.corner.grow(6.0))
 	if royal.throwing:
 		var vs := get_viewport().get_visible_rect().size
 		out.append(Rect2(vs.x - 270.0, vs.y - 196.0, 270.0, 196.0))       # the button, and what the hex is worth over it
@@ -1285,6 +1291,7 @@ func _rooms(foot := 100.0) -> Array[Rect2]:
 	var all := Rect2(vs.x * 0.09, top, vs.x * 0.86, vs.y - top - foot)
 	var out: Array[Rect2] = [all]
 	var w := _words_at()
+	if hud.corner.has_area(): w = w.merge(hud.corner) if w.has_area() else hud.corner
 	if w.has_area():
 		var y := w.end.y + 34.0
 		var x := w.end.x + 40.0
@@ -1815,7 +1822,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			hud.set_top(b, b.scenario.objective() if b.scenario else "")
 			if not preview:
 				Audio.sfx("turn")
-				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here else "war")
+				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here and not reader.here else "war")
 			# the dead of War are cleared twice as fast: a heap of them on the road would pass for a company
 			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
 			if b.mode == "war": Fx.of(self).gather()
@@ -1885,6 +1892,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await PieceShow.play(self, e)
 		"boat", "drill", "wagon", "lanes": await pieces.show([e])
 		"ring": await forks.play(e)
+		"tablet", "reserve", "brace": await reader.play(e)
 		"end":
 			_end_event = e
 
@@ -2433,7 +2441,7 @@ func _hover_words(sp: Vector2) -> void:
 	if wing: t += wing.words(o)
 	if square: t += square.base_words(b.hex_of(o))
 	if fields and chase == "": t += FieldBars.about(b, o)
-	hud.hover_tip(t + forks.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
+	hud.hover_tip(t + forks.over(o) + reader.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -4171,6 +4179,7 @@ func _teach() -> void:
 	else:
 		feats.teach()
 		forks.teach()
+		reader.teach()
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")
