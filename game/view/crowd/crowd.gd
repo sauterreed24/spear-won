@@ -358,6 +358,7 @@ func _process(_d: float) -> void:
 	if _look == 0: _weigh()
 
 var _look := 0
+var close := 1.0                 ## how near a man has to be to get the heaviest mesh. A film that shows whole armies asks for less
 
 ## each batch takes the weight of mesh its distance deserves, the fallen as well as the living
 func _weigh() -> void:
@@ -365,7 +366,7 @@ func _weigh() -> void:
 	if not cam: return
 	var eye := cam.global_position
 	var far: float = Quality.far_at()
-	var near := far * 0.4
+	var near := far * 0.4 * close
 	for b: Batch in blist:
 		var d := eye.distance_to(b.hide_at)
 		var beast := kit_set.has(b.kit) and not b.kit.begins_with("horse")

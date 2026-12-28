@@ -1363,13 +1363,15 @@ func show_words(t: String) -> void:
 func show_tip(c: Cell) -> void:
 	if not c: tip.visible = false; return
 	var t := c.ter()
-	var s := "[b]%s[/b]\n" % (c.name if c.name != "" else t.n)
+	var trees := Ring.on(_of) and c.t == "gate"          # what shuts a path at the Caudine Forks
+	var s := "[b]%s[/b]\n" % (c.name if c.name != "" else "Fallen pines" if trees else t.n)
 	# a gate that is down costs what any road does
 	s += "Impassable" if c.cost() >= 99 else "Move cost %s" % str(float(c.cost()) / 2.0).trim_suffix(".0")
 	if float(t.def): s += " · defence %+d%%" % roundi(float(t.def) * 100)
 	if t.has("heal"): s += " · heals %d" % int(t.heal)
 	if c.fire: s += " · burning"
-	if c.has_gate(): s += "\n[color=#eabd45]Gate, strength %d.[/color] %s" % [c.gate_hp, "Any company can batter it from next to it. Stone-throwers do far more, from range." if c.gate_side != "A" else "Ours."]
+	if trees: pass
+	elif c.has_gate(): s += "\n[color=#eabd45]Gate, strength %d.[/color] %s" % [c.gate_hp, "Any company can batter it from next to it. Stone-throwers do far more, from range." if c.gate_side != "A" else "Ours."]
 	elif c.t == "gate" and c.gate_side != "": s += "\n[color=#eabd45]The gate is broken.[/color] Companies can march through."
 	var note: String = note_fn.call(c) if note_fn.is_valid() else ""
 	if note != "": s += "\n" + note

@@ -31,6 +31,9 @@ static func build(f: Field) -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = c.i * 7919 + 13
 		var ctr := f.map.world(c)
+		if f.vale and (c.t in ["mount", "hill", "road", "gate"] or f.vale.step.has(c.i)):
+			if c.t == "mount": f.vale.plant(f, c, r, dens)
+			continue
 		match c.t:
 			"forest":
 				# trees round the edge of the hex, so the company inside stays readable from the tactics
@@ -101,7 +104,7 @@ static func build(f: Field) -> void:
 	_outer(f, rocks, dens)
 	for nm in _put:
 		var low: bool = nm.begins_with("maquis") or nm.begins_with("broom")
-		_multi(f, model(PROPS + "vegetation.glb", nm.trim_suffix("@far")), _put[nm], not nm.ends_with("@far") and (Field.quality >= 2 or not low), 0.0, "Veg_" + nm.replace("@", "_"))
+		_multi(f, model(PROPS + "vegetation.glb", nm.trim_suffix("@far")), _put[nm], not nm.ends_with("@far") and (Field.quality >= 2 or not low), 0.0, "Veg_" + nm.replace("@", "_").replace("#", "_"))
 	_rock_multis(f, rocks)
 	_stone_multi(f, stones)
 	_grass_patches(f)
@@ -114,6 +117,7 @@ static func _kind_at(p: Vector2, r: RandomNumberGenerator, wood: bool) -> String
 	if n < -0.02: return "olive"
 	return "oak"
 
+## a kind can have its leaves in another colour: "oak_gold", "pine_dark" (LEAF_LOOK)
 static func _add(nm: String, xf: Transform3D) -> void:
 	# far outside the field nothing needs to cast a shadow you could see
 	if xf.origin.x < _lit.position.x or xf.origin.z < _lit.position.y or xf.origin.x > _lit.end.x or xf.origin.z > _lit.end.y: nm += "@far"
@@ -124,7 +128,9 @@ static func _tree(f: Field, kind: String, p: Vector2, s: float, r: RandomNumberG
 	if f.road_dist(p.x, p.y) < 1.3: return
 	var h := f.height_at(p.x, p.y)
 	if h < Field.WATER_Y + 0.4: return
-	var nm: String = kind + "_" + str(r.randi_range(0, {"olive": 2, "oak": 1, "pine": 1}.get(kind, 0)))
+	var turned := kind.get_slice("_", 1) if "_" in kind else ""          # an oak whose leaves have turned
+	kind = kind.get_slice("_", 0)
+	var nm: String = kind + "_" + str(r.randi_range(0, {"olive": 2, "oak": 1, "pine": 1}.get(kind, 0))) + ("#" + turned if turned != "" else "")
 	var wide: float = {"olive": 2.0, "oak": 2.4, "pine": 2.2}.get(kind, 0.9)
 	var k: float = {"oak": 0.86, "pine": 0.86}.get(kind, 1.0) * s
 	# no two alike: a little lean, a little taller or squatter
@@ -215,6 +221,9 @@ const LEAF_LOOK := {
 	"cypress": [Color(1.05, 1.0, 0.86), Color(0.95, 0.95, 0.8), 0.9],
 	"maquis": [Color(1.1, 0.95, 0.8), Color(1.0, 0.97, 0.76), 0.4],
 	"broom": [Color(1.35, 1.25, 0.8), Color(1.0, 0.97, 0.7), 0.5],
+	"gold": [Color(2.1, 1.25, 0.45), Color(1.0, 0.95, 0.7), 0.7],
+	"rust": [Color(2.0, 0.78, 0.36), Color(1.0, 0.92, 0.72), 0.7],
+	"dark": [Color(0.72, 0.8, 0.78), Color(0.95, 1.0, 0.84), 0.8],
 }
 
 ## a mesh from a .glb by its node name, with leaf surfaces given the foliage shader
@@ -224,13 +233,13 @@ static func model(path: String, node := "") -> Mesh:
 	if not ResourceLoader.exists(path): return null
 	var ps: PackedScene = load(path)
 	var root := ps.instantiate()
-	var mi := _find_mesh(root, node)
+	var mi := _find_mesh(root, node.get_slice("#", 0))
 	var mesh: Mesh = null
 	if mi:
 		mesh = mi.mesh.duplicate()
 		for s in mesh.get_surface_count():
 			var m := mi.get_active_material(s)
-			mesh.surface_set_material(s, _prop_material(m))
+			mesh.surface_set_material(s, _prop_material(m, node.get_slice("#", 1) if "#" in node else ""))
 	root.free()
 	_mesh_cache[key] = mesh
 	return mesh
@@ -242,18 +251,19 @@ static func _find_mesh(n: Node, node: String) -> MeshInstance3D:
 		if m: return m
 	return null
 
-static func _prop_material(m: Material) -> Material:
+static func _prop_material(m: Material, turned := "") -> Material:
 	if not (m is BaseMaterial3D): return m
 	var bm: BaseMaterial3D = m
 	var nm := bm.resource_name.to_lower()
 	if nm.begins_with("leaves"):
+		if turned != "": nm += "#" + turned
 		if _mat_cache.has(nm): return _mat_cache[nm]
 		var sm := ShaderMaterial.new()
 		sm.shader = preload("res://view/foliage.gdshader")
 		leafy.append(sm)
 		heed_orders(sm)
 		sm.set_shader_parameter("leaves", bm.albedo_texture)
-		var look: Array = LEAF_LOOK.get(nm.trim_prefix("leaves_"), LEAF_LOOK.oak)
+		var look: Array = LEAF_LOOK.get(turned if turned != "" else nm.trim_prefix("leaves_"), LEAF_LOOK.oak)
 		sm.set_shader_parameter("tint", look[0])
 		sm.set_shader_parameter("sun_tint", look[1])
 		sm.set_shader_parameter("sway", look[2])

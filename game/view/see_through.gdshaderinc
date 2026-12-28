@@ -99,6 +99,9 @@ float over_order(vec2 foot) {
 	return t.r + t.g > 0.001 ? 1.0 : 0.0;
 }
 
+// a tree that has been brought down lies on the ground, so it hides nobody and none of this is for it
+bool felled(mat4 at) { return at[1].y < 0.6 * length(at[1].xyz); }
+
 // How small a tree is drawn: where an order lies on its hex, and in the middle of a fight (Field._fights).
 float tree_size(vec2 foot) {
 	float k = over_order(foot);
