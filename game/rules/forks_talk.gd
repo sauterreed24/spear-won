@@ -166,7 +166,7 @@ static func _killed(one: String, both: bool) -> Array:
 	if both: out.append({"c": "veturius", "t": "He won't, Spurius. The consuls go first, then. That's one thing we've agreed on today."})
 	out.append_array([
 		{"c": "alexander", "t": "I stayed and watched at Tyre, and I'll stay for this. You'll have to shout it, {H}. I'm sorry about that.",
-			"dead": {"c": "ptolemy", "t": "He stayed and watched at Tyre. You'll have to shout it, {H}, so I suppose you're staying too."}},
+			"dead": {"c": "perdiccas", "t": "He stayed and watched at Tyre, so we'll all stay and watch. You'll have to shout it, {H}. Nobody else here can."}},
 		{"c": "ptolemy", "t": "It took until noon. I've put down how many."},
 		{"c": "menon", "t": "I was in the ranks at Opis when they came along picking men out. I kept thinking about that while they were counting."},
 		{"c": "scout", "t": "Capua has shut its gates, and Neapolis did it after them. We asked for bread and a woman on the wall told us to eat grass."}])
