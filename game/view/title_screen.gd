@@ -98,10 +98,10 @@ func show_page(p: String) -> void:
 		"main":
 			_words.text = "323 BC. Alexander has been eleven days in bed with a fever. You are Menon, a file leader of the hypaspists."
 			if saved != null and int(saved.data.ch) > 0: _words.text = "322 BC. Alexander turned west. You ride beside him and shout what he says, because he can't."
-			if done: _words.text = "Carthage has fallen and %s's story is told for now. Start a new campaign to make different choices." % saved.data.name
+			if done: _words.text = "The rest of the war in Italy hasn't been written yet, so %s's story stops here for now. Start a new campaign to make different choices." % saved.data.name
 			if has.get("battle"): _add("Continue the battle", "The fight you left, on the turn you left it", "battle")
 			elif going: _add("Continue the campaign", _place(saved), "campaign")
-			_page("New campaign", "Seven battles, from the beach to Carthage", "new")
+			_page("New campaign", "Eight battles, from a beach in Sicily to the hills above Naples", "new")
 			if has.get("war"): _page("War for Sicily", "Your war is waiting", "war")
 			else: _add("War for Sicily", "Macedon, Carthage, Rome or Syracuse, for the whole island", "war_new")
 			if has.get("field"): _page("A single battle", "You left one unfinished", "field")

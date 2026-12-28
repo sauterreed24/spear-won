@@ -224,7 +224,7 @@ func choose(i: int) -> Dictionary:
 				"dead": {"c": "agathocles", "t": "King of Carthage. My father made pots. Don't look at me like that, Ptolemy. I'll be the most loyal tyrant you ever had, whichever of you it turns out to be."}},
 			{"c": "ptolemy", "t": "That's what worries me."}]
 	return {"lines": Story.heard(lines, Story.now(self)), "talents": 800 if i == 1 else 300, "unlock": [],
-		"log": ["Spared Carthage", "Destroyed Carthage", "Gave Carthage to Agathocles"][i], "final": true}
+		"log": ["Spared Carthage", "Destroyed Carthage", "Gave Carthage to Agathocles"][i], "act_end": true}
 
 ## the fleet that was kept at Cape Hermaeum, once it has rowed in
 func ships() -> Array:

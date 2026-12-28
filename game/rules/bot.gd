@@ -285,7 +285,7 @@ func _orders() -> void:
 		var usual := Battle.default_order(u.d)
 		u.order = "advance" if goes_on and usual == "follow" else usual if goes_on else "with"
 	if b.scenario and pieces: b.scenario.bot_piece(self, "orders")
-	if b.over or Pursuit.on(b): return
+	if b.over or Pursuit.on(b) or (b.scenario and pieces and b.scenario.bot_has_it()): return
 	_commands(hero)
 	_near_elephants()
 	_break_plan()

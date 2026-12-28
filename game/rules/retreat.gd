@@ -2,7 +2,7 @@ class_name Retreat
 extends RefCounted
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7). A battle that is lost, or as good as lost, can be left behind:
 ## somebody holds the rear, the marshal on the wing gets the army away and takes the credit for it, and the war goes on to
-## the next chapter. From Eryx to the Tunis, and never twice running.
+## the next chapter. From Eryx to the Caudine Forks, and never twice running.
 ##
 ## The page is page(b), and sound(camp, b, who) does it. Pass it the campaign the battle was fought with, not one reloaded
 ## from before it. What became of the rearguard is heard in camp (tonight).
@@ -12,7 +12,7 @@ extends RefCounted
 ## envoy is waiting for an answer), "waiting" (nobody knows), "back", "ransomed", "sold", "wing". due: the chapter it is told in
 
 const FIRST := 1                ## chapters, from Eryx
-const LAST := 5                 ## to the Tunis
+const LAST := 7                 ## to the Caudine Forks
 const FROM := 4                 ## the first turn it can be sounded in battle
 const UNDER := 100.0 / 3.0      ## and what our bar must be below
 const SHOWN := 3
@@ -21,7 +21,7 @@ const GROUND := ["hill", "forest", "ford"]
 const RANSOM := 100             ## in tens of drachmae, as in the war chest
 const HALF := 0.5
 const DOWN := 2.0 / 3.0          ## Menon's strength in the next battle if he fell in this one
-const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan"}      ## the company more they bring to each
+const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan", 7: "hastati"}      ## the company more they bring to each
 
 ## which of a chapter's options the marshal takes, and the words for it
 const CHOICE := {
@@ -161,17 +161,17 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	if id == "landing": camp.data.flags.erase("numidAlly")
 	for k: String in res.get("unlock", []): if not k in camp.data.unlocked: camp.data.unlocked.append(k)
 	camp.data.log.append(LOG[sc.id()])
-	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": LOG[sc.id()], "act_end": res.get("act_end", false), "fleet": res.get("fleet", ""),
+	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": LOG[sc.id()], "act_end": res.get("act_end", false), "final": res.get("final", false), "act": int(camp.chapter_meta().get("act", 1)), "fleet": res.get("fleet", ""),
 		"unlock": res.get("unlock", []), "captains": Captains.settle(camp, b)}
 	out.lines = Story.heard(_goodbye(b, u) + told[0] + res.get("lines", []) + told[1], camp.data.flags)
 	camp.data.rear.led = out.who if out.who in Rivals.IDS else "perdiccas"
 	camp.data.retreats = int(camp.data.get("retreats", 0)) + 1
 	camp.data.last_retreat = ch
 	camp.data.ch = ch + 1
-	# a winter in Sicily between the acts: everyone who can come back has
-	if out.act_end: for r in camp.data.roster: r.short = 0
+	# a winter in Sicily between the acts, or the crossing to Italy: everyone who can come back has
+	if out.act_end: camp.mend()
 	Rivals.trim(camp)
-	# (Carthage is the last evening there is, so one who is lost at the Tunis walks in at once)
+	# (the evening before the Forks is the last there is, so one who is lost at Carthage walks in at once)
 	evening(camp)
 	return out
 
@@ -184,7 +184,7 @@ static func _stay(camp: Campaign, u: Unit, fate: String) -> void:
 	# (if his captain was killed in the fighting, the man who took over goes unnamed)
 	if fate == "dead" and r.get("cap") is Dictionary and not u.cap_fell:
 		camp.data.dead.append({"n": r.cap.n, "from": r.cap.from, "s": r.cap.s, "t": r.t, "of": r.get("name", DB.unit(r.t).n), "ch": ch})
-	camp.data.rear = {"fate": fate, "due": mini(LAST + 1, ch + (2 if fate == "waiting" else 1)), "told": ch + 1, "n": r.get("name", DB.unit(r.t).n), "cap": Company.title(r) if r.get("cap") is Dictionary else "",
+	camp.data.rear = {"fate": fate, "due": mini(LAST, ch + (2 if fate == "waiting" else 1)), "told": ch + 1, "n": r.get("name", DB.unit(r.t).n), "cap": Company.title(r) if r.get("cap") is Dictionary else "",
 		"company": {} if fate == "dead" else r}
 
 # ------------------------------------------------------------------ the evenings after

@@ -25,12 +25,13 @@ const FOLK := {
 	"thr": [["Langaros", "Bithys", "Kotys", "Teres", "Sitas", "Dizas", "Mokas", "Skorylos", "Brasos", "Dentes"], ["the Strymon", "the Haimos", "the Nestos", "Paionia"]],
 	"cre": [["Eurybotas", "Ombrion", "Brotachos", "Lasthenes", "Sosos", "Kydas", "Androkles", "Praxos", "Melanthios", "Tauron"], ["Gortyn", "Knossos", "Lyttos", "Kydonia", "Phaistos", "Polyrrhenia"]],
 	"sic": [["Herakleidas", "Nikeratos", "Sosis", "Kallias", "Archias", "Hermon", "Philistos", "Xenias", "Artimon", "Phalakros"], ["Syracuse", "Gela", "Akragas", "Segesta", "Entella", "Leontini"]],
+	"sam": [["Ovius", "Pacius", "Statius", "Novius", "Trebius", "Herius", "Minatus", "Gellius", "Staius", "Numerius"], ["Caudium", "Maleventum", "Bovianum", "Aesernia", "Saepinum", "Telesia"]],
 	"ind": [["Chandaka", "Nandin", "Kapila", "Vasu", "Devadatta"], ["Taxila", "the Hydaspes", "Gandhara"]],
 	"eng": [["Charias", "Aristion", "Kallikles", "Agesistratos", "Zopyros"], ["Pherai", "Larissa", "Krannon"]]}
 const FOLK_OF := {"agrianian": "thr", "agrhunter": "thr", "prodromoi": "thr", "archer": "cre", "cretanmaster": "cre", "peltast": "sic", "syrcav": "sic", "hoplite": "sic",
-	"elymian": "sic", "campanian": "sic", "elephantM": "ind", "lithobolos": "eng"}
+	"elymian": "sic", "campanian": "sic", "samnite": "sam", "elephantM": "ind", "lithobolos": "eng"}
 const HELM_OF := {"hypaspist": "phryg", "argyraspid": "phryg", "agema": "phryg", "phalanx": "cor", "asthetairoi": "cor", "companion": "boeot", "royalile": "boeot", "prodromoi": "boeot",
-	"hoplite": "cor", "syrcav": "boeot", "elymian": "band", "campanian": "monte", "elephantM": "wrap"}
+	"hoplite": "cor", "syrcav": "boeot", "elymian": "band", "campanian": "monte", "samnite": "monte", "elephantM": "wrap"}
 const CRESTS := ["#9a74ff", "#eabd45", "#45c0e0", "#a6c450", "#e0475a", "#efe2c6"]
 
 ## half the wounded are back with their company by the next battle

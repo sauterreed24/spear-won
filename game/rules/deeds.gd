@@ -91,12 +91,14 @@ static func story(sm: Dictionary, camp: Campaign) -> Array:
 	var ids := ["first"]
 	if sm.get("swift", false): ids.append("swift")
 	if sm.get("whole", false): ids.append("whole")
-	if sm.get("final", false):
-		var f: Dictionary = camp.data.flags
-		var st: Dictionary = camp.data.stars
-		ids.append("story")
+	# what became of Carthage is settled at Carthage
+	var f: Dictionary = camp.data.flags
+	if sm.get("id", "") == "byrsa":
 		if f.get("carthSpared"): ids.append("spare")
 		if f.get("carthBurned"): ids.append("burn")
+	if sm.get("final", false):
+		var st: Dictionary = camp.data.stars
+		ids.append("story")
 		if Campaign.CHAPTERS.all(func(c): return int(st.get(c.id, 0)) >= 2): ids.append("laurels")
 		if float(camp.data.get("diff", 1.0)) > 1.1: ids.append("comp")
 	return gain(ids)
