@@ -198,7 +198,7 @@ func on_gate(_g: Cell) -> void:
 	state.breach = 1
 
 func outro() -> Dictionary:
-	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to the Pillars of Heracles."},
+	var opts := [{"t": "Spare Carthage", "s": "It keeps its walls and its gods and gives up its fleet. Its ships carry the army to Italy, and to the Pillars of Heracles after that."},
 		{"t": "Destroy Carthage", "s": "Burn it and sell its people, as Rome would in 146 BC. +8,000 drachmae."}]
 	if _flag("agaHired"): opts.append({"t": "Give it to Agathocles", "s": "A Greek tyrant rules Carthage and pays you tribute."})
 	return {"lines": Story.heard(Tale.found(self, "hasdrubal") + Tale.after(self, "hasdrubal") + [

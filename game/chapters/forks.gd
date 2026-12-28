@@ -20,10 +20,11 @@ var bot_how := "good"   ## how the bot plays it (Ring.bot)
 var looked := {}        ## where the consuls were looking when the screen was last told
 
 func id() -> String: return "forks"
-func objective() -> String: return ForksTalk.objective(Ring.laid(battle), Ring.out(battle), Ring.LOSE)
+func objective() -> String: return ForksTalk.objective(Ring.out(battle), Ring.LOSE)
 func enemy_name() -> String: return "The consuls move"
-func lose_text() -> String: return ForksTalk.lost()
-func intro_lines() -> Array: return Story.heard(ForksTalk.intro(camp.data.flags if camp else {}), Story.now(self))
+func lose_text() -> String: return "%s of their companies are on the road behind you." % Company._num(Ring.LOSE).capitalize() if Ring.out(battle) >= Ring.LOSE else "The army is broken."
+func intro_lines() -> Array: return ForksTalk.intro(Story.now(self))
+func meet_line(who: String) -> String: return ForksTalk.meet(who)
 
 func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	var b := super(c, diff, seed_value)
@@ -107,21 +108,21 @@ func cell_note(c: Cell) -> String: return Ring.note(battle, c)
 # ------------------------------------------------------------------ that night
 
 func outro() -> Dictionary:
-	var f: Dictionary = camp.data.flags if camp else {}
-	var o := ForksTalk.night(f, Ring.names(battle))
-	return {"lines": Story.heard(Tale.found(self, "postumius") + Tale.after(self, "postumius") + o.lines, Story.now(self)), "who": "menon", "prompt": o.prompt, "options": ForksTalk.options()}
+	var f := Story.now(self)
+	var x := Ring.names(battle)
+	var lines := []
+	for who: String in x.hurt: lines.append(Tale.FOUND[who].duplicate())
+	return {"lines": Story.heard(lines, f) + ForksTalk.night(f, x.sat.map(func(l: Dictionary) -> String: return l.n)), "who": "menon", "prompt": ForksTalk.PROMPT, "options": ForksTalk.options().map(func(o: Array) -> Dictionary: return {"t": o[0], "s": o[1]})}
 
 const DID := ["forksFreed", "forksKilled", "forksYoke"]
 const PAID := [0, 0, 800]
 
-## 0, 1 and 2 are the player's. LEFT is what a retreat from here comes to: they all marched out to Luceria (Retreat.CHOICE)
-const LEFT := 3
-
+## flags.caudine is for Luceria: who sat down here and who got out over the top, by name, kind and level (Ring.roll). If the field was
+## left to them (Retreat), only the ones who were already sitting sat
 func choose(i: int) -> Dictionary:
-	if i == LEFT:
-		camp.data.flags.forksLost = 1
-		camp.data.flags.caudine = Ring.left(battle)
-		return {"lines": [], "talents": 0, "unlock": [], "log": "", "final": true}
-	camp.data.flags[DID[i]] = 1
-	camp.data.flags.caudine = Ring.names(battle)
-	return {"lines": Story.heard(ForksTalk.after(i, camp.data.flags), Story.now(self)), "talents": PAID[i], "unlock": ["samnite"] if i == 2 else [], "log": ForksTalk.log(i), "final": true}
+	var f: Dictionary = camp.data.flags
+	var x: Dictionary = Ring.left(battle) if Retreat.sounded(battle) else Ring.names(battle)
+	f[DID[i]] = 1
+	f.caudine = x
+	var gone: Array = x.out.map(func(l: Dictionary) -> String: return l.k if l.t in ForksTalk.NAMES else "")
+	return {"lines": ForksTalk.after(i, Story.now(self), ForksTalk.NAMES.keys().filter(func(k: String) -> bool: return not k in gone)), "talents": PAID[i], "unlock": ["samnite"] if i == ForksTalk.YOKE else [], "log": ForksTalk.log(i), "final": true}

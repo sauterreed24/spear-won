@@ -311,8 +311,11 @@ static func show(b: Battle, way: int, up: bool) -> bool:
 	of(b).shown[way] = 1 if up else 0
 	var c := count(b)
 	b.emit("ring", {"what": "show", "way": way, "on": up, "ids": _ours_at(b, way).map(func(u: Unit) -> int: return u.id), "band": c.bands[way] > 0, "bands": _which(c.bands), "shields": _shields(b, c, way)})
-	if up: once(b, "show")
+	var was: Dictionary = (b.scenario as ChapterForks).looked.duplicate()
 	looks(b)
+	# whoever was going there has seen them and turned round
+	var now := eyes(b)
+	for id: int in now: if up and was.get(id, {}).get("way", -1) == way and now[id].way != way: once(b, "show", b.unit_by_id(id).boss); break
 	b._look_again()
 	return true
 
@@ -328,7 +331,7 @@ static func looks(b: Battle) -> void:
 		if was.get("way", -1) != now[id].way or was.get("how", "") != now[id].how:
 			if now[id].how == "back":
 				b.emit("ring", {"what": "backs", "id": id, "way": now[id].way})
-				once(b, "backs")
+				_commits(b, b.unit_by_id(id).boss)
 			b.emit("ring", {"what": "look", "id": id, "way": now[id].way, "was": was.get("way", -1), "how": now[id].how, "stage": now[id].stage, "why": now[id].why, "path": now[id].path})
 	sc.looked = now
 
@@ -375,10 +378,13 @@ static func fell(b: Battle, way: int) -> bool:
 	if ids.is_empty():
 		_heart(b, EMPTY, "empty")
 		b.log_chron("The trees came down across %s with nobody under them, and the Romans cheered." % _name(b, way), "bad")
-		once(b, "empty")
+		var now := eyes(b)
+		var who := ""
+		for id: int in now: if now[id].way == way: who = b.unit_by_id(id).boss
+		once(b, "empty", who)
 	else:
 		b.log_chron("The trees came down across %s behind %s." % [_name(b, way), _list(b, ids)], "gold")
-		once(b, "fell")
+		once(b, "fell", _whose(b, b.unit_by_id(ids[0])))
 		for n in r.armies.size():
 			var a: Dictionary = r.armies[n]
 			if not ids.any(func(id: int) -> bool: return id in a.ids): continue
@@ -578,14 +584,14 @@ static func done(b: Battle) -> void:
 				r.found[w.k] = b.turn; r.shown[w.k] = 0
 				b.emit("ring", {"what": "found", "way": w.k, "by": u.id})
 				b.log_chron("They've seen who is holding the shields at %s. The shepherds ran." % _name(b, w.k), "bad")
-				once(b, "found")
+				once(b, "found", _whose(b, u))
 			_report(b, w.k, u, c)
 	for id: int in gets_out(b): _out(b, b.unit_by_id(id))
 	for w: Dictionary in ground(b).ways: if closed_off(b, w.k) and r.fell[w.k] <= b.turn: _lay_down(b, w.k)
 	if b.turn >= HUNGRY and not b.over:
 		Army.hit(b, "B", HUNGER, "hunger")
 		b.emit("ring", {"what": "hunger", "n": HUNGER})
-		once(b, "hunger")
+		once(b, "hunger", "postumius")
 
 ## what the men he sent up can see from there: anybody within a hex of the top
 static func _report(b: Battle, w: int, u: Unit, c: Dictionary) -> void:
@@ -596,7 +602,6 @@ static func _report(b: Battle, w: int, u: Unit, c: Dictionary) -> void:
 	else: a.clear = w
 	b.emit("ring", {"what": "scouts", "way": w, "id": u.id, "saw": c.there[w], "clear": n == 0})
 	b.log_chron("%s looked over the top at %s and saw %s." % [b.chron_name(u), _name(b, w), "nobody" if n == 0 else "%d compan%s of ours" % [c.there[w], "y" if c.there[w] == 1 else "ies"]], "good" if n == 0 else "warn")
-	once(b, "scouts")
 
 ## they take heart, but never beyond what they came with
 static func _heart(b: Battle, n: float, why: String, id := 0) -> void: Army.hit(b, "B", -minf(n, maxf(0.0, 100.0 - Army.morale(b, "B"))), why, id)
@@ -613,7 +618,8 @@ static func _out(b: Battle, u: Unit) -> void:
 	b.emit("ring", {"what": "out", "id": u.id, "way": w, "n": r.gone.size(), "name": u.name})
 	b.log_chron("%s got out by %s. That's %d." % [b.chron_name(u), _name(b, w), r.gone.size()], "bad")
 	_heart(b, GOT_OUT, "out", u.id)
-	once(b, "out_near" if r.gone.size() == LOSE - 1 else "out")
+	if r.gone.size() == LOSE: b.scenario.say(ForksTalk.lost())
+	elif r.gone.size() < LOSE: once(b, "out_near" if r.gone.size() == LOSE - 1 else "out", _whose(b, u))
 
 static func _lay_down(b: Battle, w: int) -> void:
 	var r := of(b)
@@ -638,7 +644,7 @@ static func _lay_down(b: Battle, w: int) -> void:
 		if u.boss != "": Army.lord_fell(b, u)
 	b.mom = mini(6, b.mom + 1)
 	Army.note(b)
-	once(b, "laid")
+	once(b, "laid", _whose(b, list[0]))
 
 ## whose they are: the company on the top, or the one beside it that has struck last
 static func _taker(b: Battle, w: int) -> Unit:
@@ -659,21 +665,35 @@ static func roll(b: Battle) -> Dictionary:
 	var r := of(b)
 	var sat: Array = r.laid.duplicate(true)
 	for u in b.side_units("B"): sat.append(_line(b, u))
-	return {"sat": sat, "out": r.gone.duplicate(true), "dead": r.armies.filter(func(a: Dictionary) -> bool: return not b.unit_by_id(a.lead).alive() and not sat.any(func(x: Dictionary) -> bool: return x.id == a.lead)).map(func(a: Dictionary) -> String: return a.k)}
+	return {"sat": sat, "out": r.gone.duplicate(true), "hurt": r.armies.filter(func(a: Dictionary) -> bool: return not b.unit_by_id(a.lead).alive() and not sat.any(func(x: Dictionary) -> bool: return x.id == a.lead)).map(func(a: Dictionary) -> String: return a.k)}
 
 static func sit(b: Battle) -> void:
 	of(b).names = roll(b)
 	b.scenario.state.general = "taken"
 	b.emit("ring", {"what": "sit", "rings": Army.rings(b, "B"), "consuls": b.side_units("B").filter(func(u: Unit) -> bool: return u.boss != "").map(func(u: Unit) -> int: return u.id)})
 	b.log_chron("The Romans sat down in the grass, a company at a time, and the horns stopped.", "gold")
+	once(b, "sit", "postumius")
 
 ## something is said over it the first time it happens
-static func once(b: Battle, k: String) -> void:
+## (who: the consul it happened to. If he has gone, the other one speaks for both, and if they've both gone nobody does)
+static func once(b: Battle, k: String, who := "") -> void:
 	var said: Dictionary = of(b).said
 	if said.has(k): return
 	said[k] = 1
-	var l := ForksTalk.once(k)
+	var here: Array = b.side_units("B").filter(func(u: Unit) -> bool: return u.boss != "").map(func(u: Unit) -> String: return u.boss)
+	if not who in here: who = here[0] if here.size() else ""
+	var l := ForksTalk.once(k, Story.now(b.scenario), who if who != "" else "postumius")
+	if who == "": l = l.filter(func(x: Dictionary) -> bool: return not x.c in ForksTalk.NAMES)
 	if l.size(): b.scenario.say(l)
+
+static func _commits(b: Battle, who: String) -> void:
+	if who == "" or of(b).said.has("up " + who): return
+	of(b).said["up " + who] = 1
+	b.scenario.say(ForksTalk.commit(who))
+
+static func _whose(b: Battle, u: Unit) -> String:
+	var a := army_of(b, u)
+	return str(a.get("k", ""))
 
 # ------------------------------------------------------------------ hooks
 
@@ -705,7 +725,9 @@ static func turn(b: Battle, side: String) -> void:
 	var sc: ChapterForks = b.scenario
 	if side == "A":
 		looks(b)
-		if gets_out(b).size() == 0 and out(b) == LOSE - 1: once(b, "out_near")
+		# what they learned from the trees is said when it's our turn to do something about it
+		for a: Dictionary in of(b).armies:
+			if a.stage and lead(b, a): once(b, "scouts" if a.stage == 1 else "backs", a.k)
 		return
 	_muster(b)
 	# Craterus has seen somebody he likes the look of
@@ -713,8 +735,8 @@ static func turn(b: Battle, side: String) -> void:
 		var u := b.unit_by_id(id)
 		if u.alive() and post(b, u) != sc.posts[id] and _ours_at(b, sc.posts[id]).is_empty(): once(b, "craterus")
 
-## for the outro and the campaign: {sat, out, dead: the consuls who were killed}
-static func names(b: Battle) -> Dictionary: return of(b).get("names", {"sat": [], "out": [], "dead": []})
+## for the outro and the campaign: {sat, out, hurt: the consuls who were cut down fighting}
+static func names(b: Battle) -> Dictionary: return of(b).get("names", {"sat": [], "out": [], "hurt": []})
 
 static func note(b: Battle, c: Cell) -> String:
 	if not on(b): return ""
@@ -860,7 +882,7 @@ static func _bot_good(b: Battle) -> void:
 static func left(b: Battle) -> Dictionary:
 	var x := roll(b)
 	var down: Array = of(b).laid.map(func(l: Dictionary) -> int: return l.id)
-	return {"sat": x.sat.filter(func(l: Dictionary) -> bool: return l.id in down), "out": x.out + x.sat.filter(func(l: Dictionary) -> bool: return not l.id in down), "dead": x.dead}
+	return {"sat": x.sat.filter(func(l: Dictionary) -> bool: return l.id in down), "out": x.out + x.sat.filter(func(l: Dictionary) -> bool: return not l.id in down), "hurt": x.hurt}
 
 ## the ones behind push. How much harder this blow is for it
 static func push(b: Battle, a: Unit) -> float:
