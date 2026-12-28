@@ -87,7 +87,7 @@ static func _give_up(p: PieceC, n: UnitNode, w: int, sec: float) -> void:
 		if not m.alive: continue
 		var at := n.man_pos(m) + UP * 1.1
 		var wait := randf() * sec
-		if Crowd.meta.shields.has(m.kit): p.props.heap(w, UnitNode.CLOTH.rom, at, wait)
+		if Crowd.meta.shields.has(m.kit): p.props.heap(w, at, wait)
 	Audio.sfx("shields_down", n.position)
 	await v.wait(sec * 0.5)
 	if not is_instance_valid(n) or n.crowd == null: return
@@ -106,7 +106,7 @@ static func _laid(p: PieceC, e: Dictionary) -> void:
 	if men.is_empty(): return
 	if _quick(p):
 		for n in men:
-			for i in 12: p.props.heap(w.k, UnitNode.CLOTH.rom)
+			for i in 12: p.props.heap(w.k)
 			n.queue_free()
 		return
 	var pile := p.props.pile_at(w.k)
@@ -223,14 +223,15 @@ static func _sit(p: PieceC, e: Dictionary) -> void:
 	var side := Vector3(-from.z, 0, from.x)
 	var far := 15.0
 	for n in all: far = maxf(far, (n.position - mid).length() + 8.0)
-	far = minf(far, 27.0)
-	var look := mid + UP * 0.5
+	far = minf(far, 28.0)
+	var look := mid + from * 1.5 + UP * 0.5
 	var eye := f.ground(mid + from * far + side * 5.0, 0.0)
-	eye.y = mid.y + far * 0.52
+	eye.y = mid.y + far * 0.7
 	await f.go_in(eye, look, 1.1, 46.0)
 	if not f.on(): return
-	f.move(eye - side * 9.0 - from * 5.0 - UP * 2.5, look, 8.5)
+	f.move(eye - side * 9.0 - from * 3.0 - UP * 2.0, look, 8.5)
 	var litter := BreakShow.Litter.new(320)
+	litter.multimesh.mesh = RingProps.scutum()
 	v.add_child(litter)
 	var gap := clampf(4.2 / all.size(), 0.22, 0.7)
 	for n in all:
@@ -253,5 +254,5 @@ static func _sits(v: BattleView, n: UnitNode, litter: BreakShow.Litter) -> void:
 		var had: bool = Crowd.meta.shields.has(m.kit)
 		if not BreakShow.strip(n, m) and m.kit in ["cav_king"]: continue
 		if n.riders: continue
-		if had: litter.toss(at, Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.6, UnitNode.CLOTH.rom)
+		if had: litter.toss(at, Vector3(randf() - 0.5, 0, randf() - 0.5) * 0.6, UnitNode.CLOTH.rom); litter.multimesh.set_instance_color(litter.n - 1, RingProps.paint())
 		n.crowd.play(m.h, "sit_down", randf() * 0.7 / v.spd)

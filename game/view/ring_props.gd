@@ -83,8 +83,8 @@ func _plant() -> void:
 			stumps.set_instance_transform(at, Transform3D(Basis(Vector3.UP, r.randf() * TAU), p))
 			for l in LOGS: _logs.set_instance_transform(at * LOGS + l, NONE)
 		_set_pines(w.k)
-	_heaps = _many(Fx._shield_mesh(), ways.size() * HEAP, true, Fx.shield_paint())
-	for i in _heaps.instance_count: _heaps.set_instance_transform(i, NONE); _heaps.set_instance_color(i, Color.WHITE)
+	_heaps = _many(scutum(), ways.size() * HEAP, true, Fx.shield_paint())
+	_heaps.visible_instance_count = 0
 
 ## a round of timber standing on its end, bark outside and pale where the saw went
 static func _timber(r: float, h: float, band: float) -> ArrayMesh:
@@ -164,24 +164,54 @@ func _heap_xf(w: int, i: int) -> Transform3D:
 	r.seed = w * 1000 + i
 	var row := 0
 	var n := i
-	for wide: int in [11, 8, 6, 3, 2]:
+	for wide: int in [14, 9, 5, 2]:
 		if n < wide: break
 		n -= wide; row += 1
-	var out: float = [0.85, 0.62, 0.42, 0.2, 0.05][mini(row, 4)] * sqrt(r.randf_range(0.35, 1.0))
+	var out: float = [1.35, 0.9, 0.5, 0.15][mini(row, 3)] * sqrt(r.randf_range(0.25, 1.0))
 	var a := r.randf() * TAU
 	var p := pile_at(w) + Vector3(cos(a) * out, 0, sin(a) * out)
-	p.y = f.height_at(p.x, p.z) + 0.05 + row * 0.13
-	return Transform3D((Basis(Vector3(-sin(a), 0, cos(a)), -r.randf_range(0.05, 0.4) * out) * Basis(Vector3.UP, r.randf() * TAU)).scaled(Vector3.ONE * 1.12), p)
+	p.y = f.height_at(p.x, p.z) + 0.1 + row * 0.17
+	var e := 0.8
+	var up := Vector3(f.height_at(p.x - e, p.z) - f.height_at(p.x + e, p.z), 2.0 * e, f.height_at(p.x, p.z - e) - f.height_at(p.x, p.z + e)).normalized()
+	var bank := Basis(Quaternion(Vector3.UP, up))
+	return Transform3D((bank * Basis(Vector3(-sin(a), 0, cos(a)), -r.randf_range(0.05, 0.55)) * Basis(Vector3.UP, r.randf() * TAU)).scaled(Vector3.ONE * 1.12), p + up * 0.05)
+
+## a Roman's shield lying on its back: long and oval, a cream spine down it and a cream saltire, bound with bronze
+static var _scutum: ArrayMesh
+static func scutum() -> ArrayMesh:
+	if _scutum: return _scutum
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 20
+	var out := [0.0, 0.16, 0.36, 0.55, 0.74, 0.9, 1.0]
+	var spot := func(i: int, k: int) -> Array:
+		var x: float = cos(TAU * k / n) * out[i]; var z: float = sin(TAU * k / n) * out[i]
+		var cream: bool = absf(x) < 0.17 and absf(z) < 0.8 or i > 1 and i < 5 and absf(absf(x) - absf(z)) < 0.2
+		var c := Color(0.62, 0.42, 0.2) if i >= 5 else Color(2.2, 2.6, 2.3) if cream else Color.WHITE
+		return [Vector3(x * 0.33, 0.17 * (1.0 - x * x) + (0.05 if absf(x) < 0.17 and absf(z) < 0.6 else 0.0), z * 0.6), Vector3(x * 0.8, 1.0, z * 0.1).normalized(), c]
+	for i in out.size() - 1:
+		for k in n:
+			for q: Array in [[i, k], [i + 1, k + 1], [i, k + 1], [i, k], [i + 1, k], [i + 1, k + 1]]:
+				var s: Array = spot.call(q[0], q[1])
+				st.set_color(s[2]); st.set_normal(s[1]); st.add_vertex(s[0])
+	_scutum = st.commit()
+	return _scutum
+static func release() -> void: _scutum = null
+## red paint that has been lived with, and here and there one that lost it
+static func paint() -> Color:
+	if randf() < 0.1: return Color(0.3, 0.2, 0.12)
+	return UnitNode.CLOTH.rom.darkened(randf_range(0.2, 0.55))
 
 ## another shield on the pile, thrown there from `from` or lying there already
-func heap(w: int, dye: Color, from := Vector3.INF, wait := 0.0) -> void:
+func heap(w: int, from := Vector3.INF, wait := 0.0) -> void:
 	if heaped[w] >= HEAP: return
-	var i := w * HEAP + heaped[w]
+	var i := _heaps.visible_instance_count
+	_heaps.visible_instance_count += 1
 	var to := _heap_xf(w, heaped[w])
 	heaped[w] += 1
-	_heaps.set_instance_color(i, Fx.scuffed(dye))
+	_heaps.set_instance_color(i, paint())
 	if from == Vector3.INF: _heaps.set_instance_transform(i, to)
-	else: _flying.append([i, from, to, 0.0, wait])
+	else: _heaps.set_instance_transform(i, NONE); _flying.append([i, from, to, 0.0, wait])
 
 func _process(d: float) -> void:
 	for x: Array in _flying.duplicate():

@@ -10,6 +10,8 @@ func _exit_tree() -> void:
 	StandardNode.release()
 	WingShow.release()
 	PlanSigns.release()
+	GroundLine.release()
+	RingProps.release()
 	PlanTablet.release()
 	SquareView.release()
 	Fx.release()

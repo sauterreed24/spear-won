@@ -70,7 +70,7 @@ func sync() -> void:
 	for w: Dictionary in ways:
 		_trees(w, false)
 		if w.spent and props.heaped[w.k] == 0 and int(Ring.of(b).used[w.k]) > w.shut.size() and not w.open:
-			for i in (int(Ring.of(b).used[w.k]) - w.shut.size()) * 12: props.heap(w.k, UnitNode.CLOTH.rom)
+			for i in (int(Ring.of(b).used[w.k]) - w.shut.size()) * 12: props.heap(w.k)
 	stand(ways)
 	eyes = Ring.eyes(b)
 	draw_lines()
@@ -94,7 +94,7 @@ func give_pins(ways: Array) -> void:
 		var who := []
 		for id: int in eyes: if eyes[id].way == w.k: var a: String = Ring.of(v.b).armies[eyes[id].army].k; who.append([ForksTalk.NAMES[a], DYE[a]])
 		var state := "open" if w.open else "shut" if w.spent and w.shut.size() else "spent" if w.spent else "up" if w.shown or w.shields > 0 else "low" if w.there else "none"
-		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "axe": not w.spent and v.b.turn_started, "who": who})
+		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "shut": w.shut.size(), "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "axe": not w.spent and v.b.turn_started, "who": who})
 	pins.give(list)
 
 ## from a consul's feet past the trees he is making for and up to the neck of the path, or to the top once he is in it
@@ -417,7 +417,7 @@ func warm(stage: Node3D, spot: Vector3) -> void:
 		v.crowd.place(h, Transform3D(Basis(), spot))
 		_guests.append(h)
 	var mi := MeshInstance3D.new()
-	mi.mesh = Fx._shield_mesh()
+	mi.mesh = RingProps.scutum()
 	mi.material_override = Fx.shield_paint()
 	stage.add_child(mi)
 	mi.global_position = spot

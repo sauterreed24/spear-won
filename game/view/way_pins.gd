@@ -8,7 +8,7 @@ const PLATE := Vector2(112, 40)
 const AXE := 40.0
 const GAP := 4.0
 
-var pins: Array = []             ## {k, at: Vector3, state: "up" / "low" / "none" / "shut" / "open" / "spent", shields, would, axe: is there one, who: [[name, dye]]}
+var pins: Array = []             ## {k, at: Vector3, state: "up" / "low" / "none" / "shut" / "open" / "spent", shields, shut, would, axe: is there one, who: [[name, dye]]}
 var boxes: Array = []            ## [plate, axe] on the screen, for each
 var hot := [-1, false]           ## the way under the pointer, and is it the axe
 var keys := true                 ## can 1 to 6 be pressed now
@@ -103,6 +103,7 @@ func _draw() -> void:
 		match str(p.state):
 			"up": draw_style_box(_box("up" + str(over), Color("#5a3b16") if over else Color("#3d2912"), Color.WHITE if over else LIT, 2), r)
 			"low", "none": draw_style_box(_box("low" + str(over), Color("#3a332c") if over else Color(UIKit.GLAZE, 0.86), Color.WHITE if over else Color(UIKit.MUTED, 0.55), 2 if over else 1), r)
+			"shut": draw_style_box(_box("shut", Color("#4a1f16"), LIT, 1), r)
 			_: draw_style_box(_box("gone", Color(UIKit.GLAZE, 0.7), Color(UIKit.TERRA, 0.5), 1), r)
 		var c := r.get_center()
 		draw_string(UIKit.bold_font, r.position + Vector2(7, 15), str(int(p.k) + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UIKit.MUTED, 0.95 if keys else 0.45))
@@ -120,7 +121,7 @@ func _draw() -> void:
 					draw_string(UIKit.heavy_font, Vector2(c.x + 9, c.y + 9), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, LIT)
 			"low": _words(r, "Lying low", UIKit.CREAM if over else Color("#d9c9ab"))
 			"none": _words(r, "Nobody", UIKit.CREAM if over else UIKit.MUTED)
-			"shut": _words(r, "Shut in", LIT)
+			"shut": _words(r, "%d shut in" % p.shut, LIT)
 			"open": _words(r, "Cut open", Color("#f08a6a"))
 			_: _words(r, "Trees down", UIKit.MUTED)
 		if p.axe: _axe(p, boxes[i][1])

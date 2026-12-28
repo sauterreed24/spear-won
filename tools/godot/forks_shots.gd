@@ -9,7 +9,7 @@ func shot(n: String) -> void:
 	for i in 2: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_tree().root.get_texture().get_image().save_png("%s/%s.png" % [out, n])
-	print("shot ", n, " ", Time.get_ticks_msec())
+	print("shot ", n, " ", Time.get_ticks_msec(), "   draws ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " triangles ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 func calm() -> void:
 	v.rig.snap()
 	for i in 2: await get_tree().process_frame
@@ -68,7 +68,7 @@ func _go() -> void:
 	await calm()
 	for i in 3: await get_tree().process_frame
 	hush()
-	for what: String in ["open", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
+	for what: String in ["open", "teach", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
 	print("DONE")
 	get_tree().quit()
 
@@ -91,6 +91,17 @@ func strip(n: String, every: float, most: int) -> void:
 		await get_tree().create_timer(every).timeout
 		i += 1
 	Engine.time_scale = 12.0
+
+## with TEACH=1: the first word about it, and a consul's card
+func _teach() -> void:
+	v._refresh()
+	v._teach()
+	for i in 4: await get_tree().process_frame
+	await shot("teach")
+	v.prompts.close()
+	v._on_tap(v.rig.cam.unproject_position(v.nodes[Ring.eyes(b).keys()[0]].position + Vector3(0, 1.2, 0)))
+	for i in 4: await get_tree().process_frame
+	await shot("card")
 
 func _open() -> void:
 	await shot("open")
@@ -154,11 +165,11 @@ func _trees() -> void:
 	for i in 2: await get_tree().process_frame
 	await shot("trees-before")
 	v._on_tap(pin(3, true))
-	await strip("trees", 0.12, 12)
+	await strip("trees", 0.12, 11)
 	await until(func() -> bool: return not v.busy)
 	await home()
 	await shot("trees-after")
-	await near(3, 24.0, PI, "mouth"); await shot("trees-near")
+	await near(3, 22.0, 0.0, "mouth"); await shot("trees-near")
 
 func _down() -> void:
 	if Ring.of(b).fell[3] == 0: climb(3, 2); Ring.fell(b, 3); b.take_events(); v._sync()
@@ -166,12 +177,12 @@ func _down() -> void:
 	var evs := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "ring")
 	v.busy = true
 	v.play(evs)
-	await strip("down", 0.25, 11)
+	await strip("down", 0.36, 9)
 	await until(func() -> bool: return v._playing == 0)
 	v.busy = false
 	for i in 12: await get_tree().process_frame
 	await home()
-	await near(3, 18.0, PI, "mouth"); await shot("down-pile")
+	await near(3, 17.0, 0.4, "mouth"); await shot("down-pile")
 
 func _out() -> void:
 	var ids := climb(1, 3)
@@ -191,7 +202,7 @@ func _end() -> void:
 	b.check_end()
 	v.busy = true
 	v._after()
-	await strip("end", 0.6, 14)
+	await strip("end", 0.9, 7)
 	for i in 400:
 		await get_tree().process_frame
 		if v.hud.dialogue_open(): break

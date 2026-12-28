@@ -126,7 +126,7 @@ func plant(f: Field, c: Cell, r: RandomNumberGenerator, dens: float) -> void:
 		EnvProps._tree(f, "pine_dark" if r.randf() < PINES else ["oak_gold", "oak_rust", "oak"][r.randi() % 3], p, s, r)
 	for k in int((3 if not out else 1) * dens):
 		var p := ctr + EnvProps._ring(r, 0.6, 2.6)
-		if _clear(f, p) > 2.5: EnvProps._bush(f, ["maquis_1", "broom_0", "maquis_0"][r.randi() % 3], p, r.randf_range(0.5, 1.0), r)
+		if _clear(f, p) > 2.5 and not _open_side(f, p): EnvProps._bush(f, ["maquis_1", "broom_0", "maquis_0"][r.randi() % 3], p, r.randf_range(0.5, 1.0), r)
 
 ## where the shields go when a company lays them down on a way: beside the mouth of it. t, m: the trees and the mouth
 static func pile(t: Vector2, m: Vector2) -> Vector2:
