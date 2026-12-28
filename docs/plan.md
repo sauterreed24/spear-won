@@ -25,7 +25,9 @@ Act III opens. Two Roman armies have walked into a bowl in the hills with six wa
 - **The story goes on after Carthage.** Two roads into Italy, and a finished campaign carries on from where it stopped.
 - **New decisions:** which ways to guard with men and which with a show of shields, and how long to wait before the trees come down.
 
-Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r23-forks.txt`), [x] talk, portraits, Library, [x] Italy on the map, [ ] the battle on screen, [ ] joined and tested whole, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r23-forks.txt`), [x] talk, portraits, Library, [x] Italy on the map, [x] the battle on screen, [x] joined and tested whole, [x] random clicks and an outsider, whose top five are fixed, [ ] smoothness and the download, [x] captures and a clip, [ ] merge.
+
+- **Left open:** the horsemen stay in the saddle when both armies sit down. From high up the pines look like any other tree. On a touch screen there is no way to see what a sign would change before it is pressed. Standing still for the first eight turns is safer than it should be. The other two fates of the prisoners can only be seen by playing the campaign again.
 
 Next in Act III: R24 Papirius Cursor at Luceria, who has studied how you win. R25 Decius Mus under Vesuvius, who must be taken alive. R26 Rome, then the Pillars and the heir.
 
