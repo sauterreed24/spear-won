@@ -212,7 +212,7 @@ func test_the_story_so_far() -> void:
 			seen[l[0]] = 1
 			var t := "\n".join(l)
 			assert_string_contains(t, "Luceria")
-			assert_string_contains(t, "stops here for now")
+			assert_string_contains(t, "The next battle is Luceria")
 			assert_eq("The king has" in t, not dead)
 			assert_null(_bad.search(t.replace("\n", " ")), t)
 			assert_null(_fourteen.search(t))

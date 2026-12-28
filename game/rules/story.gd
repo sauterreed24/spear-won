@@ -312,7 +312,7 @@ static func act_three_so_far(f: Dictionary) -> Array:
 	elif f.get("forksYoke"): out.append("You have 8,000 drachmae in Roman arms, and six hundred young Romans of good family who eat with the baggage train. Pontius is still with you. His father has gone home in the wagon.")
 	else: out.append("Pontius has taken his Samnites home. He shook hands with everybody first.")
 	if some_out and not f.get("lost_forks"): out.append("Any company that got out over the top is at Luceria as well.")
-	out.append("The man putting them in order there is Lucius Papirius Cursor. %s" % ("Ptolemy has raised his bet." if dead else "The king has asked to be told everything anybody knows about him."))
+	out.append("The man putting Rome's line in order at Luceria is Lucius Papirius Cursor. %s" % ("Ptolemy has raised his bet." if dead else "The king has asked to be told everything anybody knows about him."))
 	if dead: out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey.")
 	out.append("The next battle is Luceria, then Rome, and the Pillars of Heracles after that. What you did at the Forks decides who is waiting for you.")
 	return out
