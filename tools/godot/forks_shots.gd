@@ -33,6 +33,7 @@ func _go() -> void:
 	FieldPrompts.enabled = OS.get_environment("TEACH") != ""
 	FieldPrompts.path = "user://shots-prompts.json"
 	FieldPrompts.forget()
+	for one in FieldPrompts.STORY: if not one in ["ways", "eyes", "axe"]: FieldPrompts.mark_seen(one)      # it is the eighth battle
 	var c := Campaign.create()
 	c.data.ch = 7
 	b = Chapters.make("forks").build(c, 1.0, 7)
@@ -103,10 +104,6 @@ func _high() -> void:
 ## with TEACH=1: the first word about it, and a consul's card
 func _teach() -> void:
 	await home()
-	for k in FieldPrompts.STORY: if not k in ["ways", "eyes", "axe"]: FieldPrompts.mark_seen(k)
-	v.prompts.q.clear()
-	v._refresh()
-	v.prompts.pump()
 	for i in 4: await get_tree().process_frame
 	await shot("teach")
 	v.prompts.close()

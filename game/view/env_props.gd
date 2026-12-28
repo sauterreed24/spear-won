@@ -31,7 +31,7 @@ static func build(f: Field) -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = c.i * 7919 + 13
 		var ctr := f.map.world(c)
-		if f.vale and c.t in ["mount", "hill", "road", "gate"]:
+		if f.vale and (c.t in ["mount", "hill", "road", "gate"] or f.vale.step.has(c.i)):
 			if c.t == "mount": f.vale.plant(f, c, r, dens)
 			continue
 		match c.t:
