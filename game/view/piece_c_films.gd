@@ -7,6 +7,13 @@ extends RefCounted
 const UP := Vector3.UP
 
 static func play(p: PieceC, e: Dictionary) -> void:
+	# a consul's whole army stands behind each of these, and it needn't be drawn man by man
+	var crowd := p.v.crowd
+	if crowd: crowd.close = 0.3 if str(e.what) == "sit" else 0.5
+	await _play(p, e)
+	if is_instance_valid(crowd): crowd.close = 1.0
+
+static func _play(p: PieceC, e: Dictionary) -> void:
 	match str(e.what):
 		"fell": await _fell(p, e)
 		"laid": await _laid(p, e)
@@ -229,7 +236,7 @@ static func _sit(p: PieceC, e: Dictionary) -> void:
 	eye.y = mid.y + far * 0.7
 	await f.go_in(eye, look, 1.1, 46.0)
 	if not f.on(): return
-	f.move(eye - side * 9.0 - from * 3.0 - UP * 2.0, look, 8.5)
+	f.move(eye - side * 9.0 + UP * 1.5, look, 8.5)
 	var litter := BreakShow.Litter.new(320)
 	litter.multimesh.mesh = RingProps.scutum()
 	v.add_child(litter)

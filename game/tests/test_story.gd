@@ -195,6 +195,7 @@ func test_what_is_said_at_the_forks() -> void:
 	assert_eq(ForksTalk.options().size(), 3)
 	assert_eq(ForksTalk.listed(["The Hastati", "Principes", "Principes", "The Triarii"]), "The Hastati, two companies of Principes and the Triarii")
 	assert_eq(ForksTalk.listed(["A", "B", "C", "D", "E", "F", "G"]), "The A, the B, the C, the D, the E and two more")
+	assert_eq(ForksTalk.listed(["Hastati", "Sp. Postumius"]), "The Hastati and Sp. Postumius")
 	assert_eq(ForksTalk.listed([]), "")
 	assert_eq(ForksTalk.stage_words(5), ForksTalk.STAGES[2])
 	for n in 5: assert_string_contains(ForksTalk.objective(n), str(n) if n else "5")

@@ -112,7 +112,7 @@ static func listed(names: Array) -> String:
 	for x: String in n:
 		if out.size() == 5: break
 		var plain := x.trim_prefix("The ").trim_prefix("the ")
-		out.append("the " + plain if n[x] == 1 else "%s companies of %s" % [Company._num(n[x]), plain])
+		out.append(x if ". " in x else "the " + plain if n[x] == 1 else "%s companies of %s" % [Company._num(n[x]), plain])
 		left -= int(n[x])
 	if left > 0: out.append("%s more" % Company._num(left))
 	if out.is_empty(): return ""
