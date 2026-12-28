@@ -230,6 +230,11 @@ func _go() -> void:
 				else: start(OS.get_environment("CH"))
 				continue
 		else: quiet0 = Time.get_ticks_msec()
+		# it pressed New campaign or the like, and is in some other battle
+		var asked := OS.get_environment("CH")
+		if asked != "" and war_as == "" and v and not v.preview and v.b.mode == "story" and not v.busy and not v.b.over and not Retreat.sounded(v.b):
+			if not asked.begins_with(str(v.b.scenario.id())): note(heads, "wandered off"); start(asked); await fr(10); continue
+			if v.b.turn != seen_t: note(heads, "turns in " + asked)
 		var S := get_viewport().get_visible_rect()
 		if v and not v.preview:
 			v.spd = 80.0
