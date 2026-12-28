@@ -113,3 +113,58 @@ func test_the_map_walks_the_road_you_pick() -> void:
 	for i in 90:
 		m._process(0.05)
 	assert_signal_emit_count(m, "arrived", 1)
+
+# ------------------------------------------------------------------ the mainland
+
+func _map(ch: int) -> RoadMap:
+	UIKit.init()
+	var m := RoadMap.new(_camp(ch))
+	add_child_autofree(m)
+	return m
+
+func _index(id: String) -> int:
+	for i in Campaign.CHAPTERS.size(): if Campaign.CHAPTERS[i].id == id: return i
+	return -1
+
+func _on_land(m: RoadMap, p: Vector2) -> bool:
+	for coast: Array in [RoadMap.ITALY, RoadMap.SICILY, RoadMap.AFRICA]:
+		var pts := PackedVector2Array()
+		for q: Array in coast: pts.append(m.at(q))
+		if Geometry2D.is_point_in_polygon(p, pts): return true
+	return false
+
+func test_the_coasts_are_drawn_without_crossing_themselves() -> void:
+	for coast: Array in [RoadMap.ITALY, RoadMap.SICILY, RoadMap.AFRICA, RoadMap.EPIRUS] + RoadMap.FAR_ISLES + RoadMap.ISLES:
+		var pts := PackedVector2Array()
+		for q: Array in coast: pts.append(Vector2(q[0], q[1]))
+		assert_gt(Geometry2D.triangulate_polygon(pts).size(), 0, "the coast from %s" % str(coast[0]))
+
+func test_only_the_maps_that_reach_italy_have_the_mainland_on_them() -> void:
+	for ch in range(1, Campaign.CHAPTERS.size()):
+		var id: String = Campaign.CHAPTERS[ch].id
+		assert_true(RoadMap.FRAME.has(id), id + " has a map")
+		var m := _map(ch)
+		assert_eq(m._far, id == "forks", id)
+		assert_eq(m._towns.any(func(t: Array) -> bool: return t[0] == "Rome"), id == "forks", id)
+
+func test_the_ships_keep_to_the_water_and_the_army_to_the_land_on_the_way_to_the_forks() -> void:
+	var m := _map(_index("forks"))
+	await wait_process_frames(2)
+	for i in m.roads.size():
+		var r: Dictionary = m.roads[i]
+		var line: Array = r.line
+		for j in line.size():
+			var on := _on_land(m, m.at(line[j]))
+			if j > 0 and j < int(r.ashore): assert_false(on, "%s: point %d is at sea" % [r.n, j])
+			elif j > int(r.ashore): assert_true(on, "%s: point %d is ashore" % [r.n, j])
+		# and between them, once they're clear of the harbour
+		for j in range(RoadMap.STEPS, (int(r.ashore) - 1) * RoadMap.STEPS): assert_false(_on_land(m, m._paths[i][j]), "%s: %d" % [r.n, j])
+
+func test_everything_named_on_the_way_to_the_forks_is_on_dry_land_and_in_the_window() -> void:
+	var m := _map(_index("forks"))
+	await wait_process_frames(2)
+	assert_gt(m._towns.size(), 10)
+	for t: Array in m._towns:
+		assert_true(_on_land(m, m._town_at(t)), t[0])
+		assert_true(m._free.grow(10).has_point(m._town_at(t)), t[0])
+	for i in m._paths.size(): for p: Vector2 in m._paths[i]: assert_true(m._free.has_point(p), "%s stays on the map" % m.roads[i].n)
