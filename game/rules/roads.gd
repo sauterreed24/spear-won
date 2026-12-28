@@ -73,7 +73,7 @@ const ALL := {
 			"line": [[10.20, 36.72], [10.262, 36.752], [10.287, 36.80], [10.290, 36.835], [10.30, 36.862]]}],
 	"forks": [
 		{"n": "Round by Tarentum", "tag": 0.62, "by": "Past Sicily and the toe of Italy, then inland through Venusia. Tarentum has hated Rome for years and will pay to see it beaten. The consuls get time to call up more men.",
-			"say": ["pontius", "Tarentum paid in silver and wine. They'd have sent men too, only there was a festival on. The consuls didn't have a festival. They sent for another company of Hastati."],
+			"say": ["pontius", "Tarentum paid in silver and wine. They'd have sent men too, only there was a festival on. The consuls have had time to bring up another company of Hastati."],
 			"gold": 120, "sup": {"wine": 1}, "foes": [["hastati", 8]], "sea": true, "ashore": 10,
 			"line": [[10.30, 36.862], [10.62, 37.14], [11.15, 37.24], [12.20, 37.02], [13.50, 36.74], [14.90, 36.44], [15.80, 36.80], [16.70, 37.85], [17.52, 39.00], [17.28, 39.95], [17.23, 40.46], [16.60, 40.76], [15.82, 40.96], [15.20, 41.02], [14.60, 41.13]]},
 		{"n": "Straight over to Neapolis", "tag": 0.5, "by": "Three days of open water. Neapolis has a treaty with Rome, so you land down the shore from it after dark and march up through the night.",
