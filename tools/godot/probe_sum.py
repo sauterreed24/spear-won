@@ -27,16 +27,16 @@ if kind == "untold":
     sys.exit()
 
 if kind == "forks":
-    for r in sorted(rows, key=lambda r: (["good", "still", "hold"].index(r["how"]), r["diff"])): by.setdefault((r["how"], r["diff"]), []).append(r)
+    for r in sorted(rows, key=lambda r: (["good", "still", "hold"].index(r["how"]), r["diff"])): by.setdefault((r["how"] + {"0": " tarentum", "1": " neapolis"}.get(r.get("road"), ""), r["diff"]), []).append(r)
     print("first: won at the first try. ever: won within the tries. traps: how many trees came down on none, one, two, three")
-    print(f"{'':12}{'armies':>7}{'first':>7}{'ever':>6}{'tries':>6}{'turns':>12}{'out':>5}{'laid':>5}{'slain':>6}{'we lost':>8}{'leads':>6}{'traps 0/1/2/3 a battle':>24}{'found':>6}{'our bar':>8}  battles lost by")
+    print(f"{'':20}{'armies':>7}{'first':>7}{'ever':>6}{'tries':>6}{'turns':>12}{'out':>5}{'laid':>5}{'slain':>6}{'we lost':>8}{'leads':>6}{'traps 0/1/2/3 a battle':>24}{'found':>6}{'our bar':>8}  battles lost by")
     for k, v in by.items():
         one = [r for r in v if r["try"] == 1]
         won = [r for r in v if r["win"]]
         T = [t for r in v for t in r["traps"]]
         ts = sorted(r["turns"] for r in won) or [0]
         why = collections.Counter("got out" if r["out"] >= 5 else "broke" if r["turns"] <= 30 else "never ended" for r in v if not r["win"])
-        print(f"{k[0] + ' ' + str(k[1]):12}{len(one):7}{100 * sum(r['win'] for r in one) / max(1, len(one)):6.0f}%{100 * len(won) / max(1, len(one)):5.0f}%{med([r['try'] for r in won]):6.1f}"
+        print(f"{k[0] + ' ' + str(k[1]):20}{len(one):7}{100 * sum(r['win'] for r in one) / max(1, len(one)):6.0f}%{100 * len(won) / max(1, len(one)):5.0f}%{med([r['try'] for r in won]):6.1f}"
               f"{f'{med(ts):.0f} ({ts[len(ts) // 10]}-{ts[-1 - len(ts) // 10]})':>12}{st.mean(r['out'] for r in v):5.1f}{st.mean(r['laid'] for r in v):5.1f}{st.mean(r['slain'] for r in v):6.1f}{st.mean(r['lost'] for r in v):8.1f}{st.mean(r['swaps'] for r in v):6.1f}"
               f"{' / '.join(f'{sum(t == n for t in T) / len(v):.1f}' for n in range(4)):>24}{st.mean(r['found'] for r in v):6.1f}{med([r['bar'][0] for r in won]):8.0f}  " + ", ".join(f"{a} {b}" for a, b in why.most_common()))
     print(f"\nthe longest his whole turn took: {max(r['slow'] for r in rows)} ms")

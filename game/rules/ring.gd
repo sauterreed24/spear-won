@@ -21,16 +21,19 @@ const COMPANY := 2              ## shields he counts for a company of ours on it
 const BAND := 1                 ## and for a band of shepherds with spare ones
 const BANDS := 3
 const TIMBER := 3               ## what fallen trees are to him, in shields
-const LAID := 6                 ## morale it costs them when a company lays down its shields, on top of losing it
+const LAID := 4                 ## morale it costs them when a company lays down its shields, on top of losing it
 const EMPTY := 6                ## what trees on nobody give them back
 const GOT_OUT := 6              ## and a company that gets out
+const BEHIND := 8               ## what it costs us in morale to know they're forming up on the road behind us
 const HUNGRY := 8               ## from this turn
 const HUNGER := 6               ## each turn
+const HOLD := 2                 ## companies of ours beside a top it takes to hold somebody who has climbed on to it
 const LOSE := 5                 ## companies out, and it's lost
 const TREES := 90               ## strokes of an axe
 const COLUMN := 3               ## companies he sends into a path that he believes in
 const STORM := 2                ## and into one he doesn't
-const PUSH := 0.25              ## how much harder a company strikes up a path for each one of theirs right behind it
+const PUSH := 0.3               ## how much harder a company strikes up a path for each one of theirs right behind it
+const CORNERED := 1.6           ## and one that has been shut in, which has one go at it
 const FEAR := 90                ## how he counts an empty way when he no longer believes in one
 const STEPS := ["trees", "mouth", "neck", "top"]
 
@@ -58,7 +61,7 @@ static func tidy(b: Battle) -> void:
 		a.seen = seen
 		if a.go.size(): a.go = {"way": int(a.go.way), "how": str(a.go.how), "t": int(a.go.t)}
 	for id: Variant in r.struck: r.struck[id] = _ints(r.struck[id])
-	for id: Variant in r.up: r.up[id] = int(r.up[id])
+	for d: Dictionary in [r.up, r.said]: for k: Variant in d: d[k] = int(d[k])
 	for l: Array in [r.laid, r.gone]: for x: Dictionary in l: x.id = int(x.id); x.lvl = int(x.lvl)
 	for w in r.fell.size(): if r.fell[w]: b.map.cells[ground(b).ways[w].trees].t = "gate"
 
@@ -66,6 +69,7 @@ static func tidy(b: Battle) -> void:
 static func join(b: Battle) -> void:
 	var r := fresh(ground(b).ways.size())
 	for u in b.units: if u.side == "B" and u.boss != "": r.armies.append({"k": u.boss, "lead": u.id, "ids": [], "stage": 0, "clear": -1, "seen": {}, "go": {}})
+	r.shown = (b.scenario as ChapterForks).OPENING.duplicate()
 	b.scenario.state.ring = r
 	_muster(b)
 
@@ -490,7 +494,7 @@ static func _places(b: Battle, a: Dictionary, w: int, how: String) -> Dictionary
 	var key := {}
 	for u in men:
 		var s := stands(b, u)
-		var k: int = -s[1] * 1000 if s[0] == w and s[1] > 0 else int(g.far[w].get(_at(b, u), 900)) + (6 if u.cls == "skirm" else 4 if u.cls == "cav" else 0)
+		var k: int = -s[1] * 1000 if s[0] == w and s[1] > 0 else int(g.far[w].get(_at(b, u), 900)) + (0 if not u.cls in ["skirm", "cav"] else 60 if how == "storm" else 5)
 		if how == "scout" and k >= 0: k -= 500 if u.cls == "cav" else 480 if u.cls == "skirm" else 0
 		if u == boss and k > -1000: k += 40 if how == "back" else 5000
 		key[u] = k
@@ -503,6 +507,9 @@ static func _places(b: Battle, a: Dictionary, w: int, how: String) -> Dictionary
 	var used := {}
 	var rest: Array[Unit] = []
 	var n := 0
+	var heavies := men.any(func(u: Unit) -> bool: return u != boss and not u.cls in ["cav", "skirm"])
+	var light := {}
+	for u in men: light[u] = heavies and u.cls in ["cav", "skirm"]
 	for u in men:
 		var s := stands(b, u)
 		var here: int = s[1] if s[0] == w else 0
@@ -510,6 +517,8 @@ static func _places(b: Battle, a: Dictionary, w: int, how: String) -> Dictionary
 			used[_at(b, u)] = true
 			if here > 0: top = mini(top, here - 1); n += 1
 			continue
+		# those who only came to look get out of the way of those who are to do it
+		if light[u] and here > 0 and how in ["storm", "back"]: rest.append(u); continue
 		var to := mini(top, 3 if here > 0 and how != "scout" else 2)
 		# a consul goes up himself behind men who have seen our backs, or when there's hardly anybody left to send
 		if n < most and to > 0 and (u != boss or how == "back" or men.size() <= most):
@@ -565,12 +574,13 @@ static func holders(b: Battle, w: int) -> Array[Unit]:
 		if u and u.side == "A" and u.alive() and not u.routed: out.append(u)
 	return out
 
-## a company of his on a top with none of ours beside it. It is out when his turn ends
+## one of ours on the top shuts it, and so do HOLD of them beside it. A company of his that is up there with fewer than that beside
+## it is out when his turn ends
 static func gets_out(b: Battle) -> Array:
 	var out := []
 	for w: Dictionary in ground(b).ways:
 		var u := b.unit_at(_cell(b, w.top))
-		if u and u.side == "B" and u.alive() and not u.routed and holders(b, w.k).is_empty(): out.append(u.id)
+		if u and u.side == "B" and u.alive() and not u.routed and holders(b, w.k).size() < HOLD: out.append(u.id)
 	return out
 
 static func done(b: Battle) -> void:
@@ -618,6 +628,7 @@ static func _out(b: Battle, u: Unit) -> void:
 	b.emit("ring", {"what": "out", "id": u.id, "way": w, "n": r.gone.size(), "name": u.name})
 	b.log_chron("%s got out by %s. That's %d." % [b.chron_name(u), _name(b, w), r.gone.size()], "bad")
 	_heart(b, GOT_OUT, "out", u.id)
+	Army.hit(b, "A", BEHIND, "out", u.id)
 	if r.gone.size() == LOSE: b.scenario.say(ForksTalk.lost())
 	elif r.gone.size() < LOSE: once(b, "out_near" if r.gone.size() == LOSE - 1 else "out", _whose(b, u))
 
@@ -814,6 +825,7 @@ static func _bot_score(b: Battle, bits: int, c0: Dictionary) -> float:
 		var inside := _in_path(b, w).filter(func(u: Unit) -> bool: return u.id in a.ids).size()
 		if r.fell[w] == 0:
 			s += 10.0 + inside * 4.0
+			if x.how == "back": s += 8.0
 			if c0.there[w] == 0: s -= 7.0 if inside == 0 else 14.0
 			elif x.how == "scout" and r.shown[w] == 0: s -= 6.0
 			elif r.shown[w] == 0: s += 2.0
@@ -839,6 +851,21 @@ static func _bot_shows(b: Battle) -> void:
 	if best < 0: return
 	for up: bool in [false, true]: for w in c.there.size(): if (best >> w & 1 == 1) == up: show(b, w, up)
 
+## somebody of ours has just been struck on a top by a consul who believes in nothing else: he steps back off it, on to the rim, and
+## lies down there with whoever is beside him
+static func _bot_gives(b: Battle) -> void:
+	var r := of(b)
+	for id: Variant in r.struck.keys():
+		var x: Array = r.struck[id]
+		var u := b.unit_by_id(int(id))
+		if x[2] < 0 or r.armies[x[2]].stage < 2 or b.turn > x[1] + 1 or r.fell[x[0]] or not u.alive() or u.acted or not b.can_order(u) or _at(b, u) != ground(b).ways[x[0]].top: continue
+		if _ours_at(b, x[0]).size() < 2 or b.cp < b.cost(u): continue
+		var rg := b.move_range(u)
+		var to: Array = ground(b).beside[x[0]].filter(func(i: int) -> bool: return rg.has(i) and b.unit_at(_cell(b, i)) == null)
+		if to.is_empty(): continue
+		b.order_move(u, _cell(b, to[0]))
+		if b.can_order(u): b.finish_unit(u)
+
 static func _bot_good(b: Battle) -> void:
 	var r := of(b)
 	# the trees first, wherever waiting won't bring anybody more
@@ -853,6 +880,7 @@ static func _bot_good(b: Battle) -> void:
 		if _ours_at(b, w).is_empty() and _send(b, _hands(b), w, 1) == 0: continue
 		fell(b, w)
 		if b.over: return
+	_bot_gives(b)
 	_bot_shows(b)
 	# then somebody to be there when they come, and two or three where there are no trees any more
 	var now := eyes(b)
@@ -884,7 +912,7 @@ static func left(b: Battle) -> Dictionary:
 	var down: Array = of(b).laid.map(func(l: Dictionary) -> int: return l.id)
 	return {"sat": x.sat.filter(func(l: Dictionary) -> bool: return l.id in down), "out": x.out + x.sat.filter(func(l: Dictionary) -> bool: return not l.id in down), "hurt": x.hurt}
 
-## the ones behind push. How much harder this blow is for it
+## the ones behind push, and men who are shut in have one go at it. How much harder this blow is for it
 static func push(b: Battle, a: Unit) -> float:
 	if not on(b) or a.side != "B": return 1.0
 	var s := stands(b, a)
@@ -893,4 +921,4 @@ static func push(b: Battle, a: Unit) -> float:
 		var u := b.unit_at(_cell(b, ground(b).ways[s[0]][STEPS[k]]))
 		if u == null or u.side != "B" or u.routed: break
 		n += 1
-	return 1.0 + PUSH * n
+	return (1.0 + PUSH * n) * (CORNERED if shut(b, a) else 1.0)

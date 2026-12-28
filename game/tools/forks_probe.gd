@@ -4,6 +4,7 @@ extends SceneTree
 ## how: "good", the bot as it is. "still": four ways shown for good and everybody behind the other two. "hold": every way
 ## shown and nothing else done, waiting for them to starve (Ring.bot).
 ## godot --headless --path . -s tools/forks_probe.gd -- <how> <diff> <tries> <kept camp> [...]
+## ROAD: 0 round by Tarentum, 1 straight over to Neapolis, anything else no road at all.
 ## One line of JSON for each battle, each starting with FORKS. SAY=1 prints every turn. tools/godot/forks_probe.sh runs many.
 
 const Story := preload("res://tools/story_probe.gd")
@@ -17,10 +18,13 @@ func _init() -> void:
 		for attempt in int(a[2]):
 			s += 1
 			seed(s)
+			var road := OS.get_environment("ROAD")
+			c.data.flags.erase("road_forks")
+			if road in ["0", "1"]: c.data.flags.road_forks = int(road)
 			var b := Chapters.make("forks").build(c, float(a[1]), s)
 			b.scenario.bot_how = a[0]
 			var o := play(b, OS.get_environment("SAY") != "")
-			o.merge({"how": a[0], "diff": float(a[1]), "n": n, "try": attempt + 1})
+			o.merge({"how": a[0], "diff": float(a[1]), "road": road, "n": n, "try": attempt + 1})
 			print("FORKS ", JSON.stringify(o))
 			if b.won: break
 			c.data.fails["forks"] = int(c.data.fails.get("forks", 0)) + 1
@@ -53,6 +57,7 @@ static func play(b: Battle, say: bool) -> Dictionary:
 			if x.e == "ring":
 				looks += int(x.what == "look"); found += int(x.what == "found")
 				if say and not x.what in ["look", "show"]: print("   ", x)
+			elif say and x.e == "strike" and not x.counter: print("      ", b.unit_by_id(x.a).name, " lvl ", b.unit_by_id(x.a).lvl, " on ", b.unit_by_id(x.d).name, " lvl ", b.unit_by_id(x.d).lvl, " -", x.dmg, " leaves ", x.hp, "/", b.unit_by_id(x.d).maxhp, " at ", Ring.stands(b, b.unit_by_id(x.d)))
 			elif say and x.e in ["rout", "die", "end"]: print("   ", x)
 		var bar := Army.bar(b)
 		var now := 1 if bar[0] > bar[1] + 2 else -1 if bar[1] > bar[0] + 2 else 0

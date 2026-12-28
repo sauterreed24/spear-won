@@ -12,6 +12,7 @@ const WAYS := [
 	{"n": "The mill path", "at": [[12, 12], [12, 13], [13, 14], [13, 15], [14, 16]]},
 	{"n": "The dry stream", "at": [[8, 12], [7, 13], [7, 14], [6, 15], [6, 16]]},
 	{"n": "The Capua road", "at": [[5, 9], [4, 9], [3, 9], [2, 9], [1, 9]]}]
+const OPENING := [1, 1, 1, 0, 0, 1]     ## who is on his feet when the mist lifts. The two in the south are lying down
 const BRAVE := {"postumius": 1.5, "veturius": 1.4}      ## how much more of a man a consul is here than in a single battle
 
 var tables := {}        ## Ring's survey of the ground, worked out once
@@ -64,7 +65,7 @@ func setup() -> void:
 		state["out_%d" % u.id] = true
 	for row in [["equites", 8, 8], ["velites", 8, 7], ["hastati", 8, 9], ["hastati", 7, 8], ["principes", 8, 10], ["triarii", 9, 10],
 			["equites", 13, 9], ["velites", 12, 7], ["hastati", 13, 8], ["hastati", 12, 9], ["principes", 12, 10], ["triarii", 11, 9]]:
-		E(row[0], row[1], row[2], {"lvl": Lv(10)})
+		E(row[0], row[1], row[2], {"lvl": Lv(13)})
 	state.boss = first.id
 
 func relink() -> void: Ring.tidy(battle)
@@ -85,7 +86,7 @@ func keeps_still(u: Unit) -> bool: return Ring.lies(battle, u)
 func surprises(u: Unit, from: Cell) -> bool: return Ring.lies(battle, u, from)
 func dmg_mult(a: Unit, _d: Unit, ranged: bool, mods: Array) -> float:
 	var k := 1.0 if ranged else Ring.push(battle, a)
-	if k > 1.0: mods.append(["The ones behind push", k])
+	if k > 1.0: mods.append(["Shut in, or pushed from behind", k])
 	return k
 func on_attack(a: Unit, d: Unit) -> void: Ring.struck(battle, a, d)
 func on_gate(g: Cell) -> void: Ring.cut_through(battle, g)
