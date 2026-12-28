@@ -218,10 +218,12 @@ func evening() -> void:
 		var way := Vector3(sin(a), 0, cos(a))
 		# the others behind him, and nothing in front
 		var cost := v._hides(at, a) + (way.dot((at - mid).normalized()) * -2.5 if at.distance_to(mid) > 1.0 else 0.0)
+		# from the floor of the valley, and not off the side of a hill that would fill half the picture
+		for far: float in [6.0, 12.0, 18.0]: cost += maxf(0.0, v.field.height_at(at.x + way.x * far, at.z + way.z * far) - at.y - 0.6) * 0.5
 		for n in sat.slice(1): if (n.position - at).normalized().dot(way) > 0.75 and n.position.distance_to(at) < 14.0: cost += 1.0
 		if cost < least: least = cost; yaw = a
 	# the talk lies along the foot of the screen, so they stand in the upper half of it
-	v.rig.look_at_point(at + Vector3(sin(yaw), 0, cos(yaw)) * 5.0, 21.0)
+	v.rig.look_at_point(at + Vector3(sin(yaw), 0, cos(yaw)) * 3.0, 21.0)
 	v.rig._goal_yaw = v.rig.yaw + angle_difference(v.rig.yaw, yaw)
 	v.field.evening()
 	Audio.ambience(0.5, 0.0)

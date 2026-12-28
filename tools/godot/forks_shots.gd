@@ -288,3 +288,7 @@ func film_(n: int) -> void:
 		await RenderingServer.frame_post_draw
 		get_tree().root.get_texture().get_image().save_jpg("%s/f-%04d.jpg" % [out, _frame], 0.92)
 		_frame += 1
+		# somebody has something to say. He is given a second and a half
+		_said = _said + 1 if v.hud.dialogue_open() else 0
+		if _said > 30: _said = 1; v.hud._next_line()
+var _said := 0
