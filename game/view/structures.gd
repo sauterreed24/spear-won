@@ -299,6 +299,7 @@ static func _fire(out: Built, p: Vector3, size: float, radius: float, prio: int)
 
 static func _walls(f: Field, batch: Batch, out: Built, lo: bool) -> void:
 	var cells := {}
+	if f.vale: return          # what shuts a path there is trees (PieceC)
 	for c in f.map.cells:
 		if c.t == "wall" or c.t == "gate": cells[c.i] = c
 	if cells.is_empty(): return

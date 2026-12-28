@@ -79,6 +79,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
 	field.war = b.mode == "war"
 	if field.war: tod = LandingView.hour(b.scenario as War)
+	field.vale = Vale.of(b)
+	if field.vale: tod = "autumn"
 	var done := [0.0]
 	CampView.mark_out(b)
 	LandingView.mark_out(b)
