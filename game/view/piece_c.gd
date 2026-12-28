@@ -94,7 +94,7 @@ func give_pins(ways: Array) -> void:
 		var who := []
 		for id: int in eyes: if eyes[id].way == w.k: var a: String = Ring.of(v.b).armies[eyes[id].army].k; who.append([ForksTalk.NAMES[a], DYE[a]])
 		var state := "open" if w.open else "shut" if w.spent and w.shut.size() else "spent" if w.spent else "up" if w.shown or w.shields > 0 else "low" if w.there else "none"
-		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "shut": w.shut.size(), "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "axe": not w.spent and v.b.turn_started, "who": who})
+		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "shut": w.shut.size(), "held": w.held, "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "axe": not w.spent and v.b.turn_started, "who": who})
 	pins.give(list)
 
 ## from a consul's feet past the trees he is making for and up to the neck of the path, or to the top once he is in it
@@ -193,6 +193,7 @@ func way_words(w: int) -> String:
 	if why != "": return t + "[color=%s]%s[/color]" % [BAD, why]
 	_would = peek(w)
 	var act := ("%s to lie flat. " if x.shown else "%s to show shields here. " if x.there == 0 else "%s to stand up and show your shields. ") % ("Tap" if v.touch else "Click")
+	if x.there > 0 and not x.held: act = "[color=%s]One company beside the top can't stop anybody. It takes two, or one on it.[/color] " % BAD + act
 	if x.there == 0: act = "[color=%s]None of our companies is up here.[/color] " % (BAD if not x.band else GOLD) + act
 	return t + act + _change(w)
 
@@ -213,7 +214,7 @@ func axe_words(w: int) -> String:
 	var ids := Ring.would_shut(b, w)
 	if ids.is_empty(): return t + "Nobody is past them yet. They only come down once"
 	t += "%s to bring them down behind [color=%s]%s[/color]" % ["Tap" if v.touch else "Click", GOLD, low(ForksTalk.listed(ids.map(func(id: int) -> String: return b.unit_by_id(id).name)))]
-	if Ring.holders(b, w).is_empty(): t += "\n[color=%s]Nobody of ours is at the top, so they'd walk out over it[/color]" % BAD
+	if not Ring.held(b, w): t += "\n[color=%s]There aren't enough of ours at the top, so they'd walk out over it[/color]" % BAD
 	return t
 
 ## what a company has to say about all this
@@ -390,7 +391,7 @@ func open_view(now := false) -> void:
 	var room := Rect2(130.0, top, vs.x - 260.0, vs.y - top - 158.0)
 	if v.hud.narrow: room = Rect2(60.0, top, vs.x - 120.0, vs.y - top - 220.0)
 	v.rig._goal_yaw = PI if vs.x > vs.y else PI / 2
-	v.rig.fit(pts, room, 40.0, 108.0 if vs.x > vs.y else 150.0)
+	v.rig.fit(pts, room, 40.0, 128.0 if vs.x > vs.y else 150.0)
 	if now: v.rig.snap()
 
 func teach() -> void:

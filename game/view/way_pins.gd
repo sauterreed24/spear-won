@@ -8,7 +8,7 @@ const PLATE := Vector2(112, 40)
 const AXE := 40.0
 const GAP := 4.0
 
-var pins: Array = []             ## {k, at: Vector3, state: "up" / "low" / "none" / "shut" / "open" / "spent", shields, shut, would, axe: is there one, who: [[name, dye]]}
+var pins: Array = []             ## {k, at: Vector3, state: "up" / "low" / "none" / "shut" / "open" / "spent", shields, shut, held: could we stop them, would, axe: is there one, who: [[name, dye]]}
 var boxes: Array = []            ## [plate, axe] on the screen, for each
 var hot := [-1, false]           ## the way under the pointer, and is it the axe
 var keys := true                 ## can 1 to 6 be pressed now
@@ -102,6 +102,7 @@ func _draw() -> void:
 			x += wide + 3.0
 		match str(p.state):
 			"up": draw_style_box(_box("up" + str(over), Color("#5a3b16") if over else Color("#3d2912"), Color.WHITE if over else LIT, 2), r)
+			"low", "none" when p.who.size() and not p.held: draw_style_box(_box("bare" + str(over), Color("#5a2318") if over else Color("#3b1812"), Color.WHITE if over else UIKit.RED, 2), r)      # he's coming and there's nobody to stop him
 			"low", "none": draw_style_box(_box("low" + str(over), Color("#3a332c") if over else Color(UIKit.GLAZE, 0.86), Color.WHITE if over else Color(UIKit.MUTED, 0.55), 2 if over else 1), r)
 			"shut": draw_style_box(_box("shut", Color("#4a1f16"), LIT, 1), r)
 			_: draw_style_box(_box("gone", Color(UIKit.GLAZE, 0.7), Color(UIKit.TERRA, 0.5), 1), r)

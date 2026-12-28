@@ -68,7 +68,7 @@ func _go() -> void:
 	await calm()
 	for i in 3: await get_tree().process_frame
 	hush()
-	for what: String in ["open", "teach", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
+	for what: String in ["open", "high", "teach", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
 	print("DONE")
 	get_tree().quit()
 
@@ -91,6 +91,14 @@ func strip(n: String, every: float, most: int) -> void:
 		await get_tree().create_timer(every).timeout
 		i += 1
 	Engine.time_scale = 12.0
+
+## as far out as the wheel goes
+func _high() -> void:
+	v._refresh()
+	v.rig.zoom(9.0)
+	await calm()
+	for i in 3: await get_tree().process_frame
+	await shot("high")
 
 ## with TEACH=1: the first word about it, and a consul's card
 func _teach() -> void:
