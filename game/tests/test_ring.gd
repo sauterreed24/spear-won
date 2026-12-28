@@ -184,7 +184,7 @@ func test_the_goal_line_counts_them() -> void:
 	var b := _bare()
 	for n in Ring.LOSE + 1:
 		var says: String = b.scenario.objective()
-		assert_eq("one more" in says, n == Ring.LOSE - 1, says)
+		assert_eq("One more" in says, n == Ring.LOSE - 1, says)
 		Ring.of(b).gone.append({"id": 0, "n": "x", "t": "hastati", "lvl": 1, "k": ""})
 
 func test_trees_on_nobody() -> void:
