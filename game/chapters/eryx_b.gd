@@ -52,6 +52,8 @@ func shut() -> int: return int(Wagons.of(battle).i)
 func cell_note(c: Cell) -> String: return "The wagon comes down here when your turn is over." if c in Wagons.lane(battle) else ""
 func bot(_me: Bot, last: bool) -> void: Wagons.bot(battle, last)
 
+## round by the goat path, for the ones outside the wall
+func wing_flag() -> Array: return [17, 8]
 func camp_at() -> Array: return [8, 1]
 func of_carthage() -> bool: return false
 func plans() -> Array: return ["retreat", "hammer", "reserve"]

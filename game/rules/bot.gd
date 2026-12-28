@@ -182,7 +182,9 @@ func _break_plan() -> void:
 	if not hinges or not Plan.live(b): return
 	var k := read_plan()
 	# he gives his companies one turn to show what they're about before he says it
-	if Plan.can_call(b) and b.turn > int(b.plan.n): Plan.say(b, k)
+	if Plan.can_call(b) and b.turn > int(b.plan.n):
+		if rivals and Rivals.why_not_call(b, "ptolemy") == "": Rivals.call_in(b, "ptolemy")
+		else: Plan.say(b, k)
 	var at := Plan.look(b)
 	if at == null: return
 	for x: Dictionary in Plan.rings(b):
@@ -279,7 +281,11 @@ func _orders() -> void:
 	if b.scenario and pieces: b.scenario.bot_piece(self, "orders")
 	if b.over or Pursuit.on(b): return
 	_commands(hero)
+	_near_elephants()
 	_break_plan()
+	if b.over or Pursuit.on(b): return
+	_borrow()
+	_relieve()
 	if b.over or Pursuit.on(b): return
 	var list: Array[Unit] = []
 	for u in b.side_units("A"):
@@ -294,6 +300,8 @@ func _orders() -> void:
 		var u: Unit = list[mini(i, list.size() - 1)] if list.size() else null
 		if u == null or not u.alive() or u.acted: continue
 		if u.hero or u.king: hero_turn(u); continue
+		if rivals: Rivals.look(b)
+		if watch.is_valid(): watch.call()
 		if u.hp < u.maxhp * 0.35 and b.sup.get("kit", 0) > 1 and b.cp >= b.cost(u) and u.lvl >= 5:
 			b.use_sup(u, "kit"); continue
 		var rg := b.move_range(u)
@@ -312,7 +320,134 @@ func _orders() -> void:
 			if P and Breath.pull_out(b, u, P): b.pay(u); u.acted = true; b.after_action(); continue
 		if not can or b.cp < b.cost(u): continue
 		b.pay(u); b.ai_unit(u, "advance"); b.after_action()
+	# with everybody's blows struck there may be somebody his men could finish
+	if not b.over and not Pursuit.on(b): _borrow()
+	if not b.over and not Pursuit.on(b): _call_in()
 	if b.scenario and pieces and not b.over and not Pursuit.on(b): b.scenario.bot(self, true)
+
+# ------------------------------------------------------------------ the marshal on the wing (Rivals)
+
+## called before each order, for a probe that wants to see what there was to choose from
+var watch := Callable()
+## favours and borrowed men, while they last. Off, it fights as if the marshal weren't there
+var rivals := true
+const WASTED := 25.0          ## the most a company's own blow may be worth for it to be sent to relieve his men instead
+const SURE := 0.6             ## how likely a blow has to be to finish somebody before a favour goes on it
+
+## the company it promised to Seleucus stays by his elephants, and strikes whoever it can from there
+func _near_elephants() -> void:
+	if not Rivals.on(b) or int(Rivals.of(b).tied) == 0 or b.turn >= Rivals.TIED: return
+	var u := b.unit_by_id(int(Rivals.of(b).tied))
+	var e := Rivals.men(b)[0]
+	if not b.can_order(u) or not e.alive() or b.cp < b.cost(u): return
+	var rg := b.move_range(u)
+	var go: Cell = null
+	var hit: Unit = null
+	var bs := -1e9
+	for i: int in rg:
+		var h: Cell = rg[i].h
+		var off := HexMap.dist(h, e)
+		var s := -20.0 * maxi(0, off - Rivals.KEEP) - b.nearest_dist(h, b.side_units("B")) * 0.5 - b.threat_at(u, h) * 2.0 + b.terr_def(h, u) * 10.0
+		var t: Unit = null
+		for o in b.targets_from(u, h):
+			var f := b.forecast(u, o, h)
+			if Standing.pays(u, o, f) and (t == null or f.a.dmg > b.forecast(u, t, h).a.dmg): t = o
+		if t: s += b.forecast(u, t, h).a.dmg
+		if s > bs: bs = s; go = h; hit = t
+	if hit: b.order_attack(u, hit, go); return
+	if go != b.hex_of(u): b.order_move(u, go)
+	if b.can_order(u): b.finish_unit(u)
+
+## his men, when one of them could finish somebody he isn't going for
+func _borrow() -> void:
+	if not rivals or Rivals.why_not_borrow(b) != "": return
+	var going := Rivals.plan(b)
+	var best := {}
+	for u in Rivals.men(b):
+		if not u.alive() or u.routed or u.acted: continue
+		var rg := b.move_range(u)
+		for i: int in rg:
+			for t in b.targets_from(u, rg[i].h):
+				if t.ai == "watch" or going.get(u.id, {}).get("strike", -1) == t.id: continue
+				var f := b.forecast(u, t, rg[i].h)
+				var p := RivalMind.breaks(b, u, t, f)
+				if p >= SURE and (best.is_empty() or p > best.p): best = {"p": p, "u": u, "t": t, "h": rg[i].h}
+	if best.is_empty() or not Rivals.borrow(b): return
+	b.order_attack(best.u, best.t, best.h)
+
+## [company of yours, the hex to stop on, his company]: every way there is to relieve one of the marshal's in trouble so that it's
+## clear of the enemy, marching there first if need be
+static func reliefs(b: Battle) -> Array:
+	var out := []
+	if not Rivals.on(b) or Rivals.of(b).saved or int(Rivals.of(b).borrowed) == b.turn: return out
+	for o in Rivals.men(b):
+		if not Rivals.in_trouble(o) or not b.in_contact(o): continue
+		for h in b.map.neighbors(b.hex_of(o)):
+			if not Rivals.clear(b, h): continue
+			for u in b.side_units("A"):
+				if not Rivals.yours(u) or u.hero or u.cls == "siege" or u.away or not b.can_order(u) or b.cp < b.cost(u): continue
+				if (h == b.hex_of(u) or b.unit_at(h) == null and b.move_range(u).has(h.i)) and Rivals._can_swap(b, u, o, h): out.append([u, h, o])
+	return out
+
+## a fresh company goes in for his when it has nothing much to strike itself
+func _relieve() -> void:
+	if not rivals or b.over or Pursuit.on(b): return
+	var best := []
+	var least := WASTED
+	for x: Array in reliefs(b):
+		if x[0].rng.y > 1 or x[0].hp < x[0].maxhp * 0.6: continue
+		var s := best_blow(x[0])
+		if s < least: least = s; best = x
+	if best.is_empty(): return
+	if best[1] != b.hex_of(best[0]): b.order_move(best[0], best[1])
+	if best[2] in Rivals.relief(b, best[0]): Rivals.relieve(b, best[0], best[2])
+
+## what there is to decide about the marshal as our orders begin, for the probes: how many ways there are to
+## {save: relieve his men, break the enemy on them or drive him off, leave: break somebody he's likely to break himself, theft: break
+## somebody he has been at, set: strike somebody and make him likely to break them, or sure to, when he wasn't, borrow: have his men break somebody he isn't going for}
+static func chances(b: Battle) -> Dictionary:
+	var n := {"save": 0, "leave": 0, "theft": 0, "set": 0, "borrow": 0}
+	if not Rivals.on(b) or not Rivals.of(b).came or Pursuit.on(b): return n
+	n.save += reliefs(b).size()
+	var going := Rivals.plan(b)
+	for u in b.side_units("A"):
+		if not Rivals.yours(u) or not b.can_order(u) or b.cp < b.cost(u): continue
+		var rg := b.move_range(u)
+		var hits := {}
+		for i: int in rg: for t in b.targets_from(u, rg[i].h):
+			var f := b.forecast(u, t, rg[i].h)
+			if Rivals.drives_off(b, t, f, rg[i].h): n.save += 1
+			if not hits.has(t) or f.a.dmg > hits[t][0].a.dmg: hits[t] = [f, rg[i].h]
+		for t: Unit in hits:
+			var f: Dictionary = hits[t][0]
+			var his := Rivals.finisher(b, t)
+			if Rivals.may_break(b, u, t, f):
+				var k := Rivals.touches(b, t)
+				if k == "save": n.save += 1
+				elif k == "theft": n.theft += 1
+				elif his > 0: n.leave += 1
+			elif not t.counted and Rivals.after(b, u, t, f, hits[t][1]) > his: n.set += 1
+	if Rivals.why_not_borrow(b) == "":
+		for u in Rivals.men(b):
+			if not u.alive() or u.routed or u.acted: continue
+			var rg := b.move_range(u)
+			for i: int in rg: for t in b.targets_from(u, rg[i].h):
+				if going.get(u.id, {}).get("strike", -1) != t.id and RivalMind.breaks(b, u, t, b.forecast(u, t, rg[i].h)) >= SURE: n.borrow += 1
+	return n
+
+## what the marshals owe us, once everybody has had his orders
+func _call_in() -> void:
+	if not rivals: return
+	if Rivals.why_not_call(b, "perdiccas") == "":
+		for u in Rivals.call_on(b, "perdiccas"):
+			for t in b.targets_from(u, b.hex_of(u)):
+				if t.ai == "watch" or RivalMind.breaks(b, u, t, b.forecast(u, t)) < SURE: continue
+				if Rivals.call_in(b, "perdiccas", u): b.order_attack(u, t, b.hex_of(u))
+				return
+	for x: Array in [["craterus", func(u: Unit) -> bool: return u.mor < 25.0 and u.hp > u.maxhp * 0.4], ["seleucus", func(u: Unit) -> bool: return u.hp < u.maxhp * 0.3]]:
+		if Rivals.why_not_call(b, x[0]) != "": continue
+		for u in Rivals.call_on(b, x[0]):
+			if b.in_contact(u) and x[1].call(u): Rivals.call_in(b, x[0], u); return
 
 ## what the general's momentum goes on: one more order when somebody is still waiting, the paean before a fight,
 ## and a second go for a company that can use it

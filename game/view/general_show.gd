@@ -23,6 +23,8 @@ var _walled := false             ## he stands among walls, and his standard is t
 var _at := -1                    ## the hex he is looking at, as the screen last heard
 var _stay := {}                  ## the view to go back to, while we're watching him
 var _words: Array[Dictionary] = []
+const LESSON := 7000             ## how long a lesson has the player to itself, in thousandths of a second
+var _lesson := 0                 ## since when it has been up
 var _free_at := 0                ## when the line now being said has been up long enough
 var _herald: PanelContainer
 var _herald_l: Label
@@ -46,6 +48,7 @@ func _ready() -> void:
 	v.hud.add_child(tablet)
 	tablet.picked.connect(func(k: String) -> void: guess(k))
 	_herald = PanelContainer.new()
+	_herald.name = "Herald"
 	_herald.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.88), Color("#c25a48"), 1, 10, 8))
 	_herald.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hb := HBoxContainer.new()
@@ -61,6 +64,7 @@ func _ready() -> void:
 	v.hud.add_child(marker)
 	v.hud.move_child(marker, 0)
 	tablet.closed.connect(_come_down)
+	tablet.closed.connect(func() -> void: if v.sel and not v.busy: v._refresh_card())        # his own company's card comes back
 	_note = PanelContainer.new()
 	_note.name = "Advice"
 	_note.add_theme_stylebox_override("panel", UIKit.box(Color(UIKit.GLAZE, 0.86), Color(UIKit.GOLD, 0.6), 1, 8, 9))
@@ -202,6 +206,7 @@ func _raise_flag() -> void:
 func _turn_men(d: float) -> void:
 	var n: UnitNode = v.nodes.get(_flag_of)
 	if n == null: return
+	if is_instance_valid(_flag): _flag.low = move_toward(_flag.low, n._way_to, d * 4.0)
 	var want := 0.0
 	if _at >= 0 and not n.routed and n._step <= 0.5 and not n.fighting:
 		var to := v.field.cell_pos(v.b.map.cells[_at]) - n.position
@@ -248,7 +253,7 @@ func tap(o: Unit) -> void:
 	var can := Plan.can_call(v.b)
 	await look(can)
 	v.busy = false
-	if v.sel == null: v.info_unit = o
+	if v.sel == null: v.info_unit = null if can else o       # the tablet has the foot of the screen to itself
 	v._refresh()
 	offer()
 	if not tablet.visible: _come_down()
@@ -293,8 +298,8 @@ func _go_up() -> void:
 	if _at >= 0: pts.append(v.field.cell_pos(v.b.map.cells[_at]))
 	var vs := v.get_viewport().get_visible_rect().size
 	var s := _tablet_at()
-	var room := Rect2(84, v.hud.under() + 46, s.position.x - 84 - 40, vs.y - v.hud.under() - 46 - 70)
-	if room.size.x < 260.0: room = Rect2(20, v.hud.under(), vs.x - 40, vs.y - v.hud.under() - 40)      # an upright phone: the tablet covers half of it anyway
+	var room := Rect2(84, v.hud.under() + 46, vs.x - 84 - 60, s.position.y - v.hud.under() - 46 - 30)
+	if room.size.y < 200.0: room = Rect2(20, v.hud.under(), vs.x - 40, vs.y - v.hud.under() - 40)      # a phone on its side: the tablet covers half of it anyway
 	r.fit(pts, room, 34.0, 108.0)
 	r.snap_under()
 	_above.at = r._goal_target
@@ -486,23 +491,29 @@ func _note_input(ev: InputEvent) -> void:
 	Audio.sfx("click")
 	show_advice()
 
-## where the tablet lies: at the right, under the buttons, and beside the orders when it would reach down over them
+## where the tablet lies: along the foot of the screen beside the orders. A chosen company's card makes way for it
 func _tablet_at() -> Rect2:
 	var vs := v.get_viewport().get_visible_rect().size
-	var s := tablet.get_combined_minimum_size()
-	if not tablet.visible: s = Vector2(maxf(s.x, 387.0), maxf(s.y, 545.0))
-	var at := Vector2(vs.x - s.x - 10.0, v.hud.under())
+	var low := vs.y - 10.0
+	var right := vs.x - 10.0
 	var o := v.hud.ord
-	if o and o.is_visible_in_tree() and Rect2(at, s).grow(6.0).intersects(o.get_global_rect()):
-		var left := o.get_global_rect().position.x - s.x - 10.0
-		if left >= 8.0: at.x = left
-	return Rect2(at, s)
+	if o and o.is_visible_in_tree():
+		if o.position.x > vs.x * 0.6: right = o.position.x - 8.0
+		else: low = o.position.y - 8.0
+	var left := v.hud.roll.get_global_rect().end.x + 8.0 if v.hud.roll and v.hud.roll.is_visible_in_tree() else 10.0
+	if right - left < 420.0: left = 10.0; right = vs.x - 10.0; if o and o.is_visible_in_tree(): low = minf(low, o.position.y - 8.0)
+	tablet.fold(right - left)
+	var s := tablet.get_combined_minimum_size()
+	return Rect2(Vector2(left + maxf(0.0, right - left - s.x) * 0.5, low - s.y), s)
 
 func _place() -> void:
 	marker.place()
 	var vs := v.get_viewport().get_visible_rect().size
 	if tablet.visible:
 		if v.busy or v.hud.forecast.visible or v.b.over or not can_ask(): tablet.close()
+		else:
+			v.hud.card.visible = false
+			v.hud.actp.visible = false
 		var at := _tablet_at()
 		tablet.size = at.size
 		tablet.position = at.position
@@ -515,7 +526,7 @@ func _place() -> void:
 		_note.position = Vector2(v.hud.roll.get_global_rect().end.x + 10.0 if v.hud.roll and v.hud.roll.visible else 10.0, v.hud.under())
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
-		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under())
+		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under_why())
 
 ## right click or Esc
 func back_out() -> bool:
@@ -583,7 +594,7 @@ func play(e: Dictionary) -> void:
 			await v.wait(0.8)
 		"word":
 			var who := b.unit_by_id(int(e.id))
-			if who: say(who.id, e.c, who.name, e.text)
+			if who: say(who.id, e.c, e.get("n", who.name), e.text)
 			if _stay.size(): await v.wait(1.5)
 		"foe_mom": bar.set_mom(int(e.n))
 		"foe_command": await _show_command(e)
@@ -606,7 +617,12 @@ func bubble_up() -> bool: return is_instance_valid(v.hud._bub)
 ## until that is put away, and is let go if the turn it was about has passed meanwhile
 func _speak() -> void:
 	if _words.is_empty() or _herald.modulate.a > 0.05 or Time.get_ticks_msec() < _free_at or v.hud.dialogue_open() or looking or _filming(): return
-	if v.prompts and v.prompts.visible: return
+	# a lesson is read first. Somebody who leaves it standing still hears what has come for him
+	if not (v.prompts and v.prompts.visible): _lesson = 0
+	elif _lesson == 0: _lesson = Time.get_ticks_msec(); return
+	elif Time.get_ticks_msec() - _lesson < LESSON: return
+	# and nothing is said under an open page
+	if v.war_ui and v.war_ui.page != "": return
 	if v.b.mode == "war" and (v.hud.bannering() or is_instance_valid(v.hud.modal) or v.hud.has_node("PursuitCards")): return
 	var w: Dictionary = _words.pop_front()
 	if int(w.turn) < v.b.turn - 1: return

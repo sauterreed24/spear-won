@@ -13,6 +13,9 @@ static func has(id: String) -> bool:
 static func of_town(name: String) -> String: return "gift_" + name.to_lower().replace(" ", "_")
 static func of_shore(key: String) -> String: return "shore_" + key
 
+## the drawing itself, 512 points a side, to go into another
+static func source(id: String) -> String: return _d[id] if has(id) else ""
+
 static func tex(id: String, px := 48) -> Texture2D:
 	var key := "%s/%d" % [id, px]
 	if _tex.has(key): return _tex[key]

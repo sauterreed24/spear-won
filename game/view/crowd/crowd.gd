@@ -413,6 +413,7 @@ func _batch(kit: String, group: int) -> Batch:
 		var dv: Array = DEVICES[kit]
 		b.param("dev_a", Vector4(dv[0], dv[1], dv[2], dv[3]))
 		b.param("dev_own", dv[4])
+	if kit.begins_with("pikeman"): b.param("pike_bone", float((meta.bones as Array).find("w_pike")))
 	if kit.begins_with("std|") or kit.begins_with("king|"):
 		var fd: Array = Regalia.DEVICE.get(kit.get_slice("|", 1), [2.0, 0.0])
 		b.param("dev_a", Vector4(fd[0], fd[0], fd[0], fd[0]))
@@ -483,6 +484,10 @@ func add(kit: String, tint: Color, seed: float, group := 0) -> int:
 var worn := {}
 func wear(h: int, kit: String, tint: Color, seed: float, group := 0) -> void:
 	worn[h] = add(kit, tint, seed, group)
+
+## the pikes and the standard of a whole company come down out of the way, 0 not at all to 1 (skipped where it has none)
+func lower(group: int, k: float) -> void:
+	for b: Batch in blist: if b.group == group and (b.kit.begins_with("pikeman") or b.kit.begins_with("std|")): b.param("lowered", k)
 
 ## a light over a whole company, for a moment
 func glow(group: int, c: Color) -> void:

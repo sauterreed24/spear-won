@@ -192,7 +192,10 @@ func _circle(f: Dictionary, c: Cell) -> void:
 
 func aim_tap(h: Cell) -> void:
 	if v.aim_k == "ships":
-		if h == null or not _reach.has(h.i): v.aim_stop(); return
+		if h == null or not _reach.has(h.i):
+			# a miss says so and he goes on aiming. Escape, a right click or the button again puts it down
+			v.hud.banner("Out of reach", "The ships can't throw that far")
+			return
 		# a finger covers what it points at, so the first tap only shows it
 		if v.touch and at != h: aim_hover(h); return
 		var off := ShipVolley.marked(v.b) == h

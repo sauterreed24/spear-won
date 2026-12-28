@@ -54,6 +54,9 @@ if kind == "war":
     x = med([ruins(r) for r in rows]); ok("schemes ruined in a median war, 2", f"{x:.0f}", x >= 2)
     e = each(rows, "ruined"); n = max(1, sum(e.values()))
     for k in ("met", "robbed", "held"): ok(f"of them {k}, at least 20%", f"{100 * e[k] / n:.0f}%", e[k] >= 0.2 * n)
+    if any("caps_new" in r for r in rows):
+        n = max(1, len(rows)); add = lambda k: sum(r.get(k, 0) for r in rows); gone, got = add("caps_away"), add("caps_taken")
+        print(f"  his captains: {add('caps_new') / n:.1f} new and {add('caps_back') / n:.1f} back in a war, {gone / n:.1f} got away and {got / n:.1f} taken ({100 * got / max(1, gone + got):.0f}% of those beaten, 30% to 60% wanted). One beaten twice in {sum(r.get('caps_twice', 0) > 0 for r in rows)} wars of {n}")
     if any("throws" in r for r in rows):
         for x, name in (("B", "his"), ("A", "ours")):
             T = [t for r in rows for t in r.get("throws", []) if t[0] == x]
@@ -120,8 +123,83 @@ else:
     for k in list(by) + ["all"]:
         off = [r["line"][i - 1][1] - r["line"][i][1] for r in rows if k in (r["key"], "all") for i in range(4, min(9, len(r["line"]) - 1))]
         if off: print(f"{k:9}{sum(off) / len(off):6.1f} a turn{pct(sum(x < 4 for x in off), len(off)):>6} quiet, of {len(off)}")
+    if any("hits" in r for r in rows):
+        # a blow is worth what it takes of a full company. A fresh one is over nine tenths before it lands
+        print("\nwhat a blow hand to hand takes, in 100 of a full company, middle (how many), and how often they ran or fell to it")
+        for side, whose in (("B", "ours on his"), ("A", "his on ours")):
+            H = [h for r in rows for h in r.get("hits", []) if h[0] == side]
+            for name, f in (("front", lambda h: h[1] == 0 and not h[2]), ("side", lambda h: h[1] == 1 and not h[2]), ("rear", lambda h: h[1] == 2 and not h[2]), ("second side", lambda h: h[2] == 1), ("third side", lambda h: h[2] == 2),
+                            ("rear, right troops", lambda h: h[1] == 2 and h[3]), ("rear, right, fresh", lambda h: h[1] == 2 and h[3] and h[5] + h[6] >= 90), ("under his plan", lambda h: h[4])):
+                v = [h for h in H if f(h)]
+                if v: print(f"  {whose:12}{name:20}{med([h[5] for h in v]):4.0f} ({len(v)}) {pct(sum(h[7] for h in v), len(v)):>5} went")
+        for k in list(by) + ["all"]:
+            v = [h[5] for r in rows if k in (r["key"], "all") for h in r.get("hits", []) if h[0] == "B" and h[1] == 2 and h[3]]
+            a = [h[5] for r in rows if k in (r["key"], "all") for h in r.get("hits", []) if h[0] == "B" and h[1] == 0 and not h[2]]
+            if v: print(f"  {k:9} rear by the right troops {med(v):3.0f} of 100, front {med(a):3.0f}")
+        # a company struck from two sides in one turn: how many turns later was it gone
+        two = caught = 0
+        for r in rows:
+            seen = {}
+            for h in r.get("hits", []):
+                if h[0] != "B": continue
+                if h[2] and h[8] not in seen: seen[h[8]] = 0
+                if h[8] in seen and h[7]: seen[h[8]] = 1
+            two += len(seen); caught += sum(seen.values())
+        print(f"  companies of his caught from two sides {two}, gone to a blow before the break {pct(caught, two)}")
+        # and by anything at all, within so many turns of it. One the battle ended for before that isn't counted
+        n = [0, 0, 0]; out = [0, 0, 0]
+        for r in rows:
+            seen = {}
+            for h in r.get("hits", []):
+                if h[0] == "B" and h[2] and len(h) > 9 and h[8] not in seen: seen[h[8]] = h[9]
+            for u, t in seen.items():
+                g = r["gone"].get(str(u))
+                for k in range(3):
+                    if g is not None and g <= t + k: n[k] += 1; out[k] += 1
+                    elif t + k < len(r["blows"]) - 1: n[k] += 1
+        if n[0]: print(f"  run or fallen the same turn {pct(out[0], n[0])}, within one more {pct(out[1], n[1])}, within two {pct(out[2], n[2])}")
     if any("hinges" in r for r in rows):
         print()
         for k in list(by) + ["all"]:
             a = [[r["win"] for r in rows if k in (r["key"], "all") and r["hinges"] == h] for h in (True, False)]
             if all(a): print(f"{k:9} going for the hinge {sum(a[0]):4}/{len(a[0]):<4} not {sum(a[1]):4}/{len(a[1]):<4} {100 * sum(a[0]) / len(a[0]) - 100 * sum(a[1]) / len(a[1]):+.0f} points")
+    # the marshal on the wing (docs/r22-the-funeral-games.md, section 13)
+    with_him = [r for r in rows if r.get("rival")]
+    if with_him:
+        V = [r for r in with_him if r["win"]]
+        share = lambda n, of: f"{n} of {of} ({100 * n / max(1, of):.0f}%)"
+        print("\nthe marshals")
+        for k in dict.fromkeys(r["rival"]["who"] for r in with_him):
+            v = [r for r in with_him if r["rival"]["who"] == k]
+            w = [r for r in v if r["win"]]
+            print(f"  {k:10} had the wing {len(v):3}, his count {st.mean(r['rival']['his'] for r in v):.1f} to our {st.mean(r['rival']['mine'] for r in v):.1f}, earned {share(sum(r['shout']['earned'] == k for r in w if r.get('shout')), len(w))}, both companies gone {share(sum(r['rival']['broken'] >= 2 for r in v), len(v))}")
+        J = [r for r in V if r.get("shout")]
+        print("  the marshal earned the day", share(sum(r["shout"]["earned"] != "menon" for r in J), len(J)), " we shouted Menon", share(sum(r["shout"]["who"] == "menon" for r in J), len(J)))
+        print("  his wing gone", share(sum(r["rival"]["broken"] >= 2 for r in with_him), len(with_him)), " saves", sum(r["rival"]["saved"] for r in with_him), " thefts", sum(r["rival"]["stolen"] for r in with_him),
+              " left to it", sum(r["rival"]["left"] for r in with_him), " borrowed", sum(r["rival"]["borrowed"] > 0 for r in with_him), " favours called", sum(r["rival"]["called"] != "" for r in with_him), " asked of us", sum(r["rival"]["favour"] != "" for r in with_him))
+        moved = lambda r, a: sum(bool(x) for x in (r["rival"]["saved"], r["rival"]["stolen"], r["rival"]["left"], r["rival"]["borrowed"], r["rival"]["called"], a and r["rival"]["favour"]))
+        print("  things that moved a bone in the middle battle:", f"{med([moved(r, False) for r in with_him]):.0f}, and {med([moved(r, True) for r in with_him]):.0f} with the favours asked of us the evening before. None at all in", share(sum(moved(r, True) == 0 for r in with_him), len(with_him)))
+        if any("need" in r for r in rows): print("  a company of his in trouble as our turn opened:", sum(r["need"][0] > 0 for r in with_him), "battles, and we had a blow to save it in", sum(r["need"][1] > 0 for r in with_him))
+        later = [r for r in rows if r["key"] in ("halycus", "lily", "landing", "tunis", "byrsa") and r["try"] == 1]
+        print("  battles that came after a shout, won at the first try:", share(sum(r["win"] for r in later), len(later)))
+    # the captains who come back, and the fields left behind (sections 6 and 7)
+    met = [r for r in rows if r.get("captain") and r["key"] != "eryxA"]
+    if met:
+        done = [r for r in met if r["captain"]["out"]]
+        print("  captains met", len(met), " their company broke in", len(done), " taken", f"{sum(r['captain']['out'] == 'taken' for r in done)} of {len(done)} ({pct(sum(r['captain']['out'] == 'taken' for r in done), len(done))})",
+              dict(collections.Counter(r["captain"].get("how") for r in done if r["captain"]["out"] == "taken")), " seen again", sum(r["captain"]["met"] > 0 for r in met), " with", dict(collections.Counter(t for r in met for t in r["captain"]["tricks"])))
+        runs = collections.defaultdict(set)
+        for r in met + [r for r in rows if r["key"] == "eryxA"]:
+            if r["captain"]["met"]: runs[r["seed"] // 1000].add(r["captain"]["id"])
+        n = len({r["seed"] // 1000 for r in rows})
+        print("  stories that met somebody twice", f"{len(runs)} of {n}")
+    gone = [r for r in rows if r.get("retreat")]
+    if gone:
+        # a chapter failed at every try is passed over by the probe, so a story only counts when each was won or left behind
+        past, seen = collections.defaultdict(set), collections.defaultdict(set)
+        for r in rows:
+            seen[r["seed"] // 1000].add(r["key"])
+            if r["win"] or r.get("retreat"): past[r["seed"] // 1000].add(r["key"])
+        ends = {k for k in seen if seen[k] == past[k]}
+        used = {r["seed"] // 1000 for r in gone}
+        print("  retreats", len(gone), dict(collections.Counter(r["key"] for r in gone)), " left behind", dict(collections.Counter(r["retreat"]["rear"] for r in gone)), " stories that retreated and were still finished", f"{len(ends & used)} of {len(used)}")

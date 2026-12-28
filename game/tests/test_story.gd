@@ -124,6 +124,10 @@ func test_losing_to_a_plan_and_trying_again() -> void:
 	assert_eq(Tale.before(again), Tale.AGAIN.hammer)
 	c.data.erase("beaten")
 	assert_eq(Tale.before(again), Tale.AGAIN[""])
+	for k: String in ["eryxA", "tunis"]:
+		var w := Chapters.make(k)
+		w.build(_camp(KEYS[k], {}, false), 1.0, 5)
+		assert_eq(Tale.before(w).back().c, Rivals.WING[Campaign.CHAPTERS[KEYS[k]].id], "the marshal on the wing has the last word")
 
 func test_the_marshals_on_the_last_beaten_army() -> void:
 	for k: String in Tale.WAKE:
@@ -139,7 +143,7 @@ func test_the_marshals_on_the_last_beaten_army() -> void:
 	assert_eq(talk[0], Tale.WAKE.go[0][0])
 	Tale.keep(c, "go", 0, false)
 	c.data.ch = 4
-	assert_eq(Tale.wake(c), Tale.WAKE.go[1], "the second time they say something else")
+	assert_eq(Tale.wake(c), Tale.WAKE.go[1] + GamesTalk.OPIS, "the second time they say something else, and Seleucus has something to explain")
 	Tale.keep(c, "ride", 0, false)
 	c.data.ch = 5
 	assert_eq(Tale.wake(c), Tale.WAKE.none[0])
@@ -165,7 +169,8 @@ func test_the_fourteenth_man_is_kept_for_lilybaeum() -> void:
 	# and nobody has written it into a chapter or a screen where it doesn't belong
 	for dir in ["res://chapters", "res://view", "res://rules"]:
 		for f in DirAccess.get_files_at(dir):
-			if not f.ends_with(".gd") or f == "lily.gd": continue
+			# (what Seleucus says of it, on the crossing to Africa and after: test_games_talk.gd)
+			if not f.ends_with(".gd") or f in ["lily.gd", "games_talk.gd"]: continue
 			for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
 				if line.strip_edges().begins_with("#") or not "\"" in line: continue
 				assert_null(_fourteen.search(line.split("#")[0]), f + ": " + line.strip_edges())

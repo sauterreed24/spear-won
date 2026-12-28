@@ -20,6 +20,8 @@ uniform float widest = 4.7;             // metres
 uniform float small = 0.0;              // 1: only the tile, with a sliver of strength under it, the same size at every height
 uniform float spent = 0.0;              // 1: broken men, so the army's colour goes out of it
 uniform float num = 0.0;                // 1 to 12: which of several companies of one kind this is, on a tab before the tile
+uniform sampler2D crest : filter_linear_mipmap, repeat_disable, hint_default_transparent;
+uniform vec4 crest_dye : source_color = vec4(0.0);      // the man they follow, on the same tab: a marshal of ours or a captain of theirs. Clear for none
 uniform float lit = 0.0;                // 1: the pointer is on them or on their tile, 2: the one that is chosen
 varying vec2 pv;
 varying float words;
@@ -30,7 +32,7 @@ void vertex() {
 	float pt = 2.0 * max(-o.z, 0.1) / (abs(PROJECTION_MATRIX[1][1]) * 900.0);
 	float s = small > 0.5 ? pt : min(pt, widest / 108.0);
 	pv = VERTEX.xy;
-	words = step(0.86, s / pt);
+	words = step(0.86, s / pt) * step(0.5, lit);      // in words for those he is pointing at, and a picture big enough to read for the rest
 	fat = s / pt;
 	POSITION = PROJECTION_MATRIX * vec4(o + vec3(pv * s + shift * pt, 0.0), 1.0);
 }
@@ -49,6 +51,7 @@ void over(inout vec4 d, vec3 c, float a) {
 	d.rgb = o > 0.0 ? (c * a + d.rgb * d.a * (1.0 - a)) / o : c;
 	d.a = o;
 }
+bool bad(int id) { return id == 2 || id == 3 || id == 4 || id == 7 || id > 8; }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 
 void fragment() {
@@ -58,14 +61,23 @@ void fragment() {
 	vec3 cream = lin(vec3(0.965, 0.918, 0.816));
 	float low = morale >= 0.0 ? 0.0 : 3.0;
 	vec2 px = small > 0.5 ? pv - vec2(41.0, 0.0) : pv;      // the tile over the middle of them
-	float tab = num > 0.5 ? 17.0 : 0.0;
+	float tab = crest_dye.a > 0.5 ? 23.0 : num > 0.5 ? 17.0 : 0.0;
 	if (lit > 0.5) {
 		// a white line round the whole of it, so the chosen one is found at a glance
 		float all = small > 0.5 ? box(px, vec2(-55.0 - tab, -9.5), vec2(-27.0, 25.0), 4.0) : box(px, vec2(-55.0 - tab, -3.0), vec2(53.0, 25.0), 4.0);
 		over(d, glaze, 0.8 * smoothstep(aa, -aa, all - 4.0));
 		over(d, vec3(1.0), smoothstep(aa, -aa, all - 2.6) * (lit > 1.5 ? 1.0 : 0.75));
 	}
-	if (num > 0.5) {
+	if (crest_dye.a > 0.5) {
+		float t = box(px, vec2(-78.0, -2.0), vec2(-50.0, 24.0), 4.0);
+		over(d, glaze, smoothstep(aa, -aa, t));
+		over(d, crest_dye.rgb * (0.75 + 0.35 * smoothstep(-2.0, 24.0, px.y)), smoothstep(aa, -aa, t + 1.6));
+		vec2 q = (px - vec2(-76.4, -0.2)) / vec2(22.4, 22.4);
+		float in_it = step(0.0, min(q.x, q.y)) * step(max(q.x, q.y), 1.0);
+		over(d, glaze, 0.6 * in_it * texture(crest, vec2(q.x, 1.0 - q.y) + vec2(-0.04, -0.05)).a);
+		over(d, cream, in_it * texture(crest, vec2(q.x, 1.0 - q.y)).a);
+	}
+	else if (num > 0.5) {
 		over(d, glaze, 0.95 * smoothstep(aa, -aa, box(px, vec2(-72.0, -2.0), vec2(-50.0, 24.0), 4.0)));
 		float n = num - 1.0;
 		vec2 cell = n < 7.5 ? vec2(n * 64.0, 448.0) : vec2((n - 4.0) * 64.0, 192.0);
@@ -115,22 +127,33 @@ void fragment() {
 	}
 	over(d, cream, ic);
 	if (small < 0.5 && chip_n > 0 && px.y > 25.0) {
-		float w = words > 0.5 ? 58.0 : 22.0;
+		float w = words > 0.5 ? 58.0 : 28.0;
+		float tall = words > 0.5 ? 20.0 : 24.0;
 		float left = -0.5 * w * float(chip_n) - 1.0;
 		float at = (px.x - left) / w;
 		int k = int(floor(at));
 		if (k >= 0 && k < chip_n) {
 			int id = chips[k];
-			vec2 q = vec2(fract(at) * w, px.y - 28.0);
-			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, 20.0), 4.0);
+			vec2 q = vec2(fract(at) * w, px.y - 27.0);
+			float b = box(q, vec2(1.0, 0.0), vec2(w - 1.0, tall), 4.0);
 			// good news on dark glaze, bad news on red
-			vec3 ground = id == 2 || id == 3 || id == 4 || id == 7 || id > 8 ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
+			vec3 ground = bad(id) ? lin(vec3(0.5, 0.13, 0.09)) : glaze;
 			over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
 			over(d, ground, smoothstep(aa, -aa, b + 1.3));
 			float f = float(id);
-			over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), (q - vec2(3.0, 2.0)) / 16.0));
+			over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), words > 0.5 ? (q - vec2(3.0, 2.0)) / 16.0 : (q - vec2(3.0, 1.0)) / 22.0));
 			if (words > 0.5) over(d, cream, ink(vec2(mod(f, 4.0) * 128.0, 256.0 + floor(f / 4.0) * 64.0), vec2(128.0, 64.0), (q - vec2(19.0, 0.5)) / vec2(37.0, 18.5)));
 		}
+	}
+	if (small > 0.5 && chip_n > 0) {
+		// beside the sign, the worst of what they are doing
+		int id = chips.x;
+		vec2 q = px - vec2(-26.0, -2.0);
+		float b = box(q, vec2(0.0), vec2(26.0), 4.0);
+		over(d, id == 8 ? lin(vec3(0.5, 0.42, 0.33)) : lin(vec3(0.83, 0.62, 0.3)), smoothstep(aa, -aa, b));
+		over(d, bad(id) ? lin(vec3(0.5, 0.13, 0.09)) : glaze, smoothstep(aa, -aa, b + 1.3));
+		float f = float(id);
+		over(d, cream, ink(vec2(mod(f, 8.0), 2.0 + floor(f / 8.0)) * 64.0, vec2(64.0), (q - vec2(2.0)) / 22.0));
 	}
 	ALBEDO = d.rgb;
 	ALPHA = d.a * fade;

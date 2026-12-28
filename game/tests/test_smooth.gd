@@ -235,3 +235,21 @@ func test_the_open_ground_is_worked_out_again_when_a_gate_opens() -> void:
 	assert_ne(Plan._parts(b), was, "and that joins what was apart")
 	var o := _story("beach")
 	assert_eq(Plan._parts(o), Plan._part(o), "another field")
+
+## the browser's engine is built without Godot's deprecated calls: one of them in a script and the game doesn't start there
+func test_no_script_uses_a_call_the_browsers_engine_has_not_got() -> void:
+	var gone := RegEx.create_from_string("\\bImage\\.create\\(|\\bTileMap\\b")
+	var found: Array[String] = []
+	var dirs: Array[String] = ["res://view", "res://rules", "res://chapters", "res://data", "res://web"]
+	var read := 0
+	while dirs.size():
+		var d: String = dirs.pop_back()
+		if not DirAccess.dir_exists_absolute(d): continue
+		for s in DirAccess.get_directories_at(d): dirs.append(d + "/" + s)
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gd"): continue
+			read += 1
+			var m := gone.search(FileAccess.get_file_as_string(d + "/" + f))
+			if m: found.append("%s: %s" % [f, m.get_string()])
+	assert_gt(read, 50, "the scripts were read")
+	assert_eq(found, [] as Array[String], "calls the browser hasn't got")

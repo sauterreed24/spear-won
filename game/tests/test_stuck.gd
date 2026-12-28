@@ -31,7 +31,7 @@ func test_every_choice_fits_every_screen() -> void:
 			all.append([War.EVENTS[k].t, x.b, range(x.d.size()).map(func(i: int) -> Array: return [War.EVENTS[k].o[i], x.d[i]])])
 		var traits: Array = DB.data().traits.keys()
 		for i in range(0, traits.size() - 1, 2):
-			all.append(["Agrianian Javelins reached level 6", "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.",
+			all.append(["Agrianian Javelins reached level 6", "Choose a drill for them. The other one stays closed unless you pay to drill them again in camp.",
 				[traits[i], traits[i + 1]].map(func(k: String) -> Array: return [DB.trait_def(k).n, DB.trait_def(k).d, DB.trait_def(k).ic])])
 		for x: Array in all:
 			h.choose(x[0], x[1], x[2])

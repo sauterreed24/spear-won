@@ -108,7 +108,7 @@ func test_the_ships_are_aimed_and_called_off() -> void:
 	assert_eq(v.aim_k, "ships")
 	assert_eq(v.feats._reach.size(), ShipVolley.zone(b).size())
 	var far: Array = b.map.cells.filter(func(c: Cell) -> bool: return not v.feats._reach.has(c.i))
-	if far.size(): await v.feats.aim_tap(far[0]); assert_eq(v.aim_k, ""); await v.feats.start("ships")
+	if far.size(): await v.feats.aim_tap(far[0]); assert_eq(v.aim_k, "ships", "a miss says so and the aim is kept")
 	var to: Cell = b.map.cells[v.feats._reach.keys()[0]]
 	var foe := b.side_units("B")[0]
 	b.place_unit(foe, to)

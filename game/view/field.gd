@@ -1472,6 +1472,7 @@ func _build_flames(list: Array) -> void:
 	_fx.add_child(fl)
 	_flame_mat = fl.material_override
 	_give_sight(_flame_mat)
+	_give_sink(_flame_mat)
 
 ## fires as one draw: list = [[Vector3 foot, float size]...], each with a soft glow round it
 static func flame_mesh(list: Array, glow: float) -> MultiMeshInstance3D:
@@ -1725,9 +1726,10 @@ func _start_sight() -> void:
 	_sight_tex = ImageTexture.create_from_image(Image.create_from_data(_sight_n.x, _sight_n.y, false, Image.FORMAT_RGBA8, _sight_base))
 	for m in _sight_mats(): _give_sight(m)
 	Structures.set_param("film", 0.0)
+	_start_sink()
 
 func _sight_mats() -> Array:
-	var out: Array = [Structures.material(true), Structures.material(false)]
+	var out: Array = Array(Structures.materials())
 	out.append_array(EnvProps.leafy)
 	if _flame_mat: out.append(_flame_mat)
 	return out
@@ -1741,12 +1743,14 @@ func _give_sight(m: ShaderMaterial) -> void:
 ## a few times a second: has anybody moved?
 func _see_men(d: float) -> void:
 	if _sight_tex == null: return
+	_sink_walls(d)
 	if _sight_k < 1.0:
 		_sight_k = minf(1.0, _sight_k + d / SIGHT_EVERY)
 		for m in _sight_mats(): m.set_shader_parameter("sight_k", _sight_k)
 	_sight_wait -= d
 	if _sight_wait > 0.0: return
 	_sight_wait = SIGHT_EVERY
+	_ask_sink()
 	var now := PackedVector2Array()
 	# a film looks after its own view, and wants its walls whole
 	var film := get_parent().get_children().any(func(x: Node) -> bool: return x is KingCharge and not x.is_queued_for_deletion())
@@ -1785,6 +1789,91 @@ func _stamp(px: PackedByteArray, spots: PackedVector2Array, part: int) -> void:
 				var k := 1.0 - smoothstep(SIGHT_R.x, SIGHT_R.y, Vector2(i - x, j - z).length() * SIGHT_M)
 				var o := (j * _sight_n.x + i) * 4 + part
 				px[o] = maxi(px[o], int(k * 255.0))
+
+## Walls that stand between the player and a fight go down to their foot, whole stretches at a time, and come up again when
+## it has moved on. A garrison nobody has reached yet stays behind its walls. The shaders do the lowering
+## (sink.gdshaderinc): all they are given is how far it has gone on each hex.
+const SINK_FIGHT := 3            ## hexes between the two sides for it to be a fight
+const SINK_TALL := 7.0           ## the walls it is worked out for, in metres
+const SINK_SEC := 0.45
+const SINK_MADE := ["wall", "gate", "tower", "town", "temple", "fort", "camp", "ruin"]
+var _sink_img: Image = null
+var _sink_tex: ImageTexture
+var _sink_to := {}               ## hexes that are to go down
+var _sink := {}                  ## hex -> how far down it is, those that are up left out
+var _sink_orders := PackedInt32Array()       ## hexes to strike at, and the one a march is meant for
+## the companies the player is pointing at or has picked: he wants to see them, fight or no fight (BattleView)
+var sink_for: Array[UnitNode] = []
+
+func _start_sink() -> void:
+	_sink_img = null
+	for m in _sight_mats(): m.set_shader_parameter("sink_map", Vector2.ZERO)
+	if war or not map.cells.any(func(c: Cell) -> bool: return c.t in SINK_MADE): return
+	_sink_img = Image.create_empty(map.cols, map.rows, false, Image.FORMAT_RG8)
+	for c in map.cells: if Structures.big_of(c) != "": _sink_img.set_pixel(c.col, c.row, Color(0, 1, 0))
+	_sink_tex = ImageTexture.create_from_image(_sink_img)
+	for m in _sight_mats(): _give_sink(m)
+
+func _give_sink(m: ShaderMaterial) -> void:
+	if _sink_img == null or m.shader != Structures.material().shader and m != _flame_mat: return
+	m.set_shader_parameter("sink_tex", _sink_tex)
+	m.set_shader_parameter("sink_map", Vector2(map.cols, map.rows))
+
+## which walls are in the way, from where the player is looking now
+func _ask_sink() -> void:
+	if _sink_img == null: return
+	_sink_to = {}
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or _sight_film: return
+	var eye := cam.global_position
+	var a: Array[UnitNode] = []
+	var z: Array[UnitNode] = []
+	for n in UnitNode._field:
+		if n.get_parent() != get_parent() or n.hp <= 0.0 or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
+		if n.info.side == "B": z.append(n)
+		elif not n.routed: a.append(n)
+	var at := {}
+	var near := HexMap.HW * (SINK_FIGHT + 0.3)
+	for n in a: for o in z:
+		if not o.routed and n.position.distance_squared_to(o.position) < near * near: at[n.position] = true; at[o.position] = true
+	for n in sink_for: if is_instance_valid(n) and n.hp > 0.0: at[n.position] = true
+	for i in _sink_orders: at[cell_pos(map.cells[i])] = true
+	for p: Vector3 in at:
+		# down among the men a wall is a wall
+		if eye.y - p.y < 8.0: continue
+		var way := Vector2(eye.x - p.x, eye.z - p.z)
+		var run := minf(SINK_TALL * way.length() / (eye.y - p.y), 16.0)
+		way = way.normalized()
+		var side := Vector2(-way.y, way.x) * 1.7
+		var d := 0.0
+		while d <= run:
+			for s: Vector2 in [Vector2.ZERO, side, -side]:
+				var c := cell_at_world(p.x + way.x * d + s.x, p.z + way.y * d + s.y)
+				if c: _sink_to[c.i] = true
+			d += 1.6
+	# a gatehouse is wider than its hex: the walls either side go with it
+	for i: int in _sink_to.keys():
+		if map.cells[i].t == "gate": for c in map.neighbors(map.cells[i]): _sink_to[c.i] = true
+
+func _sink_walls(d: float) -> void:
+	if _sink_img == null: return
+	var moved := false
+	for i: int in _sink_to:
+		var k: float = _sink.get(i, 0.0)
+		if k < 1.0: _sink[i] = minf(1.0, k + d / SINK_SEC); moved = true
+	for i: int in _sink.keys():
+		if _sink_to.has(i): continue
+		_sink[i] = _sink[i] - d / SINK_SEC
+		moved = true
+		if _sink[i] <= 0.0: _sink.erase(i); _sink_dot(map.cells[i], 0.0)
+	if not moved: return
+	for i: int in _sink: _sink_dot(map.cells[i], smoothstep(0.0, 1.0, _sink[i]))
+	_sink_tex.update(_sink_img)
+
+func _sink_dot(c: Cell, k: float) -> void: _sink_img.set_pixel(c.col, c.row, Color(k, 1.0 if Structures.big_of(c) != "" else 0.0, 0))
+
+## how far the walls on this hex are down, 0 to 1
+func sunk_at(c: Cell) -> float: return _sink.get(c.i, 0.0)
 
 ## In War, where the two sides stand within FIGHT_NEAR of each other, the trees about them are drawn small: a wood with a
 ## dozen companies in it is otherwise all crowns and holes. The first four bits say so now and the other four a moment ago
@@ -1866,6 +1955,8 @@ func _flush_marks() -> void:
 		_cell_img.set_pixel(c.col, c.row, Color.from_rgba8(bits[i] & 255, bits[i] >> 8, 0, 255))
 	_cell_tex.update(_cell_img)
 	_sight_orders = PackedVector2Array()
+	_sink_orders = PackedInt32Array()
+	for i in bits: if int(bits[i]) & (16 | 64): _sink_orders.append(i)
 	# in War half the island can be marched to: a town stays whole for that, and opens only for the men in it
 	for i in bits: if int(bits[i]) & SIGHT_ORDERS and not (war and _by_town(map.cells[i])): _sight_orders.append(_ctr[i])
 	_sight_wait = 0.0

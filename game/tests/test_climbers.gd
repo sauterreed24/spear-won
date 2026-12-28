@@ -28,6 +28,9 @@ func test_who_can_go_and_change_your_mind() -> void:
 	var men := Climbers.who(b)
 	assert_gt(men.size(), 1)
 	for u: Unit in men: assert_true(u.cls in Battle.FOOT and not u.hero and not u.king and not u.ally)
+	var his: Array = b.side_units("A").filter(func(o: Unit) -> bool: return o.wing != "")
+	assert_gt(his.size(), 0)
+	for o: Unit in his: assert_false(o in men, "a marshal's men aren't yours to send")
 	var u: Unit = men[0]
 	var at := b.hex_of(u)
 	assert_true(Climbers.words(u).contains(str(Climbers.fall_of(u))))

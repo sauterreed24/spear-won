@@ -157,7 +157,7 @@ static func _of_two(b: Battle, f: Dictionary, g: Dictionary) -> Dictionary:
 		to.ids.merge(from.ids)
 		to.ledger = float(to.ledger) + float(from.ledger)
 		if int(from.ft) > int(to.ft): to.ft = from.ft; to.fn = from.fn
-		elif int(from.ft) == int(to.ft): to.fn = mini(Army.FLANK_MAX, int(to.fn) + int(from.fn))
+		elif int(from.ft) == int(to.ft): to.fn = mini(Army.FLANK_WAR, int(to.fn) + int(from.fn))
 		to.gen = maxi(int(to.gen), int(from.gen))
 	f.last = maxi(int(f.last), int(g.last))
 	_close(b, g, "merged", {"into": f.id})
@@ -249,6 +249,7 @@ static func _break(b: Battle, f: Dictionary, side: String) -> void:
 		# a general is only ever as lost as the day is. He has himself in hand again by his next turn
 		w.state.broken[u.id] = b.turn + 1 if _lord(u) else back
 		if not _lord(u): u.mor = 0
+	if side == "B": WarCaptains.army_broke(b, run)
 	# and whoever had run from them comes back to look
 	for u in men(b, f, Army.other(side)): if u.routed: u.routed = false; u.mor = maxf(u.mor, HEART); b.emit("rally", {"id": u.id})
 	run.sort_custom(func(x: Unit, y: Unit) -> bool:

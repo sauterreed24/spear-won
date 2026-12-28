@@ -92,12 +92,13 @@ func intro_lines() -> Array:
 			"dead": {"c": "hamilcar", "sub": "Commander of Lilybaeum", "t": "Macedonians. Your king is dead and I'm sorry for it. Take gold and a treaty cut in bronze, and go home. I make that offer once."}},
 		{"c": "alexander", "t": "Tell him Darius offered me half of Asia and his daughter. I didn't take those either."},
 		{"c": "menon", "t": "The king says he's had better offers!", "dead": {"c": "menon", "t": "Darius offered him half of Asia and a daughter and he said no! Nobody's told us to start saying yes!"}},
-		{"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. My men call you the Dead King, and some of them have asked me for a different stretch of wall. They're staying where they are. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it.",
-			"dead": {"c": "hamilcar", "t": "So far you've taken a beach, a hill and a river. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it."}}]
+		{"c": "hamilcar", "t": Retreat.taken(camp.data.flags if camp else {}) + " My men call you the Dead King, and some of them have asked me for a different stretch of wall. They're staying where they are. If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it.",
+			"dead": {"c": "hamilcar", "t": Retreat.taken(camp.data.flags if camp else {}) + " If I lose this city, the Hundred and Four will crucify me in front of the Byrsa. I don't mean to lose it."}}]
 	out.append({"c": "ptolemy", "t": "He's held this place for years and nobody has heard him raise his voice. Whatever he lets us see at the gate, there'll be something else behind it. Watch his face, {H}, if you can find a lamp."})
 	if _flag("bostarSpared"): out.append({"c": "ptolemy", "t": "Your prisoner talked. The tower by the sea gate is cracked at the footings. One good stone and it comes down."})
 	if _flag("agaHired"): out.append({"c": "agathocles", "t": "Keep them busy at the main gate, {H}. I know another way in."})
-	out.append({"c": "menon", "t": "Engines forward. When the gate goes, the Silver Shields go in first."})
+	var men := Story.yours(self, ["heavy", "spear"]) if Story.yours(self, ["heavy", "spear"]) != "" else Story.yours(self, Story.FOOT)
+	out.append({"c": "menon", "t": "Engines forward. When the gate goes, %s." % ("%s go in first" % men if men != "" else "whoever's nearest goes in")})
 	return Story.heard(out, Story.now(self))
 
 func coming() -> Array:

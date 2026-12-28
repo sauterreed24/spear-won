@@ -112,7 +112,7 @@ static func medal(face: String, px: int, wreaths := 0) -> Control:
 # ------------------------------------------------------------------ the king's wreath
 
 const ASK := ["Somebody won this for me today and it wasn't only you, {H}. Who gets the wreath?", "I have one wreath and a lot of tired men. You were closer than I was, {H}. Who earned it?",
-	"I like to put it on the man's head myself. Tell me which one, {H}.", "Three captains are looking at their feet, {H}. Which of them is being modest?"]
+	"I like to put it on the man's head myself. Tell me which one, {H}.", "They're all looking at their feet, {H}. Which of them is being modest?"]
 
 ## and once the king is dead
 const ASK_DEAD := ["He'd have wanted to do this himself, {H}. Who gets the wreath?", "One wreath and a lot of tired men. Perdiccas says it should be one of his, so I'm asking you, {H}."]
@@ -123,7 +123,7 @@ var king_dead := false
 ## three companies who did something today. Returns which one gets the wreath
 func wreath(noms: Array, ch: int, hero: String) -> int:
 	var narrow := _narrow()
-	var box := _page("The king's wreath", 1060.0)
+	var box := _page("The company's wreath", 1060.0)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	box.add_child(hb)
@@ -175,7 +175,7 @@ func wreath(noms: Array, ch: int, hero: String) -> int:
 
 ## the king puts the wreath on him
 func given(n: Dictionary) -> void:
-	var box := _page("The king's wreath", 560.0)
+	var box := _page("The company's wreath", 560.0)
 	var por := medal(Company.face(n.rec), 150, n.rec.get("wr", []).size())
 	por.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(por)

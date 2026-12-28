@@ -45,6 +45,8 @@ func on_attack(a: Unit, _d: Unit) -> void: SilentDrill.struck(battle, a)
 func pulls(u: Unit) -> Dictionary: return SilentDrill.pulls(battle, u)
 func bot(me: Bot, last: bool) -> void: if not last: SilentDrill.bot(battle, me)
 
+## he comes up the mountain behind the men you're holding
+func wing_flag() -> Array: return [17, 7]
 func camp_at() -> Array: return [9, 11]
 func fate() -> String: return "away"
 func plans() -> Array: return ["envelop", "retreat", "hammer"]
@@ -61,7 +63,7 @@ func intro_lines() -> Array:
 		{"c": "ailymas", "sub": "Master of the Numidian Horse", "t": "Elymians! The Dead King won't help you. Swear to Carthage before the sun goes down, or I burn every olive tree on this mountain and drive your herds to Utica."},
 		{"c": "akestes", "t": "You came. Good. My temple guard holds the sanctuary door, but they're priests' men, not soldiers. If one Numidian gets inside, we've lost the mountain."},
 		{"c": "akestes", "t": "He's a show-off, Ailymas. He sends a few men up close to throw and laugh at you, and you're supposed to watch them. Watch what he's watching."},
-		{"c": "menon", "t": "Javelins up on the high ground. Hypaspists across the temple steps. Let them ride uphill. Horses hate it."}]
+		{"c": "menon", "t": "%s up on the high ground. %s across the temple steps. Let them ride uphill. Horses hate it." % ["Javelins" if Story.yours(self, ["skirm"]) != "" else "Archers" if Story.yours(self, ["missile"]) != "" else "Somebody", Story.yours_first(self, Story.FOOT) if Story.yours(self, Story.FOOT) != "" else "The rest of you"]}]
 
 func on_boss_phase(_b: Unit, ph: int) -> void:
 	if ph == 1: say([{"c": "ailymas", "t": "Ha! You fight well, for men who walk."}])
@@ -93,10 +95,12 @@ func on_turn(t: int, side: String) -> void:
 		u.goal_q = at(8, 1).q; u.goal_r = at(8, 1).r
 
 func check() -> String:
-	if battle.turn > HOLD and battle.turn_side == "A": return "win"
 	var t := battle.unit_at(at(8, 1))
 	if t and t.side == "B": return "lose"
 	return ""
+
+## held to the end of the last turn. (The turn number doesn't go up for it: held for 8 turns is won in 8)
+func turn_done() -> String: return "win" if battle.turn >= HOLD else ""
 
 func outro() -> Dictionary:
 	return {"lines": Story.heard(([{"c": "scout", "t": "Ailymas got away. He was the first one down the mountain."}] if state.get("general") == "away" else []) + Tale.after(self, "ailymas") + [

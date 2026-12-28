@@ -77,7 +77,25 @@
     "eleventh",
     "diadochi",
     "perdiccas",
-    "pillars"
+    "pillars",
+    "funeralgames"
+   ],
+   "por": ""
+  },
+  {
+   "id": "funeralgames",
+   "cat": "time",
+   "t": "The Funeral Games",
+   "sub": "A prize for the best man there",
+   "b": "When Patroclus is burned at Troy in the Iliad, Achilles brings prizes out of his ships and the Greeks compete for them. There is a chariot race, boxing, wrestling, running, a fight in armour, and more. They quarrel over the prizes as much as they do over the events. Antilochus cuts in on Menelaus in the chariot race, and offers up the mare he won once he is called out for it.\n\nAlexander’s army held something like it for the living. Curtius says that in 331, after Babylon, the king set up a contest of courage, with judges, and the soldiers gathered round to bear witness to what each man had done. First place went to old Atarrhias, for getting the fighting going again at Halicarnassus when the younger men had given it up. Antigenes came second. The winners were given commands.",
+   "h": "",
+   "a": "The king holds his own games early. One marshal at a time has the wing beside you, the king says who broke more of the enemy, and you shout a name to the army. The wreath, the count and the standing are all invented.",
+   "pl": "[b]The count.[/b] A leaf for each company a man makes run or destroys, the general’s included, and one for reaching the spear first. His best company is weighed against your best, and one that has run doesn’t count. If it’s level it goes to you if you wear the wreath and to him if you don’t.\n\n[b]The wreath.[/b] Whoever was shouted last wears it. If it’s you, you pick the road and nobody takes a place in your line.",
+   "rel": [
+    "tothestrongest",
+    "knucklebone",
+    "perdiccas",
+    "craterus"
    ],
    "por": ""
   },
@@ -87,8 +105,8 @@
    "t": "The Last Plans",
    "sub": "Diodorus of Sicily, Library 18.4",
    "b": "After Alexander died, Perdiccas, now regent, found written notes among the king’s papers, the [i]hypomnemata[/i]. Diodorus wrote about them three centuries later, working from older sources. This is his list.\n\n[indent]◆ A thousand warships bigger than triremes, to be built in Phoenicia, Syria, Cilicia and Cyprus, for a war on the Carthaginians and the other peoples along the coasts of Libya, Iberia and Sicily.[/indent]\n[indent]◆ A military road along the coast of Africa all the way to the Pillars of Heracles, with harbours and shipyards along it.[/indent]\n[indent]◆ Six great temples at 1,500 talents each, and a tomb for his father Philip as big as the greatest pyramid in Egypt.[/indent]\n[indent]◆ New cities, and people moved between Asia and Europe, so the two continents would be tied together by marriage and kinship.[/indent]\n\nSome historians doubt the list is genuine, or think Perdiccas made it sound wilder so the army would vote it down. Most accept that Alexander really was planning a western campaign. Shipbuilding had already started at Babylon, and a fleet was being gathered when he died.",
-   "h": "Perdiccas read the plans to the army. The Macedonians voted them down as too expensive and too ambitious, and the plans were dropped.",
-   "a": "The marshals never get to put the plans to a vote. The king keeps the ships and the war with Carthage, and gives each of the men who stood round his bed a command in it.",
+   "h": "Perdiccas read the plans to the army. The Macedonians voted them down as too expensive and too ambitious, and the plans were dropped. Craterus’ written orders from the king went with them.",
+   "a": "The marshals never get to put the plans to a vote. The king keeps the ships and the war with Carthage, and gives each of the men who stood round his bed a command in it. Craterus wasn’t one of them. He was in Cilicia with the veterans, and he gets one too when he brings them back.",
    "pl": "",
    "rel": [
     "fork",
@@ -113,7 +131,13 @@
     "companions",
     "menon"
    ],
-   "por": ""
+   "por": "",
+   "more": [
+    {
+     "k": "opis",
+     "a": "Seleucus commanded the royal hypaspists, and in this story he was the officer who went into the ranks. He was sent for one man more than he came back with, and he told the king that was all of them. The man he left was Menon. That is invented. The number in the ancient writers is thirteen."
+    }
+   ]
   },
   {
    "id": "realtime",
@@ -167,13 +191,15 @@
    "cat": "time",
    "t": "The Successors",
    "sub": "The generals who split the empire",
-   "b": "In real history, Alexander’s generals spent the forty years after his death tearing his empire apart. In this story he is alive to watch them do it, and they have to do it without swords.\n\n[b]Perdiccas[/b], the senior officer at Babylon, became regent and was murdered by his own officers in Egypt in 321. [b]Antipater[/b], the old regent of Macedon, held Greece until he died in 319. [b]Craterus[/b], the army’s favourite, was killed in battle in Asia Minor in 321. [b]Antigonus the One-Eyed[/b] came closest to putting the empire back together and died at Ipsus in 301. [b]Seleucus[/b], who had commanded the royal hypaspists in India, built a kingdom from Syria to Afghanistan. [b]Lysimachus[/b] took Thrace. [b]Cassander[/b], Antipater’s son, took Macedon and had Alexander’s mother, widow and son killed. [b]Ptolemy[/b] took Egypt, and his family ruled it until Cleopatra.",
+   "b": "In real history, Alexander’s generals spent the forty years after his death tearing his empire apart. In this story he is alive to watch them do it, and they have to do it without swords.\n\n[b]Perdiccas[/b], the senior officer at Babylon, became regent and was murdered by his own officers in Egypt in 321. [b]Antipater[/b], the old regent of Macedon, held Greece until he died in 319. [b]Craterus[/b], the army’s favourite, wasn’t at Babylon at all, and was killed in battle in Asia Minor in 321. [b]Antigonus the One-Eyed[/b] came closest to putting the empire back together and died at Ipsus in 301. [b]Seleucus[/b], who had commanded the royal hypaspists in India, built a kingdom from Syria to Afghanistan. [b]Lysimachus[/b] took Thrace. [b]Cassander[/b], Antipater’s son, took Macedon and had Alexander’s mother, widow and son killed. [b]Ptolemy[/b] took Egypt, and his family ruled it until Cleopatra.",
    "h": "",
    "a": "",
    "pl": "",
    "rel": [
     "ptolemy",
     "perdiccas",
+    "craterus",
+    "seleucus",
     "fork",
     "tothestrongest"
    ],
@@ -383,7 +409,7 @@
    "cat": "leaders",
    "t": "Ptolemy, son of Lagus",
    "sub": "Bodyguard of the King, born about 367 BC",
-   "b": "A Macedonian noble who grew up with Alexander. He was exiled with four other friends after a court quarrel with Philip in 337, and Alexander called them all back when he became king. In 330 Ptolemy became one of the seven Bodyguards, the king’s inner circle of commanders, and he served on every front from Bactria to India.\n\nHe was shrewd and patient, and he let other men take the wild risks. After Alexander died he took Egypt. He also took the king’s body while it was on its way to Macedon and buried it in Egypt instead. The dynasty he founded lasted three hundred years. He wrote a history of Alexander’s campaigns too. It is lost, but Arrian used it as his main source, so much of what we know about Alexander’s battles comes from Ptolemy.",
+   "b": "A Macedonian noble who grew up with Alexander. He was exiled with four other friends after a court quarrel with Philip in 337, and Alexander called them all back when he became king. In 330 Ptolemy became one of the seven Bodyguards, the king’s inner circle of commanders, and he served on every front from Bactria to India.\n\nHe was shrewd and patient, and he let other men take the wild risks. After Alexander died he took Egypt. He also took the king’s body while it was on its way to Macedon and buried it in Egypt instead. The dynasty he founded lasted three hundred years. He wrote a history of Alexander’s campaigns too. It is lost, but Arrian used it as his main source, so much of what we know about Alexander’s battles comes from Ptolemy.\n\nHe doesn’t always agree with the others. In 329 Bessus, who had murdered Darius and called himself king, was caught in Sogdiana. In Ptolemy’s book Ptolemy captures him, after riding ten days’ road in four and surrounding a village. Aristobulus, who was also on the campaign, says that Spitamenes and Dataphernes, two of Bessus’ own allies, led him in and handed him over.",
    "h": "",
    "a": "Ptolemy looked for a breath in the king and didn’t find one, and he has been careful about the king’s health ever since. He is dry and patient, he has a command of his own in the west, and he keeps an eye on newcomers, you included. In War mode, if you play another power, he commands the Macedonian army in Sicily.",
    "pl": "",
@@ -399,16 +425,58 @@
    "cat": "leaders",
    "t": "Perdiccas and the Ring",
    "sub": "Bodyguard of the King, died 321 BC",
-   "b": "A noble from Orestis in the Macedonian highlands. As a young man he was one of those who chased and killed the murderer of King Philip. He commanded a brigade of the phalanx in Asia, became one of the seven Bodyguards, and took over Hephaestion’s command of the Companion cavalry when Hephaestion died. That made him the most senior officer in Babylon.\n\nDiodorus, Curtius and Justin all say that the dying king took off his signet ring and gave it to Perdiccas. Whoever held it could seal orders in the king’s name. Curtius describes him a few days later in front of the army. He laid the ring down on the king’s empty chair, beside the diadem and the robe, and said they would have to decide who should lead them. Arrian doesn’t mention the ring. He was following Ptolemy, who had fought a war against Perdiccas and had no reason to be fair to him.",
-   "h": "He ruled the empire as regent for about two years. When Ptolemy carried off the king’s body, Perdiccas marched on Egypt and tried to cross the Nile. He lost about two thousand men in the river, many of them to crocodiles. His own officers killed him in his tent.",
+   "b": "A noble from Orestis in the Macedonian highlands. As a young man he was one of those who chased and killed the murderer of King Philip. He commanded a brigade of the phalanx in Asia, became one of the seven Bodyguards, and was the most senior officer in Babylon when the king died. Plutarch says he had been given Hephaestion’s command of the Companion cavalry. Arrian says nobody was named to it, so that Hephaestion’s name would stay on the regiment.\n\nDiodorus, Curtius and Justin all say that the dying king took off his signet ring and gave it to Perdiccas. Whoever held it could seal orders in the king’s name. Curtius describes him a few days later in front of the army. He laid the ring down on the king’s empty chair, beside the diadem and the robe, and said they would have to decide who should lead them. Arrian doesn’t mention the ring. He was following Ptolemy, who had fought a war against Perdiccas and had no reason to be fair to him.",
+   "h": "He ruled the empire as regent for about two years. Craterus had written orders from Alexander, and Perdiccas got the soldiers to vote them down. When Ptolemy carried off the king’s body, Perdiccas marched on Egypt and tried to cross the Nile. He lost about two thousand men in the river, many of them to crocodiles. His own officers killed him in his tent.",
    "a": "Nobody gave him the ring. He took it off a man he thought was dead, and it was too big for him. The king has it back and has never punished him for it.",
    "pl": "",
    "rel": [
     "tothestrongest",
     "ptolemy",
-    "diadochi"
+    "diadochi",
+    "craterus"
    ],
-   "por": "perdiccas"
+   "por": "perdiccas",
+   "more": [
+    {
+     "k": "letter",
+     "a": "While he had the ring on he sealed one letter with it, telling Craterus to stay in Cilicia, and then sent a rider after it to bring it back. The letter is invented. In our history he did have Craterus’ last orders from the king cancelled."
+    }
+   ]
+  },
+  {
+   "id": "craterus",
+   "cat": "leaders",
+   "t": "Craterus",
+   "sub": "Marshal of the phalanx, killed 321 BC",
+   "b": "Craterus led a brigade of the phalanx at the Granicus, and by India he was the man Alexander gave half the army to when he wanted it split. Plutarch says the king used to call Hephaestion a friend of Alexander and Craterus a friend of the king. The soldiers loved him because he stood up for Macedonian ways when the court was turning Persian.\n\nPlutarch also tells how he brought down Philotas, the commander of the Companion cavalry. Philotas boasted to his mistress Antigone, a captive from Damascus, that he and his father had won the king’s battles for him. It got back to Craterus. He took her to Alexander in secret, and she was sent back to go on listening and report to him. In 330 Philotas was tortured and executed, and his father Parmenion was killed soon after.\n\nAfter the mutiny at Opis in 324, Craterus was sent home with some ten thousand discharged veterans. He was to take over Macedon from Antipater. He was still in Cilicia with them, on the south coast of Turkey, when Alexander died.",
+   "h": "He never got the kingdom, the army or the king’s last orders. Perdiccas had those cancelled by a vote of the soldiers. Craterus crossed to Greece, helped Antipater win the Lamian War, and then came back over the Hellespont to fight Perdiccas’ side. In 321, or in 320 on some reckonings, he fell from his horse in battle against Eumenes and died of it.",
+   "a": "He hears that the king is alive, turns the veterans round in Cilicia and brings them back. That is invented, and so are his two companies here. He was never at the bedside in Babylon, in history or in this story. Some modern writers guess that Alexander’s last word was really his name, since [i]to Krateros[/i] and [i]to the strongest[/i] sound nearly alike in Greek. No ancient writer says so.",
+   "pl": "",
+   "rel": [
+    "perdiccas",
+    "tothestrongest",
+    "opis",
+    "phalanx"
+   ],
+   "por": "craterus"
+  },
+  {
+   "id": "seleucus",
+   "cat": "leaders",
+   "t": "Seleucus",
+   "sub": "Commander of the royal hypaspists, about 358 to 281 BC",
+   "b": "Seleucus was a big man, and quiet in the sources until late. By 326 he commanded the royal hypaspists. Arrian puts him on the Hydaspes with them, crossing the river in the storm and then facing King Porus’ elephants on foot.\n\nHe remembered the elephants. As a king he gave up his claims in India to Chandragupta for five hundred of them, and they helped him win the battle of Ipsus in 301. Some of his coins show a helmet with a bull’s horns on it, and his portrait in this game wears one.\n\nA story grew up about him later. In 323 Alexander was sailing in the marshes near Babylon when the wind blew off his diadem and dropped it in the reeds by some old royal tombs. A man swam out for it and put it on his head to keep it dry. Arrian’s source Aristobulus says it was a Phoenician sailor, who got a talent of silver for fetching it and a flogging for wearing it. Others said it was Seleucus, and that it foretold his kingdom.",
+   "h": "He took Babylon in 312 and built the largest of the Successor kingdoms, from Syria to the borders of India. He was the last of Alexander’s officers left standing when he was stabbed by a man he’d taken in, in 281.",
+   "a": "His elephants in the west, his drilling of Menon’s file and the half bone he keeps from Opis are all invented. What he says about the diadem is invented too, but it is an old argument and he is one of the two answers.",
+   "pl": "",
+   "rel": [
+    "hypaspists",
+    "hydaspes",
+    "diadochi",
+    "chariots",
+    "knucklebone"
+   ],
+   "por": "seleucus"
   },
   {
    "id": "menon",
@@ -522,7 +590,7 @@
    "cat": "leaders",
    "t": "Bostar, Gisgo and the Others",
    "sub": "Invented characters with real names",
-   "b": "[b]Bostar[/b] and [b]Gisgo[/b] are invented commanders with common Punic names. Bostar is the Greek and Roman form of Bodashtart, “in the hand of Astarte”. Several Carthaginian generals were called Gisgo, or Gisco.\n\n[b]Ailymas[/b] borrows the name of a real Libyan king who fought for and against Agathocles. [b]Naravas[/b] is named after a Numidian noble who changed sides to help Hamilcar Barca in the Mercenary War around 240 BC. [b]Hasdrubal[/b], the suffete who defends Carthage, is invented. His name means “Baal is my help”, and it was one of the commonest in the city. [b]Akestes[/b] and [b]Entellos[/b] come from the Aeneid. The [b]scout[/b] rides with the [i]prodromoi[/i], the Macedonian light horse who went ahead of the army.",
+   "b": "[b]Bostar[/b] and [b]Gisgo[/b] are invented commanders with common Punic names. Bostar is the Greek and Roman form of Bodashtart, “in the hand of Astarte”. Several Carthaginian generals were called Gisgo, or Gisco.\n\n[b]Ailymas[/b] borrows the name of a real Libyan king who fought for and against Agathocles. [b]Naravas[/b] is named after a Numidian noble who changed sides to help Hamilcar Barca in the Mercenary War around 240 BC. [b]Hasdrubal[/b], the suffete who defends Carthage, is invented. His name means “Baal is my help”, and it was one of the commonest in the city. [b]Himilco[/b], [b]Adherbal[/b], [b]Maharbal[/b] and [b]Carthalo[/b], the captains who get away and come back, have names that real Carthaginian officers had in other wars. The men are invented.\n\n[b]Akestes[/b] and [b]Entellos[/b] come from the Aeneid. The [b]scout[/b] rides with the [i]prodromoi[/i], the Macedonian light horse who went ahead of the army.",
    "h": "",
    "a": "Each of them has a way of fighting that Menon learns to look for. Bostar is careful and hides what he’s afraid of losing. Ailymas and Naravas like to be chased. Entellos trusts his mountain. Gisgo thinks of speed first. Hasdrubal has a plan for every street. All of that is alternate history.",
    "pl": "",
@@ -1535,6 +1603,22 @@
    "por": ""
   },
   {
+   "id": "rearguard",
+   "cat": "plans",
+   "t": "The Men Who Hold the Rear",
+   "sub": "Getting an army away",
+   "b": "In 401 BC ten thousand Greek soldiers found themselves in the middle of the Persian empire with their employer dead and their generals murdered. They walked home. Xenophon, who wrote it down, was one of the officers they elected. In the mountains of the Carduchians, Chirisophus the Spartan took the front and Xenophon the rear, and the rear had to fight for most of the way.\n\nIt was slow work. When the men behind were pressed they sent word forward for the van to wait. Once it didn’t, and Xenophon lost two good men in the running fight that followed. He asked Chirisophus for an explanation and got one. The enemy held the pass ahead and he’d been trying to beat them to it.",
+   "h": "",
+   "a": "When you have lost a field you can sound the retreat, and one company stays behind so the rest can go. The retreats in this story are invented.",
+   "pl": "[b]Sound the retreat.[/b] From Eryx to the White Tunis, but never twice running. The war goes on to the next chapter without pay or plunder, and the marshal on the wing gets the wreath.",
+   "rel": [
+    "pursuit",
+    "armybreaks",
+    "ransom"
+   ],
+   "por": ""
+  },
+  {
    "id": "hydaspes",
    "cat": "plans",
    "t": "The Hydaspes, 326 BC",
@@ -1691,6 +1775,38 @@
    "rel": [
     "eryx",
     "pursuit"
+   ],
+   "por": ""
+  },
+  {
+   "id": "knucklebone",
+   "cat": "life",
+   "t": "Half a Knucklebone",
+   "sub": "How friends proved a debt",
+   "b": "The Greeks played dice with [i]astragaloi[/i], knucklebones from the ankle of a sheep or a goat. They found another use for them. In the Medea of Euripides, Jason offers to send [i]symbola[/i], tokens, to his friends abroad so that they will take his wife in. An ancient note on that line explains the custom. Men who had been each other’s guests cut a knucklebone in two and each kept half, and when the halves fitted, the man holding one was a friend.\n\nThe word for such a token, [i]symbolon[/i], comes from putting two things together. It is where we get “symbol”.",
+   "h": "",
+   "a": "Alexander’s marshals keep half bones from each other as debts and call them in before a battle. The custom of the tokens is real. Using them for favours among marshals is invented.",
+   "pl": "[b]He owes you.[/b] Call it in battle, one favour a battle, and it works twice. You can hold two debts from the marshals at once.\n\n[b]You owe him.[/b] He calls it the evening before a battle. Say no and the debt is gone, but your army starts 15 morale down.",
+   "rel": [
+    "funeralgames",
+    "customs",
+    "ptolemy"
+   ],
+   "por": ""
+  },
+  {
+   "id": "ransom",
+   "cat": "life",
+   "t": "The Ransom of Prisoners",
+   "sub": "A thousand drachmae for a free man",
+   "b": "A prisoner was worth money, and armies sold them. Often his own side could buy him back. When Demetrius besieged Rhodes in 305, the two sides fixed the price beforehand. Diodorus gives it as a thousand drachmae for a free man and five hundred for a slave.\n\nA skilled workman earned a drachma a day at Athens in the time of Pericles, and perhaps two by Alexander’s. So a free man cost his city a year and a half of a craftsman’s wages, or more.",
+   "h": "",
+   "a": "If the company that holds the rear is captured, an envoy from Carthage comes to camp once and asks a thousand drachmae for what is left of it. That is one man’s price at Rhodes for a whole company, and the offer is invented.",
+   "pl": "",
+   "rel": [
+    "customs",
+    "rearguard",
+    "money"
    ],
    "por": ""
   }

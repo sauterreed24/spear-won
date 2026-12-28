@@ -381,7 +381,7 @@ static func _lay_hidden(b: Battle, p: Dictionary, men: Array[Unit], ours: Array[
 	# who goes in: men who can stand there, the ones with the hardest blow. Once the battle has begun they have to be
 	# out of our sight already, and near it
 	var can := men.filter(func(u: Unit) -> bool:
-		if b.step_cost(u, best[0]) >= 99 or b.step_cost(u, best[1]) >= 99 or u.cls == "ele": return false
+		if b.step_cost(u, best[0]) >= 99 or b.step_cost(u, best[1]) >= 99 or u.cls == "ele" or u.cap != "": return false
 		return not b.turn_started or (_near(b, b.hex_of(u), ours) >= 5 and HexMap.dist(u, best[0]) <= 4 and parts.get(b.hex_of(u).i, 0) == parts[best[0].i]))
 	can.sort_custom(func(x: Unit, y: Unit) -> bool:
 		var a := _blow(x)
@@ -460,6 +460,16 @@ static func _stood_on(b: Battle, p: Dictionary) -> bool:
 	elif p.kind == "reserve":
 		for id: int in p.hid: if _near(b, b.unit_by_id(id), _ours(b)) <= 2: return true
 	return false
+
+## the ground a company of ours can't end its turn on without that happening: {cell index: true}. The marshal on the wing keeps
+## off it (RivalMind), so a plan is yours to break and he never does it by walking past
+static func tender(b: Battle) -> Dictionary:
+	var out := {}
+	if not on(b) or not live(b): return out
+	var p := b.plan
+	if p.kind == "hammer": for i: int in p.wood: for c in b.map.cells: if HexMap.dist(c, b.map.cells[i]) <= 1: out[c.i] = true
+	if p.kind == "reserve": for id: int in p.hid: for c in b.map.cells: if HexMap.dist(c, b.unit_by_id(id)) <= 2: out[c.i] = true
+	return out
 
 static func _with(b: Battle, p: Dictionary, roles: Array) -> Array[Unit]:
 	var out: Array[Unit] = []

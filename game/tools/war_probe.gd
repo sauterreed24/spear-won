@@ -43,7 +43,7 @@ func _init() -> void:
 		bot.taste = said.get("raise", "")
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")) if w.cap_cell("A") and w.cap_cell("B") else 0, "takes": 0, "take_turns": 0, "met": 0, "stall": false, "blind": blind,
 			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}, "first": "", "raised": {}, "said": said,
-			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": [], "throws": []}
+			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": [], "throws": [], "caps_new": 0, "caps_back": 0, "caps_away": 0, "caps_taken": 0, "caps_twice": 0}
 		var free0 := {}
 		var ever := {}
 		var was := {}
@@ -100,6 +100,7 @@ func _init() -> void:
 						var x := b.unit_by_id(int(e.a))
 						var y := b.unit_by_id(int(e.d))
 						if x and y and x.side != "N" and y.side != "N": o.met = t1
+					"cap": o["caps_" + (("back" if e.again else "new") if e.what == "leads" else e.what)] += 1
 					"sails": if e.what == "wind": o.wind += 1
 					"break": if e.has("field"): o.broke[e.side] += 1; if t1 > 10: o.big += 1
 					"scheme":
@@ -141,6 +142,7 @@ func _init() -> void:
 		for i in free0:
 			if was[i] == "N": left += 1
 			if ever.has(i): fought += 1
+		o.caps_twice = w.state.captains.filter(func(c: Dictionary) -> bool: return int(c.met) > 1).size()
 		o.merge({"turns": b.turn, "over": b.over, "win": b.won, "why": str(w.state.why) if b.over else "limit", "free": free0.size(), "free_left": left, "free_taken": fought, "towns": w.state.towns.size(), "answers": bot.answers, "will": w.state.will, "shore": w.state.shore.get("key", ""), "lost": b.lost, "slain": b.slain, "ms": Time.get_ticks_msec() - t0})
 		print("WAR ", JSON.stringify(o))
 	quit()

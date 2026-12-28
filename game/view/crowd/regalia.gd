@@ -162,7 +162,7 @@ func _officer(fac: String) -> void:
 	for j in 6:
 		for i in 8: _quad(base + j * 9 + i, base + j * 9 + i + 1, base + (j + 1) * 9 + i + 1, base + (j + 1) * 9 + i)
 
-## Two tall white plumes, one each side of the helmet, as he wore them at the Granicus, a white crest between
+## Two long white plumes, as he wore them at the Granicus, lying back along the helmet with a white crest between
 ## them, and a cloak long enough to cover the horse's back
 func _king() -> void:
 	var on := [["Head", 1.0]]
@@ -174,8 +174,9 @@ func _king() -> void:
 			var n := 9
 			for k in n + 1:
 				var t := float(k) / n
-				# up, out, and curling over backwards at the tip
-				var p := root + Vector3(s * (0.05 * t + 0.13 * t * t), 0.54 * sin(t * 1.75), 0.06 * t + 0.2 * t * t * t)
+				# up along the helmet and swept back beside the horsehair, the tips drawing in to it: seen from behind, two that
+				# stood up and out were the ears of a hare
+				var p := root + Vector3(-s * 0.075 * t, 0.24 * sin(t * 2.1), 0.1 * t + 0.4 * t * t)
 				var w := 0.068 * sin(PI * clampf(0.14 + 0.82 * t, 0.0, 1.0)) * (0.93 + 0.14 * (k % 2))
 				var across := Vector3(cos(turn), 0, sin(turn))
 				var up := Vector3(-sin(turn), 0.25, cos(turn))

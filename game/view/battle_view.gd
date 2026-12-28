@@ -4,6 +4,7 @@ extends Node3D
 ## the rules emit (moves, strikes, deaths, dialogue) one after another. The rules never wait on the view.
 
 signal finished(won: bool)
+signal retreat_asked            ## he pressed Sound the retreat while Retreat.offered. The button is there only once somebody listens
 
 const AB_NAME := {"rush": "Shield rush", "fire": "Fire arrows", "wedge": "Wedge charge", "volley": "Javelin storm", "trample": "Trample", "brace": "Brace",
 	"wall": "Shield wall", "ready": "Stand ready", "pin": "Pinning shots", "shove": "Push of pikes"}
@@ -45,6 +46,7 @@ var _end_event: Dictionary = {}
 var _orbit := 0.0
 var royal: KingOrders                ## the King's Spear and the king's charge
 var general: GeneralShow = null      ## the enemy general: his look, his plans and commands, the two armies' bar
+var wing: WingShow = null            ## the marshal on the wing, favours, and the enemy's captains
 var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
 var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
@@ -143,10 +145,19 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		base = 2.0 if base == 1.0 else 3.0 if base == 2.0 else 1.0
 		spd = base * k
 		hud.speed_btn.text = "Speed %dx" % int(base))
+	_stems = Control.new()
+	_stems.name = "Stems"
+	_stems.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stems.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stems.draw.connect(_draw_stems)
+	hud.add_child(_stems)
+	hud.move_child(_stems, 0)
 	prompts = FieldPrompts.new(self)
 	hud.add_child(prompts)
 	general = GeneralShow.new(self)
 	add_child(general)
+	wing = WingShow.new(self)
+	add_child(wing)
 	hud.notes = [prompts, general._note] as Array[Control]
 	hud.far_voices = b.mode == "war"
 	if b.mode == "war":
@@ -315,6 +326,7 @@ func _process(delta: float) -> void:
 	if _hint_until > 0 and Time.get_ticks_msec() > _hint_until: _hint_until = 0; if aim_k == "": hud.say_hint("")
 	_off_the_ground()
 	if royal.throwing: royal.watch()
+	if _end_asked: _end_when_free()
 	if is_instance_valid(royal.node): royal.node.choosing = not busy and (sel != null or aim_k != "")
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
@@ -334,64 +346,73 @@ var pressing := false
 const SPOTS := [Vector2.ZERO, Vector2(0, 27), Vector2(-56, 0), Vector2(56, 0), Vector2(-56, 27), Vector2(56, 27), Vector2(0, 54), Vector2(0, -27),
 	Vector2(-56, 54), Vector2(56, 54), Vector2(0, 81), Vector2(-56, -27), Vector2(56, -27), Vector2(-56, 81), Vector2(56, 81), Vector2(-112, 0), Vector2(112, 0), Vector2(-112, 27), Vector2(112, 27), Vector2(0, 108), Vector2(-112, 54), Vector2(112, 54), Vector2(-168, 0), Vector2(168, 0)]
 var plates: Array[Rect2] = []    ## where the name bars are on the screen, for whatever else is put there (FoeMarker)
+var _stems: Control = null       ## the lines from the signs that had to move to the men they belong to
+var _stem_from := {}             ## unit id -> where its plate would stand if nothing were in its way
 var _plates_in := 0          ## pictures until they are sorted out again; they glide there in between
 
 ## no plate or town name covers another: the nearest keeps its place and the ones behind move clear of it
 func _spread_plates(delta: float) -> void:
 	_plates_in -= 1
+	if _stems and (_stem_from.size() or _stems_up): _stems.queue_redraw(); _stems_up = _stem_from.size() > 0
 	if _plates_in > 0:
 		var g := 1.0 - exp(-delta * 14.0)
 		for id: int in nodes: if is_instance_valid(nodes[id]) and nodes[id].bar_bg: (nodes[id] as UnitNode).glide_plate(g)
 		return
 	_plates_in = 4
+	_who_is_in_a_crush()
 	var high := get_viewport().get_visible_rect().size.y
 	var one := high / 900.0
 	var k := 1.0 - exp(-delta * 14.0)
 	var all: Array = []
+	var war := b.mode == "war"
 	for id in nodes:
 		var n: UnitNode = nodes[id]
 		if not is_instance_valid(n) or not n.bar_bg or not n.bar_bg.is_visible_in_tree(): continue
-		if b.mode == "war":
-			n.ground_dye(smoothstep(38.0, 72.0, rig.dist))
-			if _matters(n): n.plate_as("all")
-			elif rig.dist > SIGNS_FROM or n.small and rig.dist > SIGNS_FROM - 6.0: n.plate_as("sign")
+		if war: n.ground_dye(smoothstep(38.0, 72.0, rig.dist))
+		var mine := _matters(n)
+		if mine: n.plate_as("all")
+		elif war and (rig.dist > SIGNS_FROM or n.small and rig.dist > SIGNS_FROM - 6.0): n.plate_as("sign")
 		var r := n.plate_box(rig.cam, high)
-		if r.size.x > 0.0: all.append([r, n, n.small])
-	# in War whoever the player has to do with keeps his own place, and the rest give way to him
-	all.sort_custom(func(x: Array, y: Array) -> bool:
-		if b.mode == "war" and _matters(x[1]) != _matters(y[1]): return _matters(x[1])
-		return x[0].position.y > y[0].position.y)
+		if r.size.x > 0.0: all.append([r, n, n.small, mine, r.position.y + (1e6 if mine else 0.0)])
+	# whoever the player has to do with keeps his own place, and the rest give way to him
+	all.sort_custom(func(x: Array, y: Array) -> bool: return x[4] > y[4])
 	var set_down: Array[Rect2] = kept.duplicate()
-	var under := _under_panels() if b.mode == "war" else ([] as Array[Rect2])
+	var under := _under_panels()
 	plates.clear()
 	_plate_on.clear()
+	_stem_from.clear()
 	for x: Array in all:
 		var n: UnitNode = x[1]
-		if b.mode == "war" and not _matters(n) and rig.dist <= SIGNS_FROM - (6.0 if n.small else 0.0):
+		if not x[3] and (not war or rig.dist <= SIGNS_FROM - (6.0 if n.small else 0.0)):
 			# a whole plate where there is room for one, and only the sign where it would lie over another. A plate that
 			# has given way wants a little more room before it opens again, or it would flicker
-			n.plate_as("plate")
-			var whole := n.plate_box(rig.cam, high)
-			for o in under: if o.intersects(whole) and not o.has_point(whole.get_center()): n.plate_as("sign")
-			if set_down.any(func(o: Rect2) -> bool: return o.intersects(whole.grow(6.0 * one if x[2] else 0.0))): n.plate_as("sign")
-			x[0] = n.plate_box(rig.cam, high)
+			var whole := n.whole_box(rig.cam, high)
+			var wide := whole.grow(6.0 * one if x[2] else 0.0)
+			var room := true
+			for o in set_down: if o.intersects(wide): room = false; break
+			if room: for o in under: if o.intersects(whole) and not o.has_point(whole.get_center()): room = false; break
+			x[0] = whole
+			n.plate_as("plate" if room else "sign")
+			if not room: x[0] = n.plate_box(rig.cam, high)
 		var about := set_down
-		if b.mode == "war":
-			n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id else 1 if n.id == _over else 0)
-			# a sign half under a panel comes out from it. One that is all the way under stays there, or it would stand by the
-			# panel's edge as if its men did
-			var half := under.filter(func(o: Rect2) -> bool: return o.intersects(x[0]) and not o.has_point((x[0] as Rect2).get_center()))
-			if half.size(): about = set_down.duplicate(); about.append_array(under)
+		n.light(2 if sel and sel.id == n.id or info_unit and info_unit.id == n.id or wing and wing.wants(n.id) else 1 if n.id == _over or plan.get("t") and (plan.t as Unit).id == n.id else 0)
+		# a sign half under a panel comes out from it. One that is all the way under stays there, or it would stand by the
+		# panel's edge as if its men did
+		var at: Rect2 = x[0]
+		for o in under:
+			if o.intersects(at) and not o.has_point(at.get_center()): about = set_down.duplicate(); about.append_array(under); break
 		var spot := _spot_for(x[0], about, one, n.plate_to, SPOTS if not n.small else SIGN_SPOTS)
-		if b.mode == "war" and not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
+		if not _clear_at(x[0], spot, about, one): spot = _spot_for(x[0], about, one, n.plate_to, _far_spots())
 		set_down.append(Rect2(x[0].position + Vector2(spot.x, -spot.y) * one, x[0].size))
 		plates.append(set_down[-1])
 		_plate_on[n.id] = set_down[-1]
 		n.plate_to = spot
+		if spot.length() > STEM: _stem_from[n.id] = x[0]
 		n.glide_plate(k)
 	_name_on.clear()
 	var names: Array = _town_marks.values().map(func(x: Array) -> Variant: return x.back() if x.size() else null)
 	names.append_array(_badges)
+	if wing: names.append_array(wing.names())
 	if is_instance_valid(_prisoner): names.append(_prisoner)
 	for i in names.size():
 		var x: Variant = names[i]
@@ -418,6 +439,76 @@ func _spread_plates(delta: float) -> void:
 		l.offset.y = lerpf(l.offset.y, (was.position.y - r.position.y) / px, k if l.has_meta("placed") else 1.0)
 		l.set_meta("placed", true)
 
+var _stems_up := false
+const STEM := 20.0               ## a plate moved further than this has a line to its men
+func _draw_stems() -> void:
+	if busy and hud.modulate.a < 0.5: return
+	var one := get_viewport().get_visible_rect().size.y / 900.0
+	for id: int in _stem_from:
+		var n: UnitNode = nodes.get(id)
+		if not is_instance_valid(n) or not n.bar_bg or not n.bar_bg.is_visible_in_tree() or rig.cam.is_position_behind(n.position): continue
+		var box: Rect2 = _stem_from[id]
+		var up := n.bar_bg.global_position
+		# from the nearest edge of the sign to the heads of the men in the middle of them
+		var at := Rect2(box.position + Vector2(n._plate_at.x, -n._plate_at.y) * one, box.size).grow(-3.0 * one)
+		var foot := rig.cam.unproject_position(Vector3(up.x, lerpf(n.position.y, up.y, 0.45), up.z))
+		if at.grow(6.0 * one).has_point(foot): continue
+		var from := foot.clamp(at.position, at.end)
+		var col := (UnitNode.sides.get(n.info.side, n.side_col) as Color).lightened(0.45)
+		_stems.draw_line(from, foot, Color(UIKit.GLAZE, 0.8), 4.5 * one, true)
+		_stems.draw_circle(foot, 4.6 * one, Color(UIKit.GLAZE, 0.85), true, -1.0, true)
+		_stems.draw_line(from, foot, col, 2.0 * one, true)
+		_stems.draw_circle(foot, 3.0 * one, col, true, -1.0, true)
+
+## Where companies stand shoulder to shoulder they close up a little, so that there is ground to be seen between them. The
+## pikes and standard of a company come down where they'd stand up in front of another one, unless it matters just now
+const PRESSED := 3               ## so many others about a company, or one of theirs and one more, and it is in a crush
+const BESIDE := HexMap.HW * 1.15
+const BEHIND := HexMap.HW * 2.1          ## how far behind them a company is still hidden by their pikes
+const REACH := HexMap.HW * 2.3
+var _crush_in := 0
+func _who_is_in_a_crush() -> void:
+	_crush_in -= 1
+	var look := _crush_in <= 0
+	if look: _crush_in = 4
+	var away := Vector3(-rig.cam.global_basis.z.x, 0, -rig.cam.global_basis.z.z).normalized()
+	var on: Array[UnitNode] = []
+	for id: int in nodes:
+		var n: UnitNode = nodes[id]
+		if is_instance_valid(n) and n.is_inside_tree() and n.hp > 0.0: on.append(n)
+	if look:
+		var by := PackedInt32Array()
+		by.resize(on.size())
+		for n in on: n.covers = false
+		for i in on.size():
+			var n := on[i]
+			if not n.visible: continue
+			for j in i:
+				var o := on[j]
+				var d := o.position - n.position
+				d.y = 0.0
+				var far := d.length_squared()
+				if far > REACH * REACH or not o.visible: continue
+				if far < BESIDE * BESIDE:
+					var k := 2 if o.info.side != n.info.side else 1
+					by[i] += k; by[j] += k
+				var deep := d.dot(away)
+				if absf(deep) > 1.0 and absf(deep) < BEHIND and absf(d.x * away.z - d.z * away.x) < 3.2:
+					if deep > 0.0: n.covers = true
+					else: o.covers = true
+		for i in on.size(): on[i].pressed = by[i] >= PRESSED
+	# not in the middle of a blow: nobody looks at plates then, and the men have their pikes to use
+	# whoever is pointed at is picked out in light, ring and men, and those within reach of the chosen company in red
+	var seen: Array[UnitNode] = []
+	for n in on:
+		var hot := not busy and _matters(n)
+		n.make_way(n.covers and not busy and not hot)
+		if hot: seen.append(n)
+		# with a blow planned it is the one it falls on, and nobody else
+		var aim: Unit = plan.get("t")
+		n.lift(0 if not hot else 2 if n.id == (aim.id if aim else _over) else 0 if aim else 1 if n.info.side != "A" and sel and not (info_unit and info_unit.id == n.id) else 0)
+	field.sink_for = seen
+
 ## with the eye higher than this every company in War is only its sign
 const SIGNS_FROM := 58.0
 const SIGN_SPOTS := [Vector2.ZERO, Vector2(0, 14), Vector2(0, -14), Vector2(-16, 0), Vector2(16, 0), Vector2(-16, 16), Vector2(16, 16), Vector2(0, 30)]
@@ -431,7 +522,8 @@ static func _far_spots() -> Array:
 
 func _clear_at(r: Rect2, spot: Vector2, others: Array[Rect2], one: float) -> bool:
 	var q := Rect2(r.position + Vector2(spot.x, -spot.y) * one, r.size)
-	return not others.any(func(o: Rect2) -> bool: return o.intersects(q))
+	for o in others: if o.intersects(q): return false
+	return true
 
 var _plate_on := {}              ## unit id -> where its plate is on the screen, for the pointer
 var _name_on := {}               ## the cell of a town -> where its name is
@@ -447,7 +539,7 @@ func _matters(n: UnitNode) -> bool:
 ## what lies over the field: nothing painted on the field is worth reading half hidden behind it
 func _under_panels() -> Array[Rect2]:
 	var out: Array[Rect2] = [Rect2(0, 0, get_viewport().get_visible_rect().size.x, hud.under() - 8.0)]
-	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, war_ui.side if war_ui else null]:
+	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, war_ui.side if war_ui else null, general.tablet if general else null]:
 		if c and c.is_visible_in_tree() and c.modulate.a > 0.2: out.append(c.get_global_rect())
 	return out
 
@@ -502,6 +594,7 @@ func begin(intro: Array) -> void:
 		await _first_look()
 		await wait(1.5)
 		rig.ease_k = 8.0
+		if wing and not b.turn_started: await wing.opening()
 	elif landing == null or not landing.due_done: _first_look(true)
 	if not hud.auto and b.mode != "war" and not b.turn_started:
 		await _draw_up()
@@ -892,6 +985,7 @@ func _sync() -> void:
 	_number()
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
+	if wing: wing.sync()
 	if fields: fields.sync()
 
 ## the small signs over a company
@@ -1331,6 +1425,7 @@ func _no_marks() -> void:
 	for l in _badges: if is_instance_valid(l): l.visible = false
 	if _arcs: _arcs.visible = false
 	field.clear_marks("threat")
+	if wing: wing.hide_lines()
 
 func _pull_back() -> void:
 	hud.clear_for_fight(false)
@@ -1342,7 +1437,7 @@ func _pull_back() -> void:
 
 func _play_one(e: Dictionary, follow := true) -> void:
 	if fields and await fields.play(e): return
-	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look"]):
+	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look", "leaf", "bone"]):
 		_pull_back()
 		await wait(0.3)
 	if b.mode == "war":
@@ -1351,6 +1446,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 	if general:
 		await general.before(e)
 		if e.e in GeneralShow.EVENTS: await general.play(e); return
+	if wing and e.e in WingShow.EVENTS: await wing.play(e); return
 	match e.e:
 		"sail":
 			var had := nodes.has(int(e.id))
@@ -1729,6 +1825,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					await wait(1.4)
 					hud.banner(news.text, news.get("sub", ""), news.get("kind", ""))
 					await wait(0.5)
+				if _sent.size(): _envoys_back()
 				var hero := b.hero_of("A")
 				if b.turn == 1 and b.mode != "war" and not hud.auto:
 					await general.first_sight()
@@ -2234,16 +2331,16 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return town if town else c
 
 func _on_hover(sp: Vector2) -> void:
-	if b.mode == "war":
-		var on := _pick_unit(sp) if not touch and get_viewport().gui_get_hovered_control() == null else null
-		_over = on.id if on else -1
-	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS) and not hud.dialogue_open():
+	var on := _pick_unit(sp) if not touch and get_viewport().gui_get_hovered_control() == null else null
+	_over = on.id if on else -1
+	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS or aim_k == "favour") and not hud.dialogue_open():
 		var o := _pick_unit(sp)
 		var at := b.hex_of(o) if o else _pick_cell(sp)
 		if royal.throwing: royal.hover(at)
 		elif at != hover_cell:
 			hover_cell = at
 			if aim_k in PieceB.AIMS: feats.aim_hover(at)
+			elif aim_k == "favour": wing.aim_hover(at)
 			else: royal.aim_hover(at)
 		return
 	_hover_words(sp)
@@ -2272,6 +2369,7 @@ func _off_the_ground() -> void:
 	if _ground_tip == "" or get_viewport().gui_get_hovered_control() == null: return
 	if hud.hov.visible and hud.hov_l.text == _ground_tip: hud.hover_tip("")
 	_ground_tip = ""; _hov_key = ""
+	if wing and not get_viewport().gui_get_hovered_control() is Hud.RollTile: wing.point(null)
 	if not get_viewport().gui_get_hovered_control() is Hud.RollTile: _over = -1
 
 ## what the pointer is over, in a few words: who they are, and what a blow at them would do
@@ -2281,10 +2379,11 @@ func _hover_words(sp: Vector2) -> void:
 	if _too_soon(): return
 	var over: Control = get_viewport().gui_get_hovered_control()
 	var o: Unit = _pick_unit(sp) if over == null else null
+	if wing: wing.point(o)
 	if o == null:
 		feats.hover_off()
 		var c := _pick_cell(sp) if over == null and aim_k == "" else null
-		var about := royal.words(c) + feats.words(c) + (fields.hex_words(c) if fields else "")
+		var about := royal.words(c) + feats.words(c) + (wing.hex_words(c) if wing else "") + (fields.hex_words(c) if fields else "")
 		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
 		if about == "": about = pieces.words(c)
 		if about == "" and war_ui and (sel == null or not rg.has(c.i if c else -1)):
@@ -2307,7 +2406,8 @@ func _hover_words(sp: Vector2) -> void:
 			t += "\nDeal [color=#8fcf6a][b]%d-%d[/b][/color]" % [f.lo, f.hi]
 			if f.c: t += "   take [color=#e08a70][b]%d[/b][/color]" % f.c.dmg
 			if f.kill_p > 0.01: t += "   [color=#eabd45]%d%% to destroy[/color]" % roundi(f.kill_p * 100)
-			more = feats.over(o, from, f)
+			for x: String in b.stakes(sel, o, from, f).says: more += "\n[color=#eabd45]%s[/color]" % x
+			more += feats.over(o, from, f)
 	elif o.side == "A" and could_fall(o, b.hex_of(o)) != "": t += "\n" + could_fall(o, b.hex_of(o))
 	elif o.side == "A" and int(b.intent.hits.get(o.id, 0)) > 0: t += "\n[color=#e08a70]Up to %d damage coming next turn[/color]" % int(b.intent.hits[o.id])
 	elif o.side != "A":
@@ -2318,6 +2418,7 @@ func _hover_words(sp: Vector2) -> void:
 		t += goes
 	if royal.words(b.hex_of(o)) != "": t += "\n[color=#eabd45]Standing at the spear[/color]"
 	if general: t += general.words(o)
+	if wing: t += wing.words(o)
 	if square: t += square.base_words(b.hex_of(o))
 	if fields and chase == "": t += FieldBars.about(b, o)
 	hud.hover_tip(t + pieces.about(o) + (more if more != "" else feats.over(o)))
@@ -2414,6 +2515,7 @@ func aim_stop() -> void:
 	if aim_k == "": return
 	if aim_k in KingOrders.AIMS: royal.drop()
 	if aim_k in PieceB.AIMS: feats.drop()
+	if aim_k == "favour": wing.drop()
 	aim_k = ""
 	aim_first = null
 	_aim_at = []
@@ -2508,17 +2610,23 @@ func _face_mode() -> void:
 func _on_tap(sp: Vector2) -> void:
 	if busy or hud.dialogue_open() or hud.modal or b.over: return
 	hud.calm_end()
+	if wing and wing.close(): return
 	if await _ride_down(sp): return
 	var pu := _pick_unit(sp)
 	var h := _pick_cell(sp)
 	if pu: h = b.hex_of(pu)
-	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
 	var u := sel
+	# what glows under the pointer takes the click, however much of the field lies behind it
+	if pu == null and aim_k == "":
+		var g := _glowing(sp)
+		if g: h = g
+	var o: Unit = pu if pu else (b.unit_at(h) if h else null)
 	if royal.throwing: royal.tap(o, h); return
 	if drawing: _draw_tap(o, h); return
 	hud.hover_tip("")
 	if aim_k in KingOrders.AIMS: await royal.aim_tap(h); return
 	if aim_k in PieceB.AIMS: await feats.aim_tap(h); return
+	if aim_k == "favour": await wing.aim_tap(h); return
 	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
 	if pu == null and b.phase == "player" and mode != "sail":
@@ -2555,10 +2663,16 @@ func _on_tap(sp: Vector2) -> void:
 			hud.banner("Tap again to march")
 			return
 		if o and b.can_order(o): await _select(o); return
+		if o and o.wing != "": _clear_sel()       # his card can't be read under ours
 		if o:
 			if o.side != "A": _too_far(u, o)
 			info_unit = o; _refresh(); return
-		_deselect(); hud.show_tip(h); _war_tap(h); return
+		if b.mode == "war" and h and not (b.scenario as War).town_at(h).is_empty(): _deselect(); hud.show_tip(h); _war_tap(h); return
+		# a miss says so, and whoever was picked stays picked
+		hud.show_tip(h)
+		hud.say_hint("%s can't get there this turn. %s" % [called(u), "Tap them to let them go" if touch else "Right click to let them go"])
+		_hint_until = Time.get_ticks_msec() + 4000
+		return
 	if u and (mode == "act" or (mode == "target" and moved)):
 		if o and plan.get("t") == o and not busy: _do_attack(u, o, plan.dest); return
 		if o and o.side != "A" and o in b.targets_from(u, b.hex_of(u)): _plan_attack(u, o); return
@@ -2577,6 +2691,30 @@ func _on_tap(sp: Vector2) -> void:
 	_war_tap(h)
 
 # ------------------------------------------------------------------ orders
+
+## the lit target the pointer is on, as it stands up from the ground: a gate is tall, and the ground straight behind the
+## pointer is the town at the back of it. null when it is on none, or on ground the chosen company could march to
+func _glowing(sp: Vector2) -> Cell:
+	if sel == null or not mode in ["move", "act", "target"] or sel.away: return null
+	var on: Array[Cell] = []
+	if moved:
+		for t in b.targets_from(sel, b.hex_of(sel)): on.append(b.hex_of(t))
+		on.append_array(b.struct_targets(sel, b.hex_of(sel)))
+	else:
+		for i: int in atk_set:
+			var o := b.unit_at(b.map.cells[i])
+			if o and o.side != "A" or o == null and _enemy_gate(b.map.cells[i]): on.append(b.map.cells[i])
+	var g := rig.ground_at(sp)
+	var under := field.cell_at_world(g.x, g.z) if g != Vector3.INF else null
+	if under in on: return under
+	var best: Cell = null
+	var near := INF
+	for c in on:
+		var tall := c.t == "gate"
+		if not _box_on(field.cell_pos(c), 2.0, 1.4, lerpf(6.0, 2.4, field.sunk_at(c)) if tall else 2.2).has_point(sp) or not tall and under and rg.has(under.i): continue
+		var far := rig.cam.global_position.distance_to(field.cell_pos(c))
+		if far < near: near = far; best = c
+	return best
 
 func _enemy_gate(c: Cell) -> bool: return c != null and c.has_gate() and c.gate_side != "A"
 
@@ -2652,7 +2790,8 @@ func _find_reach(u: Unit) -> void:
 func _clear_sel() -> void:
 	if aim_k in KingOrders.AIMS: royal.drop()
 	if aim_k in PieceB.AIMS: feats.drop()
-	if aim_k == "face" or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS: aim_k = ""
+	if aim_k == "favour": wing.drop()
+	if aim_k in ["face", "favour"] or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS: aim_k = ""
 	if hud: hud.say_hint("")
 	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
 	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
@@ -2664,10 +2803,10 @@ func _clear_sel() -> void:
 
 ## the pointer is on a company's tile: the company lights up where it stands, and nothing else moves
 func _point_out(id: int) -> void:
-	if b.mode != "war": return
-	if _over >= 0 and nodes.has(_over): (nodes[_over] as UnitNode).beckon(false)
+	if wing: wing.point(b.unit_by_id(id) if id >= 0 else null)
+	if _over >= 0 and _over != id and nodes.has(_over): (nodes[_over] as UnitNode).lift(0)
 	_over = id
-	if id >= 0 and nodes.has(id): (nodes[id] as UnitNode).beckon(true)
+	if id >= 0 and nodes.has(id): (nodes[id] as UnitNode).lift(2)
 
 ## a company was picked off the roll at the side of the screen
 func _from_roll(id: int) -> void:
@@ -2798,6 +2937,8 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if plan.get("t") != t: opts = {}
 	plan = {"dest": best, "t": t}
 	mode = "target"
+	_crush_in = 0
+	_plates_in = 0
 	_marks()
 	field.clear_marks("path")
 	if best != cur:
@@ -2883,6 +3024,8 @@ func _stakes(f: Dictionary, u: Unit, t: Unit, from: Cell) -> void:
 	f.breaks = bool(s.army.breaks)
 	f.may = float(s.army.p) if s.army.may else 0.0
 	f.ends = b.mode == "war" and s.army.get("ends", false)
+	f.says = s.says
+	f.theft = Rivals.words(b, u, t, f) if Rivals.touches(b, t) == "theft" else ""
 	f.leaves_spear = bool(s.leaves_spear) and int(s.spear_risk) > 0
 
 func _do_attack(u: Unit, t: Unit, dest: Cell) -> void:
@@ -2910,7 +3053,7 @@ func _after() -> void:
 		for k in p.options:
 			var td := DB.trait_def(k)
 			ops.append([td.n, td.d, td.ic])
-		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a doctrine for them. The other one stays closed unless you pay to drill them again in camp.", ops)
+		var i := await hud.choose("%s reached level %d" % [u.name, u.lvl], "Choose a drill for them. The other one stays closed unless you pay to drill them again in camp.", ops)
 		b.give_tr(u, p.options[i])
 		await play(b.take_events())
 	while PursuitView.asking(b) and not b.over:
@@ -2950,7 +3093,7 @@ func _after() -> void:
 		_offer_ground()
 		var left := false
 		for x in b.side_units("A"):
-			if not x.acted and not x.routed and not x.king: left = true
+			if not x.acted and not x.routed and not x.king and Rivals.obeys(b, x): left = true
 		if not left: hud.banner("All orders given", "End the turn when you're ready", "gold")
 
 ## the ground is won: step into it, or hold the line where it stands. Any other order lets it go
@@ -3029,6 +3172,7 @@ func _simple(fn: Callable) -> void:
 func _back_out() -> bool:
 	if preview or not hud or hud.dialogue_open() or hud.modal: return false
 	if general.back_out(): return true
+	if wing.close(): return true
 	if war_ui and war_ui.is_open(): war_ui.close(); return true
 	if busy or b.over: return false
 	hud.calm_end()
@@ -3046,6 +3190,7 @@ func _back_out() -> bool:
 func _drop_plan() -> void:
 	plan = {}
 	opts = {}
+	_crush_in = 0
 	mode = "act" if moved else "move"
 	hud.hide_forecast()
 	field.clear_marks("path")
@@ -3069,7 +3214,29 @@ func _end_turn() -> void:
 		return
 	if royal.throwing: royal.go(); return
 	if _computer: toggle_hurry(); return
+	if busy and b.phase == "player" and not b.over and not _ending and not hud.dialogue_open() and not hud.modal:
+		# pressed while a blow is still being shown: it is remembered, the button says so, and a second press takes it back
+		_end_asked = not _end_asked
+		Audio.sfx("click")
+		hud.end_heard(_end_asked)
+		return
 	if busy or b.phase != "player" or b.over: return
+	_ending = true
+	await _end_it()
+	_ending = false
+
+var _ending := false          ## End turn has been pressed and the turn isn't back with the player yet
+var _end_asked := false       ## it was pressed while something of ours was still being shown
+
+## what was asked for during a blow is done once the field is the player's again
+func _end_when_free() -> void:
+	if busy or drawing or royal.throwing or _computer: return
+	_end_asked = false
+	hud.end_heard(false)
+	if b.phase != "player" or b.over or hud.dialogue_open() or hud.modal: return
+	_end_turn()
+
+func _end_it() -> void:
 	var chasing := WarPursuit.running(b)      # then the button only calls them in
 	if sel and moved and not sel.acted:
 		var prev := sel
@@ -3083,6 +3250,13 @@ func _end_turn() -> void:
 	if b.mode == "war" and not hud.auto and not hud.asking_end and _worth_asking():
 		hud.ask_end(b.cp)
 		return
+	if not hud.auto and not hud.asking_end and Rivals.loose_words(b) != "":
+		# he gave his word on this one, so he hears what it costs before it's done
+		var far := Rivals.loose(b)
+		hud.ask_end_word("You'd lose %d morale.\nEnd the turn?" % Rivals.COST, Rivals.loose_words(b))
+		if nodes.has(far.id): _bring_in(nodes[far.id].position)
+		wing.marks()
+		return
 	hud.calm_end()
 	_clear_sel()
 	_wishes(false)
@@ -3090,6 +3264,7 @@ func _end_turn() -> void:
 	hud.show_tip(null)
 	if info_unit: info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
 	busy = true
+	hud.end_heard(true)          # the enemy's turn is thought out before any of it is shown
 	field.clear_marks()
 	hud.set_warning("")
 	_teach_end_turn()
@@ -3296,6 +3471,7 @@ func _find_hot(u: Unit) -> void:
 
 func _marks() -> void:
 	if b.mode == "war": _draw_ahead()
+	if wing: wing.marks()
 	field.clear_marks("range")
 	field.clear_marks("threat")
 	_marks_due = _too_soon() and (show_threats or sel != null)
@@ -3311,6 +3487,7 @@ func _marks() -> void:
 	feats.marks()
 	if aim_k in KingOrders.AIMS: royal.aim_marks(); return
 	if aim_k in PieceB.AIMS: feats.aim_marks(); return
+	if aim_k == "favour": wing.aim_marks(); return
 	if aim_k != "" and aim_k != "face":
 		var h := b.hero_of("A")
 		for c in _aim_at: field.mark(c, "target" if DB.skill(aim_k).tgt == "foe" else "move", "range")
@@ -3571,7 +3748,7 @@ func _actions() -> Array:
 				"wall": out.append(["Shield wall", func(): _did(["ability"]); _simple(func(): b.order_wall(u)), pays and why == "", "+35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back. Until your next turn. " + why, "wall"])
 				"ready": out.append(["Stand ready", func(): _did(["ability"]); _simple(func(): b.order_ready(u)), pays, "Hold their shots for the first two enemy companies to come into range.", "ready"])
 				_: if why != "": out.append([AB_NAME[ab], func(): pass, false, why + ".", ab])
-		if u.cls != "siege": out.append(["Face", _face_mode, true, "Turn on the spot. It costs nothing. Blows from the side do 25% more damage and from behind 50% more.", "face"])
+		if u.cls != "siege": out.append(["Face", _face_mode, true, "Turn on the spot. It costs nothing. Blows from the side do %d%% more damage and from behind %d%% more." % Battle.sides_said(b).slice(0, 2), "face"])
 	if not moved and not u.away:
 		for k in ["kit", "wine", "pitch"]:
 			if int(b.sup.get(k, 0)) <= 0: continue
@@ -3590,6 +3767,8 @@ func _actions() -> Array:
 		for o in b.relief_targets(u):
 			if b.maniples(u, o): out.append(["Step through %s" % called(o), func(): _step_through(u, o), true, "Take their place in the line. It costs no command and these men can still strike", "relieve"])
 			else: out.append(["Relieve %s" % called(o), func(): _did(["fatigue"]); _simple(func(): b.relieve(u, o)), pays, "Take their place in the line. They have %d of %d strength and step back to where these men stand%s" % [ceili(o.hp), o.maxhp, "" if pays else ". Needs %d command" % b.cost(u)], "relieve"])
+	# a marshal's men in trouble can be relieved after a march as well
+	for o in Rivals.relief(b, u): out.append(["Relieve %s" % called(o), func(): _did(["fatigue"]); _simple(func(): Rivals.relieve(b, u, o)), pays, Rivals.relief_words(b, u, o), "relieve"])
 	if mode == "sail": return [["Stay ashore", _end_voyage, true, "Go back to this company's other orders", "hold"]]
 	if b.mode == "war" and not moved and not u.acted and not Sea.port(b.scenario as War, u).is_empty():
 		var wy := Sea.why_not(b.scenario as War, u)
@@ -3709,12 +3888,50 @@ func war_do(fn: Callable, what := "") -> void:
 	if busy or b.phase != "player" or b.over: return
 	var u := sel
 	busy = true
+	var liked := _goodwill()
 	fn.call()
 	Audio.sfx({"build": "order", "raise": "horn", "buy": "click", "envoys": "order", "found": "horn"}.get(what, "click"))
 	if u and u.acted: _clear_sel()
 	await play(b.take_events())
 	busy = false
 	await _after()
+	if what == "envoys": _envoys_sent(liked)
+
+## what each free town thinks of us, by its hex
+func _goodwill() -> Dictionary:
+	var out := {}
+	for t: Dictionary in (b.scenario as War).state.towns: if t.side == "N": out[int(t.i)] = War._i(t.fav.get("A", 0))
+	return out
+
+## the towns our envoys went to this turn: what they brought back is said again when the next one begins
+var _sent := {}
+func _envoys_sent(was: Dictionary) -> void:
+	var w := b.scenario as War
+	for t: Dictionary in w.state.towns:
+		var i := int(t.i)
+		if not was.has(i): continue
+		var now := mini(100, War._i(t.fav.get("A", 0)))
+		if t.side == "A": hud.say_hint("%s has opened its gates to you" % t.name)
+		elif now > int(was[i]):
+			_sent[i] = now
+			hud.say_hint("%s took your gifts. Goodwill went from %d to %d. At 100 the town joins you." % [t.name, was[i], now])
+		else: continue
+		_hint_until = Time.get_ticks_msec() + 9000
+
+func _envoys_back() -> void:
+	var said: Array[String] = []
+	var w := b.scenario as War
+	for i: int in _sent:
+		var t := w.town_at(b.map.cells[i])
+		if t.is_empty(): continue
+		var now := mini(100, War._i(t.fav.get("A", 0)))
+		if t.side != "N": said.append("%s is %s now" % [t.name, "yours" if t.side == "A" else "theirs"])
+		elif now < int(_sent[i]): said.append("Their envoys were in %s after yours. Your goodwill is down to %d of 100. The next gift costs %s" % [t.name, now, War.dr(w.envoy_cost(t))])
+		else: said.append("Your envoys are back from %s. Goodwill is %d of 100, and the next gift costs %s" % [t.name, now, War.dr(w.envoy_cost(t))])
+	_sent = {}
+	if said.is_empty(): return
+	hud.say_hint("\n".join(said.slice(0, 2)))
+	_hint_until = Time.get_ticks_msec() + 12000
 
 ## tapping an empty hex of a town opens the town panel; tapping anywhere else closes it
 func _war_tap(h: Cell) -> void:
@@ -3773,7 +3990,9 @@ func _war_dress(i: int) -> void:
 	var flag_k: String = t.own if t.side != "N" else ""
 	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
 	var p := field.cell_pos(c)
-	var l := _place_name(t.name.to_upper() if t.cap else t.name,
+	# a free town we have courted says how far along it is
+	var good := mini(100, War._i(t.fav.get("A", 0))) if t.side == "N" else 0
+	var l := _place_name(t.name.to_upper() if t.cap else t.name if good <= 0 else "%s  %d/100" % [t.name, good],
 		UIKit.GOLD if t.side == "A" else UIKit.CREAM if t.side == "N" else (UnitNode.sides.get("B", Color(DB.fac(flag_k).css)) as Color).lightened(0.25), 52 if t.cap or t.seat else 42)
 	l.position = p + Vector3(0, 6.2, 0)
 	marks.append(l)
@@ -3820,6 +4039,9 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		elif kc in [KEY_ENTER, KEY_KP_ENTER] and not busy and not hud.modal and not hud.dialogue_open() and plan.has("t") and sel:
 			get_viewport().set_input_as_handled()
 			_do_attack(sel, plan.t, plan.dest)
+		elif kc == KEY_B and wing.borrowed_from() and not hud.modal and not hud.dialogue_open():
+			get_viewport().set_input_as_handled()
+			wing.borrow()
 		elif kc in [KEY_F, KEY_TAB, KEY_C, KEY_T, KEY_U, KEY_X]:
 			get_viewport().set_input_as_handled()
 			key(kc, (ev as InputEventKey).shift_pressed)

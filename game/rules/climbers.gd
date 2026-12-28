@@ -39,7 +39,7 @@ static func inside(b: Battle) -> Unit:
 # ------------------------------------------------------------------ before the first turn
 
 static func can_send(b: Battle, u: Unit) -> bool:
-	return on(b) and not b.turn_started and b._ours(u) and not u.hero and not u.king and u.cls in Battle.FOOT and not u.mounted
+	return on(b) and not b.turn_started and b._ours(u) and not u.hero and not u.king and u.cls in Battle.FOOT and not u.mounted and u.wing == ""
 
 static func who(b: Battle) -> Array: return b.side_units("A").filter(func(u: Unit) -> bool: return can_send(b, u))
 

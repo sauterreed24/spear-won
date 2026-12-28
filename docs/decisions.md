@@ -605,3 +605,195 @@ What you see:
 - **A company that shares its name with another is called by its number on the orders too.** Rome had two buttons that both said "Step through Hastati".
 - **Militia who come out of a walled town are watched from above, and a fight beside a town from the side with fewer houses in the way.** The close view showed a wall and a roof.
 - **When the pursuit is all that stands before a peace, the cards say so.**
+
+## R22, the wing and the count
+
+- **The king weighs the marshal's two companies against the best one you have, where the plan said your best two.** With two against two the best of nine beat him nine times in ten, and the count was never in doubt. Now he earns between a third and a half of the days. (Changed again below: one company against one company, his or yours.)
+- **A marshal's men are picked: three levels above the rest of the army and a quarter fuller.** At the army's own level they were spent by the time you had finished, and a debt to somebody useless is no debt.
+- **Perdiccas goes for a company he can break now before he goes for the nearest one.** Going only for the nearest, he struck fresh spearmen all day and broke nobody.
+- **The enemy is a quarter fuller in Sicily and up to four fifths fuller in Africa when a marshal is with you.** Two more companies made the short battles shorter.
+- **Only a blow you order yourself can save a marshal or take his kill.** The forecast warns you first, so an answer to an enemy's blow that nobody chose doesn't put you in debt.
+- **A save when you owe him squares you, and so does a theft when he owes you.** A half bone moves one step at a time, as it does when you shout.
+- **A blow that would be both a save and a theft is a save.** You got his men out, and he would sooner have them than the credit.
+- **His men go before your standing orders and before the enemy looks at the field.** The line you were shown was drawn on the field as it stood when you ended the turn.
+- **His men never stop on the spear, in a camp or in a quarter of a town.** Those are yours to win, and being beaten to one by a man you can't command would only annoy.
+- **Borrowed men you give no order to do what their line showed.** Borrowing should never cost you the blow he was going to strike.
+- **A favour nobody answers is a yes, a secret nobody answers is kept, and a day nobody shouts goes to whoever earned it.** A player can never be stuck on a question he hasn't seen.
+- **Seleucus names the company nearest his elephants.** It is the one that can do what he asks from the first turn.
+- **At Carthage the day's wreath goes to whoever earned it and the one shout is for the heir.** Two shouts on one page would have hidden the one that matters.
+- **Ptolemy doesn't call in his debt at Carthage.** There is only one name left to shout, and it is too much to have promised.
+- **The marshal passed over at Carthage only minds if he has a wreath.** A man who has earned nothing has nothing to be passed over for.
+- **A marshal you gave away to the king asks no favours and gives none.** You can still owe him.
+- **A wreath bestowed on a company is now called the company's wreath.** The king's belongs to the Funeral Games.
+- **A captain's own men stand aside for him.** A hex one of his friends holds is a way out unless we're beside it. Counting friends as a wall would have caught every captain who stood in a line, and you'd have had nothing to do with it.
+- **A captain is a prisoner for good once he's taken, and with all four taken nobody leads.** Clearing them out is something you earned, so no fifth man turns up.
+- **A captain who isn't due yet comes early when everybody else is met or taken.** A battle without one is duller than a battle that comes a chapter soon.
+- **A friend beside him takes away the extra damage from the side and rear and nothing else.** The hit still lands from behind and still frightens his men, so going round him is worth less and never worthless.
+- **What becomes of the rearguard is settled by the battle's seed and the company, whatever else you did that day.** Loading the battle again gives the same answer.
+- **An envoy nobody answers is paid if there's money for it.** Nobody should lose a company to a page he never saw.
+- **Naravas doesn't come over to us after a lost landing.** He won, so he has no reason to change sides.
+- **When fewer than three companies are still on their feet, the page offers broken ones at the odds of a company under half.** A lost battle often leaves one or two, and a page with one card on it is no choice.
+- **After a retreat the evening's talk and the news of the war stop calling the last field a win.**
+- **A company away in enemy hands keeps its captain's name.** A new man with the same name would have been standing in his place when he came back.
+- **A captain who has got away is only caught by the pursuit.** His men run for a turn or two and can still be cut down. Letting a second blow on them take him made liars of the forecast and left almost nobody to come back.
+- **A captain starts in the open and never leads the men hidden in a wood.** They come out into the middle of our line, and at Lilybaeum he was taken nine times in nine.
+
+## R22, captains in War
+
+- **A captain in War leaves his company when it breaks, and the pursuit can still catch him if it rides down the men he ran with.** The card for the pursuit names him, so going after him is a choice.
+- **When his whole army breaks, his captain gets away or is taken by the same rule as when his company breaks alone.** Two of yours on opposite sides of him do it either way.
+- **His captains' companies are 15% fuller on Recruit and Veteran and no fuller on Companion.** Companion War was already at the bottom of what we want.
+- **A captain who is due back joins the next force while it is still making ready.** Waiting for it to march, he came back in one war out of five.
+- **In your next war against the same power a captain's grudge is against that kind of company.** The company that broke him isn't there any more.
+- **A captain you hold goes home if you lose the war.** You aren't the one writing the terms.
+- **The two captains a power keeps are the two you have beaten most.** They are the ones you'd know by name.
+- **Captains stay on file until the next war against that power is over.** Leaving a war halfway shouldn't wipe out people you know.
+- **Nobody asked is a captain kept.** Handing him back is worth 10 to spend and has to be chosen.
+- **Rome raises one company fewer on Companion than it did.** It won four wars in five there, and with a captain in each force nothing should be harder than it was. A little less silver changed nothing that could be told from luck.
+
+## R22, the words
+
+- **Seleucus tells Menon what the bone from Opis is for on the crossing to Africa.** The king has said his part at Lilybaeum by then, and Seleucus calls the debt in at the next battle, so you hear the reason before you have to pay.
+- **What Craterus confesses is that the king told him never to speak of Philotas' mistress.** The king knew the rest. What you'd be telling him is that Craterus talked.
+- **In Seleucus' secret a sailor was flogged for wearing the diadem and Seleucus let it happen.** Aristobulus has a sailor flogged for it. Letting another man take it is ours.
+- **The king gives a reason read off the count.** He says who had the general, who reached the spear, or how many a company broke, so the page agrees with what you saw.
+- **Seleucus wears a helmet with a bull's horn, as on his coins.** The coins are later than this story. At the size of a thumbnail he needs something nobody else has.
+- **A captain's scar is where he was hurt.** The jaw for a blow from the side, a bandaged eye for missiles, the brow for a charge and the nose for anything else.
+
+## R22, joined and tuned
+
+- **There is one rule for getting away, and his own men are never a wall in either mode.** It was written twice, once for the story and once for War, and two rules would have made two games.
+- **His company is in trouble under two thirds of its men, or when it is wavering.** At under half the bot saved nobody in 16 campaigns, because companies that far gone broke before you could get there.
+- **A favour you call works twice in its battle.** Shouting your own name every time won 6 more of the next battles in 100 than giving it away, so what you get for a gift had to be worth more.
+- **From the Landing on, the enemy stands up to more of a beating when a marshal is with you.** Fuller companies alone made those battles hardly any longer. They end when an army loses heart, and that is now slower.
+- **The enemy who comes up late is as full as the enemy who was there from the start.** A marshal's two companies used to meet the late ones at their old size.
+- **Hanno has one more company of Iberians on the road at the Tunis.** It is the shortest battle in the story and most of all wants a second half.
+- **A marshal's companies are picked men, four levels above the army and five on Companion, and a third fuller.** Without it he earned the day too seldom for the shout to be a question.
+- **Craterus hits a company under half 50% harder.** He waits until turn 4 and was earning one day in five.
+- **The men on the walls of Eryx town stand longer than the ones at the temple.** That road was won at the first try every time.
+- **The bot borrows a marshal's company whenever it can break somebody he isn't going for.** A person would. It used to wait until things were going badly.
+- **The enemy is stiffened less when a marshal's friends have taken one of your places.** On Companion, giving the shout away every time won 57 of the next battles in 100 and keeping it won 70. You had paid a company for the marshal's men and the enemy was padded as if you hadn't.
+
+## R22, after somebody tried to break it
+
+- **Telling the king a marshal's secret takes the wreath off his head as well.** If he was wearing it, nobody wears it until the next battle, so you get your place and your road back. He used to keep both while saying he'd lost it.
+- **When the day was promised to Ptolemy, it's Ptolemy who thanks you.** The marshal who earned it says what he thinks of that, and the king names the man who did earn it.
+- **An enemy captain who beat you and never ran says so the next time.** He used to be written down as a man who got away.
+- **A marshal's men can't be sent up the wall at Lilybaeum.** The climb is a price you pay with a company of your own.
+- **The file of War's captains is read as if anybody could have written it.** What can't be a captain is left out and a missing face is drawn again, so a bad file never stops a war from starting.
+- **A marshal draws the same line when a saved battle is opened again.** He was weighing up the danger from before you had moved, so the line could change when you came back to it.
+- **The battle's log says so when a favour ties up a company of yours.** It names the company that fights under Craterus or stays by the elephants, and what it costs to break your word.
+- **A marshal never stops beside the wood or the hollow where the enemy's hidden men are.** Standing there breaks the plan, and that is for you to find. At the Landing Ptolemy comes ashore two hexes from it and could do it by accident.
+
+## R22, the wing that matters
+
+- **You save a marshal's company by relieving it or by driving the enemy off it, and no longer only by breaking that enemy.** A blow that saved him was on offer in 18 of 274 battles where his men were in trouble. Your company takes the place of his and gives up its own blow. If his men would still have an enemy beside them where they step back to, it doesn't count.
+- **You may march up and relieve his men in the same turn.** Your own companies have to be standing beside each other already. His are out on the wing, and a man who is calling for help is worth a march.
+- **Strike an enemy and the marshal hits that one 30% harder this turn.** It's any enemy, and not only the one his line points at, because his line swings round to follow. Leave him the kill, take it, or set it up for him.
+- **The forecast says when he finishes them, and only when it's certain.** "Craterus finishes them" holds at the bottom of your dice and of his. When it's only likely it says he may.
+- **Craterus walks up a hex behind your line from turn 2 and goes from turn 3.** He stood until turn 4 and struck on a third of his turns. If nobody is in reach he keeps behind you and doesn't march off alone. He also goes for anybody you've struck this turn, so you can point him at a man.
+- **A marshal keeps off the hex the enemy means to close on from both ends.** Standing there breaks that plan, and it's yours to break.
+- **No marshal's company lets an enemy in reach be for more than two turns running.** After that it takes the best blow there is, unless the answer could well destroy it.
+- **Perdiccas takes more care once half his men are gone.** He still goes in first. Then he strikes only where it pays and no more than one of them can get at him, or where he can break somebody, and otherwise he falls back towards you. He was losing both companies in half his battles.
+- **When a marshal's friends have a place of yours the enemy keeps 55% of his padding, where it was 70%.** With the marshals doing more, shouting your own name every time won 6 more of the next battles in 100 than giving it away.
+- **The enemy at the Halycus and the Tunis on Veteran is a little stiffer.** A marshal who does more made both shorter.
+
+## R22, on the battle screen
+
+- **A marshal's men stay in our purple and wear his sign beside their plate.** Craterus has a lion, Perdiccas a ring, Seleucus an anchor and Ptolemy an eagle. A second army colour would have looked like a third side.
+- **His lines are faint until you point at him or at the man he's after.** Two arrows drawn at full strength every turn would hide the ground you're trying to read.
+- **The count sits under our half of the army bar.** The names of what each leaf was won for are on the hover, because you want the score all day and the reasons once.
+- **Borrowing is on his card and nowhere else.** You're looking at his men when you want them, and the row of orders stays as it was.
+- **Favours are one button at the top, there only while somebody owes you.** Most players will meet it once they've earned it.
+- **The danger marks still show where a marshal's men stand now.** What the enemy could do after he moves is a guess, and the hover says so.
+- **End turn asks about Seleucus' company with the cost on the button.** It is the question the button already asks in War, so nobody has to learn a new box.
+- **A captain who comes back stops the picture for four seconds.** He is the only one who does. A leaf flies to the count, and a captain falling or getting away has his face and a line.
+
+## R22, between the battles
+
+- **The king's word comes right after the battle, before the wreath for your best company.** Two names are on the table and what each one brings is written under it. You pick, Menon turns round and shouts it, and the army answers. A click hurries it and Skip passes over the rest.
+- **A name you promised away stays on the table, with what it costs under it.** It was greyed at first. You may break your word now, and pay for it.
+- **A battle that is over stays over.** Close the game at the king's table and it opens at the king's table. Until the page is finished the old camp is kept too, so nothing is handed out twice.
+- **The defeat page has three ways out: back to camp, sound the retreat, and fight again.** Fight again stays the bright one, because most people want that.
+- **Not yet, on the page for the rear, goes back to the defeat page.** Leaving men behind should never happen by a slip.
+- **The evening's question sits in the camp as a card, and you can change your answer until you march.** A window in the way would have come up seven times in a story.
+- **The standing is five faces with wreaths and half bones, and the words come when you point at one.** A cream half is owed to you and a red half you owe.
+- **A click on a face gives him the wing at Carthage.** It uses the faces you've been reading all along, so there is no page to learn.
+- **When a marshal wears the wreath, both roads stay on the map and his is lit.** You see what you missed.
+- **His captains sit at the edge of the peace table as tiles.** Click one and he goes home, and two pebbles are added to yours. He can't be taken back once those are spent.
+- **A captain who remembers you speaks on the first turn of the next war, in one line.** When the war opens at sea he waits until the landing title has gone.
+
+## R22, played through by hand
+
+- **The five faces in camp have their names under them.** They were pictures only, and a new player can't tell Craterus from Perdiccas.
+- **When a marshal's men are waiting, their card says for what.** Craterus goes on turn 4 or once he's struck, and Seleucus' elephants wait for a company of yours to come close. Before that they only said they would stay where they were.
+- **When a blow only might break them, the forecast says "If they break".** It used to say you'd be taking his kill, or that Himilco gets away, on a blow with 7 chances in 100.
+- **A leaf still in the air never brings an old count down with it.** One lost while another was flying left the count at the top wrong until the next one.
+
+## R22, after a hard look at the fighting
+
+- **In the story a blow from the rear lands at 2.25 times one from the front, where it was 1.5 times.** From the side it is 1.6 times, and pikes suffer more for both. The right troops in the enemy's rear used to take about 17 in 100 of a full company, and a frontal blow took 8. Going round was twice the work for very little. Now it takes about 30. War keeps its old numbers because its blows were always full size.
+- **His plan steadies his men against a blow from the front and from nowhere else.** Steadied men used to take less from every side, so his best companies could be surrounded and hardly notice.
+- **Every blow in the story was made a little smaller to pay for that, and an army stands more dead before it breaks.** Shoving at the front is as slow as it was, and a battle still lasts about 8 turns.
+- **When a marshal is with you the enemy brings more companies, and each of them is less swollen.** It is one more at Eryx, the Halycus and Lilybaeum, two at the Landing and Carthage and three at the Tunis. A company with a third too many men in it hides every good blow you land.
+- **The day goes to the company that broke the most of them, his or yours.** His two were added together and set against your best one, he won a level count, and a leaf went missing when his men ran. Nobody could work that out from the screen.
+- **A company that has run doesn't count until it rallies, and that goes for both sides.** It gives you a reason to pull your best company out before it breaks, and to look after his or not.
+- **If it's level, the man wearing the wreath keeps it.** That is as easy to say as giving it to the marshal, and you can earn it.
+- **Every company is one leaf, the general's as well.** He was three and a captain was two. Three for the general was most of what you needed to win a day, and he usually falls to Menon.
+- **Ptolemy no longer starts a battle with one leaf.** His men hit 30% harder from the side or the rear instead, which is what they're for.
+- **Any marshal hits an enemy you've struck this turn 50% harder, where it was 30%.** On the plain count he needed it to earn his share, and it makes giving him an enemy a real gift.
+- **You can always shout your own name.** If you owe the marshal who earned the day, or you promised it to Ptolemy, your army starts the next battle 15 morale down and you still owe him. The button says so. It's the same price as turning down a favour, so there is one number to remember.
+- **Left alone, a promise to Ptolemy is kept.** Nobody should break his word by closing the game.
+- **Eryx is won when the last enemy turn is over.** It used to be won as the turn after that began, so eight turns of holding came out as nine and the honour for speed couldn't be had by holding.
+- **The page after a battle counts your own companies and your allies' apart.** Only yours count for bringing everybody home.
+- **In the story he looks again at where your men stand after every order.** War did already. Without it a battle you had saved and opened could go another way.
+- **Men guarding the king's spear stay by it even when there's a blow from behind to be had.** Leaving it is your order to give.
+- **The Tunis and Carthage stay at 7 turns.** Stouter men in Africa were tried and only the Landing got longer, so the numbers were left alone.
+
+## R22, telling who is who in a crowd
+
+- **In the story a sign gives way to its neighbours, as it does in War.** Where there's room you get the whole plate, and where there isn't you get only the sign. The company you point at, the one you've picked and those it could strike always have the whole plate.
+- **A sign that had to move has a thin line to its men.** At the ford a plate could end up over somebody else's heads.
+- **Pikes and standards come down when they stand in front of another company, and only then.** A battle line with nobody behind it keeps its pikes up, because that is what a phalanx looks like. They're up again for a blow.
+- **Companies packed together close up by an eighth.** That leaves a strip of ground between them, and nobody is drawn smaller.
+- **Walls between you and a fight sink to their foot.** They used to have oval holes cut in them with the edges showing. Now a whole stretch goes down and comes up when the fight has moved on. A garrison nobody has reached stays behind its walls. More is left of a gate than of a wall, because the doors are what you have to break.
+- **What glows red takes the click.** A gate stands up in front of the town, so a click on its doors used to land on the town behind them.
+- **A click on nothing keeps the company you picked, and says so.** Right click lets them go.
+- **The guess at his plan is a low strip along the foot of the screen.** It lay over the right of the field, which was often the part you had to look at.
+- **The forecast is two large figures and three lines.** What the blow brings about comes first, and one line always says what the numbers rest on. The rest is there when you point at it.
+- **When the count of leaves moves, one line under it says why, for four seconds.** The whole list is still on the hover.
+- **A free town you've sent envoys to has its goodwill beside its name.** What they did is said when they go and again when the next turn begins.
+- **A tip about a place you can't see has a button that takes you there.**
+- **Alexander's plumes lie back along his helmet.** They stood up and out, and from behind they were the ears of a hare.
+
+## R22, what they say between the battles
+
+- **After a retreat the lost field is spoken of before anything else.** The king or Ptolemy opens the evening with it, then whoever held the rear, and only then the talk about the next battle. The old evenings began with oxen and jokes as if you'd won.
+- **When the king is struck down somebody says so the next evening, with what it cost him.** The coins were going into the cup and nobody had said why.
+- **An enemy who counts what you've taken counts only what you took.** Hamilcar leaves out the river if you were driven off it.
+- **A marshal you've wronged brings it up once, the next time he has anything to say to you.** It comes before his secret, his favour or his first words on the wing. Shouting his name afterwards settles it. He doesn't go on about it, because a man who does is a chore to listen to.
+- **A broken promise has its own words from each marshal and from the king.** Nothing else is said at the table that night.
+- **The defeat card says who stayed behind and that nobody has heard from him.** Whether he lived is for the evening. The marshal who got the army away still has the wreath, and the card no longer says anybody shouted.
+- **Each card on the page for the rear has a few words under the odds.** Half their men gone, a hill, a wood, a ford or open ground is all the odds are made of.
+- **Menon gives orders to companies you've got.** He names your best foot by the name in your list. Without pikes he doesn't call for any.
+- **The page after a win counts your own losses once.** Companies lost by the marshal or an ally are given separately, and only when there were some.
+- **A name that costs you your word is in amber on the choice.** You can still shout it.
+- **In War the king, Ptolemy and the enemy general send word in the first days.** Each has one line for each thing, one a morning at the start of your turn, and none on a morning with other news. The king stays at his table and never speaks on the field. After turn 12 it stops.
+
+## R22, the three parts put together
+
+- **When the count of leaves moves, the line under it gives the change and the reason.** "Craterus -1" and whose men ran. It used to be worked out from the battle's log and could name the wrong company. If a company with no leaves runs, it says nothing.
+- **Nothing is laid over that line.** The warning about your general and the enemy's order both stand below it.
+- **The camp says drill everywhere.** One button said drill and the page behind it said doctrine.
+- **In War a word from the king waits seven seconds for a lesson and then he's heard.** It used to wait until the lesson was closed, and a player who left the lesson up never heard from anybody. It also waits while a town's page is open, because the bubble was behind the page.
+- **What envoys did stays on the screen after the town's page is drawn again.** Sending them from that page wiped the answer out at once.
+- **A plate takes the click even when it lies over another company's men.** It is what the player sees under the pointer. A click on men no plate covers always picks them.
+- **The browser's engine stays without Godot's deprecated calls,** and a test looks for the one that crept in. Put back, they would make the first download bigger for everybody.
+- **The card of whoever you clicked makes way for the five drawings of his plan.** They're meant to lie along the foot of the screen, and clicking the general put up his card and pushed them into the middle of the field.
+
+## R22, after the second outsider
+
+- **End turn says it heard you.** The button reads "Ending turn" at the press, because the enemy's turn is thought out before any of it is shown (0.9 to 1.5 seconds at the Landing in the browser). Pressed during a blow it is remembered, and a second press takes it back.
+- **A miss with the ships keeps the aim.** It says "Out of reach" and you point again. Escape, a right click or the button puts it down.
+- **A marshal's second company going down gets a banner,** as loud as a captain's death, with what it cost you. It can leave a debt that lasts the campaign.
+- **The flank tips give the figures of the battle you're in:** 60 and 125 in 100 in the story, 25 and 50 in War.

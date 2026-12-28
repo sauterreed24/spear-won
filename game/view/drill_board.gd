@@ -70,5 +70,9 @@ func _gui_input(ev: InputEvent) -> void:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND if hit != "" and state(hc, hit) in ["open", "swap"] else CURSOR_ARROW
 		queue_redraw()
 	if hit != "" and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and state(hc, hit) in ["open", "swap"]:
-		if hc.kind == "p": if on_promote.is_valid(): on_promote.call(hit)
-		elif on_pick.is_valid(): on_pick.call(int(hc.tier), hit, state(hc, hit) == "swap")
+		accept_event()
+		# (the two ifs were on one line once, so the else went with the wrong one and no drill could be chosen)
+		if hc.kind == "p":
+			if on_promote.is_valid(): on_promote.call(hit)
+		elif on_pick.is_valid():
+			on_pick.call(int(hc.tier), hit, state(hc, hit) == "swap")

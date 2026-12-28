@@ -42,7 +42,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 	var g := Plan.general(b) if b else null
 	var him: String = g.name if g else "their general"
 	match k:
-		"canvas": return "\"He's buying something at %s and keeping it under canvas. Click it and we'll guess. Spoil it and it costs him more than a lost battle.\"" % _canvas(b)
+		"canvas": return "\"He's buying something at %s and keeping it under canvas. Click the town and we'll guess what it's for, or get a company within %d hexes and see. Spoil it and it costs him more than a lost battle.\"" % [_canvas(b), _sight(b)]
 		"armybreak": return "When two armies meet each of them has a bar, and the one that runs out breaks and runs. Hit it from two sides, or from behind, to get there sooner."
 		"allin": return "You can still win this. Call in every company and go for one thing he can't do without. %s his face at the top and choose Make your last throw." % click
 		"herald": return "He's had enough. Sign and the war is over on your terms, or send his man home and try for more."
@@ -57,7 +57,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"call": return "Once for each plan you can say what he's up to, and if you're right, breaking it costs his army %d morale where it would have cost %d." % [Plan.PRICE_READ, Plan.PRICE]
 		"bar": return "The bar at the top is the heart left in the two armies, ours on the left, and the one that gets to nothing breaks and runs."
 		"breath": return "A company with no enemy within %d hexes gets some of its men back every turn, so pull one out before it's finished." % Breath.NEAR
-		"flank": return "A blow from the side does a quarter more and one from behind does half as much again, so keep your own line closed."
+		"flank": return "A blow from the side does %d%% more and one from behind %d%% more, so keep your own line closed." % Battle.sides_said(b).slice(0, 2)
 		"press": return "One of theirs has been struck, and another of yours can hit it from a different side this turn for %d%% more, which also breaks its heart faster." % roundi(Battle.PRESS * 100)
 		"push": return "A hard enough blow drives them back a hex, and your men can step into the ground for nothing."
 		"standing": return "Companies you give no orders to keep near %s and fight whatever comes close." % H
@@ -119,7 +119,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"breath":
 			return "A company with no enemy within %d hexes when its turn begins gets back %d%% of its full strength, until it has %d%%, and %d morale with it. The same goes for his. Pull a mauled company out of the line while there's something left of it, and go after his before they've had time to rest." % [Breath.NEAR, roundi(Breath.BACK * 100), roundi(Breath.MOST * 100), Breath.HEART]
 		"flank":
-			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
+			return "Strike a company from the side for %d%% more damage, and from behind for %d%% more. A pike phalanx suffers worse, %d%% and %d%%. A company with friends beside it defends better, so keep your own line closed." % Battle.sides_said(b)
 		"press":
 			return "A company struck hand to hand from a second side in the same turn takes %d%% more damage and loses a lot of heart. From a third side it is worse. The forecast says so when it counts. Shots don't count toward it, and locked shields and open ranks don't suffer from it. The same goes for your own men." % roundi(Battle.PRESS * 100)
 		"push":
@@ -226,6 +226,7 @@ var q: Array[String] = []
 var shown: Array[String] = []     ## this battle's prompts, in the order they came up
 var _head: Label
 var _body: RichTextLabel
+var _go: Button                  ## to what it's about, while that is off the screen
 var _stage := -1                 ## how far on the player is: the chapter, or in a single battle whether he has fought before
 var _bar := []                   ## the morale of the two armies when we first looked
 
@@ -248,7 +249,34 @@ func _ready() -> void:
 	_body = UIKit.rich(16)
 	_body.custom_minimum_size.x = 340
 	vb.add_child(_body)
+	_go = UIKit.button("Show me", _go_there, 16)
+	_go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_go.visible = false
+	vb.add_child(_go)
 	visible = false
+
+## where on the field the thing is that a prompt sends him to, or INF when it isn't one place
+func place_of(k: String) -> Vector3:
+	var b := view.b
+	var at := func(i: int) -> Vector3: return view.field.cell_pos(b.map.cells[i]) if i >= 0 and i < b.map.cells.size() else Vector3.INF
+	match k:
+		"canvas": return at.call(int((b.scenario as War).state.scheme.base)) if b.mode == "war" else Vector3.INF
+		"look", "call":
+			var g := Plan.general(b)
+			return view.nodes[g.id].position if g and view.nodes.has(g.id) and not g.unseen else Vector3.INF
+		"unrest":
+			for t: Dictionary in (b.scenario as War).state.towns: if t.side == "A" and War._i(t.unrest) > 0: return at.call(int(t.i))
+		"sails":
+			for s: Dictionary in Sea.ships(b.scenario as War, "B"): return at.call(int(s.to))
+		"armybreak":
+			for u in b.units: if u.alive() and u.side == "A" and Fields.fights(b, u): return at.call(b.hex_of(u).i)
+	return Vector3.INF
+
+func _go_there() -> void:
+	var p := place_of(cur)
+	if p == Vector3.INF: return
+	view.rig.ease_k = 5.0
+	view.rig.look_at_point(p, clampf(view.rig._goal_dist, 30.0, 52.0))
 
 var _again := false       ## something was asked for, or held back while somebody was speaking
 var _told := ""           ## the moment the last new one came up at (_now): there's one for each at most
@@ -258,6 +286,8 @@ func _process(_d: float) -> void:
 	if visible and _advised(): _put_by()
 	if _again and not view.busy and not view.general.speaking() and not view.general.tablet.visible: _again = false; pump()
 	if not visible or not view.hud: return
+	var there := place_of(cur)
+	_go.visible = there != Vector3.INF and (not view._on_screen(there) or view._under_panels().any(func(r: Rect2) -> bool: return r.has_point(view.rig.cam.unproject_position(there))))
 	var hud := view.hud
 	modulate.a = hud.card.modulate.a          # out of the way of a fight, a plan and the break, like the other panels
 	var vs := get_viewport_rect().size

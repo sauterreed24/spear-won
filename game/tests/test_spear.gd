@@ -73,6 +73,7 @@ func test_ours_near_it_hit_harder_and_do_not_run() -> void:
 	var u := _runner(b)
 	var foe := b.side_units("B")[0]
 	_put(b, u)
+	u.atk *= 5        # big enough that rounding doesn't hide it
 	var near: Dictionary = b.calc(u, foe, b.hex_of(u), false)
 	b.spear.own = "B"
 	var gone: Dictionary = b.calc(u, foe, b.hex_of(u), false)

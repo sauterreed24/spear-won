@@ -142,6 +142,7 @@ func test_an_army_with_one_company_left_is_broken() -> void:
 		var b := _battle(key)
 		var ours := _men(b, "A")
 		for u in ours.slice(1): u.hp = 0; b.remove_unit(u)
+		for u in Rivals.men(b): u.hp = 0; u.hid = false      # Ptolemy still to come would keep them fighting
 		assert_eq(Army.fighting(b, "A"), 1)
 		assert_true(b.check_end(), key)
 		assert_false(b.won, "one company never wins")
@@ -245,9 +246,18 @@ func test_bomilcar_goes_home_when_hanno_breaks_and_his_wing_is_no_part_of_it() -
 
 func test_eryx_is_held_or_the_riders_are_broken() -> void:
 	var b := _battle("eryxA")
-	b.turn = ChapterEryxA.HOLD + 1
-	assert_true(b.check_end())
+	b.turn = ChapterEryxA.HOLD - 1
+	assert_eq(b.scenario.turn_done(), "")
+	b.turn = ChapterEryxA.HOLD
+	assert_false(b.check_end(), "he still has his go")
+	for u in b.side_units("B"): b.remove_unit(u) if u != b.side_units("B")[-1] else b.place_unit(u, b.map.at(0, 0))
+	b.phase = "player"; b.turn_side = "A"
+	b.take_events()
+	await b.end_player_turn()
 	assert_true(b.won)
+	assert_eq(b.turn, ChapterEryxA.HOLD, "won in the turns it was held for, so by turn 8 can be done by holding")
+	var ev := b.take_events()
+	assert_eq(ev[-1].e, "end", "nobody moves once it's won")
 	assert_false(Pursuit.on(b), "nobody has broken")
 
 func test_every_quarter_of_carthage_costs_him_four() -> void:

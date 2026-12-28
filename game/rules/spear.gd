@@ -159,6 +159,7 @@ static func holds(b: Battle, u: Unit) -> bool: return thrown(b) and b.hex_of(u).
 ## a march ended here, or a step forward. The first to reach it has to be one of the companies: it was thrown for
 ## them. Anybody of ours can take it back from the enemy
 static func on_move(b: Battle, u: Unit) -> void:
+	if not Rivals.obeys(b, u): return      # nor does a marshal's man pull it out of the ground
 	if not thrown(b) or u.side != "A" or b.spear.own == "A" or not u.alive() or u.routed or b.hex_of(u).i != int(b.spear.i): return
 	var back: bool = b.spear.own == "B"
 	if not back and not fetches(u):
@@ -171,6 +172,7 @@ static func on_move(b: Battle, u: Unit) -> void:
 		got = mini(6 - b.mom, momentum(int(b.spear.d)))
 		b.mom += got
 		b.spear.won = true
+		Rivals.reached_spear(b, u)
 	b.emit("spear", {"what": "won", "i": int(b.spear.i), "by": u.id, "mom": got, "back": back, "d": int(b.spear.d)})
 	b.log_chron("%s %s the spear. The whole army took heart." % [u.name, "won back" if back else "reached"], "gold")
 
@@ -228,7 +230,7 @@ static func party(b: Battle, u: Unit) -> bool:
 	if mine > 12: return false
 	var nearer := 0
 	for o in b.side_units(u.side):
-		if o != u and fetches(o) and o.boss == "" and o.cls != "missile" and not o.guard and HexMap.dist(o, c) < mine: nearer += 1
+		if o != u and o.wing == "" and fetches(o) and o.boss == "" and o.cls != "missile" and not o.guard and HexMap.dist(o, c) < mine: nearer += 1
 	return nearer < 2
 
 ## a company of the party that can get there and has no better fight makes for it

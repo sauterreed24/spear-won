@@ -63,6 +63,7 @@ func _state() -> Dictionary:
 	o.throwing = "royal" in v and v.royal.throwing
 	o.talk = v.hud.dialogue_open(); o.modal = v.hud.modal != null; o.cards = v.hud.has_node("PursuitCards"); o.running = "pursuit" in b and not b.pursuit.is_empty()
 	o.end = _page(v.hud.end_btn.get_global_rect().get_center())
+	o.says = v.hud.end_btn.text
 	o.fc = v.hud.forecast.visible; o.dist = v.rig.dist
 	o.sel = v.sel.id if v.sel else 0
 	o.ours = []; o.foes = []
@@ -70,6 +71,10 @@ func _state() -> Dictionary:
 		if not u.alive() or not v.nodes.has(u.id): continue
 		var s: Variant = _on_page(v, v.nodes[u.id].position + Vector3(0, 1.4, 0))
 		var e := {"id": u.id, "n": u.name, "at": _page(s) if s != null else null, "hit": s != null and v._pick_unit(s) == u, "hp": u.hp}
+		# somebody's plate lies over his men: his own plate is the thing to click, as it is for a player
+		if s != null and not e.hit and "_plate_on" in v and v._plate_on.has(u.id):
+			var on: Vector2 = v._plate_on[u.id].get_center()
+			if get_viewport().get_visible_rect().has_point(on) and v._pick_unit(on) == u: e.hit = true; e.at = _page(on)
 		if u.side == "A": e.can = b.can_order(u) and (u.paid >= 0 or b.cp >= b.cost(u)); e.lead = u.hero or "king" in u and u.king; o.ours.append(e)
 		else: e.strike = v.sel != null and v.atk_set.has(b.hex_of(u).i) and not v.moved; o.foes.append(e)
 	o.hexes = []

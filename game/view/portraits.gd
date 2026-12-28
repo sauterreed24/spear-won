@@ -3,6 +3,8 @@ class_name Portraits
 ## orange, the ground in black glaze, details in fine black relief line, grey hair in added white and
 ## crests in added colour. Each is an SVG built from parts and turned into a texture once.
 ## The look per character is in LOOKS; anyone not listed gets the scout's felt cap.
+## "himilco|3" is Himilco with a scar on him. A scar is one digit and two scars are two: 1 the cheek, 3 down over the brow,
+## 4 the jaw, 5 a lost eye under a bandage, 6 the bridge of the nose (GamesTalk.face puts them together from what hurt him).
 
 const K := "#1b1411"          ## black glaze
 const T := "#d0763c"          ## the clay
@@ -16,6 +18,13 @@ const LOOKS := {
 	"alexander": {"helm": "diadem", "beard": 0, "age": 0, "hair": 1, "crest": "#eabd45"},
 	"ptolemy": {"helm": "boeot", "beard": 1, "age": 1, "crest": "#9a74ff"},
 	"perdiccas": {"helm": "kausia", "beard": 2, "age": 1, "crest": "#8f3f7c"},
+	"craterus": {"helm": "slung", "beard": 3, "age": 1, "hair": 1, "crest": "#b98a4e"},
+	"seleucus": {"helm": "horned", "beard": 0, "age": 1, "crest": "#7fae9a"},
+	"himilco": {"helm": "band", "beard": 1, "age": 0, "hair": 1, "crest": "#e0475a"},
+	"adherbal": {"helm": "attic", "beard": 1, "age": 1, "crest": "#45c0e0"},
+	"maharbal": {"helm": "wrap", "beard": 2, "age": 1, "crest": "#8f3f7c"},
+	"carthalo": {"helm": "punic", "beard": 2, "age": 2, "crest": "#a6c450"},
+	"envoy": {"helm": "band", "beard": 2, "age": 1, "crest": "#efe2c6"},
 	"captain": {"helm": "phryg", "beard": 1, "age": 1, "crest": "#eabd45"},
 	"agathocles": {"helm": "cor", "beard": 1, "age": 0, "crest": "#45c0e0"},
 	"akestes": {"helm": "band", "beard": 2, "age": 2, "crest": "#a6c450"},
@@ -42,6 +51,10 @@ static func look(id: String) -> Dictionary:
 		# a company's captain, described by Company.face_of
 		var p := id.split("|")
 		return {"helm": p[1], "beard": int(p[2]), "age": int(p[3]), "hair": int(p[4]), "crest": p[5], "scar": int(p[6])}
+	if "|" in id:
+		var out: Dictionary = LOOKS.get(id.get_slice("|", 0), LOOKS.scout).duplicate()
+		out.scar = int(id.get_slice("|", 1))
+		return out
 	return LOOKS.get(id, LOOKS.scout)
 
 static func texture(id: String, px := 128) -> Texture2D:
@@ -101,6 +114,11 @@ static func _border() -> String:
 ## shoulders in a chiton or cuirass, with the folds in relief line
 static func _body(L: Dictionary) -> String:
 	var s := ""
+	if L.helm == "slung":
+		# a traveller's broad felt hat pushed back off his head, the brim behind him and his hair dark against it
+		s += '<ellipse cx="76" cy="96" rx="37" ry="55" transform="rotate(16 76 96)" fill="%s" stroke="%s" stroke-width="2"/>' % [L.crest, T]
+		s += '<path d="M 66 50 C 50 70 44 106 56 140" fill="none" stroke="%s" stroke-width="1.4"/>' % K
+		s += '<path d="M 58 62 C 40 74 34 104 46 124 C 50 104 52 84 58 62 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [DIL, T]
 	# far shoulder, a little darker so the near one reads in front
 	s += '<path d="M 30 200 C 34 176 58 166 84 162 L 92 200 Z" fill="%s"/>' % T2
 	# neck
@@ -109,7 +127,7 @@ static func _body(L: Dictionary) -> String:
 	s += '<path d="M 60 200 C 62 182 76 168 96 164 C 112 166 124 165 136 160 C 158 164 176 178 182 200 Z" fill="%s"/>' % T
 	# the neckline of the garment and its folds
 	s += '<path d="M 88 166 C 100 176 118 176 132 162" fill="none" stroke="%s" stroke-width="1.8"/>' % K
-	if L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic"]:
+	if L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic", "horned"]:
 		# a linen cuirass: the shoulder piece and a row of scales
 		s += '<path d="M 100 172 C 122 172 146 168 166 178 L 172 196" fill="none" stroke="%s" stroke-width="1.6"/>' % K
 		for i in 6:
@@ -132,7 +150,7 @@ static func _head(L: Dictionary) -> String:
 
 static func _hair(L: Dictionary) -> String:
 	var s := ""
-	var hidden: bool = L.helm in ["phryg", "cor", "punic", "monte", "cap", "wrap", "attic"]
+	var hidden: bool = L.helm in ["phryg", "cor", "punic", "monte", "cap", "wrap", "attic", "horned"]
 	var grey: bool = int(L.age) >= 2
 	var col := W if grey else K
 	if L.helm == "diadem":
@@ -168,7 +186,11 @@ static func _beard(L: Dictionary) -> String:
 		d = "M 96 110 C 100 122 108 132 118 138 C 124 142 130 140 133 134 C 130 130 132 126 134 124 C 128 122 124 120 120 118 C 112 120 104 116 96 110 Z"
 	else:
 		d = "M 94 106 C 96 124 102 142 116 154 C 126 160 136 156 138 146 C 136 138 134 132 134 126 C 130 122 126 120 122 118 C 112 120 102 114 94 106 Z"
+	if int(L.beard) == 3:
+		# long and square, going white down the middle
+		d = "M 92 104 C 92 126 96 150 108 168 C 118 176 134 172 142 160 C 141 146 135 134 134 126 C 130 122 126 120 122 118 C 112 120 102 114 92 104 Z"
 	var s := '<path d="%s" fill="%s" stroke="%s" stroke-width="1.4"/>' % [d, col, line]
+	if int(L.beard) == 3: s += '<path d="M 112 126 C 112 144 116 158 123 170 M 121 127 C 121 144 125 156 131 168 M 104 122 C 104 138 108 152 113 164" fill="none" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % W
 	# the moustache over the lip
 	s += '<path d="M 136 110 C 132 110 126 112 120 118 C 124 120 130 118 133 116 C 135 115 136 113 136 110 Z" fill="%s"/>' % col
 	# strands in relief line
@@ -197,10 +219,25 @@ static func _face_lines(L: Dictionary) -> String:
 		s += '<path d="M 118 92 c 1 4 3 7 6 9" fill="none" stroke="%s" stroke-width="0.9"/>' % K
 	if int(L.age) >= 2:
 		s += '<path d="M 112 68 c 6 -2 12 -2 16 0 M 114 72 c 5 -1 9 -1 13 0" fill="none" stroke="%s" stroke-width="0.9"/>' % K
-	if int(L.get("scar", 0)) == 1:
+	var scars := str(int(L.get("scar", 0)))
+	if "1" in scars:
 		s += '<path d="M 119 91 L 126 106 M 118 97 l 5 -2 M 121 103 l 5 -2" fill="none" stroke="%s" stroke-width="1.3" stroke-linecap="round"/>' % DIL
+	if "3" in scars:
+		# a cut down over the brow, with the brow parted where it went through
+		s += '<path d="M 119 66 L 126 90" stroke="%s" stroke-width="4.4" stroke-linecap="round"/>' % T
+		s += '<path d="M 118 65 L 126 91 M 117 72 l 6 -2 M 119 78 l 6 -2" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round"/>' % DIL
+	if "4" in scars:
+		# a cut along the jaw, where no beard grows any more
+		s += '<path d="M 108 114 L 126 141" stroke="%s" stroke-width="6.4" stroke-linecap="round"/>' % T
+		s += '<path d="M 108 113 L 126 142 M 111 122 l 6 -3 M 116 131 l 6 -3" fill="none" stroke="%s" stroke-width="2" stroke-linecap="round"/>' % DIL
+	if "6" in scars:
+		s += '<path d="M 124 95 L 142 101 M 130 94 l -1 6 M 136 96 l -1 6" fill="none" stroke="%s" stroke-width="2.2" stroke-linecap="round"/>' % DIL
+	if "5" in scars:
+		# the eye is gone, and there's a linen band over the place
+		s += '<path d="M 104 92 C 112 80 124 76 133 80 L 135 87 C 126 87 114 92 106 100 Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % [W, K]
+		s += '<path d="M 110 91 C 118 84 126 82 133 83" fill="none" stroke="%s" stroke-width="1"/>' % DIL
 	# the ear, unless a helmet covers it
-	if not L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic"]:
+	if not L.helm in ["phryg", "cor", "punic", "monte", "boeot", "attic", "horned"]:
 		s += '<path d="M 92 88 C 98 84 104 88 102 96 C 101 102 98 104 95 104 C 98 100 98 94 94 92" fill="none" stroke="%s" stroke-width="1.5"/>' % K
 	return s
 
@@ -279,6 +316,16 @@ static func _helm(L: Dictionary) -> String:
 			s += '<path d="M 62 70 C 58 60 74 52 102 49 C 128 46 146 47 147 56 C 147 65 132 69 108 71 C 86 74 66 79 62 70 Z" fill="%s" stroke="%s" stroke-width="1.8"/>' % [cr, T]
 			s += '<path d="M 65 71 C 84 70 126 65 145 58" fill="none" stroke="%s" stroke-width="1.3"/>' % K
 			s += '<path d="M 79 55 C 94 50 118 47 132 50" fill="none" stroke="%s" stroke-width="2.6" stroke-linecap="round"/>' % W
+		"slung":
+			# only the cord of the hat, tied under his beard
+			s += '<path d="M 96 128 C 90 136 82 142 72 146" fill="none" stroke="%s" stroke-width="2.4"/>' % cr
+		"horned":
+			# a close helmet with a bull's horn and ear on it, as on the coins he struck as king
+			s += '<path d="M 70 96 C 64 62 82 40 108 40 C 128 40 138 56 136 76 L 120 76 C 110 78 105 84 104 96 L 104 118 C 98 122 92 120 88 114 C 84 108 78 102 70 96 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [T, K]
+			s += '<path d="M 70 84 C 88 74 114 68 138 72" fill="none" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % cr
+			s += '<path d="M 82 68 C 66 58 62 40 72 27 C 78 20 88 18 97 21 C 87 26 82 34 86 42 C 90 50 100 52 104 58 C 104 68 92 74 82 68 Z" fill="%s" stroke="%s" stroke-width="1.8"/>' % [W, K]
+			s += '<path d="M 68 50 l 13 -5 M 72 59 l 13 -7 M 69 40 l 11 -3" fill="none" stroke="%s" stroke-width="1.4"/>' % DIL
+			s += '<path d="M 92 74 C 80 72 72 78 70 88 C 80 90 90 86 96 80 Z" fill="%s" stroke="%s" stroke-width="1.4"/>' % [T2, K]
 		"cap":
 			# a felt pilos, the travelling cap
 			s += '<path d="M 72 78 C 70 54 86 38 106 36 C 124 36 134 50 132 70 C 116 66 96 68 72 78 Z" fill="%s" stroke="%s" stroke-width="1.6"/>' % [DIL, T]

@@ -1,0 +1,90 @@
+R22, the bot plays the whole story 48 times on Companion, up to 6 tries at each battle.
+27 December 2026, on the rules after the hard look at the fighting. Two batches: tools/godot/story_probe.sh 24 1.25 90000 6, and 24 1.25 120000 6.
+Nobody looked at either until the rules were settled. Two small things changed between them (see r22-games.txt).
+
+What misses or sits on the edge
+  335 of 336 chapters were won within six tries. One story in the second batch lost the beach six times.
+  The Landing and the Tunis are 7 turns, under the 8 wanted.
+
+Turns in a win, middle (mean). R20 is the story's rules as they stood before R22, played 64 times by the bot of that day.
+battle      now (48)     before this (48)  R20 (64)
+beach      9 (9.2)        9 (9.3)        9 (9.4)
+eryxA      8 (7.9)        9 (8.5)        9 (8.7)
+eryxB      9 (9.6)        8 (8.2)        8 (8.2)
+halycus    9 (9.4)        9 (8.9)        8 (8.4)
+lily       10 (10.2)        10 (9.8)       9 (9.0)
+landing    7 (7.8)        7 (7.2)        7 (6.7)
+tunis      7 (7.3)        7 (7.0)        7 (6.6)
+byrsa      8 (9.4)        8 (7.8)        7 (7.6)
+
+battle    tries  won  first  in four   turns won  all  blows bar swaps  some  left boss dead his blow  king plans sprung broken
+beach        72   47  32/48    47/48      6-9-14    9      2       0.3   28%   3.8         3        0   33%   1.8    0.4    1.3
+eryxA        29   24  19/24    24/24       7-8-8    8      2       0.4   34%   4.5         3        0   28%   1.6    0.3    1.3
+eryxB        24   24  24/24    24/24      7-9-13    9      2       0.3   17%   6.2         0        0    4%   1.6    0.5    1.0
+halycus      66   48  35/48    48/48      5-9-13   10      2       0.7   39%   6.1        19       11   21%   2.7    1.0    1.5
+lily         65   48  35/48    48/48     5-10-14   11      2       0.0    2%   6.0         8        2   26%   2.2    0.4    1.5
+landing      67   48  35/48    48/48      5-7-11    8      2       0.4   28%   5.0         5        0   19%   2.3    0.2    1.9
+tunis        76   48  27/48    48/48      5-7-10    7      2       0.4   29%   6.8         2        1   59%   2.3    0.4    1.7
+byrsa        54   48  43/48    48/48      5-8-26    9      2       0.1    7%   9.1         0        0   37%   2.3    0.3    2.0
+
+453 battles, 335 won (74%), median 9 turns in a win and 9 in all, stalled 0
+the general's death was the breaking blow in 14 of 335 wins, and he was dead in 40
+the bar changed sides in 106 of 453 battles
+won with one company or none left standing: 0, turns gone on with after that: 0
+the king charged in 141 of the 450 battles he could have, and was struck down in 63
+how a win came: {'spirit': 259, 'last': 45, 'other': 17, 'general': 14}  a loss: {'other': 44, 'spirit': 11, 'last': 63}
+after the break: {'go': 72, 'camp': 65, 'none': 65, 'ride': 133}  their camp taken 225  what we had left, median 59
+heart lost besides the dead, his army in our wins: plan 21, flank 14, camp 6, city 2, gate 1, quarter 1, flags 1, general 1, faint 1
+heart lost besides the dead, ours in our losses: flank 15, plan 7, camp 3, word 2, faint 0
+
+what his bar loses a turn in turns 5 to 9 (not counting the last turn of a battle), and how many of those turns are quiet (under 4)
+beach       9.5 a turn   21% quiet, of 263
+eryxA       8.7 a turn   18% quiet, of 85
+eryxB       8.9 a turn   33% quiet, of 107
+halycus    10.4 a turn   18% quiet, of 291
+lily        8.0 a turn   41% quiet, of 292
+landing     8.9 a turn   23% quiet, of 220
+tunis       9.8 a turn   18% quiet, of 205
+byrsa       8.8 a turn   18% quiet, of 175
+all         9.2 a turn   24% quiet, of 1638
+
+what a blow hand to hand takes, in 100 of a full company, middle (how many), and how often they ran or fell to it
+  ours on his front                  8 (3666)    9% went
+  ours on his side                  14 (3282)   15% went
+  ours on his rear                  21 (3409)   17% went
+  ours on his second side           23 (4504)   31% went
+  ours on his third side            30 (2346)   15% went
+  ours on his rear, right troops    30 (1693)   19% went
+  ours on his rear, right, fresh    27 (512)   11% went
+  ours on his under his plan         7 (2247)    8% went
+  his on ours front                 11 (2656)    7% went
+  his on ours side                  21 (2294)   13% went
+  his on ours rear                  27 (3018)   18% went
+  his on ours second side           26 (3198)   24% went
+  his on ours third side            30 (1092)    9% went
+  his on ours rear, right troops    42 (1594)   18% went
+  his on ours rear, right, fresh    51 (422)   14% went
+  beach     rear by the right troops  23 of 100, front   9
+  eryxA     rear by the right troops  30 of 100, front  10
+  eryxB     rear by the right troops  36 of 100, front   9
+  halycus   rear by the right troops  35 of 100, front   9
+  lily      rear by the right troops  40 of 100, front  10
+  landing   rear by the right troops  26 of 100, front   7
+  tunis     rear by the right troops  31 of 100, front   7
+  byrsa     rear by the right troops  28 of 100, front   5
+  all       rear by the right troops  30 of 100, front   8
+  companies of his caught from two sides 3653, gone to a blow before the break 48%
+  run or fallen the same turn 75%, within one more 87%, within two 91%
+
+the marshals
+  ptolemy    had the wing 145, his count 1.6 to our 2.3, earned 39 of 121 (32%), both companies gone 45 of 145 (31%)
+  craterus   had the wing  68, his count 1.6 to our 1.9, earned 19 of 50 (38%), both companies gone 14 of 68 (21%)
+  perdiccas  had the wing  81, his count 1.6 to our 1.6, earned 34 of 61 (56%), both companies gone 25 of 81 (31%)
+  seleucus   had the wing  87, his count 2.0 to our 2.0, earned 23 of 56 (41%), both companies gone 22 of 87 (25%)
+  the marshal earned the day 115 of 288 (40%)  we shouted Menon 162 of 288 (56%)
+  his wing gone 106 of 381 (28%)  saves 78  thefts 87  left to it 48  borrowed 280  favours called 145  asked of us 187
+  things that moved a bone in the middle battle: 2, and 2 with the favours asked of us the evening before. None at all in 19 of 381 (5%)
+  a company of his in trouble as our turn opened: 189 battles, and we had a blow to save it in 13
+  battles that came after a shout, won at the first try: 175 of 240 (73%)
+  captains met 350  their company broke in 313  taken 140 of 313 (45%) {'shut': 128, 'ride': 12}  seen again 162  with {'flank': 131, 'grudge': 56, 'missile': 20, 'charge': 1}
+  stories that met somebody twice 48 of 48

@@ -5,6 +5,9 @@ extends SceneTree
 ## godot --headless --path . -s tools/story_probe.gd -- <diff> <first seed> <count> [tries] [picks]
 ## CAMPS: a folder to keep the army that came to each battle in, so one battle can be tuned with the armies it really gets
 ## (tools/retry_probe.gd).
+## SHOUT: whose name the bot shouts after a win. "mine" always Menon's when it may, "his" always the marshal's, unset whoever
+## earned it (Rivals.bot_shout).
+## RETREAT: set, it sounds the retreat at a defeat whenever it may, in place of fighting again.
 ## One line of JSON for each battle, each starting with STORY. tools/godot/story_probe.sh runs many at once.
 
 const LONG := 30
@@ -31,15 +34,25 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 	var line := []            # the bar at the end of each round
 	var ledger := {"A": {}, "B": {}}   # what each army lost heart over, besides its dead
 	var blows := []           # what each round's fighting came to: [blows, strength taken, companies struck, companies that ran or fell, strength got back] of his, then of ours
+	var hits := []            # each blow struck hand to hand before the break: [side struck, flank, sides struck before, right troops, his plan's guard, dealt and left as shares of full strength in 100, did they go, who, the round]
+	var gone := {}            # the round each company ran or fell in, by whatever it was
 	var break_i := -1
 	var alone := 0            # turns we went on with one company
+	var need := [0, 0]        # turns that opened with an enemy beside a marshal's company under half, and those we could break one of them in
 	while not b.over and b.turn <= LONG:
 		if b.plan.kind != "" and not b.plan.kind in plans.made: plans.made.append(b.plan.kind)
+		var chance := saves(b)
+		if chance >= 0: need[0] += 1; need[1] += chance
 		bot.turn()
 		if not b.over: b.end_player_turn()
 		var by := {"A": [0, 0, {}, 0, 0], "B": [0, 0, {}, 0, 0]}
 		for e in b.take_events():
 			if e.e == "break": break_i = blows.size()
+			if e.e in ["rout", "die"] and hits.size() and hits[-1][8] == e.id: hits[-1][7] = 1
+			if e.e in ["rout", "die"] and break_i < 0 and not gone.has(str(e.id)): gone[str(e.id)] = blows.size()
+			if e.e == "strike" and not e.counter and break_i < 0 and not e.ranged and not b.unit_by_id(e.a).king:
+				var y := b.unit_by_id(e.d)
+				if y.boss == "" and not y.hero and not y.king: hits.append([y.side, e.flank, e.press, int(e.right), int(e.guard), roundi(100.0 * e.dmg / y.maxhp), roundi(100.0 * e.hp / y.maxhp), 0, e.d, blows.size()])
 			if e.e == "strike" and not e.counter and break_i < 0:
 				var x: Array = by["A" if b.unit_by_id(e.d).side == "A" else "B"]
 				x[0] += 1; x[1] += e.dmg; x[2][e.d] = true
@@ -69,9 +82,28 @@ static func play(b: Battle, bot: Bot) -> Dictionary:
 		"fielded": Army.fielded(b, "A"), "standing": Army.fighting(b, "A"), "alone": alone,
 		"boss_dead": gen > 0, "boss_blow": b.won and str(state.get("how", "")) == "boss",
 		"end": ("spirit" if b.army.get("how", "") == "spirit" else "last" if b.army.get("how", "") == "last" else "other"),
-		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "chase": bot.chase, "plans": plans, "ledger": ledger,
+		"swaps": swaps, "bar_swaps": bar_swaps, "line": line, "text": b.end_text, "blows": blows, "hits": hits, "gone": gone, "chase": bot.chase, "plans": plans, "ledger": ledger,
 		"king_used": b.king.get("used", false), "king_here": not b.king.is_empty() and int(b.king.left) > 0, "king_out": b.king.get("out", false) or b.king.get("dead", false),
-		"bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+		"rival": rival(b), "need": need, "bar": Army.bar(b), "camp": b.army.get("camps", {}).has("B") and b.army.camps.B.lost, "pursuit": b.pursuit.get("k", "")}
+
+## is one of the marshal's companies in trouble as our turn opens: -1 no, 0 yes, 1 yes and there is a blow of ours that would save it
+static func saves(b: Battle) -> int:
+	if not Rivals.on(b) or Rivals.of(b).saved or Pursuit.on(b): return -1
+	var at := b.side_units("B").filter(func(d: Unit) -> bool: return Rivals.touches(b, d) == "save")
+	if at.is_empty(): return -1
+	for u in b.side_units("A"):
+		if not Rivals.yours(u) or not b.can_order(u): continue
+		var rg := b.move_range(u)
+		for i: int in rg: for t in b.targets_from(u, rg[i].h, at): if Rivals.may_break(b, u, t, b.forecast(u, t, rg[i].h)): return 1
+	return 0
+
+## what the marshal on the wing did, and what became of the bones
+static func rival(b: Battle) -> Dictionary:
+	if not Rivals.on(b): return {}
+	var r := Rivals.of(b)
+	var n := Rivals.counts(b)
+	return {"who": r.who, "his": n[0], "mine": n[1], "broken": r.broken, "saved": r.saved, "stolen": r.stolen, "left": r.left, "borrowed": r.borrowed, "called": r.called,
+		"favour": r.favour.get("id", ""), "bones": r.bones.duplicate(), "log": r.log.map(func(x: Dictionary) -> Array: return [x.w, x.id, x.of, x.n])}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -100,13 +132,23 @@ func _init() -> void:
 				var bot := Bot.new(b)
 				var o := play(b, bot)
 				o.merge({"key": key, "diff": diff, "seed": s, "try": attempt + 1})
-				print("STORY ", JSON.stringify(o))
-				if b.won or attempt == tries - 1:
+				var cap: Dictionary = b.scenario.state.get("captain", {})
+				if cap.size(): o.captain = {"id": cap.id, "out": cap.out, "met": cap.scar, "tricks": cap.tricks, "how": cap.get("how", "")}
+				if OS.get_environment("RETREAT") != "" and Retreat.offered(b):
+					var r := Retreat.sound(c, b, Retreat.bot_who(b))
+					o.retreat = {"by": r.who, "rear": c.data.rear.fate}
+					print("STORY ", JSON.stringify(o))
+					break
+				if not b.won and attempt < tries - 1: print("STORY ", JSON.stringify(o))
+				else:
 					var opts: Array = b.scenario.outro().options
 					var i := int(picks[pi]) if pi < picks.length() and opts.size() else 0
 					if opts.size(): pi += 1
 					var best := Company.nominees(b)
-					c.win_battle(b, b.scenario.choose(mini(i, opts.size() - 1) if opts.size() else 0))
+					var res: Dictionary = b.scenario.choose(mini(i, opts.size() - 1) if opts.size() else 0)
+					o.shout = Rivals.judge(c, b, Rivals.bot_shout(c, b, OS.get_environment("SHOUT")))
+					print("STORY ", JSON.stringify(o))
+					c.win_battle(b, res)
 					if best.size(): Company.award(best[0], b.chapter)
 					break
 				c.data.fails[id] = int(c.data.fails.get(id, 0)) + 1

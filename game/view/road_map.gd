@@ -57,7 +57,12 @@ const TOWNS := [["Lilybaeum", 12.445, 37.80, 3, "car", 4, "w"], ["Eryx", 12.595,
 	["Neapolis", 10.72, 36.465, 2, "car", 6, "s"], ["Hadrumetum", 10.63, 35.82, 2, "car", 99, "w"]]
 const SEAS := [["Tyrrhenian Sea", 13.0, 38.215], ["Libyan Sea", 12.8, 37.3], ["Gulf of Carthage", 10.62, 37.02], ["Libyan Sea", 11.7, 37.75]]
 
+## the marshal with the wreath picks the road, and this is why he picks the one he does
+const WHY := {"perdiccas": "It's the short one. It always is.", "craterus": "He takes the long one, for the old men's knees.",
+	"seleucus": "He has had both of them paced, and this is the shorter.", "ptolemy": "The long one goes past more people, and he writes them all down."}
+
 var camp: Campaign
+var his := ""                ## the marshal whose road it is, or "" when it's yours to pick
 var id := ""
 var ch := 0
 var roads: Array = []
@@ -89,6 +94,7 @@ func _init(c: Campaign) -> void:
 	roads = Roads.of(id)
 	_frame = FRAME.get(id, FRAME.eryx)
 	if roads.size() == 1: sel = 0
+	elif Rivals.road(c, id) >= 0: his = str(c.data.wears); sel = Rivals.road(c, id)
 	elif Roads.picked(c, id) >= 0: sel = Roads.picked(c, id)
 
 func _ready() -> void:
@@ -138,6 +144,14 @@ func _build_panel() -> void:
 	var news := UIKit.rich(17 + _big)
 	news.text = Story.news(id, camp.data.flags)
 	body.add_child(news)
+	if his != "":
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		body.add_child(hb)
+		hb.add_child(MenScreen.medal(his, 60))
+		var l := MenScreen.text("%s wears the wreath, so he picks the road. %s" % [Rivals.NAMES[his], WHY[his]], 17 + _big, UIKit.GOLD)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(l)
 	if roads.size() > 1:
 		for i in roads.size(): body.add_child(_card(i))
 	_go = UIKit.button("", _march, 21)
@@ -171,11 +185,15 @@ func _card(i: int) -> Control:
 	p.mouse_exited.connect(func(): if hover == i: hover = -1; _mark())
 	p.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: pick(i))
+	if his != "" and i != sel:
+		p.modulate = Color(1, 1, 1, 0.45)
+		p.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	_cards.append(p)
 	return p
 
 func pick(i: int) -> void:
 	if walking or i < 0 or i >= roads.size(): return
+	if his != "": i = Rivals.road(camp, id)      # it isn't yours to pick
 	if sel != i: Audio.sfx("click", Vector3.INF, -6.0)
 	sel = i
 	_mark()
@@ -574,9 +592,11 @@ func _along(path: PackedVector2Array, f: float) -> Array:
 
 func _road(i: int, u: float) -> void:
 	var path: PackedVector2Array = _paths[i]
-	var on := i == sel or i == hover
+	var shut := his != "" and i != sel
+	var on := i == sel or (i == hover and not shut)
 	var col := Color(UIKit.GOLD if on else UIKit.CREAM, 1.0 if on else 0.62)
 	if walking and i != sel: col.a = 0.18
+	elif shut: col.a = 0.3
 	var wd := (4.6 if on else 3.2) * u
 	var dash := 13.0 * u
 	var run := 0.0
@@ -605,6 +625,12 @@ func _road(i: int, u: float) -> void:
 		_over.draw_polyline(pts, UIKit.GOLD, 5.0 * u, true)
 	if roads.size() > 1:
 		var p: Vector2 = _along(path, float(roads[i].get("tag", 0.5)))[0]
+		if his != "" and i == sel:
+			# his face on it, and the wreath that gives him the say
+			_over.draw_circle(p, 33.0 * u, UIKit.GOLD, true, -1.0, true)
+			_over.draw_texture_rect(Portraits.texture(his, 128), Rect2(p - Vector2.ONE * 30.0 * u, Vector2.ONE * 60.0 * u), false)
+			_over.draw_texture_rect(Portraits.wreath(), Rect2(p + Vector2(10, -42) * u, Vector2.ONE * 30.0 * u), false)
+			return
 		_over.draw_circle(p, 15.0 * u, UIKit.GLAZE, true, -1.0, true)
 		_over.draw_arc(p, 15.0 * u, 0, TAU, 32, col, 2.4 * u, true)
 		var f := UIKit.title_font

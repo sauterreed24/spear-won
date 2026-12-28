@@ -25,6 +25,9 @@ uniform vec3 shield_n;
 uniform vec2 shield_r = vec2(0.5);
 uniform vec4 dev_a = vec4(0.0);
 uniform float dev_own = 0.0;
+// in a crush the pikes and the standards of those nobody is pointing at come down, or there is no seeing who stands behind
+uniform float lowered = 0.0;
+uniform float pike_bone = -1.0;
 
 varying flat vec3 tint;
 varying flat float seed;
@@ -75,6 +78,10 @@ void vertex() {
 			VERTEX.z += (sin(w + UV.y * 5.0 + UV.x * 2.0) * 0.09 + sin(w * 0.43) * 0.1 + 0.06) * slack;
 			VERTEX.x += sin(w * 0.7 + UV.y * 4.0) * 0.04 * slack;
 		}
+	}
+	if (lowered > 0.0) {
+		if (part > 19.5 && part < 20.9) VERTEX *= vec3(1.0 - 0.4 * lowered, VERTEX.y > 0.0 ? 1.0 - 0.62 * lowered : 1.0, 1.0);
+		else if (pike_bone > 0.0 && VERTEX.y > 0.0 && abs(CUSTOM0.x - pike_bone) < 0.1) VERTEX.y *= 1.0 - 0.56 * lowered;
 	}
 	mat4 sk = crowd_matrix(INSTANCE_ID, CUSTOM0, CUSTOM1);
 	shn = vec4(0.0);
