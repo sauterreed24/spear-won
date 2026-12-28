@@ -21,7 +21,7 @@ extends RefCounted
 
 const IDS := ["perdiccas", "craterus", "seleucus", "ptolemy"]
 const NAMES := {"perdiccas": "Perdiccas", "craterus": "Craterus", "seleucus": "Seleucus", "ptolemy": "Ptolemy", "menon": "Menon"}
-const WING := {"eryx": "ptolemy", "halycus": "craterus", "lily": "perdiccas", "landing": "ptolemy", "tunis": "seleucus"}
+const WING := {"eryx": "ptolemy", "halycus": "craterus", "lily": "perdiccas", "landing": "ptolemy", "tunis": "seleucus", "forks": "craterus"}
 const MEN := {
 	"perdiccas": [["companion", "Perdiccas' Companions"], ["hypaspist", "Perdiccas' Hypaspists"]],
 	"craterus": [["phalanx", "Craterus' Veterans"], ["phalanx", "Craterus' Second File"]],
@@ -37,15 +37,15 @@ const HABIT := {
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.3, 1.3, 1.3], [1.25, 1.25, 1.25], [1.25, 1.25, 1.25]]
+const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.3, 1.3, 1.3], [1.25, 1.25, 1.25], [1.25, 1.25, 1.25], [1.0, 1.0, 1.0]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.25, 1.25, 1.25], [1.45, 1.45, 1.45], [1.1, 1.1, 1.1]]
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.25, 1.25, 1.25], [1.45, 1.45, 1.45], [1.1, 1.1, 1.1], [1.2, 1.2, 1.2]]
 ## and how many companies more he has brought. A battle is as long as the enemy has companies to lose, and one more that a good
 ## blow can break beats making all of them too big to dent
-const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [3, 3, 3], [2, 2, 2]]
+const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [3, 3, 3], [2, 2, 2], [0, 0, 0]]
 const LEAN := 0.55               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
-const LVL := [1, 2, 3, 4, 6, 7, 8]      ## the least his men have been through by each chapter
+const LVL := [1, 2, 3, 4, 6, 7, 8, 9]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 4]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
 const FULLER := 1.4                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
@@ -62,7 +62,7 @@ const WAVERS := 30.0          ## morale under which a company is wavering, as Ba
 const TIED := 5                ## until this turn
 const WORN := 0.6             ## a company with less than this may be relieved by Seleucus' men
 const WHY_LONG := ["craterus", "ptolemy"]      ## who takes the long road
-const SHORT := {"halycus": 1, "lily": 0, "landing": 0, "tunis": 1, "byrsa": 1}      ## which of a chapter's roads is the short one
+const SHORT := {"halycus": 1, "lily": 0, "landing": 0, "tunis": 1, "byrsa": 1, "forks": 1}      ## which of a chapter's roads is the short one
 
 # the two dials, if one way of shouting wins too often (docs/r22-the-funeral-games.md, section 4)
 const CALLS := 2               ## how many times a favour you call works in its battle. Shouting your own name every time won 6 more of the next battles in 100 than giving it away, and this is what a gift buys
@@ -913,7 +913,8 @@ static func settle(camp: Campaign, b: Battle) -> Dictionary:
 	if not r.closed: _write(camp, r)
 	var n := counts(b)
 	var earned := leads(b)
-	var last := int(camp.data.ch) == Campaign.CHAPTERS.size() - 1
+	# at Carthage the king says whom he'd name if he had to say it tonight
+	var last := str(camp.chapter_meta().id) == "byrsa"
 	var out := {"on": true, "who": r.who, "his": n[0], "mine": n[1], "earned": earned, "reader": "perdiccas" if b.king.get("dead", false) or not King.lives(camp) else "alexander",
 		"final": last, "says": heir(camp, earned) if last else earned, "promised": r.promise, "options": []}
 	var names: Array = ["ptolemy", "menon"] if r.promise else [out.says, "menon"] if out.says != "menon" else [r.who, "menon"] if not last else ["menon"]
@@ -941,11 +942,12 @@ static func breaks_word(camp: Campaign, who: String, earned: String, k: String, 
 	return k == "menon" and (promised or earned == who and int(camp.data.rivals[who].bone) < 0)
 
 static func shout_words(camp: Campaign, who: String, earned: String, k: String, promised := false, last := false) -> String:
-	if last: return "It's the last thing anybody shouts in this war."
-	var next: Dictionary = Campaign.CHAPTERS[int(camp.data.ch) + 1]
-	var full := int(next.slots) + (1 if "t5" in camp.data.hero.skills else 0)
+	if last: return "It settles nothing yet. Everybody here will remember it."
+	var more := int(camp.data.ch) + 1 < Campaign.CHAPTERS.size()
+	var full := int(Campaign.CHAPTERS[int(camp.data.ch) + 1].slots) + (1 if "t5" in camp.data.hero.skills else 0) if more else 0
 	var out := ""
-	if k == "menon": out = "You pick the road and march with %d companies in place of %d." % [full, full - 1]
+	if not more: out = "The wreath goes to you." if k == "menon" else "The wreath goes to him."
+	elif k == "menon": out = "You pick the road and march with %d companies in place of %d." % [full, full - 1]
 	else: out = "He picks the %s road, and his friends take one of your places." % ("long" if k in WHY_LONG else "short")
 	if breaks_word(camp, who, earned, k, promised):
 		return out + (" You promised Ptolemy, so you'll owe him one" if promised else " You'll still owe %s" % NAMES[who]) + ", and your army starts the next battle %d morale down." % COST
@@ -994,7 +996,7 @@ static func _wreath(camp: Campaign, id: String, n: int) -> void:
 	l.append({"ch": int(camp.data.ch), "why": _why(id, int(camp.data.ch), n)})
 	camp.data.wears = id
 
-const PLACES := ["on the beach", "at Eryx", "at the Halycus", "at Lilybaeum", "at Cape Hermaeum", "at the White Tunis", "at Carthage"]
+const PLACES := ["on the beach", "at Eryx", "at the Halycus", "at Lilybaeum", "at Cape Hermaeum", "at the White Tunis", "at Carthage", "at the Caudine Forks"]
 
 static func _why(_id: String, ch: int, n: int) -> String:
 	var where: String = PLACES[clampi(ch, 0, PLACES.size() - 1)]
@@ -1055,8 +1057,8 @@ static func bot_shout(camp: Campaign, b: Battle, way := "") -> String:
 	if way == "mine": return "menon"
 	if p.promised: return "ptolemy"
 	if way == "his": return p.who
-	var next: Dictionary = Campaign.CHAPTERS[int(camp.data.ch) + 1]
-	if p.earned == "menon" and not Roads.asks(next.id) and int(camp.data.rivals[p.who].bone) == 0 and _held(_bones(camp)) < DEBTS: return p.who
+	var next: String = Campaign.CHAPTERS[int(camp.data.ch) + 1].id if int(camp.data.ch) + 1 < Campaign.CHAPTERS.size() else ""
+	if p.earned == "menon" and not Roads.asks(next) and int(camp.data.rivals[p.who].bone) == 0 and _held(_bones(camp)) < DEBTS: return p.who
 	return p.earned
 
 const SAVES := 45.0

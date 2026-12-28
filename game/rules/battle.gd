@@ -338,6 +338,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 	if mode == "war": held.merge(Peace.closed(scenario, u))
 	var shut: int = int(foe.get("shut", -1)) if u.side == "A" else -1
 	if scenario and u.side == "A" and scenario.shut() >= 0: held[scenario.shut()] = true
+	if scenario: held.merge(scenario.bars(u))
 	var by_ter := {}       # what a step into each kind of ground costs this company
 	# hexes to look at next, by how far they are: the nearest first, and among those the first found
 	var rings: Array = []
@@ -552,7 +553,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if a_hex.high() and not d_hex.high(): mult *= 1.1; mods.append(["High ground", 1.1])
 	if a.mor < 30: mult *= 0.8; mods.append(["Wavering", 0.8])
 	if a.buff_atk: mult *= a.buff_atk; mods.append(["Paean", a.buff_atk])
-	if a.ambush: mult *= 1.3; mods.append(["Ambush", 1.3])
+	if a.ambush or (scenario and not counter and scenario.surprises(a, a_hex)): mult *= 1.3; mods.append(["Ambush", 1.3])
 	if a.rush_now: mult *= 1.2; mods.append(["Shield rush", 1.2])
 	if a.wedge_now and not counter: mult *= 1.35; mods.append(["Wedge charge, no counter", 1.35])
 	if a.pin_now and not counter: mult *= 0.7; mods.append(["Pinning shots", 0.7])
@@ -890,10 +891,14 @@ func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 		Pursuit.catch_up(self, a, d)
 		return
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
+	var up: bool = scenario != null and not a.ambush and scenario.surprises(a, hex_of(a))
 	if scenario: scenario.on_attack(a, d)
 	if scenario and scenario.meets(a, d): return
-	var amb := concealed(a) and not a.ambush
-	if amb:
+	var amb: bool = up or (concealed(a) and not a.ambush)
+	if up:
+		a.ambush = true
+		log_chron("%s got up out of the grass." % chron_name(a), "good")
+	elif amb:
 		a.ambush = true
 		log_chron("%s attacked from the woods." % a.name, "good")
 	var ranged := HexMap.dist(a, d) > 1
@@ -1170,6 +1175,8 @@ func start_turn(side: String) -> void:
 			await WarPursuit.his(self)
 			await _breath()
 			if over or check_end(): return
+		if scenario: scenario.his_done()
+		if over or check_end(): return
 		KingSpear.foe_holds(self)
 		Army.stood(self, "B")
 		Foe.done(self)
@@ -1238,6 +1245,7 @@ func end_player_turn() -> void:
 		else: Pursuit.finish(self)
 		return
 	if phase != "player" or over: return
+	if scenario: scenario.turn_ending()
 	if mode == "war":
 		# the free turn after a break in War ends with this one. Nobody chose: they are let go
 		while WarPursuit.asking(self) or WarPursuit.running(self):
@@ -1322,6 +1330,9 @@ func run_ai(side: String) -> void:
 		var u := list[i]
 		keyed.append([(1 if u.boss else 0), (-1 if (u.cls == "missile" or u.cls == "siege") else 1), i, u])
 	keyed.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
+	var told: Array[Unit] = []
+	if scenario and side == "B": told = scenario.his_order(list)
+	if told.size(): keyed = told.map(func(u: Unit) -> Array: return [0, 0, 0, u])
 	for row in keyed:
 		var u: Unit = row[3]
 		await _breath()
@@ -1798,7 +1809,7 @@ func _weigh(c: Dictionary, most := 1 << 30) -> void:
 			s += _opens(u, t, fc) + ai_extra(u, h, t, fc) + Army.worth(self, u, t, fc) + (Rivals.worth(self, u, t, fc) if auto and u.side == "A" else 0.0) + Bolting.worth(self, u, t, h, fc)
 			if u.hero and u.side == "A" and u.hp < u.maxhp * 0.35: s -= 60
 			if s > bs: bs = s; best = {"h": h, "t": t}
-		if siege or u.cls == "missile" or u.d.has("struct"):
+		if siege or u.cls == "missile" or u.d.has("struct") or _order.get("cuts", false):
 			for g in struct_targets(u, h):
 				var s2: float = (60 if siege else 30) + tdef - danger
 				if s2 > bs: bs = s2; best = {"h": h, "gate": g}
@@ -1857,8 +1868,9 @@ func ai_unit(u: Unit, beh: String, mv_ov: int = -1, slow := false) -> void:
 	if not P: return
 	if slow: await _breath()
 	if slow and Breath.worn(self, u): await _threats_slowly(u); await _breath()
-	if ai_withdraw(u, P): return
 	var told := _order
+	if told.get("quiet", false): P.best = null
+	if not told.has("quiet") and ai_withdraw(u, P): return
 	if beh != "hold" and beh != "follow" and told.is_empty() and KingSpear.go(self, u, P): return
 	var best = P.best
 	if told.size() and int(told.i) >= 0 and not best:

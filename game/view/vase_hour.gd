@@ -15,7 +15,7 @@ const PUR := VaseInk.PUR
 const ROSE := Color("#c98a9a")
 
 const ENDS := 58.0
-const PLAN := [[0.0, Clear], [11.0, Ring], [25.6, Fare], [40.0, Past]]
+const PLAN := [[0.0, Clear], [11.0, RingShot], [25.6, Fare], [40.0, Past]]
 const SAID := [[4.9, 10.6], [13.0, 15.0], [15.4, 19.4], [34.0, 39.5], [52.0, 55.2]]      ## when each line of Story.the_hour is up
 const HEARD := [[0.6, "op_lamp", -10.0], [4.6, "op_lamp", -13.0], [2.3, "op_coin_palm", -20.0], [11.4, "op_lamp", -11.0], [15.4, "op_lamp", -13.0], [19.9, "op_lamp", -10.0], [23.9, "op_lamp", -13.0],
 	[27.2, "op_coin_palm", -9.0], [30.6, "op_coin_teeth", -3.0], [33.0, "op_lamp", -14.0], [37.0, "op_lamp", -14.0], [50.0, "op_lamp", -12.0], [54.0, "op_lamp", -14.0]]
@@ -196,7 +196,7 @@ class Clear extends VaseShot:
 
 # ------------------------------------------------------------------ the ring of them
 
-class Ring extends VaseShot:
+class RingShot extends VaseShot:
 	const S := 0.120
 	## who, his waist, size, turn, facing left
 	const SEATS := [

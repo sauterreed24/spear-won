@@ -151,6 +151,7 @@ static func remember(camp: Campaign, id: String, b: Battle) -> void:
 ## what is said before a battle: the chapter's own talk the first time, and a word or two on the tries after it
 static func before(sc: Scenario) -> Array:
 	if sc.camp == null or sc.camp.fails_here() <= 0: return sc.intro_lines() + GamesTalk.opening(sc)
+	if sc.id() == "forks": return ForksTalk.again() + GamesTalk.opening(sc)
 	return AGAIN[str(sc.camp.data.get("beaten", {}).get(sc.camp.chapter_meta().id, ""))].duplicate(true) + GamesTalk.opening(sc)
 
 ## what is said after one that was won, about how his plans went: [when we broke one, when he got one away]
@@ -170,7 +171,11 @@ const AFTER := {
 	"hanno": [[{"c": "ptolemy", "t": "Hanno never told his own officers what he was about. {H} had to tell them."}],
 		[{"c": "ptolemy", "t": "He got his plan away and it cost us. It didn't get him any help from Bomilcar."}]],
 	"hasdrubal": [[{"c": "hasdrubal", "t": "I had an order written for every street. You seem to have read them before my captains did."}],
-		[{"c": "hasdrubal", "t": "For an hour down there it was going the way I'd written it."}]]}
+		[{"c": "hasdrubal", "t": "For an hour down there it was going the way I'd written it."}]],
+	"postumius": [[{"c": "postumius", "t": "I had something ready for you, you know. You went and stood on it."}],
+		[{"c": "postumius", "t": "I got one good move in today. I'd like that on the tablet as well."}]],
+	"veturius": [[{"c": "veturius", "t": "You saw that coming. I told Spurius it was too clever."}],
+		[{"c": "veturius", "t": "That one worked. I'm too old to be modest about it, and it didn't get us out."}]]}
 
 ## the general was cut down in the fighting and is about to speak
 const FOUND := {
@@ -178,7 +183,9 @@ const FOUND := {
 	"entellos": {"c": "scout", "t": "The old man's breathing. His sons carried him out here on a door."},
 	"hamilcar": {"c": "scout", "t": "Hamilcar's alive. The Sacred Band wouldn't let us near him until he told them to."},
 	"naravas": {"c": "scout", "t": "Naravas is up. He was lying under his horse, swearing at it."},
-	"hasdrubal": {"c": "scout", "t": "Hasdrubal's alive. He's asked for a chair, and to be let talk."}}
+	"hasdrubal": {"c": "scout", "t": "Hasdrubal's alive. He's asked for a chair, and to be let talk."},
+	"postumius": {"c": "scout", "t": "Postumius is alive. His standard-bearer had thrown a cloak over him and was telling everybody it was somebody else."},
+	"veturius": {"c": "scout", "t": "Veturius is alive. He's asked how Postumius is, and he didn't sound very worried."}}
 
 static func found(sc: Scenario, who: String) -> Array:
 	return [FOUND[who].duplicate()] if sc.state.get("general") == "dead" else []

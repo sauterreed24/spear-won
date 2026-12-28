@@ -11,8 +11,8 @@ const LIST := [
 	{"id": "swift", "g": "Story", "n": "Swift as the king", "d": "Win a story battle by its target turn."},
 	{"id": "whole", "g": "Story", "n": "Every man home", "d": "Win a story battle without losing a company."},
 	{"id": "story", "g": "Story", "n": "Sons of Opis", "d": "Finish the story."},
-	{"id": "spare", "g": "Story", "n": "The city stands", "d": "Finish the story with Carthage spared."},
-	{"id": "burn", "g": "Story", "n": "Fire on the Byrsa", "d": "Finish the story with Carthage burned."},
+	{"id": "spare", "g": "Story", "n": "The city stands", "d": "Take Carthage and leave it standing."},
+	{"id": "burn", "g": "Story", "n": "Fire on the Byrsa", "d": "Take Carthage and burn it."},
 	{"id": "laurels", "g": "Story", "n": "Full honours", "d": "Finish the story with both honours in every battle."},
 	{"id": "comp", "g": "Story", "n": "Companion of the King", "d": "Finish the story on Companion."},
 	{"id": "b_win", "g": "Field", "n": "A free afternoon", "d": "Win a single battle."},
@@ -91,12 +91,14 @@ static func story(sm: Dictionary, camp: Campaign) -> Array:
 	var ids := ["first"]
 	if sm.get("swift", false): ids.append("swift")
 	if sm.get("whole", false): ids.append("whole")
-	if sm.get("final", false):
-		var f: Dictionary = camp.data.flags
-		var st: Dictionary = camp.data.stars
-		ids.append("story")
+	# what became of Carthage is settled at Carthage
+	var f: Dictionary = camp.data.flags
+	if sm.get("id", "") == "byrsa":
 		if f.get("carthSpared"): ids.append("spare")
 		if f.get("carthBurned"): ids.append("burn")
+	if sm.get("final", false):
+		var st: Dictionary = camp.data.stars
+		ids.append("story")
 		if Campaign.CHAPTERS.all(func(c): return int(st.get(c.id, 0)) >= 2): ids.append("laurels")
 		if float(camp.data.get("diff", 1.0)) > 1.1: ids.append("comp")
 	return gain(ids)

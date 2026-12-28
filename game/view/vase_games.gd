@@ -118,10 +118,31 @@ static func place(k: VaseInk, ch: int) -> void:
 			for i in 7: _tower(k, -330.0 + i * 100.0, 340.0 + (90.0 if i == 3 else 24.0 * (i % 2)), -210.0)
 			_temple(k, Vector2(-30, -330), 1.1)
 			k.line("M 520 -640 L 470 -520 L 520 -510 L 450 -380 L 496 -372 L 440 -260", 7.0, W, 0.3)
+		7:
+			# the hills over Caudium, the one way through them, and the pines on both sides of it
+			k.shape("M -1200 0 L -1200 -250 C -1040 -330 -960 -300 -860 -390 C -760 -470 -640 -430 -560 -350 C -440 -400 -320 -300 -180 -210 C -40 -330 80 -420 220 -400 C 340 -480 480 -470 580 -390 C 720 -430 900 -330 1200 -280 L 1200 0 Z", Color("#3d2214"))
+			k.shape("M -1200 0 L -1200 -120 C -1000 -210 -880 -330 -700 -340 C -560 -348 -420 -330 -330 -290 C -270 -262 -262 -200 -256 -140 C -250 -90 -240 -40 -226 0 Z", DARK)
+			k.shape("M -108 0 C -98 -50 -96 -110 -84 -170 C -72 -240 -40 -290 30 -312 C 130 -346 270 -360 400 -320 C 620 -270 860 -120 1200 -90 L 1200 0 Z", DARK)
+			for i in 5: k.line("M %d %d l %d %d" % [-288 - i * 76, -196 + i * 14, 12 - i * 5, 84 - i * 9], 5.0, K)
+			for i in 5: k.line("M %d %d l %d %d" % [-46 + i * 78, -216 + i * 12, -12 + i * 5, 88 - i * 9], 5.0, K)
+			# the path goes up through the gap and over
+			k.solid("M -218 0 C -190 -40 -206 -78 -182 -112 C -168 -140 -186 -168 -176 -210 L -166 -210 C -170 -168 -144 -142 -156 -110 C -170 -74 -138 -42 -114 0 Z", T2, 4.0)
+			for p: Array in [[-690, -330, 0.55], [-540, -330, 0.6], [-420, -318, 0.7], [-300, -270, 0.8], [30, -300, 0.8], [180, -340, 0.65], [330, -336, 0.6], [540, -270, 0.7], [-660, -90, 0.9], [-460, -64, 1.0], [-292, -30, 1.25], [-26, -34, 1.25], [172, -70, 1.0], [420, -100, 0.9], [690, -110, 0.9]]: _pine(k, Vector2(p[0], p[1]), p[2])
 		_:
 			# the beach: the sea, and one ship
 			for i in 5: k.stroke(PackedVector2Array([Vector2(-1200, -14 - i * 20), Vector2(1200, -14 - i * 20)]), Color(T, 0.4 - i * 0.06), 4.0, 0.0)
 			_prow(k, Vector2(-420, 8), 1.1)
+
+## a mountain pine: a bare crooked trunk and flat shelves of needles, more to one side than the other
+static func _pine(k: VaseInk, at: Vector2, s: float) -> void:
+	k.xf = Transform2D(0.0, Vector2(s if int(at.x) % 4 == 0 else -s, s), 0.0, at)
+	k.solid("M -9 8 C -4 -40 -12 -90 -2 -150 L 5 -150 C 0 -90 8 -40 10 8 Z", Color("#8a4622"), 4.0)
+	for r: Array in [[-6, -40, 14], [6, -72, 40], [-8, -98, -46]]: k.stroke(PackedVector2Array([Vector2(0, r[1] as float), Vector2(r[2] as float, (r[1] as float) - 14.0)]), Color("#8a4622"), 5.0, 0.3)
+	for r: Array in [[44, -90, 30], [-46, -114, 34], [34, -134, 34], [-14, -164, 42]]:
+		var w: float = r[2]
+		k.solid("M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z" % [r[0] - w, r[1] + 4.0, r[0] - w * 1.1, r[1] - 12.0, r[0] - w * 0.5, r[1] - 24.0, r[0] - w * 0.1, r[1] - 22.0,
+			r[0] + w * 0.5, r[1] - 26.0, r[0] + w * 1.1, r[1] - 12.0, r[0] + w, r[1] + 4.0, r[0] + w * 0.4, r[1] + 12.0, r[0] - w * 0.4, r[1] + 12.0, r[0] - w, r[1] + 4.0], DARK, 4.0)
+	k.xf = Transform2D.IDENTITY
 
 static func _temple(k: VaseInk, at: Vector2, s: float) -> void:
 	k.xf = Transform2D(0.0, Vector2(s, s), 0.0, at)

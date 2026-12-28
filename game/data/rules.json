@@ -167,6 +167,11 @@
    "col": 14715178,
    "css": "#f0a046"
   },
+  "sam": {
+   "n": "Samnites",
+   "col": 6262634,
+   "css": "#6fb184"
+  },
   "syr": {
    "n": "Syracuse",
    "col": 2795208,
@@ -800,6 +805,31 @@
     35
    ],
    "desc": "Oscan swordsmen from Campania, hired by whoever pays."
+  },
+  "samnite": {
+   "n": "Samnites",
+   "f": "sam",
+   "cls": "heavy",
+   "hp": 95,
+   "atk": 24,
+   "def": 10,
+   "mv": 10,
+   "r": [
+    1,
+    1
+   ],
+   "mor": 85,
+   "N": 6,
+   "m": "campanian",
+   "a": 1,
+   "cost": 140,
+   "gr": [
+    50,
+    55,
+    35
+   ],
+   "desc": "Hill men from the Apennines with a javelin and a long shield. Woods don't slow them.",
+   "forest": 1
   },
   "agathocles": {
    "n": "Agathocles",
@@ -1518,6 +1548,30 @@
     "guard": "The lictors close around the consul."
    },
    "deceive": 0.25
+  },
+  "veturius": {
+   "cry": "Close up behind me!",
+   "base": "principes",
+   "n": "T. Veturius",
+   "title": "Consul of Rome",
+   "fac": "rom",
+   "hp": 300,
+   "atk": 29,
+   "def": 20,
+   "mv": 8,
+   "N": 3,
+   "m": "consul",
+   "port": "veturius",
+   "abil": [
+    "oath",
+    "reserves"
+   ],
+   "tells": {
+    "strike": "Veturius takes a long step in.",
+    "feint": "Veturius looks past you, at his standards.",
+    "guard": "Veturius pulls his shield up to his chin."
+   },
+   "deceive": 0.15
   }
  },
  "ranks": [

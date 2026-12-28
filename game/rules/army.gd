@@ -372,6 +372,7 @@ static func break_up(b: Battle, side: String) -> void:
 	if b.scenario:
 		b.scenario.on_break(side)
 		b.scenario.state.how = "boss" if int(b.army[side].gen) == b.turn else "broke"
+		if side == "B" and b.scenario.gives_up(): b._finish(true, ""); return
 	var g := general(b, side)
 	Rivals.fell_with(b, g)
 	b.emit("break", {"side": side, "general": g.id if g else 0, "rings": rings(b, side), "name": g.name if g else ""})

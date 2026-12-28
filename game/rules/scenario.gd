@@ -61,6 +61,7 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	Roads.apply(self)
 	Captains.join(self)
 	battle.spear = KingSpear.fresh()
+	battle.spear.on = spear_thrown()
 	Army.join(battle, our_camp(), their_camp())
 	Rivals.join(battle)
 	Pursuit.arrive(self)
@@ -129,6 +130,29 @@ func shut() -> int: return -1
 ## the bot's part in it, before its other orders and again after them
 func bot(_me: Bot, _last: bool) -> void: pass
 
+# a battle where the enemy goes where he was led to (Ring)
+
+## our last order has been given and nobody has moved yet
+func turn_ending() -> void: pass
+## his companies in the order they are to move, or [] for the usual one
+func his_order(_list: Array[Unit]) -> Array[Unit]: return []
+## his companies have all moved
+func his_done() -> void: pass
+## hexes this company can't go into at all: {cell index: true}
+func bars(_u: Unit) -> Dictionary: return {}
+## hexes a company of ours that nobody has given an order keeps out of: {cell index: true}
+func keeps_off(_u: Unit) -> Dictionary: return {}
+## does this company of ours stay where it was put until it's told otherwise
+func keeps_post(_u: Unit) -> bool: return false
+## and does it do nothing there, not even strike
+func keeps_still(_u: Unit) -> bool: return false
+## does a blow this company strikes from there come out of nowhere
+func surprises(_u: Unit, _from: Cell) -> bool: return false
+## is the King's Spear thrown here
+func spear_thrown() -> bool: return true
+## his army is beaten and doesn't run. True when that has been seen to
+func gives_up() -> bool: return false
+
 # camps and the end of an army: see Army and Pursuit
 
 ## [column, row] of the enemy's camp, or [] when he has none
@@ -151,6 +175,8 @@ func fate() -> String: return "taken"
 func pursued() -> bool: return true
 ## was this army raised by Carthage? The men who get away from one of those fight in the next
 func of_carthage() -> bool: return true
+## has it heard that you let beaten men go
+func heard_of_us() -> bool: return true
 ## an army has broken, before anyone runs
 func on_break(_side: String) -> void: pass
 
@@ -160,6 +186,8 @@ func on_break(_side: String) -> void: pass
 func draws(_u: Unit) -> Unit: return null
 ## the bot's part in this battle's set piece. when: "before" the first turn, "orders" as its turn opens, "after" it has moved
 func bot_piece(_b: Bot, _when: String) -> void: pass
+## has it given all the orders it means to by then
+func bot_has_it() -> bool: return false
 
 # quarters: places in a city that feed its defence until a company of ours marches in. state.quarters holds
 # [{k, i: cell index, own: "B" or "A"}]; the names and what each does are the chapter's business

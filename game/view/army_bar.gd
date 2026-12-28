@@ -22,7 +22,8 @@ static func theirs(c: Color) -> Color:
 const WHY := {
 	"flank": ["flank", "Blows from the side and behind"], "camp": ["burn", "The camp"], "general": ["crown", "The general's death"], "king": ["crown", "The king's death"],
 	"quarter": ["city", "Quarters of the city lost"], "plan": ["eye", "His plan"], "gate": ["wall", "The gate"], "city": ["city", "The city wants terms"], "flags": ["flag", "Linen on the roofs"],
-	"spear": ["spear", "The spear"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"]}
+	"spear": ["spear", "The spear"], "laid": ["shield", "Shields laid down"], "out": ["flag", "Romans on the road to Luceria"], "empty": ["forest", "Trees dropped on nobody"],
+	"hunger": ["wheat", "Nothing to eat"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"]}
 
 ## in War: the sign for what moved a side's will
 const WILL := {"lost": "city", "taken": "flag", "capital": "crown", "general": "crown", "broken": "strike", "dead": "blood", "quarters": "city", "weary": "horn", "refused": "envoy",

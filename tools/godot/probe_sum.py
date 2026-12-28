@@ -1,4 +1,4 @@
-"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold <file of lines>"""
+"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold|forks <file of lines>"""
 import collections, json, statistics as st, sys
 
 kind, path = sys.argv[1], sys.argv[2]
@@ -24,6 +24,22 @@ if kind == "untold":
         B, F = [x for x in w if bad(x)], [x for x in w if x["fell"]]
         print(f"{k[0] + ' ' + str(k[1]):20}{len(w):6}{len(red):5}{sum(map(bad, red)):8}{sum(x['fell'] for x in red):8}{sum(x['lost'] < x['hp'] / 10 for x in red):19}{len(soft):7}{sum(map(bad, soft)):8}{len(B):10}"
               f"{sum(x['said'] == 'could' for x in B):11}{sum(x['said'] != '' for x in B):11}{len(F):16}{sum(x['said'] == 'could' for x in F):11}")
+    sys.exit()
+
+if kind == "forks":
+    for r in sorted(rows, key=lambda r: (["good", "loose", "still", "hold"].index(r["how"]), r["diff"])): by.setdefault((r["how"] + {"0": " tarentum", "1": " neapolis"}.get(r.get("road"), ""), r["diff"]), []).append(r)
+    print("first: won at the first try. ever: won within the tries. traps: how many trees came down on none, one, two, three")
+    print(f"{'':20}{'armies':>7}{'first':>7}{'ever':>6}{'tries':>6}{'turns':>12}{'out':>5}{'laid':>5}{'slain':>6}{'we lost':>8}{'leads':>6}{'traps 0/1/2/3 a battle':>24}{'found':>6}{'our bar':>8}  battles lost by")
+    for k, v in by.items():
+        one = [r for r in v if r["try"] == 1]
+        won = [r for r in v if r["win"]]
+        T = [t for r in v for t in r["traps"]]
+        ts = sorted(r["turns"] for r in won) or [0]
+        why = collections.Counter("got out" if r["out"] >= 5 else "broke" if r["turns"] <= 30 else "never ended" for r in v if not r["win"])
+        print(f"{k[0] + ' ' + str(k[1]):20}{len(one):7}{100 * sum(r['win'] for r in one) / max(1, len(one)):6.0f}%{100 * len(won) / max(1, len(one)):5.0f}%{med([r['try'] for r in won]):6.1f}"
+              f"{f'{med(ts):.0f} ({ts[len(ts) // 10]}-{ts[-1 - len(ts) // 10]})':>12}{st.mean(r['out'] for r in v):5.1f}{st.mean(r['laid'] for r in v):5.1f}{st.mean(r['slain'] for r in v):6.1f}{st.mean(r['lost'] for r in v):8.1f}{st.mean(r['swaps'] for r in v):6.1f}"
+              f"{' / '.join(f'{sum(t == n for t in T) / len(v):.1f}' for n in range(4)):>24}{st.mean(r['found'] for r in v):6.1f}{med([r['bar'][0] for r in won]):8.0f}  " + ", ".join(f"{a} {b}" for a, b in why.most_common()))
+    print(f"\nthe longest his whole turn took: {max(r['slow'] for r in rows)} ms")
     sys.exit()
 
 if kind == "war":
@@ -111,7 +127,7 @@ if kind == "war":
 else:
     pct = lambda a, b: f"{100 * a / max(1, b):.0f}%"
     for r in rows: by.setdefault(r["key"], []).append(r)
-    by = collections.OrderedDict(sorted(by.items(), key=lambda kv: "beach eryxA eryxB halycus lily landing tunis byrsa".find(kv[0])))
+    by = collections.OrderedDict(sorted(by.items(), key=lambda kv: "beach eryxA eryxB halycus lily landing tunis byrsa forks".find(kv[0])))
     print(f"{'battle':9}{'tries':>6}{'won':>5}{'first':>7}{'in four':>9}{'turns won':>12}{'all':>5}{'blows':>7}{'bar swaps':>10}{'some':>6}{'left':>6}{'boss dead':>10}{'his blow':>9}{'king':>6}{'plans':>6}{'sprung':>7}{'broken':>7}")
     for k, v in by.items():
         w = [r for r in v if r["win"]]
@@ -200,7 +216,7 @@ else:
         moved = lambda r, a: sum(bool(x) for x in (r["rival"]["saved"], r["rival"]["stolen"], r["rival"]["left"], r["rival"]["borrowed"], r["rival"]["called"], a and r["rival"]["favour"]))
         print("  things that moved a bone in the middle battle:", f"{med([moved(r, False) for r in with_him]):.0f}, and {med([moved(r, True) for r in with_him]):.0f} with the favours asked of us the evening before. None at all in", share(sum(moved(r, True) == 0 for r in with_him), len(with_him)))
         if any("need" in r for r in rows): print("  a company of his in trouble as our turn opened:", sum(r["need"][0] > 0 for r in with_him), "battles, and we had a blow to save it in", sum(r["need"][1] > 0 for r in with_him))
-        later = [r for r in rows if r["key"] in ("halycus", "lily", "landing", "tunis", "byrsa") and r["try"] == 1]
+        later = [r for r in rows if r["key"] in ("halycus", "lily", "landing", "tunis", "byrsa", "forks") and r["try"] == 1]
         print("  battles that came after a shout, won at the first try:", share(sum(r["win"] for r in later), len(later)))
     # the captains who come back, and the fields left behind (sections 6 and 7)
     met = [r for r in rows if r.get("captain") and r["key"] != "eryxA"]

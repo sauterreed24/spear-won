@@ -142,7 +142,7 @@ static func think(b: Battle, u: Unit) -> Dictionary:
 
 ## it stays where it is, whatever comes: told to, besieging, in a town of ours, or guarding the spear or the camp
 static func _stays(b: Battle, u: Unit) -> bool:
-	return of(u) != "with" or keeps_town(b, u) or (not on(b) and (KingSpear.holds(b, u) or Army.holds(b, u)))
+	return of(u) != "with" or (b.scenario and b.scenario.keeps_post(u)) or keeps_town(b, u) or (not on(b) and (KingSpear.holds(b, u) or Army.holds(b, u)))
 
 ## skirmishers who go at them still keep out of reach
 static func _manner(u: Unit) -> String: return "skirmish" if u.cls == "missile" or u.cls == "skirm" else "advance"
@@ -283,7 +283,9 @@ static func _ground(b: Battle, u: Unit, rg: Dictionary, hot: Dictionary, behind:
 	var here := b.hex_of(u)
 	var out := {}
 	var dry := {}
+	var no: Dictionary = b.scenario.keeps_off(u) if b.scenario else {}
 	for i: int in rg:
+		if no.has(i) and i != here.i: continue
 		var h: Cell = rg[i].h
 		if h == here: out[i] = rg[i]; continue
 		if b.falling.has(i) or h.fire > 0: continue
@@ -345,6 +347,7 @@ static func _blows(b: Battle, u: Unit) -> Array:
 
 static func _weigh(b: Battle, u: Unit) -> Dictionary:
 	var here := b.hex_of(u)
+	if b.scenario and b.scenario.keeps_still(u): return {"go": here, "strike": -1}
 	var order := "hold" if of(u) == "advance" else of(u)
 	var stay := _stays(b, u)
 	var foes: Array[Unit] = b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch" and may_strike(b, order, o))

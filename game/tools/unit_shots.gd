@@ -38,7 +38,7 @@ func _shot(name: String) -> void:
 
 func _open(key: String) -> void:
 	var camp := Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}[key]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}[key]
 	var bt := Chapters.make(key).build(camp, 1.0, 11)
 	bt.take_events()
 	_view(bt, camp)
