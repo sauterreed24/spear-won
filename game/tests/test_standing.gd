@@ -175,6 +175,33 @@ func test_what_it_says_is_what_it_does() -> void:
 	assert_gte(struck, int(told * 0.7), "%d of %d blows as told" % [struck, told])
 	gut.p("%d told of, %d blows, %d as told" % [said, told, struck])
 
+## the general has gone ahead to four hexes from a town of his with one company of foot in it, and our only archers are behind him
+func test_the_only_archers_do_not_walk_up_to_a_wall_alone() -> void:
+	var towns := 0
+	for seed_v in range(1, 9):
+		var b := War.create("mac", ["car", "rom", "syr"][seed_v % 3], "m", 1.0, seed_v)
+		b.auto = true
+		b.start()
+		var w := b.scenario as War
+		for t: Dictionary in w.state.towns:
+			var c := w.cell(t)
+			var fit := func(x: Cell, d: int) -> bool: return HexMap.dist(x, c) == d and x.cost() <= 2 and not x.edge and not x.water() and x.t != "town"
+			var gs := b.map.within(c, 4).filter(func(x: Cell) -> bool: return fit.call(x, 4))
+			if t.side != "B" or gs.is_empty(): continue
+			var at := b.map.within(gs[0], 2).filter(func(x: Cell) -> bool: return fit.call(x, 6))
+			if at.is_empty(): continue
+			for u in b.units.duplicate(): if not u.hero and HexMap.dist(u, c) <= 14 or u.side == "A" and not u.hero: b.remove_unit(u)
+			b.place_unit(b.hero_of("A"), gs[0])
+			var u := b.mk_unit("archer", "A", at[0].q, at[0].r)
+			b.mk_unit("libyan", "B", c.q, c.r)
+			b._look_again()
+			towns += 1
+			var what := Standing.will_do(b, u)
+			assert_eq(what.strike, -1)
+			assert_gte(HexMap.dist(what.go, c), 4, "seed %d: not into bowshot of the wall" % seed_v)
+			break
+	assert_gt(towns, 4)
+
 ## on the screen they are asked one at a time, with pictures drawn in between. It has to come to the same thing
 func test_asked_slowly_they_say_the_same() -> void:
 	var many := 0

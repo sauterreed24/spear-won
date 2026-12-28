@@ -14,6 +14,8 @@ var hinges := true
 var chase := {}
 ## use the one thing each story battle is remembered for
 var pieces := true
+## in story battles its companies go for the enemy when it has given them no order. Off, they keep with the army like anybody's
+var goes_on := true
 ## the companies the general keeps to, for War, where the rest may be anywhere on the island. Empty, he keeps to them all
 var with: Array[Unit] = []
 
@@ -276,8 +278,12 @@ func _orders() -> void:
 	if b.over or Pursuit.on(b): return
 	_quarters()
 	var hero := b.hero_of("A")
-	for u in b.side_units("A"):
-		if not u.hero and not u.king and u.order == "follow": u.order = "advance"
+	# (with "advance" whoever has nobody in reach goes on by himself, which no player can tell him to. Without it the bot would
+	# have to spend its command on marching)
+	if b.mode != "war": for u in b.side_units("A"):
+		if u.hero or u.king or u.order == "hold": continue
+		var usual := Battle.default_order(u.d)
+		u.order = "advance" if goes_on and usual == "follow" else usual if goes_on else "with"
 	if b.scenario and pieces: b.scenario.bot_piece(self, "orders")
 	if b.over or Pursuit.on(b): return
 	_commands(hero)

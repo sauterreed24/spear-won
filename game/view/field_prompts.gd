@@ -125,7 +125,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"push":
 			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. If the blow destroys the company, two momentum lets your men charge on through the gap and strike again. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":
-			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
+			return "Companies you leave without orders still act when you end the turn. They keep near %s%s and strike what comes close when it pays. They won't cross a river alone or start a fight they'd lose, and a badly hurt one hangs back.%s" % [H, "" if b and b.mode == "war" else " or the companies you've moved,", "" if touch else " Rest the pointer on End turn to see where they'll go."]
 		"momentum":
 			return "The blue diamonds are momentum. You gain one for every company you destroy, one for your first flank or rear attack each turn, and one for each command point you leave unspent. It buys %s's commands, the blue buttons above End turn. Rest the pointer on one to see what it does. Each can be given once a turn, and new ones come from his skills." % H
 		"facing":
@@ -135,7 +135,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"woods":
 			return "Archers, slingers and javelinmen can't shoot through a forest hex unless they shoot from high ground. Stone-throwers lob over it. Your foot companies in a forest are hidden until they strike or an enemy stands next to them."
 		"intent":
-			return "Press Danger in the top corner, or T, to see every hex the enemy can strike next turn. The red arrows show who means to strike whom. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows, and a red warning comes up if he could fall." % H
+			return "Press Danger in the top corner, or T, to see every hex the enemy can strike next turn. The red arrows show who means to strike whom. Each of your companies then carries a Threat number, about how much damage is coming at it. The numbers change as you move, so you can step out of a blow or offer one as bait. %s's number always shows. A grey line at the top says when they can reach him, and a red one when he could well fall." % H
 		"ground":
 			return "Every kind of company has ground it likes and ground it hates. A phalanx falls apart in woods, marsh and rivers. Horsemen want open plains. Skirmishers like woods and hills. When the ground helps or hurts a blow, the forecast says so."
 		"fatigue":

@@ -1,10 +1,30 @@
-"""Adds up what war_probe.gd and story_probe.gd print. Usage: probe_sum.py war|story <file of lines>"""
+"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold <file of lines>"""
 import collections, json, statistics as st, sys
 
 kind, path = sys.argv[1], sys.argv[2]
 rows = [json.loads(l.split(" ", 1)[1]) for l in open(path)]
 med = lambda v: st.median(v) if v else 0
 by = collections.OrderedDict()
+
+if kind == "untold":
+    for r in sorted(rows, key=lambda r: (":" in r["key"], r["diff"])): by.setdefault((r["key"] if ":" in r["key"] else "story", r["diff"]), []).append(r)
+    by[("all", "")] = rows
+    s = lambda v, k: sum(r[k] for r in v)
+    print("companies nobody gave an order to. Lost: broke or fell in their own go, and in the enemy's turn after it")
+    print(f"{'':20}{'games':>6}{'won':>5}{'turns':>6}{'left alone':>11}{'marched':>8}{'struck':>7}{'dealt':>7}{'took back':>10}{'lost, own':>10}{'his turn':>9}{'per 100':>8}{'strength lost':>14}{'hurt, went on':>14}{'over water':>11}{'ended alone':>12}")
+    for k, v in by.items():
+        print(f"{k[0] + ' ' + str(k[1]):20}{len(v):6}{s(v, 'win'):5}{med([r['turns'] for r in v]):6.0f}{s(v, 'left'):11}{s(v, 'went'):8}{s(v, 'struck'):7}{s(v, 'dealt'):7.0f}{s(v, 'took'):10.0f}{s(v, 'own'):10}{s(v, 'his'):9}"
+              f"{100 * (s(v, 'own') + s(v, 'his')) / max(1, s(v, 'left')):8.2f}{s(v, 'cost'):14.0f}{s(v, 'hurt_on'):14}{s(v, 'wet'):11}{s(v, 'alone'):12}")
+    print("\nthe red line about Menon, as each turn ended. Bad: he fell, or lost over half of the strength he had")
+    print(f"{'':20}{'turns':>6}{'red':>5}{'and bad':>8}{'he fell':>8}{'lost under a tenth':>19}{'softer':>7}{'and bad':>8}{'bad turns':>10}{'red caught':>11}{'any caught':>11}{'he fell, in all':>16}{'red caught':>11}")
+    for k, v in by.items():
+        w = [x for r in v for x in r["warn"]]
+        bad = lambda x: x["fell"] or x["lost"] > x["hp"] / 2
+        red, soft = [x for x in w if x["said"] == "could"], [x for x in w if x["said"] == "soft"]
+        B, F = [x for x in w if bad(x)], [x for x in w if x["fell"]]
+        print(f"{k[0] + ' ' + str(k[1]):20}{len(w):6}{len(red):5}{sum(map(bad, red)):8}{sum(x['fell'] for x in red):8}{sum(x['lost'] < x['hp'] / 10 for x in red):19}{len(soft):7}{sum(map(bad, soft)):8}{len(B):10}"
+              f"{sum(x['said'] == 'could' for x in B):11}{sum(x['said'] != '' for x in B):11}{len(F):16}{sum(x['said'] == 'could' for x in F):11}")
+    sys.exit()
 
 if kind == "war":
     blind = [r for r in rows if r["blind"]]

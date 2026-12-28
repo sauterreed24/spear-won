@@ -178,7 +178,8 @@ func mk_unit(t: String, side: String, q: int, r: int, o: Dictionary = {}) -> Uni
 	u.mor = float(d.mor); u.mor_max = float(d.mor)
 	u.facing = int(o.get("facing", 2 if side == "A" else 5))
 	u.order = o.get("order", rec.get("order", "") if rec else "")
-	if u.order == "": u.order = "with" if mode == "war" and side == "A" and not u.hero else default_order(d)
+	if side == "A" and not u.hero and u.order != "hold": u.order = "with"
+	elif u.order == "": u.order = default_order(d)
 	u.kills = int(rec.get("kills", 0)) if rec else 0
 	u.guard = int(o.get("guard", 0)); u.home = Vector2i(q, r); u.ai = o.get("ai", "")
 	if rec:
@@ -1252,17 +1253,18 @@ func end_player_turn() -> void:
 		elif not u.acted and not u.hero and not u.king and not u.routed and not u.unseen and u.wing == "": pend.append(u)
 	if pend.size():
 		# what the screen showed they would do is what they do
-		var going := {}
-		if mode == "war":
-			await Standing.plan_slowly(self)
-			going = Standing.plan(self)
+		await Standing.plan_slowly(self)
+		var going := Standing.plan(self)
+		# in the order they were thought of, so that nobody finds another still standing where he was to stop
+		var after := pend.filter(func(u: Unit) -> bool: return not going.has(u.id))
+		pend.assign(going.keys().map(func(id: int) -> Unit: return unit_by_id(id)) + after)
 		phase = "drill"
 		emit("banner", {"text": "Standing orders", "sub": "%d compan%s on standing orders" % [pend.size(), "ies" if pend.size() > 1 else "y"]})
 		for u in pend:
 			if over: break
 			if not u.alive() or (mode == "war" and WarPursuit.owed(self, u)): continue
 			await _breath()
-			if mode == "war": await Standing.act(self, u, going.get(u.id, {}), true)
+			if Standing.rules(self, u): await Standing.act(self, u, going.get(u.id, {}), true)
 			else: await ai_unit(u, "hold" if KingSpear.holds(self, u) or Army.holds(self, u) else u.order, -1, true)
 			if mode == "war":
 				if await _settled(): return
@@ -2367,6 +2369,20 @@ func danger_at(u: Unit, to: Cell) -> Dictionary:
 	occ[here.i] = u
 	return out
 
+## What to say of a man who could at worst be done `most` next turn, when they mean to do `aimed` of it to him as the field
+## stands (-1: nobody has asked that of this hex). Nearly always they have others to strike, and the worst never comes. How
+## much each of the two is worth, and where the lines are drawn, was measured on the bot's stories and wars
+## (tools/untold_probe.gd, docs/probes/r22-untold.txt). {likely: about what it will come to, word: "fall" when he may well go down,
+## "hurt" when he may lose a good part of what he has, or ""}
+const AIMED := 0.7             ## how much of the judgement goes by what they mean to do, and the rest by the worst
+const GRAVE := 0.55            ## of his strength: from here he could fall
+const SERIOUS := 0.25          ## and from here it is worth a word
+const UNASKED := 1.6           ## with nothing but the worst to go by, it has to be this many times his strength
+static func outlook(most: int, aimed: int, hp: float) -> Dictionary:
+	var a := maxi(aimed, 0)
+	var weight := most * (1.0 - AIMED) + a * AIMED if aimed >= 0 else most * GRAVE / UNASKED
+	return {"likely": jround(a * 0.5 + (most - a) * 0.12), "word": "fall" if most >= hp and weight >= hp * GRAVE else "hurt" if weight >= hp * SERIOUS else ""}
+
 var _reach_key := ""
 var _reach := {}
 
@@ -2710,7 +2726,7 @@ func to_dict() -> Dictionary:
 	var kept := Fields.members(self) if war else {}
 	var us := []
 	for u in units: if not war or u.alive() or u.hid or kept.has(u.id): us.append(u.to_dict())
-	return {"v": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
+	return {"v": 1, "orders": 1, "rows": Array(map.rows_src), "geo": map.geo, "cells": cells, "units": us, "turn": turn, "turn_side": turn_side,
 		"phase": phase, "cp": cp, "cp_max": cp_max, "mom": mom, "diff": diff, "mode": mode, "chapter": chapter, "weather": weather,
 		"skills": skills, "sp": sp, "hero_name": hero_name, "next_uid": next_uid, "rng_seed": str(rng.seed), "rng_state": str(rng.state),
 		"lost": lost, "lost_own": lost_own, "slain": slain, "duel_used": duel_used, "sup": sup, "chron": chron.slice(-WAR_CHRON) if war else chron, "first_blow": first_blow, "cmd_used": cmd_used, "flank_mom": flank_mom, "spear": spear, "king": king, "foe_mom": foe_mom, "plan": plan, "foe": foe, "army": army, "pursuit": pursuit,
@@ -2755,6 +2771,8 @@ static func from_dict(o: Dictionary, roster: Array = [], hero_rec = null) -> Bat
 		b.scenario.state = o.scenario_state
 		b.scenario.relink()
 		Rivals.tidy(b)
+	# a story battle saved when they still went for the enemy by themselves
+	if b.mode != "war" and not o.has("orders"): for u in b.units: if u.side == "A" and not u.hero and u.order != "hold": u.order = "with"
 	if not o.has("army"): Army.adopt(b)
 	if not o.has("plan"): Plan.adopt(b)
 	return b

@@ -221,7 +221,7 @@ func _build_top() -> void:
 	tb.add_child(menu_btn)
 	_build_orders()
 	warn = PanelContainer.new()
-	warn.add_theme_stylebox_override("panel", UIKit.box(Color(0.45, 0.06, 0.05, 0.9), UIKit.RED, 2, 8, 8))
+	warn.add_theme_stylebox_override("panel", _warn_box(false))
 	warn_l = UIKit.label("", 18, UIKit.CREAM, UIKit.bold_font)
 	warn.add_child(warn_l)
 	warn.visible = false
@@ -353,7 +353,7 @@ func _build_orders() -> void:
 	ends.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(ends)
 	hold_btn = UIKit.button("Hold the rest", func(): hold_pressed.emit(), 14)
-	hold_btn.tooltip_text = UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they fight what comes near and keep close to %s." % hero_name)
+	hold_btn.tooltip_text = _hold_tip()
 	hold_btn.visible = false
 	retreat_btn = UIKit.button("Sound the retreat", func() -> void: pass, 14)
 	retreat_btn.visible = false
@@ -435,9 +435,14 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 		_tiles[id].queue_free()
 		_tiles.erase(id)
 	_ready_n = n
-	_in_war = war
+	if war != _in_war:
+		_in_war = war
+		hold_btn.tooltip_text = _hold_tip()
 	_loose = b.on_their_own().size() if b.phase == "player" and b.turn_started else 0
 	_say_left()
+
+func _hold_tip() -> String:
+	return UIKit.tip("Everyone without orders stands where he is this turn. It costs nothing. Otherwise they keep near %s%s and strike only when it pays. Rest the pointer on End turn to see where they'll go." % [hero_name, "" if _in_war else " or the companies you've moved,"])
 
 signal company_pointed(id: int)  ## the pointer has come onto a company's tile, or gone from it (-1)
 var _tiles := {}                 ## unit id -> RollTile
@@ -769,8 +774,17 @@ func _draw_pips() -> void:
 		pips.draw_circle(c, 7.5, UIKit.GOLD if i < _cp else Color("#5a4a3a"))
 		pips.draw_arc(c, 7.5, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.0, true)
 
-func set_warning(text: String) -> void:
+var _warn_soft := false
+static func _warn_box(soft: bool) -> StyleBoxFlat:
+	return UIKit.box(Color(UIKit.GLAZE, 0.82), Color(UIKit.MUTED, 0.6), 1, 8, 6) if soft else UIKit.box(Color(0.45, 0.06, 0.05, 0.9), UIKit.RED, 2, 8, 8)
+
+## `soft`: worth knowing, and nothing to be frightened of
+func set_warning(text: String, soft := false) -> void:
 	warn.visible = text != ""
+	if soft != _warn_soft:
+		_warn_soft = soft
+		warn.add_theme_stylebox_override("panel", _warn_box(soft))
+		warn_l.add_theme_font_size_override("font_size", 15 if soft else 18)
 	warn_l.text = text
 	warn.size = Vector2.ZERO
 	warn.position.x = get_viewport_rect().size.x / 2 - warn.get_combined_minimum_size().x / 2

@@ -500,21 +500,30 @@ func show_out(e: Dictionary) -> void:
 	v.hud.banner("The king is down", "The Companions got him away. It took %d of his charges, and he has %s left" % [int(e.cost), str(int(e.left)) if int(e.left) > 0 else "none"], "red")
 	await v.say(Story.carried(v.b.hero_name))
 
-## the red line at the top when the king, or Menon, or both could be dead by the next turn
+## when it isn't bad enough for the red line, a quieter one: Menon may lose a good part of what he has, or the king is only
+## safe because they have others to strike. warning() leaves it here, so that nobody works the figures out twice
+var softer := ""
+
+## the red line at the top when the king, or Menon, or both may well be dead by the next turn
 func warning() -> String:
 	var b := v.b
+	softer = ""
 	if b.phase != "player": return ""
 	var k := King.unit(b)
 	var h := b.hero_of("A")
 	# the same figure as over the hex he stands on (BattleView.most_on)
-	var at_him := int(v.most_on(k, false).dmg) if k else 0
-	var king_low: bool = k != null and at_him >= k.hp
-	var at_h := int(v.most_on(h, false).dmg) if h else 0
-	var low: bool = h != null and at_h >= h.hp
+	var at_him := v.most_on(k, false) if k else {}
+	var king_low: bool = k != null and at_him.fall
+	var at_h := v.most_on(h, false) if h else {}
+	var low: bool = h != null and at_h.fall
 	if low and king_low: return "%s and the king could both fall this turn" % b.hero_name
-	if low: return "%s could fall this turn: up to %d damage is coming at him" % [b.hero_name, at_h]
-	if king_low: return "The king could %s this turn: up to %d damage is coming at him" % ["be struck down" if King.now_left(b) >= King.HURT else "be killed", at_him]
+	if low: return "%s could fall this turn. %s" % [b.hero_name, _figures(at_h)]
+	if king_low: return "The king could %s this turn. %s" % ["be struck down" if King.now_left(b) >= King.HURT else "be killed", _figures(at_him)]
+	if h and at_h.hurt: softer = "They can reach %s this turn. %s" % [b.hero_name, _figures(at_h)]
+	elif k and at_him.hurt and int(at_him.dmg) >= k.hp: softer = "They can reach the king this turn. %s" % _figures(at_him)
 	return ""
+
+static func _figures(d: Dictionary) -> String: return "About %d damage is likely, and %d at worst" % [int(d.likely), int(d.dmg)]
 
 # ------------------------------------------------------------------ before the battle
 

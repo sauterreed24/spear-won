@@ -160,13 +160,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(wing)
 	hud.notes = [prompts, general._note] as Array[Control]
 	hud.far_voices = b.mode == "war"
+	hud.end_btn.mouse_entered.connect(func() -> void: _wishes(true))
+	hud.end_btn.mouse_exited.connect(func() -> void: _wishes(false))
 	if b.mode == "war":
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
 		hud.notes.append(war_ui.side)
-		hud.end_btn.mouse_entered.connect(func() -> void: _wishes(true))
-		hud.end_btn.mouse_exited.connect(func() -> void: _wishes(false))
 		fields = FieldBars.new(self)
 		hud.add_child(fields)
 		hud.move_child(fields, 0)
@@ -2442,7 +2442,8 @@ func _hex_words(c: Cell) -> void:
 	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
 
-## the most that could be done to Menon or the king where he stands: {dmg, fall, n: by how many}. The words over his hex,
+## the most that could be done to Menon or the king where he stands: {dmg, n: by how many, likely: what it's likely to come to,
+## fall: may he well go down, hurt: is it worth a softer word (Battle.outlook), which waits until the worst is known}. The words over his hex,
 ## the sign over his head and the line at the top all have it from here, so they never disagree. The arrows' own figure can
 ## be the higher one, since they may count two companies on one hex, and then it's that
 ## `now`: work it out if nobody has yet for the field as it is. Without it, what isn't known is left out (_weigh finds it)
@@ -2455,7 +2456,8 @@ func most_on(u: Unit, now := true) -> Dictionary:
 	var d: Dictionary = _most[u.id][1] if known else {}
 	var dmg := maxi(int(d.get("dmg", 0)), int(hits.get(u.id, 0)))
 	var n := maxi(d.get("ids", []).size(), b.intent.get("list", []).filter(func(x: Dictionary) -> bool: return int(x.t) == u.id).size())
-	return {"dmg": dmg, "fall": dmg >= u.hp, "n": n}
+	var o := Battle.outlook(dmg, int(hits.get(u.id, 0)), u.hp)
+	return {"dmg": dmg, "n": n, "likely": o.likely, "fall": o.word == "fall", "hurt": o.word == "hurt" and known}
 
 ## for Menon and the king, on a hex they might march to: what everybody who can get at them there could do together,
 ## and whether it would bring them down. The rules work it out (Battle.danger_at)
@@ -2466,7 +2468,9 @@ func could_fall(u: Unit, c: Cell) -> String:
 	var n: int = d.get("n", d.get("ids", []).size())
 	if n == 0 and int(d.dmg) == 0: return "[color=#8fcf6a]No enemy can reach him here next turn[/color]"
 	var who := "The enemy" if n == 0 else "One company" if n == 1 else "%d companies" % n
-	if d.get("fall", false): return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+	var grave: bool = d.fall if d.has("likely") else Battle.outlook(int(d.dmg), -1, u.hp).word == "fall"
+	if grave: return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+	if d.has("likely") and int(d.likely) > 0: return "[color=#e08a70]About %d damage is likely here next turn, and %d at worst. He has %d[/color]" % [int(d.likely), int(d.dmg), ceili(u.hp)]
 	return "[color=#e08a70]%s could do up to %d to him here next turn. He has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
 
 ## the hexes the king could charge from this turn, by cell: {h, hits}. Asked for once, when he is picked (King.runs)
@@ -3311,8 +3315,8 @@ func _standing_action(u: Unit) -> Array:
 
 var _wish: MeshInstance3D = null
 var _wish_all := false
-## faint arrows on the ground: for the chosen company, or with the pointer on End turn for everybody without an order, where
-## it will go by itself and whom it will strike
+## faint arrows on the ground: with the pointer on End turn for everybody without an order, and in War for the chosen company
+## too, where it will go by itself and whom it will strike
 func _wishes(all: bool) -> void:
 	_wish_all = all
 	_draw_ahead()
@@ -3322,7 +3326,7 @@ func _wishes(all: bool) -> void:
 var _ahead := 0
 var _ahead_for := []        ## what the arrows there now, or on their way, were asked for
 func _draw_ahead() -> void:
-	var idle := preview or b.mode != "war" or b.phase != "player" or busy or sel == null and not _wish_all
+	var idle := preview or b.phase != "player" or busy or drawing or (sel == null or b.mode != "war") and not _wish_all
 	var now := [] if idle else [sel.id if sel else 0, _wish_all, mode, moved, aim_k, plan.is_empty(), hud.auto, Standing._key(b, Standing.pending(b))]
 	if now == _ahead_for and not idle: return
 	_ahead_for = now
@@ -3345,9 +3349,10 @@ func _draw_ahead() -> void:
 ## whose arrows are wanted just now
 func _untold() -> Array[Unit]:
 	var who: Array[Unit] = []
-	if b.mode != "war" or b.phase != "player" or b.over or busy or aim_k != "" or WarPursuit.running(b) or WarPursuit.asking(b): return who
+	if b.phase != "player" or b.over or busy or aim_k != "": return who
+	if WarPursuit.running(b) or WarPursuit.asking(b) if b.mode == "war" else Pursuit.on(b): return who
 	if _wish_all: who = b.on_their_own()
-	if not _wish_all and sel and not moved and plan.is_empty() and mode == "move" and sel in b.on_their_own(): who.append(sel)
+	if not _wish_all and b.mode == "war" and sel and not moved and plan.is_empty() and mode == "move" and sel in b.on_their_own(): who.append(sel)
 	return who
 
 func wishes() -> Array:
@@ -3470,7 +3475,7 @@ func _find_hot(u: Unit) -> void:
 				if rg.has(c.i) and not _hot.has(c.i) and HexMap.dist(vh, c) >= r.x: _hot[c.i] = true
 
 func _marks() -> void:
-	if b.mode == "war": _draw_ahead()
+	if b.mode == "war" or _wish_all or is_instance_valid(_wish): _draw_ahead()
 	if wing: wing.marks()
 	field.clear_marks("range")
 	field.clear_marks("threat")
@@ -3572,7 +3577,8 @@ func _in_danger(u: Unit) -> bool:
 
 func _show_intent() -> void:
 	_weigh()
-	hud.set_warning(feats.warning(royal.warning()) if not Pursuit.on(b) else "")
+	var red := feats.warning(royal.warning()) if not Pursuit.on(b) else ""
+	hud.set_warning(red if red != "" or Pursuit.on(b) else royal.softer, red == "")
 	_intent_badges()
 	_intent_arcs()
 
