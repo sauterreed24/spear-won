@@ -33,6 +33,7 @@ var warp := FastNoiseLite.new()   ## bends hex outlines so coasts and hillsides 
 var sun: DirectionalLight3D
 var env: WorldEnvironment
 var wx := "clear"                 ## weather: clear, mist, rain, storm
+var vale: Vale = null            ## a battle round a bowl has its own land. Set before build()
 var war := false                  ## the island of the War for Sicily: its own light, sea and marks. Set before build()
 var footprints: Array = []        ## landmarks levelled into the ground (Structures.footprints)
 var built: Structures.Built       ## gates, fire points
@@ -111,8 +112,8 @@ func build(m: HexMap, time_of_day := "dawn", weather := "clear", pace := Callabl
 	var b := map.world(map.cells[map.cells.size() - 1])
 	min_x = a.x - HexMap.HW; max_x = b.x + HexMap.HW
 	min_z = a.y - HexMap.HR; max_z = b.y + HexMap.HR
-	_massif()
-	_summits()
+	if vale: vale.shape(self)
+	else: _massif(); _summits()
 	footprints = Structures.footprints(self)
 	_level_zones()
 	for step: Callable in [_bake_heights, _bake_ground, _build_cell_textures, _build_terrain, _build_water, EnvProps.build.bind(self), _upload_ground,
@@ -280,6 +281,7 @@ func _shelve_sea() -> void:
 		heights[c.i] = [-3.8, -0.55, -1.9, -3.0][mini(d, 3)] if d > 0 else heights[c.i]
 
 func _cell_rough(c: Cell) -> float:
+	if vale: return vale.rough(c)
 	match c.t:
 		"hill": return 0.5
 		"mount": return 0.55
@@ -502,10 +504,10 @@ func _bake_ground() -> void:
 	var db := PackedByteArray(); db.resize(nx * nz * 4)
 	var dc := PackedByteArray(); dc.resize(nx * nz * 4)
 	var hs := PackedFloat32Array(); hs.resize(nx * nz)
-	_roads = _road_segments()
+	_roads = vale.tracks(self) if vale else _road_segments()
 	var rd := _road_field(x0, z0, nx, nz)
 	var lws: Array = []
-	for c in map.cells: lws.append(PackedFloat32Array(_layer_w(c.t)))
+	for c in map.cells: lws.append(PackedFloat32Array(vale.soil(c) if vale else _layer_w(c.t)))
 	var R := HexMap.HR * 1.75
 	var w := PackedFloat32Array(); w.resize(N_W)
 	for j in nz:
@@ -1001,6 +1003,8 @@ func _build_water() -> void:
 	water.position = Vector3((min_x + max_x) / 2, WATER_Y, (min_z + max_z) / 2)
 	_water_mat = ShaderMaterial.new()
 	_water_mat.shader = preload("res://view/water.gdshader")
+	if vale:      # a brook in a meadow, and no surf on it
+		for k: Array in [["shallow", Color("#6f8a72")], ["mid", Color("#33564f")], ["deep", Color("#1f3b3a")], ["foam_col", Color("#8a9479")], ["wave_strength", 0.3]]: _water_mat.set_shader_parameter(k[0], k[1])
 	_water_mat.set_shader_parameter("ctrl_b", _ctrl_b_tex)
 	_water_mat.set_shader_parameter("ctrl_rect", _ctrl_rect)
 	_water_mat.set_shader_parameter("max_depth", MAX_DEPTH)
@@ -1019,6 +1023,7 @@ const SKIES := {
 	"dawn": "res://assets/env/sky/kloppenheim_06_puresky_2k.hdr",
 	"day": "res://assets/env/sky/kloofendal_43d_clear_puresky_2k.hdr",
 	"dusk": "res://assets/env/sky/belfast_sunset_puresky_2k.hdr",
+	"autumn": "res://assets/env/sky/kloofendal_43d_clear_puresky_2k.hdr",
 	"morning": "res://assets/env/sky/kloofendal_43d_clear_puresky_2k.hdr",
 	"night": "res://assets/env/sky/kloppenheim_02_puresky_2k.hdr",
 	"storm": "res://assets/env/sky/kloppenheim_01_puresky_1k.hdr",
@@ -1050,7 +1055,7 @@ const SHADED := 0.7
 
 ## How much of their own colour the soldiers give back at each hour, over what the exposure asks for. At the Halycus the
 ## sun stands low behind the enemy, so every man on the field shows us his dark side
-const MEN_LIT := {"dusk": 4.4, "dawn": 1.8}
+const MEN_LIT := {"dusk": 4.4, "dawn": 1.8, "autumn": 1.5}
 
 ## In War the camera looks north over the whole island for an hour at a time, so the sun is never beyond the land it
 ## lights: it comes up in the south-east, stands in the south-west at noon and goes down in the west, and never lower than
@@ -1172,6 +1177,16 @@ func _turn_light(delta: float) -> void:
 	_light_as(_turning[0], _turning[1], smoothstep(0.0, 1.0, _turning[2]))
 	if _turning[2] >= 1.0: _turning = []
 
+## the day goes while the player watches: a low orange sun and a blue shade, out of the same sky
+func evening() -> void:
+	if env == null or tod in ["dusk", "night"]: return
+	var was := _light_now()
+	var to := was.duplicate()
+	to.merge({"sun": was.sun * 1.05, "sun_c": Color("#ffa566"), "sky": was.sky * 0.85, "exp": was.exp * 1.14, "amb": was.amb * 1.8, "amb_c": Color("#a9a4c8"), "fog_c": Color("#8a7488"), "fog": was.fog * 1.5, "sat": was.sat * 0.8}, true)
+	_turning = [was, to, 0.0]
+	var tw := create_tween()
+	tw.tween_property(sun, "quaternion", Basis.looking_at(-sun_dir(28.0, 15.0), Vector3.UP).get_rotation_quaternion(), TURNING).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 ## War's four weathers share what they can: a sky that is already up stays up, and the mist is laid once
 var _skies := {}
 var _mist: Node3D
@@ -1280,6 +1295,22 @@ func _build_light() -> void:
 			e.fog_density = 0.0013
 			e.fog_sun_scatter = 0.12
 			_grade(Color("#0d1420"), Color("#fff6e6"), 1.18, 1.08)
+		"autumn":
+			# the Caudine Forks: a low gold sun from the left of where we stand, long soft shadows, haze in the valleys outside
+			_aim_sun(62.0, 44.0)
+			e.sky_rotation.y = deg_to_rad(SKY_SUN_AZ - 62.0)
+			sun.light_color = Color("#ffd9a6")
+			sun.light_energy = 2.3
+			sun.shadow_opacity = 0.86
+			pano.energy_multiplier = 1.0
+			e.ambient_light_sky_contribution = 0.75
+			e.ambient_light_color = Color("#c8b894")
+			e.ambient_light_energy = 0.95
+			e.tonemap_exposure = 0.58
+			e.fog_light_color = Color("#cfcabc")
+			e.fog_density = 0.0011
+			e.fog_sun_scatter = 0.12
+			_grade(Color("#0f1420"), Color("#fff2dc"), 1.06, 0.96)
 		"dusk":
 			# the Halycus at dusk: an orange sun low behind the far bank, purple shade, mist in the river bed
 			_aim_sun(348.0, 13.0)
@@ -1383,7 +1414,7 @@ func _build_light() -> void:
 			e.fog_density *= 0.6
 			e.ambient_light_energy *= 2.1
 			e.tonemap_exposure *= 1.2 if tod == "dusk" else 1.08
-	if wx == "mist" and (mood != "dusk" or war):
+	if wx == "mist" and vale == null and (mood != "dusk" or war):
 		e.fog_density *= 2.5
 		e.fog_height_density = maxf(e.fog_height_density, 0.18)
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
@@ -1512,9 +1543,11 @@ func _build_mist() -> void:
 	var wet_cells: Array[Cell] = []
 	for c in map.cells:
 		if c.t == "river" or c.t == "ford" or c.t == "marsh": wet_cells.append(c)
+	if vale: wet_cells.clear()
 	var low := wet_cells.is_empty()
-	var x0 := min_x - 18.0; var x1 := max_x + 18.0
-	var z0 := min_z - 18.0; var z1 := max_z + 18.0
+	var wide := 18.0 if vale == null else 46.0
+	var x0 := min_x - wide; var x1 := max_x + wide
+	var z0 := min_z - wide; var z1 := max_z + wide
 	if not low:
 		x0 = INF; x1 = -INF; z0 = INF; z1 = -INF
 		for c in wet_cells:
@@ -1532,10 +1565,10 @@ func _build_mist() -> void:
 	_mist.set_meta("mat", mat)
 	var near := PackedFloat32Array()
 	for L in layers:
-		var y := WATER_Y + 0.35 + L * 0.85
+		var y := WATER_Y + 0.35 + L * 0.85 if vale == null else 3.4 + L * 1.5
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var stp := 1.5
+		var stp := 1.5 if vale == null else 3.0
 		var nx := int((x1 - x0) / stp) + 1
 		var nz := int((z1 - z0) / stp) + 1
 		var a := PackedFloat32Array()
@@ -1557,6 +1590,7 @@ func _build_mist() -> void:
 				var x := x0 + i * stp
 				var z := z0 + j * stp
 				var prox := 1.0
+				if vale: prox = vale.mist_at(self, x, z)
 				if not low:
 					prox = 1.0 - smoothstep(3.0, 13.0, near[j * nx + i])
 				var above := smoothstep(0.0, 1.0, y - height_at(x, z))
@@ -1852,7 +1886,7 @@ func _ask_sink() -> void:
 				if c: _sink_to[c.i] = true
 			d += 1.6
 	# a gatehouse is wider than its hex: the walls either side go with it
-	for i: int in _sink_to.keys():
+	if vale == null: for i: int in _sink_to.keys():
 		if map.cells[i].t == "gate": for c in map.neighbors(map.cells[i]): _sink_to[c.i] = true
 
 func _sink_walls(d: float) -> void:

@@ -523,6 +523,7 @@ func _on_finished(won: bool) -> void:
 	var i := int(after.get("choice", -1))
 	if i < 0:
 		var o := sc.outro()
+		await view.forks.evening()
 		await hud.say(_heard(o.lines))
 		var ops := []
 		for x in o.options: ops.append([x.t, x.s])
@@ -558,7 +559,7 @@ func _on_finished(won: bool) -> void:
 	if AfterBreak.how(b) != "": paras.append(AfterBreak.how(b))
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Missed: won by turn %d (it took you %d)" % [sm.par, sm.turns], "[color=#eabd45]+500[/color]" if sm.swift else ""])
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Missed: no company lost", "[color=#eabd45]+500[/color]" if sm.whole else ""])
-	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].%s" % [CampScreen._dr(int(sm.pay)), b.slain, "" if sm.whole and b.lost <= b.lost_own else "   " + str(sm.losses)])
+	paras.append("%sEnemies broken [b]%d[/b].%s" % ["[color=#eabd45][b]+%s[/b][/color] drachmae.   " % CampScreen._dr(int(sm.pay)) if int(sm.pay) else "", b.slain, "" if sm.whole and b.lost <= b.lost_own else "   " + str(sm.losses)])
 	paras.append_array(AfterBreak.brought(sm.pursuit, b))
 	if sm.unlock.size():
 		var names := []
@@ -569,21 +570,23 @@ func _on_finished(won: bool) -> void:
 	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
 	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))
-	await _modal("%s · won" % sm.chapter, paras, ["Act I ends" if sm.act_end else "Act II ends" if sm.final else "To camp"])
+	await _modal("%s · won" % sm.chapter, paras, ["%s ends" % ACTS[sm.act] if sm.act_end else "That night" if sm.final else "To camp"])
 	await _the_hour()
-	if sm.act_end: await _act_one_ends()
-	if sm.final:
-		var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
-		lines.append_array(Story.act_two_end(camp.data.flags))
-		lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
-		await _modal("Act II · Carthage", lines, ["The men"])
-		var bye := MenScreen.new()
-		_root_ui().add_child(bye)
-		await bye.farewell(camp)
-		bye.get_parent().queue_free()
-		_title()
-		return
+	if sm.act_end: await _act_ends(sm.act)
+	if sm.final: await _so_far(); return
 	_open_camp()
+
+## the last battle there is so far has been fought: what is waiting at Luceria, the men, and back to the title
+func _so_far() -> void:
+	var lines := [_who_i_am()]
+	lines.append_array(Story.act_three_so_far(camp.data.flags))
+	lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
+	await _modal("Act III · The Caudine Forks", lines, ["The men"])
+	var bye := MenScreen.new()
+	_root_ui().add_child(bye)
+	await bye.farewell(camp)
+	bye.get_parent().queue_free()
+	_title()
 
 ## he died in the battle that has just been won: his last hour, before anybody is named for anything
 func _his_hour(b: Battle) -> void:
@@ -719,19 +722,24 @@ func _rear(b: Battle) -> bool:
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
 	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
-	paras.append("%s got the army away. He wears the wreath and picks the next road." % Rivals.NAMES[got.who])
+	paras.append("%s got the army away. He wears the wreath%s." % [Rivals.NAMES[got.who], "" if got.final else " and picks the next road"])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
 	for x: Dictionary in got.captains: paras.append(x.says)
-	await _modal("%s · lost" % got.chapter, paras, ["Act I ends" if got.act_end else "To camp"], UIKit.RED)
-	if got.act_end: await _act_one_ends()
-	_open_camp()
+	await _modal("%s · lost" % got.chapter, paras, ["%s ends" % ACTS[got.act] if got.act_end else "That night" if got.final else "To camp"], UIKit.RED)
+	if got.act_end: await _act_ends(got.act)
+	if got.final: await _so_far()
+	else: _open_camp()
 	return true
 
-func _act_one_ends() -> void:
-	var lines := ["[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]]
-	lines.append_array(Story.act_one_end(camp.data.flags))
-	lines.append("[color=#eabd45]Act II begins in Africa. Your choices carry over.[/color]")
-	await _modal("Act I · Sicily is spear-won", lines, ["Sail for Africa"])
+const ACTS := ["", "Act I", "Act II", "Act III"]
+func _who_i_am() -> String: return "[font_size=22]%s, Companion of the King, level %d.[/font_size]" % [camp.data.name, int(camp.data.hero.lvl)]
+
+func _act_ends(act: int) -> void:
+	var first := act == 1
+	var lines := [_who_i_am()]
+	lines.append_array(Story.act_one_end(camp.data.flags) if first else Story.act_two_end(camp.data.flags))
+	lines.append("[color=#eabd45]%s Your choices carry over.[/color]" % ("Act II begins in Africa." if first else "Act III begins in Italy."))
+	await _modal("Act I · Sicily is spear-won" if first else "Act II · Carthage", lines, ["Sail for Africa" if first else "Sail for Italy"])
 
 ## somebody who was left behind walks into the firelight. `t` is Retreat.tonight's
 func _walks_in(t: Dictionary) -> void:
@@ -1548,7 +1556,7 @@ func _cavalry(out: String) -> void:
 
 ## every story battle (or the ones named) as it opens, then at fighting distance behind Menon
 func _tour(out: String, only: Array) -> void:
-	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
 	for key: String in order:
 		if not only.is_empty() and not only.has(key): continue
 		camp = Campaign.create()
@@ -1690,7 +1698,7 @@ func _opening_run(out: String, secs: Array, hour := false) -> void:
 
 func _look_shot(out: String, a: Array) -> void:
 	camp = Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}[a[0]]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}[a[0]]
 	var bt := Chapters.make(a[0]).build(camp, 1.0, 11)
 	bt.take_events()
 	_clear()

@@ -19,7 +19,7 @@ func _run() -> void:
 	Field.quality = int(a[2])
 	Quality.apply(root)
 	var camp := Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}[a[1]]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}[a[1]]
 	var b := Chapters.make(a[1]).build(camp, 1.0, 11)
 	b.take_events()
 	v = load("res://view/battle_view.gd").new()

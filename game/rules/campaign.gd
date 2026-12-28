@@ -16,6 +16,7 @@ const CHAPTERS := [
 	{"id": "landing", "n": "The Landing at Cape Hermaeum", "date": "Spring 321 BC · dawn, sea mist", "tod": "dawn", "slots": 9, "par": 10, "act": 2, "wx": "mist"},
 	{"id": "tunis", "n": "The White Tunis", "date": "Spring 321 BC · midday", "tod": "day", "slots": 10, "par": 11, "act": 2},
 	{"id": "byrsa", "n": "The Walls of Carthage", "date": "Summer 321 BC · dusk, a storm off the sea", "tod": "dusk", "slots": 10, "par": 14, "act": 2, "wx": "storm"},
+	{"id": "forks", "n": "The Caudine Forks", "date": "Autumn 321 BC · morning, mist on the hills", "tod": "day", "slots": 10, "par": 11, "act": 3, "wx": "mist"},
 ]
 
 static func rec(t: String, lvl: int, o: Dictionary = {}) -> Dictionary:
@@ -72,6 +73,8 @@ func upgrade() -> void:
 		for k in ["lvl", "xp", "hp", "atk", "def", "kills", "short"]:
 			if r.has(k): r[k] = int(r[k])
 	for k in data.sup: data.sup[k] = int(data.sup[k])
+	# a campaign that was over when Carthage was the end of it: they've had the crossing to mend in, like everybody else's
+	if data.ch == 7 and int(data.get("mended", 0)) < 7: mend()
 	King.of(self)
 	Pursuit.wake(self)
 	Rivals.join_campaign(data, true)
@@ -288,13 +291,17 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 			data.sup[k] = int(data.sup.get(k, 0)) + 1
 			spoils.append(DB.data().supplies[k].n)
 	var out := {"pay": pay, "swift": swift, "whole": whole, "par": int(meta.get("par", 99)), "turns": b.turn, "losses": losses(b), "spoils": spoils,
-		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "chapter": meta.n, "ask": Asks.settle(self, b), "pursuit": after, "judged": judged, "captains": Captains.settle(self, b)}
+		"unlock": res.get("unlock", []), "log": res.get("log", ""), "act_end": res.get("act_end", false), "final": res.get("final", false), "id": meta.id, "act": int(meta.get("act", 1)), "chapter": meta.n, "ask": Asks.settle(self, b), "pursuit": after, "judged": judged, "captains": Captains.settle(self, b)}
 	data.ch = int(data.ch) + 1
 	Rivals.trim(self)
 	Retreat.evening(self)
-	# a winter in Sicily between the acts: everyone who can come back has
-	if out.act_end: for r in data.roster: r.short = 0
+	# a winter in Sicily between the acts, or the crossing to Italy: everyone who can come back has
+	if out.act_end: mend()
 	return out
+
+func mend() -> void:
+	for r: Dictionary in data.roster: r.short = 0
+	data.mended = int(data.ch)
 
 ## a sensible player's spending in camp, for the bot campaign (test/bot.js botCamp)
 func bot_camp() -> void:

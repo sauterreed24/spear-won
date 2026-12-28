@@ -811,3 +811,28 @@ What you see:
 - **The red line about Menon is for when he may well go down.** It used to go by the worst alone, as if everybody in reach struck him and nobody else. Now seven parts in ten are what they mean to do and three are the worst, and it takes 55 in 100 of his strength. Both figures are given, the likely one first.
 - **Under that there is a grey line.** It comes up at 25 in 100 and says they can reach him, with the same two figures. In careful play about one turn in eight has it in the story and one in 25 in War.
 - **On a hex he might march to, the words are red when the worst is 1.6 times what he has.** Nobody has asked what they'd mean to do there, so it goes by the worst alone.
+
+## R23, the Caudine Forks
+
+- **One company beside a top doesn't hold it. One on it does, or two beside it.** With one enough, sixteen companies on the rim held all six ways and hardly anybody ever got out. Now it matters who is where, and the count of who has got away is what makes the last turns tight.
+- **Whoever is driven back leaves the path open.** That's the game's own rule about giving ground, and here it is the main danger. Pikes and hoplites stand, and archers, scouts and horse get pushed off and somebody climbs past them. The bot that puts anybody anywhere wins half its first tries on Companion, and the one that puts heavy foot on the paths wins nearly all of them.
+- **Men with others climbing behind them hit three tenths harder for each one, and men who are shut in eight tenths harder on top.** They have one go at it. Without that nobody on the rim was ever in trouble.
+- **A company that gets out costs us 8 as well as giving them 6.** They're forming up on the road behind us, and our men can hear it. It lets the bar show the one thing that can lose this battle.
+- **Laying down shields costs them 4 on top of losing the company, where the design said 8.** With 6 it was over in eight or nine turns, often before either consul had learned the second thing. Now it takes nine to thirteen.
+- **He looks once.** A consul who has been caught sends one company up, and if that way is still the thinnest after they have reported, he goes at it with men who fight. He used to send the same riders up the same path every turn.
+- **What his scouts saw stays seen** until his men look at that way again, so a way can't be cleared under his eyes and used twice.
+- **Our backs are believed only after he has been shut in twice.** It's on his card, and before that he has no reason to need them. A company that is driven off a top counts, as well as one you pull back.
+- **A consul who has seen our backs goes up himself,** third in the column. It's the only sure way to catch one, and it's the prize for letting somebody take a beating.
+- **A company lying in the grass does nothing until you tell it to or it's struck.** Its first blow is worth what any ambush in the game is worth. Without that, companies nobody had spoken to stood up and gave the trap away.
+- **Companies nobody has spoken to never go down into the bowl,** and neither do Craterus' two. He goes round the rim after anybody who's limping, and leaves the path he was on, which is trouble enough.
+- **No Roman steps on to the rim, even after driving somebody off it.** He stays on the top, and he's out when his turn ends if there aren't two of ours beside him.
+- **The opening has four ways standing and two lying down.** It shows what the two look like before anybody has touched anything, and the consuls are already looking at the two in the south.
+- **Nobody chases anybody and the king's spear isn't thrown.** The rim is ours and the bowl is theirs. There's nothing between them to throw it at.
+- **The consuls have two commands each and no plans.** They're led, and a hidden plan on top of a line that never lies would make a liar of the line.
+- **A retreat can be sounded from Carthage now that something comes after it.** Perdiccas starves it out and burns it. The king names nobody that evening.
+- **A field lost with nobody shut in is told as that.** Craterus has no prisoners to be generous with, and nobody at Luceria owes anybody anything.
+- **"By themselves" under End turn counts only companies that may leave their hex.** In the Forks that's none of them, and a player who read otherwise pressed Hold the rest every turn for nothing. The button goes away when it would do nothing.
+- **A turn at the Forks opens on the view the player left,** and only goes somewhere else when neither consul is making for anything in it. Going back to Menon made sense where the fighting is round him, and here he's on the south rim.
+- **The top of each way and the rim beside it are ringed while a company is in hand or a sign is pointed at.** Who stands where is what this battle turns on, and the hexes looked like any others.
+- **The talk about the prisoners is held beside them, with the sun going down.** It's the biggest choice of the act and it was made over a map.
+- **A company laying down its shields is watched up close once a turn.** The second and third in the same turn are seen from where you are.

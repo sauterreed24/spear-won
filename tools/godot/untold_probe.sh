@@ -14,7 +14,7 @@ if [ "$kind" = war ]; then
 	jobs_() { for s in $sets; do for ((i = 0; i < n; i++)); do echo "war $s 1 $((seed + i)) $share 40"; done; done; }
 else
 	sets=${3:-"1.0 1.25"}
-	jobs_() { for d in $sets; do for k in beach eryxA eryxB halycus lily landing tunis byrsa; do for ((i = 0; i < n; i += 4)); do echo "story $k $d $((n - i < 4 ? n - i : 4)) $((seed + i)) $share"; done; done; done; }
+	jobs_() { for d in $sets; do for k in beach eryxA eryxB halycus lily landing tunis byrsa forks; do for ((i = 0; i < n; i += 4)); do echo "story $k $d $((n - i < 4 ? n - i : 4)) $((seed + i)) $share"; done; done; done; }
 fi
 jobs_ | xargs -P "${JOBS:-$(nproc)}" -L1 timeout 1800 "${GODOT:-godot}" --headless --path . -s tools/untold_probe.gd -- 2>/dev/null | grep --line-buffered '^UNTOLD' >> "$out"
 python3 "$here/probe_sum.py" untold "$out"

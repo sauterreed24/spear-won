@@ -49,6 +49,7 @@ var general: GeneralShow = null      ## the enemy general: his look, his plans a
 var wing: WingShow = null            ## the marshal on the wing, favours, and the enemy's captains
 var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
 var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
+var forks: PieceC                    ## the six ways out at the Caudine Forks
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
 var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
@@ -69,6 +70,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(pieces)
 	feats = PieceB.new(self)
 	add_child(feats)
+	forks = PieceC.new(self)
+	add_child(forks)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -79,12 +82,15 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	if b.mode in ["war", "field"]: tod = str(b.scenario.state.get("tod", "day"))
 	field.war = b.mode == "war"
 	if field.war: tod = LandingView.hour(b.scenario as War)
+	field.vale = Vale.of(b)
+	if field.vale: tod = "autumn"
 	var done := [0.0]
 	CampView.mark_out(b)
 	LandingView.mark_out(b)
 	if pace.is_valid():
 		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
 	else: field.build(b.map, tod, b.weather)
+	forks.plant()
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
@@ -227,7 +233,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_stone_dust(at, 4, Color.WHITE, 1.8, 0.4, 1.0, -0.5, 1.0, 60.0)
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
-	if not preview: for x: Variant in [royal, general, pieces, feats]: x.warm(stage, at)
+	if not preview: for x: Variant in [royal, general, pieces, feats, forks]: x.warm(stage, at)
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
 	if fields: fields.warm(stage, at)
@@ -271,7 +277,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
 	for l: Variant in lamps: if is_instance_valid(l): l.visible = true
 	stage.queue_free()
-	if not preview: royal.warmed(); general.warmed(); feats.warmed()
+	if not preview: royal.warmed(); general.warmed(); feats.warmed(); forks.warmed()
 	field.clear_marks("warm")
 	if hud and not preview and not drawing: hud.show_unit(null, b)
 	if fire.fire <= 0: field.set_fire(fire, 0)
@@ -653,6 +659,7 @@ func _draw_refresh() -> void:
 	_sync()
 	if prompts:
 		prompts.ask("draw")
+		if forks.here: prompts.ask("ways")
 		if Climbers.company(b): prompts.did("climbers")
 		elif Climbers.on(b): prompts.ask("climbers")
 		prompts.pump()
@@ -986,6 +993,7 @@ func _sync() -> void:
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
 	if wing: wing.sync()
+	if not preview: forks.sync()
 	if fields: fields.sync()
 
 ## the small signs over a company
@@ -1203,6 +1211,7 @@ const OPEN_FAR := 82.0           ## any higher and nobody can be told apart
 ## Trying every side it could be seen from takes longer than a picture lasts, so unless it's wanted `now` it is done over
 ## several, with the camera where it was until the answer is there. If the player takes hold of the view meanwhile it's his
 func _open_view(now := false) -> void:
+	if forks.here: forks.open_view(now); return
 	var held := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
 	view_lines(now)
 	var from := [rig._goal_target, rig._goal_dist, rig._goal_yaw]
@@ -1806,7 +1815,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			hud.set_top(b, b.scenario.objective() if b.scenario else "")
 			if not preview:
 				Audio.sfx("turn")
-				Audio.music("orders" if e.side == "A" else "carthage")
+				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here else "war")
 			# the dead of War are cleared twice as fast: a heap of them on the road would pass for a company
 			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
 			if b.mode == "war": Fx.of(self).gather()
@@ -1833,6 +1842,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					await _open_view()
 					await wait(0.9)
 					rig.ease_k = 8.0
+				elif forks.here and not hud.auto: forks.turn_view()
 				elif hero and nodes.has(hero.id): _turn_view(nodes[hero.id].position)
 			else:
 				if b.mode == "war": await _let_finish(2.5)
@@ -1849,7 +1859,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			field.set_fire(b.map.cells[int(e.i)], int(e.fire))
 		"gate":
 			var c: Cell = b.map.cells[int(e.i)]
-			if feats.opens(e): return
+			if feats.opens(e) or await forks.hacked(e): return
 			Audio.sfx("collapse" if e.broken else "thud", field.cell_pos(c))
 			Structures.set_gate_state(field, c)
 			_pop(field.cell_pos(c) + Vector3(0, 3, 0), "Gate broken" if e.broken else "Gate %d" % int(e.hp), UIKit.GOLD)
@@ -1874,6 +1884,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			if e.e == "bolt": _did(["bolting"])
 			await PieceShow.play(self, e)
 		"boat", "drill", "wagon", "lanes": await pieces.show([e])
+		"ring": await forks.play(e)
 		"end":
 			_end_event = e
 
@@ -2331,6 +2342,7 @@ func _pick_cell(sp: Vector2) -> Cell:
 	return town if town else c
 
 func _on_hover(sp: Vector2) -> void:
+	if forks.hover(sp): _hov_key = ""; return
 	var on := _pick_unit(sp) if not touch and get_viewport().gui_get_hovered_control() == null else null
 	_over = on.id if on else -1
 	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS or aim_k == "favour") and not hud.dialogue_open():
@@ -2421,7 +2433,7 @@ func _hover_words(sp: Vector2) -> void:
 	if wing: t += wing.words(o)
 	if square: t += square.base_words(b.hex_of(o))
 	if fields and chase == "": t += FieldBars.about(b, o)
-	hud.hover_tip(t + pieces.about(o) + (more if more != "" else feats.over(o)))
+	hud.hover_tip(t + forks.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -2615,6 +2627,7 @@ func _on_tap(sp: Vector2) -> void:
 	if busy or hud.dialogue_open() or hud.modal or b.over: return
 	hud.calm_end()
 	if wing and wing.close(): return
+	if forks.here and await forks.tap(sp): return
 	if await _ride_down(sp): return
 	var pu := _pick_unit(sp)
 	var h := _pick_cell(sp)
@@ -3263,6 +3276,7 @@ func _end_it() -> void:
 		return
 	hud.calm_end()
 	_clear_sel()
+	if forks.here: forks.leave_view()
 	_wishes(false)
 	_over = -1
 	hud.show_tip(null)
@@ -4035,7 +4049,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		if kc == KEY_ESCAPE:
 			if _back_out(): get_viewport().set_input_as_handled()
 		elif kc >= KEY_1 and kc <= KEY_9 and not busy and not hud.modal and not hud.dialogue_open():
-			if hud.press_action(kc - KEY_1): get_viewport().set_input_as_handled()
+			if hud.press_action(kc - KEY_1) or forks.key(kc - KEY_1, (ev as InputEventKey).shift_pressed): get_viewport().set_input_as_handled()
 		elif kc in [KEY_ENTER, KEY_KP_ENTER] and royal.throwing and not hud.modal and not hud.dialogue_open():
 			get_viewport().set_input_as_handled()
 			royal.go()
@@ -4156,6 +4170,7 @@ func _teach() -> void:
 		if w.state.towns.any(func(t): return t.side == "A" and War._i(t.unrest) > 0): prompts.ask("unrest")
 	else:
 		feats.teach()
+		forks.teach()
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")

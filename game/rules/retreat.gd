@@ -2,7 +2,7 @@ class_name Retreat
 extends RefCounted
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7). A battle that is lost, or as good as lost, can be left behind:
 ## somebody holds the rear, the marshal on the wing gets the army away and takes the credit for it, and the war goes on to
-## the next chapter. From Eryx to the Tunis, and never twice running.
+## the next chapter. From Eryx to the Caudine Forks, and never twice running.
 ##
 ## The page is page(b), and sound(camp, b, who) does it. Pass it the campaign the battle was fought with, not one reloaded
 ## from before it. What became of the rearguard is heard in camp (tonight).
@@ -12,7 +12,7 @@ extends RefCounted
 ## envoy is waiting for an answer), "waiting" (nobody knows), "back", "ransomed", "sold", "wing". due: the chapter it is told in
 
 const FIRST := 1                ## chapters, from Eryx
-const LAST := 5                 ## to the Tunis
+const LAST := 7                 ## to the Caudine Forks
 const FROM := 4                 ## the first turn it can be sounded in battle
 const UNDER := 100.0 / 3.0      ## and what our bar must be below
 const SHOWN := 3
@@ -21,7 +21,7 @@ const GROUND := ["hill", "forest", "ford"]
 const RANSOM := 100             ## in tens of drachmae, as in the war chest
 const HALF := 0.5
 const DOWN := 2.0 / 3.0          ## Menon's strength in the next battle if he fell in this one
-const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan"}      ## the company more they bring to each
+const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan", 7: "hastati"}      ## the company more they bring to each
 
 ## which of a chapter's options the marshal takes, and the words for it
 const CHOICE := {
@@ -30,14 +30,25 @@ const CHOICE := {
 	"halycus": [1, "Craterus hands Agathocles to Syracuse."],
 	"lily": [1, "Perdiccas sacks Lilybaeum."],
 	"landing": [1, "Ptolemy keeps the fleet."],
-	"tunis": [0, "Seleucus takes Bomilcar's offer."]}
+	"tunis": [0, "Seleucus takes Bomilcar's offer."],
+	"byrsa": [1, "Perdiccas burns Carthage."],
+	"forks": [0, "Craterus lets the men who sat down go home with their swords."]}
 const LOG := {
 	"eryxA": "Driven off the mountain. Ptolemy made friends of the Elymians",
 	"eryxB": "Driven off the mountain. Ptolemy looted the sanctuary",
 	"halycus": "Beaten at the Halycus. Craterus handed Agathocles to Syracuse, and he escaped",
 	"lily": "Beaten back from the walls. Perdiccas starved Lilybaeum out and sacked it",
 	"landing": "Beaten on the beach. Ptolemy held the ships and kept the fleet",
-	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer"}
+	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer",
+	"byrsa": "Beaten back from the walls of Carthage. Perdiccas starved it out and burned it",
+	"forks": "Beaten at the Caudine Forks. Craterus let the prisoners go home with their swords"}
+
+## at the Forks there may be nobody to let go: they shut nobody in, or everybody they shut in got out
+const NOBODY := {"choice": "There are no prisoners to settle about. The Romans march on to Luceria.",
+	"log": "Beaten at the Caudine Forks. Both Roman armies marched out of the valley"}
+static func _nobody_sat(b: Battle) -> bool: return Ring.on(b) and Ring.laid(b) == 0
+static func _choice(b: Battle) -> String: return NOBODY.choice if _nobody_sat(b) else CHOICE[b.scenario.id()][1]
+static func _log(b: Battle) -> String: return NOBODY.log if _nobody_sat(b) else LOG[b.scenario.id()]
 
 # ------------------------------------------------------------------ can it be sounded
 
@@ -66,11 +77,16 @@ static func page(b: Battle) -> Dictionary:
 		cards.append({"k": u.rec.uid, "id": u.id, "name": u.name, "cap": Company.title(u.rec) if u.rec.get("cap") is Dictionary else "", "odds": o, "why": why(b, u), "ok": true,
 			"d": "%d in 100 they die there. %d in 100 they're captured. %d in 100 they get away into the hills." % [o.dead, o.captured, o.waiting]})
 	if Rivals.on(b): cards.append(_wing(b, who))
-	return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
+	# after the last battle there's no road for him to pick yet, nor an army waiting on it
+	if last(b.scenario.id()): return {"who": who, "choice": _choice(b), "cards": cards, "price": [
+		GamesTalk.price(who), "No pay and no plunder. He wears the wreath. %s" % _choice(b)]}
+	return {"who": who, "choice": _choice(b), "cards": cards, "price": [
 		GamesTalk.price(who),
-		"No pay and no plunder. He wears the wreath and picks the next road. %s" % CHOICE[b.scenario.id()][1],
+		"No pay and no plunder. He wears the wreath and picks the next road. %s" % _choice(b),
 		"Their next army has one more company and 1 more momentum%s." % (", and %s is with it" % _captain(b) if _captain(b) != "" else "")]
 		+ (["You fell, so you start the next battle at two thirds of your strength."] if fell(b) else [])}
+
+static func last(id: String) -> bool: return Campaign.CHAPTERS[-1].id == id
 
 static func _captain(b: Battle) -> String:
 	var m: Dictionary = b.scenario.state.get("captain", {})
@@ -160,18 +176,18 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	# he beat us. He has no reason to change sides
 	if id == "landing": camp.data.flags.erase("numidAlly")
 	for k: String in res.get("unlock", []): if not k in camp.data.unlocked: camp.data.unlocked.append(k)
-	camp.data.log.append(LOG[sc.id()])
-	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": LOG[sc.id()], "act_end": res.get("act_end", false), "fleet": res.get("fleet", ""),
+	camp.data.log.append(_log(b))
+	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": _log(b), "act_end": res.get("act_end", false), "final": res.get("final", false), "act": int(camp.chapter_meta().get("act", 1)), "fleet": res.get("fleet", ""),
 		"unlock": res.get("unlock", []), "captains": Captains.settle(camp, b)}
 	out.lines = Story.heard(_goodbye(b, u) + told[0] + res.get("lines", []) + told[1], camp.data.flags)
 	camp.data.rear.led = out.who if out.who in Rivals.IDS else "perdiccas"
 	camp.data.retreats = int(camp.data.get("retreats", 0)) + 1
 	camp.data.last_retreat = ch
 	camp.data.ch = ch + 1
-	# a winter in Sicily between the acts: everyone who can come back has
-	if out.act_end: for r in camp.data.roster: r.short = 0
+	# a winter in Sicily between the acts, or the crossing to Italy: everyone who can come back has
+	if out.act_end: camp.mend()
 	Rivals.trim(camp)
-	# (Carthage is the last evening there is, so one who is lost at the Tunis walks in at once)
+	# (the evening before the Forks is the last there is, so one who is lost at Carthage walks in at once)
 	evening(camp)
 	return out
 
@@ -184,7 +200,7 @@ static func _stay(camp: Campaign, u: Unit, fate: String) -> void:
 	# (if his captain was killed in the fighting, the man who took over goes unnamed)
 	if fate == "dead" and r.get("cap") is Dictionary and not u.cap_fell:
 		camp.data.dead.append({"n": r.cap.n, "from": r.cap.from, "s": r.cap.s, "t": r.t, "of": r.get("name", DB.unit(r.t).n), "ch": ch})
-	camp.data.rear = {"fate": fate, "due": mini(LAST + 1, ch + (2 if fate == "waiting" else 1)), "told": ch + 1, "n": r.get("name", DB.unit(r.t).n), "cap": Company.title(r) if r.get("cap") is Dictionary else "",
+	camp.data.rear = {"fate": fate, "due": mini(LAST, ch + (2 if fate == "waiting" else 1)), "told": ch + 1, "n": r.get("name", DB.unit(r.t).n), "cap": Company.title(r) if r.get("cap") is Dictionary else "",
 		"company": {} if fate == "dead" else r}
 
 # ------------------------------------------------------------------ the evenings after
@@ -333,6 +349,22 @@ static func _told(sc: Scenario, down: bool) -> Array:
 				else {"c": "scout", "t": "Hanno came after us with his elephants, right along the edge of the lake. Seleucus turned round and waited for him there. Hanno's dead."},
 			{"c": "scout", "t": "Bomilcar took his horse home. He didn't stop to help and he didn't stop to look."},
 			{"c": "seleucus", "sub": "Commander of the elephants", "t": "A rider came in after dark with an olive branch. Bomilcar will open the Tunis gate for us if he can be lord of the city afterwards. I said yes. You were busy."}], []]
+		"byrsa": return [[
+			{"c": "perdiccas", "t": "We went back behind the ditch, and Diades asked me for a week to mend his towers. I gave him five. They'd eaten the mules by then."},
+			{"c": "scout", "t": "Somebody opened the Tunis gate last night and asked if we had any bread. Perdiccas was in the street before he'd finished asking."}]
+			+ ([] if sc.state.get("general") == "dead" else [{"c": "hasdrubal", "t": "I kept the wall, Macedonian. I couldn't keep the bread."}]), []]
+		"forks" when _nobody_sat(sc.battle): return [[
+			{"c": "craterus", "sub": "Who brought the veterans back", "t": "We got our backs against Pontius's sheepfolds and stood there, and they went straight past the end of the road. They didn't want us, lad. They wanted to go home."},
+			{"c": "scout", "t": "They're on the road to Luceria, and they're singing."},
+			{"c": "pontius", "t": "I went down after dark to see what they'd left. It's a lot of warm ashes and one dead mule. We were nine nights sawing those trees."},
+			{"c": "craterus", "t": "I went after them as far as the bridge and never laid a hand on one."},
+			{"c": "pontius", "t": "My father had two pieces of advice about prisoners, and I've none to try them on. I'm taking my men home."}], []]
+		"forks": return [[
+			{"c": "craterus", "sub": "Who brought the veterans back", "t": "We got our backs against Pontius's sheepfolds and stood there, and they went straight past the end of the road. They didn't want us, lad. They wanted to go home."},
+			{"c": "scout", "t": "Both consuls are on the road to Luceria. They haven't stopped to bury anybody."},
+			{"c": "pontius", "t": "When it got dark there were still Romans shut in behind the trees. I'd have kept them."},
+			{"c": "craterus", "t": "I let them go, with their swords. They'd sat down. I've helped kill men who weren't fighting, and I'm not doing any more of it."},
+			{"c": "pontius", "t": "My father says he'd have done the same. He'd have done it after winning, though. I'm taking my men home."}], []]
 	return [[], []]
 
 # ---- the lines of the evenings after that take a win for granted

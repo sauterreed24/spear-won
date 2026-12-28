@@ -193,7 +193,7 @@ func test_the_first_battle_explains_less() -> void:
 	v.prompts.ask("look")
 	for k in FieldPrompts.STORY: v.prompts.ask(k)
 	var up: Array = v.prompts.q + [v.prompts.cur]
-	var own := ["quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]      # each is only asked for in its own battle
+	var own := ["quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe"]      # each is only asked for in its own battle
 	assert_lt(up.filter(func(k: String) -> bool: return not k in own).size(), 12, "%s" % [up])
 	for k in ["ground", "ability", "chronicle", "flank"]: assert_false(k in up, k)
 	assert_true("quarters" in up, "a prompt with no chapter of its own is never held back")
@@ -319,13 +319,16 @@ func test_deeds_from_a_won_battle_are_kept_and_never_earned_twice() -> void:
 	var rep := Deeds.report(now, "Story")
 	assert_true(rep[0].contains("2 of %d" % Deeds.LIST.size()))
 	assert_true(rep.back().contains("Every man home"), "the next goal is suggested")
-	# the end of the story
+	# what became of Carthage, at Carthage, and then the end of the story
 	camp.data.flags.carthSpared = 1
 	camp.data.diff = 1.25
 	for c in Campaign.CHAPTERS: camp.data.stars[c.id] = 2
-	var fin := Deeds.story({"swift": false, "whole": true, "final": true}, camp)
-	for id in ["whole", "story", "spare", "laurels", "comp"]: assert_true(id in fin, id)
-	assert_false("burn" in fin)
+	var there := Deeds.story({"swift": false, "whole": true, "id": "byrsa", "final": false}, camp)
+	assert_true("whole" in there and "spare" in there)
+	for id in ["burn", "story", "laurels"]: assert_false(id in there, id)
+	var fin := Deeds.story({"swift": false, "whole": false, "id": "forks", "final": true}, camp)
+	for id in ["story", "laurels"]: assert_true(id in fin, id)
+	for id in ["comp", "spare"]: assert_true(id in there or id in fin, id)
 
 func test_deeds_from_a_won_war() -> void:
 	var b := War.create("rom", "car", "l", 1.25, 11)

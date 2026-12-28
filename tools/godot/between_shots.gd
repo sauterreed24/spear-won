@@ -1,11 +1,11 @@
 extends Node
 ## Pictures of what happens between the battles, for looking at. Usage, from game/:
 ## OUT=dir WANT=shout xvfb-run -a -s "-screen 0 1366x768x24" godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1366x768 -s ../tools/godot/play_by_hand_run.gd
-## with BODY set to this file's full path. CH is a chapter (eryxA, eryxB, halycus, lily, landing, tunis, byrsa), DEAD=1 is after the
+## with BODY set to this file's full path. CH is a chapter (eryxA, eryxB, halycus, lily, landing, tunis, byrsa, forks), DEAD=1 is after the
 ## king's death and MINE=1 is your day. WANT is one of the functions below without its want_
 var out := OS.get_environment("OUT")
 var key := OS.get_environment("CH") if OS.get_environment("CH") else "eryxA"
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
 
 func _ready() -> void: _go()
 func shot(n: String) -> void:

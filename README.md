@@ -1,6 +1,6 @@
 # Spear-Won: Sons of Opis Tactics
 
-A turn-based tactics game set in an alternate 323 BC. Alexander lives, turns west, and lands on Sicily. You command his file leader, Menon, through a seven-chapter story (Act I in Sicily, Act II in Africa), or fight a sandbox War for Sicily against Carthage, Rome or Syracuse. A Library of about fifty entries covers the real and alternate history behind it.
+A turn-based tactics game set in an alternate 323 BC. Alexander lives, turns west, and lands on Sicily. You command his file leader, Menon, through a story in three acts (Sicily, Africa, and the start of Italy), or fight a sandbox War for Sicily against Carthage, Rome or Syracuse. A Library of about fifty entries covers the real and alternate history behind it.
 
 ## Play it
 

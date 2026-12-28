@@ -26,6 +26,8 @@ const LIST := {
 	"naravas": ["scatter", "storm", "round", "dunes"],
 	"hanno": ["close", "drivers", "send", "stampede"],
 	"hasdrubal": ["shut", "arm", "vow", "doors"],
+	"postumius": ["lock", "hold"],
+	"veturius": ["lock", "hold"],
 	"": ["lock", "beacon", "hold", "storm"]}
 const INFO := {
 	"lock": {"n": "Lock Shields", "cost": 1, "d": "Foot within 2 hexes of him stand in a shield wall."},

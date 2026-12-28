@@ -40,7 +40,7 @@ func _at(v: BattleView, u: Unit) -> Vector2:
 	return v.rig.cam.unproject_position(v.nodes[u.id].position)
 
 func test_every_battle_opens_on_both_armies() -> void:
-	for key: String in ["beach", "eryxA", "eryxB", "halycus", "lily", "landing", "tunis", "byrsa"]:
+	for key: String in ["beach", "eryxA", "eryxB", "halycus", "lily", "landing", "tunis", "byrsa", "forks"]:
 		var v: BattleView = await _view(key)
 		v._open_view(true)
 		var room := Rect2(20, v.hud.under(), W - 40, H - v.hud.under() - 40)
@@ -55,8 +55,14 @@ func test_every_battle_opens_on_both_armies() -> void:
 		assert_gt(foes.size(), 3, "%s: and the front of his army" % key)
 		var high := 0.0
 		for u: Unit in foes: high += _at(v, u).y / foes.size()
-		assert_gt(low, high, "%s: ours are below his" % key)
-		assert_lt(v.rig._goal_dist, BattleView.OPEN_FAR + 0.1)
+		if key == "forks":      # ours are all round him there, and what has to be in the picture is the six ways out
+			assert_eq(foes.size(), v.b.side_units("B").size(), "both armies")
+			for w: Dictionary in Ring.ways(v.b): for at: String in ["trees", "neck", "top"]: assert_true(room.has_point(v.rig.cam.unproject_position(v.field.cell_pos(v.b.map.cells[w[at]]))), "%s, %s" % [w.n, at])
+			var eye := v.rig.cam.global_position
+			assert_gt(eye.y - v.field.height_at(eye.x, eye.z), 20.0, "well clear of the hills")
+		else:
+			assert_gt(low, high, "%s: ours are below his" % key)
+			assert_lt(v.rig._goal_dist, BattleView.OPEN_FAR + 0.1)
 		if v.pieces.boat:
 			var p := v.rig.cam.unproject_position(v.pieces.boat.position)
 			assert_true(Rect2(0, 0, W, H).has_point(p), "the boat is in it: %s" % p)

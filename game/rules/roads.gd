@@ -5,13 +5,14 @@ class_name Roads
 ##
 ## Keys: gold (hundreds of drachmae are 10s here, as in the war chest), sup {kind: n}, fat (our companies start
 ## this tired), mor (their morale changes by), gate (gates have this share of their strength), foes [[kind,
-## level]] (enemy companies more), late [kind] (enemy companies that only arrive at the start of turn LATE)
+## level]] (enemy companies more), late [kind] (enemy companies that only arrive at the start of turn LATE).
+## The map also reads sea (they go by ship) and ashore (which point of the line they land at and walk from)
 
 const LATE := 3
 
 ## places on the campaign map: [lon, lat]
 const AT := {"beach": [12.47, 37.71], "eryx": [12.60, 38.04], "halycus": [13.44, 37.50], "lily": [12.45, 37.80],
-	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862]}
+	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13]}
 
 ## where things stand when the map opens
 const NEWS := {
@@ -20,7 +21,8 @@ const NEWS := {
 	"lily": "Gisgo's chariots are firewood. The only Punic army left on the island is the one inside Lilybaeum.",
 	"landing": "The winter is over and Sicily is the king's. Two hundred ships are loaded at Lilybaeum. Africa is a day and a night to the southwest.",
 	"tunis": "The army is ashore at Cape Hermaeum. Hanno and Bomilcar are bringing the whole levy of Carthage out to the White Tunis to meet you.",
-	"byrsa": "Hanno's army broke at Tunis. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps."}
+	"byrsa": "Hanno's army broke at Tunis. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps.",
+	"forks": "Carthage is yours. A Samnite named Gavius Pontius has crossed the sea to ask for the king who took it. He says both consuls of Rome will march into a pass near Caudium, and he hasn't the men to keep them there."}
 
 const ALL := {
 	"eryx": [{"n": "", "by": "", "line": [[12.47, 37.71], [12.56, 37.78], [12.56, 37.90], [12.60, 38.04]]}],
@@ -69,6 +71,15 @@ const ALL := {
 			"say": ["ptolemy", "Part of Hanno's army is still trying to get home. I'd like us to be inside before they are."],
 			"late": ["libyan", "slinger"], "fat": 70,
 			"line": [[10.20, 36.72], [10.262, 36.752], [10.287, 36.80], [10.290, 36.835], [10.30, 36.862]]}],
+	"forks": [
+		{"n": "Round by Tarentum", "tag": 0.62, "by": "Past Sicily and the toe of Italy, then inland through Venusia. Tarentum has hated Rome for years and will pay to see it beaten. The consuls get time to call up more men.",
+			"say": ["pontius", "Tarentum paid in silver and wine. They'd have sent men too, only there was a festival on. The consuls have had time to bring up another company of Hastati."],
+			"gold": 120, "sup": {"wine": 1}, "foes": [["hastati", 8]], "sea": true, "ashore": 10,
+			"line": [[10.30, 36.862], [10.62, 37.14], [11.15, 37.24], [12.20, 37.02], [13.50, 36.74], [14.90, 36.44], [15.80, 36.80], [16.70, 37.85], [17.52, 39.00], [17.28, 39.95], [17.23, 40.46], [16.60, 40.76], [15.82, 40.96], [15.20, 41.02], [14.60, 41.13]]},
+		{"n": "Straight over to Neapolis", "tag": 0.5, "by": "Three days of open water. Neapolis has a treaty with Rome, so you land down the shore from it after dark and march up through the night.",
+			"say": ["scout", "We came up from the beach without a stop and the men are feeling it. Some of the consuls' horse and light troops are still on the road from Calatia."],
+			"late": ["equites", "velites"], "fat": 70, "sea": true, "ashore": 6,
+			"line": [[10.30, 36.862], [10.60, 37.12], [11.20, 37.80], [12.10, 38.75], [13.10, 39.72], [13.98, 40.56], [14.44, 40.71], [14.63, 40.88], [14.60, 41.13]]}],
 }
 
 static func of(id: String) -> Array: return ALL.get(id, [])
@@ -151,7 +162,7 @@ static func apply(sc: Scenario) -> void:
 		var h := b.free_near(b.hex_of(boss)) if boss else null
 		if h == null: continue
 		var o := {"lvl": sc.Lv(int(f[1]))}
-		if f.size() > 2: o.name = f[2]; o.fac = "car"
+		if f.size() > 2: o.name = f[2]; o.fac = boss.fac
 		b.mk_unit(f[0], "B", h.q, h.r, o)
 
 ## the companies a quick march left behind come up

@@ -106,6 +106,7 @@ static func _ground(b: Battle, u: Unit) -> Dictionary:
 	if b.scenario:
 		for q: Dictionary in b.scenario.quarters_held(): no[int(q.i)] = true
 		no.merge(b.scenario.perils(u))
+		no.merge(b.scenario.keeps_off(u))
 	no.merge(b.falling)
 	no.merge(Plan.tender(b))
 	# nor the gap he means to close from both ends. It's yours to stand in

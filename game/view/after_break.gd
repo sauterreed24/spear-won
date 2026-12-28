@@ -9,9 +9,22 @@ static func _boss(b: Battle) -> String:
 	for u in b.units: if u.side == "B" and u.boss != "": return u.name
 	return ""
 
+## the Caudine Forks: nobody ran. Who sat down there, company by company, and who got out over the top
+static func _sat(b: Battle) -> String:
+	var x := Ring.names(b)
+	var t := "They sat down on turn %d, %d companies of them." % [b.turn, x.sat.size()]
+	if x.sat.size(): t += "\n[color=#eabd45]%s[/color]" % _roll(x.sat)
+	return t + ("\n[color=#e08a70]Got out over the top[/color]   %s" % _roll(x.out) if x.out.size() else "\nNobody got out.")
+
+static func _roll(list: Array) -> String:
+	var n := {}
+	for l: Dictionary in list: n[str(l.n)] = int(n.get(str(l.n), 0)) + 1
+	return ", ".join(n.keys().map(func(k: String) -> String: return k if n[k] == 1 else "%s x%d" % [k, n[k]]))
+
 ## how they broke, and what became of the man who led them. "" for a battle that has no armies to break
 static func how(b: Battle) -> String:
 	if not Army.on(b) or str(b.army.broke) != "B" or b.scenario == null: return ""
+	if Ring.on(b): return _sat(b)
 	var st: Dictionary = b.scenario.state
 	var who := _boss(b)
 	var t := "Their army broke on turn %d." % b.turn

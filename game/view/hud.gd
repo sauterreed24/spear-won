@@ -378,7 +378,8 @@ var retreat_btn: Button          ## there when the battle is as good as lost (Re
 var favour_btn: Button
 var card_fn := Callable()        ## what else belongs on a company's card: (Unit, VBoxContainer). A marshal's or a captain's (WingShow.card)
 signal hold_pressed
-var _loose := 0                  ## companies that will move by themselves when the turn ends
+var _loose := 0                  ## companies without an order that will do as they think best when the turn ends
+var _goers := 0                  ## and how many of those may leave the hex they stand on
 var _ord_box: VBoxContainer
 var _ord_row: HBoxContainer
 var roll: VFlowContainer         ## one tile for each of our companies, down the left side
@@ -439,6 +440,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 		_in_war = war
 		hold_btn.tooltip_text = _hold_tip()
 	_loose = b.on_their_own().size() if b.phase == "player" and b.turn_started else 0
+	_goers = b.may_go().size() if _loose else 0
 	_say_left()
 
 func _hold_tip() -> String:
@@ -593,8 +595,8 @@ static func _sign(i: int) -> Texture2D:
 ## End turn says how many companies could still act, and lights up once none can
 func _say_left() -> void:
 	var on := end_btn.text == "End turn" and not end_btn.disabled
-	_left_l.text = "" if not on else "%d without orders" % _loose if _in_war and _loose > 0 else "%d will move by %s" % [_loose, "itself" if _loose == 1 else "themselves"] if _loose > 0 else "All orders given"
-	if hold_btn: hold_btn.visible = on and _loose > 0
+	_left_l.text = "" if not on else "%d without orders" % _loose if _in_war and _loose > 0 else "%d will move by %s" % [_goers, "itself" if _goers == 1 else "themselves"] if _goers > 0 else "The rest stay at their posts" if _loose > 0 else "All orders given"
+	if hold_btn: hold_btn.visible = on and (_goers > 0 or _in_war and _loose > 0)
 	var bright := on and (_ready_n == 0 or _loose == 0)
 	end_btn.add_theme_stylebox_override("normal", _end_box(Color("#a8651c") if bright else Color("#5a3216"), on))
 	end_btn.add_theme_stylebox_override("hover", _end_box(Color("#c07826") if bright else Color("#84491f"), on))
@@ -821,7 +823,7 @@ func _bar(frac: float, col: Color, w := 150.0) -> Control:
 	return c
 
 func show_unit(u: Unit, b: Battle) -> void:
-	for ch in card_box.get_children(): ch.queue_free()
+	for ch: Control in card_box.get_children(): ch.visible = false; ch.queue_free()          # hidden, or for one picture the card is as tall as both
 	if not u:
 		card.visible = false
 		return
@@ -1071,7 +1073,7 @@ static func cost_of(label: String) -> String:
 ## orders: [[label, callable, enabled, tooltip, icon, look], ...]. The number on a button is its key. `look`, when there is
 ## one, is called with true when the pointer comes onto the button (a dead one too) and false when it goes
 func set_actions(list: Array) -> void:
-	for ch in actions.get_children(): ch.queue_free()
+	for ch: Control in actions.get_children(): ch.visible = false; ch.queue_free()
 	for i in list.size():
 		var a: Array = list[i]
 		var b := UIKit.button(a[0], a[1], 15)
@@ -1363,13 +1365,15 @@ func show_words(t: String) -> void:
 func show_tip(c: Cell) -> void:
 	if not c: tip.visible = false; return
 	var t := c.ter()
-	var s := "[b]%s[/b]\n" % (c.name if c.name != "" else t.n)
+	var trees := Ring.on(_of) and c.t == "gate"          # what shuts a path at the Caudine Forks
+	var s := "[b]%s[/b]\n" % (c.name if c.name != "" else "Fallen pines" if trees else t.n)
 	# a gate that is down costs what any road does
 	s += "Impassable" if c.cost() >= 99 else "Move cost %s" % str(float(c.cost()) / 2.0).trim_suffix(".0")
 	if float(t.def): s += " · defence %+d%%" % roundi(float(t.def) * 100)
 	if t.has("heal"): s += " · heals %d" % int(t.heal)
 	if c.fire: s += " · burning"
-	if c.has_gate(): s += "\n[color=#eabd45]Gate, strength %d.[/color] %s" % [c.gate_hp, "Any company can batter it from next to it. Stone-throwers do far more, from range." if c.gate_side != "A" else "Ours."]
+	if trees: pass
+	elif c.has_gate(): s += "\n[color=#eabd45]Gate, strength %d.[/color] %s" % [c.gate_hp, "Any company can batter it from next to it. Stone-throwers do far more, from range." if c.gate_side != "A" else "Ours."]
 	elif c.t == "gate" and c.gate_side != "": s += "\n[color=#eabd45]The gate is broken.[/color] Companies can march through."
 	var note: String = note_fn.call(c) if note_fn.is_valid() else ""
 	if note != "": s += "\n" + note
@@ -1583,9 +1587,12 @@ func _place_bubble() -> void:
 ## the nearest place for `r` that no panel covers: beside the panel in the way if there's room, or else below or above it
 func clear_of(r: Rect2) -> Vector2:
 	var vs := get_viewport_rect().size
+	var off: Array[Rect2] = []
 	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet or x.name in [&"Advice", &"Herald"]) + army.whys():
-		if not c.is_visible_in_tree() or c.modulate.a < 0.1: continue
-		var o := c.get_global_rect().grow(6.0)
+		if c.is_visible_in_tree() and c.modulate.a >= 0.1: off.append(c.get_global_rect())
+	for x: Node in get_children(): if x is WayPins and x.is_visible_in_tree(): off.append_array((x as WayPins).rects())
+	for o: Rect2 in off:
+		o = o.grow(6.0)
 		if not o.intersects(r): continue
 		var ways: Array = [Vector2(o.end.x, r.position.y), Vector2(o.position.x - r.size.x, r.position.y), Vector2(r.position.x, o.end.y), Vector2(r.position.x, o.position.y - r.size.y)]
 		ways = ways.filter(func(p: Vector2) -> bool: return p.x >= 0 and p.y >= under() and p.x + r.size.x <= vs.x and p.y + r.size.y <= vs.y)

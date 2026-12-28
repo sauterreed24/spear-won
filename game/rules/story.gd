@@ -1,6 +1,6 @@
 class_name Story
-## The words between battles: the prologue, the evening before each battle, the choice at Eryx, the end of
-## Act I and the end of Act II, and everything that is said when the king dies.
+## The words between battles: the prologue, the evening before each battle, the choice at Eryx, the ends of
+## Act I and Act II, the page after the Forks, and everything that is said when the king dies.
 ##
 ## A line is {c: who, t: words, sub: a title shown once}. If the king may be dead by the time it is said it can
 ## carry "dead": what is said instead ({c, t}, or {} for nothing). heard() makes the swap.
@@ -158,6 +158,21 @@ static func _evening(id: String, f: Dictionary) -> Array:
 				{"c": "menon", "t": "Does he know?", "dead": {"c": "menon", "t": "Did he know?"}},
 				{"c": "ptolemy", "t": "He was lying there listening to me ask for it. He's never said it to my face. He just looks at me whenever anyone mentions the Nile.",
 					"dead": {"c": "ptolemy", "t": "He was lying there listening to me ask for it. He never brought it up. I kept meaning to."}}]
+		"forks":
+			# ashore in Italy. Pontius has come across with them
+			return [
+				{"c": "alexander", "t": "My uncle died down here. He said he'd met men and I'd been fighting women. I've been annoyed about it for ten years.",
+					"dead": {"c": "ptolemy", "t": "His uncle died down here. He said he'd met men in Italy, and his nephew was off fighting women in Asia. The king was annoyed about it for ten years."}},
+				{"c": "ptolemy", "t": "The last man to repeat it was Cleitus, Basileus. At supper.", "dead": {"c": "perdiccas", "t": "The last man to repeat it to him was Cleitus, at supper. Ptolemy and I had hold of the king's arms, and we didn't hold on hard enough."}},
+				{"c": "alexander", "t": "I know who it was. I've gone over that supper more often than any battle, and he had a point. I'd like to see the river.",
+					"dead": {"c": "craterus", "t": "He didn't come out of his tent for three days after Cleitus. I'd have liked him to see that river."}},
+				{"c": "pontius", "sub": "Commander of the Samnites", "t": "It's a week south of here, and it was Lucanians who killed him, so please don't look at me. What I've got for you is Romans. They lose, they go home, and in the spring there's another army of them."},
+				{"c": "ptolemy", "t": "I had supper with a wine merchant from Tarentum. The whole town is arguing over who'd win, us or Rome. His money is on a Roman called Papirius, who can outrun anybody in their army and eat for four. His horsemen asked to be let off some of their work, and he said all right, they needn't pat the horses when they got down."},
+				{"c": "menon", "t": "What odds is he giving?"},
+				{"c": "ptolemy", "t": "Three to one against us. I put some money down."},
+				{"c": "craterus", "t": "It's one night in a boat from Brundisium to Epirus, did you know that? My old lads have worked it out. Twelve days' walk after that and they're in Pella. They were at it when I came over here."},
+				{"c": "perdiccas", "t": "They go home from the Pillars, with everybody else. Ten thousand veterans walking into Pella behind you, Craterus. You can see how that would look."},
+				{"c": "craterus", "t": "It'd look like some old men going home. What did you think I meant?"}]
 	return []
 
 ## the first talk in camp after the king's death: the marshals stop pretending. It is
@@ -193,6 +208,7 @@ static func news(id: String, f: Dictionary) -> String:
 const NEWS_DEAD := {
 	"eryx": "The beach is yours and the king is dead. Hamilcar has pulled everyone he has left behind the walls of Lilybaeum. The marshals agree on one thing, which is that you'll need the mountain to the north first.",
 	"halycus": "With Eryx behind you the army turns east. Gisgo has brought the chariots of Carthage up to the old border at the Halycus and is waiting on the far bank.",
+	"forks": "Carthage is taken and the king is in a cask of honey in Ptolemy's tent. Two Roman armies are camped a day's march from Caudium. Gavius Pontius says he can have both of them in one valley by the end of the week, if somebody will help him shut it.",
 	"landing": "The winter is over and Sicily is taken. The marshals spent it writing letters. Two hundred ships are loaded at Lilybaeum. Africa is a day and a night to the southwest."}
 
 # ------------------------------------------------------------------ the king's death (docs/r19-opening.md)
@@ -267,14 +283,36 @@ static func act_two_end(f: Dictionary) -> Array:
 	if f.get("carthSpared"): out.append("Carthage still stands. It belongs to Macedon now, and its shipyards build for %s." % ("whichever marshal pays first" if dead else "the king"))
 	elif f.get("carthBurned"): out.append("Carthage is ash. Its people were sold in the slave markets of Sicily and Greece. Every city in the west has heard about it.")
 	else: out.append("Agathocles rules Carthage and pays his tribute on time. Ptolemy reads a copy of every letter he writes.")
-	if f.get("numidAlly"): out.append("Naravas and his riders scout the road west. They'll stay as long as there's plunder.")
-	if f.get("burned"): out.append("The army burned its ships at Cape Hermaeum and won anyway. Nobody talks about going home.")
+	if f.get("numidAlly"): out.append("Naravas and his riders are looking after the farms round the city. They'll stay as long as there's something to look after.")
+	if f.get("burned"): out.append("The army burned its ships at Cape Hermaeum and won anyway. Wherever it goes next, it goes in Carthaginian ones.")
 	else: out.append("The fleet holds the harbour. Macedon controls the sea from Sicily to Gades.")
 	if f.get("bostarSpared"): out.append("Bostar of the Sea-Gate opened a gate for you and asked for nothing back.")
 	if dead:
-		out.append("Nobody is left to name an heir. Perdiccas has sent to Babylon for the king's half-brother Arrhidaeus and means to rule in his name. Ptolemy left for Siwa with the body. He took a lot of troops for a burial, and he hasn't come out of Egypt.")
-		out.append("Spring, 320 BC. What's left of the army marches west along the African coast with a file leader from Opis in front of it. The men voted to see the Pillars of Heracles anyway. In Rome they've been told the Dead King is dead, and the Senate has asked for somebody to go and check.")
+		out.append("Nobody is left to name an heir. Perdiccas has sent to Babylon for the king's half-brother Arrhidaeus and means to rule in his name. Ptolemy has the king in a cask of honey and sleeps next to it. He says he'll take him to Egypt once they've seen the Pillars. Perdiccas has asked him twice to put that in writing.")
+		out.append("At the end of the summer a Samnite called Gavius Pontius got off a fishing boat and asked for whoever was in charge. He could bring two Roman armies into one valley, he said, and he hadn't the men to keep them there. The marshals looked at each other. You said yes.")
+		out.append("Autumn, 321 BC. The army sails for Italy with a file leader from Opis in front of it. The men voted to see the Pillars of Heracles anyway, and they've voted to do Rome first. In Rome they've been told the Dead King is dead, and the Senate has asked for somebody to go and check.")
 	else:
 		out.append("The king has started waiting to hear what you'll shout before he tells you what to say. He hasn't mentioned it to the marshals. They've noticed.")
-		out.append("Spring, 320 BC. The army marches west along the African coast toward the Pillars of Heracles, where the king will name his heir. Over in Italy, the Romans have heard about Carthage and about the Dead King who took it.")
+		out.append("At the end of the summer a Samnite called Gavius Pontius got off a fishing boat and asked for the king who took Carthage. He could bring two Roman armies into one valley, he said, and he hadn't the men to keep them there. The king had him sit down and draw it.")
+		out.append("Autumn, 321 BC. The army sails for Italy, where the king's uncle was killed ten years ago. The Pillars of Heracles, where he'll name his heir, can wait until Rome is settled.")
+	return out
+
+## the page after the Forks, which is as far as the story goes for now: what each choice has left waiting at Luceria
+static func act_three_so_far(f: Dictionary) -> Array:
+	var dead: bool = f.get("kingDead", false)
+	var out := []
+	var x: Dictionary = f.get("caudine", {})
+	var some_out: bool = x.get("out", []).size() > 0
+	if f.get("lost_forks") and x.get("sat", []).is_empty(): out.append("Both consuls got away over the hills with everybody they had left. Rome still has its two armies, and they've been told how the trick with the trees was meant to go.")
+	elif f.get("lost_forks"): out.append("Both consuls got away over the hills. Craterus sent the ones who hadn't home after them, with their swords. Rome has two whole armies, and they've been told how the trick with the trees was done.")
+	elif f.get("forksKilled"): out.append("%s Rome is filling their places with whoever can carry a shield." % ("Two Roman armies went into the valley at Caudium and only the men who climbed out of it came home. The rest won't be at Luceria." if some_out else "Two Roman armies went into the valley at Caudium and nobody came home from it."))
+	elif f.get("forksYoke"): out.append("They all went home alive, and the Senate threw out the peace. The same companies that went under your spear are at Luceria with new swords. They know your voice, and they've sworn not to run from it.")
+	else: out.append("They all went home with their swords. Rome has every company back, and those companies will be in the line at Luceria. They've said they'll stand there and watch, as long as nobody strikes them first.")
+	if f.get("forksKilled"): out.append("The towns of Italy have shut their gates. Until Rome is beaten nobody in them will mend a shield for you or sell you a sack of barley.")
+	elif f.get("forksYoke"): out.append("You have 8,000 drachmae in Roman arms, and six hundred young Romans of good family who eat with the baggage train. Pontius is still with you. His father has gone home in the wagon.")
+	else: out.append("Pontius has taken his Samnites home. He shook hands with everybody first.")
+	if some_out and not f.get("lost_forks"): out.append("Any company that got out over the top is at Luceria as well.")
+	out.append("The man putting Rome's line in order at Luceria is Lucius Papirius Cursor. %s" % ("Ptolemy has raised his bet." if dead else "The king has asked to be told everything anybody knows about him."))
+	if dead: out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey.")
+	out.append("The next battle is Luceria, then Rome, and the Pillars of Heracles after that. What you did at the Forks decides who is waiting for you.")
 	return out

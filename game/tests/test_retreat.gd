@@ -1,8 +1,8 @@
 extends GutTest
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7, and 13's test 8)
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
-const TAKES := {"eryxA": ["elyAlly"], "eryxB": ["elySubject", "looted"], "halycus": ["agaBetrayed"], "lily": ["sacked"], "landing": ["fleetKept"], "tunis": ["bomilcarDeal"]}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+const TAKES := {"eryxA": ["elyAlly"], "eryxB": ["elySubject", "looted"], "halycus": ["agaBetrayed"], "lily": ["sacked"], "landing": ["fleetKept"], "tunis": ["bomilcarDeal"], "byrsa": ["carthBurned"]}
 
 func _camp(ch: int) -> Campaign:
 	seed(ch + 1)
@@ -29,7 +29,7 @@ func _lost(key: String, c: Campaign = null, s := 5) -> Battle:
 	return b
 
 func test_where_it_can_be_sounded() -> void:
-	for key: String in AT: assert_eq(Retreat.offered(_lost(key)), key != "byrsa", key)
+	for key: String in AT: assert_true(Retreat.offered(_lost(key)), key)
 	assert_false(Retreat.offered(T.beach()))
 	var c := _camp(3)
 	c.data.last_retreat = 2
@@ -116,8 +116,8 @@ func test_every_flag_a_later_chapter_needs() -> void:
 		assert_eq(int(c.data.retreats), 1)
 		assert_eq(int(c.data.last_retreat), AT[key])
 		assert_eq(int(King.of(c).charges), King.CHARGES - 1, "the king's charge stays spent")
-		assert_eq(c.data.wears, Rivals.WING[Campaign.CHAPTERS[AT[key]].id], key)
-		assert_eq(out.act_end, key == "lily")
+		assert_eq(c.data.wears, Rivals.WING.get(Campaign.CHAPTERS[AT[key]].id, "perdiccas"), key)
+		assert_eq(out.act_end, key in ["lily", "byrsa"])
 		assert_true(c.deployed() <= c.slots())
 		assert_gt(out.lines.size(), 2)
 		if key == "lily": assert_true(out.lines.any(func(l: Dictionary) -> bool: return "fourteen" in l.t), "the king tells him")
@@ -134,7 +134,7 @@ func test_every_flag_a_later_chapter_needs() -> void:
 		assert_eq(b.side_units("B").size() + b.plan.hid.size(), was.side_units("B").size() + was.plan.hid.size() + 1, next)
 		assert_eq(b.foe_mom, was.foe_mom + 1, next)
 		assert_eq(Retreat.arrival(b.scenario).size(), 1)
-		assert_eq(b.units.filter(func(o: Unit) -> bool: return o.cap != "").size(), 1)
+		assert_eq(b.units.filter(func(o: Unit) -> bool: return o.cap != "").size(), 0 if next == "forks" else 1)
 		if key == "eryxA": assert_eq(b.units.filter(func(o: Unit) -> bool: return o.cap != "")[0].cap, "ailymas", "he's with them")
 
 ## walk one company through each fate, and through the evenings after
@@ -205,15 +205,15 @@ func test_the_man_who_walks_back_in() -> void:
 	assert_eq(Retreat.tonight(c), {})
 	assert_true(_has(c, x[1]).size() > 0)
 
-func test_by_carthage_at_the_latest() -> void:
+func test_by_the_forks_at_the_latest() -> void:
 	for s in 60:
-		var c := _camp(5)
-		var b := _lost("tunis", c, 200 + s)
+		var c := _camp(6)
+		var b := _lost("byrsa", c, 200 + s)
 		var u := Retreat.rear(b)[0]
 		if Retreat.roll(b, u) != "waiting": continue
 		var r: Dictionary = u.rec
 		Retreat.sound(c, b, r.uid)
-		assert_true(_has(c, r).size() > 0, "he's in camp before Carthage")
+		assert_true(_has(c, r).size() > 0, "he's in camp before the Forks")
 		assert_eq(Retreat.tonight(c).fate, "back")
 		return
 	fail_test("nobody got away")
@@ -291,7 +291,8 @@ func test_a_retreat_from_each_chapter_plays_to_the_end() -> void:
 			b.won = true
 			c.win_battle(b, b.scenario.choose(0), 0.9)
 		assert_eq(int(c.data.retreats), 1)
-		assert_ne(str(c.data.heir_said), "", key)
+		# (nobody is named the evening they were driven off the walls)
+		assert_eq(str(c.data.heir_said) == "", key == "byrsa", key)
 
 func test_a_second_retreat_later_on() -> void:
 	var c := _camp(1)
@@ -333,3 +334,9 @@ func test_what_the_enemy_says_we_have_taken() -> void:
 	assert_eq(Retreat.taken({}), "So far you've taken a beach, a hill and a river.")
 	assert_false("a river" in Retreat.taken({"lost_halycus": true}))
 	assert_false("a hill and" in Retreat.taken({"lost_eryx": true}))
+
+func test_nothing_is_promised_after_the_last_battle() -> void:
+	for id: String in ["byrsa", "forks"]:
+		var c := _camp(Campaign.CHAPTERS.find_custom(func(x: Dictionary) -> bool: return x.id == id))
+		var said := " ".join(Retreat.page(_lost(id, c)).price)
+		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "forks", "%s: %s" % [id, said])

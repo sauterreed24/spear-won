@@ -238,6 +238,7 @@ static func _cells(b: Battle, list: Array) -> Array: return list.map(func(x: Arr
 
 ## the plan as it would stand if he settled on it now, beginning on turn `from`, or {} when it can't be done
 static func lay(b: Battle, kind: String, from: int) -> Dictionary:
+	if not kind in KINDS: return {}
 	var men := _men(b)
 	var ours := _ours(b)
 	if men.size() < 3 or ours.is_empty(): return {}

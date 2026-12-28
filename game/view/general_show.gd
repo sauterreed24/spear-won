@@ -527,6 +527,8 @@ func _place() -> void:
 	if _herald.modulate.a > 0.0:
 		_herald.size = Vector2.ZERO
 		_herald.position = Vector2((vs.x - _herald.size.x) * 0.5, v.hud.under_why())
+		# and not over a sign he is about to read
+		for r: Rect2 in v.kept: if r.intersects(Rect2(_herald.position, _herald.size)) and r.end.y < vs.y * 0.28: _herald.position.y = r.end.y + 6.0
 
 ## right click or Esc
 func back_out() -> bool:

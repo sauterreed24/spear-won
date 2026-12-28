@@ -280,6 +280,12 @@ const MEN := {
 			"The army's safe and I'm to be thanked for it. I'd almost sooner have won.",
 			"I'll take the wreath. You may have the page about the battle, if you like. I was going to burn it."]}}
 
+## what a man says as the armies draw up when the place means something to him, in place of his "wing"
+const WING_AT := {
+	"forks": {"craterus": ["My old lads asked me what's over those hills. I said Apulia, then the sea, then Epirus, and then home. They'd like to get on with it, so tell me which path is ours.",
+		"We've been lying in the wet up here since before it was light. If one of them comes past us limping we're going down after him, lad. I'm telling you now.",
+		"I know, I know. Stay on the path. You try telling that to men who've been running after people for thirty years."]}}
+
 # ------------------------------------------------------------------ the secrets, and the bone from Opis
 
 ## told the evening after a debt between you is settled. Said to Menon alone
@@ -426,15 +432,24 @@ const JUDGE := {
 		"his": [["That's Carthage. {W} had the best of the day. {R}", "That's Carthage, then. {W} had the best of the day. {R}"],
 			["I'd like to walk round it in the morning. The day belongs to {W}. {R}", "He'd have wanted to walk round it in the morning. The day goes to {W}. {R}"]],
 		"mine": [["That's Carthage. You had the best of the day, {H}. {R}", "That's Carthage, then. You had the best of the day, {H}. {R}"],
-			["I'd like to walk round it in the morning. The day was yours, {H}. {R}", "He'd have wanted to walk round it in the morning. The day was yours, {H}. {R}"]]}}
+			["I'd like to walk round it in the morning. The day was yours, {H}. {R}", "He'd have wanted to walk round it in the morning. The day was yours, {H}. {R}"]]},
+	"forks": {
+		"his": [["You pulled the trees down and {W} was the one standing at the top of the path. {R} It's his day, {H}. Go and tell them.",
+				"Somebody had to be standing at the top when the trees came down. {R} It's {W}'s day."],
+			["I told {W} to stay on his path, and he did, more or less. {R} That makes it his. Shout {W}.",
+				"{W} was told to stay on his path, and he did, more or less. {R} The count says {W}."]],
+		"mine": [["I've never seen a battle won by lying down. {R} It's yours, {H}. Don't make a habit of it.",
+				"He'd have hated winning one by lying down. {R} It's yours, {H}, and I hated it too."],
+			["{W} wanted to run down that hill all day, and you sat on yours. {R} Shout your own name.",
+				"{W} wanted to be down that hill all day, and you sat still on yours. {R} It says {H}."]]}}
 ## when neither of them broke anybody
 const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
 		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],
 	["I've got nothing down for you and nothing down for {W}. That makes it even, and even is his. Somebody must have won this battle, {H}. Go and shout.",
 		"There's nothing down for you and nothing for {W}. Even is his. I don't make the rules."]]
 const JUDGE_NONE_SELF := "We won, and neither of us broke anybody worth counting. Even goes to the marshal, so it's me."
-## when it's Perdiccas who reads out his own name after the king's death, at Carthage
-const JUDGE_SELF := ["That's Carthage, then. I had the best of the day. {R}", "He'd have wanted to walk round it in the morning. The day's mine. {R}"]
+## when it's Perdiccas who reads out his own name after the king's death, where any of the four may have had the wing
+const JUDGE_SELF := ["That's done, then. I had the best of the day. {R}", "I've read it through and it says what I hoped it would. {R} The day's mine."]
 
 const REASONS := {
 	"his": {"boss": "He had {G} himself.", "spear": "His men got to the spear first.", "n": "He broke {n} of them.", "one": "He broke one of them, and that was enough."},
@@ -475,18 +490,18 @@ const BROKE := [["I saw {P} getting ready to look surprised. You gave him your w
 	["{P} had your word on that, {H}. The army doesn't know it. The marshals all do, and they're the ones who'll be lending you things.",
 		"{P} had your word on that, {H}. All of us knew it. Don't expect anybody to take it again in a hurry."]]
 
-## at Carthage, the name for the Pillars: {who has most: [what the king says, what Perdiccas says when he's dead]}
+## at Carthage, whom he would name if it were tonight. The Pillars are a long way off yet: {who has most: [what the king says, what Perdiccas says when he's dead]}
 const HEIR := {
-	"menon": ["I said I'd name him at the Pillars, and I will. But I've counted, and you may as well hear it here. It's you, {H}. A file leader. Go and shout it, if you've got the stomach.",
-		"He said he'd name a man at the Pillars. He isn't here, so you'll get the count instead. It's you, {H}. He'd have laughed himself sick. Go and shout it, if you've got the stomach."],
-	"perdiccas": ["I said I'd name him at the Pillars, and I will. But I've counted, and it's {W}. He had the ring off my hand before I was cold. He's paid for it since. Go and shout it, {H}.",
-		"He said he'd name a man at the Pillars. I've got the count here, and it's me. I didn't cook it. Go on, {H}. Shout it."],
-	"craterus": ["I said I'd name him at the Pillars, and I will. But I've counted, and it's {W}. He's the only one of them who wasn't standing round my bed. Go and shout it, {H}.",
-		"He said he'd name a man at the Pillars. I've got the count here, and it's Craterus. He was in Cilicia with a fever while the rest of us did the worrying. Shout it, {H}, before I change my mind."],
-	"seleucus": ["I said I'd name him at the Pillars, and I will. But I've counted, and it's {W}. He'll have them all marching in step. Go and shout it, {H}.",
-		"He said he'd name a man at the Pillars. I've got the count here, and it's Seleucus. I'll be saluting him by the winter, I suppose. Shout it, {H}."],
-	"ptolemy": ["I said I'd name him at the Pillars, and I will. But I've counted, and it's {W}. He asked for Egypt when I was dead. I should have said yes and got rid of him. Go and shout it, {H}.",
-		"He said he'd name a man at the Pillars. I've got the count here, and it's Ptolemy. I'd give a good deal to be able to say I'd lost the paper. Shout it, {H}."]}
+	"menon": ["I'll name him at the Pillars, as I said. But I've counted, and if I had to say it tonight it would be you, {H}. A file leader. Go and shout it, if you've got the stomach.",
+		"He said he'd name a man at the Pillars. He won't be there, so all we've got is the count, and if it stopped tonight it would be you, {H}. He'd have laughed himself sick. Go and shout it, if you've got the stomach."],
+	"perdiccas": ["I'll name him at the Pillars, as I said. If I had to say it tonight it would be {W}. He had the ring off my hand before I was cold, and he's paid for it since. Go and shout it, {H}.",
+		"He said he'd name a man at the Pillars. I've got the count as it stands tonight, and it's me. I didn't cook it. Go on, {H}. Shout it."],
+	"craterus": ["I'll name him at the Pillars, as I said. If I had to say it tonight it would be {W}. He's the only one of them who wasn't standing round my bed. Go and shout it, {H}.",
+		"He said he'd name a man at the Pillars. I've got the count as it stands tonight, and it's Craterus. He was in Cilicia with a fever while the rest of us did the worrying. Shout it, {H}, before I change my mind."],
+	"seleucus": ["I'll name him at the Pillars, as I said. If I had to say it tonight it would be {W}. He'd have them all marching in step. Go and shout it, {H}.",
+		"He said he'd name a man at the Pillars. I've got the count as it stands tonight, and it's Seleucus. I'd better start practising my salute. Shout it, {H}."],
+	"ptolemy": ["I'll name him at the Pillars, as I said. If I had to say it tonight it would be {W}. He asked for Egypt when I was dead. I should have said yes and got rid of him. Go and shout it, {H}.",
+		"He said he'd name a man at the Pillars. I've got the count as it stands tonight, and it's Ptolemy. I'd give a good deal to be able to say I'd lost the paper. Shout it, {H}."]}
 ## what is said once it has been shouted: the name you were given, or your own over his. [alive, dead]
 const HEIR_AFTER := {
 	"given": ["Good. Now they've all heard it, and the other three will be writing letters by morning.", "Well, it's out. The others will be writing letters by morning, and so will I."],
@@ -620,7 +635,7 @@ const RULES := [
 
 # ------------------------------------------------------------------ finding a line
 
-const TURN := [0, 0, 1, 0, 1, 0, 2]      ## where on his list each chapter stands: whoever has the wing twice gets two of them
+const TURN := [0, 0, 1, 0, 1, 0, 2, 0]      ## where on his list each chapter stands: whoever has the wing twice gets two of them
 
 static func _seed(camp: Campaign) -> int:
 	return absi(hash(str(camp.data.roster[0].uid))) if camp and camp.data.get("roster", []).size() else 0
@@ -686,7 +701,8 @@ static func opening(sc: Scenario) -> Array:
 		var minds := Rivals.passed_over(sc.camp, who)
 		if minds != "": out.append(line(sc.camp, "minds", minds))
 	out.append_array(_sore_line(sc.camp, who, "wing"))
-	out.append(line(sc.camp, "wing", who))
+	var here: Array = WING_AT.get(sc.id(), {}).get(who, [])
+	out.append(line(sc.camp, "wing", who) if here.is_empty() else {"c": who, "t": pick(sc.camp, "wing" + sc.id(), here)})
 	return out
 
 # ------------------------------------------------------------------ a man you have wronged
@@ -769,7 +785,7 @@ static func judgement(camp: Campaign, b: Battle, page: Dictionary) -> Array:
 	var l := _kings(two, {"W": w, "R": reason(b, page, false)})
 	# he reads out his own
 	if page.who == "perdiccas":
-		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[_at(camp, "judge" + key, 2)] if page.final and not mine else two[1], {"W": w, "R": reason(b, page, true)})
+		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[_at(camp, "judge" + key, 2)] if "{W}" in str(two[1]) and not mine else two[1], {"W": w, "R": reason(b, page, true)})
 	var out := [l]
 	if Rivals.of(b).get("left", false): out.append(line(camp, "left", page.who))
 	if page.final: out.append(_kings(HEIR[page.says], {"W": name_of(page.says)}))
@@ -913,6 +929,7 @@ static func all() -> Array:
 	var put := func(where: String, who: String, t: String) -> void: out.append([where, who, _fill(t, args)])
 	for id: String in ABOUT: put.call("about", "", ABOUT[id])
 	for id: String in MEN: for m: String in MEN[id]: for t: String in MEN[id][m]: put.call("%s %s" % [id, m], id, t)
+	for ch: String in WING_AT: for id: String in WING_AT[ch]: for t: String in WING_AT[ch][id]: put.call("wing " + ch, id, t)
 	for id: String in SECRETS: for l: Dictionary in SECRETS[id]: put.call("secret " + id, l.c, l.t)
 	for x: Array in [["opis", OPIS], ["opis", OPIS_CALL], ["supper", SUPPER], ["rules", RULES]]:
 		for l: Dictionary in x[1]:

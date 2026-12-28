@@ -243,7 +243,7 @@ static func arrive(sc: Scenario) -> void:
 	var w := wake(sc.camp)
 	for u in b.side_units("A"):
 		if u.rec is Dictionary and not u.hero and int(u.rec.get("blown", -1)) == int(sc.camp.data.ch): u.mor = minf(u.mor, BLOWN)
-	var less := mini(MARKS, w.let_go * MARK)
+	var less := mini(MARKS, w.let_go * MARK) if sc.heard_of_us() else 0
 	if less and Army.on(b): b.army.B.ledger = float(less); b.army.shown = Army.bar(b)
 	if w.fewer > 0 and sc.of_carthage():
 		var n := 0
@@ -281,7 +281,7 @@ static func news(sc: Scenario) -> Array:
 	var thin := int(sc.state.get("thin", 0))
 	if n: out.append("They're %s short%s. You caught those running last time." % ["one company" if n == 1 else "two companies", ", and another has %s of its men missing" % PART[thin] if thin else ""])
 	elif thin: out.append("One of their companies has %s of its men missing. You caught them running last time." % PART[thin])
-	var m := mini(MARKS, wake(sc.camp).let_go * MARK)
+	var m := mini(MARKS, wake(sc.camp).let_go * MARK) if sc.heard_of_us() else 0
 	if m: out.append("They've heard you let the others go. Their army starts with %d less morale." % m)
 	return out
 
@@ -384,7 +384,8 @@ static func best(b: Battle) -> String:
 	var haul := catch_list(b)
 	var worth := 0
 	for x: Array in haul: worth += quarters(x[1])
-	var left := Campaign.CHAPTERS.size() - 1 - int(b.scenario.camp.data.ch)
+	# (Rome hasn't heard about it, so Carthage is the last place it counts)
+	var left := maxi(0, Campaign.CHAPTERS.size() - 2 - int(b.scenario.camp.data.ch))
 	var s := {"ride": mini(room(b), worth) * 130.0 / WHOLE - haul.size() * 6.0, "camp": CAMP_GOLD + 30.0, "go": RANSOM + (left * 14.0 if w.let_go * MARK < MARKS else 0.0)}
 	var k := "go"
 	for x: Dictionary in choices(b): if x.ok and s[x.k] > s[k]: k = x.k
