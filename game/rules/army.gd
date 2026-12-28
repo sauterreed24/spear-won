@@ -213,6 +213,10 @@ static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var hurt := side + (part * ROUTED if runs else 0.0) + Plan.would_cost(b, d, runs, f.a.flank > 0)
 	var least := 0 if s.get("thin", false) or many < THIN else 1
 	var last: bool = _in(d, fld) and not d.routed and fighting(b, d.side, fld) - 1 <= least and not (fld.is_empty() and d.side == "B" and b.scenario and b.scenario.coming().size())
+	if b.scenario and not d.routed:
+		var worse: int = b.scenario.break_price(a, d, bool(f.ranged), f.a.flank)
+		dead += worse
+		if runs: hurt += worse
 	var p := 0.0
 	if was - dead <= 0.0 or last: p += f.kill_p
 	if was - hurt <= 0.0 or (last and runs): p += 1.0 - f.kill_p
@@ -304,7 +308,8 @@ static func worth(b: Battle, u: Unit, t: Unit, fc: Dictionary) -> float:
 	if f.is_empty() and not on(b) or not _in(t, f): return 0.0
 	if t.routed: return -12.0
 	var s := 0.0
-	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve() + fc.a.press * b.PRESS_HEART) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0
+	if fc.kill_p < 0.5 and t.mor - (fc.a.dmg * 0.45 + [0, 8, 16][fc.a.flank] * b.nerve() + fc.a.press * b.PRESS_HEART) * (0.65 if t.has_tr("steady") else 1.0) <= 0.0: s += 20.0 + b.scenario.break_price(u, t, fc.ranged, fc.a.flank) * 5.0
+	elif fc.kill_p >= 0.5: s += b.scenario.break_price(u, t, fc.ranged, fc.a.flank) * 5.0
 	var book := _book(b, t.side, f)
 	if fc.a.flank and (int(book.ft) != b.turn or int(book.fn) * FLANK < flank_most(f)): s += 4.0
 	var home := camp(b, u.side)

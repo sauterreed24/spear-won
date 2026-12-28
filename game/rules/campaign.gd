@@ -17,6 +17,7 @@ const CHAPTERS := [
 	{"id": "tunis", "n": "The White Tunis", "date": "Spring 321 BC · midday", "tod": "day", "slots": 10, "par": 11, "act": 2},
 	{"id": "byrsa", "n": "The Walls of Carthage", "date": "Summer 321 BC · dusk, a storm off the sea", "tod": "dusk", "slots": 10, "par": 14, "act": 2, "wx": "storm"},
 	{"id": "forks", "n": "The Caudine Forks", "date": "Autumn 321 BC · morning, mist on the hills", "tod": "day", "slots": 10, "par": 11, "act": 3, "wx": "mist"},
+	{"id": "luceria", "n": "Luceria", "date": "Summer 320 BC · noon", "tod": "day", "slots": 10, "par": 11, "act": 3},
 ]
 
 static func rec(t: String, lvl: int, o: Dictionary = {}) -> Dictionary:
@@ -274,6 +275,7 @@ func win_battle(b: Battle, res: Dictionary, rng_pick: float = randf()) -> Dictio
 	King.settle(self, b)
 	var after := Pursuit.settle(self, b)
 	var meta := chapter_meta()
+	Tablet.keep(self, b)
 	var pay := roundi(float(res.get("talents", 0)) * (1.2 if "t1" in data.hero.skills else 1.0))
 	data.talents = int(data.talents) + pay
 	for k in res.get("unlock", []):

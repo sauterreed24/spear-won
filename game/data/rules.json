@@ -1572,6 +1572,29 @@
     "guard": "Veturius pulls his shield up to his chin."
    },
    "deceive": 0.15
+  },
+  "papirius": {
+   "cry": "Hold your places till I tell you!",
+   "base": "principes",
+   "n": "L. Papirius",
+   "title": "Consul of Rome",
+   "fac": "rom",
+   "hp": 330,
+   "atk": 31,
+   "def": 21,
+   "mv": 8,
+   "N": 3,
+   "m": "consul",
+   "port": "papirius",
+   "abil": [
+    "oath"
+   ],
+   "tells": {
+    "strike": "Papirius steps in like a man half his age.",
+    "feint": "Papirius glances at your left shoulder.",
+    "guard": "Papirius plants his feet and waits."
+   },
+   "deceive": 0.35
   }
  },
  "ranks": [

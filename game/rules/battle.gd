@@ -575,6 +575,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	mult *= Rivals.hits(self, a, d, counter, mods, flank)
 	if a.cap != "" or d.cap != "": mult *= WarCaptains.hits(self, a, d, ranged, counter, flank, mods) if mode == "war" else Captains.hits(self, a, d, ranged, counter, flank, mods)
 	if scenario: mult *= scenario.dmg_mult(a, d, ranged, mods)
+	if scenario and not counter: mult *= scenario.blow_mult(a, d, ranged, flank, mods)
 	if mode == "war" and not counter: mult *= Gifts.hit(scenario, a, d, a_hex, mods)
 	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
 	if a.king and not counter: mult *= King.EASY; mods.append(["The Companions keep him back", King.EASY])
@@ -703,6 +704,13 @@ static func kill_chance(dmg: float, crit: float, hp: float) -> float:
 	var c := clampf(crit / 100.0, 0, 1)
 	return (1 - c) * p.call(dmg) + c * p.call(dmg * 1.6)
 
+## how hard they strike back, when the scenario has something to say about that (Tablet): [how many times as hard, why], or []
+func answer(a: Unit, d: Unit, ranged: bool, flank: int) -> Array: return scenario.answer(a, d, ranged, flank) if scenario else []
+static func _answered(r: Dictionary, k: Array) -> void:
+	if k.is_empty(): return
+	r.dmg = maxi(1, jround(r.dmg * k[0]))
+	r.mods.append([k[1], k[0]])
+
 func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 	if a_hex == null: a_hex = hex_of(a)
 	var ranged := HexMap.dist(a_hex, hex_of(d)) > 1
@@ -717,8 +725,9 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 		d.hp = d_hp
 		c = calc(d, a, hex_of(d), ranged, true)
 		d.hp = tmp
+		_answered(c, answer(a, d, ranged, f.flank))
 	var vantage := (d.hero and d.side == "A" and has_skill("v2") and not ranged) or (d.braced and a.cls in ["cav", "lcav", "chariot"] and not ranged)
-	if vantage and can_counter(d, a, a_hex): c = calc(d, a, hex_of(d), ranged, true)
+	if vantage and can_counter(d, a, a_hex): c = calc(d, a, hex_of(d), ranged, true); _answered(c, answer(a, d, ranged, f.flank))
 	var kill_p := kill_chance(f.dmg, f.crit, d.hp)
 	var die_p := (1.0 - kill_p) * kill_chance(c.dmg, c.crit, a.hp) if c else 0.0
 	var out := {"a": f, "c": c, "ranged": ranged, "vantage": vantage, "d_hp": d_hp, "kill_p": kill_p, "die_p": die_p,
@@ -781,6 +790,7 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0
 		if d.cap != "" and mode == "war": WarCaptains.broke(self, d, src)
 		elif d.cap != "": Captains.broke(self, d, src)
 		Rivals.broke(self, d, src)
+		if scenario: scenario.on_broke(d, src)
 		for n in map.neighbors(hex_of(d)):
 			var o := unit_at(n)
 			if o and o.side == d.side and not o.routed: o.mor -= 12 * nerve()
@@ -848,6 +858,7 @@ func die(d: Unit, src: Unit) -> void:
 	if d.cap != "" and mode == "war": WarCaptains.broke(self, d, src)
 	elif d.cap != "": Captains.broke(self, d, src)
 	Rivals.broke(self, d, src)
+	if scenario: scenario.on_broke(d, src)
 	if lord: Army.lord_fell(self, d)
 	Army.note(self)
 	if scenario: scenario.on_death(d)
@@ -932,6 +943,7 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 	var d_turn := -1 if ranged else HexMap.dir_to(hex_of(d), a_hex)
 	var fc := forecast(a, d)
 	if mode == "war": Fields.opened(self, a, d)
+	_answer = answer(a, d, ranged, fc.a.flank)
 	emit("clash", {"a": a.id, "d": d.id, "ranged": ranged})
 	if opts.get("rush"): a.rush_now = true
 	if opts.get("wedge"): a.wedge_now = true
@@ -974,9 +986,11 @@ func _attack(a: Unit, d: Unit, opts: Dictionary) -> void:
 	if hex_of(d) != was: Rivals.drove(self, a, d, was)      # a blow that drives them off a marshal's men has saved him
 	check_boss_phases()
 
+var _answer := []                ## how hard the blow back is in the exchange going on
 func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit, d_turn: int, opts: Dictionary) -> void:
 	if not x.alive() or not y.alive(): return
 	var r := calc(x, y, hex_of(x), ranged, is_counter)
+	if is_counter: _answered(r, _answer)
 	var dmg := jround(r.dmg * rng.randf_range(0.92, 1.08))
 	var crit: bool = rng.randf() * 100 < r.crit
 	if crit: dmg = jround(dmg * 1.6)
@@ -998,6 +1012,7 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 			Army.flanked(self, y)
 			Foe.flanked(self, y)
 			Plan.flanked(self, y)
+	if not is_counter: Tablet.strikes(self, x, y, ranged, r.flank, dmg)
 	apply_damage(y, dmg, x, r.flank, r.press)
 	Rivals.struck(self, x, y, is_counter)
 	if not is_counter and not ranged: y.sides |= 1 << HexMap.dir_to(hex_of(y), hex_of(x))

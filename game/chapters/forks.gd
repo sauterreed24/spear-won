@@ -130,4 +130,4 @@ func choose(i: int) -> Dictionary:
 	f[DID[i]] = 1
 	f.caudine = x
 	var gone: Array = x.out.map(func(l: Dictionary) -> String: return l.k if l.t in ForksTalk.NAMES else "")
-	return {"lines": ForksTalk.after(i, Story.now(self), ForksTalk.NAMES.keys().filter(func(k: String) -> bool: return not k in gone)), "talents": PAID[i], "unlock": ["samnite"] if i == ForksTalk.YOKE else [], "log": ForksTalk.log(i), "final": true}
+	return {"lines": ForksTalk.after(i, Story.now(self), ForksTalk.NAMES.keys().filter(func(k: String) -> bool: return not k in gone)), "talents": PAID[i], "unlock": ["samnite"] if i == ForksTalk.YOKE else [], "log": ForksTalk.log(i)}

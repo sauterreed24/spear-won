@@ -1556,7 +1556,7 @@ func _cavalry(out: String) -> void:
 
 ## every story battle (or the ones named) as it opens, then at fighting distance behind Menon
 func _tour(out: String, only: Array) -> void:
-	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
 	for key: String in order:
 		if not only.is_empty() and not only.has(key): continue
 		camp = Campaign.create()
@@ -1698,7 +1698,7 @@ func _opening_run(out: String, secs: Array, hour := false) -> void:
 
 func _look_shot(out: String, a: Array) -> void:
 	camp = Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}[a[0]]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}[a[0]]
 	var bt := Chapters.make(a[0]).build(camp, 1.0, 11)
 	bt.take_events()
 	_clear()

@@ -31,7 +31,8 @@ const HABIT := {
 	"sosistratus": ["cautious", "Sosistratus opens on guard. Hurt him and he goes back to it."],
 	"ptolemy": ["vengeful", "Hurt Ptolemy and he uses the move that beats yours next round."],
 	"postumius": ["stubborn", "Sp. Postumius fights by the drill book. If a move works, he repeats it."],
-	"veturius": ["cautious", "Veturius starts behind his shield and goes back to it when he's hurt."]}
+	"veturius": ["cautious", "Veturius starts behind his shield and goes back to it when he's hurt."],
+	"papirius": ["vengeful", "Papirius has read about you. Hurt him and next round he picks the move that beats yours."]}
 
 const MEET := {
 	"bostar": "A file leader, come to fight a captain of the Sacred Band. All right. Come on.",
@@ -45,7 +46,8 @@ const MEET := {
 	"hasdrubal": "I am Hasdrubal, and this is my city. Come and take it from me.",
 	"sosistratus": "The Six Hundred run Syracuse. We don't take orders from a king's officer.",
 	"postumius": "Rome doesn't bargain with invaders. Draw your sword.",
-	"veturius": "I've a bad hip and a good shield, Macedonian. You'll have to come to me."}
+	"veturius": "I've a bad hip and a good shield, Macedonian. You'll have to come to me.",
+	"papirius": "I've read about you. You drop your left shoulder. Come on, then."}
 
 const CHALLENGE := ["{H} steps out of the line. \"You and me. Here.\"", "\"Let the armies watch, general.\"", "\"No more hiding behind your men.\""]
 
