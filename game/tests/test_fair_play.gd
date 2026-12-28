@@ -2,7 +2,7 @@ extends GutTest
 ## What people who played R20 ran into: ground nobody marched to on purpose, turns that came back, promises kept that were
 ## called broken, and the numbers a player needs before he gives an order rather than after it.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
 
 func _built(key: String, seed_v := 7) -> Battle:
 	seed(7)

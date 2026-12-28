@@ -2,7 +2,7 @@ extends GutTest
 ## What an army has left: what takes it down, what brings it back, the camps, the break, and that killing the general
 ## never decides a battle alone.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
 
 func _battle(key := "beach", seed_v := 7) -> Battle:
 	var c := Campaign.create()
