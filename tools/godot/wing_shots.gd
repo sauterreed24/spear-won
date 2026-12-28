@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the marshal on the wing and the captains on the battle screen, for looking at. Run it the way king_shots.gd is run,
-## with BODY set to this file's full path. CH is the battle (halycus, eryxA, lily, landing, tunis, byrsa) and WANT one of the functions below
+## with BODY set to this file's full path. CH is the battle (halycus, eryxA, lily, landing, tunis, byrsa, forks) and WANT one of the functions below
 var out := OS.get_environment("OUT")
 func env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 func _ready() -> void: _go()

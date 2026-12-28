@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../game"
 n=${1:-24}; diff=${2:-1.0}; seed=${3:-100}; both=${4:--}; shift $(($# > 4 ? 4 : $#))
-keys=("$@"); [ ${#keys[@]} -gt 0 ] || keys=(byrsa tunis lily eryxB landing halycus beach eryxA)
+keys=("$@"); [ ${#keys[@]} -gt 0 ] || keys=(forks byrsa tunis lily eryxB landing halycus beach eryxA)
 out=${OUT:-$(mktemp)}; : > "$out"
 export KEEP=${KEEP:-$(mktemp -d)}
 for k in "${keys[@]}"; do for ((i = 0; i < n; i += 4)); do echo "$k $diff 4 $((seed + i)) $both"; done; done |

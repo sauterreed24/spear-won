@@ -127,7 +127,7 @@ if kind == "war":
 else:
     pct = lambda a, b: f"{100 * a / max(1, b):.0f}%"
     for r in rows: by.setdefault(r["key"], []).append(r)
-    by = collections.OrderedDict(sorted(by.items(), key=lambda kv: "beach eryxA eryxB halycus lily landing tunis byrsa".find(kv[0])))
+    by = collections.OrderedDict(sorted(by.items(), key=lambda kv: "beach eryxA eryxB halycus lily landing tunis byrsa forks".find(kv[0])))
     print(f"{'battle':9}{'tries':>6}{'won':>5}{'first':>7}{'in four':>9}{'turns won':>12}{'all':>5}{'blows':>7}{'bar swaps':>10}{'some':>6}{'left':>6}{'boss dead':>10}{'his blow':>9}{'king':>6}{'plans':>6}{'sprung':>7}{'broken':>7}")
     for k, v in by.items():
         w = [r for r in v if r["win"]]
@@ -216,7 +216,7 @@ else:
         moved = lambda r, a: sum(bool(x) for x in (r["rival"]["saved"], r["rival"]["stolen"], r["rival"]["left"], r["rival"]["borrowed"], r["rival"]["called"], a and r["rival"]["favour"]))
         print("  things that moved a bone in the middle battle:", f"{med([moved(r, False) for r in with_him]):.0f}, and {med([moved(r, True) for r in with_him]):.0f} with the favours asked of us the evening before. None at all in", share(sum(moved(r, True) == 0 for r in with_him), len(with_him)))
         if any("need" in r for r in rows): print("  a company of his in trouble as our turn opened:", sum(r["need"][0] > 0 for r in with_him), "battles, and we had a blow to save it in", sum(r["need"][1] > 0 for r in with_him))
-        later = [r for r in rows if r["key"] in ("halycus", "lily", "landing", "tunis", "byrsa") and r["try"] == 1]
+        later = [r for r in rows if r["key"] in ("halycus", "lily", "landing", "tunis", "byrsa", "forks") and r["try"] == 1]
         print("  battles that came after a shout, won at the first try:", share(sum(r["win"] for r in later), len(later)))
     # the captains who come back, and the fields left behind (sections 6 and 7)
     met = [r for r in rows if r.get("captain") and r["key"] != "eryxA"]
