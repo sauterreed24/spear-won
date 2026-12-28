@@ -183,11 +183,11 @@ static func fates(roster: Array) -> Array:
 	return out
 
 const FATES := {
-	"both": ["wears all his wreaths at once when he's drunk", "was offered a town to govern and asked for a farm", "gave a wreath to each of his sons so they'd stop fighting over them"],
-	"wreath": ["hung his wreath over the door of a wine shop in Syracuse and serves behind the counter", "sent his wreath home to his mother", "keeps his wreath in a cooking pot so it won't get crushed",
+	"both": ["wears all his wreaths at once when he's drunk", "has been offered a town to govern and would sooner have a farm", "has sent a wreath to each of his sons so they'll stop fighting over them"],
+	"wreath": ["has bought half a wine shop in Syracuse, and his wreath is over the door until he gets there", "sent his wreath home to his mother", "keeps his wreath in a cooking pot so it won't get crushed",
 		"sold his wreath, regretted it and paid double to get it back", "wears his wreath under his helmet and says it doesn't itch"],
-	"broken": ["can still name every man he lost", "went back along the coast that winter to put stones on the graves", "drills new men and doesn't tell them why he's so hard on them",
-		"wrote to the families himself. It took him until spring", "asked for no reward and was given one anyway", "says his company was the best in the army and won't hear about the other kind"],
-	"plain": ["took his pay and bought olive trees near Neapolis", "is marching west with the king", "married a baker's daughter in Tunis and says the bread was the reason",
+	"broken": ["can still name every man he lost", "has paid a mason in Tunis to put stones on the graves", "drills new men and doesn't tell them why he's so hard on them",
+		"is writing to the families himself. He does two a night", "asked for no reward and was given one anyway", "says his company was the best in the army and won't hear about the other kind"],
+	"plain": ["has bought olive trees near Neapolis and asks everybody who comes from there how they're doing", "is on the road to Luceria with the king", "married a baker's daughter in Tunis and says the bread was the reason",
 		"is still arguing about whose turn it was to carry the tent poles", "bought a share in a grain ship and gets seasick just looking at it", "owes money to four other captains and has volunteered for the next march",
 		"is teaching the king's grooms to swear in Punic", "sleeps until noon and nobody has dared to wake him"]}

@@ -160,14 +160,15 @@
    "cat": "time",
    "t": "What Happens in This Story",
    "sub": "The alternate timeline",
-   "b": "[indent]◆ [b]Summer 323[/b] Alexander is taken for dead at Babylon and wakes up an hour later. He can no longer raise his voice.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece. The other marshals are each given a command in the west.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king has a hypaspist file leader named Menon shout his orders for him. Carthage starts calling him the Dead King.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
+   "b": "[indent]◆ [b]Summer 323[/b] Alexander is taken for dead at Babylon and wakes up an hour later. He can no longer raise his voice.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece. The other marshals are each given a command in the west.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king has a hypaspist file leader named Menon shout his orders for him. Carthage starts calling him the Dead King.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n[indent]◆ [b]Autumn 321[/b] Act III. A Samnite asks for help against Rome and the army crosses to Italy. Two Roman armies walk into the valley at Caudium, as they did in our history. The Pillars of Heracles have to wait.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
    "h": "",
    "a": "",
    "pl": "",
    "rel": [
     "fork",
     "eleventh",
-    "livy"
+    "livy",
+    "caudineforks"
    ],
    "por": ""
   },
@@ -176,12 +177,14 @@
    "cat": "time",
    "t": "Livy’s Question",
    "sub": "If Alexander had turned west",
-   "b": "Livy asked this first. Around 25 BC the Roman historian broke off his history of the Samnite wars to ask what would have happened if Alexander had lived and invaded Italy. His answer, in Book 9, was patriotic. Rome had dozens of commanders as good as Alexander, legions it could replace after every defeat, and a Senate that never gave up. Livy thought Alexander would have found Italy much harder than Persia.\n\nLater writers were less sure. The Greek historian Arrian repeats a story he didn’t believe himself, that Roman envoys came to Babylon in 323 to meet the king, and that Alexander saw how they carried themselves and predicted Rome would be great.\n\nI start from the same question. I just send Alexander first where his own plans pointed, at Carthage.",
+   "b": "Livy asked this first. Around 25 BC the Roman historian broke off his history of the Samnite wars to ask what would have happened if Alexander had lived and invaded Italy. His answer, in Book 9, was patriotic. Rome had dozens of commanders as good as Alexander, legions it could replace after every defeat, and a Senate that never gave up. Livy thought Alexander would have found Italy much harder than Persia.\n\nThe man he had in mind was Lucius Papirius Cursor, who commanded against the Samnites after the Caudine Forks. Cursor means the runner. Livy says nobody in the army could beat him on foot and that he ate enormously. Once his horsemen asked to be let off some of their duties, as they’d done well in a battle. All right, he said, they needn’t stroke their horses’ backs any more when they got down. Another time an officer from Praeneste had been slow to bring his men into the line. Papirius sent for him and told the lictor to get out his axe, and when the man had gone white he had the lictor chop out a root that people might trip over. Many Romans of the time, according to Livy, thought of him as the general to set against Alexander if he ever came to Europe.\n\nLater writers were less sure. The Greek historian Arrian repeats a story he didn’t believe himself, that Roman envoys came to Babylon in 323 to meet the king, and that Alexander saw how they carried themselves and predicted Rome would be great.\n\nI start from the same question. I just send Alexander first where his own plans pointed, at Carthage, and he gets to Italy afterwards.",
    "h": "",
    "a": "",
    "pl": "",
    "rel": [
     "rome",
+    "caudineforks",
+    "alexepirus",
     "lastplans"
    ],
    "por": ""
@@ -286,6 +289,7 @@
    "pl": "[b]In War mode.[/b] Levies cost less to raise and to keep, and routed Roman companies rally where others would run. Roman cavalry is weak, and Rome gets no bonus from the sea. The legions here are a little early, since the full manipular system is better attested somewhat after 322. Rome holding part of Sicily is alternate history. The Romans first crossed to Sicily in 264 BC to help Messana, and that started the First Punic War.",
    "rel": [
     "postumius",
+    "samnites",
     "legion",
     "livy",
     "messana"
@@ -379,8 +383,27 @@
    "a": "",
    "pl": "",
    "rel": [
+    "alexepirus",
+    "samnites",
     "rome",
     "realtime"
+   ],
+   "por": ""
+  },
+  {
+   "id": "samnites",
+   "cat": "powers",
+   "t": "The Samnites",
+   "sub": "Hill peoples of the southern Apennines",
+   "b": "The Samnites lived in the mountains east of Campania. They spoke Oscan, a cousin of Latin, and kept sheep, which they walked down to the plains for the winter and back up in the spring. There were four peoples, the Pentri, Caudini, Hirpini and Caraceni, with few towns of any size and a great many forts on hilltops. Each people chose its own magistrate, a [i]meddix[/i], and in wartime they fought together under one commander.\n\nTheir graves are full of armour. A free man wore a broad bronze belt, and the better-off had a breastplate made of three bronze discs. Painted tombs at Paestum and Capua show men like that, with feathers standing up on their helmets.\n\nThey fought Rome three times between 343 and 290 BC. The second war, from 326 to 304, was the longest, and the Caudine Forks was the worst day the Romans had in it.",
+   "h": "Rome won in the end, by building colonies and roads round the mountains until there was no way out of them. The Samnites fought on the side of Pyrrhus and then of Hannibal, and they were among the last to hold out when Rome’s Italian allies rose against her in 91 BC.",
+   "a": "Pontius brings two companies of his own to the Forks, and shepherds with spare shields to stand on the paths nobody else can hold. The shepherds with shields are invented. In Livy the men dressed as shepherds were soldiers.",
+   "pl": "",
+   "rel": [
+    "pontius",
+    "caudineforks",
+    "rome",
+    "legion"
    ],
    "por": ""
   },
@@ -403,6 +426,22 @@
     "mallians"
    ],
    "por": "alexander"
+  },
+  {
+   "id": "alexepirus",
+   "cat": "leaders",
+   "t": "Alexander of Epirus",
+   "sub": "The king’s uncle, killed about 331 BC",
+   "b": "He was the brother of Olympias, so he was Alexander’s uncle, and Philip put him on the throne of Epirus. In 336 he married Alexander’s sister Cleopatra, who was also his own niece. Philip was stabbed to death at that wedding.\n\nIn 334, while his nephew crossed into Asia, he crossed into Italy to fight for Tarentum against the hill peoples. He did well. He beat the Samnites and Lucanians near Paestum and made a treaty with Rome. Then he quarrelled with the Tarentines and was left with fewer friends than he needed.\n\nThe oracle at Dodona had told him to keep away from the city of Pandosia and the river Acheron. There was a Pandosia at home in Epirus, near an Acheron, and he was glad to put the sea between them and himself. Livy says he was cut off by the enemy in southern Italy and came to a river in flood with its bridge down. One of his men swore at it by name, and the name was Acheros. He rode in all the same, and a Lucanian exile from his own army killed him with a javelin before he reached the bank. The town nearby was called Pandosia.",
+   "h": "He was supposed to have complained that in Italy he had met men, while his nephew was fighting women in Asia. Livy and Gellius both have some version of it. In Curtius it is Cleitus who repeats it to the king, over supper at Maracanda in 328, on the night Alexander killed him.",
+   "a": "The king still minds about it. He wants to see the river.",
+   "pl": "",
+   "rel": [
+    "alexander",
+    "epirus",
+    "livy"
+   ],
+   "por": ""
   },
   {
    "id": "ptolemy",
@@ -576,14 +615,34 @@
    "cat": "leaders",
    "t": "Spurius Postumius Albinus",
    "sub": "Consul of Rome in 334 and 321 BC",
-   "b": "In 321, as consul with Titus Veturius, Postumius marched two Roman armies into the narrow pass of the Caudine Forks to relieve a town said to be under siege. The Samnite general Gavius Pontius had set a trap. Both ends of the pass were blocked, and the Romans surrendered. Every soldier was stripped of his arms and armour and made to walk under a yoke of spears.\n\nBack in Rome, Postumius told the Senate that the peace he had sworn didn’t bind the Roman people, and offered to be handed over to the Samnites in chains. The Samnites wouldn’t take him.",
+   "b": "In 321, as consul with Titus Veturius, Postumius marched two Roman armies into the narrow pass of the Caudine Forks to relieve a town said to be under siege. The Samnite general Gavius Pontius had set a trap. Both ends of the pass were blocked, and the Romans surrendered. Every soldier was stripped of his arms and armour and made to walk under a yoke of spears.\n\nBack in Rome, Postumius told the Senate that the peace he had sworn didn’t bind the Roman people, and offered to be handed over to the Samnites in chains. The Samnites wouldn’t take him.\n\nTitus Veturius Calvinus was consul with him both times, in 334 and again in 321.",
    "h": "",
-   "a": "In War mode he leads Rome’s armies in Sicily. The real Postumius wasn’t consul in 322, and no Roman army had been to Sicily.",
+   "a": "In the story he and Veturius lead the two armies in the valley. Livy has them march and give up together. Here they don’t much like each other and neither tells the other where he is going, and that is invented. In War mode he leads Rome’s armies in Sicily. The real Postumius wasn’t consul in 322, and no Roman army had been to Sicily.",
    "pl": "",
    "rel": [
-    "rome"
+    "rome",
+    "caudineforks",
+    "pontius",
+    "yoke"
    ],
    "por": "postumius"
+  },
+  {
+   "id": "pontius",
+   "cat": "leaders",
+   "t": "Gavius Pontius and his Father",
+   "sub": "Samnites of Caudium, 321 BC",
+   "b": "Gavius Pontius led the Samnites at the Caudine Forks. Livy calls him the best soldier and commander they had, and the son of a man even better known for his good sense.\n\nThe father is Herennius Pontius. In Livy he is too old to fight, so when the Romans are caught his son sends to ask him what to do with them. Let them all go unhurt, he says. The son doesn’t like that and asks again. Kill every one of them, he says. They think the old man’s mind has gone, and they bring him to the camp in a wagon to explain. The first way might make a friend of a powerful people for good. The second would put off the next war for as long as it took Rome to raise two more armies. When they ask about something in between, he says that way wins no friends and removes no enemies. His son did it all the same.\n\nCicero has another story about the father, whom he calls Gaius. He puts him at Tarentum as a younger man, listening to Archytas the philosopher, with Plato in the room.",
+   "h": "In Livy the Romans beat the Samnites the next year at Luceria and send Pontius himself under the yoke, though Livy admits that his sources didn’t agree about who was in command. A Samnite general called Gaius Pontius was led in a Roman triumph and beheaded about thirty years later. If that was the same man, he was old by then.",
+   "a": "In this story Pontius crosses the sea to Carthage to ask for help, and somebody else gets to choose between his father’s answers. The voyage is invented. The answers are Livy’s.",
+   "pl": "",
+   "rel": [
+    "samnites",
+    "caudineforks",
+    "yoke",
+    "postumius"
+   ],
+   "por": "pontius"
   },
   {
    "id": "invented",
@@ -1308,7 +1367,8 @@
    "pl": "",
    "rel": [
     "rome",
-    "postumius"
+    "postumius",
+    "samnites"
    ],
    "por": ""
   },
@@ -1636,6 +1696,40 @@
    "por": ""
   },
   {
+   "id": "caudineforks",
+   "cat": "plans",
+   "t": "The Caudine Forks",
+   "sub": "Near Caudium in Samnium, 321 BC",
+   "b": "Livy tells it in Book 9. Gavius Pontius camped near Caudium without letting anybody know, and sent out ten soldiers dressed as shepherds to graze their flocks in different places near the Roman army. They were all caught, and they all said the same thing. The Samnites were besieging Luceria, across the mountains in Apulia, and the town was about to fall.\n\nTwo roads led there. The long one went round by the coast and was open all the way. The short one went through the Caudine Forks, two narrow wooded passes with a grassy plain between them. The consuls, Titus Veturius and Spurius Postumius, took the short one. They came to the second pass and found it blocked with felled trees and boulders. They turned back, and the way they’d come in was blocked too, with armed men on the heights above it.\n\nLivy says they put up a rampart because they couldn’t think of anything else to do, and in the end they gave up their arms and went out under the yoke. In his version nobody fights. Cicero writes of the consuls as beaten in battle. Nobody is sure of the place either. The valley usually pointed out is the one between Arienzo and Arpaia, on the road from Capua to Benevento, and people have complained for a long time that it isn’t narrow enough.",
+   "h": "Six hundred cavalrymen were left behind as hostages. Livy says the Senate then threw out the peace, on the ground that the consuls had sworn to it without being asked, and sent them back to the Samnites in bonds. Postumius shouted that he was a Samnite citizen now and kneed the Roman herald in the thigh, so that Rome would have a grievance to go to war over. Pontius refused to take him. If Rome didn’t want the peace, he said, she could put her legions back in the pass. The next year Rome won it all back at Luceria.\n\nMany historians doubt the second half. Livy himself mentions a truce, and some think Rome kept to the peace for about five years, until the war began again in 316 or so. The scene with the prisoners is very like what Rome did in 136 BC with Gaius Hostilius Mancinus, who had surrendered an army in Spain, and it may have been copied from that.",
+   "a": "Alexander’s army shuts the trap with Pontius, and Menon is the one who shouts what happens to the prisoners. The six ways out are invented, and so are the shepherds with spare shields and the trees sawn nearly through. That last trick is real, but it belongs to the Gauls in the Litana forest. Herennius’s two answers, the six hundred hostages, the knee and what Pontius said about it are all from Livy.",
+   "pl": "[b]In the game.[/b] Each consul goes for the way out where he sees the fewest shields, and a dashed line on the ground shows which. Stand your men up at the top of a path to turn him away, or have them lie down to draw him in. Bring the trees down once his men are on the path. A company that is still shut in at the end of the enemy’s next turn lays down its shields. He gets harder to fool each time.",
+   "rel": [
+    "pontius",
+    "postumius",
+    "yoke",
+    "litana",
+    "samnites",
+    "livy"
+   ],
+   "por": ""
+  },
+  {
+   "id": "litana",
+   "cat": "plans",
+   "t": "The Litana Forest",
+   "sub": "Northern Italy, 216 BC",
+   "b": "In 216 BC, the year of Cannae, a Roman army under Lucius Postumius Albinus marched into a forest in the country of the Boii, a people of Gaul who lived round modern Bologna. Livy says the Boii had cut through the trees on both sides of the road, so that they stayed standing and would fall at a push. When the column was well inside they pushed the ones at the edges, and those brought down the next.\n\nLivy says Postumius had 25,000 men with him and hardly ten got away, and historians tend to think he has made it larger than it was. Postumius was killed. The Boii took his head to a temple, set the skull in gold and used it to pour offerings to their gods.\n\nHe was a Postumius Albinus, like the consul at the Caudine Forks. About 110 BC another one, Aulus, lost an army to Jugurtha in Africa, and it was sent under the yoke.",
+   "h": "",
+   "a": "Pontius’s men saw through the pines at the Caudine Forks a hundred and five years earlier than this, and nobody has ever said they did.",
+   "pl": "",
+   "rel": [
+    "caudineforks",
+    "postumius"
+   ],
+   "por": ""
+  },
+  {
    "id": "pelium",
    "cat": "plans",
    "t": "Pelium, 335 BC",
@@ -1791,6 +1885,22 @@
     "funeralgames",
     "customs",
     "ptolemy"
+   ],
+   "por": ""
+  },
+  {
+   "id": "yoke",
+   "cat": "life",
+   "t": "Under the Yoke",
+   "sub": "Two spears and one across them",
+   "b": "An army that had given up could be made to walk under a yoke. Livy describes it in his story of Cincinnatus, who did it to the Aequi in 458 BC. Two spears were stuck in the ground and a third was tied across the top, and the beaten men went under it one after another. It said, he explains, that the people had been conquered.\n\nAt the Caudine Forks it was done to Romans. In Livy the consuls went first, with hardly anything on, and then the officers in order of rank and the legions after them. The Samnites stood on both sides with their weapons out and jeered. A man who looked back at them too fiercely could be wounded for it, or killed.\n\nIt happened to Roman armies again. The Tigurini did it in 107 BC, in Gaul, and Jugurtha a couple of years before that, in Africa. The Latin word for the thing is [i]iugum[/i], and to subjugate somebody is to put him under one.",
+   "h": "",
+   "a": "If you choose the yoke, the companies that sat down go under your spear by name. What the Senate does about it is Livy’s.",
+   "pl": "",
+   "rel": [
+    "caudineforks",
+    "pontius",
+    "customs"
    ],
    "por": ""
   },
