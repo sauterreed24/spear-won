@@ -326,6 +326,7 @@ func _process(delta: float) -> void:
 	if _hint_until > 0 and Time.get_ticks_msec() > _hint_until: _hint_until = 0; if aim_k == "": hud.say_hint("")
 	_off_the_ground()
 	if royal.throwing: royal.watch()
+	if _end_asked: _end_when_free()
 	if is_instance_valid(royal.node): royal.node.choosing = not busy and (sel != null or aim_k != "")
 	if preview and preview_orbit:
 		_orbit += delta * 0.04
@@ -3213,7 +3214,29 @@ func _end_turn() -> void:
 		return
 	if royal.throwing: royal.go(); return
 	if _computer: toggle_hurry(); return
+	if busy and b.phase == "player" and not b.over and not _ending and not hud.dialogue_open() and not hud.modal:
+		# pressed while a blow is still being shown: it is remembered, the button says so, and a second press takes it back
+		_end_asked = not _end_asked
+		Audio.sfx("click")
+		hud.end_heard(_end_asked)
+		return
 	if busy or b.phase != "player" or b.over: return
+	_ending = true
+	await _end_it()
+	_ending = false
+
+var _ending := false          ## End turn has been pressed and the turn isn't back with the player yet
+var _end_asked := false       ## it was pressed while something of ours was still being shown
+
+## what was asked for during a blow is done once the field is the player's again
+func _end_when_free() -> void:
+	if busy or drawing or royal.throwing or _computer: return
+	_end_asked = false
+	hud.end_heard(false)
+	if b.phase != "player" or b.over or hud.dialogue_open() or hud.modal: return
+	_end_turn()
+
+func _end_it() -> void:
 	var chasing := WarPursuit.running(b)      # then the button only calls them in
 	if sel and moved and not sel.acted:
 		var prev := sel
@@ -3241,6 +3264,7 @@ func _end_turn() -> void:
 	hud.show_tip(null)
 	if info_unit: info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
 	busy = true
+	hud.end_heard(true)          # the enemy's turn is thought out before any of it is shown
 	field.clear_marks()
 	hud.set_warning("")
 	_teach_end_turn()
@@ -3724,7 +3748,7 @@ func _actions() -> Array:
 				"wall": out.append(["Shield wall", func(): _did(["ability"]); _simple(func(): b.order_wall(u)), pays and why == "", "+35% defence, no flank or rear bonus against them, 40% less from missiles, and nobody pushes them back. Until your next turn. " + why, "wall"])
 				"ready": out.append(["Stand ready", func(): _did(["ability"]); _simple(func(): b.order_ready(u)), pays, "Hold their shots for the first two enemy companies to come into range.", "ready"])
 				_: if why != "": out.append([AB_NAME[ab], func(): pass, false, why + ".", ab])
-		if u.cls != "siege": out.append(["Face", _face_mode, true, "Turn on the spot. It costs nothing. Blows from the side do 25% more damage and from behind 50% more.", "face"])
+		if u.cls != "siege": out.append(["Face", _face_mode, true, "Turn on the spot. It costs nothing. Blows from the side do %d%% more damage and from behind %d%% more." % Battle.sides_said(b).slice(0, 2), "face"])
 	if not moved and not u.away:
 		for k in ["kit", "wine", "pitch"]:
 			if int(b.sup.get(k, 0)) <= 0: continue

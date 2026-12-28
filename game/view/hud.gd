@@ -732,6 +732,16 @@ func set_top(b: Battle, objective: String) -> void:
 	if _ended: _over_top(b.won, b.mode == "war")
 	elif has_meta("chase") or b.mode == "war" and PursuitView.running(b): PursuitView.top(self, b)
 
+## the press has been heard, and what it asked for hasn't begun to show yet
+func end_heard(on: bool) -> void:
+	calm_end()
+	if on == (end_btn.text == HEARD): return
+	if on: _end_was = end_btn.text
+	end_btn.text = HEARD if on else _end_was
+	_say_left()
+const HEARD := "Ending turn"
+var _end_was := "End turn"       ## what it said before: after a break it is another button
+
 ## while the computer moves, End turn becomes Hurry: "" (End turn), "hurry" (press to hurry) or "on"
 var hurry_mode := ""
 func set_hurry(m: String) -> void:

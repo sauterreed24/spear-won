@@ -548,6 +548,11 @@ func _wing(e: Dictionary) -> void:
 				v._settle_later(n, 1.1)
 				Fx.burst(v, n.position, "command", HexMap.HW * 0.6)
 			await v.wait(0.8)
+		"down":
+			# as loud as the death of a captain: it can cost you a debt that lasts the campaign
+			v.hud.banner("%s men are down" % Rivals.whose(e.who), str(e.get("says", "")), "red")
+			Audio.sfx("rear", Vector3.INF, -4.0)
+			await v.wait(1.4)
 		"favour":
 			for n in on: Fx.burst(v, n.position, "command", HexMap.HW * 0.7)
 			Audio.sfx("horn", mid if on.size() else Vector3.INF)

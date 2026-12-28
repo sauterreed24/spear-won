@@ -63,6 +63,7 @@ func _state() -> Dictionary:
 	o.throwing = "royal" in v and v.royal.throwing
 	o.talk = v.hud.dialogue_open(); o.modal = v.hud.modal != null; o.cards = v.hud.has_node("PursuitCards"); o.running = "pursuit" in b and not b.pursuit.is_empty()
 	o.end = _page(v.hud.end_btn.get_global_rect().get_center())
+	o.says = v.hud.end_btn.text
 	o.fc = v.hud.forecast.visible; o.dist = v.rig.dist
 	o.sel = v.sel.id if v.sel else 0
 	o.ours = []; o.foes = []

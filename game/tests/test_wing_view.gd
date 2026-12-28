@@ -588,3 +588,42 @@ func test_his_men_in_trouble_can_be_relieved_from_the_orders() -> void:
 	await wait_seconds(0.6)
 	assert_true(Rivals.of(v.b).saved)
 	assert_eq(Rivals.bone(v.b, "craterus"), 1)
+
+# ------------------------------------------------------------------ End turn is heard
+
+func test_end_turn_pressed_during_a_blow_is_remembered() -> void:
+	var v: BattleView = await _view("halycus")
+	var b := v.b
+	var turn := b.turn
+	v.busy = true                 # as while a blow is shown
+	await _click(v, _mid(v.hud.end_btn))
+	assert_eq(v.hud.end_btn.text, "Ending turn", "the button says it heard")
+	await _click(v, _mid(v.hud.end_btn))
+	assert_eq(v.hud.end_btn.text, "End turn", "a second press takes it back")
+	v.busy = false
+	await wait_process_frames(3)
+	assert_eq(b.turn, turn, "so nothing ends")
+	v.busy = true
+	await _click(v, _mid(v.hud.end_btn))
+	v.busy = false
+	await wait_process_frames(2)
+	await _still(v)
+	assert_eq(b.turn, turn + 1, "and once the blow is done the turn ends, one time")
+	assert_eq(v.hud.end_btn.text, "End turn")
+	assert_false(v._ending)
+
+func test_the_banner_when_both_his_companies_are_down() -> void:
+	var v: BattleView = await _view("halycus")
+	var b := v.b
+	var men := Rivals.men(b)
+	for u in b.side_units("A"):
+		if u.wing != "": continue
+		for c in b.map.cells:
+			if HexMap.dist(c, men[0]) > 6 and HexMap.dist(c, men[1]) > 6 and c.cost() < 3 and b.unit_at(c) == null: b.place_unit(u, c); break
+	b.take_events()
+	for u in men: Rivals.broke(b, u, null)
+	var down := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "wing" and e.what == "down")
+	assert_eq(down.size(), 1, "said once, when the second one goes")
+	assert_string_contains(down[0].says, "Craterus")
+	await v.wing.play(down[0])
+	assert_string_contains(_words(v.hud).to_lower(), "craterus' men are down")

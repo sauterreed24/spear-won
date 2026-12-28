@@ -57,7 +57,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"call": return "Once for each plan you can say what he's up to, and if you're right, breaking it costs his army %d morale where it would have cost %d." % [Plan.PRICE_READ, Plan.PRICE]
 		"bar": return "The bar at the top is the heart left in the two armies, ours on the left, and the one that gets to nothing breaks and runs."
 		"breath": return "A company with no enemy within %d hexes gets some of its men back every turn, so pull one out before it's finished." % Breath.NEAR
-		"flank": return "A blow from the side does a quarter more and one from behind does half as much again, so keep your own line closed."
+		"flank": return "A blow from the side does %d%% more and one from behind %d%% more, so keep your own line closed." % Battle.sides_said(b).slice(0, 2)
 		"press": return "One of theirs has been struck, and another of yours can hit it from a different side this turn for %d%% more, which also breaks its heart faster." % roundi(Battle.PRESS * 100)
 		"push": return "A hard enough blow drives them back a hex, and your men can step into the ground for nothing."
 		"standing": return "Companies you give no orders to keep near %s and fight whatever comes close." % H
@@ -119,7 +119,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"breath":
 			return "A company with no enemy within %d hexes when its turn begins gets back %d%% of its full strength, until it has %d%%, and %d morale with it. The same goes for his. Pull a mauled company out of the line while there's something left of it, and go after his before they've had time to rest." % [Breath.NEAR, roundi(Breath.BACK * 100), roundi(Breath.MOST * 100), Breath.HEART]
 		"flank":
-			return "Strike a company from the side for 25% more damage, and from behind for 50% more. A pike phalanx suffers worse, 45% and 80%. A company with friends beside it defends better, so keep your own line closed."
+			return "Strike a company from the side for %d%% more damage, and from behind for %d%% more. A pike phalanx suffers worse, %d%% and %d%%. A company with friends beside it defends better, so keep your own line closed." % Battle.sides_said(b)
 		"press":
 			return "A company struck hand to hand from a second side in the same turn takes %d%% more damage and loses a lot of heart. From a third side it is worse. The forecast says so when it counts. Shots don't count toward it, and locked shields and open ranks don't suffer from it. The same goes for your own men." % roundi(Battle.PRESS * 100)
 		"push":

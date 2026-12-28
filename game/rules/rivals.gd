@@ -720,10 +720,18 @@ static func _his_ran(b: Battle, u: Unit) -> void:
 	var r := of(b)
 	r.broken = int(r.broken) + 1
 	GamesTalk.say(b, r.who, "ran")
-	if int(r.broken) < 2 or r.left or b.units.any(func(o: Unit) -> bool: return yours(o) and o.alive() and not o.routed and HexMap.dist(o, u) <= ALONE): return
-	r.left = true
-	if _move(b, r.who, -1): b.log_chron("Both of %s companies went down and nobody of yours was near them. %s." % [whose(r.who), bone_words(r.who, bone(b, r.who))], "bad")
-	else: _extra(b, "his_x", 1, "You left him to it")
+	if int(r.broken) < 2 or r.left: return
+	var near: bool = b.units.any(func(o: Unit) -> bool: return yours(o) and o.alive() and not o.routed and HexMap.dist(o, u) <= ALONE)
+	var says := ""
+	if not near:
+		r.left = true
+		if _move(b, r.who, -1):
+			says = "Nobody of yours was near. %s" % bone_words(r.who, bone(b, r.who))
+			b.log_chron("Both of %s companies went down and nobody of yours was near them. %s." % [whose(r.who), bone_words(r.who, bone(b, r.who))], "bad")
+		else:
+			says = "Nobody of yours was near. One more leaf for %s" % NAMES[r.who]
+			_extra(b, "his_x", 1, "You left him to it")
+	b.emit("wing", {"what": "down", "who": r.who, "ids": [u.id], "says": says})
 
 ## a blow has landed: who struck whom, for the thefts and for Perdiccas and Craterus
 static func struck(b: Battle, x: Unit, y: Unit, is_counter: bool) -> void:

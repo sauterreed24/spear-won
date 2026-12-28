@@ -611,6 +611,11 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 ## is a big one
 const SIDE := [[1.25, 1.5], [1.45, 1.8]]
 const WHEEL := [[1.6, 2.25], [1.85, 2.7]]
+## the same four figures for the player to read: from the side and from behind, then the two for pikes
+static func sides_said(b: Battle) -> Array:
+	var out := []
+	for p: Array in SIDE if b and not Plan.on(b) else WHEEL: for k: float in p: out.append(roundi((k - 1.0) * 100))
+	return out
 func side_worth(d: Unit, flank: int) -> float: return (WHEEL if Plan.on(self) else SIDE)[1 if d.d.has("front") else 0][flank - 1]
 
 ## Men struck hand to hand from a second side in the same turn give way, and from a third more so: PRESS harder and

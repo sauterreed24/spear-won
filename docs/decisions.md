@@ -790,3 +790,10 @@ What you see:
 - **A plate takes the click even when it lies over another company's men.** It is what the player sees under the pointer. A click on men no plate covers always picks them.
 - **The browser's engine stays without Godot's deprecated calls,** and a test looks for the one that crept in. Put back, they would make the first download bigger for everybody.
 - **The card of whoever you clicked makes way for the five drawings of his plan.** They're meant to lie along the foot of the screen, and clicking the general put up his card and pushed them into the middle of the field.
+
+## R22, after the second outsider
+
+- **End turn says it heard you.** The button reads "Ending turn" at the press, because the enemy's turn is thought out before any of it is shown (0.9 to 1.5 seconds at the Landing in the browser). Pressed during a blow it is remembered, and a second press takes it back.
+- **A miss with the ships keeps the aim.** It says "Out of reach" and you point again. Escape, a right click or the button puts it down.
+- **A marshal's second company going down gets a banner,** as loud as a captain's death, with what it cost you. It can leave a debt that lasts the campaign.
+- **The flank tips give the figures of the battle you're in:** 60 and 125 in 100 in the story, 25 and 50 in War.

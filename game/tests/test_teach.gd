@@ -467,3 +467,10 @@ func test_two_sides_at_once_is_taught_when_it_can_be_done() -> void:
 	assert_string_contains(v.prompts._body.text, "40%")
 	v.prompts.did("press")
 	assert_eq(v.prompts.cur, "", "and it goes when he does it")
+
+func test_the_flank_prompt_gives_the_figures_of_its_own_battle() -> void:
+	var war := War.create("mac", "car", "s", 1.0, 3)
+	var story := Chapters.make("beach").build(Campaign.create(), 1.0, 3)
+	assert_string_contains(FieldPrompts.brief("flank", war), "25% more and one from behind 50% more")
+	assert_string_contains(FieldPrompts.brief("flank", story), "60% more and one from behind 125% more")
+	assert_string_contains(FieldPrompts.text("flank", story), "85% and 170%")

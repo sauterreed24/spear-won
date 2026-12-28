@@ -13,7 +13,7 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R22. The Funeral Games (started Dec 26)
+## R22. The Funeral Games (done Dec 28)
 
 The king has no voice. After each battle he tells you who earned it, and you shout that man's name to the army, or your own. Full design: `docs/r22-the-funeral-games.md`.
 
@@ -24,10 +24,10 @@ The king has no voice. After each battle he tells you who earned it, and you sho
 - **Sound the retreat.** Leave one company to hold the rear and the war goes on, but he takes the credit.
 - **New decisions:** win the battle or win the credit, and who you leave behind.
 
-Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probes (`docs/probes/r22-games.txt`, played again after the fighting changed, with one battle in 448 on Veteran taking more than four tries and one in 336 on Companion more than six), [x] screens, [x] talk, portraits and Library, [x] random clicks and an outsider, all twenty of his findings gone through and his top five fixed, [x] smoothness and the download (`docs/captures/r22/README.md`), [x] captures and a clip, [ ] merge.
+Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probes (`docs/probes/r22-games.txt`, played again after the fighting changed, with one battle in 448 on Veteran taking more than four tries and one in 336 on Companion more than six), [x] screens, [x] talk, portraits and Library, [x] random clicks and an outsider, all twenty of his findings gone through and his top five fixed, [x] smoothness and the download (`docs/captures/r22/README.md`), [x] captures and a clip, [x] a second outsider, who said to let it go out, merge.
 
-- **In the browser:** the first fetch is 15.6 MB against R21's 15.3, and the longest pictures are level with R21's or shorter.
-- **Left open:** picking a company from the list when it stands near the edge of the screen doesn't bring the view to it.
+- **In the browser:** the first fetch is 15.6 MB against R21's 15.3, and the longest pictures are level with R21's or shorter. End turn answers at the press, and the enemy moves 1 to 1.5 seconds later at the Landing, the biggest battle.
+- **Left open:** picking a company from the list when it stands near the edge of the screen doesn't bring the view to it. From the second outsider: a company without orders can wander off alone and get killed, the warning that Menon could fall cries wolf in War, and tags still pile up in a knot of ten companies at normal zoom. War on Veteran felt gentle once three towns were held. The Tunis, the Landing and Carthage take the bot 7 turns, not 8.
 
 ## R21. War for Sicily becomes a war (done Dec 26)
 

@@ -244,7 +244,19 @@ async function battle(p, tag, notes) {
     if (s.done || s.running) break;
     if (s.sel) { await p.keyboard.press('Escape'); await nap(200); }
     await stretch('the enemy turn');
-    await corner(); await snap('the enemy turn');
+    // how long the button goes on saying End turn after it has been pressed, and how long before the enemy moves
+    const pressed = Date.now(), wait = { heard: 0, moves: 0 };
+    const both = (async () => {
+      const first = (await look()).says;
+      for (const end = Date.now() + 90000; Date.now() < end; await nap(30)) {
+        const z = await look();
+        if (!wait.heard && z.says !== first) wait.heard = Date.now() - pressed;
+        if (/^Hurry/.test(z.says)) { wait.moves = Date.now() - pressed; return; }
+        if (z.done || z.turn !== s.turn) return;
+      }
+    })();
+    await corner(); await snap('the enemy turn'); await both;
+    notes.push(`turn ${s.turn}: heard ${wait.heard} ms, moves ${wait.moves} ms`);
     s = await free(); await nap(300);
   }
   notes.push('turn ' + s.turn, blows + ' blows');
