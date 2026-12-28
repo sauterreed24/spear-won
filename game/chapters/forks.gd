@@ -117,7 +117,7 @@ func outro() -> Dictionary:
 	var x := Ring.names(battle)
 	var lines := []
 	for who: String in x.hurt: lines.append(Tale.FOUND[who].duplicate())
-	return {"lines": Story.heard(lines, f) + ForksTalk.night(f, x.sat.map(func(l: Dictionary) -> String: return l.n)), "who": "menon", "prompt": ForksTalk.PROMPT, "options": ForksTalk.options().map(func(o: Array) -> Dictionary: return {"t": o[0], "s": o[1]})}
+	return {"lines": Story.heard(lines, f) + ForksTalk.night(f, x.sat.map(func(l: Dictionary) -> String: return l.n)), "who": "menon", "head": "The men in the grass", "prompt": ForksTalk.PROMPT, "options": ForksTalk.options().map(func(o: Array) -> Dictionary: return {"t": o[0], "s": o[1]})}
 
 const DID := ["forksFreed", "forksKilled", "forksYoke"]
 const PAID := [0, 0, 800]

@@ -49,7 +49,7 @@ func _process(_d: float) -> void:
 	h.corner = Rect2(tablet.position, tablet.size) if tablet.visible else Rect2()
 	line.fade(move_toward(line.strong, 0.95 if (v.b.phase == "player" or v.drawing) and not v.busy else 0.0, _d * 5.0))
 	says.visible = line.visible and line.strong > 0.05
-	says.pixel_size = 0.00046 * v.rig.dist        # about as big on the screen from any height
+	says.pixel_size = 0.0004 * v.rig.dist        # about as big on the screen from any height
 	says.modulate.a = line.strong
 	says.outline_modulate.a = line.strong * 0.9
 

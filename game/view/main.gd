@@ -529,7 +529,7 @@ func _on_finished(won: bool) -> void:
 		await hud.say(_heard(o.lines))
 		var ops := []
 		for x in o.options: ops.append([x.t, x.s])
-		i = await hud.choose("Victory", o.prompt, ops) if ops.size() else 0
+		i = await hud.choose(str(o.get("head", "Victory")), o.prompt, ops) if ops.size() else 0
 	var res := sc.choose(i)
 	if not after.has("choice"):
 		after.choice = i

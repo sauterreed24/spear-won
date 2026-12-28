@@ -851,3 +851,8 @@ What you see:
 - **The men you let go at the Forks stand and watch until one of them is struck.** They're four companies you can beat by leaving them alone, and the worst thing you can do is ride one down by accident, so pointing at them says so.
 - **If you killed them all, no town will sell you a new man or mend an old one.** That lasts to the end of the campaign.
 - **The town starves from turn 12.** Without it a careful player could stand back and shoot.
+- **A turn opens on the fight, in every battle on one field.** It used to go to Menon, who is often standing in empty grass by then. If the fight is in the picture already the view stays as you left it.
+- **A click within six tenths of a second of the last one doesn't answer a question that has just come up.** The tester clicked through the evening's talk and had promised Seleucus something without seeing it.
+- **Only a garrison sallies.** At Luceria the garrison is on your side, so the enemy's last push has its own words there.
+- **A Menon who goes down is down, not dead,** because you can sound the retreat after it. They carry him off, and he starts the next battle hurt.
+- **The marshal with the wreath still picks the road.** The tester wanted the drove road and couldn't have it. That's the price of the wreath, and it's the one time the standing costs you something you can see.
