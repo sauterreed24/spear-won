@@ -12,7 +12,7 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall"]
+const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe"]
 const WAR := ["canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin"]
 ## in War most prompts are the long version, since there is time to read. These come in the middle of things
 const SHORT := ["canvas", "armybreak", "herald", "allin"]
@@ -22,13 +22,14 @@ const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, 
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["ways", "axe", "draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
 	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "press": "Two sides at once", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
+	"ways": "The six ways", "eyes": "Where they're going", "axe": "The axe",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
 	"canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald", "allin": "The last throw",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
@@ -78,6 +79,9 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"climbers": return "%s a company of foot and press Up the wall, and on turn %d they're inside the town with nobody the wiser." % [click, Climbers.COMES]
 		"volley": return "Press Aim the ships, over End turn, and pick a hex, and the stones land on whoever stands there when your next turn begins, ours or his."
 		"bolting": return "An elephant hurt below half its strength bolts straight away from whoever hurt it, over anyone in its path, so mind which side you strike from."
+		"ways": return "%s the sign at the top of a path and the men there stand up or lie flat, and the Romans go where they see the fewest shields." % click
+		"eyes": return "The two lines show where each consul goes when you end your turn, and they swing round as soon as he sees something he likes better."
+		"axe": return "There are Romans past the pines on this path, and the axe beside its sign brings the trees down behind them, so have somebody at the top first."
 		"overwall": return "Once, from a hex beside the wall, the king can jump down inside, and if none of ours gets beside him within %d turns he's carried off hurt." % Leap.TURNS
 	return ""
 
@@ -162,6 +166,12 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "The catapults on the ships will shoot for you %d times. Press Aim the ships, over End turn, and pick a hex. The stones come down as your next turn begins on whoever is there, ours or his. He can see where, so pick men who can't get away." % ShipVolley.VOLLEYS
 		"bolting":
 			return "Hurt an elephant below half its strength and it bolts %d hexes straight away from whoever hurt it, over anyone in the way, ours or his. So mind which side you strike from. Rest the pointer on one you can reach and an arrow shows where it would go." % Bolting.RUN
+		"ways":
+			return "Six paths lead out of the valley and each has a sign at the top. The shields on it are what a consul counts when he looks up there, 2 for a company standing and 1 for a band of shepherds. %s it, or press its number, and everybody there lies flat or gets up again. It costs nothing, and you can change it as often as you like in your own turn. An empty path can still show shields, as long as one of the three bands of shepherds is free." % click
+		"eyes":
+			return "A line runs from each consul to the path he'll take when your turn ends. At first he goes where he sees the fewest shields. When he's been shut in once he sends riders up to look, and after a second time he only follows men he has seen beaten. %s him and his card says what he believes now." % click
+		"axe":
+			return "The pines over each path are sawn nearly through. The axe beside the sign lights up when Romans have gone past them, with how many companies. Bring the trees down and those companies can't go back. They have one turn to fight their way over the top, and if they're still on the path after it they lay down their shields. Each path has its trees once, and with nobody at the top they simply walk out."
 		"overwall":
 			return "Once, from a hex beside the wall, the king can jump down inside. For %d turns he takes half of any blow and every enemy within %d hexes goes for him. If none of ours is beside him by the end of the second turn he is carried off hurt. Choose him and press Over the wall." % [Leap.TURNS, Leap.PULL]
 		"canvas":
@@ -264,6 +274,7 @@ func place_of(k: String) -> Vector3:
 		"look", "call":
 			var g := Plan.general(b)
 			return view.nodes[g.id].position if g and view.nodes.has(g.id) and not g.unseen else Vector3.INF
+		"axe": return view.forks.place_of(k)
 		"unrest":
 			for t: Dictionary in (b.scenario as War).state.towns: if t.side == "A" and War._i(t.unrest) > 0: return at.call(int(t.i))
 		"sails":
@@ -367,7 +378,7 @@ func due(k: String) -> bool: return not off() and not seen().has(k) and stage() 
 
 ## show the best of the prompts waiting, if it is the player's turn, the field is still and he hasn't had one this turn
 ## these are about what is happening in front of him, so they come up though he has had his lesson for this turn
-const NOW := ["armybreak", "canvas"]
+const NOW := ["armybreak", "canvas", "axe"]
 var q_now: Array = []
 
 func pump() -> void:

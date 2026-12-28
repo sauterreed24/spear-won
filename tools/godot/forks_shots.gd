@@ -52,15 +52,143 @@ func _go() -> void:
 		get_tree().quit()
 		return
 	if OS.get_environment("WARM"): await v.warm_up()
-	v.spd = 6.0
+	want = OS.get_environment("WANT").split(" ", false)
 	v.begin([])
 	await until(func() -> bool: return v.drawing)
 	await calm()
 	hush()
-	await shot("draw")
+	if "draw" in want: await shot("draw")
+	v.spd = 8.0
 	v._end_turn()
 	await until(func() -> bool: return not v.busy and b.turn_started)
+	v.spd = 1.0
+	await calm()
+	for i in 20: await get_tree().process_frame
+	hush()
+	for what: String in ["open", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
+	print("DONE")
+	get_tree().quit()
+
+var want: PackedStringArray
+func pin(w: int, axe := false) -> Vector2:
+	for i in v.forks.pins.pins.size(): if v.forks.pins.pins[i].k == w: return (v.forks.pins.boxes[i][1 if axe else 0] as Rect2).get_center()
+	return Vector2.ZERO
+func home() -> void:
+	v._refresh()
+	v.forks.open_view(true)
+	v.forks.unpoint(); v.hud.hover_tip("")
 	await calm()
 	hush()
+## a picture every so many frames while something runs
+func strip(n: String, every: float, most: int) -> void:
+	var i := 0
+	while i < most:
+		await shot("%s-%02d" % [n, i])
+		await get_tree().create_timer(every).timeout
+		i += 1
+
+func _open() -> void:
 	await shot("open")
-	get_tree().quit()
+
+func _swing() -> void:
+	await home()
+	v._on_hover(pin(0))
+	for i in 6: await get_tree().process_frame
+	await shot("swing-hover")
+	var t0 := Time.get_ticks_usec()
+	v._on_tap(pin(0))
+	print("tap ", (Time.get_ticks_usec() - t0) / 1000.0, " ms to the line starting")
+	await shot("swing-mid")
+	await until(func() -> bool: return not v.busy)
+	print("tap ", (Time.get_ticks_usec() - t0) / 1000.0, " ms to the end")
+	for i in 14: await get_tree().process_frame
+	hush()
+	await shot("swing-after")
+	v._on_tap(pin(0))
+	await until(func() -> bool: return not v.busy)
+	for i in 14: await get_tree().process_frame
+
+func near(w: int, d := 20.0, yaw := PI, step := "top") -> void:
+	v.rig.look_at_point(v.forks._pos(Ring.ground(b).ways[w][step]), d)
+	v.rig._goal_yaw = yaw
+	await calm()
+	for i in 16: await get_tree().process_frame
+	hush()
+
+func _paths() -> void:
+	for w in 6: await near(w, 34.0, PI, "mouth"); await shot("path-%d" % (w + 1))
+
+func _lying() -> void:
+	await home()
+	await near(4); await shot("lying")
+	await near(5, 20.0, PI / 2 + PI); await shot("standing")
+	await home()
+
+## put these of his up this path, highest first
+func climb(w: int, n: int) -> Array:
+	var ids := []
+	var x: Dictionary = Ring.ground(b).ways[w]
+	var steps := ["neck", "mouth"] if n < 3 else ["top", "neck", "mouth"]
+	for u in b.side_units("B"):
+		if ids.size() >= n: break
+		if u.boss != "" or u.cls in ["cav", "skirm"] or Ring.stands(b, u)[1] >= 0: continue
+		b.place_unit(u, b.map.cells[x[steps[ids.size()]]])
+		u.facing = 0
+		ids.append(u.id)
+	b.take_events()
+	v._sync()
+	return ids
+
+func _trees() -> void:
+	climb(3, 2)
+	Ring.looks(b)
+	b.take_events()
+	await home()
+	v._on_hover(pin(3, true))
+	for i in 6: await get_tree().process_frame
+	await shot("trees-before")
+	v._on_tap(pin(3, true))
+	await strip("trees", 0.12, 16)
+	await until(func() -> bool: return not v.busy)
+	await home()
+	await shot("trees-after")
+	await near(3, 24.0, PI, "mouth"); await shot("trees-near")
+
+func _down() -> void:
+	if Ring.of(b).fell[3] == 0: climb(3, 2); Ring.fell(b, 3); b.take_events(); v._sync()
+	Ring._lay_down(b, 3)
+	var evs := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "ring")
+	v.busy = true
+	v.play(evs)
+	await strip("down", 0.3, 14)
+	await until(func() -> bool: return v._playing == 0)
+	v.busy = false
+	for i in 50: await get_tree().process_frame
+	await home()
+	await near(3, 18.0, PI, "mouth"); await shot("down-pile")
+
+func _out() -> void:
+	var ids := climb(1, 3)
+	Ring._out(b, b.unit_by_id(ids[0]))
+	var evs := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "ring")
+	await home()
+	v.busy = true
+	v.play(evs)
+	await strip("out", 0.35, 4)
+	await until(func() -> bool: return v._playing == 0)
+	v.busy = false
+
+func _end() -> void:
+	await home()
+	b.army.B.m = 1.0
+	Army.hit(b, "B", 50.0, "hunger")
+	v.busy = true
+	v._after()
+	await strip("end", 0.6, 14)
+	for i in 400:
+		await get_tree().process_frame
+		if v.hud.dialogue_open(): break
+	await shot("end-words")
+
+func _night() -> void:
+	pass

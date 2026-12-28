@@ -407,9 +407,24 @@ func _idle_clip() -> String:
 ## and their points down, and the men behind keep theirs in the air
 func _rest(m: Dictionary) -> String:
 	if riders: return "ride"
+	if pose != "": return pose
 	if routed: return "idle_free"
 	if (_alert or _set) and int(m.role) != Regalia.STANDARD and int(m.role) != Regalia.TRUMPET and int(m.rank) < (3 if kit == "pikeman" else 2) and (m.kit in SPEARS or m.kit in SWORDS): return "ready"
 	return _idle_clip()
+
+## what they have been told to do with themselves instead: "lie" flat, or "sit" (Poses). A march or a blow ends it
+var pose := ""
+func strike(p: String) -> void:
+	if p == pose or not Poses.known(): return
+	var was := pose
+	pose = p
+	if men.is_empty() or beasts or riders or out or _step > 0.0: return
+	for m in men:
+		if not m.alive: continue
+		var late := randf() * 0.22
+		if p == "lie": _do(m, "lie_down", late)
+		elif was == "lie": _do(m, "lie_up", late); _do(m, _rest(m), late + 0.55, 0.0)
+		else: _do(m, _rest(m), late)
 
 ## the men who carry the standard and the trumpet don't strike with them
 const DEEDS := ["ready", "thrust", "slash", "slash2", "throw", "throw_free", "shoot", "aim", "block", "ride_strike", "ride_throw"]
@@ -961,6 +976,7 @@ const RUN_MPS := 2.7
 
 ## speed: metres a second the company covers; the men walk or run with their stride matched to it
 func anim_move(on: bool, speed := 0.0) -> void:
+	if on: pose = ""
 	if men.is_empty(): return
 	if on and out and not marching:
 		# off they go: whoever is still out of his place is back in it at once
@@ -1006,6 +1022,7 @@ func attack_clip(_ranged: bool, k := "") -> String:
 	return "thrust"
 
 func anim_attack(ranged: bool) -> void:
+	pose = ""
 	if men.is_empty(): return
 	if beasts:
 		for m in men: if m.alive: (m.rig as BeastRig).attack(ranged)
