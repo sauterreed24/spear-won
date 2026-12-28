@@ -22,3 +22,15 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 
 - **11 and 12:** old Herennius gets down from his wagon, and the three things you can do.
 
+**The download**
+
+The first visit fetches 15.76 MB before the menu shows, against 15.62 for R22, and the menu is up after seven or eight seconds on a 50 Mbit line.
+
+**Smoothness**
+
+Played by `tools/godot/websmooth.js` in the browser beside R22, taking turns on one machine without a graphics chip. The figures are the longest picture in milliseconds, the middle one of the runs.
+
+- **The Beach, four turns, three runs, on a small page:** 37 against R22's 47. Every stretch of it is level or shorter.
+- **War, four turns, two runs at 1366 by 768:** the landing 49 against 41, a march 32 against 27, a blow 23 and the enemy's turn 33 in both. Choosing a company is 54 against 50.
+- **The page of choices in War** still holds one picture of about two thirds of a second.
+- **The Forks, two runs on a small page:** 60 when you first take a company in hand, 39 for a blow and 38 in the enemy's turn. One of the two runs gave a single picture of 335 there. Four more runs gave 44 to 66, so it hasn't come back.

@@ -13,7 +13,20 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R23. The Caudine Forks (now)
+## R24. Papirius at Luceria (now)
+
+Rome sends the general who has written down how you win. Full design: `docs/r24-luceria.md`.
+
+- **He has a tablet, and you can read it.** It names the kind of harm he has made ready for: the flank, the shot, the charge or the push from the front. A blow he is ready for does less. A company broken in a way he isn't ready for shakes his whole army.
+- **It starts from your own campaign.** He opens with whatever has broken the most enemies for you so far, and changes his mind when you change yours.
+- **His spears show it on the field,** by where they stand and whether they kneel.
+- **He keeps a reserve and commits it once,** to the end of his line you hurt first.
+- **What you did at the Forks is standing there:** freed men who won't lift a hand, yoked men who won't run, or a Rome that is short of men and owes you nothing.
+- **New decision:** win the way you always win against a man who's ready for it, or learn another way in the middle of a battle.
+
+Steps: [x] design, [ ] rules, tests, bots, saves, [ ] tuning by the probe, [ ] talk, portraits, Library, [ ] the battle on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+
+## R23. The Caudine Forks (done Dec 28)
 
 Act III opens. Two Roman armies have walked into a bowl in the hills with six ways out, and you haven't enough men to stand on all six. Full design: `docs/r23-the-forks.md`.
 
@@ -25,11 +38,12 @@ Act III opens. Two Roman armies have walked into a bowl in the hills with six wa
 - **The story goes on after Carthage.** Two roads into Italy, and a finished campaign carries on from where it stopped.
 - **New decisions:** which ways to guard with men and which with a show of shields, and how long to wait before the trees come down.
 
-Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r23-forks.txt`), [x] talk, portraits, Library, [x] Italy on the map, [x] the battle on screen, [x] joined and tested whole, [x] random clicks and an outsider, whose top five are fixed, [ ] smoothness and the download, [x] captures and a clip, [ ] merge.
+Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r23-forks.txt`), [x] talk, portraits, Library, [x] Italy on the map, [x] the battle on screen, [x] joined and tested whole, [x] random clicks and an outsider, whose top five are fixed, [x] smoothness and the download (`docs/captures/r23/README.md`), [x] captures and a clip, [x] merged Dec 28.
 
+- **In the browser:** the first fetch is 15.8 MB against R22's 15.6. The Beach is level with R22 or smoother. In War the landing and the marches are 5 to 8 ms longer at their longest.
 - **Left open:** the horsemen stay in the saddle when both armies sit down. From high up the pines look like any other tree. On a touch screen there is no way to see what a sign would change before it is pressed. Standing still for the first eight turns is safer than it should be. The other two fates of the prisoners can only be seen by playing the campaign again.
 
-Next in Act III: R24 Papirius Cursor at Luceria, who has studied how you win. R25 Decius Mus under Vesuvius, who must be taken alive. R26 Rome, then the Pillars and the heir.
+Next in Act III, after Luceria: R25 Decius Mus under Vesuvius, who must be taken alive. R26 Rome, then the Pillars and the heir.
 
 ## R22. The Funeral Games (done Dec 28)
 
