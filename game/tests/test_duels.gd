@@ -20,7 +20,9 @@ func test_every_general_has_a_habit_in_plain_words() -> void:
 		assert_true(Duel.HABIT.has(k), "%s has a habit" % k)
 		if not Duel.HABIT.has(k): continue
 		var s: String = Duel.HABIT[k][1]
-		assert_true(s.contains(DB.boss(k).n.split(" ")[0]) or s.contains("Postumius"), "habit names %s" % k)
+		# by his own name, or by his family's where the first is only a letter or two and a full stop
+		var called := Array(str(DB.boss(k).n).split(" ")).filter(func(w: String) -> bool: return not w.ends_with("."))
+		assert_true(s.contains(called[0]), "habit names %s" % k)
 		assert_false(s.contains("—") or s.contains("–"), "no dashes")
 
 func test_habits_shift_the_stance() -> void:
