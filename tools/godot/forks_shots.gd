@@ -102,8 +102,11 @@ func _high() -> void:
 
 ## with TEACH=1: the first word about it, and a consul's card
 func _teach() -> void:
+	await home()
+	for k in FieldPrompts.STORY: if not k in ["ways", "eyes", "axe"]: FieldPrompts.mark_seen(k)
+	v.prompts.q.clear()
 	v._refresh()
-	v._teach()
+	v.prompts.pump()
 	for i in 4: await get_tree().process_frame
 	await shot("teach")
 	v.prompts.close()

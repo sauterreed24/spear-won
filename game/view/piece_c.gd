@@ -58,7 +58,7 @@ func sync() -> void:
 	if pins == null:
 		pins = WayPins.new()
 		v.hud.add_child(pins)
-		v.hud.move_child(pins, 0)
+		v.hud.move_child(pins, v._stems.get_index() + 1)
 	if not _card and v.wing:
 		_card = true
 		var was := v.hud.card_fn
