@@ -66,6 +66,7 @@ static func settle(b: Battle, a: Unit, d: Unit, what: String) -> void:
 		if b.scenario: b.scenario.on_move(d, to)
 		b.arrived(d, false)
 	elif d.alive(): return
+	if b.scenario and b.scenario.bars(a).has(was.i): return      # there are places he can't go, won or not
 	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was): b.follow = {"id": a.id, "i": was.i, "gap": not d.alive()}
 
 ## the company that may step forward now, if there is one

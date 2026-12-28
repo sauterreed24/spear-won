@@ -155,9 +155,30 @@ func test_one_on_the_top_or_two_beside_it() -> void:
 		_put(b, _theirs(b)[0], 1, TOP)
 		for i in n: _beside(b, a[i], 1, i)
 		assert_eq(Ring.gets_out(b).size(), 1 if n < Ring.HOLD else 0, "%d beside" % n)
+		assert_eq(Ring.ways(b)[1].held, n >= Ring.HOLD)
 		Ring.done(b)
 		assert_eq(Ring.out(b), 1 if n < Ring.HOLD else 0)
 		if n == 0: assert_eq(_what(b, "out")[0].way, 1)
+
+## driven off it, a company leaves the way open, and whoever drove it off stops on the top
+func test_they_drive_somebody_off_the_top() -> void:
+	var b := _bare()
+	var a: Unit = _ours(b).filter(func(u: Unit) -> bool: return u.cls in ["skirm", "missile"])[0]
+	var t: Unit = _theirs(b).filter(func(u: Unit) -> bool: return u.cls == "heavy")[0]
+	_put(b, a, 1, TOP)
+	_put(b, t, 1, NECK)
+	assert_true(Ring.ways(b)[1].held, "one on the top is enough")
+	t.shove_now = true
+	b.attack(t, a)
+	assert_ne(Ring._at(b, a), Ring.ground(b).ways[1].top)
+	assert_true(Ground.step_up(b), "he takes the top")
+	assert_false(Ring.ways(b)[1].held)
+	# and he won't be led on to the rim after them
+	a.hp = a.maxhp; t.shove_now = true
+	b.attack(t, a)
+	assert_null(Ground.who(b))
+	Ring.done(b)
+	assert_eq(Ring.out(b), 1)
 
 func test_trees_on_nobody() -> void:
 	var b := _bare()

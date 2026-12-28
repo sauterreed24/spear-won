@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The Caudine Forks, fought by armies out of whole stories, JOBS at a time, and added up.
-# Usage: tools/godot/forks_probe.sh [ways to play it, default "good still hold"] [difficulties, default "0.8 1.0 1.25"] [tries, default 4]
+# Usage: tools/godot/forks_probe.sh [ways to play it, default "good loose still hold"] [difficulties, default "0.8 1.0 1.25"] [tries, default 4]
 # CAMPS is the folder of armies, forks-<difficulty>-<number>.json, as story_probe.sh leaves them. It is filled if it's empty (that takes
 # about an hour). SHIFTS, numbers added to the seeds, give a second look with the same armies.
 # ROADS: which roads they come by, "- 0 1" for none, Tarentum and Neapolis.
 set -euo pipefail
 cd "$(dirname "$0")/../../game"
-hows=${1:-good still hold}; diffs=${2:-0.8 1.0 1.25}; tries=${3:-4}
+hows=${1:-good loose still hold}; diffs=${2:-0.8 1.0 1.25}; tries=${3:-4}
 export CAMPS=${CAMPS:-$(mktemp -d)}
 out=${OUT:-$(mktemp)}; : > "$out"
 for d in $diffs; do ls "$CAMPS"/forks-"$d"-*.json > /dev/null 2>&1 || ../tools/godot/story_probe.sh 12 "$d" 100 4 > /dev/null; done
