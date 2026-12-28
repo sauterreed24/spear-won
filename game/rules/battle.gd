@@ -891,10 +891,10 @@ func attack(a: Unit, d: Unit, opts: Dictionary = {}) -> void:
 		Pursuit.catch_up(self, a, d)
 		return
 	# woods: a hidden company's first blow is an ambush, and striking gives it away
-	var up := scenario != null and not a.ambush and scenario.surprises(a, hex_of(a))
+	var up: bool = scenario != null and not a.ambush and scenario.surprises(a, hex_of(a))
 	if scenario: scenario.on_attack(a, d)
 	if scenario and scenario.meets(a, d): return
-	var amb := up or (concealed(a) and not a.ambush)
+	var amb: bool = up or (concealed(a) and not a.ambush)
 	if up:
 		a.ambush = true
 		log_chron("%s got up out of the grass." % chron_name(a), "good")

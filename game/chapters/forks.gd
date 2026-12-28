@@ -82,6 +82,10 @@ func keeps_off(u: Unit) -> Dictionary: return Ring.keeps_off(battle, u)
 func keeps_post(u: Unit) -> bool: return Ring.keeps_post(battle, u)
 func keeps_still(u: Unit) -> bool: return Ring.lies(battle, u)
 func surprises(u: Unit, from: Cell) -> bool: return Ring.lies(battle, u, from)
+func dmg_mult(a: Unit, _d: Unit, ranged: bool, mods: Array) -> float:
+	var k := 1.0 if ranged else Ring.push(battle, a)
+	if k > 1.0: mods.append(["The ones behind push", k])
+	return k
 func on_attack(a: Unit, d: Unit) -> void: Ring.struck(battle, a, d)
 func on_gate(g: Cell) -> void: Ring.cut_through(battle, g)
 func turn_ending() -> void: Ring.ending(battle)

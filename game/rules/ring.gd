@@ -30,6 +30,7 @@ const LOSE := 5                 ## companies out, and it's lost
 const TREES := 90               ## strokes of an axe
 const COLUMN := 3               ## companies he sends into a path that he believes in
 const STORM := 2                ## and into one he doesn't
+const PUSH := 0.25              ## how much harder a company strikes up a path for each one of theirs right behind it
 const FEAR := 90                ## how he counts an empty way when he no longer believes in one
 const STEPS := ["trees", "mouth", "neck", "top"]
 
@@ -77,7 +78,7 @@ static func _muster(b: Battle) -> void:
 		var bs := 1e9
 		for a: Dictionary in r.armies:
 			var g := b.unit_by_id(a.lead)
-			var s := (0.0 if g == u else a.ids.size() * 10.0 + HexMap.dist(u, g))
+			var s: float = (0.0 if g == u else a.ids.size() * 10.0 + HexMap.dist(u, g))
 			if s < bs: bs = s; best = a
 		best.ids.append(u.id)
 
@@ -249,7 +250,8 @@ static func _pick(b: Battle, n: int, g: Unit, c: Dictionary, taken: int) -> Dict
 		var s := maxi(_shields(b, c, w), int(a.seen.get(str(w), 0)))
 		if closed_off(b, w): s += TIMBER; how = "cut"
 		elif a.stage > 1 and _backs(b, n, w): s = -1; how = "back"
-		elif a.stage == 1: how = "march" if a.clear == w else "scout"
+		# he looks once. If what they saw is still the least there is, he goes at it
+		elif a.stage == 1: how = "march" if a.clear == w else "storm" if a.seen.has(str(w)) else "scout"
 		elif a.stage > 1:
 			# an empty way is what the last two were. One that has no trees left over it is only a path
 			how = "storm"
@@ -859,3 +861,14 @@ static func left(b: Battle) -> Dictionary:
 	var x := roll(b)
 	var down: Array = of(b).laid.map(func(l: Dictionary) -> int: return l.id)
 	return {"sat": x.sat.filter(func(l: Dictionary) -> bool: return l.id in down), "out": x.out + x.sat.filter(func(l: Dictionary) -> bool: return not l.id in down), "dead": x.dead}
+
+## the ones behind push. How much harder this blow is for it
+static func push(b: Battle, a: Unit) -> float:
+	if not on(b) or a.side != "B": return 1.0
+	var s := stands(b, a)
+	var n := 0
+	for k in range(s[1] - 1, 0, -1):
+		var u := b.unit_at(_cell(b, ground(b).ways[s[0]][STEPS[k]]))
+		if u == null or u.side != "B" or u.routed: break
+		n += 1
+	return 1.0 + PUSH * n
