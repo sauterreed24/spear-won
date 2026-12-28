@@ -17,7 +17,9 @@ func hush() -> void:
 	if v.hud._ban_tw: v.hud._ban_tw.kill()
 	v.hud.ban.modulate.a = 0.0
 func until(f: Callable) -> void:
-	while not f.call(): await get_tree().process_frame
+	while not f.call():
+		if v.hud.dialogue_open(): v.hud._next_line()
+		await get_tree().process_frame
 
 func _go() -> void:
 	await get_tree().process_frame
@@ -152,7 +154,7 @@ func _trees() -> void:
 	for i in 2: await get_tree().process_frame
 	await shot("trees-before")
 	v._on_tap(pin(3, true))
-	await strip("trees", 0.12, 16)
+	await strip("trees", 0.12, 12)
 	await until(func() -> bool: return not v.busy)
 	await home()
 	await shot("trees-after")
@@ -164,7 +166,7 @@ func _down() -> void:
 	var evs := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "ring")
 	v.busy = true
 	v.play(evs)
-	await strip("down", 0.3, 14)
+	await strip("down", 0.25, 11)
 	await until(func() -> bool: return v._playing == 0)
 	v.busy = false
 	for i in 12: await get_tree().process_frame
@@ -195,5 +197,17 @@ func _end() -> void:
 		if v.hud.dialogue_open(): break
 	await shot("end-words")
 
+## the scene of that night, the way Main puts it on
 func _night() -> void:
-	pass
+	if not b.over: b.over = true
+	var o: Dictionary = b.scenario.outro()
+	v.hud.say(o.lines)
+	for i in 4: await get_tree().process_frame
+	await shot("night-1")
+	for i in 6: v.hud._next_line(); await get_tree().process_frame; v.hud._next_line(); await get_tree().process_frame
+	await shot("night-2")
+	await until(func() -> bool: return not v.hud.dialogue_open())
+	v.hud.choose("Victory", o.prompt, o.options.map(func(x: Dictionary) -> Array: return [x.t, x.s]))
+	for i in 4: await get_tree().process_frame
+	await shot("night-choice")
+	print(AfterBreak.how(b))

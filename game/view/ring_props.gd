@@ -154,8 +154,8 @@ func chop(w: int, n: int, dust := true) -> void:
 # ------------------------------------------------------------------ the shields on a pile
 
 func pile_at(w: int) -> Vector3:
-	var c := f.cell_pos(v.b.map.cells[ways[w].mouth])
-	var p: Vector3 = c + ways[w].side * 2.35 + ways[w].up * 1.6
+	var q := Vale.pile(f._ctr[ways[w].trees], f._ctr[ways[w].mouth])
+	var p := Vector3(q.x, 0, q.y)
 	p.y = f.height_at(p.x, p.z)
 	return p
 

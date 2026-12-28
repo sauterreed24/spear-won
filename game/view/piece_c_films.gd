@@ -52,7 +52,7 @@ static func _fell(p: PieceC, e: Dictionary) -> void:
 		await v.wait(1.2)
 		return
 	var f := PieceFilm.open(v)
-	var eye := f.clear_eye([f.ground(at + w.up * 8.5 + w.side * 3.4, 4.4), f.ground(at + w.up * 8.5 - w.side * 3.4, 4.4), f.ground(at + w.up * 9.5, 5.6), f.ground(at + w.up * 7.0 + w.side * 5.0, 5.0), f.ground(at + w.up * 7.0 - w.side * 5.0, 5.0)], at + UP * 1.4)
+	var eye := f.clear_eye([f.ground(at + w.up * 9.0 + w.side * 3.4, 6.4), f.ground(at + w.up * 9.0 - w.side * 3.4, 6.4), f.ground(at + w.up * 9.8, 7.0), f.ground(at + w.up * 7.0 + w.side * 5.0, 6.4), f.ground(at + w.up * 7.0 - w.side * 5.0, 6.4)], at + UP * 1.4)
 	await f.go_in(eye, at + UP * 1.2, 0.5, 50.0)
 	if not f.on(): return
 	_crash(p, w, 0.85)
@@ -60,7 +60,7 @@ static func _fell(p: PieceC, e: Dictionary) -> void:
 	await f.rest(0.56)
 	if not f.on(): return
 	f.jolt(0.9)
-	f.move(eye.lerp(at, 0.08) + UP * 0.3, at + UP * 0.8, 1.2)
+	f.move(eye.lerp(at, 0.06) + UP * 0.8, at + UP * 0.6, 1.2)
 	# they turn round and look at it
 	for n: UnitNode in caught:
 		var to := wrapf(atan2(at.x - n.position.x, at.z - n.position.z) + PI - n.body.rotation.y, -PI, PI)
@@ -113,8 +113,9 @@ static func _laid(p: PieceC, e: Dictionary) -> void:
 	var mid := Vector3.ZERO
 	for n in men: mid += n.position / men.size()
 	var f := PieceFilm.open(v)
-	var look := mid.lerp(pile, 0.4) + UP * 0.8
-	var eye := f.clear_eye([f.ground(look + w.up * 8.0 + w.side * 3.0, 4.6), f.ground(look + w.up * 8.0 - w.side * 3.0, 4.6), f.ground(look + w.up * 9.0, 5.6), f.ground(look - w.up * 8.0 + w.side * 2.0, 4.6), f.ground(look - w.up * 8.0 - w.side * 2.0, 4.6)], look)
+	for n in men: n.bar_bg.transparency = 1.0
+	var look := mid.lerp(pile, 0.65) + UP * 0.5
+	var eye := f.clear_eye([f.ground(look + w.up * 6.6 + w.side * 3.4, 4.6), f.ground(look + w.up * 7.4 + w.side * 1.6, 5.0), f.ground(look + w.up * 7.6 - w.side * 1.0, 5.4), f.ground(look + w.up * 7.6 - w.side * 3.0, 5.4), f.ground(look - w.side * 7.0 + w.up * 2.0, 5.0)], look)
 	await f.go_in(eye, look, 0.6, 46.0)
 	if not f.on(): return
 	f.move(eye.lerp(look, 0.12), look, 2.6)

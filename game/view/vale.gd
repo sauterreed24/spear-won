@@ -119,7 +119,7 @@ func plant(f: Field, c: Cell, r: RandomNumberGenerator, dens: float) -> void:
 		var a := TAU * (k + r.randf() * 0.7) / 3.0
 		var p := ctr + Vector2(cos(a), sin(a)) * r.randf_range(0.9, 2.3)
 		var near := _clear(f, p)
-		if near < 3.1: continue
+		if near < 3.1 or _open_side(f, p): continue
 		var s := lerpf(0.5, 0.86, smoothstep(3.0, 6.0, near)) * r.randf_range(0.85, 1.12)
 		# from the north, which is where the battle is looked at from, a tree hides what lies south of it
 		if [2.5, 4.6, 6.6].any(func(d: float) -> bool: return _clear(f, p + Vector2(0, d * s)) < 1.7): continue
@@ -127,6 +127,18 @@ func plant(f: Field, c: Cell, r: RandomNumberGenerator, dens: float) -> void:
 	for k in int((3 if not out else 1) * dens):
 		var p := ctr + EnvProps._ring(r, 0.6, 2.6)
 		if _clear(f, p) > 2.5: EnvProps._bush(f, ["maquis_1", "broom_0", "maquis_0"][r.randi() % 3], p, r.randf_range(0.5, 1.0), r)
+
+## where the shields go when a company lays them down on a way: beside the mouth of it. t, m: the trees and the mouth
+static func pile(t: Vector2, m: Vector2) -> Vector2:
+	var up := (m - t).normalized()
+	return m + Vector2(-up.y, up.x) * 2.35 + up * 1.6
+## nothing grows there or just above it, so that it can be seen from the path
+func _open_side(f: Field, p: Vector2) -> bool:
+	for w: Dictionary in ways:
+		var t := f._ctr[w.trees]; var m := f._ctr[w.mouth]
+		var at := pile(t, m)
+		if Field._seg_dist(p, at, at + (m - t).normalized() * 6.0) < 3.6: return true
+	return false
 
 ## metres to the nearest path, as far as it matters
 func _clear(f: Field, p: Vector2) -> float:

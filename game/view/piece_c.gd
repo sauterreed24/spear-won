@@ -137,7 +137,7 @@ func _process(d: float) -> void:
 		pins.place(v.rig.cam, v._under_panels())
 		v.kept = pins.rects()
 	elif v.kept.size(): v.kept = []
-	var on := not v.busy or v.drawing
+	var on := (v.b.phase == "player" or v.drawing) and not _film
 	for l in lines: l.fade(move_toward(l.strong, (0.35 if _swayed else 1.0) if on else 0.0, d * 6.0))
 	# each of them looks where he is going
 	for id: int in eyes:
@@ -212,7 +212,7 @@ func axe_words(w: int) -> String:
 	if why != "": return t + "[color=%s]%s[/color]" % [BAD, why]
 	var ids := Ring.would_shut(b, w)
 	if ids.is_empty(): return t + "Nobody is past them yet. They only come down once"
-	t += "%s to bring them down behind [color=%s]%s[/color]" % ["Tap" if v.touch else "Click", GOLD, Ring._list(b, ids)]
+	t += "%s to bring them down behind [color=%s]%s[/color]" % ["Tap" if v.touch else "Click", GOLD, low(ForksTalk.listed(ids.map(func(id: int) -> String: return b.unit_by_id(id).name)))]
 	if Ring.holders(b, w).is_empty(): t += "\n[color=%s]Nobody of ours is at the top, so they'd walk out over it[/color]" % BAD
 	return t
 
@@ -283,6 +283,8 @@ func press(w: int) -> void:
 	await get_tree().process_frame
 	if not is_inside_tree(): return
 	Ring.show(b, w, not x.shown)
+	stand(Ring.ways(b))
+	give_pins(Ring.ways(b))
 	await v.play(b.take_events())
 	_after(["ways"])
 
@@ -356,6 +358,8 @@ func play(e: Dictionary) -> void:
 			_film = true
 			await PieceCFilms.play(self, e)
 			_film = false
+			# somebody may have something to say about it before he can play on, and the signs shouldn't be behind the times meanwhile
+			if is_inside_tree() and not b.over: eyes = Ring.eyes(b); give_pins(Ring.ways(b)); draw_lines()
 
 ## a blow of an axe at the trees. The battle has a word of its own for gates, and this isn't one
 func hacked(e: Dictionary) -> bool:
