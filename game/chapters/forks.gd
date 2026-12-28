@@ -15,6 +15,7 @@ const WAYS := [
 const OPENING := [1, 1, 1, 0, 0, 1]     ## who is on his feet when the mist lifts. The two in the south are lying down
 const BRAVE := {"postumius": 1.5, "veturius": 1.4}      ## how much more of a man a consul is here than in a single battle
 
+var boss: Unit          ## Postumius, who gives the order to sit down
 var tables := {}        ## Ring's survey of the ground, worked out once
 var posts := {}         ## where Craterus' men were when our turn ended
 var bot_how := "good"   ## how the bot plays it (Ring.bot)
@@ -66,9 +67,12 @@ func setup() -> void:
 	for row in [["equites", 8, 8], ["velites", 8, 7], ["hastati", 8, 9], ["hastati", 7, 8], ["principes", 8, 10], ["triarii", 9, 10],
 			["equites", 13, 9], ["velites", 12, 7], ["hastati", 13, 8], ["hastati", 12, 9], ["principes", 12, 10], ["triarii", 11, 9]]:
 		E(row[0], row[1], row[2], {"lvl": Lv(13)})
+	boss = first
 	state.boss = first.id
 
-func relink() -> void: Ring.tidy(battle)
+func relink() -> void:
+	boss = battle.unit_by_id(int(state.boss))
+	Ring.tidy(battle)
 
 # ------------------------------------------------------------------ what this battle does otherwise than the others
 

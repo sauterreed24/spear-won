@@ -1,7 +1,7 @@
 extends GutTest
 ## The enemy general's momentum and what he pays for with it, now that he does nothing for free.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
 
 func _battle(key := "beach", seed_v := 7) -> Battle:
 	seed(7)   # the captains' names and natures come from here
@@ -81,7 +81,7 @@ func test_every_general_has_four_and_the_card_names_them() -> void:
 	for key: String in KEYS:
 		var b := _battle(key)
 		var row := Foe.card(b)
-		assert_eq(row.size(), 4, key)
+		assert_eq(row.size(), 2 if key == "forks" else 4, key)      # (the consuls have other things to think about)
 		for x: Dictionary in row: assert_true(x.n != "" and x.d != "" and int(x.cost) > 0)
 	for k: String in Foe.LIST: for c: String in Foe.LIST[k]: assert_true(Foe.INFO.has(c), c)
 	for k: String in Foe.CRY: for c: String in Foe.CRY[k]: assert_true(c in Foe.LIST[k], "%s never gives %s" % [k, c])

@@ -123,7 +123,7 @@ func test_bomilcar_wing_withdraws() -> void:
 	assert_eq((back.scenario as ChapterTunis).wing.size(), 4)
 	assert_eq(T.invariants(b), [], "board is sound")
 
-func test_the_last_chapter_ends_the_story() -> void:
+func test_the_second_act_ends_at_carthage() -> void:
 	var c := Campaign.create()
 	c.data.ch = 6
 	c.data.flags.agaHired = 1
@@ -131,11 +131,48 @@ func test_the_last_chapter_ends_the_story() -> void:
 	var o: Dictionary = b.scenario.outro()
 	assert_eq(o.options.size(), 3, "Agathocles can have Carthage if he rides with you")
 	var sm := c.win_battle(b, b.scenario.choose(2))
-	assert_true(sm.final)
+	assert_false(sm.final)
+	assert_true(sm.act_end)
+	assert_eq(sm.act, 2)
+	assert_eq(sm.id, "byrsa")
 	assert_true(c.flag("carthAga"))
 	assert_gt(Story.act_two_end(c.data.flags).size(), 2)
-	for id in ["landing", "tunis", "byrsa"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
+	for id in ["landing", "tunis", "byrsa", "forks"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
+	assert_eq(int(c.data.ch), 7)
+	assert_eq(c.chapter_meta().id, "forks")
+
+## a campaign that was over when Carthage was the last battle there was goes on where it stopped
+func test_a_finished_campaign_sails_for_italy() -> void:
+	var c := Campaign.create()
+	c.data.ch = 7
+	c.data.flags.carthSpared = 1
+	c.data.erase("mended")
+	for r: Dictionary in c.data.roster: r.short = 20
+	var on := Campaign.from_json(c.to_json())
+	assert_eq(on.chapter_meta().id, "forks")
+	assert_true(on.data.roster.all(func(r: Dictionary) -> bool: return int(r.short) == 0), "they've had the crossing to mend in")
+	on.data.roster[0].short = 9
+	assert_eq(int(Campaign.from_json(on.to_json()).data.roster[0].short), 9, "once")
+	assert_eq(Roads.of("forks").size(), 2)
+	on.bot_camp()
+	var b := Chapters.make("forks").build(on, 1.0, 3)
+	assert_true(Ring.on(b))
+
+func test_the_last_battle_so_far_ends_the_story() -> void:
+	var c := Campaign.create()
+	c.data.ch = 7
+	var b := Chapters.make("forks").build(c, 1.0, 3)
+	b.start()
+	Army.hit(b, "B", 200.0, "hunger")
+	b.check_end()
+	assert_true(b.won)
+	var sm := c.win_battle(b, b.scenario.choose(0))
+	assert_true(sm.final)
+	assert_false(sm.act_end)
+	assert_gt(Story.act_three_so_far(c.data.flags).size(), 2)
 	assert_eq(int(c.data.ch), Campaign.CHAPTERS.size())
+	var back := Campaign.from_json(c.to_json())
+	assert_eq(int(back.data.ch), Campaign.CHAPTERS.size(), "nothing opens it again")
 
 func test_camp_rules() -> void:
 	var c := Campaign.create()
