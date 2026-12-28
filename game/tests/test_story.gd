@@ -84,7 +84,7 @@ func test_he_dies_in_this_very_battle() -> void:
 func test_what_is_said_about_how_it_went() -> void:
 	const WHO := {"beach": "bostar", "eryxA": "ailymas", "eryxB": "entellos", "halycus": "gisgo", "lily": "hamilcar", "landing": "naravas", "tunis": "hanno", "byrsa": "hasdrubal"}
 	for dead in [false, true]:
-		for key: String in KEYS:
+		for key: String in WHO:
 			var c := _camp(KEYS[key], FLAGS[1], dead and KEYS[key] > 0)
 			var sc := Chapters.make(key)
 			sc.build(c, 1.0, 5)
