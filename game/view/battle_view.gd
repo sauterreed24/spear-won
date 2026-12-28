@@ -2442,7 +2442,8 @@ func _hex_words(c: Cell) -> void:
 	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
 
-## the most that could be done to Menon or the king where he stands: {dmg, fall, n: by how many}. The words over his hex,
+## the most that could be done to Menon or the king where he stands: {dmg, n: by how many, likely: what it's likely to come to,
+## fall: may he well go down, hurt: is it worth a softer word (Battle.outlook), which waits until the worst is known}. The words over his hex,
 ## the sign over his head and the line at the top all have it from here, so they never disagree. The arrows' own figure can
 ## be the higher one, since they may count two companies on one hex, and then it's that
 ## `now`: work it out if nobody has yet for the field as it is. Without it, what isn't known is left out (_weigh finds it)
@@ -2455,7 +2456,8 @@ func most_on(u: Unit, now := true) -> Dictionary:
 	var d: Dictionary = _most[u.id][1] if known else {}
 	var dmg := maxi(int(d.get("dmg", 0)), int(hits.get(u.id, 0)))
 	var n := maxi(d.get("ids", []).size(), b.intent.get("list", []).filter(func(x: Dictionary) -> bool: return int(x.t) == u.id).size())
-	return {"dmg": dmg, "fall": dmg >= u.hp, "n": n}
+	var o := Battle.outlook(dmg, int(hits.get(u.id, 0)), u.hp)
+	return {"dmg": dmg, "n": n, "likely": o.likely, "fall": o.word == "fall", "hurt": o.word == "hurt" and known}
 
 ## for Menon and the king, on a hex they might march to: what everybody who can get at them there could do together,
 ## and whether it would bring them down. The rules work it out (Battle.danger_at)
@@ -2466,7 +2468,9 @@ func could_fall(u: Unit, c: Cell) -> String:
 	var n: int = d.get("n", d.get("ids", []).size())
 	if n == 0 and int(d.dmg) == 0: return "[color=#8fcf6a]No enemy can reach him here next turn[/color]"
 	var who := "The enemy" if n == 0 else "One company" if n == 1 else "%d companies" % n
-	if d.get("fall", false): return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+	var grave: bool = d.fall if d.has("likely") else Battle.outlook(int(d.dmg), -1, u.hp).word == "fall"
+	if grave: return "[color=#ff7a5a][b]He could fall here.[/b][/color] [color=#e08a70]%s could do %d to him next turn and he has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
+	if d.has("likely") and int(d.likely) > 0: return "[color=#e08a70]About %d damage is likely here next turn, and %d at worst. He has %d[/color]" % [int(d.likely), int(d.dmg), ceili(u.hp)]
 	return "[color=#e08a70]%s could do up to %d to him here next turn. He has %d[/color]" % [who, int(d.dmg), ceili(u.hp)]
 
 ## the hexes the king could charge from this turn, by cell: {h, hits}. Asked for once, when he is picked (King.runs)
@@ -3573,7 +3577,8 @@ func _in_danger(u: Unit) -> bool:
 
 func _show_intent() -> void:
 	_weigh()
-	hud.set_warning(feats.warning(royal.warning()) if not Pursuit.on(b) else "")
+	var red := feats.warning(royal.warning()) if not Pursuit.on(b) else ""
+	hud.set_warning(red if red != "" or Pursuit.on(b) else royal.softer, red == "")
 	_intent_badges()
 	_intent_arcs()
 

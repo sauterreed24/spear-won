@@ -797,3 +797,17 @@ What you see:
 - **A miss with the ships keeps the aim.** It says "Out of reach" and you point again. Escape, a right click or the button puts it down.
 - **A marshal's second company going down gets a banner,** as loud as a captain's death, with what it cost you. It can leave a debt that lasts the campaign.
 - **The flank tips give the figures of the battle you're in:** 60 and 125 in 100 in the story, 25 and 50 in War.
+
+## R22, what they do when you say nothing, and when to be afraid
+
+- **A company you leave alone keeps with the army in the story as well.** It used to go for the nearest enemy whatever came of it. An outsider's new Companions rode into the Halycus at two blocks of spears by themselves, went again when they were hurt and came out as one man of ninety. Now it stays by Menon or by a company you've moved, whichever is nearer, or in the fight it's already in. The words on the button had promised that all along.
+- **It starts no fight the forecast says it loses, in the story and in War.** Horse don't ride at the front of spears, and nobody marches off to strike without a friend near where they'd fight. If the blow will most likely break them it may still be struck.
+- **Nobody wades a river by himself.** They cross when there are friends on the other side, or when the army has gone on and nobody can strike them in the water.
+- **A company under 55 in 100 of its men doesn't march to a fight and doesn't go nearer the enemy.** It may strike whoever is beside it.
+- **Shooters go nowhere they could be caught unless there's a line in front of them.** In War the only archers used to walk up to a town's wall. It took two enemies in reach to stop them, and now it takes one.
+- **The faint arrows on End turn are in the story too.** They are worked out one company to a picture, and only while the pointer is on the button.
+- **They do less for you than they did, and that is the price.** Left alone, half an army deals about a tenth less than it used to in the story, and a player who leaves it alone wins a few battles fewer (220 of 256, where it was 230). If he also throws Menon at the enemy by himself it's 109 of 192, where it was 124. A first version that never let them leave the line won 200 of 256, so they may join friends who are already fighting.
+- **The bot still sends its own companies on in the story,** as it always has. No player can give that order. It keeps the old figures good for comparing, and tools/godot/untold_probe.sh plays the way people do.
+- **The red line about Menon is for when he may well go down.** It used to go by the worst alone, as if everybody in reach struck him and nobody else. Now seven parts in ten are what they mean to do and three are the worst, and it takes 55 in 100 of his strength. Both figures are given, the likely one first.
+- **Under that there is a grey line.** It comes up at 25 in 100 and says they can reach him, with the same two figures. In careful play about one turn in eight has it in the story and one in 25 in War.
+- **On a hex he might march to, the words are red when the worst is 1.6 times what he has.** Nobody has asked what they'd mean to do there, so it goes by the worst alone.

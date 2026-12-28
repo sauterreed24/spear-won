@@ -2369,6 +2369,20 @@ func danger_at(u: Unit, to: Cell) -> Dictionary:
 	occ[here.i] = u
 	return out
 
+## What to say of a man who could at worst be done `most` next turn, when they mean to do `aimed` of it to him as the field
+## stands (-1: nobody has asked that of this hex). Nearly always they have others to strike, and the worst never comes. How
+## much each of the two is worth, and where the lines are drawn, was measured on the bot's stories and wars
+## (tools/untold_probe.gd, docs/probes/r22-untold.txt). {likely: about what it will come to, word: "fall" when he may well go down,
+## "hurt" when he may lose a good part of what he has, or ""}
+const AIMED := 0.7             ## how much of the judgement goes by what they mean to do, and the rest by the worst
+const GRAVE := 0.55            ## of his strength: from here he could fall
+const SERIOUS := 0.25          ## and from here it is worth a word
+const UNASKED := 1.6           ## with nothing but the worst to go by, it has to be this many times his strength
+static func outlook(most: int, aimed: int, hp: float) -> Dictionary:
+	var a := maxi(aimed, 0)
+	var weight := most * (1.0 - AIMED) + a * AIMED if aimed >= 0 else most * GRAVE / UNASKED
+	return {"likely": jround(a * 0.5 + (most - a) * 0.12), "word": "fall" if most >= hp and weight >= hp * GRAVE else "hurt" if weight >= hp * SERIOUS else ""}
+
 var _reach_key := ""
 var _reach := {}
 

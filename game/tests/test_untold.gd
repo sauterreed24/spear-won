@@ -179,3 +179,16 @@ func test_a_story_battle_saved_before_this_opens_with_everybody_by_the_army() ->
 	for u in z.side_units("A"): if not u.hero: assert_eq(u.order, "hold" if u.id == held.id else "with")
 	z.end_player_turn()
 	assert_eq(T.invariants(z), [])
+
+# ------------------------------------------------------------------ the line about Menon
+
+func test_the_line_is_red_only_when_he_may_well_go_down() -> void:
+	# the outsider's own: eight companies near enough, and nobody much meaning to strike him
+	assert_eq(Battle.outlook(204, 4, 124.0).word, "hurt")
+	assert_lt(int(Battle.outlook(204, 4, 124.0).likely), 40)
+	assert_eq(Battle.outlook(130, 0, 124.0).word, "hurt", "only at the very worst")
+	assert_eq(Battle.outlook(60, 0, 124.0).word, "")
+	# and when they mean it
+	assert_eq(Battle.outlook(130, 100, 124.0).word, "fall")
+	assert_eq(Battle.outlook(400, 0, 124.0).word, "fall", "far more than enough of them all round him")
+	assert_eq(Battle.outlook(120, 120, 124.0).word, "hurt", "it can't quite kill him")

@@ -1,0 +1,57 @@
+R22, the companies nobody gave an order to, and the line about the danger Menon is in. Played by the bot, 28 December 2026.
+The player here gives orders to about half his companies each turn (chosen by lot, the same way every time) and leaves the rest.
+tools/godot/untold_probe.sh story 16 and war 16, seeds 100 on: every story battle 16 times on Veteran and on Companion, and 64
+wars. Before is the game as it went live with R22, on the same seeds. KEEP was set for the story, so both had the same armies.
+
+What became of the companies left alone                     story, before   now      war, before   now
+  Battles or wars won                                       230 of 256      220      31 of 64      26
+  Times a company was left alone                            10118           11405    17809         17743
+  Broke or fell that turn, in 100 of those                  6.39            4.52     3.53          3.05
+    of those, in their own go                               12              0        22            17
+    in the enemy's turn after it                            635             516      607           524
+  Strength lost                                             104826          87231    88904         81870
+  Strength lost to the answer when they struck              18456           10475    15145         13611
+  Damage they dealt                                         107460          97463    67050         52973
+  Under 45 in 100 of their men, and went nearer the enemy   207             57       44            24
+  Waded a river                                             175             53       671           437
+  Ended with nobody of ours within two hexes                1392            1011     1188          1212
+  (nearer the enemy counts when it brings them within four hexes of him)
+  The wars won are too few to say that 26 is worse than 31. The story's 220 may be a little worse than 230, for they do less.
+  With Menon thrown at the enemy by himself as well (BOLD=1, 192 story battles) it was 124 won before and 109 now, he fell 55
+  times before and 71 now, and 413 of the companies left alone were lost before and 308 now.
+
+Two things an outsider saw, set up again
+  Companions at the ford of the Halycus, two blocks of Libyan spears across it, nobody given an order for four turns.
+    Before: 90 men, then 68, 35, 17, gone. Now they stand on their bank with all 90. Starting at 36 men they were gone in two
+    turns, and now they have 63 after four.
+  Our only archers six hexes from a town of his with one company in it, in 39 wars, the general ahead of them.
+    Before: they walked into bowshot at 29 and had 16 in 100 of their men left after his turn. Now at none, and 89 in 100.
+
+Does the ordinary probe see any of this? The story's doesn't. Its bot sends whoever it has no order for at the enemy, which no
+player can do, and it still does. Stories 80000 to 80003 came out the same to the last figure before and after. The war's does,
+since that bot leaves many companies to stay with the army. War, Macedon on Medium, 16 wars each, seeds 100 on
+                          before        now       wanted
+  Veteran   Carthage      9             11
+            Rome          9             9
+            Syracuse      11            13
+            all three     29 of 48 60%  33 of 48 69%   60 to 75%
+  Companion Carthage      4             3
+            Rome          6             4
+            Syracuse      11            12
+            all three     21 of 48 44%  19 of 48 40%   25 to 40%
+
+The line about Menon, as each turn ended. A bad turn is one on which he fell or lost over half of the strength he had.
+Red before is when the worst was enough to kill him. Both judgements on the very same turns, of the games played now
+                                  turns  bad  fell   red before (bad, fell, lost under a tenth)   red now              grey now
+  The bot, careful with him
+    story                         2319   67   11     96 (31, 9, 30)                               39 (23, 7, 4)        305 (39, 3, 123)
+    war                           1654   13    3     39 (5, 2, 19)                                18 (4, 2, 6)         94 (5, 0, 60)
+  Thrown at the enemy (BOLD=1)
+    story                         1896   204  102    293 (147, 96, 76)                            213 (136, 94, 37)    385 (61, 7, 144)
+    war                           1215   129   75    348 (119, 75, 116)                           256 (114, 74, 57)    212 (14, 1, 133)
+  All of it                       7084   413  191    776 (302, 182, 241)                          526 (277, 177, 104)  996 (119, 11, 460)
+  The red line used to be up on 302 of the 413 bad turns. Now it is up on 277, and one line or the other on 396 (96 in 100). He
+  fell 191 times: red 182 before and 177 now, and one or the other on 188.
+  The likely figure over all the turns that say anything: story 23 said and 27 lost on average, war 29 said and 21 lost.
+The weights were chosen on the games played before the companies were changed (6111 turns). The table is of the games played since,
+from the same seeds, so the first turns of many are alike.

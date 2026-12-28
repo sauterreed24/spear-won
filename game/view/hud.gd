@@ -221,7 +221,7 @@ func _build_top() -> void:
 	tb.add_child(menu_btn)
 	_build_orders()
 	warn = PanelContainer.new()
-	warn.add_theme_stylebox_override("panel", UIKit.box(Color(0.45, 0.06, 0.05, 0.9), UIKit.RED, 2, 8, 8))
+	warn.add_theme_stylebox_override("panel", _warn_box(false))
 	warn_l = UIKit.label("", 18, UIKit.CREAM, UIKit.bold_font)
 	warn.add_child(warn_l)
 	warn.visible = false
@@ -774,8 +774,17 @@ func _draw_pips() -> void:
 		pips.draw_circle(c, 7.5, UIKit.GOLD if i < _cp else Color("#5a4a3a"))
 		pips.draw_arc(c, 7.5, 0, TAU, 20, Color(0, 0, 0, 0.5), 1.0, true)
 
-func set_warning(text: String) -> void:
+var _warn_soft := false
+static func _warn_box(soft: bool) -> StyleBoxFlat:
+	return UIKit.box(Color(UIKit.GLAZE, 0.82), Color(UIKit.MUTED, 0.6), 1, 8, 6) if soft else UIKit.box(Color(0.45, 0.06, 0.05, 0.9), UIKit.RED, 2, 8, 8)
+
+## `soft`: worth knowing, and nothing to be frightened of
+func set_warning(text: String, soft := false) -> void:
 	warn.visible = text != ""
+	if soft != _warn_soft:
+		_warn_soft = soft
+		warn.add_theme_stylebox_override("panel", _warn_box(soft))
+		warn_l.add_theme_font_size_override("font_size", 15 if soft else 18)
 	warn_l.text = text
 	warn.size = Vector2.ZERO
 	warn.position.x = get_viewport_rect().size.x / 2 - warn.get_combined_minimum_size().x / 2

@@ -158,3 +158,34 @@ func test_the_prisoner_has_a_name() -> void:
 	v._plates_in = 0
 	v._spread_plates(0.1)
 	assert_false(is_instance_valid(v._prisoner), "and goes with him")
+
+## the red line is for when he may well go down. When they can reach him and it's likely to cost him something there is a quieter
+## one, and under that there's nothing
+func test_the_line_about_menon_says_how_bad_it_is() -> void:
+	var v: BattleView = await _view()
+	var h := v.b.hero_of("A")
+	for x: Array in [[1, "", false], [ceili(h.hp * 0.5), "They can reach Menon", true], [ceili(h.hp) + 5, "Menon could fall this turn", false]]:
+		v.b.intent = Battle._no_intent()
+		v.b.intent.hits[h.id] = x[0]
+		v._most[h.id] = [v._most[h.id][0], {"dmg": 0, "ids": [], "n": 0}] if v._most.has(h.id) else []
+		if v._most[h.id].is_empty(): v._most.erase(h.id)
+		v._show_intent()
+		var says := v.hud.warn_l.text if v.hud.warn.visible else ""
+		if x[1] == "": assert_eq(says, "")
+		else:
+			assert_true(says.begins_with(x[1]), says)
+			assert_string_contains(says, "%d at worst" % int(v.most_on(h).dmg))
+		assert_eq(v.hud._warn_soft, x[2] or x[1] == "")
+
+func test_the_arrows_of_end_turn_are_there_in_a_story_battle() -> void:
+	var v: BattleView = await _view("halycus")
+	var stood := JSON.stringify(v.b.to_dict())
+	assert_eq(v.wishes(), [], "only with the pointer on the button")
+	v.hud.end_btn.mouse_entered.emit()
+	var l := v.wishes()
+	assert_eq(l.size(), v.b.on_their_own().size())
+	assert_gt(l.size(), 2)
+	for x: Array in l: assert_eq(x[1], Standing.will_do(v.b, x[0]).go)
+	assert_eq(JSON.stringify(v.b.to_dict()), stood, "looking costs nothing")
+	v.hud.end_btn.mouse_exited.emit()
+	assert_eq(v.wishes(), [])
