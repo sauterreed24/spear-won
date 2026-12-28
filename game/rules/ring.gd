@@ -192,7 +192,7 @@ static func shields(b: Battle, way: int) -> int: return _shields(b, count(b), wa
 static func bands_left(b: Battle) -> int: return BANDS - count(b).bands.count(1)
 
 ## for the screen: [{k, n, trees, mouth, neck, top, rim, shown, spent: have its trees come down, open: have they cut through them, found, band: are shepherds standing
-## there, there: companies of ours at it, shields, shut: ids of the companies shut in there}]
+## there, there: companies of ours at it, shields, held: are there enough of them to stop somebody, shut: ids of the companies shut in there}]
 static func ways(b: Battle) -> Array:
 	var r := of(b)
 	if r.is_empty(): return []
@@ -200,7 +200,7 @@ static func ways(b: Battle) -> Array:
 	return ground(b).ways.map(func(w: Dictionary) -> Dictionary:
 		var o := w.duplicate()
 		o.merge({"shown": r.shown[w.k] == 1, "spent": r.fell[w.k] > 0, "open": r.cut[w.k] > 0, "found": r.found[w.k] > 0, "band": c.bands[w.k] > 0, "there": c.there[w.k],
-			"shields": _shields(b, c, w.k), "shut": would_shut(b, w.k) if closed_off(b, w.k) else []})
+			"shields": _shields(b, c, w.k), "held": held(b, w.k), "shut": would_shut(b, w.k) if closed_off(b, w.k) else []})
 		return o)
 
 # ------------------------------------------------------------------ the two of them
@@ -574,13 +574,17 @@ static func holders(b: Battle, w: int) -> Array[Unit]:
 		if u and u.side == "A" and u.alive() and not u.routed: out.append(u)
 	return out
 
+static func held(b: Battle, w: int) -> bool:
+	var u := b.unit_at(_cell(b, ground(b).ways[w].top))
+	return holders(b, w).size() >= (1 if u and u.side == "A" and not u.routed else HOLD)
+
 ## one of ours on the top shuts it, and so do HOLD of them beside it. A company of his that is up there with fewer than that beside
 ## it is out when his turn ends
 static func gets_out(b: Battle) -> Array:
 	var out := []
 	for w: Dictionary in ground(b).ways:
 		var u := b.unit_at(_cell(b, w.top))
-		if u and u.side == "B" and u.alive() and not u.routed and holders(b, w.k).size() < HOLD: out.append(u.id)
+		if u and u.side == "B" and u.alive() and not u.routed and not held(b, w.k): out.append(u.id)
 	return out
 
 static func done(b: Battle) -> void:
@@ -754,6 +758,7 @@ static func note(b: Battle, c: Cell) -> String:
 	var r := of(b)
 	var at: Array = ground(b).step.get(c.i, [-1, -1])
 	if at[0] < 0: return ""
+	if at[1] == 3 and (r.fell[at[0]] == 0 or r.cut[at[0]]): return "The top. One company standing on it shuts the way out, or two beside it."
 	if r.fell[at[0]] == 0: return "Pines sawn nearly through. Once, on your turn, you can bring them down behind whoever is on this path." if at[1] == 0 else ""
 	if r.cut[at[0]]: return "They've cut through the trees here. This way stays open."
 	return "The trees are down. The Romans can cut through them in about %d blows." % ceili(c.gate_hp / 18.0) if at[1] == 0 else "Whoever is up here when their turn ends lays down his shield."
