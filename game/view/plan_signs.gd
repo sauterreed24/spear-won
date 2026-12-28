@@ -128,6 +128,14 @@ func outline(cells: Array) -> void:
 	_line = _lay(on, Color("#ff6a45"), true)
 	_line.material_override.set_shader_parameter("glow", Color(1.0, 0.42, 0.27, 0.55))
 
+## round each of these cells, for whoever puts it up to take away again
+func hexes(cells: Array, col: Color, glow: float) -> MeshInstance3D:
+	var on := {}
+	for i in cells: on[int(i)] = field.map.cells[int(i)]
+	var mi := _lay(on, col, true)
+	mi.material_override.set_shader_parameter("glow", Color(col, glow))
+	return mi
+
 ## the outer edge of every hex within r of a hex, laid on the ground
 func _draw(i: int, r: int, col: Color) -> MeshInstance3D:
 	var on := {}

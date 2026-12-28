@@ -61,6 +61,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"flank": return "A blow from the side does %d%% more and one from behind %d%% more, so keep your own line closed." % Battle.sides_said(b).slice(0, 2)
 		"press": return "One of theirs has been struck, and another of yours can hit it from a different side this turn for %d%% more, which also breaks its heart faster." % roundi(Battle.PRESS * 100)
 		"push": return "A hard enough blow drives them back a hex, and your men can step into the ground for nothing."
+		"standing" when Ring.on(b): return "Up here the companies you give no orders to stay at their posts, and strike only what comes up beside them."
 		"standing": return "Companies you give no orders to keep near %s and fight whatever comes close." % H
 		"momentum": return "The blue diamonds are momentum, and they pay for %s's commands above End turn." % H
 		"facing": return "A company guards the side it last marched or struck toward, and Face turns it on the spot for nothing."
@@ -128,6 +129,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "A company struck hand to hand from a second side in the same turn takes %d%% more damage and loses a lot of heart. From a third side it is worse. The forecast says so when it counts. Shots don't count toward it, and locked shields and open ranks don't suffer from it. The same goes for your own men." % roundi(Battle.PRESS * 100)
 		"push":
 			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. If the blow destroys the company, two momentum lets your men charge on through the gap and strike again. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
+		"standing" when b != null and Ring.on(b): return brief(k, b, touch)
 		"standing":
 			return "Companies you leave without orders still act when you end the turn. They keep near %s%s and strike what comes close when it pays. They won't cross a river alone or start a fight they'd lose, and a badly hurt one hangs back.%s" % [H, "" if b and b.mode == "war" else " or the companies you've moved,", "" if touch else " Rest the pointer on End turn to see where they'll go."]
 		"momentum":

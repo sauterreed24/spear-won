@@ -20,6 +20,7 @@ var _asked := -1                         ## a way whose trees he has been asked 
 var _card := false
 var _over := ""
 var _cursor := false
+var _laid_t := -1                        ## the turn a company was last seen laying down its shields
 var _film := false                       ## a film has the trees and the men, and sync leaves them alone
 
 func _init(view: BattleView) -> void:
@@ -94,7 +95,7 @@ func give_pins(ways: Array) -> void:
 		var who := []
 		for id: int in eyes: if eyes[id].way == w.k: var a: String = Ring.of(v.b).armies[eyes[id].army].k; who.append([ForksTalk.NAMES[a], DYE[a]])
 		var state := "open" if w.open else "shut" if w.spent and w.shut.size() else "spent" if w.spent else "up" if w.shown or w.shields > 0 else "low" if w.there else "none"
-		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "shut": w.shut.size(), "held": w.held, "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "axe": not w.spent and v.b.turn_started, "who": who})
+		list.append({"k": w.k, "at": _pos(w.rim) + out.normalized() * 2.7, "state": state, "shields": w.shields, "shut": w.shut.size(), "held": w.held, "would": Ring.would_shut(v.b, w.k).size() if not w.spent else 0, "cut": roundi(100.0 - 100.0 * float(_cell(w.trees).gate_hp) / Ring.TREES) if w.spent and not w.open else 0, "axe": not w.spent and v.b.turn_started, "who": who})
 	pins.give(list)
 
 ## from a consul's feet past the trees he is making for and up to the neck of the path, or to the top once he is in it
@@ -134,10 +135,13 @@ func _process(d: float) -> void:
 	pins.keys = v.sel == null
 	if v.busy and _over != "": unpoint()
 	if pins.visible:
-		pins.place(v.rig.cam, v._under_panels())
+		var under := v._under_panels()
+		if v.prompts and v.prompts.visible: under.append(v.prompts.get_global_rect())
+		pins.place(v.rig.cam, under)
 		v.kept = pins.rects()
 	elif v.kept.size(): v.kept = []
 	var on := (v.b.phase == "player" or v.drawing) and not _film
+	_show_tops(on and not v.busy)
 	for l in lines: l.fade(move_toward(l.strong, (0.35 if _swayed else 1.0) if on else 0.0, d * 6.0))
 	# each of them looks where he is going
 	for id: int in eyes:
@@ -147,6 +151,42 @@ func _process(d: float) -> void:
 		var want := 0.0
 		if p.size() > 12 and not n.routed and n._step <= 0.5 and not n.fighting: want = wrapf(atan2(p[12].x - n.position.x, p[12].y - n.position.z) + PI - n.body.rotation.y, -PI, PI)
 		n.gaze = want if absf(angle_difference(n.gaze, want)) < 0.004 else lerp_angle(n.gaze, want, 1.0 - exp(-d * 9.0))
+
+## where men have to stand to shut a way: the top in gold and the rim beside it paler, round the way whose sign he points at, or
+## round all of them while he has a company of his in hand
+var _tops: Array[MeshInstance3D] = []
+var _tops_of := []
+func _show_tops(on: bool) -> void:
+	var want := []
+	if on:
+		if _over != "": want = [int(_over.get_slice("/", 0))]
+		elif v.sel and v.sel.side == "A" and v.aim_k == "" and v.sel.wing == "": want = range(Ring.ground(v.b).ways.size())
+	if want == _tops_of: return
+	_tops_of = want
+	for m in _tops: m.queue_free()
+	_tops.clear()
+	if want.is_empty(): return
+	var tops := []
+	var by := []
+	for w: int in want: tops.append(Ring.ground(v.b).ways[w].top); by.append_array(Ring.ground(v.b).beside[w])
+	_tops = [v.general.signs.hexes(by, Color("#fff0c8"), 0.3), v.general.signs.hexes(tops, Color("#ffc93a"), 0.8)]
+
+## the view he had when he ended his turn, for the next one to begin with. If neither consul is making for anywhere in it, it goes
+## to the nearer place they are making for
+var _view := []
+func leave_view() -> void: _view = [v.rig._goal_target, v.rig._goal_dist, v.rig._goal_yaw]
+func turn_view() -> void:
+	if _view.is_empty(): open_view(); return
+	v._aim_rig(_view)
+	var vs := v.get_viewport().get_visible_rect().size
+	var room := Rect2(70, v.hud.under(), vs.x - 140, vs.y - v.hud.under() - 90)
+	var near := Vector3.INF
+	var now := Ring.eyes(v.b)
+	for id: int in now:
+		var at := _pos(Ring.ground(v.b).ways[now[id].way].top)
+		if room.has_point(v.rig.seen_from_goal([at] as Array[Vector3])[0]): return
+		if near == Vector3.INF or at.distance_to(_view[0]) < near.distance_to(_view[0]): near = at
+	if near != Vector3.INF: v.rig.look_at_point(near)
 
 var _would := {}                 ## what the ghosts show
 var _swayed := false             ## and is it anything else than now
@@ -193,7 +233,7 @@ func way_words(w: int) -> String:
 	if why != "": return t + "[color=%s]%s[/color]" % [BAD, why]
 	_would = peek(w)
 	var act := ("%s to lie flat. " if x.shown else "%s to show shields here. " if x.there == 0 else "%s to stand up and show your shields. ") % ("Tap" if v.touch else "Click")
-	if x.there > 0 and not x.held: act = "[color=%s]One company beside the top can't stop anybody. It takes two, or one on it.[/color] " % BAD + act
+	if x.there > 0 and not x.held: act = "[color=%s]One company beside the top can't stop anybody. It takes two, or one on the gold hex.[/color] " % BAD + act
 	if x.there == 0: act = "[color=%s]None of our companies is up here.[/color] " % (BAD if not x.band else GOLD) + act
 	return t + act + _change(w)
 

@@ -2584,6 +2584,9 @@ func order_brace(u: Unit) -> bool:
 func on_their_own() -> Array[Unit]:
 	return side_units("A").filter(func(u: Unit) -> bool: return not u.acted and u.paid < 0 and not u.hero and not u.king and not u.routed and not u.unseen and u.wing == "")
 
+## those of them who may leave the hex they stand on: the others keep a post, and strike only what comes up beside them
+func may_go() -> Array[Unit]: return on_their_own().filter(func(u: Unit) -> bool: return not Standing.rules(self, u) or not Standing._stays(self, u))
+
 ## nobody else moves: the rest of them stand where they are this turn. It costs nothing
 func hold_rest() -> void:
 	if phase != "player" or over: return

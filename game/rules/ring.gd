@@ -757,7 +757,9 @@ static func note(b: Battle, c: Cell) -> String:
 	if not on(b): return ""
 	var r := of(b)
 	var at: Array = ground(b).step.get(c.i, [-1, -1])
-	if at[0] < 0: return ""
+	if at[0] < 0:
+		var w: int = ground(b).at.get(c.i, -1)
+		return "Beside the top. Two companies here shut the way out." if w >= 0 and (r.fell[w] == 0 or r.cut[w]) else ""
 	if at[1] == 3 and (r.fell[at[0]] == 0 or r.cut[at[0]]): return "The top. One company standing on it shuts the way out, or two beside it."
 	if r.fell[at[0]] == 0: return "Pines sawn nearly through. Once, on your turn, you can bring them down behind whoever is on this path." if at[1] == 0 else ""
 	if r.cut[at[0]]: return "They've cut through the trees here. This way stays open."

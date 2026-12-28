@@ -301,15 +301,18 @@ static func act_two_end(f: Dictionary) -> Array:
 static func act_three_so_far(f: Dictionary) -> Array:
 	var dead: bool = f.get("kingDead", false)
 	var out := []
-	if f.get("lost_forks"): out.append("Both consuls got away over the hills. Craterus sent the ones who hadn't home after them, with their swords. Rome has two whole armies, and they've been told how the trick with the trees was done.")
-	elif f.get("forksKilled"): out.append("Two Roman armies went into the valley at Caudium and only the men who climbed out of it came home. The rest won't be at Luceria. Rome is filling their places with whoever can carry a shield.")
+	var x: Dictionary = f.get("caudine", {})
+	var some_out: bool = x.get("out", []).size() > 0
+	if f.get("lost_forks") and x.get("sat", []).is_empty(): out.append("Both consuls got away over the hills with everybody they had left. Rome still has its two armies, and they've been told how the trick with the trees was meant to go.")
+	elif f.get("lost_forks"): out.append("Both consuls got away over the hills. Craterus sent the ones who hadn't home after them, with their swords. Rome has two whole armies, and they've been told how the trick with the trees was done.")
+	elif f.get("forksKilled"): out.append("%s Rome is filling their places with whoever can carry a shield." % ("Two Roman armies went into the valley at Caudium and only the men who climbed out of it came home. The rest won't be at Luceria." if some_out else "Two Roman armies went into the valley at Caudium and nobody came home from it."))
 	elif f.get("forksYoke"): out.append("They all went home alive, and the Senate threw out the peace. The same companies that went under your spear are at Luceria with new swords. They know your voice, and they've sworn not to run from it.")
 	else: out.append("They all went home with their swords. Rome has every company back, and those companies will be in the line at Luceria. They've said they'll stand there and watch, as long as nobody strikes them first.")
 	if f.get("forksKilled"): out.append("The towns of Italy have shut their gates. Until Rome is beaten nobody in them will mend a shield for you or sell you a sack of barley.")
 	elif f.get("forksYoke"): out.append("You have 8,000 drachmae in Roman arms, and six hundred young Romans of good family who eat with the baggage train. Pontius is still with you. His father has gone home in the wagon.")
 	else: out.append("Pontius has taken his Samnites home. He shook hands with everybody first.")
-	if not f.get("lost_forks"): out.append("Any company that got out over the top is at Luceria as well.")
+	if some_out and not f.get("lost_forks"): out.append("Any company that got out over the top is at Luceria as well.")
 	out.append("The man putting them in order there is Lucius Papirius Cursor. %s" % ("Ptolemy has raised his bet." if dead else "The king has asked to be told everything anybody knows about him."))
 	if dead: out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey.")
-	out.append("The story stops here for now. The next battle is Luceria, then Rome, and the Pillars of Heracles after that. What you did at the Forks decides who is waiting for you.")
+	out.append("The next battle is Luceria, then Rome, and the Pillars of Heracles after that. What you did at the Forks decides who is waiting for you.")
 	return out

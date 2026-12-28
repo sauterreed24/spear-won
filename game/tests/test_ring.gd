@@ -265,7 +265,7 @@ func test_he_only_believes_our_backs() -> void:
 	assert_eq(_eye(b, "postumius").way, 0)
 	assert_eq(_eye(b, "postumius").how, "back")
 	assert_gt(_what(b, "backs").size(), 0)
-	assert_eq(_eye(b, "postumius").why, "He only believes it when he sees your backs")
+	assert_eq(_eye(b, "postumius").why, "He only goes where he sees your men beaten and running")
 	# a man who has been shut in once or not at all doesn't care
 	r.armies[0].stage = 1
 	assert_ne(_eye(b, "postumius").how, "back")
@@ -447,6 +447,36 @@ func test_the_roads_there() -> void:
 			while b.turn < 4 and not b.over: _wait(b)
 			assert_eq(b.side_units("B").size() + Ring.out(b), 14)
 			for u in b.side_units("B"): assert_false(Ring.army_of(b, u).is_empty(), "the late ones as well")
+
+func test_nobody_leaves_his_post_unasked() -> void:
+	var b := _forks()
+	b.start()
+	assert_gt(b.on_their_own().size(), 5)
+	assert_eq(b.may_go().size(), 0, "End turn promises no marching")
+	var was := {}
+	for u in b.on_their_own(): was[u] = b.hex_of(u)
+	for u: Unit in was: assert_eq(Standing.will_do(b, u).go, was[u])
+	var u: Unit = was.keys()[0]
+	var low: int = Ring.ground(b).low.keys().filter(func(i: int) -> bool: return b.unit_at(b.map.cells[i]) == null)[0]
+	b.place_unit(u, b.map.cells[low])
+	assert_eq(b.may_go(), [u] as Array[Unit], "one who has gone down there may")
+
+func test_lost_with_nobody_shut_in() -> void:
+	for some: bool in [false, true]:
+		var c := _camp()
+		c.data.last_retreat = -1
+		var b := _forks(1.0, 7, c)
+		b.start()
+		if some:
+			var u: Unit = b.side_units("B")[2]
+			Ring.of(b).laid.append(Ring._line(b, u))
+			b.units.erase(u)
+		b._finish(false, "")
+		var price := " ".join(Retreat.page(b).price)
+		var got := Retreat.sound(c, b, "")
+		var said: String = price + " ".join(got.lines.map(func(l: Dictionary) -> String: return l.t)) + got.log + " ".join(Story.act_three_so_far(c.data.flags))
+		for x: String in ["sat down", "shut in", "let the prisoners", "sent the ones who hadn't", "with their swords"]: assert_eq(x in said, some, "%s: %s" % [x, said])
+		assert_false("got out over the top" in said)
 
 func test_the_retreat() -> void:
 	var c := _camp()

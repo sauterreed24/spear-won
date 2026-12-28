@@ -202,6 +202,8 @@ func set_mom(n: int) -> void:
 	_pic.queue_redraw()
 
 func _process(d: float) -> void:
+	# (it stands by itself and doesn't fade with the bar when a film begins)
+	if is_instance_valid(_why_now): _why_now.visible = is_visible_in_tree() and modulate.a * (get_parent() as CanvasItem).modulate.a > 0.5
 	if not visible: return
 	var busy := false
 	for s in 2:

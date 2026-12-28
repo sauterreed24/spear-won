@@ -1842,6 +1842,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					await _open_view()
 					await wait(0.9)
 					rig.ease_k = 8.0
+				elif forks.here and not hud.auto: forks.turn_view()
 				elif hero and nodes.has(hero.id): _turn_view(nodes[hero.id].position)
 			else:
 				if b.mode == "war": await _let_finish(2.5)
@@ -3275,6 +3276,7 @@ func _end_it() -> void:
 		return
 	hud.calm_end()
 	_clear_sel()
+	if forks.here: forks.leave_view()
 	_wishes(false)
 	_over = -1
 	hud.show_tip(null)

@@ -558,7 +558,7 @@ func _on_finished(won: bool) -> void:
 	if AfterBreak.how(b) != "": paras.append(AfterBreak.how(b))
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.swift), "Won by turn %d" % sm.par if sm.swift else "Missed: won by turn %d (it took you %d)" % [sm.par, sm.turns], "[color=#eabd45]+500[/color]" if sm.swift else ""])
 	paras.append("%s [b]%s[/b]   %s" % [_honour(sm.whole), "Every company came home" if sm.whole else "Missed: no company lost", "[color=#eabd45]+500[/color]" if sm.whole else ""])
-	paras.append("[color=#eabd45][b]+%s[/b][/color] drachmae.   Enemies broken [b]%d[/b].%s" % [CampScreen._dr(int(sm.pay)), b.slain, "" if sm.whole and b.lost <= b.lost_own else "   " + str(sm.losses)])
+	paras.append("%sEnemies broken [b]%d[/b].%s" % ["[color=#eabd45][b]+%s[/b][/color] drachmae.   " % CampScreen._dr(int(sm.pay)) if int(sm.pay) else "", b.slain, "" if sm.whole and b.lost <= b.lost_own else "   " + str(sm.losses)])
 	paras.append_array(AfterBreak.brought(sm.pursuit, b))
 	if sm.unlock.size():
 		var names := []

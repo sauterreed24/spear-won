@@ -34,7 +34,7 @@ static func intro(f: Dictionary) -> Array:
 		{"c": "veturius", "sub": "Consul of Rome", "t": "I picked it first, Spurius. Put that on as well."},
 		{"c": "alexander", "t": "Six paths, and we've men for about four, so don't try to hold them all. Stand your people up on a ridge, {H}, and he'll see shields and keep away from it. Lay them flat and he'll think it's empty, and he'll walk up it to you.",
 			"dead": {"c": "ptolemy", "t": "Six paths, and we've men for about four, so I wouldn't try to hold them all. Stand your people up on a ridge, {H}, and he'll see shields and keep away from it. Lay them flat and he'll think it's empty, and he'll walk up it to you."}},
-		{"c": "pontius", "t": "I've got shepherds up there with spare shields. They look like soldiers from the bottom, and they'll run like shepherds if anybody climbs up and has a look. And the pines on each path are sawn nearly through. Pull the ropes and whoever has gone past them can't come back."},
+		{"c": "pontius", "t": "I've got shepherds up there with spare shields. They look like soldiers from the bottom, and they'll run like shepherds if anybody climbs up and has a look. And the pines on each path are sawn nearly through. Pull the ropes and whoever has gone past them can't go back. They'll climb out over the top instead, so have somebody standing there first."},
 		{"c": "ptolemy", "t": "Craterus has the wing. He'll go down after anybody he sees limping, so I shouldn't leave him on a path you want kept shut."},
 		{"c": "menon", "t": "Right. Don't go down there and start a fight. We want them up here."}], f)
 
@@ -86,7 +86,7 @@ static func once(k: String, f := {}, who := "postumius") -> Array:
 		l.t = str(l.t).replace("{C}", NAMES.get(who, "The consul"))
 	return Story.heard(out, f)
 
-const STAGES := ["He goes where he sees the fewest shields", "He sends riders up first. They'll see anyone lying beside the path", "He only believes it when he sees your backs"]
+const STAGES := ["He goes where he sees the fewest shields", "He sends riders up first. They'll see anyone lying beside the path", "He only goes where he sees your men beaten and running"]
 static func stage_words(n: int) -> String: return STAGES[clampi(n, 0, STAGES.size() - 1)]
 
 static func objective(out := 0, lose := 5) -> String:

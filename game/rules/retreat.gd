@@ -43,6 +43,13 @@ const LOG := {
 	"byrsa": "Beaten back from the walls of Carthage. Perdiccas starved it out and burned it",
 	"forks": "Beaten at the Caudine Forks. Craterus let the prisoners go home with their swords"}
 
+## at the Forks there may be nobody to let go: they shut nobody in, or everybody they shut in got out
+const NOBODY := {"choice": "There are no prisoners to settle about. The Romans march on to Luceria.",
+	"log": "Beaten at the Caudine Forks. Both Roman armies marched out of the valley"}
+static func _nobody_sat(b: Battle) -> bool: return Ring.on(b) and Ring.laid(b) == 0
+static func _choice(b: Battle) -> String: return NOBODY.choice if _nobody_sat(b) else CHOICE[b.scenario.id()][1]
+static func _log(b: Battle) -> String: return NOBODY.log if _nobody_sat(b) else LOG[b.scenario.id()]
+
 # ------------------------------------------------------------------ can it be sounded
 
 static func sounded(b: Battle) -> bool: return b.scenario != null and b.scenario.state.has("retreat")
@@ -71,11 +78,11 @@ static func page(b: Battle) -> Dictionary:
 			"d": "%d in 100 they die there. %d in 100 they're captured. %d in 100 they get away into the hills." % [o.dead, o.captured, o.waiting]})
 	if Rivals.on(b): cards.append(_wing(b, who))
 	# after the last battle there's no road for him to pick yet, nor an army waiting on it
-	if last(b.scenario.id()): return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
-		GamesTalk.price(who), "No pay and no plunder. He wears the wreath. %s" % CHOICE[b.scenario.id()][1]]}
-	return {"who": who, "choice": CHOICE[b.scenario.id()][1], "cards": cards, "price": [
+	if last(b.scenario.id()): return {"who": who, "choice": _choice(b), "cards": cards, "price": [
+		GamesTalk.price(who), "No pay and no plunder. He wears the wreath. %s" % _choice(b)]}
+	return {"who": who, "choice": _choice(b), "cards": cards, "price": [
 		GamesTalk.price(who),
-		"No pay and no plunder. He wears the wreath and picks the next road. %s" % CHOICE[b.scenario.id()][1],
+		"No pay and no plunder. He wears the wreath and picks the next road. %s" % _choice(b),
 		"Their next army has one more company and 1 more momentum%s." % (", and %s is with it" % _captain(b) if _captain(b) != "" else "")]
 		+ (["You fell, so you start the next battle at two thirds of your strength."] if fell(b) else [])}
 
@@ -169,8 +176,8 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	# he beat us. He has no reason to change sides
 	if id == "landing": camp.data.flags.erase("numidAlly")
 	for k: String in res.get("unlock", []): if not k in camp.data.unlocked: camp.data.unlocked.append(k)
-	camp.data.log.append(LOG[sc.id()])
-	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": LOG[sc.id()], "act_end": res.get("act_end", false), "final": res.get("final", false), "act": int(camp.chapter_meta().get("act", 1)), "fleet": res.get("fleet", ""),
+	camp.data.log.append(_log(b))
+	var out := {"who": Rivals.retreat(camp, b), "chapter": camp.chapter_meta().n, "log": _log(b), "act_end": res.get("act_end", false), "final": res.get("final", false), "act": int(camp.chapter_meta().get("act", 1)), "fleet": res.get("fleet", ""),
 		"unlock": res.get("unlock", []), "captains": Captains.settle(camp, b)}
 	out.lines = Story.heard(_goodbye(b, u) + told[0] + res.get("lines", []) + told[1], camp.data.flags)
 	camp.data.rear.led = out.who if out.who in Rivals.IDS else "perdiccas"
@@ -346,6 +353,12 @@ static func _told(sc: Scenario, down: bool) -> Array:
 			{"c": "perdiccas", "t": "We went back behind the ditch, and Diades asked me for a week to mend his towers. I gave him five. They'd eaten the mules by then."},
 			{"c": "scout", "t": "Somebody opened the Tunis gate last night and asked if we had any bread. Perdiccas was in the street before he'd finished asking."}]
 			+ ([] if sc.state.get("general") == "dead" else [{"c": "hasdrubal", "t": "I kept the wall, Macedonian. I couldn't keep the bread."}]), []]
+		"forks" when _nobody_sat(sc.battle): return [[
+			{"c": "craterus", "sub": "Who brought the veterans back", "t": "We got our backs against Pontius's sheepfolds and stood there, and they went straight past the end of the road. They didn't want us, lad. They wanted to go home."},
+			{"c": "scout", "t": "They're on the road to Luceria, and they're singing."},
+			{"c": "pontius", "t": "I went down after dark to see what they'd left. It's a lot of warm ashes and one dead mule. We were nine nights sawing those trees."},
+			{"c": "craterus", "t": "I went after them as far as the bridge and never laid a hand on one."},
+			{"c": "pontius", "t": "My father had two pieces of advice about prisoners, and I've none to try them on. I'm taking my men home."}], []]
 		"forks": return [[
 			{"c": "craterus", "sub": "Who brought the veterans back", "t": "We got our backs against Pontius's sheepfolds and stood there, and they went straight past the end of the road. They didn't want us, lad. They wanted to go home."},
 			{"c": "scout", "t": "Both consuls are on the road to Luceria. They haven't stopped to bury anybody."},

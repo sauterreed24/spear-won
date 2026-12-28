@@ -119,6 +119,16 @@ static func _laid(p: PieceC, e: Dictionary) -> void:
 	var pile := p.props.pile_at(w.k)
 	var mid := Vector3.ZERO
 	for n in men: mid += n.position / men.size()
+	# once a turn it is worth going down there for. After that it is seen from where he is
+	if p._laid_t == v.b.turn:
+		await v._follow(mid)
+		for n in men:
+			n.bar_bg.transparency = 1.0
+			_give_up(p, n, w.k, 0.7)
+		await v.wait(1.1)
+		for i in men.size(): if is_instance_valid(men[i]): _led_off(p, men[i], w, i * 0.4)
+		return
+	p._laid_t = v.b.turn
 	var f := PieceFilm.open(v)
 	for n in men: n.bar_bg.transparency = 1.0
 	var look := mid.lerp(pile, 0.65) + UP * 0.5

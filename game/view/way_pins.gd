@@ -8,7 +8,7 @@ const PLATE := Vector2(112, 40)
 const AXE := 40.0
 const GAP := 4.0
 
-var pins: Array = []             ## {k, at: Vector3, state: "up" / "low" / "none" / "shut" / "open" / "spent", shields, shut, held: could we stop them, would, axe: is there one, who: [[name, dye]]}
+var pins: Array = []             ## {k, at: Vector3, state: "up" / "low" / "none" / "shut" / "open" / "spent", shields, shut, held: could we stop them, would, cut: how much of the fallen trees they have got through, in per cent, axe: is there one, who: [[name, dye]]}
 var boxes: Array = []            ## [plate, axe] on the screen, for each
 var hot := [-1, false]           ## the way under the pointer, and is it the axe
 var keys := true                 ## can 1 to 6 be pressed now
@@ -124,7 +124,7 @@ func _draw() -> void:
 			"none": _words(r, "Nobody", UIKit.CREAM if over else UIKit.MUTED)
 			"shut": _words(r, "%d shut in" % p.shut, LIT)
 			"open": _words(r, "Cut open", Color("#f08a6a"))
-			_: _words(r, "Trees down", UIKit.MUTED)
+			_: _words(r, "%d%% cut" % p.cut if p.cut else "Trees down", Color("#f08a6a") if p.cut else UIKit.MUTED)
 		if p.axe: _axe(p, boxes[i][1])
 
 func _words(r: Rect2, t: String, col: Color) -> void:

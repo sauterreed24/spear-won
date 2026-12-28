@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the Caudine Forks on the battle screen, for looking at (forks_shots.sh runs it).
-## OUT where they go, WANT which of them (open swing lying trees down out end night), LEVEL the graphics setting
+## OUT where they go, WANT which of them (open swing lying trees down out end night tops clip), LEVEL the graphics setting
 var out := OS.get_environment("OUT")
 var v: BattleView
 var b: Battle
@@ -69,7 +69,7 @@ func _go() -> void:
 	await calm()
 	for i in 3: await get_tree().process_frame
 	hush()
-	for what: String in ["open", "high", "teach", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night"]: if what in want: await call("_" + what)
+	for what: String in ["open", "high", "teach", "tops", "paths", "swing", "lying", "trees", "down", "out", "play", "end", "night", "clip"]: if what in want: await call("_" + what)
 	print("DONE")
 	get_tree().quit()
 
@@ -110,6 +110,26 @@ func _teach() -> void:
 	v._on_tap(v.rig.cam.unproject_position(v.nodes[Ring.eyes(b).keys()[0]].position + Vector3(0, 1.2, 0)))
 	for i in 4: await get_tree().process_frame
 	await shot("card")
+
+## where men have to stand: with a company in hand, from high up and from near, and after a turn has gone by with the view moved
+func _tops() -> void:
+	await home()
+	var u: Unit = b.side_units("A").filter(func(x: Unit) -> bool: return b.can_order(x) and not x.hero and not x.king)[2]
+	v._select(u)
+	for i in 6: await get_tree().process_frame
+	await shot("tops-high")
+	await near(Ring.post(b, u) if Ring.post(b, u) >= 0 else 0, 40.0)
+	await shot("tops-near")
+	v._clear_sel()
+	v._refresh()
+	await near(3, 50.0)
+	v.spd = 8.0
+	v._end_turn()
+	await until(func() -> bool: return not v.busy and b.phase == "player")
+	v.spd = 1.0
+	await calm()
+	for i in 6: await get_tree().process_frame
+	await shot("tops-turn")
 
 func _open() -> void:
 	await shot("open")
@@ -236,3 +256,32 @@ func _night() -> void:
 	for i in 4: await get_tree().process_frame
 	await shot("night-choice")
 	print(AfterBreak.how(b))
+
+## every frame of the trees coming down and the shields after them, for a clip. Run it with FPS=20
+func _clip() -> void:
+	climb(3, 2)
+	Ring.looks(b)
+	b.take_events()
+	await home()
+	Engine.time_scale = 1.0
+	v._on_hover(pin(3, true))
+	await film_(14)
+	v._on_tap(pin(3, true))
+	await film_(3)
+	while v.busy: await film_(1)
+	await film_(16)
+	Ring._lay_down(b, 3)
+	var evs := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "ring")
+	v.busy = true
+	v.play(evs)
+	await film_(3)
+	while v._playing: await film_(1)
+	v.busy = false
+	await film_(30)
+var _frame := 0
+func film_(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_tree().root.get_texture().get_image().save_jpg("%s/f-%04d.jpg" % [out, _frame], 0.92)
+		_frame += 1
