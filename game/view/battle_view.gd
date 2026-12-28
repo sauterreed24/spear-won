@@ -160,13 +160,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(wing)
 	hud.notes = [prompts, general._note] as Array[Control]
 	hud.far_voices = b.mode == "war"
+	hud.end_btn.mouse_entered.connect(func() -> void: _wishes(true))
+	hud.end_btn.mouse_exited.connect(func() -> void: _wishes(false))
 	if b.mode == "war":
 		war_ui = WarPanel.new(self)
 		layer.add_child(war_ui)
 		layer.move_child(war_ui, 0)
 		hud.notes.append(war_ui.side)
-		hud.end_btn.mouse_entered.connect(func() -> void: _wishes(true))
-		hud.end_btn.mouse_exited.connect(func() -> void: _wishes(false))
 		fields = FieldBars.new(self)
 		hud.add_child(fields)
 		hud.move_child(fields, 0)
@@ -3311,8 +3311,8 @@ func _standing_action(u: Unit) -> Array:
 
 var _wish: MeshInstance3D = null
 var _wish_all := false
-## faint arrows on the ground: for the chosen company, or with the pointer on End turn for everybody without an order, where
-## it will go by itself and whom it will strike
+## faint arrows on the ground: with the pointer on End turn for everybody without an order, and in War for the chosen company
+## too, where it will go by itself and whom it will strike
 func _wishes(all: bool) -> void:
 	_wish_all = all
 	_draw_ahead()
@@ -3322,7 +3322,7 @@ func _wishes(all: bool) -> void:
 var _ahead := 0
 var _ahead_for := []        ## what the arrows there now, or on their way, were asked for
 func _draw_ahead() -> void:
-	var idle := preview or b.mode != "war" or b.phase != "player" or busy or sel == null and not _wish_all
+	var idle := preview or b.phase != "player" or busy or drawing or (sel == null or b.mode != "war") and not _wish_all
 	var now := [] if idle else [sel.id if sel else 0, _wish_all, mode, moved, aim_k, plan.is_empty(), hud.auto, Standing._key(b, Standing.pending(b))]
 	if now == _ahead_for and not idle: return
 	_ahead_for = now
@@ -3345,9 +3345,10 @@ func _draw_ahead() -> void:
 ## whose arrows are wanted just now
 func _untold() -> Array[Unit]:
 	var who: Array[Unit] = []
-	if b.mode != "war" or b.phase != "player" or b.over or busy or aim_k != "" or WarPursuit.running(b) or WarPursuit.asking(b): return who
+	if b.phase != "player" or b.over or busy or aim_k != "": return who
+	if WarPursuit.running(b) or WarPursuit.asking(b) if b.mode == "war" else Pursuit.on(b): return who
 	if _wish_all: who = b.on_their_own()
-	if not _wish_all and sel and not moved and plan.is_empty() and mode == "move" and sel in b.on_their_own(): who.append(sel)
+	if not _wish_all and b.mode == "war" and sel and not moved and plan.is_empty() and mode == "move" and sel in b.on_their_own(): who.append(sel)
 	return who
 
 func wishes() -> Array:
@@ -3470,7 +3471,7 @@ func _find_hot(u: Unit) -> void:
 				if rg.has(c.i) and not _hot.has(c.i) and HexMap.dist(vh, c) >= r.x: _hot[c.i] = true
 
 func _marks() -> void:
-	if b.mode == "war": _draw_ahead()
+	if b.mode == "war" or _wish_all or is_instance_valid(_wish): _draw_ahead()
 	if wing: wing.marks()
 	field.clear_marks("range")
 	field.clear_marks("threat")

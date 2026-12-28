@@ -125,7 +125,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 		"push":
 			return "A hard enough blow drives a company back one hex, and the forecast tells you when it will. Your men can then step into the ground for free or hold their line. If the blow destroys the company, two momentum lets your men charge on through the gap and strike again. Friends standing right behind a company hold it up. So do walls and a braced front. Men with no room behind them lose heart instead. All of it works on your own line too."
 		"standing":
-			return "Companies you leave without orders still act when you end the turn. They keep near %s and fight what comes close. You can leave most of the line to them and spend your command where the fight is." % H
+			return "Companies you leave without orders still act when you end the turn. They keep near %s%s and strike what comes close when it pays. They won't cross a river alone or start a fight they'd lose, and a badly hurt one hangs back.%s" % [H, "" if b and b.mode == "war" else " or the companies you've moved,", "" if touch else " Rest the pointer on End turn to see where they'll go."]
 		"momentum":
 			return "The blue diamonds are momentum. You gain one for every company you destroy, one for your first flank or rear attack each turn, and one for each command point you leave unspent. It buys %s's commands, the blue buttons above End turn. Rest the pointer on one to see what it does. Each can be given once a turn, and new ones come from his skills." % H
 		"facing":
