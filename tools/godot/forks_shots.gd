@@ -143,11 +143,17 @@ func near(w: int, d := 20.0, yaw := PI, step := "top") -> void:
 func _paths() -> void:
 	for w in 6: await near(w, 34.0, PI, "mouth"); await shot("path-%d" % (w + 1))
 
+## a way where they've gone flat, and one with a band of shepherds on the skyline
 func _lying() -> void:
+	v.forks.press(0)
+	await until(func() -> bool: return not v.busy)
 	await home()
-	await near(4); await shot("lying")
-	await near(5, 20.0, PI / 2 + PI); await shot("standing")
+	await near(0, 17.0, PI + 0.5); await shot("lying")
+	for w: Dictionary in Ring.ways(b): if w.band: await near(w.k, 19.0, atan2(-out_of(w).x, -out_of(w).z)); await shot("shepherds-%d" % (w.k + 1))
+	v.forks.press(0)
+	await until(func() -> bool: return not v.busy)
 	await home()
+func out_of(w: Dictionary) -> Vector3: return v.forks._pos(w.rim) - v.forks._pos(w.top)
 
 ## put these of his up this path, highest first
 func climb(w: int, n: int) -> Array:
