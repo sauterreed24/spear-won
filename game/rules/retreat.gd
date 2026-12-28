@@ -31,6 +31,7 @@ const CHOICE := {
 	"lily": [1, "Perdiccas sacks Lilybaeum."],
 	"landing": [1, "Ptolemy keeps the fleet."],
 	"tunis": [0, "Seleucus takes Bomilcar's offer."],
+	"byrsa": [1, "Perdiccas burns Carthage."],
 	"forks": [0, "Craterus lets the men who sat down go home with their swords."]}
 const LOG := {
 	"eryxA": "Driven off the mountain. Ptolemy made friends of the Elymians",
@@ -39,6 +40,7 @@ const LOG := {
 	"lily": "Beaten back from the walls. Perdiccas starved Lilybaeum out and sacked it",
 	"landing": "Beaten on the beach. Ptolemy held the ships and kept the fleet",
 	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer",
+	"byrsa": "Beaten back from the walls of Carthage. Perdiccas starved it out and burned it",
 	"forks": "Beaten at the Caudine Forks. Craterus let the prisoners go home with their swords"}
 
 # ------------------------------------------------------------------ can it be sounded
@@ -335,6 +337,10 @@ static func _told(sc: Scenario, down: bool) -> Array:
 				else {"c": "scout", "t": "Hanno came after us with his elephants, right along the edge of the lake. Seleucus turned round and waited for him there. Hanno's dead."},
 			{"c": "scout", "t": "Bomilcar took his horse home. He didn't stop to help and he didn't stop to look."},
 			{"c": "seleucus", "sub": "Commander of the elephants", "t": "A rider came in after dark with an olive branch. Bomilcar will open the Tunis gate for us if he can be lord of the city afterwards. I said yes. You were busy."}], []]
+		"byrsa": return [[
+			{"c": "perdiccas", "t": "We went back behind the ditch, and Diades asked me for a week to mend his towers. I gave him five. They'd eaten the mules by then."},
+			{"c": "scout", "t": "Somebody opened the Tunis gate last night and asked if we had any bread. Perdiccas was in the street before he'd finished asking."}]
+			+ ([] if sc.state.get("general") == "dead" else [{"c": "hasdrubal", "t": "I kept the wall, Macedonian. I couldn't keep the bread."}]), []]
 		"forks": return [[
 			{"c": "craterus", "sub": "Who brought the veterans back", "t": "We got our backs against Pontius's sheepfolds and stood there, and they went straight past the end of the road. They didn't want us, lad. They wanted to go home."},
 			{"c": "scout", "t": "Both consuls are on the road to Luceria. They haven't stopped to bury anybody."},
