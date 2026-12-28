@@ -24,7 +24,7 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - **18 and 19:** the ford before and after, with one company pointed at in 19. Pikes that hid somebody are down and no plate lies on another.
 - **20, 21 and 27:** Lilybaeum before and after. The near walls go down where there's fighting behind them, and in 27 the gate glows red and a click on its doors is a shot at it.
 - **22:** the forecast, with the damage first and three reasons under it.
-- **23:** the guess at his plan sits along the foot of the screen, so you can look at the field while you answer. The field is coarse in this one because it was drawn small to save time.
+- **23:** the guess at his plan sits along the foot of the screen, so you can look at the field while you answer.
 - **24 and 25:** what envoys brought back, said on the morning after, and a tip about a far town once "Show me" has been pressed. Both are from a War played by hand.
 
 **Between the battles**
