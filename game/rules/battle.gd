@@ -1330,7 +1330,8 @@ func run_ai(side: String) -> void:
 		var u := list[i]
 		keyed.append([(1 if u.boss else 0), (-1 if (u.cls == "missile" or u.cls == "siege") else 1), i, u])
 	keyed.sort_custom(func(x, y): return x[0] < y[0] or (x[0] == y[0] and (x[1] < y[1] or (x[1] == y[1] and x[2] < y[2]))))
-	var told: Array[Unit] = scenario.his_order(list) if scenario and side == "B" else [] as Array[Unit]
+	var told: Array[Unit] = []
+	if scenario and side == "B": told = scenario.his_order(list)
 	if told.size(): keyed = told.map(func(u: Unit) -> Array: return [0, 0, 0, u])
 	for row in keyed:
 		var u: Unit = row[3]
