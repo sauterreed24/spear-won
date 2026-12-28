@@ -174,7 +174,7 @@ func _heap_xf(w: int, i: int) -> Transform3D:
 	var e := 0.8
 	var up := Vector3(f.height_at(p.x - e, p.z) - f.height_at(p.x + e, p.z), 2.0 * e, f.height_at(p.x, p.z - e) - f.height_at(p.x, p.z + e)).normalized()
 	var bank := Basis(Quaternion(Vector3.UP, up))
-	return Transform3D((bank * Basis(Vector3(-sin(a), 0, cos(a)), -r.randf_range(0.05, 0.55)) * Basis(Vector3.UP, r.randf() * TAU)).scaled(Vector3.ONE * 1.12), p + up * 0.05)
+	return Transform3D((bank * Basis(Vector3(-sin(a), 0, cos(a)), -r.randf_range(0.05, 0.7)) * Basis(Vector3.UP, r.randf() * TAU)).scaled(Vector3.ONE * 1.12), p + up * 0.05)
 
 ## a Roman's shield lying on its back: long and oval, a cream spine down it and a cream saltire, bound with bronze
 static var _scutum: ArrayMesh
@@ -182,25 +182,26 @@ static func scutum() -> ArrayMesh:
 	if _scutum: return _scutum
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 20
+	var n := 24
 	var out := [0.0, 0.16, 0.36, 0.55, 0.74, 0.9, 1.0]
-	var spot := func(i: int, k: int) -> Array:
-		var x: float = cos(TAU * k / n) * out[i]; var z: float = sin(TAU * k / n) * out[i]
-		var cream: bool = absf(x) < 0.17 and absf(z) < 0.8 or i > 1 and i < 5 and absf(absf(x) - absf(z)) < 0.2
-		var c := Color(0.62, 0.42, 0.2) if i >= 5 else Color(2.2, 2.6, 2.3) if cream else Color.WHITE
-		return [Vector3(x * 0.33, 0.17 * (1.0 - x * x) + (0.05 if absf(x) < 0.17 and absf(z) < 0.6 else 0.0), z * 0.6), Vector3(x * 0.8, 1.0, z * 0.1).normalized(), c]
+	var spot := func(o: float, k: float) -> Vector2: return Vector2(cos(TAU * k / n), sin(TAU * k / n)) * o
 	for i in out.size() - 1:
 		for k in n:
+			# one colour to a patch, or the pattern runs
+			var m: Vector2 = spot.call((float(out[i]) + float(out[i + 1])) * 0.5, k + 0.5)
+			var cream := absf(m.x) < 0.13 and absf(m.y) < 0.85 or i in [2, 3] and absf(absf(m.x) - absf(m.y)) < 0.24
+			st.set_color(Color(0.3, 0.19, 0.08) if i == 5 else Color(0.62, 0.5, 0.31) if cream else Color(0.46, 0.06, 0.035))
 			for q: Array in [[i, k], [i + 1, k + 1], [i, k + 1], [i, k], [i + 1, k], [i + 1, k + 1]]:
-				var s: Array = spot.call(q[0], q[1])
-				st.set_color(s[2]); st.set_normal(s[1]); st.add_vertex(s[0])
+				var x: Vector2 = spot.call(out[q[0]], q[1])
+				st.set_normal(Vector3(x.x * 0.8, 1.0, x.y * 0.1).normalized())
+				st.add_vertex(Vector3(x.x * 0.33, 0.17 * (1.0 - x.x * x.x), x.y * 0.6))
 	_scutum = st.commit()
 	return _scutum
 static func release() -> void: _scutum = null
-## red paint that has been lived with, and here and there one that lost it
+## the paint is on the mesh. This is how dirty one of them is
 static func paint() -> Color:
-	if randf() < 0.1: return Color(0.3, 0.2, 0.12)
-	return UnitNode.CLOTH.rom.darkened(randf_range(0.2, 0.55))
+	var k := randf_range(0.5, 0.95)
+	return Color(k, k * 0.97, k * 0.9)
 
 ## another shield on the pile, thrown there from `from` or lying there already
 func heap(w: int, from := Vector3.INF, wait := 0.0) -> void:
