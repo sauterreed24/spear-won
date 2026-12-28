@@ -291,7 +291,8 @@ func test_a_retreat_from_each_chapter_plays_to_the_end() -> void:
 			b.won = true
 			c.win_battle(b, b.scenario.choose(0), 0.9)
 		assert_eq(int(c.data.retreats), 1)
-		assert_ne(str(c.data.heir_said), "", key)
+		# (nobody is named the evening they were driven off the walls)
+		assert_eq(str(c.data.heir_said) == "", key == "byrsa", key)
 
 func test_a_second_retreat_later_on() -> void:
 	var c := _camp(1)
