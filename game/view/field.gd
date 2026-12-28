@@ -1177,6 +1177,16 @@ func _turn_light(delta: float) -> void:
 	_light_as(_turning[0], _turning[1], smoothstep(0.0, 1.0, _turning[2]))
 	if _turning[2] >= 1.0: _turning = []
 
+## the day goes while the player watches: a low orange sun and a blue shade, out of the same sky
+func evening() -> void:
+	if env == null or tod in ["dusk", "night"]: return
+	var was := _light_now()
+	var to := was.duplicate()
+	to.merge({"sun": was.sun * 1.05, "sun_c": Color("#ffa566"), "sky": was.sky * 0.85, "amb": was.amb * 1.45, "amb_c": Color("#a9a4c8"), "fog_c": Color("#8a7488"), "fog": was.fog * 1.5, "sat": was.sat * 0.8}, true)
+	_turning = [was, to, 0.0]
+	var tw := create_tween()
+	tw.tween_property(sun, "quaternion", Basis.looking_at(-sun_dir(28.0, 15.0), Vector3.UP).get_rotation_quaternion(), TURNING).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 ## War's four weathers share what they can: a sky that is already up stays up, and the mist is laid once
 var _skies := {}
 var _mist: Node3D

@@ -830,3 +830,9 @@ What you see:
 - **Nobody chases anybody and the king's spear isn't thrown.** The rim is ours and the bowl is theirs. There's nothing between them to throw it at.
 - **The consuls have two commands each and no plans.** They're led, and a hidden plan on top of a line that never lies would make a liar of the line.
 - **A retreat can be sounded from Carthage now that something comes after it.** Perdiccas starves it out and burns it. The king names nobody that evening.
+- **A field lost with nobody shut in is told as that.** Craterus has no prisoners to be generous with, and nobody at Luceria owes anybody anything.
+- **"By themselves" under End turn counts only companies that may leave their hex.** In the Forks that's none of them, and a player who read otherwise pressed Hold the rest every turn for nothing. The button goes away when it would do nothing.
+- **A turn at the Forks opens on the view the player left,** and only goes somewhere else when neither consul is making for anything in it. Going back to Menon made sense where the fighting is round him, and here he's on the south rim.
+- **The top of each way and the rim beside it are ringed while a company is in hand or a sign is pointed at.** Who stands where is what this battle turns on, and the hexes looked like any others.
+- **The talk about the prisoners is held beside them, with the sun going down.** It's the biggest choice of the act and it was made over a map.
+- **A company laying down its shields is watched up close once a turn.** The second and third in the same turn are seen from where you are.

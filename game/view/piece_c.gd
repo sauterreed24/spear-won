@@ -188,6 +188,45 @@ func turn_view() -> void:
 		if near == Vector3.INF or at.distance_to(_view[0]) < near.distance_to(_view[0]): near = at
 	if near != Vector3.INF: v.rig.look_at_point(near)
 
+## it is over, and there is something to settle about them: down beside the men who sat, with the sun going
+func evening() -> void:
+	if not here: return
+	pins.visible = false
+	v.kept = []
+	unpoint()
+	_show_tops(false)
+	for l in lines + ghosts: l.visible = false
+	var sat: Array[UnitNode] = []
+	for u in v.b.units: if u.side == "B" and v.nodes.has(u.id): sat.append(v.nodes[u.id])
+	if sat.is_empty(): return
+	# (taken up again from a save they are on their feet)
+	for n in sat: if n.pose != "sit": n.pose = "sit"; BreakShow.empty_hands(n); n._stand()
+	# nobody has to be told apart any more
+	for id: int in v.nodes:
+		var n: UnitNode = v.nodes[id]
+		if n.bar_bg: n.bar_bg.visible = false
+		if n.ring: n.ring.visible = false
+	var mid := Vector3.ZERO
+	for n in sat: mid += n.position / sat.size()
+	# their officers are who we talk to, and failing them whoever is nearest the middle
+	sat.sort_custom(func(x: UnitNode, y: UnitNode) -> bool: return x.position.distance_to(mid) - (30.0 if v.b.unit_by_id(x.id).boss != "" else 0.0) < y.position.distance_to(mid) - (30.0 if v.b.unit_by_id(y.id).boss != "" else 0.0))
+	var at := sat[0].position
+	var yaw := 0.0
+	var least := INF
+	for i in 12:
+		var a := i * TAU / 12.0
+		var way := Vector3(sin(a), 0, cos(a))
+		# the others behind him, and nothing in front
+		var cost := v._hides(at, a) + (way.dot((at - mid).normalized()) * -2.5 if at.distance_to(mid) > 1.0 else 0.0)
+		for n in sat.slice(1): if (n.position - at).normalized().dot(way) > 0.75 and n.position.distance_to(at) < 14.0: cost += 1.0
+		if cost < least: least = cost; yaw = a
+	# the talk lies along the foot of the screen, so they stand in the upper half of it
+	v.rig.look_at_point(at + Vector3(sin(yaw), 0, cos(yaw)) * 5.0, 21.0)
+	v.rig._goal_yaw = v.rig.yaw + angle_difference(v.rig.yaw, yaw)
+	v.field.evening()
+	Audio.ambience(0.5, 0.0)
+	await v.wait(1.0)
+
 var _would := {}                 ## what the ghosts show
 var _swayed := false             ## and is it anything else than now
 

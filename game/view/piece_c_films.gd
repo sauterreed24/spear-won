@@ -242,8 +242,9 @@ static func _sit(p: PieceC, e: Dictionary) -> void:
 	for n in all: far = maxf(far, (n.position - mid).length() + 8.0)
 	far = minf(far, 28.0)
 	var look := mid + from * 1.5 + UP * 0.5
-	var eye := f.ground(mid + from * far + side * 5.0, 0.0)
-	eye.y = mid.y + far * 0.7
+	var eye := _over_the_trees(f, all, mid, from, far)
+	side = Vector3(-(eye - mid).z, 0, (eye - mid).x).normalized()
+	look = mid + (eye - mid) * Vector3(1, 0, 1) * 0.06 + UP * 0.5
 	await f.go_in(eye, look, 1.1, 46.0)
 	if not f.on(): return
 	f.move(eye - side * 9.0 + UP * 1.5, look, 8.5)
@@ -259,6 +260,25 @@ static func _sit(p: PieceC, e: Dictionary) -> void:
 	# quiet, for a breath
 	await f.rest(1.9)
 	if f.on(): await f.close(1.4)
+
+## a place up in the air on our side of them, or as near to that as will do, with the fewest treetops between it and the men
+static func _over_the_trees(f: PieceFilm, all: Array[UnitNode], mid: Vector3, from: Vector3, far: float) -> Vector3:
+	var best := mid + from * far + UP * far * 0.7
+	var least := INF
+	for a in 16: for high: float in [0.7, 0.95]:
+		var out := from.rotated(UP, a * TAU / 16.0)
+		var eye := mid + out * far + UP * far * high
+		var cost := (1.0 - out.dot(from)) * 1.5 + (high - 0.7) * 6.0
+		for n in all:
+			var to := n.position - eye
+			var long := Vector2(to.x, to.z).length()
+			for t in f._trees:
+				var k := Vector2(t.x - eye.x, t.z - eye.z).dot(Vector2(to.x, to.z)) / maxf(long * long, 1.0)
+				if k <= 0.0 or k >= 1.0: continue
+				var at := eye + to * k
+				if at.y < t.y + 9.0 and Vector2(t.x - at.x, t.z - at.z).length() < 2.6: cost += 1.0; break
+		if cost < least: least = cost; best = eye
+	return best
 
 static func _sits(v: BattleView, n: UnitNode, litter: BreakShow.Litter) -> void:
 	Audio.sfx("shields_down", n.position, -7.0)

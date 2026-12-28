@@ -246,10 +246,13 @@ func _end() -> void:
 func _night() -> void:
 	if not b.over: b.over = true
 	var o: Dictionary = b.scenario.outro()
+	await v.forks.evening()
+	await get_tree().create_timer(3.0).timeout
 	v.hud.say(o.lines)
 	for i in 4: await get_tree().process_frame
 	await shot("night-1")
-	for i in 6: v.hud._next_line(); await get_tree().process_frame; v.hud._next_line(); await get_tree().process_frame
+	for i in 2: v.hud._next_line()
+	for i in 4: await get_tree().process_frame
 	await shot("night-2")
 	await until(func() -> bool: return not v.hud.dialogue_open())
 	v.hud.choose("Victory", o.prompt, o.options.map(func(x: Dictionary) -> Array: return [x.t, x.s]))

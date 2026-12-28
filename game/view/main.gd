@@ -523,6 +523,7 @@ func _on_finished(won: bool) -> void:
 	var i := int(after.get("choice", -1))
 	if i < 0:
 		var o := sc.outro()
+		await view.forks.evening()
 		await hud.say(_heard(o.lines))
 		var ops := []
 		for x in o.options: ops.append([x.t, x.s])
