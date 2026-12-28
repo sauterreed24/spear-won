@@ -426,10 +426,7 @@ const JUDGE := {
 		"his": [["That's Carthage. {W} had the best of the day. {R}", "That's Carthage, then. {W} had the best of the day. {R}"],
 			["I'd like to walk round it in the morning. The day belongs to {W}. {R}", "He'd have wanted to walk round it in the morning. The day goes to {W}. {R}"]],
 		"mine": [["That's Carthage. You had the best of the day, {H}. {R}", "That's Carthage, then. You had the best of the day, {H}. {R}"],
-			["I'd like to walk round it in the morning. The day was yours, {H}. {R}", "He'd have wanted to walk round it in the morning. The day was yours, {H}. {R}"]]},
-	"forks": {
-		"his": [["{W} had the best of it on that hill. {R}", "{W} had the best of it on that hill. {R}"], ["The day belongs to {W}. {R}", "The day goes to {W}. {R}"]],
-		"mine": [["You had the best of it on that hill, {H}. {R}", "You had the best of it on that hill, {H}. {R}"], ["The day was yours, {H}. {R}", "The day was yours, {H}. {R}"]]}}
+			["I'd like to walk round it in the morning. The day was yours, {H}. {R}", "He'd have wanted to walk round it in the morning. The day was yours, {H}. {R}"]]}}
 ## when neither of them broke anybody
 const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
 		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],

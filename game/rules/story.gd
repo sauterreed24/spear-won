@@ -278,8 +278,3 @@ static func act_two_end(f: Dictionary) -> Array:
 		out.append("The king has started waiting to hear what you'll shout before he tells you what to say. He hasn't mentioned it to the marshals. They've noticed.")
 		out.append("Spring, 320 BC. The army marches west along the African coast toward the Pillars of Heracles, where the king will name his heir. Over in Italy, the Romans have heard about Carthage and about the Dead King who took it.")
 	return out
-
-## PLACEHOLDER for the writer: how things stand when the last battle there is so far has been fought
-static func act_three_so_far(f: Dictionary) -> Array:
-	var x: Dictionary = f.get("caudine", {"sat": [], "out": []})
-	return ["%d Roman companies are waiting at Luceria." % (x.out.size() + (0 if f.get("forksKilled") else x.sat.size()))]
