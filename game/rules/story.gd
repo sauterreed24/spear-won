@@ -315,6 +315,10 @@ static func act_three_so_far(f: Dictionary) -> Array:
 	elif f.get("fabiusJoined"): out.append("Quintus Fabius knows every gate of Rome and which of them sticks. He hasn't said so to anybody but you.")
 	if f.get("forksKilled"): out.append("The towns of Italy still have their gates shut. Until Rome is beaten nobody in them will find you a new man or sell you a sack of barley.")
 	elif f.get("forksYoke"): out.append("Six hundred young Romans of good family are still eating with your baggage train. They've started to win at dice.")
+	if f.get("lost_vesuvius"):
+		out.append("The army stopped for a month and counted itself. Then it took the Latin road anyway, five days from Rome, and nobody came out to stand on it. They'd gone home to get the harvest in.")
+		out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey." if dead else "The king asked Pontius what the Romans do after they've won. Pontius said the same as when they've lost. They start on the next army.")
+		return out
 	out.append("It's five days' march to Rome by the Latin road, and nobody is standing on it. The Senate has met every day since the battle. They haven't sent anybody to talk.")
 	out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey." if dead else "The king asked what the Romans do when they've lost everything. Pontius said he'd never seen it happen, because they don't stop.")
 	return out

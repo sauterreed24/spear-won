@@ -290,3 +290,54 @@ func test_elsewhere_there_is_no_vow() -> void:
 	assert_false(Vow.riding(b))
 	assert_true(Vow.next(b).is_empty())
 	assert_eq(Vow.ended(b), "")
+
+## (an outsider's five faults with it) nobody of ours strikes him without being told, whatever he'd get for it
+func test_men_on_standing_orders_leave_him_alone() -> void:
+	var b := _riding()
+	var he := Vow.man(b)
+	var three := _round(b, 2)
+	for u in b.side_units("A"): u.acted = false; u.paid = -1
+	var plan := Standing.plan(b)
+	for id: int in plan: assert_ne(int(plan[id].strike), he.id, b.unit_by_id(id).name)
+	# nor do they come and stand beside him
+	for id: int in plan:
+		if b.unit_by_id(id) in three: continue
+		assert_gt(HexMap.dist(plan[id].go, he), 1, b.unit_by_id(id).name)
+
+func test_he_pulls_up_where_there_is_still_something_to_do() -> void:
+	for s: int in [3, 4, 5]:
+		var b := _field([], s)
+		b.scenario.bot_how = "good"
+		b.start()
+		while not b.over and b.turn < 10 and str(Vow.of(b).stage) != "over":
+			Bot.new(b).turn()
+			b.take_events()
+			b.end_player_turn()
+			var got := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "vow" and e.what == "taken")
+			assert_eq(got.size(), 0, "seed %d turn %d: caught by riding into them" % [s, b.turn])
+
+func test_the_line_is_true_with_companies_left_to_themselves() -> void:
+	var rode := 0
+	for s: int in [3, 4, 5, 6, 8, 9]:
+		var b := _field([], s)
+		b.scenario.bot_how = "good"
+		b.start()
+		for u in b.side_units("A"): u.order = "with"
+		while not b.over and b.turn < 9:
+			# (every other company is told nothing, and goes by its standing order)
+			var by := b.side_units("A").filter(func(u: Unit) -> bool: return u.wing == "" and not u.king and not u.hero)
+			for i in by.size(): if i % 2 == b.turn % 2 and b.cp > 1 and b.can_order(by[i]): b.finish_unit(by[i])
+			var x := Vow.next(b, true)
+			if x.get("t") != null and Lanes.why_not(b, x.t) == "": Lanes.open(b, x.t); x = Vow.next(b, true)
+			b.take_events()
+			b.end_player_turn()
+			for u in b.side_units("A"): if u.order == "": u.order = "with"
+			if x.is_empty(): continue
+			var here := -1
+			for e: Dictionary in b.take_events():
+				if e.e == "vow" and e.what == "ride":
+					assert_eq(int(e.t), x.t.id if x.t else 0, "seed %d turn %d" % [s, b.turn])
+					rode += 1
+				if e.e == "lanes" and e.what == "through": here = int(e.to)
+			if here >= 0 and x.get("to") != null: assert_eq(here, x.to.i, "where he pulled up, seed %d turn %d" % [s, b.turn])
+	assert_gt(rode, 6)

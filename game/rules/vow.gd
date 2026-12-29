@@ -42,6 +42,7 @@ static func tidy(b: Battle) -> void:
 	var v := of(b)
 	if v.is_empty(): return
 	for k: String in ["who", "at", "rides", "stop", "by", "mark"]: v[k] = int(v.get(k, 0))
+	if v.has("way"): v.way = v.way.map(func(x: Variant) -> int: return int(x))
 	for k: String in ["escort", "guard"]: v[k] = v[k].map(func(x: Variant) -> int: return int(x))
 	for k: String in v.said: v.said[k] = 1
 
@@ -99,7 +100,16 @@ static func next(b: Battle, ahead := false) -> Dictionary:
 		if c: best = t; from = c; bs = s
 	if best == null: return {"t": null, "from": _nearer(b, u, rg), "to": null, "kills": false}
 	var goes := Lanes.opened(b, best)
+	# and he goes the way the line went, if that way is still open
+	var way := _way(b, best, 0)
+	if way != null and rg.has(way.i) and HexMap.dist(way, best) == 1 and beside(b, way).size() < BESIDE: from = way
 	return {"t": best, "from": from, "to": Lanes.stop(b, u, best, from) if goes else null, "kills": not goes and left(b) == 1 and from != null and b.can_counter(best, u, from), "here": here}
+
+## the hex the line showed him striking from (0) or pulling up on (1), once our turn is over and as long as it's still them he wants
+static func _way(b: Battle, t: Unit, n: int) -> Cell:
+	if b.phase == "player" or t.id != int(of(b).get("mark", 0)): return null
+	var i := int(of(b).get("way", [-1, -1])[n])
+	return b.map.cells[i] if i >= 0 else null
 
 ## the nearest hex he can strike them from. He won't stop where three of ours could lay hands on him: he wants to be killed
 static func _from(b: Battle, t: Unit, rg: Dictionary) -> Cell:
@@ -149,6 +159,7 @@ static func mark(b: Battle) -> void:
 	if not riding(b): return
 	var x := next(b, true)
 	of(b).mark = x.t.id if x.get("t") != null else 0
+	of(b).way = [x.from.i if x.get("from") != null else -1, x.to.i if x.get("to") != null else -1]
 
 # ------------------------------------------------------------------ the ride
 
@@ -280,6 +291,25 @@ static func wing(b: Battle, u: Unit) -> Dictionary:
 	var best: Cell = null
 	for c in ring(b): if rg.has(c.i) and (best == null or rg[c.i].c < rg[best.i].c or (rg[c.i].c == rg[best.i].c and c.i < best.i)): best = c
 	return RivalMind._does(best) if best else {}
+
+## the road he means to take, and the hexes round him. A company nobody has given an order to doesn't stop on any of them: letting him
+## by and getting hold of him are for Menon to say, and the white line has to be true
+static func keeps_off(b: Battle, u: Unit) -> Dictionary:
+	if u.side != "A" or u.wing != "" or not riding(b) or not man(b).alive(): return {}
+	var out := {}
+	for c in ring(b): out[c.i] = true
+	var x := next(b)
+	if x.is_empty() or x.from == null: return out
+	# one more company beside where he means to stop and he'd think better of it, and ride at somebody else
+	if beside(b, x.from).size() >= BESIDE - 1: for n in b.map.neighbors(x.from): out[n.i] = true
+	var rg := b.move_range(man(b))
+	var c: Cell = x.from
+	while c != null and rg.has(c.i):
+		out[c.i] = true
+		c = rg[c.i].prev
+	if x.to != null:
+		out[x.to.i] = true
+	return out
 
 # ------------------------------------------------------------------ the bot
 

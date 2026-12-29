@@ -351,7 +351,7 @@ static func _weigh(b: Battle, u: Unit) -> Dictionary:
 	if b.scenario and b.scenario.keeps_still(u): return {"go": here, "strike": -1}
 	var order := "hold" if of(u) == "advance" else of(u)
 	var stay := _stays(b, u)
-	var foes: Array[Unit] = b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch" and may_strike(b, order, o))
+	var foes: Array[Unit] = b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch" and may_strike(b, order, o) and not (b.scenario and b.scenario.spares(o)))
 	var at := here if stay else anchor(b, u)
 	var hot := b.threats(u)
 	var rg: Dictionary = {here.i: {"c": 0, "prev": null, "h": here}} if stay else _ground(b, u, b.move_range(u), hot, HexMap.dist(here, at) > KEEP)

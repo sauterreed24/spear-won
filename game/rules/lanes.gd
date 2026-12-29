@@ -8,6 +8,7 @@ extends RefCounted
 ## The scenario's state.piece: {open: [ids of ours with lanes open], stuck: {id of a chariot: the last turn it can do nothing}}
 
 const LOOSE := 1.25            ## what everyone else's blows do to open ranks, hand to hand
+const CROWD := 25.0             ## how much further Decius would sooner ride than pull up beside one more of us
 const FAR := 3                 ## how far behind them there has to be room
 
 static func fresh() -> Dictionary: return {"open": [], "stuck": {}}
@@ -57,13 +58,21 @@ static func stop(b: Battle, a: Unit, d: Unit, from: Cell) -> Cell:
 	var way := HexMap.axial_to_world(here.q - from.q, here.r - from.r).normalized()
 	var best: Cell = null
 	var bs := 1e9
+	if Vow.is_he(b, a):
+		var shown := Vow._way(b, d, 1)
+		if shown != null and (b.unit_at(shown) == null or b.unit_at(shown) == a) and Vow.beside(b, shown).size() < Vow.BESIDE: return shown
 	for c in b.map.within(here, FAR):
-		if c == here or c == from or b.step_cost(a, c) >= 99 or b.unit_at(c) or b.lair.has(c.i) or c.fire > 0: continue
+		if c == here or c == from or b.step_cost(a, c) >= 99 or (b.unit_at(c) and b.unit_at(c) != a) or b.lair.has(c.i) or c.fire > 0: continue
 		# horses that have bolted through a line don't stop to rob tents or pick up spears
 		if c.i == int(b.spear.get("i", -1)) or c == Army.camp(b, "A"): continue
 		var on := HexMap.axial_to_world(c.q - here.q, c.r - here.r).normalized().dot(way)
 		if on < 0.4: continue
 		var s := HexMap.dist(c, here) * 10.0 - on * 5.0 + c.i * 0.0001
+		if Vow.is_he(b, a):
+			# he looks where he's going: away from most of us if he can, and never among as many as could hold him
+			var by := Vow.beside(b, c).size()
+			if by >= Vow.BESIDE: continue
+			s += maxi(0, by - 1) * CROWD
 		if s < bs: bs = s; best = c
 	return best
 

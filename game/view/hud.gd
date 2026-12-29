@@ -926,7 +926,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 			one.add_child(UIKit.label(DB.trait_def(k).n, 15, UIKit.GREEN))
 			fl.add_child(one)
 	if u.d.has("desc") and not u.hero and u.side != "A":
-		var dsc := UIKit.label(u.d.desc, 14, Color(UIKit.CREAM, 0.7))
+		var dsc := UIKit.label(PieceE.about(b, u) if Vow.is_he(b, u) else str(u.d.desc), 14, Color(UIKit.CREAM, 0.7))
 		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dsc.custom_minimum_size.x = 300
 		dsc.size.x = 300
@@ -962,9 +962,9 @@ func _fit_actions(room: float) -> void:
 		px = smaller
 		if _row_of(l, w, px) <= room: break
 	# in War the everyday orders give up their names first, so that the ones about somebody or some town keep theirs
-	if _in_war and not narrow and _row_of(l, w, px) > room:
-		if not _some_bare(l, room): _two_rows(l, room)
-		return
+	if not narrow and _row_of(l, w, px) > room:
+		if _some_bare(l, room): return
+		if _in_war: _two_rows(l, room); return
 	var bare := _row_of(l, w, px) > room
 	if bare: w = clampf(floorf((room + ORDER_GAP) / l.size()) - ORDER_GAP, BARE_LEAST, BARE_W)
 	var tall := 72.0
@@ -1280,6 +1280,7 @@ static func reasons(f: Dictionary) -> Array:
 	var mods: Array = []
 	for md: Array in f.a.mods:
 		var k := float(md[1])
+		if roundi(absf(k - 1.0) * 100) == 0: out.append([90, "[color=#e0a080]%s[/color]" % md[0]]); continue
 		mods.append([absf(log(maxf(k, 0.01))), "[color=%s]%s %s[/color]" % ["#8fcf6a" if k > 1 else "#e0a080", md[0], ("+%d%%" % roundi((k - 1) * 100)) if k > 1 else ("-%d%%" % roundi((1 - k) * 100))]])
 	# sort_custom keeps no order among equals, so the place in the list settles it
 	for l: Array in [out, mods]:
