@@ -318,7 +318,8 @@ func in_zoc(u: Unit, h: Cell) -> bool:
 	return false
 
 ## every hex the company can reach this turn: cell index -> {c, prev, h}
-func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
+## `shared`: count the hexes where men of his own side stand, for by the time he goes they may have left them
+func move_range(u: Unit, mv_override: int = -1, shared := false) -> Dictionary:
 	var start := hex_of(u)
 	var mv := (mv_override if mv_override >= 0 else u.mv) + (2 if u.side == "A" and has_skill("s1") and u.start_in_rad else 0) + u.mv_buff + (2 if u.has_tr("scouts") else 0)
 	if u.pinned: mv = maxi(2, mv / 2)
@@ -370,7 +371,7 @@ func move_range(u: Unit, mv_override: int = -1) -> Dictionary:
 					else: rings[nc].append(n)
 	for k in best.keys():
 		var o2 = occ.get(k)
-		if o2 and o2 != u: best.erase(k)
+		if o2 and o2 != u and not (shared and o2.side == u.side and not o2.routed): best.erase(k)
 	# his own men know where the hidden ones are. Ours find out by walking into them
 	if u.side == "B":
 		for i: int in lair: best.erase(i)
@@ -2327,7 +2328,7 @@ func _danger_slowly(stale: Callable) -> bool:
 func _reddens(some: Array[Unit], set: Dictionary) -> void:
 	for u in some:
 		if not u.alive() or u.side == "A" or u.routed or u.duped or u.bolt == 1 or u.ai == "watch" or Plan.caught(self, u): continue
-		var rg := Plan.rein(self, Plan.order(self, u), move_range(u))
+		var rg := Plan.rein(self, Plan.order(self, u), move_range(u, -1, true))
 		# a general behind his line strikes from where he stands or not at all
 		if u.boss != "" and Foe.on(self) and not boss_out(u) and _why_out(u) == "": rg = {hex_of(u).i: {"h": hex_of(u)}}
 		if u.rng.y <= 1:

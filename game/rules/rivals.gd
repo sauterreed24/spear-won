@@ -1000,7 +1000,7 @@ static func _wreath(camp: Campaign, id: String, n: int) -> void:
 	l.append({"ch": int(camp.data.ch), "why": _why(id, int(camp.data.ch), n)})
 	camp.data.wears = id
 
-const PLACES := ["on the beach", "at Eryx", "at the Halycus", "at Lilybaeum", "at Cape Hermaeum", "at the White Tunis", "at Carthage", "at the Caudine Forks", "at Luceria"]
+const PLACES := ["on the beach", "at Eryx", "at the Halycus", "at Lilybaeum", "at Cape Hermaeum", "at the White Tunis", "at Carthage", "at the Caudine Forks", "at Luceria", "under Vesuvius"]
 
 static func _why(_id: String, ch: int, n: int) -> String:
 	var where: String = PLACES[clampi(ch, 0, PLACES.size() - 1)]

@@ -114,7 +114,7 @@ func test_the_page_and_the_shout() -> void:
 					assert_gte(s.size(), 2, "%s %s" % [key, o.k])
 					assert_eq(s[0].c, "menon")
 					for x in s: _good("%s shout %s" % [key, o.k], x, dead)
-	assert_eq(seen.size(), 36, "a different one for every battle, winner and king")
+	assert_eq(seen.size(), 40, "a different one for every battle, winner and king")
 
 func test_the_reason_is_what_happened() -> void:
 	var c := _camp(2)

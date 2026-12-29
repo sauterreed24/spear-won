@@ -205,15 +205,15 @@ func test_the_man_who_walks_back_in() -> void:
 	assert_eq(Retreat.tonight(c), {})
 	assert_true(_has(c, x[1]).size() > 0)
 
-func test_by_luceria_at_the_latest() -> void:
+func test_by_vesuvius_at_the_latest() -> void:
 	for s in 60:
-		var c := _camp(7)
-		var b := _lost("forks", c, 200 + s)
+		var c := _camp(8)
+		var b := _lost("luceria", c, 200 + s)
 		var u := Retreat.rear(b)[0]
 		if Retreat.roll(b, u) != "waiting": continue
 		var r: Dictionary = u.rec
 		Retreat.sound(c, b, r.uid)
-		assert_true(_has(c, r).size() > 0, "he's in camp before Luceria")
+		assert_true(_has(c, r).size() > 0, "he's in camp before Vesuvius")
 		assert_eq(Retreat.tonight(c).fate, "back")
 		return
 	fail_test("nobody got away")

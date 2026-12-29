@@ -23,13 +23,13 @@ Autumn 320 BC, late in the day, with the mountain behind them. No smoke: nobody 
 
 **He makes the vow as his second turn ends.** He veils his head and stands on the spear. From then he rides once a turn, first of all his army.
 
-**He rides at the strongest company he can reach** (attack times what they have left). The same rule every time, so you can choose for him. A white line on the ground shows who it is now, and it moves as you move.
+**He rides at the strongest company of yours he can reach** (attack times what they have left). The same rule every time, so you can choose for him. The marshal's men keep out of his way and he takes no notice of them. A white line on the ground shows who it is now, and it moves as you move.
 
-**He has three wounds in him,** two on Companion (tune). Every blow that lands on him is one, whoever strikes it and however hard. That goes for the blow back when he charges somebody, a slinger's stone and Menon's own sword. The forecast counts them in words: "One more after this kills him", "This kills him, and no Roman runs again today".
+**He has three wounds in him,** on every difficulty. Every blow that lands on him is one, whoever strikes it and however hard. That goes for the blow back when he charges somebody, a slinger's stone and Menon's own sword. The forecast counts them in words: "One more after this kills him", "This kills him, and no Roman runs again today".
 
 **Three companies beside him pull him down alive.** Anybody of ours counts, whoever they belong to. It happens the moment the third one is there. The hexes round him show it.
 
-**Open lanes.** Any company of foot can do it, as at the Halycus. He goes straight through, hurts nobody, isn't touched, and pulls up on the ground behind them. The legions hit open ranks a quarter harder.
+**Open lanes.** Any company of ours can do it but a siege engine, horse and Menon and the king included. At the Halycus only foot could. He goes straight through, hurts nobody, isn't touched, and pulls up on the ground behind them. The legions hit open ranks a quarter harder.
 
 So there are three ways to meet him: open up and catch him behind the line, take the blow with the ranks closed and get a third company to him before the legions do, or let the horse and the king be hit and hope.
 
@@ -37,11 +37,11 @@ So there are three ways to meet him: open up and catch him behind the line, take
 
 ## 4. If he dies
 
-His army's morale goes back to 100 and not one of them will run again. They have to be cut down where they stand. The battle can still be won.
+His army's morale goes back to 100 and not one of them will run again. None of them runs while he is riding either. They have to be cut down where they stand. The battle can still be won.
 
 ## 5. If he's taken
 
-40 off his army (tune), and for one turn of theirs they stand where they are: nobody knows whose orders to take.
+30 off his army, and for one turn of theirs they stand where they are: nobody knows whose orders to take.
 
 ## 6. The spear he stood on
 
@@ -51,7 +51,7 @@ It lies where he made the vow, behind his line, with triarii round it. A company
 
 ## 7. Perdiccas
 
-He has the wing, and a taken general is worth three leaves to him. His two companies go for Decius like anybody's, and Perdiccas doesn't open lanes. His line shows it, a turn ahead. Take Decius first, stand in the way, or borrow his men and owe him.
+He has the wing, and a taken general is worth three leaves to him. His two companies come and stand beside Decius and don't strike him. If they are the third, he's Perdiccas' prisoner. His line shows it, a turn ahead. Take Decius first, stand in the way, or borrow his men and owe him.
 
 ## 8. What Luceria left
 

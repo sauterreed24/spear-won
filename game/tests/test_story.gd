@@ -248,7 +248,7 @@ func test_the_story_so_far() -> void:
 			assert_eq("The king asked" in t, not dead)
 			assert_null(_bad.search(t.replace("\n", " ")), t)
 			assert_null(_fourteen.search(t))
-	assert_eq(seen.size(), 6)
+	assert_eq(seen.size(), 7, "one each, and Decius rides beside somebody else when the king is dead")
 
 func test_heard_swaps_and_drops() -> void:
 	var l := [{"c": "alexander", "t": "a"}, {"c": "alexander", "t": "b", "dead": {"c": "ptolemy", "t": "c"}}, {"c": "menon", "t": "d", "dead": {}}, {"c": "menon", "t": "e"}]

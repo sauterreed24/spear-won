@@ -347,8 +347,8 @@ func test_nobody_is_struck_where_the_display_showed_no_danger() -> void:
 				b.end_player_turn()
 				for e in b.events:
 					if e.e == "turn" and e.side == "A": break
-					# once one of ours is dead or driven back there is a way through that wasn't there before
-					if e.e == "die" or e.e == "ground": break
+					# once one of ours is dead, driven back or running there is a way through that wasn't there before
+					if e.e in ["die", "ground", "rout"]: break
 					if e.e == "move": stood.erase(int(e.id))
 					if e.e != "clash" or not known.has(int(e.a)) or not stood.has(int(e.d)): continue
 					blows += 1

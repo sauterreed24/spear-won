@@ -93,6 +93,7 @@ func test_the_spear_weighs_on_whoever_has_lost_it() -> void:
 
 func test_the_generals_death_is_heavy_and_never_wins_by_itself() -> void:
 	for key: String in KEYS:
+		if key == "vesuvius": continue          # Decius wants to die, and it costs them nothing (test_vow)
 		var b := _battle(key)
 		var g := Army.general(b, "B")
 		var near: Unit = null

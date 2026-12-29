@@ -459,7 +459,7 @@ const JUDGE := {
 				"{W} says you kept changing your mind out there. I told him that was the idea. {R} It says {H}."]]},
 	"vesuvius": {
 		"his": [["A man threw himself at us and {W} kept his head. {R} It's his. I'd never have bet on it.",
-				"A man threw himself at us and {W} kept his head. {R} It's his. I'd never have bet on it."],
+				"A man threw himself at us and {W} kept his head. {R} It's his."],
 			["I'd have liked it to be you, {H}, with the consul. {R} But it's {W}'s day. Tell them.",
 				"It could have been you, {H}, with the consul. {R} But it's {W}'s day."]],
 		"mine": [["You told four thousand men to stand still and get out of the way, and they did it. I couldn't always get them to. {R} Shout your own name, {H}.",

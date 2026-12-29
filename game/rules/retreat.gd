@@ -2,7 +2,7 @@ class_name Retreat
 extends RefCounted
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7). A battle that is lost, or as good as lost, can be left behind:
 ## somebody holds the rear, the marshal on the wing gets the army away and takes the credit for it, and the war goes on to
-## the next chapter. From Eryx to Luceria, and never twice running.
+## the next chapter. From Eryx to Vesuvius, and never twice running.
 ##
 ## The page is page(b), and sound(camp, b, who) does it. Pass it the campaign the battle was fought with, not one reloaded
 ## from before it. What became of the rearguard is heard in camp (tonight).
@@ -191,7 +191,7 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	# a winter in Sicily between the acts, or the crossing to Italy: everyone who can come back has
 	if out.act_end: camp.mend()
 	Rivals.trim(camp)
-	# (the evening before Luceria is the last there is, so one who is lost at the Forks walks in at once)
+	# (the evening before Vesuvius is the last there is, so one who is lost at Luceria walks in at once)
 	evening(camp)
 	return out
 
