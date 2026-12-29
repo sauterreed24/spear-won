@@ -2,7 +2,7 @@ extends GutTest
 ## What happens between the battles, with a real mouse: the king's word and the shout, a lost army got away, the evening's
 ## answers, the standing, the wing at Carthage and the road a marshal picks. And the game closed in the middle of it.
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
 var _keep := {}
 
 var _window := Vector2i.ZERO
@@ -481,7 +481,7 @@ func test_a_secret_is_told_once_and_the_answer_is_written_down() -> void:
 
 func test_a_marshal_with_the_wreath_picks_the_road_and_a_click_cant_change_it() -> void:
 	for id: String in Rivals.IDS:
-		for key: String in ["halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria"]:
+		for key: String in ["halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius"]:
 			var c := _camp(AT[key], {"wears": id})
 			var map := RoadMap.new(c)
 			add_child_autofree(map)

@@ -2,7 +2,7 @@ class_name Retreat
 extends RefCounted
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7). A battle that is lost, or as good as lost, can be left behind:
 ## somebody holds the rear, the marshal on the wing gets the army away and takes the credit for it, and the war goes on to
-## the next chapter. From Eryx to Luceria, and never twice running.
+## the next chapter. From Eryx to Vesuvius, and never twice running.
 ##
 ## The page is page(b), and sound(camp, b, who) does it. Pass it the campaign the battle was fought with, not one reloaded
 ## from before it. What became of the rearguard is heard in camp (tonight).
@@ -12,7 +12,7 @@ extends RefCounted
 ## envoy is waiting for an answer), "waiting" (nobody knows), "back", "ransomed", "sold", "wing". due: the chapter it is told in
 
 const FIRST := 1                ## chapters, from Eryx
-const LAST := 8                 ## to Luceria
+const LAST := 9                 ## to Vesuvius
 const FROM := 4                 ## the first turn it can be sounded in battle
 const UNDER := 100.0 / 3.0      ## and what our bar must be below
 const SHOWN := 3
@@ -21,7 +21,7 @@ const GROUND := ["hill", "forest", "ford"]
 const RANSOM := 100             ## in tens of drachmae, as in the war chest
 const HALF := 0.5
 const DOWN := 2.0 / 3.0          ## Menon's strength in the next battle if he fell in this one
-const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan", 7: "hastati", 8: "hastati"}      ## the company more they bring to each
+const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan", 7: "hastati", 8: "hastati", 9: "hastati"}      ## the company more they bring to each
 
 ## which of a chapter's options the marshal takes, and the words for it
 const CHOICE := {
@@ -33,7 +33,8 @@ const CHOICE := {
 	"tunis": [0, "Seleucus takes Bomilcar's offer."],
 	"byrsa": [1, "Perdiccas burns Carthage."],
 	"forks": [0, "Craterus lets the men who sat down go home with their swords."],
-	"luceria": [0, "Papirius marches the garrison of Luceria out under a yoke."]}
+	"luceria": [0, "Papirius marches the garrison of Luceria out under a yoke."],
+	"vesuvius": [0, "The Romans carry Decius home, and the whole city comes out to look at him."]}
 const LOG := {
 	"eryxA": "Driven off the mountain. Ptolemy made friends of the Elymians",
 	"eryxB": "Driven off the mountain. Ptolemy looted the sanctuary",
@@ -43,7 +44,8 @@ const LOG := {
 	"tunis": "Beaten at the White Tunis. Seleucus took Bomilcar's offer",
 	"byrsa": "Beaten back from the walls of Carthage. Perdiccas starved it out and burned it",
 	"forks": "Beaten at the Caudine Forks. Craterus let the prisoners go home with their swords",
-	"luceria": "Beaten at Luceria. Papirius has the town, and Seleucus got the army away"}
+	"luceria": "Beaten at Luceria. Papirius has the town, and Seleucus got the army away",
+	"vesuvius": "Beaten under Vesuvius. Perdiccas got the army away over the hills"}
 
 ## at the Forks there may be nobody to let go: they shut nobody in, or everybody they shut in got out
 const NOBODY := {"choice": "There are no prisoners to settle about. The Romans march on to Luceria.",
@@ -189,7 +191,7 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	# a winter in Sicily between the acts, or the crossing to Italy: everyone who can come back has
 	if out.act_end: camp.mend()
 	Rivals.trim(camp)
-	# (the evening before Luceria is the last there is, so one who is lost at the Forks walks in at once)
+	# (the evening before Vesuvius is the last there is, so one who is lost at Luceria walks in at once)
 	evening(camp)
 	return out
 
@@ -372,6 +374,12 @@ static func _told(sc: Scenario, down: bool) -> Array:
 			{"c": "ptolemy", "t": "He's had a table carried out and he's sitting at it. He's writing again."},
 			{"c": "scout", "t": "He put the garrison under the yoke and let them keep their shirts. He counted them as they went, and he'd got the number right before they started."},
 			{"c": "seleucus", "t": "He sent to ask me how I turn the rear files. I've written him a short answer, and it's wrong."}], []]
+		"vesuvius": return [[
+			{"c": "perdiccas", "sub": "Who brought the army off", "t": "I took us up through the vines, where their horse can't go. We lost some baggage. I'd sooner lose baggage."},
+			{"c": "scout", "t": "They haven't come after us. They've put him on a wagon with his cloak over him, and the whole army's walking behind it."} if sc.state.get("general") == "dead" or Vow.ended(sc.battle) in ["dead", "fell"]
+				else {"c": "scout", "t": "They haven't come after us. Decius is with them. He's got his cloak over his head still, and they've left a space all round him."},
+			{"c": "ptolemy", "t": "There were people along the road from Nola, throwing flowers. They'd come out to see if it had worked."},
+			{"c": "perdiccas", "t": "The king asked who gave the order to go back, so I told him it was me. Somebody had to have a voice.", "dead": {"c": "perdiccas", "t": "Nobody gave the order, so I did. Somebody has to."}}], []]
 	return [[], []]
 
 # ---- the lines of the evenings after that take a win for granted

@@ -659,9 +659,27 @@
     "livy",
     "luceria",
     "legion",
-    "rome"
+    "rome",
+    "decius"
    ],
    "por": "papirius"
+  },
+  {
+   "id": "decius",
+   "cat": "leaders",
+   "t": "Decius Mus",
+   "sub": "Two consuls, father and son, who gave themselves to the dead",
+   "b": "There were two consuls called Publius Decius Mus, and Livy tells the same story about both of them.\n\nThe father was consul in 340 BC, in the war with the Latins. Livy says that he and the other consul, Titus Manlius, both dreamed on the same night of a man bigger than any man. He told them that the gods of the dead were owed the army of one side and the general of the other. They agreed that whichever of them saw his wing give way first would be the general. Under Vesuvius it was Decius. He called the pontiff to tell him the words, rode into the Latins alone and was killed. They found his body the next day under a heap of theirs.\n\nThe son was consul four times. In 295, at Sentinum, his wing broke in front of the Gauls and their chariots. He sent for a pontiff, said that this was what his family was for, and did as his father had done.",
+   "h": "Some historians think the son’s death is the real one and that the father’s story was made up out of it later. A third Decius Mus fought Pyrrhus in 279, and Cicero says he did it as well. Hardly anybody believes that one.",
+   "a": "The man you meet is the son, twenty-five years early. He was first consul in 312, so his command in 320 is invented, and so is everything that happens to him here.",
+   "pl": "He makes the vow as his second turn ends and then rides first, every turn, at whichever of your companies would hurt him most. Three blows kill him, and after that his army never runs. Three companies beside him take him alive.",
+   "rel": [
+    "devotio",
+    "veseris",
+    "papirius",
+    "rome"
+   ],
+   "por": "decius"
   },
   {
    "id": "invented",
@@ -1224,6 +1242,23 @@
    "por": ""
   },
   {
+   "id": "veseris",
+   "cat": "places",
+   "t": "The foot of Vesuvius",
+   "sub": "Where the elder Decius rode at the Latins",
+   "b": "Livy puts the battle of 340 BC “not far from the foot of Mount Vesuvius, where the road went to the Veseris”. Nobody knows what the Veseris was. It may have been a stream or a village, and either way it’s gone.\n\nThe mountain was green in those days. Vines grew a long way up it. The last big eruption had been so many centuries before that there was no story about it, and people went on farming there until AD 79. The geographer Strabo, writing about sixty years before that, looked at the burnt rock on the summit and guessed that it had once been on fire.",
+   "h": "",
+   "a": "There was no battle here in 320 BC. I brought the son back to the ground his father died on.",
+   "pl": "It’s open ground with trees on both sides of it. The spear Decius stood on lies behind his line with old soldiers round it.",
+   "rel": [
+    "decius",
+    "devotio",
+    "luceria",
+    "rome"
+   ],
+   "por": ""
+  },
+  {
    "id": "pillars",
    "cat": "places",
    "t": "The Pillars of Heracles",
@@ -1405,7 +1440,25 @@
     "rome",
     "postumius",
     "samnites",
-    "papirius"
+    "papirius",
+    "devotio"
+   ],
+   "por": ""
+  },
+  {
+   "id": "devotio",
+   "cat": "war",
+   "t": "The Devotio",
+   "sub": "How a Roman general gave himself to the dead",
+   "b": "Livy wrote the ceremony down because he thought it was being forgotten. The general puts on the toga with the purple border that he wears in the city. He covers his head with it, puts one hand up under the cloth to his chin, and stands on a spear laid on the ground. A pontiff says the words and he says them after him. They call on Janus, Jupiter, Mars, Quirinus and a good many more, and then they give the enemy’s legions, and the speaker with them, to the gods of the dead and to the Earth.\n\nThen he gets on his horse and rides at the enemy by himself. If they kill him the gods have been paid, and they have to take the rest.\n\nLivy gives the rules as well. The general can offer any soldier out of the legion in his own place. If that man lives, a figure of him seven feet high or more is put in the ground, a victim is killed over it, and no Roman magistrate may ever set foot on the spot. A general who offers himself and doesn’t die can make no clean sacrifice again. And the spear he stood on mustn’t fall into the enemy’s hands. If it does, Mars has to have a pig, a sheep and a bull.",
+   "h": "",
+   "a": "Livy’s rule about the figure is for a soldier who doesn’t die. Letting a consul off the same way is invented. So is what happens here when somebody takes the spear, because in Livy the vow still stands.",
+   "pl": "",
+   "rel": [
+    "decius",
+    "veseris",
+    "legion",
+    "rome"
    ],
    "por": ""
   },

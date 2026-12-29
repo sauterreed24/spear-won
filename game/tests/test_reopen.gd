@@ -3,7 +3,7 @@ extends GutTest
 ## orders on offer, the general, the bar, and the signs of whatever is going on. And the parts of the screen that meet
 ## in one battle keep out of each other's way.
 
-const CH := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
+const CH := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
 
 func before_each() -> void: FieldPrompts.enabled = false
 func after_each() -> void: await wait_process_frames(1)

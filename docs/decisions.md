@@ -856,3 +856,17 @@ What you see:
 - **Only a garrison sallies.** At Luceria the garrison is on your side, so the enemy's last push has its own words there.
 - **A Menon who goes down is down, not dead,** because you can sound the retreat after it. They carry him off, and he starts the next battle hurt.
 - **The marshal with the wreath still picks the road.** The tester wanted the drove road and couldn't have it. That's the price of the wreath, and it's the one time the standing costs you something you can see.
+
+## R25, Decius Mus under Vesuvius
+
+- **He rides only at your own companies.** A line that could swing to a marshal's men you don't command would be a rule you can't use. They were told to keep out of his way, and they don't strike back.
+- **Any company can let him through, horse and the king too.** He picks whoever would hurt him most, and that is often a company that isn't foot. A rule that forbade them to step aside would have made the choice for you.
+- **Three blows on every difficulty.** Two on Companion left no room for a mistake that wasn't yours. Companion has its bite from the legions instead.
+- **None of his army runs while he's riding.** Otherwise a good player broke them in four turns and never had to think about him.
+- **Whoever the line points at when you end your turn is who he rides at,** even if a marshal's company moves in between. The line never lies.
+- **Taking him is 30 off his army, and taking the spear 15.** Catching him is worth more and wins more often, and the spear is there for the player whose line has been pushed off the middle.
+- **The two armies start out looking at each other, in every story battle.** Everybody used to look up or down the map wherever the enemy was, and at Lilybaeum, Carthage and Luceria they stood sideways on to him. Eight stories played by the bot on Companion came out the same with it and without.
+- **He puts the cloak over his head when he makes the vow and not before,** so you can see from the highest zoom that something has changed.
+- **Your own men leave him alone unless you tell them otherwise.** Companies on standing orders killed him for the tester and lost them the battle. They don't strike him, stand on his road or close round him by themselves.
+- **He pulls up where the fewest of your men are.** He used to land among three of them and be caught by nobody's choice. Letting him by is half of it now, and closing the ring is your next turn.
+- **A pace you choose stays chosen,** in the next battle too.

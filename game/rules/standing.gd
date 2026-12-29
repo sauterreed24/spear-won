@@ -113,6 +113,7 @@ static func _wing_goes(b: Battle) -> Dictionary:
 static func _keys(d: Dictionary) -> Array[Unit]: return Array(d.keys(), TYPE_OBJECT, &"RefCounted", Unit)
 
 static func _key(b: Battle, who: Array[Unit]) -> int: return hash([b.seen_now(), who.map(func(u: Unit) -> Array: return [u.id, u.order, u.goal_q, u.goal_r])])
+static func ready(b: Battle) -> bool: return _knows(b, _key(b, pending(b)))
 static func _knows(b: Battle, key: int) -> bool: return b.standing.size() > 0 and b.standing[0] == key
 
 static func _spots(b: Battle, who: Array[Unit]) -> Dictionary:
@@ -350,7 +351,7 @@ static func _weigh(b: Battle, u: Unit) -> Dictionary:
 	if b.scenario and b.scenario.keeps_still(u): return {"go": here, "strike": -1}
 	var order := "hold" if of(u) == "advance" else of(u)
 	var stay := _stays(b, u)
-	var foes: Array[Unit] = b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch" and may_strike(b, order, o))
+	var foes: Array[Unit] = b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch" and may_strike(b, order, o) and not (b.scenario and b.scenario.spares(o)))
 	var at := here if stay else anchor(b, u)
 	var hot := b.threats(u)
 	var rg: Dictionary = {here.i: {"c": 0, "prev": null, "h": here}} if stay else _ground(b, u, b.move_range(u), hot, HexMap.dist(here, at) > KEEP)

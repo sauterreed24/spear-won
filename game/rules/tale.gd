@@ -143,6 +143,7 @@ const AGAIN := {
 ## said over the field when it is lost, or [] when no plan had much to do with it
 static func lost(b: Battle) -> Array:
 	if b.mode == "story" and b.scenario and b.scenario.id() == "luceria": return LuceriaTalk.lost()
+	if b.mode == "story" and b.scenario and b.scenario.id() == "vesuvius": return VesuviusTalk.lost()
 	return LOST.get(undone(b), []).duplicate(true) if b.mode == "story" else []
 
 static func remember(camp: Campaign, id: String, b: Battle) -> void:
@@ -154,6 +155,7 @@ static func before(sc: Scenario) -> Array:
 	if sc.camp == null or sc.camp.fails_here() <= 0: return sc.intro_lines() + GamesTalk.opening(sc)
 	if sc.id() == "forks": return ForksTalk.again() + GamesTalk.opening(sc)
 	if sc.id() == "luceria": return LuceriaTalk.again() + GamesTalk.opening(sc)
+	if sc.id() == "vesuvius": return VesuviusTalk.again() + GamesTalk.opening(sc)
 	return AGAIN[str(sc.camp.data.get("beaten", {}).get(sc.camp.chapter_meta().id, ""))].duplicate(true) + GamesTalk.opening(sc)
 
 ## what is said after one that was won, about how his plans went: [when we broke one, when he got one away]

@@ -29,6 +29,7 @@ const LIST := {
 	"postumius": ["lock", "hold"],
 	"veturius": ["lock", "hold"],
 	"papirius": ["lock", "hold"],
+	"decius": ["lock", "hold"],
 	"": ["lock", "beacon", "hold", "storm"]}
 const INFO := {
 	"lock": {"n": "Lock Shields", "cost": 1, "d": "Foot within 2 hexes of him stand in a shield wall."},

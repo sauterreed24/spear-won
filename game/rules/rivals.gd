@@ -21,7 +21,7 @@ extends RefCounted
 
 const IDS := ["perdiccas", "craterus", "seleucus", "ptolemy"]
 const NAMES := {"perdiccas": "Perdiccas", "craterus": "Craterus", "seleucus": "Seleucus", "ptolemy": "Ptolemy", "menon": "Menon"}
-const WING := {"eryx": "ptolemy", "halycus": "craterus", "lily": "perdiccas", "landing": "ptolemy", "tunis": "seleucus", "forks": "craterus", "luceria": "seleucus"}
+const WING := {"eryx": "ptolemy", "halycus": "craterus", "lily": "perdiccas", "landing": "ptolemy", "tunis": "seleucus", "forks": "craterus", "luceria": "seleucus", "vesuvius": "perdiccas"}
 const MEN := {
 	"perdiccas": [["companion", "Perdiccas' Companions"], ["hypaspist", "Perdiccas' Hypaspists"]],
 	"craterus": [["phalanx", "Craterus' Veterans"], ["phalanx", "Craterus' Second File"]],
@@ -37,15 +37,15 @@ const HABIT := {
 
 ## how much fuller the enemy's companies are when a marshal's two are with us, on top of King.STIFF: [chapter][difficulty],
 ## for Story, Veteran and Companion
-const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.3, 1.3, 1.3], [1.25, 1.25, 1.25], [1.25, 1.25, 1.25], [1.0, 1.0, 1.0], [1.35, 1.35, 1.35]]
+const STIFF := [[1.0, 1.0, 1.0], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1], [1.3, 1.3, 1.3], [1.25, 1.25, 1.25], [1.25, 1.25, 1.25], [1.0, 1.0, 1.0], [1.35, 1.35, 1.35], [1.35, 1.35, 1.35]]
 ## and how much more of a beating those companies stand before they run. In Africa their numbers alone made a battle no longer
-const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.25, 1.25, 1.25], [1.45, 1.45, 1.45], [1.1, 1.1, 1.1], [1.2, 1.2, 1.2], [1.8, 1.8, 1.8]]
+const HEART := [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.25, 1.25, 1.25], [1.45, 1.45, 1.45], [1.1, 1.1, 1.1], [1.2, 1.2, 1.2], [1.8, 1.8, 1.8], [1.8, 1.8, 1.8]]
 ## and how many companies more he has brought. A battle is as long as the enemy has companies to lose, and one more that a good
 ## blow can break beats making all of them too big to dent
-const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [3, 3, 3], [2, 2, 2], [0, 0, 0], [0, 0, 0]]
+const BROUGHT := [[0, 0, 0], [1, 1, 1], [1, 1, 1], [1, 1, 1], [2, 2, 2], [3, 3, 3], [2, 2, 2], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
 const LEAN := 0.55               ## how much of all that is left when the marshal's friends have taken a place of yours (takes): his two are one more then, and not two
 const HILL := {"eryxB": 1.3}      ## the men on the walls of Eryx town, who had it easier than the ones who come up at the temple
-const LVL := [1, 2, 3, 4, 6, 7, 8, 9, 10]      ## the least his men have been through by each chapter
+const LVL := [1, 2, 3, 4, 6, 7, 8, 9, 10, 11]      ## the least his men have been through by each chapter
 const PICKED := [4, 4, 4]             ## and how many levels above the rest of the army they are, by difficulty. A marshal brings his best
 const FULLER := 1.4                   ## and fuller
 const COMES := 3               ## the turn Ptolemy is there
@@ -62,7 +62,7 @@ const WAVERS := 30.0          ## morale under which a company is wavering, as Ba
 const TIED := 5                ## until this turn
 const WORN := 0.6             ## a company with less than this may be relieved by Seleucus' men
 const WHY_LONG := ["craterus", "ptolemy"]      ## who takes the long road
-const SHORT := {"halycus": 1, "lily": 0, "landing": 0, "tunis": 1, "byrsa": 1, "forks": 1, "luceria": 1}      ## which of a chapter's roads is the short one
+const SHORT := {"halycus": 1, "lily": 0, "landing": 0, "tunis": 1, "byrsa": 1, "forks": 1, "luceria": 1, "vesuvius": 1}      ## which of a chapter's roads is the short one
 
 # the two dials, if one way of shouting wins too often (docs/r22-the-funeral-games.md, section 4)
 const CALLS := 2               ## how many times a favour you call works in its battle. Shouting your own name every time won 6 more of the next battles in 100 than giving it away, and this is what a gift buys
@@ -627,6 +627,10 @@ static func fell_with(b: Battle, g: Unit) -> void:
 	g.counted = true
 	_broke_one(b, b.unit_by_id(g.struck_by), g)
 
+## somebody worth more alive has been taken without a blow (Vow)
+static func took(b: Battle, u: Unit, n: int, what: String) -> void:
+	if on(b): _leaf(b, u, n, what)
+
 static func reached_spear(b: Battle, u: Unit) -> void:
 	if not on(b) or of(b).spear: return
 	of(b).spear = true
@@ -996,7 +1000,7 @@ static func _wreath(camp: Campaign, id: String, n: int) -> void:
 	l.append({"ch": int(camp.data.ch), "why": _why(id, int(camp.data.ch), n)})
 	camp.data.wears = id
 
-const PLACES := ["on the beach", "at Eryx", "at the Halycus", "at Lilybaeum", "at Cape Hermaeum", "at the White Tunis", "at Carthage", "at the Caudine Forks", "at Luceria"]
+const PLACES := ["on the beach", "at Eryx", "at the Halycus", "at Lilybaeum", "at Cape Hermaeum", "at the White Tunis", "at Carthage", "at the Caudine Forks", "at Luceria", "under Vesuvius"]
 
 static func _why(_id: String, ch: int, n: int) -> String:
 	var where: String = PLACES[clampi(ch, 0, PLACES.size() - 1)]

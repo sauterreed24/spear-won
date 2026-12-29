@@ -415,7 +415,7 @@ func _batch(kit: String, group: int) -> Batch:
 		b.param("dev_a", Vector4(dv[0], dv[1], dv[2], dv[3]))
 		b.param("dev_own", dv[4])
 	if kit.begins_with("pikeman"): b.param("pike_bone", float((meta.bones as Array).find("w_pike")))
-	if kit.begins_with("std|") or kit.begins_with("king|"):
+	if kit.begins_with("std|") or kit.begins_with("king|") or kit.begins_with("veil|"):
 		var fd: Array = Regalia.DEVICE.get(kit.get_slice("|", 1), [2.0, 0.0])
 		b.param("dev_a", Vector4(fd[0], fd[0], fd[0], fd[0]))
 	b.mmi = MultiMeshInstance3D.new()

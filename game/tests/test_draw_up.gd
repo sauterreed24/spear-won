@@ -29,7 +29,7 @@ func test_companies_change_places_and_nobody_is_lost() -> void:
 	assert_eq(b.occ.size(), b.units.filter(func(u: Unit) -> bool: return u.alive()).size(), "every company still holds one hex")
 
 func test_the_zone_keeps_clear_of_the_enemy_in_every_chapter() -> void:
-	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
 	for key: String in order:
 		var b := _battle(key, order[key])
 		var own := {}

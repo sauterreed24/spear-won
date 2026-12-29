@@ -267,7 +267,7 @@ static func settle(camp: Campaign, b: Battle) -> Array:
 		r.scar = int(r.scar) + 1
 		r.face = face(r)
 		out.face = r.face
-		out.says = "%s has the field, and he's coming after you." % r.name if r.beat else "%s got away.%s" % [r.name, "" if str(Campaign.CHAPTERS[ch].id) in ["byrsa", "forks", "luceria"] else " You'll see him again."]
+		out.says = "%s has the field, and he's coming after you." % r.name if r.beat else "%s got away.%s" % [r.name, "" if str(Campaign.CHAPTERS[ch].id) in ["byrsa", "forks", "luceria", "vesuvius"] else " You'll see him again."]
 	return [out]
 
 static func tidy(d: Dictionary) -> void:

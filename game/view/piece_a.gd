@@ -46,8 +46,8 @@ func actions(u: Unit) -> Array:
 		out.append(_order("Shout", func() -> void: SilentDrill.shout(b, u), SilentDrill.why_not(b, u) == "" and _pays(u), drill_words.bind(b, u), "shout", _show_drill.bind(u)))
 	if under(u):
 		out.append(_order("Lock shields", func() -> void: Wagons.lock(b, u), _pays(u), lock_words.bind(b, u), "wall", Callable()))
-	if not Lanes.of(b).is_empty() and u.cls in Battle.INF and not Lanes.opened(b, u):
-		out.append(_order("Open lanes", func() -> void: Lanes.open(b, u), Lanes.why_not(b, u) == "" and _pays(u), lanes_words.bind(b, u), "c_chariot", _show_lanes.bind(u)))
+	if not Lanes.of(b).is_empty() and (u.cls in Battle.INF or b.scenario.opens(u)) and not Lanes.opened(b, u) and (not Vow.on(b) or Vow.riding(b)):
+		out.append(_order("Let him by" if Vow.on(b) else "Open lanes", func() -> void: Lanes.open(b, u), Lanes.why_not(b, u) == "" and _pays(u), lanes_words.bind(b, u), "c_chariot", _show_lanes.bind(u)))
 	return out
 
 func _pays(u: Unit) -> bool: return v.b.cp >= v.b.cost(u) or u.paid >= 0
@@ -145,6 +145,7 @@ static func wagon_words(b: Battle) -> String:
 
 static func lanes_words(b: Battle, u: Unit) -> String:
 	if Lanes.why_not(b, u) != "": return Lanes.why_not(b, u) + "."
+	if Vow.on(b): return vow_words(b, u)
 	var them := Lanes.forecast(b, u)
 	var t := ""
 	for x: Dictionary in them:
@@ -152,6 +153,14 @@ static func lanes_words(b: Battle, u: Unit) -> String:
 		t += GOOD % ("%s to charge them for %d.\nThey'd run straight through%s." % [_does(o, "mean"), int(x.dmg), " and be stuck behind you for a turn" if int(x.to) >= 0 else ", with nowhere to pull up behind"]) + "\n"
 	if them.is_empty(): t = "No chariot means to charge them next turn.\n"
 	return t + BAD % ("Anyone else hits open ranks %d%% harder." % roundi((Lanes.LOOSE - 1.0) * 100)) + "\nThey close up when your next turn starts."
+
+## the same where there's one man on one horse to let through
+static func vow_words(b: Battle, u: Unit) -> String:
+	var x := Vow.next(b, true)
+	var t := BAD % "He doesn't mean to ride at them next, as things stand."
+	if x.get("t") == u:
+		t = GOOD % ("Decius means to ride at them. He'd go through, touch nobody and pull up behind." if Lanes.stop(b, Vow.man(b), u, x.from) else "Decius means to ride at them. He'd find nobody to strike, but there's no room for him to pull up behind.")
+	return t + "\n" + BAD % ("Anyone else hits open ranks %d%% harder." % roundi((Lanes.LOOSE - 1.0) * 100)) + "\nThey close up when your next turn starts."
 
 ## more about a company under the pointer
 func about(u: Unit) -> String:
@@ -362,7 +371,7 @@ func teach(ask: Callable) -> void:
 	if Feint.why_not(b) == "" and (b.turn >= 2 or ours.any(func(u: Unit) -> bool: return u.acted)): ask.call("boat")
 	if not SilentDrill.of(b).is_empty(): ask.call("drill")
 	if Wagons.standing(b): ask.call("wagon")
-	if not Lanes.of(b).is_empty() and (b.turn >= 2 or v.sel != null and Lanes.forecast(b, v.sel).size()): ask.call("lanes")
+	if not Lanes.of(b).is_empty() and not Vow.on(b) and (b.turn >= 2 or v.sel != null and Lanes.forecast(b, v.sel).size()): ask.call("lanes")
 
 ## the wagon and the road on the ground, made and drawn behind the curtain
 func warm(stage: Node3D, at: Vector3) -> void:
@@ -836,7 +845,7 @@ func _film_through(e: Dictionary, evs: Array) -> void:
 				if cells.is_empty() or cells[-1] != h: cells.append(h)
 		if x.has("facing"): facing = int(x.facing)
 	if n == null or c == null: await _plain(evs); return
-	if int(e.to) < 0 or cells.size() < 3 or not c.beasts:
+	if int(e.to) < 0 or cells.size() < 3 or not (c.beasts or c.lone):
 		# nowhere to go behind: he sees the lane too late and hauls them in at the mouth of it
 		_aim(n.position, 18.0, _beside(n.position, n.position - c.position, 0.3, 15.0, [n, c]), 5.0)
 		await _wait(0.5)
@@ -904,7 +913,7 @@ func _film_through(e: Dictionary, evs: Array) -> void:
 			for m in n.men: if m.alive: n._do(m, "block" if randf() < 0.4 else "ready", randf() * 0.2)
 		if passed: v.rig._goal_target = here.lerp(c.position, 0.75)
 	# hauled in at last, with their backs to everybody
-	c.anim("rear", 0.15)
+	c.rear()
 	Fx.of(v).dust(c.position, 20.0, 2.4, 1.7, 1.9)
 	Fx.shake(v, 0.3, c.position)
 	t = 0.0
@@ -912,7 +921,7 @@ func _film_through(e: Dictionary, evs: Array) -> void:
 	var a0 := c.body.rotation.y
 	var a1 := a0 + wrapf(HexMap.DIRANG[facing] + PI - a0, -PI, PI)
 	n.anim_cheer()
-	v._pop(c.position + Vector3(0, 4.6, 0), "Through, and touched nobody", UIKit.GOLD, 0.95)
+	v._pop(c.position + Vector3(0, 4.6, 0), "Through, and touched nobody" if c.beasts else "Straight through", UIKit.GOLD, 0.95)
 	while t < 0.9:
 		t += await _tick()
 		var k := smoothstep(0.0, 0.9, t)

@@ -576,7 +576,7 @@ static func why_words(b: Battle, e: Dictionary, was: Array) -> String:
 	if what in ["ran", "rallied"]:
 		if by == 0: return ""
 		what = b.called(u) + (" ran" if what == "ran" else " rallied")
-	elif u: what = ("%s reached the spear" if what == "the spear" else "%s broke " + what) % b.called(u)
+	elif u: what = ("%s reached the spear" if what == "the spear" else "%s took Decius alive" if what == "Decius" else "%s broke " + what) % b.called(u)
 	# one best company counts on each side, and a leaf to one that is behind it changes nothing yet
 	if by == 0: return "%s. That doesn't beat %s best, so the count stays" % [what, "his" if his else "your"]
 	return "%s %+d. %s" % [Rivals.NAMES[Rivals.of(b).who] if his else "You", by, what]

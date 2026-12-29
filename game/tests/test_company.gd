@@ -111,7 +111,7 @@ func _asked(k: String) -> Campaign:
 func test_requests_make_sense() -> void:
 	assert_true(Asks.today(Campaign.create()).is_empty(), "nobody asks before the first battle")
 	var seen := {}
-	for i in 60:
+	for i in 150:
 		var c := Campaign.create()
 		c.data.ch = 1 + i % 6
 		c.data.talents = i

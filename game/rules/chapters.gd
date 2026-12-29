@@ -14,6 +14,7 @@ static func make(id: String) -> Scenario:
 		"byrsa": return ChapterByrsa.new()
 		"forks": return ChapterForks.new()
 		"luceria": return ChapterLuceria.new()
+		"vesuvius": return ChapterVesuvius.new()
 		"war": return War.new()
 		"field": return FieldBattle.new()
 	return null
@@ -23,4 +24,4 @@ static func key_for(id: String, flags: Dictionary) -> String:
 	if id == "eryx": return str(flags.get("eryxPath", "eryxA"))
 	return id
 
-static func ported() -> Array: return ["beach", "eryx", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria"]
+static func ported() -> Array: return ["beach", "eryx", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius"]

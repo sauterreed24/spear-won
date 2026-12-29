@@ -84,6 +84,8 @@ static func _can(b: Battle, u: Unit, what: Dictionary) -> bool:
 	return t != null and t.alive() and t in b.targets_from(u, what.go, [t])
 
 static func think(b: Battle, u: Unit) -> Dictionary:
+	var own: Dictionary = b.scenario.wing_goes(u) if b.scenario else {}
+	if own.size(): return own
 	match u.wing:
 		"perdiccas": return _perdiccas(b, u)
 		"craterus": return _craterus(b, u)
@@ -95,7 +97,7 @@ static func _does(go: Cell, strike := -1, gate := -1, back: Cell = null) -> Dict
 
 # ------------------------------------------------------------------ what they all go by
 
-static func _foes(b: Battle) -> Array[Unit]: return b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch")
+static func _foes(b: Battle) -> Array[Unit]: return b._foes_of("A").filter(func(o: Unit) -> bool: return o.ai != "watch" and not (b.scenario and b.scenario.spares(o)))
 
 ## the hexes he may stop on: {cell index: Cell}
 static func _ground(b: Battle, u: Unit) -> Dictionary:

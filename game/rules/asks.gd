@@ -34,8 +34,8 @@ static func today(camp: Campaign) -> Dictionary:
 		if Company.short(r) > int(r.hp) * 0.3: for i in 2: can.append([r, "rest"])
 		if r.get("hist", []).any(func(h: Array) -> bool: return int(h[0]) == ch - 1 and h[1].begins_with("Captain ")): for i in 3: can.append([r, "revenge"])
 		if foot: can.append([r, "first"])
-		# Naravas can come over to you, so nobody can be promised his head
-		if foot and Campaign.CHAPTERS[ch].id != "landing": can.append([r, "general"])
+		# Naravas can come over to you, so nobody can be promised his head. And Decius wants his taken
+		if foot and not Campaign.CHAPTERS[ch].id in ["landing", "vesuvius"]: can.append([r, "general"])
 		can.append([r, "home"])
 		can.append([r, "bet"])
 	# not the same request two battles running

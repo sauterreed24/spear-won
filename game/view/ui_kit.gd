@@ -41,6 +41,8 @@ const CHARS := {
 	"herennius": {"n": "Herennius Pontius", "crest": "#7fae6a"},
 	"papirius": {"n": "Papirius Cursor", "crest": "#efe2c6"},
 	"fabius": {"n": "Quintus Fabius", "crest": "#8fc4ff"},
+	"decius": {"n": "Decius Mus", "crest": "#f4efe4"},
+	"pontiff": {"n": "The pontiff", "crest": "#d9cdb4"},
 	"hanno": {"n": "Hanno", "crest": "#e0475a"},
 	"bomilcar": {"n": "Bomilcar", "crest": "#c08a3a"},
 	"naravas": {"n": "Naravas", "crest": "#e8b858"},
