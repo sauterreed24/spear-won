@@ -473,7 +473,8 @@ const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth coun
 		"There's nothing down for you and nothing for {W}. Even is his. I don't make the rules."]]
 const JUDGE_NONE_SELF := "We won, and neither of us broke anybody worth counting. Even goes to the marshal, so it's me."
 ## when it's Perdiccas who reads out his own name after the king's death, where any of the four may have had the wing
-const JUDGE_SELF := ["That's done, then. I had the best of the day. {R}", "I've read it through and it says what I hoped it would. {R} The day's mine."]
+const JUDGE_SELF := ["That's done, then. I had the best of the day. {R}", "I've read it through and it says what I hoped it would. {R} The day's mine.",
+	"Somebody else can read this one out if they'd like to. No? {R} So it's me again."]
 
 const REASONS := {
 	"his": {"boss": "He had {G} himself.", "spear": "His men got to the spear first.", "n": "He broke {n} of them.", "one": "He broke one of them, and that was enough."},
@@ -809,7 +810,7 @@ static func judgement(camp: Campaign, b: Battle, page: Dictionary) -> Array:
 	var l := _kings(two, {"W": w, "R": reason(b, page, false)})
 	# he reads out his own
 	if page.who == "perdiccas":
-		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[_at(camp, "judge" + key, 2)] if "{W}" in str(two[1]) and not mine else two[1], {"W": w, "R": reason(b, page, true)})
+		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[maxi(0, ["lily", "byrsa", "vesuvius"].find(key))] if "{W}" in str(two[1]) and not mine else two[1], {"W": w, "R": reason(b, page, true)})
 	var out := [l]
 	if Rivals.of(b).get("left", false): out.append(line(camp, "left", page.who))
 	if page.final: out.append(_kings(HEIR[page.says], {"W": name_of(page.says)}))

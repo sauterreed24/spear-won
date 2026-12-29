@@ -104,6 +104,7 @@ func _flat(c: Cell) -> Vector2: var p := v.field.cell_pos(c); return Vector2(p.x
 func play(e: Dictionary) -> void:
 	if not here: return
 	var n: UnitNode = v.nodes.get(int(e.id))
+	if v.prompts and e.what in ["taken", "dead", "spoiled"]: for k in ["vow", "beside"]: v.prompts.did(k)
 	match str(e.what):
 		"said":
 			line.visible = false
@@ -214,5 +215,6 @@ func words(c: Cell) -> String:
 
 func teach() -> void:
 	if not here or v.prompts == null or not Vow.riding(v.b): return
-	v.prompts.ask("vow")
+	if not v.b.side_units("A").any(func(u: Unit) -> bool: return Lanes.opened(v.b, u)): v.prompts.ask("vow")
+	else: v.prompts.did("vow")
 	if v.b.turn >= 3: v.prompts.ask("beside")
