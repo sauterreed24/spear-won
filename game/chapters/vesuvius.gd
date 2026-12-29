@@ -97,6 +97,7 @@ func harmless(a: Unit, d: Unit, from: Cell) -> bool: return Lanes.through(battle
 func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float: return Lanes.dmg_mult(battle, a, d, ranged, mods)
 func stuck(u: Unit) -> bool: return Vow.stuck(battle, u)
 func told(u: Unit) -> Dictionary: return Vow.told(battle, u)
+func keeps_off(u: Unit) -> Dictionary: return Vow.keeps_off(battle, u)
 func bars(u: Unit) -> Dictionary: return {int(Vow.of(battle).at): true} if u.side == "B" and Vow.on(battle) and not Vow.is_he(battle, u) else {}
 func his_order(list: Array[Unit]) -> Array[Unit]:
 	var out: Array[Unit] = []

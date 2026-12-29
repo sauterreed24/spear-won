@@ -62,14 +62,25 @@ func sync() -> void:
 		card.visible = false
 		card.tapped.connect(func(t: String) -> void: if v.touch: v.hud.hover_tip(t))
 	spear.visible = Vow.ended(v.b) != "spoiled"
-	aim()
+	# (until it's worked out the line stays as it was)
+	if going.is_empty() or not Vow.riding(v.b) or v.b.phase != "player" or Standing.ready(v.b): aim()
+	_think()
+
+## the line goes by where the companies on standing orders will be, and that takes a few pictures to work out
+var _asked := 0
+func _think() -> void:
+	_asked += 1
+	var mine := _asked
+	if not Vow.riding(v.b) or v.b.phase != "player" or v.b.over or Standing.ready(v.b): return
+	if not await Standing.plan_slowly(v.b, func() -> bool: return mine != _asked or v.busy): return
+	if mine == _asked and is_inside_tree() and not v.busy: aim()
 
 func _process(d: float) -> void:
 	if card == null: return
 	var h := v.hud
 	var on := Vow.riding(v.b) and not v.b.over and not Pursuit.on(v.b)
 	if card.visible: card._line.visible = v.b.phase == "player" and not v.busy
-	card.visible = on and h.top.visible and not h.dialogue_open() and not h.modal
+	card.visible = on and card.b != null and h.top.visible and not h.dialogue_open() and not h.modal
 	card.size = Vector2.ZERO
 	card.position = Vector2(h.top.position.x, h.under())
 	h.corner = Rect2(card.position, card.size) if card.visible else Rect2()
@@ -183,7 +194,14 @@ func _taken(e: Dictionary, n: UnitNode) -> void:
 	for id: int in e.men:
 		var o: UnitNode = v.nodes.get(int(id))
 		if o: o.anim_settle()
-	BreakShow._bring_in(v, n)
+	_led_away(n)
+
+## he's taken back to our camp, and that's the last this field sees of him
+func _led_away(n: UnitNode) -> void:
+	var to := v.field.cell_pos(Army.camp(v.b, "A")) if Army.camp(v.b, "A") else v._centre("A")
+	var far := n.position.distance_to(to)
+	await BreakShow._go(v, n, to, clampf(far / 6.0, 3.0, 12.0))
+	if is_instance_valid(n): n.queue_free()
 
 func _look(at: Vector3, far: float, yaw := INF) -> void:
 	if v.hud.auto: return
@@ -207,6 +225,13 @@ func over(o: Unit) -> String:
 	if o.side == "B" and x.stage == "riding" and o.id in x.guard: return "\n[color=%s]Guarding the spear he stood on. They won't leave it[/color]" % RED
 	if o.side == "B" and x.stage == "riding" and o.id in x.escort: return "\n[color=%s]Rides with Decius to keep you off him. Papirius wrote and told them to[/color]" % RED
 	return ""
+
+## on his own card
+static func about(b: Battle, _u: Unit) -> String:
+	match str(Vow.of(b).stage):
+		"before": return "Consul of Rome. His father gave himself to the dead on this ground, and he means to do the same."
+		"riding": return "He has given himself to the dead and wants to be killed. Three of ours beside him take him alive."
+	return "Consul of Rome. The vow is broken and he's a general like any other."
 
 ## a hex under the pointer
 func words(c: Cell) -> String:

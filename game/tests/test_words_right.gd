@@ -108,7 +108,7 @@ func test_an_order_that_is_only_a_picture_still_says_what_it_costs() -> void:
 	var hud := Hud.new()
 	add_child_autofree(hud)
 	hud.set_actions(["Hold", "Face", "Surgeon (2)", "Wine and bread (2)", "Take ship · 200", "Found a city · 2,800"].map(func(n: String) -> Array: return [n, func(): pass, true, "Why.", "hold"]))
-	hud._fit_actions(390.0)
+	hud._fit_actions(320.0)
 	assert_eq(hud.actions.get_children().map(func(b: Button) -> String: return b.text), ["", "", "2", "2", "200", "2,800"])
 	hud._fit_actions(900.0)
 	assert_eq((hud.actions.get_child(5) as Button).text, "Found a city · 2,800", "and with room again the names are back")

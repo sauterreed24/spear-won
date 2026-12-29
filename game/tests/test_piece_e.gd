@@ -60,6 +60,8 @@ func test_the_line_and_the_card_say_who_he_rides_at() -> void:
 	Lanes.open(v.b, t)
 	v.b.take_events()
 	v._refresh()
+	await wait_until(func() -> bool: return Standing.ready(v.b), 10.0)
+	await wait_process_frames(2)
 	assert_string_contains(v.vow.card._line.get_parsed_text(), "They let him")
 
 func test_any_company_can_be_told_to_let_him_by() -> void:

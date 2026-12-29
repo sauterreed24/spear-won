@@ -195,7 +195,8 @@ func test_the_red_hexes_are_the_ones_he_could_strike() -> void:
 		b._as_he_will(mind, func() -> void:
 			for u in b.units:
 				if not u.alive() or u.side == "A" or u.routed or u.duped or u.bolt == 1 or u.ai == "watch" or Plan.caught(b, u): continue
-				var rg := Plan.rein(b, Plan.order(b, u), b.move_range(u))
+				# (where his own men stand now counts too, for they may have gone by the time he comes)
+				var rg := Plan.rein(b, Plan.order(b, u), b.move_range(u, -1, true))
 				if u.boss != "" and Foe.on(b) and not b.boss_out(u) and b._why_out(u) == "": rg = {b.hex_of(u).i: {"h": b.hex_of(u)}}
 				for k: int in rg:
 					var r := b.range_of(u, rg[k].h)

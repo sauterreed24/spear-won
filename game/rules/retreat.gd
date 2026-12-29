@@ -393,8 +393,9 @@ static func _told(sc: Scenario, down: bool) -> Array:
 
 const NEWS := {
 	"lily": "Gisgo has gone home by sea with Syracusan hoplites behind him. The only Punic army left on the island is the one inside Lilybaeum.",
-	"byrsa": "Hanno is dead, and what's left of his army is back behind its walls. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps."}
-const AFTER := {"lily": "halycus", "byrsa": "tunis"}
+	"byrsa": "Hanno is dead, and what's left of his army is back behind its walls. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps.",
+	"rome": "The Romans went home from Vesuvius to get the harvest in, and they've left the road empty behind them. The Senate hasn't sent anybody to talk. The marshals would like to know what happens when you get there."}
+const AFTER := {"lily": "halycus", "byrsa": "tunis", "rome": "vesuvius"}
 
 ## where things stand on the map when the last field was lost, or ""
 static func news(id: String, f: Dictionary) -> String: return NEWS[id] if AFTER.has(id) and f.get("lost_" + AFTER[id]) else ""

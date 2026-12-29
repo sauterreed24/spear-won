@@ -25,7 +25,8 @@ var hud: Hud
 var nodes: Dictionary = {}       ## unit id -> UnitNode
 var preview := false
 var preview_orbit := true        ## the slow sway of the camera behind the menus
-var spd := 1.0
+static var kept_speed := 1.0       ## the pace he likes: it lasts until he changes it, in the next battle too
+var spd := kept_speed
 var busy := false
 var touch := false
 
@@ -150,6 +151,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
+	hud.speed_btn.text = "Speed %dx" % int(kept_speed)
 	hud.end_turn_pressed.connect(_end_turn)
 	hud.hold_pressed.connect(func(): if not busy and b.phase == "player" and not b.over and not drawing and not royal.throwing: _did(["standing"]); _simple(b.hold_rest))
 	hud.command_pressed.connect(command)
@@ -161,6 +163,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		var base := spd / k
 		base = 2.0 if base == 1.0 else 3.0 if base == 2.0 else 1.0
 		spd = base * k
+		kept_speed = base
 		hud.speed_btn.text = "Speed %dx" % int(base))
 	_stems = Control.new()
 	_stems.name = "Stems"

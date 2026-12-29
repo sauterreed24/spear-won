@@ -13,6 +13,19 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## R26. Rome, and the Pillars of Heracles (in progress)
+
+The last battle and the end of the story. Rome can't be broken, so somebody has to say stop. Full design: `docs/r26-rome.md`.
+
+- **For every company you break another comes out of the gates,** first the city legion, then men over fifty, then boys of seventeen, then men out of the debtors' prison.
+- **The ford and the ground outside the Colline Gate are worth more every turn you hold them.** What they're worth when you stop is what you come away with.
+- **Your own men lose heart every turn,** and the king keeps saying "Not yet".
+- **Call them off.** The button ends the battle, and nobody has given you leave to press it. Perdiccas won't hear it if he's under the wall.
+- **At the Pillars** the king leans over to give you the name of his heir, and he hasn't got one. You shout it anyway. The last page is made out of what you did.
+- **New decisions:** one more turn or enough, what Perdiccas is worth to you, and whose name.
+
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r26-rome.txt`), [x] talk, portraits, Library, [x] the battle and the scene on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+
 ## R25. Decius Mus under Vesuvius (in progress)
 
 The consul gives himself to the gods of the dead and rides at you alone, trying to be killed. Full design: `docs/r25-vesuvius.md`.
@@ -56,8 +69,6 @@ Steps: [x] writers' room and design, [x] rules, tests, bots, saves, [x] tuning b
 
 - **In the browser:** the first fetch is 15.8 MB against R22's 15.6. The Beach is level with R22 or smoother. In War the landing and the marches are 5 to 8 ms longer at their longest.
 - **Left open:** the horsemen stay in the saddle when both armies sit down. From high up the pines look like any other tree. On a touch screen there is no way to see what a sign would change before it is pressed. Standing still for the first eight turns is safer than it should be. The other two fates of the prisoners can only be seen by playing the campaign again.
-
-Next in Act III, after Luceria: R25 Decius Mus under Vesuvius, who must be taken alive. R26 Rome, then the Pillars and the heir.
 
 ## R22. The Funeral Games (done Dec 28)
 

@@ -8,13 +8,20 @@ extends RefCounted
 
 # ------------------------------------------------------------------ the evening before
 
+## what Ptolemy makes of it so far. He counts the ones we lost too
+static func _sum(f: Dictionary) -> String:
+	var lost := ["lost_forks", "lost_luceria", "lost_vesuvius"].filter(func(k: String) -> bool: return f.has(k)).size()
+	if lost == 0: return "I've been adding up. Between the Forks, Luceria and Vesuvius they've lost three armies in a year and a half. I sent a herald to ask what they wanted to say about it."
+	if lost < 3: return "I've been adding up. We've beaten them and they've beaten us, and either way there's a new army on the road by the spring. I sent a herald to ask if they'd had enough of it."
+	return "I've been adding up. We haven't beaten them once since we landed, and here we are outside their front door. I sent a herald to ask if they could explain it."
+
 static func evening(f: Dictionary) -> Array:
 	var out: Array = [
 		{"c": "scout", "t": "You can see it from the top of the road. There's smoke from every roof, and they've got people carrying stones up on the wall in the dark."},
-		{"c": "ptolemy", "t": "I've been adding up. Between the Forks, Luceria and Vesuvius they've lost three armies in a year and a half. I sent a herald to ask what they wanted to say about it."},
+		{"c": "ptolemy", "t": _sum(f)},
 		{"c": "alexander", "t": "And?", "dead": {"c": "craterus", "t": "And?"}},
 		{"c": "ptolemy", "t": "They asked him if he'd eaten. Then they told him they don't discuss terms while there's an enemy in Italy."},
-		{"c": "pontius", "t": "I've been trying to explain this to you people. You beat them and they go home and make some more. I've been winning against Rome since I was nineteen."},
+		{"c": "pontius", "t": "I've been trying to explain this to you people. Beat them or don't, they go home and make some more. I've been winning against Rome since I was nineteen."},
 		{"c": "perdiccas", "t": "Then we go in. It's a wall. We've done Tyre."},
 		{"c": "alexander", "t": "Every city I ever stood in front of had somebody in it who wanted to stop. Tomorrow I'd like to meet him.",
 			"dead": {"c": "perdiccas", "t": "He'd have gone in. You all know he would. I don't see why we've stopped to talk about it."}},
