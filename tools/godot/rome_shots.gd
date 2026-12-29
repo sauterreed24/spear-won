@@ -235,7 +235,17 @@ func _pillars(c: Campaign, what: String) -> void:
 		var till := Time.get_ticks_msec() + 9000
 		while Time.get_ticks_msec() < till: await get_tree().process_frame
 		await shot("ending")
+		# on past the men to the title, which has its field drawn again
+		var pressed := 0
+		while pf != null and is_instance_valid(pf) and pressed < 40:
+			for x: Button in m.find_children("*", "Button", true, false):
+				if x.is_visible_in_tree() and not x.disabled and x.text in ["The men", "Back to the title"]: x.pressed.emit(); break
+			pressed += 1
+			for i in 10: await get_tree().process_frame
+		for i in 30: await get_tree().process_frame
+		await shot("ending-title")
 		over.queue_free(); m.queue_free()
+		get_viewport().disable_3d = false          # the battle's pictures may come after this one
 		return
 	var film_ := PillarsScene.new(c)
 	over.add_child(film_)
