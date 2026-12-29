@@ -851,7 +851,7 @@ func die(d: Unit, src: Unit) -> void:
 		src.kills += 1
 		Company.feat(src, "kills")
 		if d.boss and src.rec is Dictionary: src.st_boss = d.name
-		if src.feats.get("kills", 0) == 1: shout(src, "kill")
+		if src.feats.get("kills", 0) == 1 and not well: shout(src, "kill")
 		if src.rec is Dictionary and not src.hero and src.kills >= 6 and not src.rec.has("vet") and not src.rec.has("epi"):
 			src.rec.vet = 1
 			var e: String = VET_NAMES[rng.randi_range(0, VET_NAMES.size() - 1)]

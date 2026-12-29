@@ -867,3 +867,6 @@ What you see:
 - **Taking him is 30 off his army, and taking the spear 15.** Catching him is worth more and wins more often, and the spear is there for the player whose line has been pushed off the middle.
 - **The two armies start out looking at each other, in every story battle.** Everybody used to look up or down the map wherever the enemy was, and at Lilybaeum, Carthage and Luceria they stood sideways on to him. Eight stories played by the bot on Companion came out the same with it and without.
 - **He puts the cloak over his head when he makes the vow and not before,** so you can see from the highest zoom that something has changed.
+- **Your own men leave him alone unless you tell them otherwise.** Companies on standing orders killed him for the tester and lost them the battle. They don't strike him, stand on his road or close round him by themselves.
+- **He pulls up where the fewest of your men are.** He used to land among three of them and be caught by nobody's choice. Letting him by is half of it now, and closing the ring is your next turn.
+- **A pace you choose stays chosen,** in the next battle too.
