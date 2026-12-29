@@ -100,12 +100,17 @@ func film(n: String, sec: float) -> void:
 	while t < sec:
 		await get_tree().process_frame
 		t += get_process_delta_time()
+		# (somebody would have clicked by now)
+		if v.hud.dialogue_open():
+			talked += get_process_delta_time()
+			if talked > 1.7: talked = 0.0; v.hud._next_line()
 		if OS.has_environment("CLIP"):
 			await RenderingServer.frame_post_draw
 			get_tree().root.get_texture().get_image().save_jpg("%s/f-%04d.jpg" % [out, frames], 0.92)
 			frames += 1
 		elif t >= next: next += 0.4; await shot("%s-%d" % [n, k]); k += 1
 var frames := 0
+var talked := 0.0
 var want: PackedStringArray
 func put(u: Unit, col: int, row: int) -> void:
 	var c: Cell = b.scenario.at(col, row)
@@ -204,4 +209,33 @@ func _spear() -> void:
 	await calm()
 	for i in 8: await get_tree().process_frame
 	await shot("spear")
-func _clip() -> void: await _lanes()
+## one of ours lets him by, and three of them catch him on the far side
+func _clip() -> void:
+	await _lanes()
+	v._saved_view = {}
+	Engine.time_scale = 12.0
+	var he := Vow.man(b)
+	var f := foot()
+	var near := b.map.neighbors(b.hex_of(he)).filter(func(c: Cell) -> bool: return not c.edge and c.cost() < 99 and b.unit_at(c) == null)
+	put(f[1], near[0].col, near[0].row)
+	Lanes.of(b).open = []
+	b.phase = "player"
+	b.turn = 3
+	await home()
+	v.rig.look_at_point(v.nodes[he.id].position, 24.0)
+	await calm()
+	Engine.time_scale = 1.0
+	await film("wait", 1.0)
+	# the third comes up
+	var last: Unit = f[2]
+	var side: Cell = null
+	for c: Cell in near.slice(1): if b.unit_at(c) == null: side = c
+	var from: Cell = null
+	for c: Cell in b.map.within(side, 3): if HexMap.dist(c, side) == 3 and b.unit_at(c) == null and not c.edge and c.cost() < 99 and HexMap.dist(c, b.hex_of(he)) > 3: from = c
+	put(last, from.col, from.row)
+	last.acted = false
+	b.take_events()
+	b.move_unit(last, side)
+	print("caught ", Vow.ended(b))
+	v.play(b.take_events())
+	await film("catch", 7.0)
