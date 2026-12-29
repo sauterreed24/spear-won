@@ -886,3 +886,4 @@ What you see:
 - **Calling the halt sends the army walking.** A line of talk saying they left wasn't enough when they could still be seen fighting.
 - **The question before the halt says what one more turn would add and what it takes.** That's the whole choice, so it's on the page and not in a hover.
 - **After Rome you hear about the rearguard at once,** because there's no camp left to hear it in. Losing there finishes the story, and counts as finishing it.
+- **A battle never ends while the menu is open.** The last blow waits for you to close it, so "Start this battle over" can't be answered by the defeat you were starting over from.

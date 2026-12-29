@@ -63,6 +63,8 @@ Perdiccas has the wing. If he's within three hexes of the wall when you shout he
 
 He asks why. "They were boys." "You weren't going to." "I told them it was you." The answer is on the last page.
 
+It's a painted scene in two parts. Philo stands at a broken fence with the wall behind him, and then the king's table with everybody else sent out. If the king is dead Perdiccas sits across from Menon and asks it. If he died in this battle, his last hour comes before any of it.
+
 If you lose here, or sound the retreat, Rome never sends anybody to talk, and the army goes on to the Pillars.
 
 ## 9. The Pillars of Heracles
