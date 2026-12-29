@@ -144,7 +144,7 @@ func test_only_the_maps_that_reach_italy_have_the_mainland_on_them() -> void:
 		var id: String = Campaign.CHAPTERS[ch].id
 		assert_true(RoadMap.FRAME.has(id), id + " has a map")
 		var m := _map(ch)
-		assert_eq(m._far, id in ["forks", "luceria", "vesuvius"], id)
+		assert_eq(m._far, id in ["forks", "luceria", "vesuvius", "rome"], id)
 		assert_eq(m._towns.any(func(t: Array) -> bool: return t[0] == "Luceria"), id in ["forks", "luceria", "vesuvius"], id)
 
 func test_the_ships_keep_to_the_water_and_the_army_to_the_land_on_the_way_to_the_forks() -> void:

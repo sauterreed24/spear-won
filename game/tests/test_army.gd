@@ -2,7 +2,7 @@ extends GutTest
 ## What an army has left: what takes it down, what brings it back, the camps, the break, and that killing the general
 ## never decides a battle alone.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 
 func _battle(key := "beach", seed_v := 7) -> Battle:
 	var c := Campaign.create()
@@ -93,6 +93,7 @@ func test_the_spear_weighs_on_whoever_has_lost_it() -> void:
 
 func test_the_generals_death_is_heavy_and_never_wins_by_itself() -> void:
 	for key: String in KEYS:
+		if key == "rome": continue
 		if key == "vesuvius": continue          # Decius wants to die, and it costs them nothing (test_vow)
 		var b := _battle(key)
 		var g := Army.general(b, "B")
@@ -223,6 +224,7 @@ func test_the_break_ends_a_battle_with_nothing_to_chase() -> void:
 func test_what_becomes_of_each_general() -> void:
 	var want := {"beach": "taken", "eryxA": "away", "eryxB": "taken", "halycus": "taken", "lily": "taken", "landing": "taken", "tunis": "fell", "byrsa": "taken", "forks": "taken", "luceria": "taken", "vesuvius": "taken"}
 	for key: String in KEYS:
+		if key == "rome": continue       # an army that can't be broken, with no general (test_halt.gd)
 		var b := _battle(key)
 		b.army.B.ledger = 200.0
 		b.check_end()
@@ -270,7 +272,7 @@ func test_every_quarter_of_carthage_costs_him_four() -> void:
 # ------------------------------------------------------------------ camps
 
 func test_each_camp_stands_where_someone_can_walk_to_it() -> void:
-	var want := {"beach": [5, 2], "eryxA": [9, 11], "eryxB": [8, 1], "halycus": [9, 0], "lily": [3, 3], "landing": [9, 0], "tunis": [8, 0], "byrsa": [], "forks": [], "luceria": [14, 8], "vesuvius": [18, 8]}
+	var want := {"beach": [5, 2], "eryxA": [9, 11], "eryxB": [8, 1], "halycus": [9, 0], "lily": [3, 3], "landing": [9, 0], "tunis": [8, 0], "byrsa": [], "forks": [], "luceria": [14, 8], "vesuvius": [18, 8], "rome": []}
 	for key: String in KEYS:
 		var b := _battle(key)
 		var c := Army.camp(b, "B")

@@ -12,7 +12,7 @@ extends PanelContainer
 static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
-const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe", "tablet", "fresh", "vow", "beside"]
+const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe", "tablet", "fresh", "vow", "beside", "places", "halt"]
 const WAR := ["canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin"]
 ## in War most prompts are the long version, since there is time to read. These come in the middle of things
 const SHORT := ["canvas", "armybreak", "herald", "allin"]
@@ -22,14 +22,14 @@ const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, 
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["vow", "beside", "ways", "axe", "tablet", "fresh", "draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["places", "halt", "vow", "beside", "ways", "axe", "tablet", "fresh", "draw", "herald", "armybreak", "allin", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
 	"draw": "Drawing up", "spear": "The spear", "king": "The king rides", "throwon": "Throwing it on", "select": "Marching", "command": "Command", "forecast": "The forecast", "flank": "Flanks", "press": "Two sides at once", "push": "Driving them back", "standing": "Standing orders",
 	"ability": "Special orders", "momentum": "Momentum", "facing": "Facing", "woods": "Woods", "intent": "Danger", "ground": "Ground", "fatigue": "Fatigue and relief",
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
-	"vow": "Decius", "beside": "Taking him alive", "tablet": "The tablet", "fresh": "His reserve", "ways": "The six ways", "eyes": "Where they're going", "axe": "The axe",
+	"places": "The ford and the gate", "halt": "Stopping", "vow": "Decius", "beside": "Taking him alive", "tablet": "The tablet", "fresh": "His reserve", "ways": "The six ways", "eyes": "Where they're going", "axe": "The axe",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
 	"canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald", "allin": "The last throw",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
@@ -83,6 +83,8 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 		"ways": return "%s the sign at the top of a path and the men there stand up or lie flat, and the Romans go where they see the fewest shields." % click
 		"eyes": return "The two lines show where each consul goes when you end your turn, and they swing round as soon as he sees something he likes better."
 		"vow": return "The white line shows whom Decius rides at next, so choose that company, press Let him by, and he goes through without a scratch."
+		"places": return "End the turn with a company on the ford and another on the ground outside the gate, and each is worth one more every turn you stay."
+		"halt": return "Nobody will stop this battle but you, so press Call them off, on the card at the left, while the army still has something in it."
 		"beside": return "Get three companies onto the marked hexes beside Decius, by marching only, and they pull him off his horse alive."
 		"tablet": return "The tablet on the left shows which kind of blow he's ready for, so hit him with one of the others and watch the arrow to see what he'd turn to next."
 		"fresh": return "The yellow line on the ground runs to the end of his line you've hurt more, which is where his reserve will go, so hurt one end and win it at the other."
@@ -180,6 +182,10 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "Decius wants to be killed. Every turn he rides at whichever of your companies would hurt him most, out of those he can reach, and they strike back by themselves unless you've told them to let him by. Three blows kill him, whoever strikes them, and then nobody in his army ever runs. Move another company into his reach and the line may swing to them."
 		"beside":
 			return "The marked hexes are the ones beside him. Three of your companies there at once, marshal's men included, and he's a prisoner. It costs his army %d and it stands still for a turn. He won't end a ride where three of yours are waiting, so leave gaps and close them on your turn." % Vow.TAKEN
+		"places":
+			return "Rome can't be broken. Whatever you cut down, more come out of the gates, as many as %d a turn. What you can win is the ford and the ground outside the Colline Gate. When their turn ends each is worth one more if a company of yours is standing on it, up to %d, and nothing at all again if one of theirs is. A company in front of a gate also stops anybody coming out of it." % [Halt.OUT, Halt.MOST]
+		"halt":
+			return "The battle ends well only when you end it. From turn %d, with the ford and the gate worth %d or more between them, Call them off is lit. After that turn every one you stay costs the army %d. The king will say not yet, every time. A marshal near the wall won't hear you, so get a company of your own beside him first or go without him." % [Halt.FROM, Halt.LEAST, Halt.TOLL]
 		"tablet":
 			return "Papirius is always ready for one of four things, which are blows from the side, shooting, horse, and blows from in front. A blow he's ready for does half the harm and they strike back harder. When your turn ends he looks at which of the four hurt him most over your last two turns and gets ready for that one. For one turn after he has changed, the one he was ready for before does half as much again. The tablet shows what he'd do if you ended the turn now, and it's always right."
 		"fresh":

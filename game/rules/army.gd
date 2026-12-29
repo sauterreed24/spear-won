@@ -69,6 +69,8 @@ static func adopt(b: Battle) -> void:
 	b.army.shown = bar(b)
 
 static func on(b: Battle) -> bool: return bool(b.army.get("on", false))
+## is this an army that can't be broken
+static func stands(b: Battle, side: String) -> bool: return side == "B" and b.scenario != null and b.scenario.unbroken()
 static func other(side: String) -> String: return "B" if side == "A" else "A"
 
 # ------------------------------------------------------------------ how much it has left
@@ -88,6 +90,7 @@ static func _whole(b: Battle, side: String, f := {}) -> float:
 
 static func _raw(b: Battle, side: String, f := {}) -> float:
 	if f.size(): return Fields.raw(b, f, side)
+	if stands(b, side): return 100.0
 	var lost := 0.0
 	for u in b.units:
 		if u.side != side or not counts(u): continue
@@ -135,7 +138,7 @@ static func general(b: Battle, side: String, f := {}) -> Unit:
 
 static func broken(b: Battle, side: String, f := {}) -> bool:
 	if f.size(): return fielded(b, side, f) > 0 and (_raw(b, side, f) <= 0.0 or _spent(b, side, f))
-	if not on(b): return false
+	if not on(b) or stands(b, side): return false
 	var all := fielded(b, side)
 	if all == 0: return side == "A" or general(b, side) == null
 	if _raw(b, side) <= 0.0: return true
@@ -174,7 +177,7 @@ static func words_breaks(b: Battle) -> String:
 
 ## something other than losses that costs an army morale (or gives it some, below nothing)
 static func hit(b: Battle, side: String, n: float, why: String, id := 0, f := {}) -> void:
-	if n == 0.0 or (f.is_empty() and not on(b)): return
+	if n == 0.0 or (f.is_empty() and (not on(b) or stands(b, side))): return
 	var book := _book(b, side, f)
 	book.ledger = float(book.ledger) + n
 	var e := {"side": side, "n": n, "why": why, "id": id}
@@ -199,7 +202,7 @@ static func flanked(b: Battle, d: Unit) -> void:
 ## What breaking his plan would add is counted only when we have named the plan
 static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var out := {"n": 0, "most": 0, "p": 0.0, "breaks": false, "may": false, "ends": false}
-	if b.scenario and b.scenario.dies_well(d): return out      # his death costs them nothing
+	if b.scenario and b.scenario.dies_well(d) or stands(b, d.side): return out      # it costs them nothing
 	var fld := Fields.of(b, d)
 	if fld.is_empty() and (not on(b) or not b.army.has(d.side) or Pursuit.on(b)): return out
 	var s := _book(b, d.side, fld)

@@ -23,7 +23,8 @@ const WHY := {
 	"flank": ["flank", "Blows from the side and behind"], "camp": ["burn", "The camp"], "general": ["crown", "The general's death"], "king": ["crown", "The king's death"],
 	"quarter": ["city", "Quarters of the city lost"], "plan": ["eye", "His plan"], "gate": ["wall", "The gate"], "city": ["city", "The city wants terms"], "flags": ["flag", "Linen on the roofs"],
 	"spear": ["spear", "The spear"], "laid": ["shield", "Shields laid down"], "out": ["flag", "Romans on the road to Luceria"], "empty": ["forest", "Trees dropped on nobody"], "unread": ["scroll", "Broken in a way he wasn't ready for"],
-	"hunger": ["wheat", "Nothing to eat"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"]}
+	"hunger": ["wheat", "Nothing to eat"], "blood": ["blood", "Companies lost"], "faint": ["blood", "Next to nothing left"],
+	"weary": ["horn", "Stood here too long"], "boys": ["blood", "Killing boys"]}
 
 ## in War: the sign for what moved a side's will
 const WILL := {"lost": "city", "taken": "flag", "capital": "crown", "general": "crown", "broken": "strike", "dead": "blood", "quarters": "city", "weary": "horn", "refused": "envoy",
@@ -236,6 +237,10 @@ func _paint() -> void:
 			_pic.draw_rect(Rect2(mid + 2, y, was, h), Color("#f6e2b8", 0.85))
 			_pic.draw_rect(Rect2(mid + 2, y, now, h), col)
 			_pic.draw_rect(Rect2(mid + 2, y, now, 2.5), col.lightened(0.3))
+			if not war and Army.stands(b, "B"):
+				# this one doesn't go down: it's built of stones
+				for i in 9: _pic.draw_line(Vector2(mid + 2 + full * (i + 1) / 10.0, y), Vector2(mid + 2 + full * (i + 1) / 10.0, y + h), Color(0, 0, 0, 0.55), 1.5)
+				_pic.draw_line(Vector2(mid + 2, y + h * 0.5), Vector2(w, y + h * 0.5), Color(0, 0, 0, 0.55), 1.5)
 			var cut := minf(full * _threat / 100.0, now)
 			if cut > 0.0:
 				cut = minf(maxf(cut, 2.0), now)      # one point is a pixel and a half, and should still be seen
@@ -299,14 +304,16 @@ func _gui_input(e: InputEvent) -> void:
 		if t != "": tapped.emit(t)
 
 func words() -> String:
+	if Army.stands(b, "B"): return ("Our army has %d left in it of 100. Theirs can't be broken, whatever it loses. An army breaks at 0.\n" % ceili(_val[0]) + _cost(0)).strip_edges()
 	var out := "Our army has %d left in it of 100, and theirs has %d. %s\n" % [ceili(_val[0]), ceili(_val[1]), Army.words_breaks(b)]
-	for s in 2:
-		var side := "A" if s == 0 else "B"
-		var parts := reasons(b, side, _why[s])
-		if parts.is_empty(): continue
-		out += "\n%s\n" % ("What it has cost us" if s == 0 else "What it has cost them")
-		for x: Array in parts: out += "%s: %d\n" % x
-	return out.strip_edges()
+	return (out + _cost(0) + _cost(1)).strip_edges()
+
+func _cost(s: int) -> String:
+	var parts := reasons(b, "A" if s == 0 else "B", _why[s])
+	if parts.is_empty(): return ""
+	var out := "\n%s\n" % ("What it has cost us" if s == 0 else "What it has cost them")
+	for x: Array in parts: out += "%s: %d\n" % x
+	return out
 
 const LATELY := 5                ## how many of the last reasons are said
 

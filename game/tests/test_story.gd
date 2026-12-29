@@ -2,7 +2,7 @@ extends GutTest
 ## The story with the king alive and with him dead: who speaks, what is never left empty, and what is kept
 ## back until Lilybaeum. Every spoken line is put together as the player would see it and read for the house rules.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 const FLAGS := [{}, {"bostarSpared": 1, "elyAlly": 1, "agaHired": 1, "mercy": 1, "numidAlly": 1, "burned": 1, "bomilcarDeal": 1, "carthSpared": 1, "road_landing": 1},
 	{"bostarExecuted": 1, "looted": 1, "agaBetrayed": 1, "sacked": 1, "numidAlly": 1, "fleetKept": 1, "bomilcarExposed": 1, "carthBurned": 1}]
 const DEAD := {"kingDead": true}
@@ -233,22 +233,39 @@ func test_what_is_said_under_vesuvius() -> void:
 			_read("vesuvius evening", Story.interlude("vesuvius", f), dead)
 			assert_between(VesuviusTalk.intro(f).size(), 4, 9)
 
-## the page after it says how it was settled, and what's next
-func test_the_story_so_far() -> void:
+## outside Rome (RomeTalk): the same, with whatever the road there left
+func test_what_is_said_outside_rome() -> void:
+	for dead in [false, true]:
+		for k in ["", "forksFreed", "forksKilled", "forksYoke", "papiriusOwes", "papiriusHeld", "fabiusJoined", "deciusHome", "deciusKept", "lost_vesuvius"]:
+			var f := DEAD.duplicate() if dead else {}
+			if k != "": f[k] = 1
+			for x in RomeTalk.all(f): _read("rome " + x[0], x[1], dead)
+			_read("rome evening", Story.interlude("rome", f), dead)
+			assert_between(RomeTalk.intro(f).size(), 6, 11)
+
+## the Pillars: whoever is named there's an ending for him, and it knows about the king, Rome and Carthage
+func test_how_it_ends() -> void:
 	var seen := {}
 	for dead in [false, true]:
-		for k in ["deciusHome", "deciusKept", "deciusCursed", "deciusBody", "deciusHidden", "lost_vesuvius"]:
-			var f := {k: 1, "papiriusOwes": 1}
-			if dead: f.kingDead = true
-			var l := Story.act_three_so_far(f)
-			seen[l[0]] = 1
-			var t := "\n".join(l)
-			assert_string_contains(t, "Papirius")
-			assert_string_contains(t, "Decius Mus")
-			assert_eq("The king asked" in t, not dead)
-			assert_null(_bad.search(t.replace("\n", " ")), t)
-			assert_null(_fourteen.search(t))
-	assert_eq(seen.size(), 7, "one each, and Decius rides beside somebody else when the king is dead")
+		_read("pillars", Pillars.lines(DEAD if dead else {}), dead)
+		for best: String in Rivals.IDS:
+			var c := Campaign.create()
+			c.data.ch = Campaign.CHAPTERS.size()
+			for i in 3: c.data.rivals[best].wreaths.append({"ch": i, "why": ""})
+			if dead: King.of(c).alive = false
+			c.data.flags = {"romeFord": 3, "romeGate": 2, "carthSpared": 1, "haltBoys": 1}
+			assert_eq(Pillars.names(c), [best, "menon", Pillars.NOBODY])
+			assert_eq(Pillars.options(c).size(), 3)
+			for k: String in Pillars.names(c):
+				var l := Pillars.ending(c, k)
+				assert_between(l.size(), 5, 7)
+				seen[l[0]] = 1
+				var t := "\n".join(l)
+				assert_string_contains(t, "Rome has kept the treaty")
+				assert_string_contains(t, "Carthage still sends")
+				assert_eq("The king took one ship" in t, not dead)
+				assert_null(_bad.search(t.replace("\n", " ")), t)
+	assert_eq(seen.size(), 6, "four marshals, Menon with fewer wreaths, and nobody")
 
 func test_heard_swaps_and_drops() -> void:
 	var l := [{"c": "alexander", "t": "a"}, {"c": "alexander", "t": "b", "dead": {"c": "ptolemy", "t": "c"}}, {"c": "menon", "t": "d", "dead": {}}, {"c": "menon", "t": "e"}]

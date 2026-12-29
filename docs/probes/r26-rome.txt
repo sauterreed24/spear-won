@@ -1,0 +1,16 @@
+R26, Rome. 72 armies out of whole stories, 24 on each difficulty (tools/godot/rome_probe.sh). Played by bots.
+
+good: holds the ford and the gate, and calls the army off when its heart runs low. never: goes on fighting.
+points: what the two places were worth at the end, out of six. came out: companies out of the gates.
+
+good   x0.8   armies 24  first try 100%  in the tries 100%  turns 6.0 (6 to 10)  points 5.8  ford 3.0 gate 2.8  bar left 66  came out 6.4  boys 1.8  marshal left 33% fetched 25%  slowest turn 384 ms
+   ours by turn [93, 88, 85, 82, 79, 73, 57, 43, 31, 13]  theirs on the field [7.5, 6.1, 5.4, 4.1, 4, 2.9, 3, 4.3, 3, 5]
+good   x1.0   armies 24  first try 87%  in the tries 100%  turns 7.0 (6 to 9)  points 5.6  ford 3.0 gate 2.6  bar left 59  came out 7.0  boys 1.4  marshal left 25% fetched 25%  slowest turn 350 ms
+   ours by turn [91, 85, 83, 77, 71, 62, 50, 39, 31, 3, 0]  theirs on the field [7.5, 6.2, 5.9, 5.1, 5.6, 5.2, 5.8, 6.2, 6, 9, 10]
+   lost: turn 9.0, points at the end 3.0 {"The army broke and ran. Menon couldn't hold them.": 3, 'Menon is down.': 1}
+good   x1.25  armies 24  first try 83%  in the tries 100%  turns 7.0 (6 to 9)  points 5.4  ford 3.0 gate 2.4  bar left 52  came out 6.5  boys 1.1  marshal left 8% fetched 20%  slowest turn 256 ms
+   ours by turn [89, 83, 78, 71, 65, 56, 40, 31, 15]  theirs on the field [7.5, 6.4, 6.3, 5.9, 6.1, 5.8, 5.9, 5.4, 6.2]
+   lost: turn 9, points at the end 2.4 {"The army broke and ran. Menon couldn't hold them.": 4, 'Menon is down.': 1}
+never  x1.0   armies 24  first try 0%  in the tries 0%  slowest turn 429 ms
+   ours by turn [91, 86, 84, 79, 73, 61, 49, 36, 27, 17, 11, 11]  theirs on the field [7.5, 6.2, 5.9, 4.9, 5.5, 5.4, 5.5, 5.5, 5.1, 4.5, 3.6, 2]
+   lost: turn 11.5, points at the end 5.3 {"The army broke and ran. Menon couldn't hold them.": 24}

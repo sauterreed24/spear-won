@@ -18,7 +18,7 @@ func _put(b: Battle, u: Unit) -> void:
 	KingSpear.on_move(b, u)
 
 func test_every_battle_has_ground_to_throw_it_on() -> void:
-	for key in ["beach", "eryxA", "eryxB", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius"]:
+	for key in ["beach", "eryxA", "eryxB", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius", "rome"]:
 		var c := Campaign.create()
 		for i in Campaign.CHAPTERS.size(): if key.begins_with(Campaign.CHAPTERS[i].id): c.data.ch = i
 		var b: Battle = Chapters.make(key).build(c, 1.0, 3)

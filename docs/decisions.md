@@ -870,3 +870,14 @@ What you see:
 - **Your own men leave him alone unless you tell them otherwise.** Companies on standing orders killed him for the tester and lost them the battle. They don't strike him, stand on his road or close round him by themselves.
 - **He pulls up where the fewest of your men are.** He used to land among three of them and be caught by nobody's choice. Letting him by is half of it now, and closing the ring is your next turn.
 - **A pace you choose stays chosen,** in the next battle too.
+
+## R26, Rome and the Pillars
+
+- **Rome's army can't be broken, and its half of the bar is drawn in stone.** Every other battle ends when somebody's heart goes. This one ends when you say so, and the screen has to tell you that on the first turn.
+- **The two places are worth more the longer you hold them,** so there's always a reason to stay, and your own men lose heart every turn, so there's always a reason to go.
+- **Boys never run, and cutting them down costs your army heart.** Nothing on the screen tells you off for it.
+- **No order to stop before turn 6.** A bot that could stop earlier was away with half the prize before the city had sent anybody out.
+- **Shouting the halt is a button and a question, and never a hotkey.** It ends the battle.
+- **There's no battle at the Pillars.** The story has been about who gives the orders, so the last thing in it is an order. A fight after it would have been about something else.
+- **You can always shout your own name, or nobody's,** whatever the wreaths say. The count changes how it's taken.
+- **A story lost at Rome still gets to the Pillars.** The retreat has never ended the story and it doesn't at the last battle.

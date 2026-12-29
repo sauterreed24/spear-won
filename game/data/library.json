@@ -160,7 +160,7 @@
    "cat": "time",
    "t": "What Happens in This Story",
    "sub": "The alternate timeline",
-   "b": "[indent]◆ [b]Summer 323[/b] Alexander is taken for dead at Babylon and wakes up an hour later. He can no longer raise his voice.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece. The other marshals are each given a command in the west.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king has a hypaspist file leader named Menon shout his orders for him. Carthage starts calling him the Dead King.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n[indent]◆ [b]Autumn 321[/b] Act III. A Samnite asks for help against Rome and the army crosses to Italy. Two Roman armies walk into the valley at Caudium, as they did in our history. The Pillars of Heracles have to wait.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
+   "b": "[indent]◆ [b]Summer 323[/b] Alexander is taken for dead at Babylon and wakes up an hour later. He can no longer raise his voice.[/indent]\n[indent]◆ [b]Winter 323 to 322[/b] The shipyards of Phoenicia, Cyprus and Cilicia work through the winter. Craterus brings the veterans of Opis back into the army. Antipater stays behind to hold Greece. The other marshals are each given a command in the west.[/indent]\n[indent]◆ [b]Spring 322[/b] The fleet gathers off Epirus, the homeland of Alexander’s mother Olympias, and crosses the Ionian Sea.[/indent]\n[indent]◆ [b]Summer 322[/b] The army lands on the beaches below Lilybaeum. The king has a hypaspist file leader named Menon shout his orders for him. Carthage starts calling him the Dead King.[/indent]\n[indent]◆ [b]Autumn 322[/b] Eryx, the river Halycus, and the siege of Lilybaeum. Your choices here decide which Sicilians end up on your side.[/indent]\n[indent]◆ [b]Spring 321[/b] Act II. The army lands at Cape Hermaeum in Africa, where Agathocles landed eleven years later in our history.[/indent]\n[indent]◆ [b]Spring 321[/b] At White Tunis the army of Carthage comes out under Hanno and Bomilcar.[/indent]\n[indent]◆ [b]Summer 321[/b] The walls of Carthage. What happens to the city is up to you.[/indent]\n[indent]◆ [b]Autumn 321[/b] Act III. A Samnite asks for help against Rome and the army crosses to Italy. Two Roman armies walk into the valley at Caudium, as they did in our history. The Pillars of Heracles have to wait.[/indent]\n[indent]◆ [b]320[/b] Papirius Cursor meets the army at Luceria in the summer. In the autumn Decius Mus meets it under Vesuvius, where his father died twenty years before.[/indent]\n[indent]◆ [b]Late winter 319[/b] The army stands outside the Colline Gate of Rome. Nobody inside wants to talk.[/indent]\n[indent]◆ [b]Autumn 319[/b] The Pillars of Heracles. The army draws up on the beach to hear who gets it all.[/indent]\n\nWith Alexander alive, the Lamian War doesn’t happen the same way, the Successors never carve up the empire, and there is no Ptolemaic Egypt. Agathocles is still an exiled mercenary captain looking for his chance. Rome is in the middle of its war with the Samnites. It is decades away from its first real war fleet.",
    "h": "",
    "a": "",
    "pl": "",
@@ -187,6 +187,23 @@
     "alexepirus",
     "lastplans",
     "papirius"
+   ],
+   "por": ""
+  },
+  {
+   "id": "notreaty",
+   "cat": "time",
+   "t": "“Let Him Leave Italy First”",
+   "sub": "Rome and Pyrrhus, about 280 BC",
+   "b": "Pyrrhus of Epirus was a cousin of Alexander’s, and he did what Livy had wondered about. He took a Macedonian phalanx and twenty elephants to Italy, and he beat the Romans at Heraclea. Then he sent his friend Cineas to Rome with an offer of peace, and it was a generous one.\n\nThe Senate was ready to say yes. Appius Claudius, who had built the road to Capua, was old and blind by then and never went out. He had himself carried to the Senate house by his slaves. Plutarch has him say that he’d been sorry to be blind and now he was sorry he wasn’t deaf as well. The answer went back that Pyrrhus could talk about peace when he had left Italy.\n\nCineas told the king that the Senate had looked to him like a room full of kings. As for the people, he was afraid they would turn out to be like the Hydra, because there were twice as many of them under arms as there had been before the battle.",
+   "h": "Pyrrhus won again at Ausculum and said that one more win like that would finish him. He went home in 275 with about a third of the men he had brought.",
+   "a": "Alexander gets the same answer forty years sooner, and somebody has to tell him it won’t change.",
+   "pl": "Rome’s army has no breaking point here. Yours has, and it goes down every turn. The battle ends when you call the men off.",
+   "rel": [
+    "rome",
+    "livy",
+    "epirus",
+    "levies"
    ],
    "por": ""
   },
@@ -294,7 +311,10 @@
     "legion",
     "livy",
     "messana",
-    "papirius"
+    "papirius",
+    "collinegate",
+    "publilius",
+    "notreaty"
    ],
    "por": ""
   },
@@ -680,6 +700,23 @@
     "rome"
    ],
    "por": "decius"
+  },
+  {
+   "id": "publilius",
+   "cat": "leaders",
+   "t": "Quintus Publilius Philo",
+   "sub": "Four times consul of Rome",
+   "b": "Publilius was a plebeian, which until a generation before him would have kept him out of most of what he did. As dictator in 339 BC he carried three laws that took power from the old families, and one of them said that what the common people voted for bound everybody in Rome. Three years later he was the first plebeian to be praetor.\n\nIn 327 he was sent to besiege Palaeopolis, next door to Naples, and his year as consul ran out before the town did. The Senate let him stay on in command as if he were still consul. Nobody had ever done that before. Rome went on doing it, and in the end it was how it ran an empire. His fourth name, Philo, is Greek. We don’t know how his family came by it.",
+   "h": "He was consul again in 320 with Papirius Cursor, the year after the Caudine Forks, and for the last time in 315. After that nobody mentions him.",
+   "a": "I put him in charge of the walls when Alexander comes, because Rome has run out of consuls who will fight in a field. What he says in the story is invented.",
+   "pl": "He doesn’t come out. He sends for the next lot of men, and you see them walk through the gate.",
+   "rel": [
+    "rome",
+    "collinegate",
+    "levies",
+    "papirius"
+   ],
+   "por": "publilius"
   },
   {
    "id": "invented",
@@ -1259,16 +1296,35 @@
    "por": ""
   },
   {
+   "id": "collinegate",
+   "cat": "places",
+   "t": "The Colline Gate",
+   "sub": "The north end of the wall of Rome",
+   "b": "Rome put its big wall up after the Gauls had been in. Livy has the work starting in 378 BC. It was of yellowish stone cut from the quarries of Veii, which Rome had taken not long before, and it went right round the city for about seven miles. Pieces of it are still standing, and one of them is outside the main railway station.\n\nOn three sides the wall had the river or a steep hill to help it. On the north-east the ground was flat, so there was a bank and a ditch as well, and the Colline Gate stood at the end of them. Everybody who came for Rome came to that end. The Gauls walked in there around 390, when it had been left open. Hannibal rode up to it in 211 to have a look at the walls. Sulla fought half the night outside it in November of 82 BC, against an army of Samnites whose general was called Pontius. He told his men that the wolves who had stolen Italy’s freedom would keep coming until somebody cut down the wood they lived in.",
+   "h": "Hannibal had his camp three miles out. Livy says the very field he was camped on came up for sale in the city that week, and it went for the full price. When Hannibal heard, he had an auctioneer called in and put the bankers’ shops round the Forum up for sale.",
+   "a": "Alexander’s army comes down to it in the last weeks of winter, 319 BC, a hundred and eight years before Hannibal. The field gets sold here too. I moved that story because it belongs to anybody who ever camped there.",
+   "pl": "You can’t take the gate. You can stand in front of it, and Rome can count the turns.",
+   "rel": [
+    "rome",
+    "publilius",
+    "levies",
+    "notreaty"
+   ],
+   "por": ""
+  },
+  {
    "id": "pillars",
    "cat": "places",
    "t": "The Pillars of Heracles",
    "sub": "The straits of Gibraltar",
    "b": "The two headlands at the western mouth of the Mediterranean, Calpe in Europe and Abila in Africa. Heracles was said to have set them up on his way to steal the cattle of Geryon. Past them lay Ocean. Just outside stood Gades, modern Cádiz, a Phoenician city older than Carthage. Its temple of Melqart was so famous that Hannibal went there to pray before he set out for Italy.\n\nThe Last Plans named the Pillars as the end of Alexander’s road along Africa. He would have wanted to put up a pillar of his own next to the ones his ancestor Heracles raised. He had already set up twelve altars on the Hyphasis to mark where he turned back.",
    "h": "",
-   "a": "",
+   "a": "The army votes to go and see them whatever the marshals think, and it gets there in the autumn of 319 BC. The king names his heir on the beach, or he has it done for him. He never gets to put up his pillar in our history. What he does about it here is up to you.",
    "pl": "",
    "rel": [
-    "lastplans"
+    "lastplans",
+    "tothestrongest",
+    "funeralgames"
    ],
    "por": ""
   },
@@ -1459,6 +1515,23 @@
     "veseris",
     "legion",
     "rome"
+   ],
+   "por": ""
+  },
+  {
+   "id": "levies",
+   "cat": "war",
+   "t": "Boys, Debtors and Slaves",
+   "sub": "What Rome did when it ran out of men",
+   "b": "In August of 216 BC Hannibal killed something like fifty thousand Romans in one day at Cannae. The Senate gave the women thirty days to stop mourning. Then it called up everybody of seventeen and over, and some who were younger.\n\nThat wasn’t enough, so the state bought eight thousand young slaves from their owners. Each of them was asked by himself whether he was willing to serve. The dictator, Marcus Junius Pera, went to the prisons next. Any man held for debt, or waiting to die for a crime, could go free if he would fight, and six thousand did. There were no weapons for them. They were given Gallic ones, taken down from where they had hung since a triumph seven years before.\n\nHannibal had about eight thousand prisoners, and he offered to sell them back for less than the slaves cost. The Senate said no.",
+   "h": "Most of the slaves were still serving two years later. Their general promised them their freedom for a head each, and they won him a battle at Beneventum.",
+   "a": "Three armies are gone in this story by the end of the winter of 319 BC, so I have Rome do all of it a hundred years early.",
+   "pl": "Each company you break outside Rome is replaced by one that’s worse at fighting. The last of them don’t run.",
+   "rel": [
+    "rome",
+    "collinegate",
+    "legion",
+    "notreaty"
    ],
    "por": ""
   },

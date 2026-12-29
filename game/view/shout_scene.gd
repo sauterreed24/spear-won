@@ -25,9 +25,12 @@ func _init(c: Campaign = null, b: Battle = null, p := {}, said := []) -> void:
 	camp = c; page = p; told = said
 	if c: hero = str(c.data.name)
 	ch = b.chapter if b else 1
-	var list: Array[VaseShot] = [VaseGames.Table.new(page.get("reader", "alexander"), page.get("who", ""), ch)]
+	var list: Array[VaseShot] = [_first()]
 	super(list)
 	wants(["op_lamp", "op_cup_drop", "drill_shout", "shield1", "shield2", "shields_down", "drill_turn", "horn"])
+
+## where it's told
+func _first() -> VaseShot: return VaseGames.Table.new(page.get("reader", "alexander"), page.get("who", ""), ch)
 
 func _ready() -> void:
 	super()
@@ -189,19 +192,19 @@ class Card extends Button:
 		var slim := f.size.x < 900
 		var por := UIKit.Portrait.new(o.k, "", 64 if slim else 84 if f.page.options.size() > 2 else 116)
 		por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hb.add_child(por)
+		if o.k != Pillars.NOBODY: hb.add_child(por)
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		vb.add_theme_constant_override("separation", 4)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(vb)
-		var t := UIKit.title("Shout %s" % f.name_of(o.k), 22 if slim else 25 if f.page.options.size() > 2 else 31, UIKit.GOLD if o.ok else UIKit.MUTED)
+		var t := UIKit.title(str(o.t) if str(o.get("t", "")) != "" else "Shout %s" % f.name_of(o.k), 22 if slim else 25 if f.page.options.size() > 2 else 31, UIKit.GOLD if o.ok else UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(t)
 		# what each of them did today, or how often each has been shouted when it's the last one
-		var n_ := Rivals.wreaths(f.camp, o.k) + (1 if o.k == f.page.earned else 0) if f.page.final else int(f.page.mine if o.k == "menon" else f.page.his) if o.k in ["menon", f.page.who] else 0
+		var n_ := Rivals.wreaths(f.camp, o.k) + (1 if o.k == f.page.earned else 0) if f.page.final and o.k != Pillars.NOBODY else int(f.page.mine if o.k == "menon" else f.page.his) if o.k in ["menon", f.page.who] else 0
 		if n_ > 0: vb.add_child(Leaves.new(n_, f.page.final, slim))
 		var d := MenScreen.text(o.d, 16 if slim else 18, (UIKit.CREAM if int(o.get("cost", 0)) == 0 else Color("#f0b078")) if o.ok else Color("#f08a78"))
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
