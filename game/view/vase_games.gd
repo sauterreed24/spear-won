@@ -15,7 +15,7 @@ const MEN := {
 	"alexander": {"hair": "king", "dress": "cloak", "cloak": "#6a2a4c", "band": "#efe2c6", "lined": 1},
 	"menon": {"hair": "short", "beard": 0, "dress": "linen"},
 	"craterus": {"hair": "long", "beard": 2, "dress": "cloak", "cloak": "#8a4a22", "lined": 1},
-	"seleucus": {"hair": "short", "beard": 0, "dress": "linen", "heavy": 1}}
+	"seleucus": {"hair": "curls", "beard": 0, "dress": "cloak", "cloak": "#3f5f52", "lined": 1}}
 
 static func man_of(id: String) -> Dictionary: return MEN[id] if MEN.has(id) else VaseMan.MARSHALS.get(id, MEN.menon)
 

@@ -881,3 +881,8 @@ What you see:
 - **There's no battle at the Pillars.** The story has been about who gives the orders, so the last thing in it is an order. A fight after it would have been about something else.
 - **You can always shout your own name, or nobody's,** whatever the wreaths say. The count changes how it's taken.
 - **A story lost at Rome still gets to the Pillars.** The retreat has never ended the story and it doesn't at the last battle.
+- **If the king dies in a battle his last hour comes before anything else that evening,** in every chapter. The outsider heard Philo joke about a fence first, and Perdiccas talk of the king as dead before anybody had looked.
+- **The evening after Rome is painted.** The question is asked with everybody else sent out, so it can't be asked on a field with the enemy standing in it.
+- **Calling the halt sends the army walking.** A line of talk saying they left wasn't enough when they could still be seen fighting.
+- **The question before the halt says what one more turn would add and what it takes.** That's the whole choice, so it's on the page and not in a hover.
+- **After Rome you hear about the rearguard at once,** because there's no camp left to hear it in. Losing there finishes the story, and counts as finishing it.
