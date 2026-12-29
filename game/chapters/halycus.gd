@@ -35,6 +35,7 @@ func setup() -> void:
 	state.boss = boss.id
 	state.piece = Lanes.fresh()
 
+func lanes() -> bool: return true
 func meets(a: Unit, d: Unit) -> bool: return Lanes.run_through(battle, a, d)
 func harmless(a: Unit, d: Unit, from: Cell) -> bool: return Lanes.through(battle, a, d, from)
 func stuck(u: Unit) -> bool: return Lanes.stuck(battle, u)

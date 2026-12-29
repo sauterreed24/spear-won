@@ -174,6 +174,7 @@ static func _evening(id: String, f: Dictionary) -> Array:
 				{"c": "perdiccas", "t": "They go home from the Pillars, with everybody else. Ten thousand veterans walking into Pella behind you, Craterus. You can see how that would look."},
 				{"c": "craterus", "t": "It'd look like some old men going home. What did you think I meant?"}]
 		"luceria": return LuceriaTalk.read(f, f.get("tablet", LuceriaTalk.UNREAD))
+		"vesuvius": return VesuviusTalk.evening(f)
 	return []
 
 ## the first talk in camp after the king's death: the marshals stop pretending. It is
@@ -299,18 +300,21 @@ static func act_two_end(f: Dictionary) -> Array:
 		out.append("Autumn, 321 BC. The army sails for Italy, where the king's uncle was killed ten years ago. The Pillars of Heracles, where he'll name his heir, can wait until Rome is settled.")
 	return out
 
-## the page after Luceria, which is as far as the story goes for now
+## the page after the last battle there is, which is as far as the story goes for now
 static func act_three_so_far(f: Dictionary) -> Array:
 	var dead: bool = f.get("kingDead", false)
 	var out := []
-	if f.get("lost_luceria"): out.append("Papirius has Luceria and a new tablet with this battle on it. Seleucus brought the army off in good order and has mentioned it twice.")
-	elif f.get("papiriusOwes"): out.append("Papirius Cursor has gone home and owes you a day. The Senate has asked him what he meant by it. Fabius walked behind him the whole way with no horse.")
-	elif f.get("papiriusHeld"): out.append("Papirius Cursor eats at Ptolemy's table, as much as any three other people. Nobody left in Rome has read about you.")
-	elif f.get("fabiusJoined"): out.append("Quintus Fabius rides with you. Papirius has gone home, and he had the new tablet half written before he was out of sight.")
-	if not f.get("lost_luceria"): out.append("The garrison of Luceria ate for two days without stopping. Somebody had to hide the wine.")
+	if f.get("lost_vesuvius"): out.append("Rome buried Decius Mus beside his father, and shut the shops for nine days. Perdiccas brought the army off through the vineyards. He has told everybody how.")
+	elif f.get("deciusHome"): out.append("There's a figure seven feet tall under the ground at the foot of Vesuvius, with a stone on top. Decius Mus has gone home to his supper.")
+	elif f.get("deciusKept"): out.append("Decius Mus rides beside %s with his cloak off his head. He has asked for his own horse back." % ("you" if dead else "the king"))
+	elif f.get("deciusCursed"): out.append("Decius Mus walked into Rome by himself. He belongs to the dead, so people get up and leave when he sits down. The army has been told about it and doesn't like it.")
+	elif f.get("deciusBody"): out.append("They carried Decius Mus into Rome on a wagon with an honour guard. Every man in the city who can hold a sword walked behind it.")
+	elif f.get("deciusHidden"): out.append("Decius Mus is under the vines on Vesuvius. Rome thinks he may still be walking home, and Ptolemy has left a gap in the page.")
+	if f.get("papiriusOwes"): out.append("Papirius Cursor is at home in Rome. He owes you a day and he hasn't forgotten it.")
+	elif f.get("papiriusHeld"): out.append("Papirius Cursor is still eating at Ptolemy's table. He has started to correct the history as it's written.")
+	elif f.get("fabiusJoined"): out.append("Quintus Fabius knows every gate of Rome and which of them sticks. He hasn't said so to anybody but you.")
 	if f.get("forksKilled"): out.append("The towns of Italy still have their gates shut. Until Rome is beaten nobody in them will find you a new man or sell you a sack of barley.")
 	elif f.get("forksYoke"): out.append("Six hundred young Romans of good family are still eating with your baggage train. They've started to win at dice.")
-	else: out.append("The men you let go at Caudium have gone home, and people in Rome are listening to them.")
-	out.append("The road to Rome goes back over the hills and down past Vesuvius. There's a man called Decius Mus waiting on it. Twenty years ago his father gave himself to the gods of the dead on that same ground, and rode at the enemy alone, and Rome won.")
-	out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey." if dead else "The king asked Ptolemy to read him the part about the father twice.")
+	out.append("It's five days' march to Rome by the Latin road, and nobody is standing on it. The Senate has met every day since the battle. They haven't sent anybody to talk.")
+	out.append("Ptolemy still has the king's body, and Perdiccas still has a man counting the honey." if dead else "The king asked what the Romans do when they've lost everything. Pontius said he'd never seen it happen, because they don't stop.")
 	return out

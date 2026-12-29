@@ -287,7 +287,10 @@ const WING_AT := {
 		"I know, I know. Stay on the path. You try telling that to men who've been running after people for thirty years."]},
 	"luceria": {"seleucus": ["That's a proper line over there, file leader. I'd like to have drilled it. I'll take the end you aren't making a noise at.",
 		"He has three ranks and each one knows what the other two are for. I've been telling people about that for years. Try not to let him turn round twice before I'm in place.",
-		"I read his tablet. He spells my name wrong and he has my drill right. I'll do something else today, and I won't enjoy it."]}}
+		"I read his tablet. He spells my name wrong and he has my drill right. I'll do something else today, and I won't enjoy it."]},
+	"vesuvius": {"perdiccas": ["That's three leaves on a horse, and you want me to let him past?",
+		"Alive, then. Fine. If my men get hold of him first I expect it to be written down that they did.",
+		"I've sat by one dead man who wasn't. Tell your lads to keep out of the way and mine will have his arms."]}}
 
 # ------------------------------------------------------------------ the secrets, and the bone from Opis
 
@@ -453,7 +456,16 @@ const JUDGE := {
 		"mine": [["A man sat up for a week working out what you'd do, and then you didn't do it. {R} It's yours, {H}. I enjoyed that.",
 				"A man sat up for a week working out what you'd do, and you didn't do it. {R} It's yours, {H}. He'd have enjoyed that."],
 			["{W} says you changed your mind four times out there. I told him that was the idea. {R} Shout your own name.",
-				"{W} says you kept changing your mind out there. I told him that was the idea. {R} It says {H}."]]}}
+				"{W} says you kept changing your mind out there. I told him that was the idea. {R} It says {H}."]]},
+	"vesuvius": {
+		"his": [["A man threw himself at us and {W} kept his head. {R} It's his. I'd never have bet on it.",
+				"A man threw himself at us and {W} kept his head. {R} It's his. I'd never have bet on it."],
+			["I'd have liked it to be you, {H}, with the consul. {R} But it's {W}'s day. Tell them.",
+				"It could have been you, {H}, with the consul. {R} But it's {W}'s day."]],
+		"mine": [["You told four thousand men to stand still and get out of the way, and they did it. I couldn't always get them to. {R} Shout your own name, {H}.",
+				"You told four thousand men to stand still and get out of the way, and they did it. He couldn't always get them to. {R} It's yours, {H}."],
+			["{W} has been explaining to me how close he was. {R} It's yours, {H}. Shout it loudly, he's just behind you.",
+				"{W} has been explaining how close he was. {R} It says {H}."]]}}
 ## when neither of them broke anybody
 const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
 		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],

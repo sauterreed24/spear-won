@@ -459,7 +459,7 @@ func _ready_fire(u: Unit) -> void:
 	if u.side == "N" or concealed(u): return
 	for o in units:
 		if not u.alive(): return
-		if o.ready <= 0 or not o.alive() or o.routed or o.side == u.side or o.side == "N" or targets_from(o, hex_of(o), [u]).is_empty(): continue
+		if o.ready <= 0 or (o.side == "A" and scenario and scenario.spares(u)) or not o.alive() or o.routed or o.side == u.side or o.side == "N" or targets_from(o, hex_of(o), [u]).is_empty(): continue
 		o.ready -= 1
 		var a_hex := hex_of(o)
 		o.facing = HexMap.dir_to(a_hex, hex_of(u))
@@ -607,7 +607,12 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if d.cls == "siege" and a.cls != "siege": dmg *= 1.2
 	if Plan.on(self): dmg *= PACE
 	var crit := clampi(jround(4 + a.lvl * 1.5 + (6 if a.hero else 0) + (4 if a.boss else 0) + flank * 5), 0, 40)
+	var w := _wound(d)
+	if w: dmg = w; crit = 0; mods = [["One wound, whoever strikes him", 1.0]]
 	return {"dmg": maxi(1, jround(dmg)), "crit": crit, "mods": mods, "flank": flank, "press": press, "right": tri > 1.0, "guard": guard}
+
+## what any blow takes from this one, or 0 (Scenario.wound)
+func _wound(d: Unit) -> float: return scenario.wound(d) if scenario and d.boss != "" else 0.0
 
 ## What a blow from the side and one from the rear are worth, against anybody and against pikes. Men in a line trade blows
 ## slowly in a battle where the enemy has a plan (PACE), so going round them is worth more there than in War, where every blow
@@ -694,6 +699,8 @@ func depth_def(d: Unit, a: Unit, d_hex: Cell, ranged: bool, mods: Array) -> floa
 
 func can_counter(d: Unit, a: Unit, a_hex: Cell) -> bool:
 	if not d.alive() or d.routed or d.d.has("noCounter") or a.wedge_now: return false
+	# a marshal's men don't strike back at somebody who is wanted alive
+	if d.wing != "" and scenario and scenario.spares(a): return false
 	var dist := HexMap.dist(a_hex, hex_of(d))
 	var rg := range_of(d)
 	return dist >= rg.x and dist <= rg.y
@@ -728,10 +735,12 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 		_answered(c, answer(a, d, ranged, f.flank))
 	var vantage := (d.hero and d.side == "A" and has_skill("v2") and not ranged) or (d.braced and a.cls in ["cav", "lcav", "chariot"] and not ranged)
 	if vantage and can_counter(d, a, a_hex): c = calc(d, a, hex_of(d), ranged, true); _answered(c, answer(a, d, ranged, f.flank))
-	var kill_p := kill_chance(f.dmg, f.crit, d.hp)
-	var die_p := (1.0 - kill_p) * kill_chance(c.dmg, c.crit, a.hp) if c else 0.0
+	# (one who takes a wound from every blow is dead when he has had the last of them, and not before)
+	var sure := _wound(d) > 0.0
+	var kill_p := kill_chance(f.dmg, f.crit, d.hp) if not sure else 1.0 if d_hp <= 0 else 0.0
+	var die_p := 0.0 if c == null else (1.0 - kill_p) * (kill_chance(c.dmg, c.crit, a.hp) if _wound(a) == 0.0 else 1.0 if _wound(a) >= a.hp - 0.5 else 0.0)
 	var out := {"a": f, "c": c, "ranged": ranged, "vantage": vantage, "d_hp": d_hp, "kill_p": kill_p, "die_p": die_p,
-		"lo": jround(f.dmg * 0.92), "hi": jround(f.dmg * 1.08)}
+		"lo": f.dmg if sure else jround(f.dmg * 0.92), "hi": f.dmg if sure else jround(f.dmg * 1.08)}
 	out["ground"] = Ground.outcome(self, a, d, a_hex, out)
 	return out
 
@@ -771,7 +780,9 @@ func dread(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> fl
 	return (dmg * 0.45 / d.heart + ((8 if flank == 1 else 16 if flank == 2 else 0) + (15 if shock else 0)) * nerve() + press * PRESS_HEART) * (0.65 if d.has_tr("steady") else 1.0)
 
 func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0) -> void:
+	if dmg > 0 and _wound(d): dmg = _wound(d)
 	d.hp = maxf(0, d.hp - dmg)
+	if d.hp < 0.5 and _wound(d): d.hp = 0
 	d.mor -= dread(d, dmg, src, flank, press)
 	if d.boss != "" and src and dmg > 0 and src.side != d.side: d.struck_by = src.id
 	if src and src.d.has("shock"): src.shocked = true
@@ -819,16 +830,17 @@ func die(d: Unit, src: Unit) -> void:
 	# in War it is felt by the men he was fighting beside, and not in every corner of the island
 	var war_lord := mode == "war" and (d.boss != "" or d.hero)
 	var beside := Fields.of(self, d) if war_lord else {}
-	var lord := war_lord or (d.boss != "" and Army.on(self))
+	var well: bool = scenario != null and scenario.dies_well(d)
+	var lord := not well and (war_lord or (d.boss != "" and Army.on(self)))
 	for o in units:
-		if o.alive() and o.side == d.side and HexMap.dist(o, d) <= 2: o.mor -= Army.LORD_NEAR if lord else 10 * nerve()
-	if d.boss or beside.size():
+		if o.alive() and o.side == d.side and not well and HexMap.dist(o, d) <= 2: o.mor -= Army.LORD_NEAR if lord else 10 * nerve()
+	if (d.boss or beside.size()) and not well:
 		for o in units:
 			if not o.alive() or o.side != d.side: continue
 			if not lord: o.mor -= 35
 			elif HexMap.dist(o, d) > 2 and (not war_lord or (beside.size() and beside[d.side].ids.has(o.id))): o.mor -= Army.LORD_FAR
 	# (in War he's carried off, and War.on_death says so)
-	if d.boss and not war_lord: emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
+	if d.boss and not war_lord and not well: emit("banner", {"text": d.name + " has fallen", "kind": "gold"})
 	if src and src.alive() and src.rec is Dictionary and not src.hero and d.boss and not src.rec.has("epi"):
 		src.rec.epi = "Bane of " + DB.boss(d.boss).n
 		src.rec.name = str(src.rec.get("name", src.d.n)) + ", " + src.rec.epi
@@ -994,6 +1006,7 @@ func _strike(x: Unit, y: Unit, is_counter: bool, ranged: bool, a: Unit, d: Unit,
 	var dmg := jround(r.dmg * rng.randf_range(0.92, 1.08))
 	var crit: bool = rng.randf() * 100 < r.crit
 	if crit: dmg = jround(dmg * 1.6)
+	if _wound(y): dmg = r.dmg
 	if x == a and not is_counter:
 		a.last_dmg = dmg
 		if d_turn >= 0: d.facing = d_turn
@@ -1359,6 +1372,10 @@ func run_ai(side: String) -> void:
 		if _wary(u): await _threats_slowly(u); await _breath()
 		if u.bolt == 1: u.bolt = 2; u.wild = turn; u.acted = true; continue
 		if u.duped or Plan.caught(self, u): u.acted = true; continue
+		if scenario and scenario.goes_alone(u):
+			scenario.own_turn(u)
+			if await _settled(): return
+			continue
 		if u.boss: boss_turn(u)
 		var beh := _habit(u, sally)
 		_order = Plan.order(self, u)
@@ -1421,7 +1438,7 @@ func _finish(win: bool, txt: String) -> void:
 
 func check_boss_phases() -> void:
 	for b in units:
-		if b.boss == "" or not b.alive(): continue
+		if b.boss == "" or not b.alive() or _wound(b): continue
 		var fr := b.hp / b.maxhp
 		# one heavy blow can carry a general through both thresholds; he then goes through both phases
 		if b.ph == 0 and fr < 0.6: b.ph = 1; boss_queue.append([b, 1])
@@ -1765,7 +1782,7 @@ func _thought(u: Unit, beh: String, mv_ov: int) -> Dictionary:
 	# the player's standing orders don't start a fight with a company that is only watching
 	if u.side == "A":
 		var keep: Array[Unit] = []
-		for f in foes: if f.ai != "watch" and (not going_alone or Standing.may_strike(self, "advance", f)): keep.append(f)
+		for f in foes: if f.ai != "watch" and not (scenario and scenario.spares(f)) and (not going_alone or Standing.may_strike(self, "advance", f)): keep.append(f)
 		foes = keep
 	if _only: foes = [_only] as Array[Unit]
 	if foes.is_empty(): return {}
@@ -2203,6 +2220,11 @@ func _read_mind(e: Unit, out: Dictionary, mind: Dictionary) -> void:
 	if mind.cmd.get("k", "") == "sortie" and e.id in mind.cmd.ids: return
 	# the men he has thought of already have struck by now, each from his own side
 	var had := _his_count(out)
+	if scenario and scenario.goes_alone(e):
+		var blow: Dictionary = scenario.own_blow(e) if e.alive() and not Plan.caught(self, e) else {}
+		if blow.size(): _note_blow(e, {"best": blow}, out)
+		for o: Unit in had: o.sides = had[o]
+		return
 	_as_he_will(mind, func() -> void:
 		_order = Plan.order(self, e)
 		var beh := _will(e)

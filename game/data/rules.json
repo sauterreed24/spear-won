@@ -1595,6 +1595,27 @@
     "guard": "Papirius plants his feet and waits."
    },
    "deceive": 0.35
+  },
+  "decius": {
+   "cry": "Take me, and take them with me!",
+   "base": "equites",
+   "n": "Decius Mus",
+   "title": "Consul of Rome",
+   "fac": "rom",
+   "hp": 90,
+   "atk": 40,
+   "def": 14,
+   "mv": 14,
+   "N": 1,
+   "m": "eques",
+   "port": "decius",
+   "abil": [],
+   "tells": {
+    "strike": "Decius leans out of the saddle-cloth.",
+    "feint": "Decius looks past you at the line.",
+    "guard": "Decius drops his point."
+   },
+   "deceive": 0.1
   }
  },
  "ranks": [

@@ -103,7 +103,7 @@ func show_page(p: String) -> void:
 			if done: _words.text = "The rest of the war in Italy hasn't been written yet, so %s's story stops here for now. Start a new campaign to make different choices." % saved.data.name
 			if has.get("battle"): _add("Continue the battle", "The fight you left, on the turn you left it", "battle")
 			elif going: _add("Continue the campaign", _place(saved), "campaign")
-			_page("New campaign", "Nine battles, from a beach in Sicily to a town in Apulia", "new")
+			_page("New campaign", "Ten battles, from a beach in Sicily to the foot of Vesuvius", "new")
 			if has.get("war"): _page("War for Sicily", "Your war is waiting", "war")
 			else: _add("War for Sicily", "Macedon, Carthage, Rome or Syracuse, for the whole island", "war_new")
 			if has.get("field"): _page("A single battle", "You left one unfinished", "field")

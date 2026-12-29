@@ -166,6 +166,6 @@ func outro() -> Dictionary:
 const DID := ["papiriusOwes", "papiriusHeld", "fabiusJoined"]
 func choose(i: int) -> Dictionary:
 	# (he kept the field, so there is nobody to settle about)
-	if Retreat.sounded(battle): return {"lines": [], "talents": 0, "unlock": [], "log": "", "final": true}
+	if Retreat.sounded(battle): return {"lines": [], "talents": 0, "unlock": [], "log": ""}
 	camp.data.flags[DID[i]] = 1
-	return {"lines": LuceriaTalk.after(i, Story.now(self)), "talents": [0, 300, 0][i], "unlock": ["equites"] if i == LuceriaTalk.FABIUS else [], "log": LuceriaTalk.log(i), "final": true}
+	return {"lines": LuceriaTalk.after(i, Story.now(self)), "talents": [0, 300, 0][i], "unlock": ["equites"] if i == LuceriaTalk.FABIUS else [], "log": LuceriaTalk.log(i)}

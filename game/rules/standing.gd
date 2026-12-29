@@ -113,6 +113,7 @@ static func _wing_goes(b: Battle) -> Dictionary:
 static func _keys(d: Dictionary) -> Array[Unit]: return Array(d.keys(), TYPE_OBJECT, &"RefCounted", Unit)
 
 static func _key(b: Battle, who: Array[Unit]) -> int: return hash([b.seen_now(), who.map(func(u: Unit) -> Array: return [u.id, u.order, u.goal_q, u.goal_r])])
+static func ready(b: Battle) -> bool: return _knows(b, _key(b, pending(b)))
 static func _knows(b: Battle, key: int) -> bool: return b.standing.size() > 0 and b.standing[0] == key
 
 static func _spots(b: Battle, who: Array[Unit]) -> Dictionary:

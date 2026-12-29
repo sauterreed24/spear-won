@@ -78,7 +78,7 @@ func hero_turn(h: Unit) -> void:
 		if h.acted: return
 	var foes: Array[Unit] = []
 	for o in b.units:
-		if o.alive() and o.side != "A" and o.ai != "watch": foes.append(o)
+		if o.alive() and o.side != "A" and o.ai != "watch" and not (b.scenario and b.scenario.spares(o)): foes.append(o)
 	var TM := threat_map(h)
 	var risk := func(x: Cell) -> float: return TM.get(x.i, 0.0)
 	var safe := func(x: Cell, extra: float) -> bool: return h.hp - extra - risk.call(x) > h.maxhp * (0.42 if h.king else 0.3)

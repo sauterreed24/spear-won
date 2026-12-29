@@ -1,6 +1,6 @@
 class_name Lanes
 extends RefCounted
-## The Halycus: a company of foot can open lanes through its ranks. It takes their turn. A chariot that charges them runs
+## The Halycus, and Decius under Vesuvius: a company of foot can open lanes through its ranks. It takes their turn. A chariot that charges them runs
 ## straight through, hurts nobody, pulls up on the nearest free hex behind with its back to them, and does nothing on
 ## its next turn. The drivers judge the charge as if the ranks were closed, because by the time they can see it's too late.
 ## Anyone who comes at open ranks on his feet or on a horse hits them harder. (Gaugamela, against the scythes.)
@@ -19,7 +19,7 @@ static func tidy(o: Dictionary) -> Dictionary:
 	return p
 
 static func of(b: Battle) -> Dictionary:
-	if not b.scenario is ChapterHalycus: return {}
+	if b.scenario == null or not b.scenario.lanes(): return {}
 	if not b.scenario.state.has("piece"): b.scenario.state.piece = fresh()
 	return b.scenario.state.piece
 
@@ -29,7 +29,7 @@ static func opened(b: Battle, u: Unit) -> bool: return u.id in of(b).get("open",
 static func close(b: Battle) -> void: of(b).open = []
 
 static func why_not(b: Battle, u: Unit) -> String:
-	if of(b).is_empty() or u == null or not u.cls in Battle.INF: return "Only foot can do this"
+	if of(b).is_empty() or u == null or not (u.cls in Battle.INF or b.scenario.opens(u)): return "Only foot can do this"
 	if opened(b, u): return "The lanes are open"
 	if not b.can_order(u) or u.away or Pursuit.on(b): return "They've had their turn"
 	return ""
@@ -45,9 +45,11 @@ static func open(b: Battle, u: Unit) -> bool:
 	b.finish_unit(u)
 	return true
 
+static func _runs_on(b: Battle, a: Unit) -> bool: return a.cls == "chariot" or b.scenario.runs_on(a)
+
 ## would a blow from this one go through and out the other side
 static func through(b: Battle, a: Unit, d: Unit, from: Cell = null) -> bool:
-	return a.side == "B" and a.cls == "chariot" and opened(b, d) and not d.routed and HexMap.dist(from if from else b.hex_of(a), d) == 1
+	return a.side == "B" and _runs_on(b, a) and opened(b, d) and not d.routed and HexMap.dist(from if from else b.hex_of(a), d) == 1
 
 ## where a chariot coming from here would pull up, or null when there's no room behind and it stops where it is
 static func stop(b: Battle, a: Unit, d: Unit, from: Cell) -> Cell:
@@ -74,7 +76,7 @@ static func run_through(b: Battle, a: Unit, d: Unit) -> bool:
 	a.charged = false
 	a.acted = true
 	a.facing = HexMap.dir_to(from, here)
-	of(b).stuck[a.id] = b.turn + 1
+	if a.cls == "chariot": of(b).stuck[a.id] = b.turn + 1
 	b.emit("lanes", {"what": "through", "id": d.id, "a": a.id, "to": to.i if to else -1})
 	if to:
 		b.place_unit(a, to)
@@ -95,7 +97,7 @@ static func forecast(b: Battle, u: Unit) -> Array:
 	var out := []
 	for x: Dictionary in b.intent.list:
 		var e := b.unit_by_id(x.e)
-		if x.t != u.id or e.cls != "chariot": continue
+		if x.t != u.id or not _runs_on(b, e): continue
 		var from := b.map.hex_at(x.q, x.r)
 		var to := stop(b, e, u, from)
 		out.append({"id": e.id, "dmg": b.forecast(e, u, from).a.dmg, "to": to.i if to else -1})
@@ -103,7 +105,7 @@ static func forecast(b: Battle, u: Unit) -> Array:
 
 static func dmg_mult(b: Battle, a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
 	# (a chariot isn't told: its driver works out his blow as if the ranks were closed)
-	if ranged or a.cls == "chariot" or not opened(b, d): return 1.0
+	if ranged or _runs_on(b, a) or not opened(b, d): return 1.0
 	mods.append(["Open ranks", LOOSE])
 	return LOOSE
 

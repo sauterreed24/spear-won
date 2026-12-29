@@ -1,4 +1,4 @@
-"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold|forks|luceria <file of lines>"""
+"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold|forks|luceria|vesuvius <file of lines>"""
 import collections, json, statistics as st, sys
 
 kind, path = sys.argv[1], sys.argv[2]
@@ -38,6 +38,28 @@ if kind == "luceria":
         part = lambda a: f"{100 * sum(r['fell'][a][0] for r in v) / blows:.0f}% at {sum(r['fell'][a][1] for r in v) / max(1, sum(r['fell'][a][0] for r in v)):.0f}"
         print(f"{k[0] + ' ' + str(k[1]):18}{len(first):7}{sum(r['win'] for r in first):10}{sum(r['win'] for r in v):11}{med([r['turns'] for r in v]):7.0f}{sum(r['lost'] for r in v) / len(v):6.1f}{sum(r['slain'] for r in v) / len(v):7.1f}"
               f"{sum(len(r['kinds']) - 1 for r in v) / len(v):7.1f}{part('ready'):>12}{part('bare'):>13}{part('else'):>12}{sum(r['boss'] > 0 for r in v):15}")
+    sys.exit()
+
+if kind == "vesuvius":
+    for r in sorted(rows, key=lambda r: (["good", "spare", "blind", "spear"].index(r["how"]), r["diff"])): by.setdefault((r["how"], r["diff"]), []).append(r)
+    print("first: won at the first try. how the vow ended, and of those how many were won")
+    print(f"{'':12}{'armies':>7}{'first':>7}{'ever':>6}{'turns':>12}{'lost':>6}{'slain':>6}{'leads':>6}{'rides':>6}  {'taken':>9}{'(wing)':>7}{'dead':>9}{'spoiled':>9}{'none':>9}{'on turn':>8}{'lied':>5}{'ms':>6}")
+    for k, v in by.items():
+        one = [r for r in v if r["try"] == 1]
+        ts = sorted(r["turns"] for r in v) or [0]
+        def end(*e):
+            q = [r for r in v if r["vow"] in e]
+            return f"{sum(r['win'] for r in q)}/{len(q)}"
+        print(f"{k[0] + ' ' + str(k[1]):12}{len(one):7}{100 * sum(r['win'] for r in one) / max(1, len(one)):6.0f}%{100 * sum(r['win'] for r in v) / max(1, len(one)):5.0f}%"
+              f"{f'{med(ts):.0f} ({ts[len(ts) // 10]}-{ts[-1 - len(ts) // 10]})':>12}{st.mean(r['lost'] for r in v):6.1f}{st.mean(r['slain'] for r in v):6.1f}{st.mean(r['swaps'] for r in v):6.1f}{st.mean(r['rides'] for r in v):6.1f}"
+              f"  {end('taken'):>9}{sum(r['wing'] for r in v if r['vow'] == 'taken'):7}{end('dead'):>9}{end('spoiled'):>9}{end('', 'fell'):>9}{med([r['vow_t'] for r in v if r['vow_t']]):8.0f}{sum(r['lied'] for r in v):5}{max(r['slow'] for r in v):6}")
+    for k, v in by.items():
+        tot = collections.Counter()
+        for r in v:
+            for a, n in r["why"]["B"].items(): tot[a] += n
+        who = collections.Counter(f"{a[0]} {a[1]}" for r in v for a in r["at"])
+        print(f"{k[0] + ' ' + str(k[1]):12} rode at: " + ", ".join(f"{a} {n}" for a, n in who.most_common(12)))
+        print(f"{k[0] + ' ' + str(k[1]):12} off his bar a battle: " + ", ".join(f"{a} {n / len(v):.0f}" for a, n in tot.most_common(8)))
     sys.exit()
 
 if kind == "forks":

@@ -194,6 +194,24 @@ func on_break(_side: String) -> void: pass
 func draws(_u: Unit) -> Unit: return null
 ## the bot's part in this battle's set piece. when: "before" the first turn, "orders" as its turn opens, "after" it has moved
 func bot_piece(_b: Bot, _when: String) -> void: pass
+## can our foot open lanes here (Lanes)
+func lanes() -> bool: return false
+## and who else can besides foot
+func opens(_u: Unit) -> bool: return false
+## does this one of his go straight through them, as a chariot does
+func runs_on(_a: Unit) -> bool: return false
+## what any blow at all takes from this one, or 0 when he's like everybody else
+func wound(_u: Unit) -> float: return 0.0
+## would our own men sooner not hurt him? Nobody of ours strikes him unless you say so
+func spares(_u: Unit) -> bool: return false
+## does his death do his army good
+func dies_well(_u: Unit) -> bool: return false
+## a turn he takes for himself, when it isn't like anybody's: whom he means to strike and from where, {h, t}, or {} (own_blow), and the doing of it
+func goes_alone(_u: Unit) -> bool: return false
+func own_blow(_u: Unit) -> Dictionary: return {}
+func own_turn(_u: Unit) -> void: pass
+## what a marshal's company does here before it thinks of anything else, in the shape of RivalMind's plans, or {}
+func wing_goes(_u: Unit) -> Dictionary: return {}
 ## has it given all the orders it means to by then
 func bot_has_it() -> bool: return false
 

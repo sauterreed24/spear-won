@@ -421,6 +421,7 @@ static func scatter(b: Battle, side: String) -> void:
 ## what becomes of a general who outlived his army
 static func _general(b: Battle, g: Unit) -> void:
 	var fate := "dead" if g == null else str(b.scenario.fate()) if b.scenario else "taken"
+	if g == null and b.scenario and b.scenario.state.get("general") == "taken": return      # he was theirs before his army broke
 	if b.scenario: b.scenario.state.general = fate
 	if g == null: return
 	# he is theirs who were the last to strike him. If he got away, only theirs whose blow at him broke his army

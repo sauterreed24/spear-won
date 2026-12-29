@@ -18,6 +18,7 @@ const CHAPTERS := [
 	{"id": "byrsa", "n": "The Walls of Carthage", "date": "Summer 321 BC · dusk, a storm off the sea", "tod": "dusk", "slots": 10, "par": 14, "act": 2, "wx": "storm"},
 	{"id": "forks", "n": "The Caudine Forks", "date": "Autumn 321 BC · morning, mist on the hills", "tod": "day", "slots": 10, "par": 11, "act": 3, "wx": "mist"},
 	{"id": "luceria", "n": "Luceria", "date": "Summer 320 BC · noon", "tod": "day", "slots": 10, "par": 11, "act": 3},
+	{"id": "vesuvius", "n": "Under Vesuvius", "date": "Autumn 320 BC · late in the day", "tod": "dusk", "slots": 10, "par": 10, "act": 3},
 ]
 
 static func rec(t: String, lvl: int, o: Dictionary = {}) -> Dictionary:

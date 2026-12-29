@@ -32,7 +32,8 @@ const HABIT := {
 	"ptolemy": ["vengeful", "Hurt Ptolemy and he uses the move that beats yours next round."],
 	"postumius": ["stubborn", "Sp. Postumius fights by the drill book. If a move works, he repeats it."],
 	"veturius": ["cautious", "Veturius starts behind his shield and goes back to it when he's hurt."],
-	"papirius": ["vengeful", "Papirius has read about you. Hurt him and next round he picks the move that beats yours."]}
+	"papirius": ["vengeful", "Papirius has read about you. Hurt him and next round he picks the move that beats yours."],
+	"decius": ["bold", "Decius attacks every time. He doesn't mind what comes back."]}
 
 const MEET := {
 	"bostar": "A file leader, come to fight a captain of the Sacred Band. All right. Come on.",
@@ -47,7 +48,8 @@ const MEET := {
 	"sosistratus": "The Six Hundred run Syracuse. We don't take orders from a king's officer.",
 	"postumius": "Rome doesn't bargain with invaders. Draw your sword.",
 	"veturius": "I've a bad hip and a good shield, Macedonian. You'll have to come to me.",
-	"papirius": "I've read about you. You drop your left shoulder. Come on, then."}
+	"papirius": "I've read about you. You drop your left shoulder. Come on, then.",
+	"decius": "You're standing in my way. Thank you."}
 
 const CHALLENGE := ["{H} steps out of the line. \"You and me. Here.\"", "\"Let the armies watch, general.\"", "\"No more hiding behind your men.\""]
 
@@ -79,7 +81,7 @@ static func can_start(battle: Battle, h: Unit) -> Unit:
 	if not h or not h.hero or h.side != "A" or h.acted: return null
 	for n in battle.map.neighbors(battle.hex_of(h)):
 		var o := battle.unit_at(n)
-		if o and o.boss != "" and o.side != "A" and o.alive() and not battle.duel_used.has("%d:%d" % [o.id, o.ph]) and battle.boss_out(o): return o
+		if o and o.boss != "" and o.side != "A" and o.alive() and not battle.duel_used.has("%d:%d" % [o.id, o.ph]) and battle.boss_out(o) and not (battle.scenario and battle.scenario.dies_well(o)): return o
 	return null
 
 ## a general next to Menon who won't come out to him yet, because he is still commanding from behind his line

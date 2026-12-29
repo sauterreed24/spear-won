@@ -12,7 +12,7 @@ const LATE := 3
 
 ## places on the campaign map: [lon, lat]
 const AT := {"beach": [12.47, 37.71], "eryx": [12.60, 38.04], "halycus": [13.44, 37.50], "lily": [12.45, 37.80],
-	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13], "luceria": [15.27, 41.49]}
+	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13], "luceria": [15.27, 41.49], "vesuvius": [14.50, 40.84]}
 
 ## where things stand when the map opens
 const NEWS := {
@@ -23,7 +23,8 @@ const NEWS := {
 	"tunis": "The army is ashore at Cape Hermaeum. Hanno and Bomilcar are bringing the whole levy of Carthage out to the White Tunis to meet you.",
 	"byrsa": "Hanno's army broke at Tunis. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps.",
 	"forks": "Carthage is yours. A Samnite named Gavius Pontius has crossed the sea to ask for the king who took it. He says both consuls of Rome will march into a pass near Caudium, and he hasn't the men to keep them there.",
-	"luceria": "Rome has sent Lucius Papirius Cursor to take Luceria back from the Samnites. He has the town shut in and he knows you're coming. He's been asking people who fought you what it was like."}
+	"luceria": "Rome has sent Lucius Papirius Cursor to take Luceria back from the Samnites. He has the town shut in and he knows you're coming. He's been asking people who fought you what it was like.",
+	"vesuvius": "The road to Rome goes back over the hills and round the foot of Vesuvius. The Romans are standing on it. Publius Decius Mus has the command, and on that ground twenty years ago his father gave himself to the gods of the dead and won."}
 
 const ALL := {
 	"eryx": [{"n": "", "by": "", "line": [[12.47, 37.71], [12.56, 37.78], [12.56, 37.90], [12.60, 38.04]]}],
@@ -90,6 +91,15 @@ const ALL := {
 			"say": ["scout", "Nobody was watching the sheep road. We came down it in the dark, so the men are blown. Some of his horse and light troops are still out after barley."],
 			"late": ["equites", "velites"], "fat": 70,
 			"line": [[14.60, 41.13], [14.72, 41.26], [14.86, 41.36], [15.00, 41.40], [15.13, 41.47], [15.27, 41.49]]}],
+	"vesuvius": [
+		{"n": "Round by Nola", "tag": 0.55, "by": "South by Aeclanum and Abellinum and out into the plain at Nola. Nola is a Samnite town these days and would like to be on the winning side. Decius gets time to call up more men.",
+			"say": ["perdiccas", "Nola gave us money, and a great deal of advice about wine. Decius used the time. There's another company of Hastati over there."],
+			"gold": 120, "sup": {"wine": 1}, "foes": [["hastati", 10]],
+			"line": [[15.27, 41.49], [15.14, 41.28], [15.02, 41.05], [14.86, 40.92], [14.70, 40.90], [14.53, 40.93], [14.50, 40.84]]},
+		{"n": "Back through the Forks", "tag": 0.45, "by": "The short way, through the valley at Caudium and out at the bottom. The trees are still lying where they fell. Some of Decius' men are out watching the other road.",
+			"say": ["scout", "We came through the valley at night and nobody wanted to stop, so they're tired. Some of his horse and light troops are still over by Nola, waiting for us."],
+			"late": ["equites", "velites"], "fat": 70,
+			"line": [[15.27, 41.49], [15.02, 41.32], [14.80, 41.16], [14.62, 41.12], [14.48, 41.04], [14.40, 40.94], [14.50, 40.84]]}]
 }
 
 static func of(id: String) -> Array: return ALL.get(id, [])
