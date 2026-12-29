@@ -2108,6 +2108,9 @@ func _library(over_pause := false, start := "fork") -> void:
 
 var _paused := false
 
+## not once the retreat has been sounded and written down: by then the campaign stands at the next battle
+func can_start_over() -> bool: return view.b.mode in ["war", "field"] or int(camp.data.ch) == view.b.chapter
+
 ## Escape or the Menu button in a battle: the field freezes, and the player can change settings,
 ## start the battle over, or save and leave
 func _pause_menu() -> void:
@@ -2151,7 +2154,7 @@ func _pause_menu() -> void:
 	vb.add_child(HSeparator.new())
 	add.call("Field manual", "manual")
 	add.call("The Library", "library")
-	add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
+	if can_start_over(): add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
 	add.call("Save and leave to the title", "quit")
 	while true:
 		picked[0] = ""

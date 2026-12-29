@@ -340,3 +340,15 @@ func test_nothing_is_promised_after_the_last_battle() -> void:
 		var c := _camp(Campaign.CHAPTERS.find_custom(func(x: Dictionary) -> bool: return x.id == id))
 		var said := " ".join(Retreat.page(_lost(id, c)).price)
 		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "rome", "%s: %s" % [id, said])
+
+func test_a_field_that_was_given_up_cant_be_started_over() -> void:
+	var c := _camp(3)
+	var m := Main.new()
+	m.camp = c
+	m.view = BattleView.new()
+	m.view.b = _lost("lily", c)
+	assert_true(m.can_start_over())
+	Retreat.sound(c, m.view.b, "")
+	assert_false(m.can_start_over(), "the campaign has gone on to the next one")
+	m.view.free()
+	m.free()
