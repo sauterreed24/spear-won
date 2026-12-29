@@ -352,3 +352,17 @@ func test_a_field_that_was_given_up_cant_be_started_over() -> void:
 	assert_false(m.can_start_over(), "the campaign has gone on to the next one")
 	m.view.free()
 	m.free()
+
+func test_after_rome_you_hear_what_became_of_them_there_and_then() -> void:
+	for i in 12:
+		var c := _camp(10)
+		c.data.talents = 0 if i % 2 else 500
+		var b := _lost("rome", c, i + 1)
+		var u: Unit = Retreat.rear(b)[0]
+		var got := Retreat.sound(c, b, u.rec.uid)
+		assert_true(got.final)
+		assert_false("Nobody has heard" in got.stayed, got.stayed)
+		assert_true(["None of them", "walked in", "Rome sold", "Rome has"].any(func(x: String) -> bool: return x in got.stayed), got.stayed)
+		# whoever is on the last page came back, and whoever came back is on it
+		assert_eq(c.data.roster.any(func(r: Dictionary) -> bool: return r.uid == u.rec.uid), "walked in" in got.stayed or "Rome sold" in got.stayed, got.stayed)
+	assert_false("war goes on" in GamesTalk.price("perdiccas", true))

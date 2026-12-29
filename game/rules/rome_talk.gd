@@ -64,6 +64,7 @@ static func lost() -> Array: return LOST.duplicate(true)
 static func objective(b: Battle) -> String:
 	if not Halt.on(b) or Halt.points(b) == 0: return "Hold the ford and the ground outside the Colline Gate"
 	if b.turn < Halt.FROM: return "Hold on to them. Rome won't break"
+	if Halt.points(b) < Halt.LEAST: return "Rome won't break. Hold the ford and the gate until you can stop"
 	return "Rome won't break. Call the army off before yours does"
 
 # ------------------------------------------------------------------ during it
@@ -114,16 +115,30 @@ static func call_words(b: Battle) -> String:
 	return out
 
 const FORD_GOT := ["", "the toll at the ford", "the ford and the road north", "the ford and a treaty with Etruria"]
+const MORE := {"ford": ["the toll at the ford", "the road north", "a treaty with Etruria"], "gate": ["the prisoners they took", "peace for the Samnites", "the gate open and hostages from the Senate"]}
 const GATE_GOT := ["", "the prisoners they took", "your prisoners and peace for the Samnites", "the gate open and hostages from the Senate"]
 static func got_words(ford: int, gate: int) -> String:
 	var l := [FORD_GOT[ford], GATE_GOT[gate]].filter(func(x: String) -> bool: return x != "")
 	return ", and ".join(l) if l.size() else "nothing"
+
+## what one more turn would add as things stand, or ""
+static func more_words(b: Battle) -> String:
+	var l := []
+	for k: String in Halt.PLACES: if Halt.stands(b, k) == "A" and Halt.held(b, k) < Halt.MOST: l.append(MORE[k][Halt.held(b, k)])
+	return ", and ".join(l)
+static func cost_words(b: Battle) -> String:
+	return "Your army has %d of its 100 morale left, and another turn takes %d of that before anybody is hit." % [roundi(Army.morale(b, "A")), Halt.TOLL]
 
 # ------------------------------------------------------------------ after it
 
 const OPTIONS := [["They were boys", "The army hears it and nobody argues."],
 	["You weren't going to", "It's true, and somebody had to say it to him."],
 	["I told them it was you", "He gave the order. Ptolemy can write it down that way."]]
+
+const OPTIONS_DEAD := [["They were boys", "The army hears it and nobody argues."],
+	["You weren't going to", "It's true, and nobody else was going to say it."],
+	["It was the king's order", "It's what you told the men. Ptolemy can write it down that way."]]
+static func options(f: Dictionary) -> Array: return OPTIONS_DEAD if f.has("kingDead") else OPTIONS
 
 static func prompt(f: Dictionary) -> String: return "Perdiccas is waiting for an answer, and so is everybody behind him." if f.has("kingDead") else "The king has sent everybody else out of the tent."
 
@@ -145,6 +160,11 @@ static func night(f: Dictionary, h: Dictionary) -> Array:
 		{"c": "alexander", "t": "In seventeen years nobody has given that order but me. The army turned round and walked off a field because you told it to, {H}. Why did you?",
 			"dead": {"c": "perdiccas", "t": "You told the army to stop. I'd said not yet, in front of everybody, and it stopped because you told it to. Why?"}}])
 	return Story.heard(out, f)
+
+## how many of them are said at the fence, before anybody goes in
+static func outside(l: Array) -> int:
+	for i in l.size(): if str(l[i].c) == "perdiccas": return i
+	return 0
 
 static func log(pts: int) -> String:
 	return "Called the army off outside Rome, with a treaty" if pts >= 5 else "Called the army off outside Rome, with the prisoners" if pts >= 3 else "Called the army off outside Rome"

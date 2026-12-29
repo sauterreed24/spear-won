@@ -189,6 +189,6 @@ const FATES := {
 		"sold his wreath, regretted it and paid double to get it back", "wears his wreath under his helmet and says it doesn't itch"],
 	"broken": ["can still name every man he lost", "has paid a mason in Tunis to put stones on the graves", "drills new men and doesn't tell them why he's so hard on them",
 		"is writing to the families himself. He does two a night", "asked for no reward and was given one anyway", "says his company was the best in the army and won't hear about the other kind"],
-	"plain": ["has bought olive trees near Neapolis and asks everybody who comes from there how they're doing", "is on the road to Luceria with the king", "married a baker's daughter in Tunis and says the bread was the reason",
+	"plain": ["has bought olive trees near Neapolis and asks everybody who comes from there how they're doing", "walked home from the Pillars because he doesn't trust ships", "married a baker's daughter in Tunis and says the bread was the reason",
 		"is still arguing about whose turn it was to carry the tent poles", "bought a share in a grain ship and gets seasick just looking at it", "owes money to four other captains and has volunteered for the next march",
 		"is teaching the king's grooms to swear in Punic", "sleeps until noon and nobody has dared to wake him"]}

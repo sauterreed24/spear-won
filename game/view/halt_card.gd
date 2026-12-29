@@ -70,6 +70,8 @@ func _process(d: float) -> void:
 
 ## what stopping now is worth, or what has to happen first
 static func words(b: Battle) -> String:
+	if Halt.points(b) < Halt.LEAST and b.turn >= Halt.FROM:
+		return "They're worth [b]%d[/b] between them. At %d you can call the army off" % [Halt.points(b), Halt.LEAST]
 	if Halt.points(b) < Halt.LEAST: return "Hold them until they're worth %d between them, and you can call the army off from turn %d" % [Halt.LEAST, Halt.FROM]
 	if b.turn < Halt.FROM: return "From turn %d you can call the army off" % Halt.FROM
 	var out := "Stop now with [b]%s[/b]" % RomeTalk.got_words(Halt.held(b, "ford"), Halt.held(b, "gate"))
@@ -92,7 +94,7 @@ static func pip(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 
 func _get_tooltip(_at: Vector2) -> String: return UIKit.tip(rule())
 static func rule() -> String:
-	return "Kill as many as you like and Rome sends out more, so there's no breaking this army.\nThe ford and the ground outside the gate each go up by one when the enemy's turn ends with a company of yours standing there, as far as %d. If one of theirs is standing there it goes back to nothing.\nFrom turn %d on your own army loses %d heart every turn it stays, and more for every company of boys it kills. If it breaks you've lost.\nThe battle is won when you call the army off." % [Halt.MOST, Halt.FROM + 1, Halt.TOLL]
+	return "Kill as many as you like and Rome sends out more, so there's no breaking this army.\nThe ford and the ground outside the gate each go up by one when the enemy's turn ends with a company of yours standing there, as far as %d. If one of theirs is standing there it goes back to nothing.\nFrom turn %d on your own army loses %d morale every turn it stays, and more for every company of boys it kills. If it breaks you've lost.\nThe battle is won when you call the army off." % [Halt.MOST, Halt.FROM + 1, Halt.TOLL]
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:

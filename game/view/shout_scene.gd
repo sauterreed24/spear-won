@@ -19,6 +19,7 @@ var _cards: Array[Card] = []
 var _row: HBoxContainer
 var _guard: PressGuard
 var _hot := -1
+var table := 0                    ## which of the shots the names come up over
 var _by_key := false             ## and it was the keyboard that lit it
 
 func _init(c: Campaign = null, b: Battle = null, p := {}, said := []) -> void:
@@ -49,7 +50,7 @@ func name_of(k: String) -> String: return hero if k == "menon" else GamesTalk.na
 func ask() -> String:
 	await painted()
 	voice("op_lamp", -14.0)
-	cut(0)
+	cut(table)
 	await rest(1.0)
 	for i in told.size():
 		if i == told.size() - 1 or skipping: break
@@ -156,6 +157,14 @@ func shout(k: String, lines: Array) -> void:
 		await rest(time_for(str(l.t)))
 	quiet()
 
+## it's only something to look at from here on: whatever is read over it has the mouse and the keys
+func settle() -> void:
+	quiet()
+	_row.visible = false
+	_skip.visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process_unhandled_key_input(false)
+
 ## they give it back three times over, and beat time to it
 func _answer_sounds() -> void:
 	for i in 5:
@@ -192,7 +201,8 @@ class Card extends Button:
 		var slim := f.size.x < 900
 		var por := UIKit.Portrait.new(o.k, "", 64 if slim else 84 if f.page.options.size() > 2 else 116)
 		por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if o.k != Pillars.NOBODY: hb.add_child(por)
+		if o.k != Pillars.NOBODY and not o.has("bare"): hb.add_child(por)
+		else: por.free()
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -209,7 +219,7 @@ class Card extends Button:
 		var d := MenScreen.text(o.d, 16 if slim else 18, (UIKit.CREAM if int(o.get("cost", 0)) == 0 else Color("#f0b078")) if o.ok else Color("#f08a78"))
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(d)
-		if not o.ok: por.modulate = Color(0.6, 0.58, 0.56)
+		if not o.ok and is_instance_valid(por): por.modulate = Color(0.6, 0.58, 0.56)
 		mouse_entered.connect(func() -> void: film.hot(i))
 		pressed.connect(func() -> void: film.press(i))
 		dress()

@@ -51,10 +51,9 @@ func call_off() -> void:
 	var how := Halt.marshal(v.b)
 	var who: String = Rivals.NAMES.get(str(Rivals.of(v.b).get("who", "")), "")
 	var t := "You come away with [b]%s[/b]." % RomeTalk.got_words(Halt.held(v.b, "ford"), Halt.held(v.b, "gate"))
-	var more: Array[String] = []
-	for k: String in Halt.PLACES:
-		if Halt.stands(v.b, k) == "A" and Halt.held(v.b, k) < Halt.MOST: more.append(RomeTalk.SHORT[k].to_lower())
-	if more.size(): t += " Another turn on %s would get you more." % " and ".join(more)
+	var more := RomeTalk.more_words(v.b)
+	t += "\n" + ("One more turn would add %s. " % more if more != "" else "As things stand another turn would add nothing. ") + RomeTalk.cost_words(v.b)
+	if v.royal.warning() != "": t += "\n[color=%s]%s.[/color]" % [RED, v.royal.warning()]
 	if how == "deaf": t += "\n[color=%s]%s is under the wall and won't hear it. He'll get himself out, and he won't forget it.[/color]" % [RED, who]
 	elif how == "fetched": t += "\n[color=%s]Your men beside %s will bring him away.[/color]" % ["#8fcf6a", who]
 	var i := await v.hud.choose("Call the army off?", t, [["Go without %s" % who if how == "deaf" else "Call them off", "Menon shouts it, and the battle is over.", "horn"], ["Not yet", "Put a company of yours beside him first." if how == "deaf" else "The army stays where it is.", "sword"]])
@@ -107,6 +106,10 @@ func play(e: Dictionary) -> void:
 ## he shouts it, and it goes from company to company
 func _stopped(e: Dictionary) -> void:
 	card.visible = false
+	v.hud.set_warning("")
+	v.hud.roll_shown = false
+	v.hud.obj_l.text = ""
+	for c: Control in [v.hud.ord, v.hud.actp, v.hud.card]: c.visible = false
 	var me: UnitNode = null
 	for u in v.b.side_units("A"): if u.hero: me = v.nodes.get(u.id)
 	if me and not v.hud.auto:
@@ -116,25 +119,62 @@ func _stopped(e: Dictionary) -> void:
 	await v.wait(0.9)
 	if me:
 		me.anim_cheer()
-		v._pop(me.position + Vector3(0, 4.6, 0), "That's enough!", UIKit.CREAM, 1.8)
+		v._pop(me.position + Vector3(0, 2.5, 0), "That's enough!", UIKit.CREAM, 1.8)
 		Fx.burst(v, me.position, "command", HexMap.HW * 3.0)
 	Audio.sfx("horn")
 	await v.wait(1.3)
-	# one after another they take their weight off the front foot, and those under the wall hear it last
-	if not v.hud.auto: v.rig.look_at_point(v.field.cell_pos(Halt.cell(v.b, "gate" if Halt.stands(v.b, "gate") == "A" or Halt.stands(v.b, "ford") != "A" else "ford")), 36.0)
+	# one after another they turn round and walk, and those under the wall hear it last
+	var list := v.b.side_units("A").filter(func(u: Unit) -> bool: return v.nodes.has(u.id) and not (e.left and u.wing != "" and Halt.by_wall(v.b, u)))
+	var from: Vector3 = me.position if me else Vector3.ZERO
+	list.sort_custom(func(x: Unit, y: Unit) -> bool: return v.nodes[x.id].position.distance_squared_to(from) < v.nodes[y.id].position.distance_squared_to(from))
+	var to := _ways_out(list)
+	if not v.hud.auto:
+		# the ones who were in the thick of it
+		var front: Array = list.filter(func(u: Unit) -> bool: return to[u.id] != v.b.hex_of(u))
+		front.sort_custom(func(x: Unit, y: Unit) -> bool: return (v.b.scenario as ChapterRome).to_wall(v.b.hex_of(x)) < (v.b.scenario as ChapterRome).to_wall(v.b.hex_of(y)))
+		var at: Array[Vector3] = []
+		for u: Unit in front.slice(0, 4): at.append(v.nodes[u.id].position)
+		if at.size(): v.show_all(at, 28.0, 60.0)
 	await v.wait(0.7)
-	var list := v.b.side_units("A")
-	if me: list.sort_custom(func(x: Unit, y: Unit) -> bool: return v.nodes[x.id].position.distance_squared_to(me.position) < v.nodes[y.id].position.distance_squared_to(me.position) if v.nodes.has(x.id) and v.nodes.has(y.id) else x.id < y.id)
-	for u in list:
-		var o: UnitNode = v.nodes.get(u.id)
-		if o == null or o == me: continue
-		if e.left and u.wing != "" and Halt.by_wall(v.b, u): continue
-		Audio.sfx("shields_down", o.position, -8.0)
-		o.set_facing(3)
+	for u: Unit in list:
+		Audio.sfx("shields_down", v.nodes[u.id].position, -8.0)
+		_walk_off(v.nodes[u.id], v.field.cell_pos(to[u.id]))
 		await v.wait(0.16)
-	if me: me.anim_settle(); me.set_facing(3)
 	v.hud.banner("The army stops", "You come away with %s" % RomeTalk.got_words(int(e.ford), int(e.gate)), "gold")
-	await v.wait(2.2)
+	await v.wait(3.0)
+
+const AWAY := 2.4
+const SHUT := ["river", "sea", "wall", "gate", "mount"]
+## where each of them walks to: two hexes at most, over dry ground nobody is standing on, away from the wall
+func _ways_out(list: Array) -> Dictionary:
+	var sc: ChapterRome = v.b.scenario
+	var out := {}
+	var full := {}
+	for u in v.b.units: if u.alive(): full[v.b.hex_of(u).i] = 1
+	for u: Unit in list:
+		var at := v.b.hex_of(u)
+		full.erase(at.i)
+		for i in 2:
+			var best := at
+			for c in v.b.map.neighbors(at): if not full.has(c.i) and not c.t in SHUT and sc.to_wall(c) > sc.to_wall(best): best = c
+			if best == at: break
+			at = best
+		full[at.i] = 1
+		out[u.id] = at
+	return out
+
+func _walk_off(o: UnitNode, to: Vector3) -> void:
+	o.anim_settle()
+	o.set_facing(3)
+	var far := o.position.distance_to(to)
+	if far < 0.5: return
+	await v.wait(0.35)
+	if not is_instance_valid(o): return
+	o.march(AWAY)
+	var tw := o.create_tween()
+	tw.tween_property(o, "position", to, far / AWAY / v.spd)
+	await tw.finished
+	if is_instance_valid(o): o.march(0.0)
 
 # ------------------------------------------------------------------ what a company has to say about it
 

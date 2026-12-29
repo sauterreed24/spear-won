@@ -20,6 +20,8 @@ const PLACES := ["ford", "gate"]
 ## who comes out, in this order, and the last of them for as long as it goes on: [kind, name, levels below the first army, do they never run]
 const LOTS := [["hastati", "City Legion", 1, false], ["hastati", "City Legion", 1, false], ["triarii", "Men Past Fifty", 3, false], ["militia", "Boys of Seventeen", 5, true],
 	["triarii", "Men Past Fifty", 3, false], ["militia", "Boys of Seventeen", 5, true], ["militia", "Men from the Debtors' Prison", 4, true], ["militia", "Boys of Seventeen", 6, true]]
+const ABOUT := {"City Legion": "The garrison. They were meant to stay inside.", "Men Past Fifty": "They finished their service years ago and kept the kit.",
+	"Boys of Seventeen": "Called up two years early, in their fathers' helmets.", "Men from the Debtors' Prison": "Let out this morning. Nobody will ask them for the money again."}
 const BOYS := "Boys of Seventeen"
 const AGAIN := 3               ## and then these over and over
 
@@ -115,7 +117,7 @@ static func fell(b: Battle, d: Unit) -> void:
 static func why_not(b: Battle) -> String:
 	if not on(b) or called(b) or b.over or b.phase != "player": return "Not now"
 	if b.turn < FROM: return "They've only just started. From turn %d" % FROM
-	if points(b) < LEAST: return "There's too little to show for it yet. Hold the ford and the ground in front of the gate"
+	if points(b) < LEAST: return "There's too little to show for it yet. The ford and the gate have to be worth %d between them, and they're worth %d" % [LEAST, points(b)]
 	return ""
 
 ## the marshal's companies that are too close to the wall to hear anybody

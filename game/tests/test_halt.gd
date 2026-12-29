@@ -214,3 +214,35 @@ func test_whole_battles_end_and_break_no_rules() -> void:
 		assert_true(b.over, how)
 		assert_eq(b.won, Halt.called(b), how)
 		if how == "never": assert_false(b.won)
+
+func test_the_card_the_strip_and_the_button_say_the_same_thing() -> void:
+	var b := _going()
+	b.turn = Halt.FROM + 1
+	Halt.of(b).gate.n = 1
+	assert_ne(Halt.why_not(b), "")
+	assert_false("before yours does" in RomeTalk.objective(b), "nothing tells him to stop when he can't")
+	assert_string_contains(HaltCard.words(b), "[b]1[/b]")
+	assert_false("from turn" in HaltCard.words(b))
+	Halt.of(b).ford.n = 3
+	assert_eq(Halt.why_not(b), "")
+	assert_string_contains(RomeTalk.objective(b), "before yours does")
+
+func test_what_another_turn_would_add_and_what_it_costs() -> void:
+	var b := _going()
+	var foot: Array = b.side_units("A").filter(func(u: Unit) -> bool: return u.cls in Battle.INF and not u.hero and not u.king and u.wing == "")
+	for u in b.units.duplicate(): if b.hex_of(u) == Halt.cell(b, "ford") and u.side == "B": b.remove_unit(u)
+	b.place_unit(foot[0], Halt.cell(b, "ford"))
+	Halt.of(b).ford.n = 2
+	assert_string_contains(RomeTalk.more_words(b), "a treaty with Etruria")
+	Halt.of(b).ford.n = 3
+	assert_false("Etruria" in RomeTalk.more_words(b))
+	assert_string_contains(RomeTalk.cost_words(b), str(Halt.TOLL))
+
+func test_the_evening_starts_at_the_fence_and_goes_indoors_for_the_question() -> void:
+	var b := _going()
+	b.turn = Halt.FROM; Halt.of(b).ford.n = 3; Halt.of(b).gate.n = 3
+	assert_true(Halt.call_off(b))
+	var o: Dictionary = b.scenario.outro()
+	assert_gt(int(o.tent), 2)
+	assert_eq(str(o.lines[int(o.tent)].c), "perdiccas")
+	assert_true(o.lines.slice(0, int(o.tent)).all(func(l: Dictionary) -> bool: return str(l.c) != "alexander"))

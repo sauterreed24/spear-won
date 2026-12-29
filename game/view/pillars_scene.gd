@@ -49,7 +49,7 @@ class Shore extends VaseShot:
 	func steps() -> Array[Callable]:
 		var o: Array[Callable] = [func() -> void: art(self, _far),
 			func() -> void: sea = group(self); art(sea, _waves),
-			func() -> void: ship = group(self, Vector2(800, 512)); art(ship, func(k: VaseInk) -> void: VaseGames._prow(k, Vector2.ZERO, 0.42)),
+			func() -> void: ship = group(self, Vector2(800, 512)); art(ship, func(k: VaseInk) -> void: VaseGames._prow(k, Vector2.ZERO, 0.42 if gone else 0.26)),
 			func() -> void: art(self, _sand)]
 		if gone:
 			o.append(func() -> void: art(self, func(k: VaseInk) -> void:
@@ -85,7 +85,7 @@ class Shore extends VaseShot:
 		scale = Vector2.ONE * (1.0 + 0.04 * sm(t, 0.0, 14.0))
 		position = -Vector2(800, 460) * (scale.x - 1.0)
 		sea.position.x = sin(t * 0.5) * 16.0
-		ship.position = Vector2(800 + sin(t * 0.3) * 8.0, 512 + sin(t * 1.1) * 3.0)
+		ship.position = Vector2((800.0 if gone else 850.0) + sin(t * 0.3) * 8.0, 512 + sin(t * 1.1) * 3.0)
 		ship.rotation = sin(t * 0.9) * 0.02
 		(me.all as Node2D).position = me.pos + Vector2(-40.0 * sm(t, 1.0, 2.6), sin(t * 1.1 + 1.0) * 1.8)
 		(me.neck as Node2D).rotation = 0.06 + sin(t * 0.8) * 0.012

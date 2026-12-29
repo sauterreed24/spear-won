@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of the battle outside Rome and the ending after it, for looking at (rome_shots.sh runs it).
-## OUT where they go, WANT which of them (field open hold lit ask out boys called pillars dead ending clip), LEVEL the graphics setting
+## OUT where they go, WANT which of them (field open hold lit ask out boys called pillars dead ending tent tent-dead clip), LEVEL the graphics setting
 var out := OS.get_environment("OUT")
 var v: BattleView
 var b: Battle
@@ -44,8 +44,8 @@ func _go() -> void:
 	for r in c.data.roster: r.lvl = 9; r.hp += 45; r.atk += 9; r.def += 7
 	if OS.has_environment("FATE"): c.data.flags[OS.get_environment("FATE")] = 1
 	want = OS.get_environment("WANT").split(" ", false)
-	for what: String in ["pillars", "dead", "ending"]: if what in want: await _pillars(Campaign.from_json(c.to_json()), what)      # an army of its own: the battle comes after
-	if not Array(want).any(func(x: String) -> bool: return not x in ["pillars", "dead", "ending"]): print("DONE"); get_tree().quit(); return
+	for what: String in ENDS: if what in want: await _pillars(Campaign.from_json(c.to_json()), what)      # an army of its own: the battle comes after
+	if not Array(want).any(func(x: String) -> bool: return not x in ENDS): print("DONE"); get_tree().quit(); return
 	b = Chapters.make("rome").build(c, 1.0, 7)
 	b.take_events()
 	v = BattleView.new()
@@ -102,6 +102,7 @@ func film(n: String, sec: float) -> void:
 		elif t >= next: next += 0.4; await shot("%s-%d" % [n, k]); k += 1
 var frames := 0
 var talked := 0.0
+const ENDS := ["pillars", "dead", "ending", "tent", "tent-dead"]
 var want: PackedStringArray
 func put(u: Unit, col: int, row: int) -> void:
 	var c: Cell = b.scenario.at(col, row)
@@ -189,6 +190,38 @@ func _pillars(c: Campaign, what: String) -> void:
 	if what == "dead": King.of(c).alive = false
 	var over := CanvasLayer.new()
 	add_child(over)
+	if what.begins_with("tent"):
+		c.data.ch = 10
+		var gone := what == "tent-dead"
+		if gone: King.of(c).alive = false; c.data.flags.kingDead = 1
+		var bt: Battle = Chapters.make("rome").build(c, 1.0, 7)
+		bt.turn = 8; bt.phase = "player"; bt.turn_started = true
+		Halt.of(bt).ford.n = 3; Halt.of(bt).gate.n = 2
+		Halt.call_off(bt)
+		var o: Dictionary = bt.scenario.outro()
+		var tent := TentScene.new(c, o, o.lines, 10, gone)
+		over.add_child(tent)
+		tent.play()
+		tent.answer()
+		await tent.painted()
+		while tent._st < 3.0: await get_tree().process_frame
+		await shot(what + "-fence")
+		tent._go = true
+		await get_tree().process_frame
+		while tent._up < 1.0: await get_tree().process_frame
+		await shot(what + "-bill")
+		while tent._now == 0: tent._go = true; await get_tree().process_frame
+		while tent._up < 1.5: await get_tree().process_frame
+		await shot(what + "-table")
+		while tent._cards.is_empty(): tent._go = true; await get_tree().process_frame
+		for i in 8: await get_tree().process_frame
+		await shot(what + "-ask")
+		tent.press(1, true)
+		tent.go_on(Story.heard(RomeTalk.after(1, {"kingDead": 1} if gone else {}), {"kingDead": 1} if gone else {}))
+		while tent._up < 1.2: await get_tree().process_frame
+		await shot(what + "-after")
+		over.queue_free()
+		return
 	if what == "ending":
 		var m: Node = load("res://view/main.gd").new()
 		m.set_script(load("res://view/main.gd"))

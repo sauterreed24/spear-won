@@ -112,7 +112,7 @@ func on_turn(t: int, side: String) -> void:
 func cell_note(c: Cell) -> String:
 	if not Halt.on(battle): return ""
 	for k: String in Halt.PLACES:
-		if c == Halt.cell(battle, k): return RomeTalk.place(k, Halt.held(battle, k), Halt.stands(battle, k))
+		if c == Halt.cell(battle, k): return RomeTalk.place(k, Halt.held(battle, k), Halt.stands(battle, k)) + (" Fabius knows which half of the gate drags, so this one started at 1." if k == "gate" and battle.turn < 3 and _flag("fabiusJoined") else "")
 	for d: Array in DOORS:
 		if c == at(d[0], d[1]) or c == at(d[2], d[3]): return "More of them come out here. Nobody can while a company of yours stands in front of it."
 	return ""
@@ -124,8 +124,9 @@ func bot_piece(me: Bot, when: String) -> void:
 # ------------------------------------------------------------------ that evening
 
 func outro() -> Dictionary:
-	return {"lines": RomeTalk.night(Story.now(self), Halt.of(battle)), "who": "menon", "head": "Who gave the order?", "prompt": RomeTalk.prompt(Story.now(self)),
-		"options": RomeTalk.OPTIONS.map(func(o: Array) -> Dictionary: return {"t": o[0], "s": o[1]})}
+	var l := RomeTalk.night(Story.now(self), Halt.of(battle))
+	return {"lines": l, "tent": RomeTalk.outside(l), "who": "menon", "head": "Who gave the order?", "prompt": RomeTalk.prompt(Story.now(self)),
+		"options": RomeTalk.options(Story.now(self)).map(func(o: Array) -> Dictionary: return {"t": o[0], "s": o[1]})}
 
 const DID := ["haltBoys", "haltHim", "haltKing"]
 func choose(i: int) -> Dictionary:

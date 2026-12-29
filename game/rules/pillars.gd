@@ -63,7 +63,7 @@ static func ending(camp: Campaign, k: String) -> Array:
 	if f.get("carthSpared"): out.append("Carthage still sends a ship of figs every autumn. Nobody asked it to.")
 	elif f.get("carthBurned"): out.append("There's grass on the Byrsa. The shepherds say it's good grass.")
 	elif f.get("carthAga"): out.append("Agathocles has had himself painted on every wall in Carthage. In the paintings he's taller.")
-	out.append(_you(k, f))
+	out.append(_you(k, f, dead))
 	return out
 
 static func _king(k: String, dead: bool) -> String:
@@ -78,9 +78,9 @@ static func _rome(f: Dictionary) -> String:
 	if n >= 3: return "Rome has left the Samnites alone for thirty years, as it said, and it's counting. Pontius is an old man and he's counting as well."
 	return "Rome says it won. It's had it carved on something. They sold the field again in the spring and the price had gone up."
 
-static func _you(k: String, f: Dictionary) -> String:
+static func _you(k: String, f: Dictionary, dead: bool) -> String:
 	if k == "menon": return "You still can't sleep past dawn. Most mornings you go down to the lines and walk along the files, and if there's a file with thirteen men in it you ask who's missing."
 	if f.get("lost_rome"): return "You went home to a farm above Pella with a bad knee. In Ptolemy's history the army leaves Rome because the weather turned. You've got a copy. You were there and it was a lovely morning."
 	if f.get("haltBoys"): return "You went home to a farm above Pella with a bad knee. A letter came from Rome once, in bad Greek, from somebody who'd had a helmet that didn't fit. He has two boys of his own now."
 	if f.get("haltHim"): return "You went home to a farm above Pella with a bad knee. People come up the road to ask if it's true that you told him to his face. You ask them which time."
-	return "You went home to a farm above Pella with a bad knee. In Ptolemy's history the army halts outside Rome because the king ordered it. You've got a copy. You've never marked the page, though it falls open there."
+	return "You went home to a farm above Pella with a bad knee. In Ptolemy's history the army halts outside Rome because the king ordered it%s. You've got a copy. You've never marked the page, though it falls open there." % (" before he died" if dead else "")

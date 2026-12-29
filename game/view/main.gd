@@ -522,22 +522,35 @@ func _on_finished(won: bool) -> void:
 	var hud := view.hud
 	Audio.sting("victory" if won else "defeat")
 	if not won: await _defeat(b); return
+	# if he died in it, nobody has anything to say about anything until his hour is up
+	await _his_hour(b)
 	var i := int(after.get("choice", -1))
+	var tent: TentScene = null
 	if i < 0:
 		var o := sc.outro()
-		await view.forks.evening()
-		view.after_view()
-		await hud.say(_heard(o.lines))
-		var ops := []
-		for x in o.options: ops.append([x.t, x.s])
-		i = await hud.choose(str(o.get("head", "Victory")), o.prompt, ops) if ops.size() else 0
+		if o.has("tent") and not hud.auto:
+			tent = _raise_film(TentScene.new(camp, o, _heard(o.lines), b.chapter, Story.now(sc).has("kingDead"))) as TentScene
+			_asleep(true)
+			tent.play()
+			i = await tent.answer()
+		else:
+			await view.forks.evening()
+			view.after_view()
+			await hud.say(_heard(o.lines))
+			var ops := []
+			for x in o.options: ops.append([x.t, x.s])
+			i = await hud.choose(str(o.get("head", "Victory")), o.prompt, ops) if ops.size() else 0
 	var res := sc.choose(i)
 	if not after.has("choice"):
 		after.choice = i
 		_keep_after()
 		if res.has("fleet"): await view.watch_fleet(str(res.fleet))
-		await hud.say(_heard(res.lines))
-	await _his_hour(b)
+		if tent == null: await hud.say(_heard(res.lines))
+		else:
+			await tent.go_on(_heard(res.lines))
+			_asleep(false)
+			Audio.ambience(0.4, 0.3)
+			await tent.leave(0.5)
 	await _shout(b)
 	var noms := Company.nominees(b)
 	var best := 0
@@ -571,7 +584,7 @@ func _on_finished(won: bool) -> void:
 	if Rivals.report(sm.judged) != "": paras.append(Rivals.report(sm.judged))
 	for x: Dictionary in sm.captains: paras.append(x.says)
 	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
-	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
+	if sm.spoils.size() and not sm.final: paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["%s ends" % ACTS[sm.act] if sm.act_end else "That night" if sm.final else "To camp"])
 	await _the_hour()
@@ -591,9 +604,11 @@ func _so_far() -> void:
 	camp.data.ended = k
 	camp.save()
 	await film.shout(k, [])
-	_asleep(false)
 	Audio.ambience(0.4, 0.3)
-	await film.leave(0.6)
+	# what came of it is read over the painting, with the battlefield left behind
+	film.settle()
+	var over := layer.layer
+	layer.layer = (film.get_parent() as CanvasLayer).layer + 1
 	var lines := Pillars.ending(camp, k)
 	lines.append("[color=#eabd45]That's the end of %s's story.[/color]" % camp.data.name)
 	await _modal("The Pillars, autumn 319 BC", lines, ["The men"])
@@ -601,7 +616,10 @@ func _so_far() -> void:
 	_root_ui().add_child(bye)
 	await bye.farewell(camp)
 	bye.get_parent().queue_free()
+	layer.layer = over
+	_asleep(false)
 	_title()
+	await film.leave(0.6)
 
 ## he died in the battle that has just been won: his last hour, before anybody is named for anything
 func _his_hour(b: Battle) -> void:
@@ -659,7 +677,7 @@ func _defeat(b: Battle) -> void:
 		var paras := [" ".join([b.end_text, Tale.why(b), "You can fight this chapter again."].filter(func(t: String) -> bool: return t != ""))]
 		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
 		paras.append("Enemy companies destroyed: [b]%d[/b].   %s" % [b.slain, Campaign.losses(b)])
-		if can: paras.append("[color=#eabd45]Or sound the retreat. The war goes on from here, and somebody has to stay behind and hold the road.[/color]")
+		if can: paras.append("[color=#eabd45]Or sound the retreat. %s, and somebody has to stay behind and hold the road.[/color]" % ("The army leaves Rome where it is" if Retreat.last(id) else "The war goes on from here"))
 		elif Retreat.sounded(b) == false and b.chapter >= Retreat.FIRST and b.chapter <= Retreat.LAST and int(camp.data.get("last_retreat", -1)) == b.chapter - 1:
 			paras.append("[color=#bfae92]You got away from the last one. The army won't do it twice running.[/color]")
 		var ways := ["Leave it for now" if first else "Back to camp"] + ([RETREAT] if can else []) + ["Fight again"]
@@ -733,14 +751,17 @@ func _rear(b: Battle) -> bool:
 	_asleep(false)
 	Audio.ambience(0.4, 0.3)
 	await film.leave(0.7)
+	# if he died on that field it comes before anything anybody has to say about it
+	await _the_hour()
 	if str(got.fleet) != "": await view.watch_fleet(str(got.fleet))
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
-	if Retreat.fell(b): paras.append("You went down in the last of it and they carried you off on a shield. You start the next battle at two thirds of your strength.")
-	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
-	paras.append("%s got the army away. He wears the wreath%s." % [Rivals.NAMES[got.who], "" if got.final else " and picks the next road"])
+	if Retreat.fell(b): paras.append("You went down in the last of it and they carried you off on a shield.%s" % ("" if got.final else " You start the next battle at two thirds of your strength."))
+	if got.stayed != "": paras.append(got.stayed)
+	paras.append(("%s wears the wreath for it." if got.final else "%s got the army away. He wears the wreath and picks the next road.") % Rivals.NAMES[got.who])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
 	for x: Dictionary in got.captains: paras.append(x.says)
+	if got.final: paras.append("\n".join(Deeds.report(Deeds.ended(camp), "Story")))
 	await _modal("%s · lost" % got.chapter, paras, ["%s ends" % ACTS[got.act] if got.act_end else "That night" if got.final else "To camp"], UIKit.RED)
 	if got.act_end: await _act_ends(got.act)
 	if got.final: await _so_far()

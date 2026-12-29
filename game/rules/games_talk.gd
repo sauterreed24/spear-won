@@ -477,7 +477,7 @@ const JUDGE := {
 		"mine": [["You stopped my army. I've been sitting here trying to be angry about it. {R} It's yours, {H}, and I hope you never have to shout another.",
 				"You stopped the army, and it stopped. {R} It's yours, {H}."],
 			["{W} would have it that we'd be inside by now. {R} We'd be inside, and there'd be four of us. Your name, {H}.",
-				"{W} would have it that we'd be inside by now. {R} It's yours, {H}."]]}}
+				"I still say we'd be inside by now. {R} It's yours, {H}."]]}}
 ## when neither of them broke anybody
 const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
 		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],
@@ -615,6 +615,7 @@ const SOUND := ["Fall back! By files, and nobody runs! Bring anyone who can walk
 
 ## on the button that does it. {W} is the marshal on the wing, or Perdiccas
 const PRICE := "The war goes on. {W} takes the credit."
+const PRICE_LAST := "This is as far as the army goes. {W} takes the credit."
 
 ## the captain whose company is told to hold the rear. Any voice will do
 const REAR := ["How long do you want us to hold? No, don't say. Just go.",
@@ -920,7 +921,7 @@ static func captain(camp: Campaign, m: Dictionary, moment: String) -> Dictionary
 static func sounded(camp: Campaign, wing := "") -> Array:
 	return [{"c": "menon", "t": pick(camp, "sound", SOUND)}, line(camp, "rear", wing) if wing != "" else {"c": "captain", "t": pick(camp, "rear", REAR)}]
 
-static func price(wing: String) -> String: return _fill(PRICE, {"W": name_of(wing if wing != "" else "perdiccas")})
+static func price(wing: String, last := false) -> String: return _fill(PRICE_LAST if last else PRICE, {"W": name_of(wing if wing != "" else "perdiccas")})
 
 ## the evening after: the king, and the man who took the wreath for it
 static func credit(camp: Campaign, wing: String) -> Array:
@@ -1004,6 +1005,7 @@ static func all() -> Array:
 	for t: String in SOUND: put.call("sound", "menon", t)
 	for t: String in REAR: put.call("rear", "captain", t)
 	put.call("price", "", PRICE)
+	put.call("price last", "", PRICE_LAST)
 	for k: String in FATES: for t: String in FATES[k]: put.call("rear " + k, "", t)
 	for two: Array in LOST: kings.call("lost", two)
 	return out

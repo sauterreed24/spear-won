@@ -85,7 +85,7 @@ static func page(b: Battle) -> Dictionary:
 	if Rivals.on(b): cards.append(_wing(b, who))
 	# after the last battle there's no road for him to pick yet, nor an army waiting on it
 	if last(b.scenario.id()): return {"who": who, "choice": _choice(b), "cards": cards, "price": [
-		GamesTalk.price(who), "No pay and no plunder. He wears the wreath. %s" % _choice(b)]}
+		GamesTalk.price(who, true), "No pay and no plunder. He wears the wreath. %s" % _choice(b)]}
 	return {"who": who, "choice": _choice(b), "cards": cards, "price": [
 		GamesTalk.price(who),
 		"No pay and no plunder. He wears the wreath and picks the next road. %s" % _choice(b),
@@ -194,8 +194,21 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	if out.act_end: camp.mend()
 	Rivals.trim(camp)
 	# (the evening before Rome is the last there is, so one who is lost under Vesuvius walks in at once)
+	out.stayed = stayed(camp)
 	evening(camp)
+	if out.final and u: out.stayed = _last_of(u, "dead" if fate == "dead" else str(camp.data.rear.fate))
 	return out
+
+## after Rome there's no evening left to hear about it in
+const LAST_OF := {
+	"dead": ["None of them came back.", "None of them came back."],
+	"back": ["He walked in three nights later by way of the hills, with about half of them.", "About half of them walked in three nights later by way of the hills."],
+	"ransomed": ["Rome sold him back for %s drachmae, with about half of them.", "Rome sold about half of them back for %s drachmae."],
+	"sold": ["Rome has him still. There wasn't the money to buy him back.", "Rome has them still. There wasn't the money to buy them back."]}
+static func _last_of(u: Unit, fate: String) -> String:
+	var one: bool = u.rec.get("cap") is Dictionary
+	return ("%s stayed behind to hold the road with the %s. " % [Company.title(u.rec), _short(u.name)] if one else "The %s stayed behind to hold the road. " % _short(u.name)) \
+		+ str(LAST_OF[fate][0 if one else 1]).replace("%s", War.dr(RANSOM))
 
 ## a company stays behind. Its record goes with it, or to the dead
 static func _stay(camp: Campaign, u: Unit, fate: String) -> void:
