@@ -152,7 +152,10 @@ func test_a_new_turn_keeps_his_front_line_out_from_under_the_words() -> void:
 			await wait_process_frames(2)
 			v.rig.snap()
 			var h := v.b.hero_of("A")
-			assert_true(_room(v, 40.0).has_point(_at(v, h)), "%s: Menon at %s" % [key, _at(v, h)])
+			# once they've met it is the fight that has to be in the picture, wherever Menon is
+			var thick := v._thick(v.nodes[h.id].position)
+			if thick.is_empty(): assert_true(_room(v, 40.0).has_point(_at(v, h)), "%s: Menon at %s" % [key, _at(v, h)])
+			for p in thick: assert_true(_room(v, 20.0).has_point(v.rig.cam.unproject_position(p)), "%s: the fight at %s" % [key, v.rig.cam.unproject_position(p)])
 			if not v.general.advising(): continue
 			var note := v.general._note.get_global_rect()
 			var foes := v.b.side_units("B").filter(func(u: Unit) -> bool: return not u.unseen and not u.routed)

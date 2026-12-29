@@ -1367,6 +1367,8 @@ func _thick(hero: Vector3) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if best == null: return out
 	for u: Unit in ours: if HexMap.dist(best, u) <= THICK: out.append(nodes[u.id].position)
+	# one company skirmishing on its own, with the army and Menon somewhere else, isn't the fight
+	if out.size() < 2 and hero.distance_to(nodes[best.id].position) > HexMap.HW * 6.0: return [] as Array[Vector3]
 	for o: Unit in foes: if HexMap.dist(best, o) <= THICK and ours.any(func(u: Unit) -> bool: return HexMap.dist(u, o) <= CLASH): out.append(nodes[o.id].position)
 	if hero.distance_to(nodes[best.id].position) < HexMap.HW * 6.0: out.append(hero)
 	return out

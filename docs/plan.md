@@ -13,7 +13,7 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R24. Papirius at Luceria (now)
+## R24. Papirius at Luceria (done Dec 29)
 
 Rome sends the general who has written down how you win. Full design: `docs/r24-luceria.md`.
 
@@ -24,7 +24,7 @@ Rome sends the general who has written down how you win. Full design: `docs/r24-
 - **What you did at the Forks is standing there:** freed men who won't lift a hand, yoked men who won't run, or a Rome that is short of men and owes you nothing.
 - **New decision:** win the way you always win against a man who's ready for it, or learn another way in the middle of a battle.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r24-luceria.txt`), [x] talk, portraits, Library, [x] the battle on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r24-luceria.txt`), [x] talk, portraits, Library, [x] the battle on screen, [x] random clicks and an outsider, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
 ## R23. The Caudine Forks (done Dec 28)
 
