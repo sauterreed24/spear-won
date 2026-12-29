@@ -138,6 +138,7 @@ async function battle(p, tag, notes) {
       if (!s.battle) continue;
       if (s.talk) { await p.keyboard.press('Space'); continue; }
       if (s.cards) { await snap('cards'); await p.keyboard.press('3'); await nap(500); continue; }
+      if (s.buttons.some(x => /^Show prompts/.test(x[0])) ? await button(s, 'Back') : await button(s, 'Back to the battle')) { await nap(400); continue; }      // a key too many opens the menu, and the manual is in it
       if (s.modal && WAR && s.buttons.length) { await snap('a choice'); await click(s.buttons[s.buttons.length - 1][1]); await nap(400); continue; }      // what is asked is laid over everything, so its last answer is the last button
       if (s.modal) { await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await nap(400); continue; }
       if (s.done) return s;
@@ -162,7 +163,7 @@ async function battle(p, tag, notes) {
     // past the film or the letter, the road map, the talk in camp and the camp
     if (await button(s, 'March', 'To the beach')) await nap(1500);
     else if (s.buttons.some(x => /Skip/.test(x[0]))) await p.keyboard.press('Escape');
-    else if (save && !save.save && !s.buttons.length) await p.keyboard.press('Space');
+    else if (save && !save.save && !s.buttons.length) { await p.keyboard.press('1'); await p.keyboard.press('Space'); }      // a road to pick, or a page to turn
     else if (s.buttons.length === 1) await click(s.buttons[0][1]);
     await nap(500);
   }

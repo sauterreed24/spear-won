@@ -56,6 +56,13 @@ func _init(f: Field, dye: Color) -> void:
 	add_child(mi)
 	visible = false
 
+## one of them drawn once behind the curtain, so that the first real one doesn't hold the game up
+static func warm(f: Field, stage: Node3D, at: Vector3) -> void:
+	var l := GroundLine.new(f, Color.WHITE)
+	stage.add_child(l)
+	l.global_position = Vector3.ZERO
+	l.aim(PackedVector2Array([Vector2(at.x, at.z), Vector2(at.x + 1.0, at.z), Vector2(at.x + 2.0, at.z)]), 0, true)
+
 static func release() -> void: _shader = null; _ghost = null
 
 func fade(k: float) -> void:
