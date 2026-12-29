@@ -607,6 +607,7 @@ func _so_far() -> void:
 	Audio.ambience(0.4, 0.3)
 	# what came of it is read over the painting, with the battlefield left behind
 	film.settle()
+	if is_instance_valid(ui): ui.visible = false
 	var over := layer.layer
 	layer.layer = (film.get_parent() as CanvasLayer).layer + 1
 	var lines := Pillars.ending(camp, k)

@@ -223,14 +223,19 @@ func _pillars(c: Campaign, what: String) -> void:
 		over.queue_free()
 		return
 	if what == "ending":
-		var m: Node = load("res://view/main.gd").new()
-		m.set_script(load("res://view/main.gd"))
+		var m: Node = load("res://view/main.tscn").instantiate()
+		add_child(m)
+		await get_tree().process_frame
 		m.camp = c
-		over.add_child(m)
-		m._modal("The Pillars, autumn 319 BC", Pillars.ending(c, "menon") + ["[color=#eabd45]That's the end of %s's story.[/color]" % c.data.name], ["The men"])
-		for i in 6: await get_tree().process_frame
+		m._so_far()
+		var pf: PillarsScene = null
+		while pf == null: await get_tree().process_frame; for x in m.find_children("*", "PillarsScene", true, false): pf = x
+		while pf._cards.is_empty(): pf._go = true; await get_tree().process_frame
+		pf.press(1, true)
+		var till := Time.get_ticks_msec() + 9000
+		while Time.get_ticks_msec() < till: await get_tree().process_frame
 		await shot("ending")
-		over.queue_free()
+		over.queue_free(); m.queue_free()
 		return
 	var film_ := PillarsScene.new(c)
 	over.add_child(film_)
