@@ -2,7 +2,7 @@ class_name Retreat
 extends RefCounted
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7). A battle that is lost, or as good as lost, can be left behind:
 ## somebody holds the rear, the marshal on the wing gets the army away and takes the credit for it, and the war goes on to
-## the next chapter. From Eryx to Vesuvius, and never twice running.
+## the next chapter. From Eryx to Rome, and never twice running.
 ##
 ## The page is page(b), and sound(camp, b, who) does it. Pass it the campaign the battle was fought with, not one reloaded
 ## from before it. What became of the rearguard is heard in camp (tonight).
@@ -12,7 +12,7 @@ extends RefCounted
 ## envoy is waiting for an answer), "waiting" (nobody knows), "back", "ransomed", "sold", "wing". due: the chapter it is told in
 
 const FIRST := 1                ## chapters, from Eryx
-const LAST := 9                 ## to Vesuvius
+const LAST := 10                ## to Rome
 const FROM := 4                 ## the first turn it can be sounded in battle
 const UNDER := 100.0 / 3.0      ## and what our bar must be below
 const SHOWN := 3
@@ -21,7 +21,7 @@ const GROUND := ["hill", "forest", "ford"]
 const RANSOM := 100             ## in tens of drachmae, as in the war chest
 const HALF := 0.5
 const DOWN := 2.0 / 3.0          ## Menon's strength in the next battle if he fell in this one
-const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan", 7: "hastati", 8: "hastati", 9: "hastati"}      ## the company more they bring to each
+const MORE := {1: "libyan", 2: "libyan", 3: "libyan", 4: "numidian", 5: "libyan", 6: "libyan", 7: "hastati", 8: "hastati", 9: "hastati", 10: "hastati"}      ## the company more they bring to each
 
 ## which of a chapter's options the marshal takes, and the words for it
 const CHOICE := {
@@ -34,7 +34,8 @@ const CHOICE := {
 	"byrsa": [1, "Perdiccas burns Carthage."],
 	"forks": [0, "Craterus lets the men who sat down go home with their swords."],
 	"luceria": [0, "Papirius marches the garrison of Luceria out under a yoke."],
-	"vesuvius": [0, "The Romans carry Decius home, and the whole city comes out to look at him."]}
+	"vesuvius": [0, "The Romans carry Decius home, and the whole city comes out to look at him."],
+	"rome": [0, "Rome shuts its gates and goes back to work."]}
 const LOG := {
 	"eryxA": "Driven off the mountain. Ptolemy made friends of the Elymians",
 	"eryxB": "Driven off the mountain. Ptolemy looted the sanctuary",
@@ -45,7 +46,8 @@ const LOG := {
 	"byrsa": "Beaten back from the walls of Carthage. Perdiccas starved it out and burned it",
 	"forks": "Beaten at the Caudine Forks. Craterus let the prisoners go home with their swords",
 	"luceria": "Beaten at Luceria. Papirius has the town, and Seleucus got the army away",
-	"vesuvius": "Beaten under Vesuvius. Perdiccas got the army away over the hills"}
+	"vesuvius": "Beaten under Vesuvius. Perdiccas got the army away over the hills",
+	"rome": "Beaten outside Rome. Perdiccas got the army away up the river"}
 
 ## at the Forks there may be nobody to let go: they shut nobody in, or everybody they shut in got out
 const NOBODY := {"choice": "There are no prisoners to settle about. The Romans march on to Luceria.",
@@ -191,7 +193,7 @@ static func sound(camp: Campaign, b: Battle, who: String) -> Dictionary:
 	# a winter in Sicily between the acts, or the crossing to Italy: everyone who can come back has
 	if out.act_end: camp.mend()
 	Rivals.trim(camp)
-	# (the evening before Vesuvius is the last there is, so one who is lost at Luceria walks in at once)
+	# (the evening before Rome is the last there is, so one who is lost under Vesuvius walks in at once)
 	evening(camp)
 	return out
 
@@ -380,6 +382,11 @@ static func _told(sc: Scenario, down: bool) -> Array:
 				else {"c": "scout", "t": "They haven't come after us. Decius is with them. He's got his cloak over his head still, and they've left a space all round him."},
 			{"c": "ptolemy", "t": "There were people along the road from Nola, throwing flowers. They'd come out to see if it had worked."},
 			{"c": "perdiccas", "t": "The king asked who gave the order to go back, so I told him it was me. Somebody had to have a voice.", "dead": {"c": "perdiccas", "t": "Nobody gave the order, so I did. Somebody has to."}}], []]
+		"rome": return [[
+			{"c": "perdiccas", "sub": "Who brought the army off", "t": "Up the river and over the ford, and nobody came after us. I looked back and they were putting washing out on the wall."},
+			{"c": "scout", "t": "There's a man out there already with a measuring rod. I think it's the one who bought the field."},
+			{"c": "ptolemy", "t": "We came to see what Rome does when it has lost everything. I don't think we've seen it yet."},
+			{"c": "perdiccas", "t": "The king asked who told the army to come away. I said it was me, and he said it ought to have been {H}, about an hour sooner.", "dead": {"c": "perdiccas", "t": "I told them to come away. It ought to have been you, {H}, about an hour sooner."}}], []]
 	return [[], []]
 
 # ---- the lines of the evenings after that take a win for granted

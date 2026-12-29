@@ -183,6 +183,7 @@ func _from_title(what: String, arg: Variant, saved: Campaign) -> void:
 			camp = saved
 			diff = float(saved.data.get("diff", 1.0))
 			if int(saved.data.ch) == 0: _start(camp)
+			elif int(saved.data.ch) >= Campaign.CHAPTERS.size(): _so_far()
 			else: _open_camp()
 		"new": _new_campaign(float(arg))
 		"war_go": _continue_war()
@@ -578,12 +579,24 @@ func _on_finished(won: bool) -> void:
 	if sm.final: await _so_far(); return
 	_open_camp()
 
-## the last battle there is so far has been fought: what is waiting on the road, the men, and back to the title
+## Rome is behind them: the Pillars, a name, what came of it, the men, and back to the title
 func _so_far() -> void:
-	var lines := [_who_i_am()]
-	lines.append_array(Story.act_three_so_far(camp.data.flags))
-	lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
-	await _modal("Act III · So far", lines, ["The men"])
+	camp.data.ended = ""
+	camp.save()
+	var film := _raise_film(PillarsScene.new(camp)) as PillarsScene
+	_asleep(true)
+	Audio.music("theme")
+	film.play()
+	var k := await film.ask()
+	camp.data.ended = k
+	camp.save()
+	await film.shout(k, [])
+	_asleep(false)
+	Audio.ambience(0.4, 0.3)
+	await film.leave(0.6)
+	var lines := Pillars.ending(camp, k)
+	lines.append("[color=#eabd45]That's the end of %s's story.[/color]" % camp.data.name)
+	await _modal("The Pillars, autumn 319 BC", lines, ["The men"])
 	var bye := MenScreen.new()
 	_root_ui().add_child(bye)
 	await bye.farewell(camp)
@@ -1559,7 +1572,7 @@ func _cavalry(out: String) -> void:
 
 ## every story battle (or the ones named) as it opens, then at fighting distance behind Menon
 func _tour(out: String, only: Array) -> void:
-	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 	for key: String in order:
 		if not only.is_empty() and not only.has(key): continue
 		camp = Campaign.create()
@@ -1701,7 +1714,7 @@ func _opening_run(out: String, secs: Array, hour := false) -> void:
 
 func _look_shot(out: String, a: Array) -> void:
 	camp = Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}[a[0]]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}[a[0]]
 	var bt := Chapters.make(a[0]).build(camp, 1.0, 11)
 	bt.take_events()
 	_clear()

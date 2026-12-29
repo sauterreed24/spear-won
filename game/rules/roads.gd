@@ -12,7 +12,7 @@ const LATE := 3
 
 ## places on the campaign map: [lon, lat]
 const AT := {"beach": [12.47, 37.71], "eryx": [12.60, 38.04], "halycus": [13.44, 37.50], "lily": [12.45, 37.80],
-	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13], "luceria": [15.27, 41.49], "vesuvius": [14.50, 40.84]}
+	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13], "luceria": [15.27, 41.49], "vesuvius": [14.50, 40.84], "rome": [12.52, 41.93]}
 
 ## where things stand when the map opens
 const NEWS := {
@@ -24,7 +24,8 @@ const NEWS := {
 	"byrsa": "Hanno's army broke at Tunis. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps.",
 	"forks": "Carthage is yours. A Samnite named Gavius Pontius has crossed the sea to ask for the king who took it. He says both consuls of Rome will march into a pass near Caudium, and he hasn't the men to keep them there.",
 	"luceria": "Rome has sent Lucius Papirius Cursor to take Luceria back from the Samnites. He has the town shut in and he knows you're coming. He's been asking people who fought you what it was like.",
-	"vesuvius": "The road to Rome goes back over the hills and round the foot of Vesuvius. The Romans are standing on it. Publius Decius Mus has the command, and on that ground twenty years ago his father gave himself to the gods of the dead and won."}
+	"vesuvius": "The road to Rome goes back over the hills and round the foot of Vesuvius. The Romans are standing on it. Publius Decius Mus has the command, and on that ground twenty years ago his father gave himself to the gods of the dead and won.",
+	"rome": "Nobody is standing on the road to Rome. The Senate has met every day since Vesuvius and they haven't sent anybody to talk. The marshals would like to know what happens when you get there."}
 
 const ALL := {
 	"eryx": [{"n": "", "by": "", "line": [[12.47, 37.71], [12.56, 37.78], [12.56, 37.90], [12.60, 38.04]]}],
@@ -99,7 +100,16 @@ const ALL := {
 		{"n": "Back through the Forks", "tag": 0.45, "by": "The short way, through the valley at Caudium and out at the bottom. The trees are still lying where they fell. Some of Decius' men are out watching the other road.",
 			"say": ["scout", "We came through the valley at night and nobody wanted to stop, so they're tired. Some of his horse and light troops are still over by Nola, waiting for us."],
 			"late": ["equites", "velites"], "fat": 70,
-			"line": [[15.27, 41.49], [15.02, 41.32], [14.80, 41.16], [14.62, 41.12], [14.48, 41.04], [14.40, 40.94], [14.50, 40.84]]}]
+			"line": [[15.27, 41.49], [15.02, 41.32], [14.80, 41.16], [14.62, 41.12], [14.48, 41.04], [14.40, 40.94], [14.50, 40.84]]}],
+	"rome": [
+		{"n": "By the Latin towns", "tag": 0.62, "by": "Up the Latin road and round by Praeneste and Tibur. They were at war with Rome twenty years ago and they'll pay to see this. Rome gets another week.",
+			"say": ["ptolemy", "Praeneste paid. So did Tibur, and they'd like it kept quiet. Rome has had a week longer to get people up on that wall."],
+			"gold": 150, "sup": {"kit": 1}, "foes": [["principes", 11]],
+			"line": [[14.50, 40.84], [14.21, 41.10], [13.83, 41.48], [13.35, 41.66], [13.05, 41.80], [12.88, 41.88], [12.78, 41.98], [12.52, 41.93]]},
+		{"n": "Along the sea", "tag": 0.4, "by": "Formiae, Tarracina and across the marsh by night, with the flies. Some of the men they've called up are still walking in from the country.",
+			"say": ["scout", "We came over that marsh in the dark and half the army's been bitten. But there's a couple of their companies still out on the farms, looking for their boots."],
+			"late": ["hastati", "velites"], "fat": 70,
+			"line": [[14.50, 40.84], [14.20, 41.07], [13.86, 41.20], [13.60, 41.26], [13.25, 41.31], [12.92, 41.47], [12.66, 41.68], [12.52, 41.93]]}]
 }
 
 static func of(id: String) -> Array: return ALL.get(id, [])
@@ -178,6 +188,8 @@ static func apply(sc: Scenario) -> void:
 	if late.size(): sc.state.late = late
 	var boss: Unit = null
 	for u in b.units: if u.boss != "" and u.side == "B": boss = u
+	# outside Rome there's no general to put them beside
+	if boss == null: for u in b.units: if u.side == "B" and boss == null: boss = u
 	for f: Array in r.get("foes", []):
 		var h := b.free_near(b.hex_of(boss)) if boss else null
 		if h == null: continue

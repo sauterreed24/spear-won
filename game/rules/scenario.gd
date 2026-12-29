@@ -200,6 +200,8 @@ func fate() -> String: return "taken"
 func pursued() -> bool: return true
 ## was this army raised by Carthage? The men who get away from one of those fight in the next
 func of_carthage() -> bool: return true
+## is there no breaking his army, whatever becomes of it (Halt)
+func unbroken() -> bool: return false
 ## has it heard that you let beaten men go
 func heard_of_us() -> bool: return true
 ## an army has broken, before anyone runs
