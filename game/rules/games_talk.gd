@@ -290,7 +290,10 @@ const WING_AT := {
 		"I read his tablet. He spells my name wrong and he has my drill right. I'll do something else today, and I won't enjoy it."]},
 	"vesuvius": {"perdiccas": ["That's three leaves on a horse, and you want me to let him past?",
 		"Alive, then. Fine. If my men get hold of him first I expect it to be written down that they did.",
-		"I've sat by one dead man who wasn't. Tell your lads to keep out of the way and mine will have his arms."]}}
+		"I've sat by one dead man who wasn't. Tell your lads to keep out of the way and mine will have his arms."]},
+	"rome": {"perdiccas": ["Nobody has ever walked in there with an army behind him. I'd like to be first, and I don't much mind who's second.",
+		"You can hold your ford, {H}. I'm going over there to knock.",
+		"If I hear anybody shout for us to come back I shall assume it was the wind."]}}
 
 # ------------------------------------------------------------------ the secrets, and the bone from Opis
 
@@ -465,7 +468,16 @@ const JUDGE := {
 		"mine": [["You told four thousand men to stand still and get out of the way, and they did it. I couldn't always get them to. {R} Shout your own name, {H}.",
 				"You told four thousand men to stand still and get out of the way, and they did it. He couldn't always get them to. {R} It's yours, {H}."],
 			["{W} has been explaining to me how close he was. {R} It's yours, {H}. Shout it loudly, he's just behind you.",
-				"{W} has been explaining how close he was. {R} It says {H}."]]}}
+				"{W} has been explaining how close he was. {R} It says {H}."]]},
+	"rome": {
+		"his": [["{W} went and knocked on the gate of Rome. {R} It's his. Say it before he does.",
+				"{W} went and knocked on the gate of Rome. {R} It's his."],
+			["I wasn't going to give anybody this one. {R} But I can count. {W}.",
+				"Nobody ought to have this one. {R} But it says {W}."]],
+		"mine": [["You stopped my army. I've been sitting here trying to be angry about it. {R} It's yours, {H}, and I hope you never have to shout another.",
+				"You stopped the army, and it stopped. {R} It's yours, {H}."],
+			["{W} would have it that we'd be inside by now. {R} We'd be inside, and there'd be four of us. Your name, {H}.",
+				"I still say we'd be inside by now. {R} It's yours, {H}."]]}}
 ## when neither of them broke anybody
 const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
 		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],
@@ -474,7 +486,8 @@ const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth coun
 const JUDGE_NONE_SELF := "We won, and neither of us broke anybody worth counting. Even goes to the marshal, so it's me."
 ## when it's Perdiccas who reads out his own name after the king's death, where any of the four may have had the wing
 const JUDGE_SELF := ["That's done, then. I had the best of the day. {R}", "I've read it through and it says what I hoped it would. {R} The day's mine.",
-	"Somebody else can read this one out if they'd like to. No? {R} So it's me again."]
+	"Somebody else can read this one out if they'd like to. No? {R} So it's me again.",
+	"I had my hand on it. {R} Write that down next to my name."]
 
 const REASONS := {
 	"his": {"boss": "He had {G} himself.", "spear": "His men got to the spear first.", "n": "He broke {n} of them.", "one": "He broke one of them, and that was enough."},
@@ -602,6 +615,7 @@ const SOUND := ["Fall back! By files, and nobody runs! Bring anyone who can walk
 
 ## on the button that does it. {W} is the marshal on the wing, or Perdiccas
 const PRICE := "The war goes on. {W} takes the credit."
+const PRICE_LAST := "This is as far as the army goes. {W} takes the credit."
 
 ## the captain whose company is told to hold the rear. Any voice will do
 const REAR := ["How long do you want us to hold? No, don't say. Just go.",
@@ -810,7 +824,7 @@ static func judgement(camp: Campaign, b: Battle, page: Dictionary) -> Array:
 	var l := _kings(two, {"W": w, "R": reason(b, page, false)})
 	# he reads out his own
 	if page.who == "perdiccas":
-		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[maxi(0, ["lily", "byrsa", "vesuvius"].find(key))] if "{W}" in str(two[1]) and not mine else two[1], {"W": w, "R": reason(b, page, true)})
+		l.dead.t = JUDGE_NONE_SELF if none else _fill(JUDGE_SELF[maxi(0, ["lily", "byrsa", "vesuvius", "rome"].find(key))] if "{W}" in str(two[1]) and not mine else two[1], {"W": w, "R": reason(b, page, true)})
 	var out := [l]
 	if Rivals.of(b).get("left", false): out.append(line(camp, "left", page.who))
 	if page.final: out.append(_kings(HEIR[page.says], {"W": name_of(page.says)}))
@@ -907,7 +921,7 @@ static func captain(camp: Campaign, m: Dictionary, moment: String) -> Dictionary
 static func sounded(camp: Campaign, wing := "") -> Array:
 	return [{"c": "menon", "t": pick(camp, "sound", SOUND)}, line(camp, "rear", wing) if wing != "" else {"c": "captain", "t": pick(camp, "rear", REAR)}]
 
-static func price(wing: String) -> String: return _fill(PRICE, {"W": name_of(wing if wing != "" else "perdiccas")})
+static func price(wing: String, last := false) -> String: return _fill(PRICE_LAST if last else PRICE, {"W": name_of(wing if wing != "" else "perdiccas")})
 
 ## the evening after: the king, and the man who took the wreath for it
 static func credit(camp: Campaign, wing: String) -> Array:
@@ -991,6 +1005,7 @@ static func all() -> Array:
 	for t: String in SOUND: put.call("sound", "menon", t)
 	for t: String in REAR: put.call("rear", "captain", t)
 	put.call("price", "", PRICE)
+	put.call("price last", "", PRICE_LAST)
 	for k: String in FATES: for t: String in FATES[k]: put.call("rear " + k, "", t)
 	for two: Array in LOST: kings.call("lost", two)
 	return out

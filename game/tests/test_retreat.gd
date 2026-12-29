@@ -1,7 +1,7 @@
 extends GutTest
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7, and 13's test 8)
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 const TAKES := {"eryxA": ["elyAlly"], "eryxB": ["elySubject", "looted"], "halycus": ["agaBetrayed"], "lily": ["sacked"], "landing": ["fleetKept"], "tunis": ["bomilcarDeal"], "byrsa": ["carthBurned"]}
 
 func _camp(ch: int) -> Campaign:
@@ -205,15 +205,15 @@ func test_the_man_who_walks_back_in() -> void:
 	assert_eq(Retreat.tonight(c), {})
 	assert_true(_has(c, x[1]).size() > 0)
 
-func test_by_vesuvius_at_the_latest() -> void:
+func test_by_rome_at_the_latest() -> void:
 	for s in 60:
-		var c := _camp(8)
-		var b := _lost("luceria", c, 200 + s)
+		var c := _camp(9)
+		var b := _lost("vesuvius", c, 200 + s)
 		var u := Retreat.rear(b)[0]
 		if Retreat.roll(b, u) != "waiting": continue
 		var r: Dictionary = u.rec
 		Retreat.sound(c, b, r.uid)
-		assert_true(_has(c, r).size() > 0, "he's in camp before Vesuvius")
+		assert_true(_has(c, r).size() > 0, "he's in camp before Rome")
 		assert_eq(Retreat.tonight(c).fate, "back")
 		return
 	fail_test("nobody got away")
@@ -336,7 +336,33 @@ func test_what_the_enemy_says_we_have_taken() -> void:
 	assert_false("a hill and" in Retreat.taken({"lost_eryx": true}))
 
 func test_nothing_is_promised_after_the_last_battle() -> void:
-	for id: String in ["byrsa", "forks", "luceria", "vesuvius"]:
+	for id: String in ["byrsa", "forks", "luceria", "vesuvius", "rome"]:
 		var c := _camp(Campaign.CHAPTERS.find_custom(func(x: Dictionary) -> bool: return x.id == id))
 		var said := " ".join(Retreat.page(_lost(id, c)).price)
-		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "vesuvius", "%s: %s" % [id, said])
+		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "rome", "%s: %s" % [id, said])
+
+func test_a_field_that_was_given_up_cant_be_started_over() -> void:
+	var c := _camp(3)
+	var m := Main.new()
+	m.camp = c
+	m.view = BattleView.new()
+	m.view.b = _lost("lily", c)
+	assert_true(m.can_start_over())
+	Retreat.sound(c, m.view.b, "")
+	assert_false(m.can_start_over(), "the campaign has gone on to the next one")
+	m.view.free()
+	m.free()
+
+func test_after_rome_you_hear_what_became_of_them_there_and_then() -> void:
+	for i in 12:
+		var c := _camp(10)
+		c.data.talents = 0 if i % 2 else 500
+		var b := _lost("rome", c, i + 1)
+		var u: Unit = Retreat.rear(b)[0]
+		var got := Retreat.sound(c, b, u.rec.uid)
+		assert_true(got.final)
+		assert_false("Nobody has heard" in got.stayed, got.stayed)
+		assert_true(["None of them", "walked in", "Rome sold", "Rome has"].any(func(x: String) -> bool: return x in got.stayed), got.stayed)
+		# whoever is on the last page came back, and whoever came back is on it
+		assert_eq(c.data.roster.any(func(r: Dictionary) -> bool: return r.uid == u.rec.uid), "walked in" in got.stayed or "Rome sold" in got.stayed, got.stayed)
+	assert_false("war goes on" in GamesTalk.price("perdiccas", true))

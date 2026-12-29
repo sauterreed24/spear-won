@@ -93,3 +93,53 @@ func test_a_single_battle_from_the_menu_to_the_result() -> void:
 	assert_false(FileAccess.file_exists(Main.FIELD_SAVE))
 	m.queue_free()
 	await get_tree().process_frame
+
+## a field with a battle on it that is about to be over
+func _on_the_field(m: Main) -> BattleView:
+	m._clear()
+	m.camp = Campaign.create()
+	m.camp.save()
+	m.after = {}
+	var b := Chapters.make("beach").build(m.camp, 1.0, 5)
+	b.take_events()
+	m.view = BattleView.new()
+	m.add_child(m.view)
+	m.view.setup(b, m.camp)
+	m.view.finished.connect(m._on_finished)
+	return m.view
+
+func test_a_battle_that_was_left_has_no_ending() -> void:
+	var m := await _main()
+	var old := _on_the_field(m)
+	m._clear()
+	old.finished.emit(false)
+	assert_eq(m.after, {}, "how it ended isn't written into the next one")
+	assert_false(FileAccess.file_exists(Main.BATTLE_SAVE))
+	# started over: the old field is still up for a moment while the curtain comes down
+	old = _on_the_field(m)
+	m._start(m.camp)
+	assert_eq(m.view, old)
+	old.finished.emit(false)
+	assert_eq(m.after, {})
+	m.queue_free()
+	await get_tree().process_frame
+
+func test_a_battle_doesnt_end_underneath_the_menu() -> void:
+	var m := await _main()
+	var v := _on_the_field(m)
+	v.finished.disconnect(m._on_finished)
+	var ended := [0]
+	v.finished.connect(func(_w: bool) -> void: ended[0] += 1)
+	v.spd = 20.0
+	v.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+	v.play([{"e": "end", "win": false}])
+	var till := Time.get_ticks_msec() + 700
+	while Time.get_ticks_msec() < till: await get_tree().process_frame
+	assert_eq(ended[0], 0, "it waits for the menu to close")
+	get_tree().paused = false
+	till = Time.get_ticks_msec() + 3000
+	while ended[0] == 0 and Time.get_ticks_msec() < till: await get_tree().process_frame
+	assert_eq(ended[0], 1)
+	m.queue_free()
+	await get_tree().process_frame

@@ -535,7 +535,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	var tri := DB.counter(a.cls, d.cls)
 	if tri != 1.0:
 		mult *= tri
-		mods.append([("%s beats %s" % [DB.cls_name(a.cls), DB.cls_name(d.cls).to_lower()]) if tri > 1 else "Bad match-up", tri])
+		mods.append([("%s %s %s" % [DB.cls_name(a.cls), "beats" if a.cls in ["heavy", "pike", "cav", "lcav", "siege", "hero"] else "beat", DB.cls_name(d.cls).to_lower()]) if tri > 1 else "Bad match-up", tri])
 	if ranged and wx_miss() < 1.0:
 		mult *= wx_miss(); mods.append([DB.weather(weather).n, wx_miss()])
 	var flank := 0

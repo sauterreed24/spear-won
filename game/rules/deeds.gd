@@ -103,6 +103,9 @@ static func story(sm: Dictionary, camp: Campaign) -> Array:
 		if float(camp.data.get("diff", 1.0)) > 1.1: ids.append("comp")
 	return gain(ids)
 
+## the story can be finished without the last battle being won
+static func ended(camp: Campaign) -> Array: return gain(["story"] + (["comp"] if float(camp.data.get("diff", 1.0)) > 1.1 else []))
+
 ## the end of a war, won or lost. A win also keeps the fewest turns it took for that power
 static func war(b: Battle, won: bool) -> Array:
 	var w := b.scenario as War

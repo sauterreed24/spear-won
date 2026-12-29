@@ -397,7 +397,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 	var war := b.mode == "war"
 	var men := b.side_units("A")
 	# he comes first and the rest in the order they joined, so a tile is found where it was a moment ago
-	if war: men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.id < y.id if x.hero == y.hero else x.hero)
+	men.sort_custom(func(x: Unit, y: Unit) -> bool: return x.id < y.id if x.hero == y.hero else x.hero)
 	var dye: Color = (UnitNode.sides.get("A", Color("#4a2f7a")) as Color)
 	if UnitNode.sides.has("A"): dye = dye.darkened(0.45)
 	var ids := {}
@@ -530,7 +530,8 @@ const TILE_LEAST := 34.0
 func _place_roll(vs: Vector2) -> void:
 	var room := vs.y - roll.position.y - 10.0
 	if not _in_war:
-		roll.size = Vector2(0, maxf(60.0, (card.position.y if card.visible else vs.y) - roll.position.y - 10.0))
+		# room for the card is left whether it's up or not, or picking a company would move the others about
+		roll.size = Vector2(0, maxf(60.0, minf(vs.y - CARD_TALL, card.position.y if card.visible else vs.y) - roll.position.y - 10.0))
 		return
 	var n := _tiles.size()
 	if n == 0: return
@@ -540,6 +541,7 @@ func _place_roll(vs: Vector2) -> void:
 	_roll_off = clampf(_roll_off, 0.0, over)
 	roll.position.y -= _roll_off
 	roll.size = Vector2(48.0, maxf(room, n * (px + 5.0)) + _roll_off)
+const CARD_TALL := 268.0         ## as tall as the card of a company with a captain gets
 var _roll_off := 0.0             ## how far it has been scrolled
 
 func _roll_wheel(ev: InputEvent) -> void:
@@ -926,7 +928,7 @@ func show_unit(u: Unit, b: Battle) -> void:
 			one.add_child(UIKit.label(DB.trait_def(k).n, 15, UIKit.GREEN))
 			fl.add_child(one)
 	if u.d.has("desc") and not u.hero and u.side != "A":
-		var dsc := UIKit.label(PieceE.about(b, u) if Vow.is_he(b, u) else str(u.d.desc), 14, Color(UIKit.CREAM, 0.7))
+		var dsc := UIKit.label(PieceE.about(b, u) if Vow.is_he(b, u) else Halt.ABOUT.get(u.name, str(u.d.desc)) if Halt.on(b) else str(u.d.desc), 14, Color(UIKit.CREAM, 0.7))
 		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dsc.custom_minimum_size.x = 300
 		dsc.size.x = 300
@@ -1246,7 +1248,7 @@ func _fc_side(u: Unit, lose: float, col: Color) -> Control:
 ## one figure of the two that matter, large, with what it is under it
 func _fc_blow(n: String, what: String, col: Color, odds: String, odds_col: Color) -> Control:
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", -3)
+	vb.add_theme_constant_override("separation", 0)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(UIKit.label(n, 28, col, UIKit.bold_font))
 	vb.add_child(UIKit.label(what, 15, UIKit.MUTED.lightened(0.2)))

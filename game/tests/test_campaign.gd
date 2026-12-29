@@ -137,7 +137,7 @@ func test_the_second_act_ends_at_carthage() -> void:
 	assert_eq(sm.id, "byrsa")
 	assert_true(c.flag("carthAga"))
 	assert_gt(Story.act_two_end(c.data.flags).size(), 2)
-	for id in ["landing", "tunis", "byrsa", "forks", "luceria", "vesuvius"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
+	for id in ["landing", "tunis", "byrsa", "forks", "luceria", "vesuvius", "rome"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
 	assert_eq(int(c.data.ch), 7)
 	assert_eq(c.chapter_meta().id, "forks")
 
@@ -159,7 +159,7 @@ func test_a_finished_campaign_sails_for_italy() -> void:
 	assert_true(Ring.on(b))
 
 ## and one that was over when the Forks was goes on to Luceria
-func test_the_last_battle_so_far_ends_the_story() -> void:
+func test_the_last_battle_ends_the_story() -> void:
 	var c := Campaign.create()
 	c.data.ch = 7
 	var f := Chapters.make("forks").build(c, 1.0, 3)
@@ -181,9 +181,15 @@ func test_the_last_battle_so_far_ends_the_story() -> void:
 	b.start()
 	b._finish(true, "")
 	sm = c.win_battle(b, b.scenario.choose(0))
+	assert_false(sm.final, "nor is Vesuvius")
+	c = Campaign.from_json(c.to_json())
+	assert_eq(c.chapter_meta().id, "rome")
+	b = Chapters.make("rome").build(c, 1.0, 3)
+	b.start()
+	b._finish(true, "")
+	sm = c.win_battle(b, b.scenario.choose(0))
 	assert_true(sm.final)
 	assert_false(sm.act_end)
-	assert_gt(Story.act_three_so_far(c.data.flags).size(), 2)
 	assert_eq(int(c.data.ch), Campaign.CHAPTERS.size())
 	var back := Campaign.from_json(c.to_json())
 	assert_eq(int(back.data.ch), Campaign.CHAPTERS.size(), "nothing opens it again")

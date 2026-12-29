@@ -19,15 +19,19 @@ var _cards: Array[Card] = []
 var _row: HBoxContainer
 var _guard: PressGuard
 var _hot := -1
+var table := 0                    ## which of the shots the names come up over
 var _by_key := false             ## and it was the keyboard that lit it
 
 func _init(c: Campaign = null, b: Battle = null, p := {}, said := []) -> void:
 	camp = c; page = p; told = said
 	if c: hero = str(c.data.name)
 	ch = b.chapter if b else 1
-	var list: Array[VaseShot] = [VaseGames.Table.new(page.get("reader", "alexander"), page.get("who", ""), ch)]
+	var list: Array[VaseShot] = [_first()]
 	super(list)
 	wants(["op_lamp", "op_cup_drop", "drill_shout", "shield1", "shield2", "shields_down", "drill_turn", "horn"])
+
+## where it's told
+func _first() -> VaseShot: return VaseGames.Table.new(page.get("reader", "alexander"), page.get("who", ""), ch)
 
 func _ready() -> void:
 	super()
@@ -46,7 +50,7 @@ func name_of(k: String) -> String: return hero if k == "menon" else GamesTalk.na
 func ask() -> String:
 	await painted()
 	voice("op_lamp", -14.0)
-	cut(0)
+	cut(table)
 	await rest(1.0)
 	for i in told.size():
 		if i == told.size() - 1 or skipping: break
@@ -153,6 +157,14 @@ func shout(k: String, lines: Array) -> void:
 		await rest(time_for(str(l.t)))
 	quiet()
 
+## it's only something to look at from here on: whatever is read over it has the mouse and the keys
+func settle() -> void:
+	quiet()
+	_row.visible = false
+	_skip.visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process_unhandled_key_input(false)
+
 ## they give it back three times over, and beat time to it
 func _answer_sounds() -> void:
 	for i in 5:
@@ -189,24 +201,25 @@ class Card extends Button:
 		var slim := f.size.x < 900
 		var por := UIKit.Portrait.new(o.k, "", 64 if slim else 84 if f.page.options.size() > 2 else 116)
 		por.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hb.add_child(por)
+		if o.k != Pillars.NOBODY and not o.has("bare"): hb.add_child(por)
+		else: por.free()
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		vb.add_theme_constant_override("separation", 4)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(vb)
-		var t := UIKit.title("Shout %s" % f.name_of(o.k), 22 if slim else 25 if f.page.options.size() > 2 else 31, UIKit.GOLD if o.ok else UIKit.MUTED)
+		var t := UIKit.title(str(o.t) if str(o.get("t", "")) != "" else "Shout %s" % f.name_of(o.k), 22 if slim else 25 if f.page.options.size() > 2 else 31, UIKit.GOLD if o.ok else UIKit.MUTED)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(t)
 		# what each of them did today, or how often each has been shouted when it's the last one
-		var n_ := Rivals.wreaths(f.camp, o.k) + (1 if o.k == f.page.earned else 0) if f.page.final else int(f.page.mine if o.k == "menon" else f.page.his) if o.k in ["menon", f.page.who] else 0
+		var n_ := Rivals.wreaths(f.camp, o.k) + (1 if o.k == f.page.earned else 0) if f.page.final and o.k != Pillars.NOBODY else int(f.page.mine if o.k == "menon" else f.page.his) if o.k in ["menon", f.page.who] else 0
 		if n_ > 0: vb.add_child(Leaves.new(n_, f.page.final, slim))
 		var d := MenScreen.text(o.d, 16 if slim else 18, (UIKit.CREAM if int(o.get("cost", 0)) == 0 else Color("#f0b078")) if o.ok else Color("#f08a78"))
 		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(d)
-		if not o.ok: por.modulate = Color(0.6, 0.58, 0.56)
+		if not o.ok and is_instance_valid(por): por.modulate = Color(0.6, 0.58, 0.56)
 		mouse_entered.connect(func() -> void: film.hot(i))
 		pressed.connect(func() -> void: film.press(i))
 		dress()

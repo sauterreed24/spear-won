@@ -2,7 +2,7 @@ extends GutTest
 ## What is said about the Funeral Games: every key the rules can ask for has words behind it, every line keeps the house
 ## rules, nobody but the king speaks for the king, and what Seleucus did at Opis is kept back until it's told.
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 const THREE := ["wing", "saved", "robbed", "borrowed", "ran", "left", "asks", "agreed", "refused", "gives", "shouted", "gift", "passed", "fair", "minds", "rear", "credit"]
 const ONCE := ["kept", "told"]
 
@@ -114,7 +114,7 @@ func test_the_page_and_the_shout() -> void:
 					assert_gte(s.size(), 2, "%s %s" % [key, o.k])
 					assert_eq(s[0].c, "menon")
 					for x in s: _good("%s shout %s" % [key, o.k], x, dead)
-	assert_eq(seen.size(), 40, "a different one for every battle, winner and king")
+	assert_eq(seen.size(), 44, "a different one for every battle, winner and king")
 
 func test_the_reason_is_what_happened() -> void:
 	var c := _camp(2)
@@ -325,7 +325,7 @@ func test_a_battle_in_which_he_stayed_up_says_nothing() -> void:
 # ------------------------------------------------------------------ orders are given to men who are there
 
 func test_nobody_gives_an_order_to_a_company_you_havent_got() -> void:
-	for key: String in ["eryxA", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius"]:
+	for key: String in ["eryxA", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius", "rome"]:
 		for foot: String in ["slinger", "hypaspist"]:
 			var c := _camp(AT[key])
 			c.data.roster = [Campaign.rec(foot, 2), Campaign.rec(foot, 2)]

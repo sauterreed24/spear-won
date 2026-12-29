@@ -44,9 +44,16 @@ func _fit_ui() -> void:
 	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	w.content_scale_size = Vector2i(roundi(s.x / k), roundi(s.y / k))
 
+## a battle that has been left can still be playing its last blow, and how it ended is nobody's business any more
+func _left() -> void:
+	if view == null: return
+	for heard: Array in [[view.finished, _on_finished], [view.finished, _on_field_finished], [view.finished, _on_war_finished], [view.retreat_asked, retreat_asked]]:
+		if (heard[0] as Signal).is_connected(heard[1]): (heard[0] as Signal).disconnect(heard[1])
+
 func _clear() -> void:
 	Audio.duck(false)          # whatever was being shown held the music down, and it isn't there any more to let it go
 	get_viewport().disable_3d = false
+	_left()
 	if view: view.queue_free(); view = null
 	if ui: ui.queue_free(); ui = null
 
@@ -79,6 +86,7 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 		view.setup(bt, c, is_preview)
 		if dress.is_valid(): dress.call()
 		return true
+	_left()          # the old field stands a moment longer, until the curtain hides it
 	if not is_instance_valid(_curtain): _curtain = Curtain.raise(self, heading, film != null or view == null and ui == null)
 	var cur := _curtain
 	if film:
@@ -183,6 +191,7 @@ func _from_title(what: String, arg: Variant, saved: Campaign) -> void:
 			camp = saved
 			diff = float(saved.data.get("diff", 1.0))
 			if int(saved.data.ch) == 0: _start(camp)
+			elif int(saved.data.ch) >= Campaign.CHAPTERS.size(): _so_far()
 			else: _open_camp()
 		"new": _new_campaign(float(arg))
 		"war_go": _continue_war()
@@ -521,22 +530,35 @@ func _on_finished(won: bool) -> void:
 	var hud := view.hud
 	Audio.sting("victory" if won else "defeat")
 	if not won: await _defeat(b); return
+	# if he died in it, nobody has anything to say about anything until his hour is up
+	await _his_hour(b)
 	var i := int(after.get("choice", -1))
+	var tent: TentScene = null
 	if i < 0:
 		var o := sc.outro()
-		await view.forks.evening()
-		view.after_view()
-		await hud.say(_heard(o.lines))
-		var ops := []
-		for x in o.options: ops.append([x.t, x.s])
-		i = await hud.choose(str(o.get("head", "Victory")), o.prompt, ops) if ops.size() else 0
+		if o.has("tent") and not hud.auto:
+			tent = _raise_film(TentScene.new(camp, o, _heard(o.lines), b.chapter, Story.now(sc).has("kingDead"))) as TentScene
+			_asleep(true)
+			tent.play()
+			i = await tent.answer()
+		else:
+			await view.forks.evening()
+			view.after_view()
+			await hud.say(_heard(o.lines))
+			var ops := []
+			for x in o.options: ops.append([x.t, x.s])
+			i = await hud.choose(str(o.get("head", "Victory")), o.prompt, ops) if ops.size() else 0
 	var res := sc.choose(i)
 	if not after.has("choice"):
 		after.choice = i
 		_keep_after()
 		if res.has("fleet"): await view.watch_fleet(str(res.fleet))
-		await hud.say(_heard(res.lines))
-	await _his_hour(b)
+		if tent == null: await hud.say(_heard(res.lines))
+		else:
+			await tent.go_on(_heard(res.lines))
+			_asleep(false)
+			Audio.ambience(0.4, 0.3)
+			await tent.leave(0.5)
 	await _shout(b)
 	var noms := Company.nominees(b)
 	var best := 0
@@ -570,7 +592,7 @@ func _on_finished(won: bool) -> void:
 	if Rivals.report(sm.judged) != "": paras.append(Rivals.report(sm.judged))
 	for x: Dictionary in sm.captains: paras.append(x.says)
 	if sm.ask.size(): paras.append("[color=%s]%s[/color]" % ["#8fcf6a" if sm.ask[2] else "#f08a78", sm.ask[1]])
-	if sm.spoils.size(): paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
+	if sm.spoils.size() and not sm.final: paras.append("Found in the enemy baggage: %s." % " and ".join(sm.spoils))
 	paras.append("\n".join(Deeds.report(Deeds.story(sm, camp) + Deeds.plans(b), "Story")))
 	await _modal("%s · won" % sm.chapter, paras, ["%s ends" % ACTS[sm.act] if sm.act_end else "That night" if sm.final else "To camp"])
 	await _the_hour()
@@ -578,17 +600,35 @@ func _on_finished(won: bool) -> void:
 	if sm.final: await _so_far(); return
 	_open_camp()
 
-## the last battle there is so far has been fought: what is waiting on the road, the men, and back to the title
+## Rome is behind them: the Pillars, a name, what came of it, the men, and back to the title
 func _so_far() -> void:
-	var lines := [_who_i_am()]
-	lines.append_array(Story.act_three_so_far(camp.data.flags))
-	lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
-	await _modal("Act III · So far", lines, ["The men"])
+	camp.data.ended = ""
+	camp.save()
+	var film := _raise_film(PillarsScene.new(camp)) as PillarsScene
+	_asleep(true)
+	Audio.music("theme")
+	film.play()
+	var k := await film.ask()
+	camp.data.ended = k
+	camp.save()
+	await film.shout(k, [])
+	Audio.ambience(0.4, 0.3)
+	# what came of it is read over the painting, with the battlefield left behind
+	film.settle()
+	if is_instance_valid(ui): ui.visible = false
+	var over := layer.layer
+	layer.layer = (film.get_parent() as CanvasLayer).layer + 1
+	var lines := Pillars.ending(camp, k)
+	lines.append("[color=#eabd45]That's the end of %s's story.[/color]" % camp.data.name)
+	await _modal("The Pillars, autumn 319 BC", lines, ["The men"])
 	var bye := MenScreen.new()
 	_root_ui().add_child(bye)
 	await bye.farewell(camp)
 	bye.get_parent().queue_free()
+	layer.layer = over
+	_asleep(false)
 	_title()
+	await film.leave(0.6)
 
 ## he died in the battle that has just been won: his last hour, before anybody is named for anything
 func _his_hour(b: Battle) -> void:
@@ -646,7 +686,7 @@ func _defeat(b: Battle) -> void:
 		var paras := [" ".join([b.end_text, Tale.why(b), "You can fight this chapter again."].filter(func(t: String) -> bool: return t != ""))]
 		if nf <= 3: paras.append("[color=#bfae92]The enemy lost men too. Next time every enemy company is %s lower.[/color]" % ["one level", "two levels", "three levels"][nf - 1])
 		paras.append("Enemy companies destroyed: [b]%d[/b].   %s" % [b.slain, Campaign.losses(b)])
-		if can: paras.append("[color=#eabd45]Or sound the retreat. The war goes on from here, and somebody has to stay behind and hold the road.[/color]")
+		if can: paras.append("[color=#eabd45]Or sound the retreat. %s, and somebody has to stay behind and hold the road.[/color]" % ("The army leaves Rome where it is" if Retreat.last(id) else "The war goes on from here"))
 		elif Retreat.sounded(b) == false and b.chapter >= Retreat.FIRST and b.chapter <= Retreat.LAST and int(camp.data.get("last_retreat", -1)) == b.chapter - 1:
 			paras.append("[color=#bfae92]You got away from the last one. The army won't do it twice running.[/color]")
 		var ways := ["Leave it for now" if first else "Back to camp"] + ([RETREAT] if can else []) + ["Fight again"]
@@ -720,14 +760,17 @@ func _rear(b: Battle) -> bool:
 	_asleep(false)
 	Audio.ambience(0.4, 0.3)
 	await film.leave(0.7)
+	# if he died on that field it comes before anything anybody has to say about it
+	await _the_hour()
 	if str(got.fleet) != "": await view.watch_fleet(str(got.fleet))
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
-	if Retreat.fell(b): paras.append("You went down in the last of it and they carried you off on a shield. You start the next battle at two thirds of your strength.")
-	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
-	paras.append("%s got the army away. He wears the wreath%s." % [Rivals.NAMES[got.who], "" if got.final else " and picks the next road"])
+	if Retreat.fell(b): paras.append("You went down in the last of it and they carried you off on a shield.%s" % ("" if got.final else " You start the next battle at two thirds of your strength."))
+	if got.stayed != "": paras.append(got.stayed)
+	paras.append(("%s wears the wreath for it." if got.final else "%s got the army away. He wears the wreath and picks the next road.") % Rivals.NAMES[got.who])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
 	for x: Dictionary in got.captains: paras.append(x.says)
+	if got.final: paras.append("\n".join(Deeds.report(Deeds.ended(camp), "Story")))
 	await _modal("%s · lost" % got.chapter, paras, ["%s ends" % ACTS[got.act] if got.act_end else "That night" if got.final else "To camp"], UIKit.RED)
 	if got.act_end: await _act_ends(got.act)
 	if got.final: await _so_far()
@@ -1559,7 +1602,7 @@ func _cavalry(out: String) -> void:
 
 ## every story battle (or the ones named) as it opens, then at fighting distance behind Menon
 func _tour(out: String, only: Array) -> void:
-	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 	for key: String in order:
 		if not only.is_empty() and not only.has(key): continue
 		camp = Campaign.create()
@@ -1701,7 +1744,7 @@ func _opening_run(out: String, secs: Array, hour := false) -> void:
 
 func _look_shot(out: String, a: Array) -> void:
 	camp = Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}[a[0]]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}[a[0]]
 	var bt := Chapters.make(a[0]).build(camp, 1.0, 11)
 	bt.take_events()
 	_clear()
@@ -2095,6 +2138,9 @@ func _library(over_pause := false, start := "fork") -> void:
 
 var _paused := false
 
+## not once the retreat has been sounded and written down: by then the campaign stands at the next battle
+func can_start_over() -> bool: return view.b.mode in ["war", "field"] or int(camp.data.ch) == view.b.chapter
+
 ## Escape or the Menu button in a battle: the field freezes, and the player can change settings,
 ## start the battle over, or save and leave
 func _pause_menu() -> void:
@@ -2138,7 +2184,7 @@ func _pause_menu() -> void:
 	vb.add_child(HSeparator.new())
 	add.call("Field manual", "manual")
 	add.call("The Library", "library")
-	add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
+	if can_start_over(): add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
 	add.call("Save and leave to the title", "quit")
 	while true:
 		picked[0] = ""
@@ -2191,7 +2237,7 @@ func _pause_menu() -> void:
 	match picked[0]:
 		"restart":
 			# back to the camp as it stood before the battle; no defeat is counted
-			DirAccess.remove_absolute(BATTLE_SAVE)
+			_done_with_it()          # it may have ended while this menu was up
 			var back := Campaign.load_from()
 			if back: camp = back
 			_start(camp)

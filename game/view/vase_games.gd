@@ -15,7 +15,7 @@ const MEN := {
 	"alexander": {"hair": "king", "dress": "cloak", "cloak": "#6a2a4c", "band": "#efe2c6", "lined": 1},
 	"menon": {"hair": "short", "beard": 0, "dress": "linen"},
 	"craterus": {"hair": "long", "beard": 2, "dress": "cloak", "cloak": "#8a4a22", "lined": 1},
-	"seleucus": {"hair": "short", "beard": 0, "dress": "linen", "heavy": 1}}
+	"seleucus": {"hair": "curls", "beard": 0, "dress": "cloak", "cloak": "#3f5f52", "lined": 1}}
 
 static func man_of(id: String) -> Dictionary: return MEN[id] if MEN.has(id) else VaseMan.MARSHALS.get(id, MEN.menon)
 
@@ -128,10 +128,36 @@ static func place(k: VaseInk, ch: int) -> void:
 			# the path goes up through the gap and over
 			k.solid("M -218 0 C -190 -40 -206 -78 -182 -112 C -168 -140 -186 -168 -176 -210 L -166 -210 C -170 -168 -144 -142 -156 -110 C -170 -74 -138 -42 -114 0 Z", T2, 4.0)
 			for p: Array in [[-690, -330, 0.55], [-540, -330, 0.6], [-420, -318, 0.7], [-300, -270, 0.8], [30, -300, 0.8], [180, -340, 0.65], [330, -336, 0.6], [540, -270, 0.7], [-660, -90, 0.9], [-460, -64, 1.0], [-292, -30, 1.25], [-26, -34, 1.25], [172, -70, 1.0], [420, -100, 0.9], [690, -110, 0.9]]: _pine(k, Vector2(p[0], p[1]), p[2])
+		8:
+			# Luceria on its hill, over the plain
+			k.shape("M -900 0 C -600 -30 -480 -170 -300 -210 L 330 -214 C 520 -170 640 -30 980 0 Z", DARK)
+			for i in 6: _tower(k, -290.0 + i * 118.0, 300.0 + 26.0 * (i % 2), -170.0)
+		9:
+			# the mountain, with nothing the matter with it, and vines up the side
+			k.shape("M -1200 0 C -820 -40 -560 -240 -300 -390 C -230 -430 -190 -446 -150 -440 L -40 -430 C 10 -440 60 -420 130 -370 C 380 -200 700 -40 1200 0 Z", DARK)
+			for i in 9: k.line("M %d %d l %d %d" % [-560 + i * 130, -110 - (i % 3) * 34, -30, 76], 4.0, K)
+			for i in 14: k.dot(Vector2(-820 + i * 126, -26 - (i % 2) * 26), 15.0, Color("#3d2214"), 22.0)
+		10:
+			# the wall of Rome with the gate shut, and smoke from the roofs
+			for i in 6: k.line("M %d -170 c -30 -70 40 -120 6 -220 c -20 -60 30 -100 20 -160" % (-880 + i * 350), 16.0, Color(T2, 0.22), 0.8)
+			for i in 6: _wall(k, -1100.0 + i * 380.0, 380.0, 190.0)
+			for x: float in [-190.0, 190.0]: _tower(k, x, 320.0)
+			k.solid("M -96 0 L -96 -150 C -80 -210 80 -210 96 -150 L 96 0 Z", Color("#3d2214"), 5.0)
+			k.line("M 0 -194 L 0 0", 5.0, K, 0.0)
+		11: rocks(k, Vector2(0, 0), 1.0)
 		_:
 			# the beach: the sea, and one ship
 			for i in 5: k.stroke(PackedVector2Array([Vector2(-1200, -14 - i * 20), Vector2(1200, -14 - i * 20)]), Color(T, 0.4 - i * 0.06), 4.0, 0.0)
 			_prow(k, Vector2(-420, 8), 1.1)
+
+## the two at the end of the world, with the way out between them
+static func rocks(k: VaseInk, at: Vector2, s: float) -> void:
+	k.xf = Transform2D(0.0, Vector2(s, s), 0.0, at)
+	k.shape("M -1400 0 L -1400 -160 C -1200 -210 -1080 -190 -960 -260 C -880 -330 -800 -420 -690 -430 C -610 -432 -560 -360 -530 -270 C -500 -180 -452 -90 -420 0 Z", DARK)
+	k.shape("M 1400 0 L 1400 -120 C 1200 -150 1060 -210 940 -290 C 860 -340 770 -350 700 -290 C 620 -210 560 -90 520 0 Z", DARK)
+	for i in 5: k.line("M %d %d l %d %d" % [-660 + i * 34, -380 + i * 66, -26, 90], 5.0, K)
+	for i in 4: k.line("M %d %d l %d %d" % [760 - i * 48, -290 + i * 62, 22, 80], 5.0, K)
+	k.xf = Transform2D.IDENTITY
 
 ## a mountain pine: a bare crooked trunk and flat shelves of needles, more to one side than the other
 static func _pine(k: VaseInk, at: Vector2, s: float) -> void:

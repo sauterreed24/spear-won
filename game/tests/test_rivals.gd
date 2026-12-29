@@ -2,7 +2,7 @@ extends GutTest
 ## The Funeral Games: the marshal on the wing, the count, the half bones, and what the king makes of it
 ## (docs/r22-the-funeral-games.md, section 13)
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 
 func _camp(ch: int, set_up := {}) -> Campaign:
 	var c := Campaign.create()

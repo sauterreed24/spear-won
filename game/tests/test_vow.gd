@@ -276,7 +276,7 @@ func test_that_evening() -> void:
 		var r: Dictionary = b.scenario.choose(i)
 		assert_true(b.scenario.camp.flag(ChapterVesuvius.DID[1][i]))
 		assert_gt(r.lines.size(), 0)
-		assert_true(r.final)
+		assert_false(r.get("final", false), "Rome is still to come")
 	for i in 2:
 		var b := _field()
 		b.scenario.state.general = "dead"

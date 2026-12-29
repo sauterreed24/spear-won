@@ -1,7 +1,7 @@
 extends GutTest
 ## Enemy captains who get away and come back (docs/r22-the-funeral-games.md, section 6, and 13's tests 3, 6 and 7)
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9, "rome": 10}
 
 func _camp(ch: int) -> Campaign:
 	var c := Campaign.create()
@@ -176,7 +176,7 @@ func test_one_to_a_battle_and_never_a_general() -> void:
 			assert_eq(caps.size(), 0)
 			assert_eq(b.units.filter(func(u: Unit) -> bool: return u.side == "B" and u.boss != "").size(), 2)
 			continue
-		if key in ["luceria", "vesuvius"]:
+		if key in ["luceria", "vesuvius", "rome"]:
 			assert_eq(caps.size(), 0)
 			continue
 		assert_eq(caps.size(), 1, key)

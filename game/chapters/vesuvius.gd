@@ -151,6 +151,6 @@ func outro() -> Dictionary:
 
 const DID := [["deciusBody", "deciusHidden"], ["deciusHome", "deciusKept", "deciusCursed"]]
 func choose(i: int) -> Dictionary:
-	if Retreat.sounded(battle): return {"lines": [], "talents": 0, "unlock": [], "log": "", "final": true}
+	if Retreat.sounded(battle): return {"lines": [], "talents": 0, "unlock": [], "log": ""}
 	camp.data.flags[DID[int(alive())][i]] = 1
-	return {"lines": VesuviusTalk.after(alive(), i, Story.now(self)), "talents": 0, "unlock": [], "log": VesuviusTalk.log(alive(), i), "final": true}
+	return {"lines": VesuviusTalk.after(alive(), i, Story.now(self)), "talents": 0, "unlock": [], "log": VesuviusTalk.log(alive(), i)}
