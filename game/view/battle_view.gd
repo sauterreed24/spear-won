@@ -1146,6 +1146,7 @@ func play(evs: Array) -> void:
 		var won: bool = _end_event.win
 		_end_event = {}
 		await wait(0.6)
+		while get_tree().paused: await get_tree().process_frame          # not underneath the menu, where he may be leaving
 		hud.all_over(won, b.mode == "war")
 		finished.emit(won)
 

@@ -44,9 +44,16 @@ func _fit_ui() -> void:
 	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	w.content_scale_size = Vector2i(roundi(s.x / k), roundi(s.y / k))
 
+## a battle that has been left can still be playing its last blow, and how it ended is nobody's business any more
+func _left() -> void:
+	if view == null: return
+	for heard: Array in [[view.finished, _on_finished], [view.finished, _on_field_finished], [view.finished, _on_war_finished], [view.retreat_asked, retreat_asked]]:
+		if (heard[0] as Signal).is_connected(heard[1]): (heard[0] as Signal).disconnect(heard[1])
+
 func _clear() -> void:
 	Audio.duck(false)          # whatever was being shown held the music down, and it isn't there any more to let it go
 	get_viewport().disable_3d = false
+	_left()
 	if view: view.queue_free(); view = null
 	if ui: ui.queue_free(); ui = null
 
@@ -79,6 +86,7 @@ func _open(bt: Battle, c: Campaign, heading := "", is_preview := false, dress :=
 		view.setup(bt, c, is_preview)
 		if dress.is_valid(): dress.call()
 		return true
+	_left()          # the old field stands a moment longer, until the curtain hides it
 	if not is_instance_valid(_curtain): _curtain = Curtain.raise(self, heading, film != null or view == null and ui == null)
 	var cur := _curtain
 	if film:
@@ -2229,7 +2237,7 @@ func _pause_menu() -> void:
 	match picked[0]:
 		"restart":
 			# back to the camp as it stood before the battle; no defeat is counted
-			DirAccess.remove_absolute(BATTLE_SAVE)
+			_done_with_it()          # it may have ended while this menu was up
 			var back := Campaign.load_from()
 			if back: camp = back
 			_start(camp)
