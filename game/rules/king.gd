@@ -18,8 +18,8 @@ const SCREEN := 0.65            ## the Companions keep missiles off him
 const HURT := 2                 ## what being struck down takes out of him. With fewer left than that, it kills him
 const GRIEF := 25               ## what his death costs every company of ours that day
 const CEILING := 15             ## and how much lower their spirits stand ever after
-const STIFF := [1.32, 1.17, 1.08, 1.22, 1.24, 1.04, 1.04, 1.0]   ## how much fuller the enemy's companies are in each chapter
-const LVL := [4, 5, 6, 7, 8, 9, 10, 11]
+const STIFF := [1.32, 1.17, 1.08, 1.22, 1.24, 1.04, 1.04, 1.0, 1.0]   ## how much fuller the enemy's companies are in each chapter
+const LVL := [4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 static func fresh() -> Dictionary: return {"charges": CHARGES, "alive": true, "spent": [], "fell": "", "hour": false}
 
@@ -191,7 +191,8 @@ static func _blow(b: Battle, u: Unit, o: Unit) -> int:
 	o.facing = HexMap.dir_to(b.hex_of(o), b.hex_of(u))      # met from the front: the forecast doesn't depend on who turned where
 	var c := b.calc(u, o, b.hex_of(u), false, true)
 	o.facing = dir
-	return maxi(1, Battle.jround(c.dmg * BLOW * (BLOW_BOSS if o.boss != "" else 1.0) * (LAST if fatal(b) else 1.0)))
+	var ready: float = b.scenario.blow_mult(u, o, false, 0, []) if b.scenario else 1.0
+	return maxi(1, Battle.jround(c.dmg * ready * BLOW * (BLOW_BOSS if o.boss != "" else 1.0) * (LAST if fatal(b) else 1.0)))
 
 static func charge(b: Battle, to: Cell) -> bool:
 	if why_not(b) != "" or to == null: return false
@@ -218,6 +219,7 @@ static func charge(b: Battle, to: Cell) -> bool:
 		if not o.alive(): continue
 		o.mor -= SHOCK
 		var n := maxi(1, Battle.jround(dmg[o.id] * b.rng.randf_range(0.92, 1.08)))
+		Tablet.strikes(b, u, o, false, 0, n)
 		b.apply_damage(o, n, u)
 		b.emit("king_hit", {"id": o.id, "by": u.id, "dmg": n, "hp": o.hp, "killed": not o.alive()})
 		b.log_chron("He went through %s for [b]%d[/b]%s." % [b.chron_name(o), n, "" if o.alive() else ", and they were [b]destroyed[/b]"], "good")

@@ -137,7 +137,7 @@ func test_the_second_act_ends_at_carthage() -> void:
 	assert_eq(sm.id, "byrsa")
 	assert_true(c.flag("carthAga"))
 	assert_gt(Story.act_two_end(c.data.flags).size(), 2)
-	for id in ["landing", "tunis", "byrsa", "forks"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
+	for id in ["landing", "tunis", "byrsa", "forks", "luceria"]: assert_gt(Story.interlude(id, {"sacked": 1}).size(), 2, "an evening in camp before %s" % id)
 	assert_eq(int(c.data.ch), 7)
 	assert_eq(c.chapter_meta().id, "forks")
 
@@ -158,14 +158,21 @@ func test_a_finished_campaign_sails_for_italy() -> void:
 	var b := Chapters.make("forks").build(on, 1.0, 3)
 	assert_true(Ring.on(b))
 
+## and one that was over when the Forks was goes on to Luceria
 func test_the_last_battle_so_far_ends_the_story() -> void:
 	var c := Campaign.create()
 	c.data.ch = 7
-	var b := Chapters.make("forks").build(c, 1.0, 3)
+	var f := Chapters.make("forks").build(c, 1.0, 3)
+	f.start()
+	Army.hit(f, "B", 200.0, "hunger")
+	f.check_end()
+	assert_true(f.won)
+	assert_false(c.win_battle(f, f.scenario.choose(0)).final)
+	c = Campaign.from_json(c.to_json())
+	assert_eq(c.chapter_meta().id, "luceria")
+	var b := Chapters.make("luceria").build(c, 1.0, 3)
 	b.start()
-	Army.hit(b, "B", 200.0, "hunger")
-	b.check_end()
-	assert_true(b.won)
+	b._finish(true, "")
 	var sm := c.win_battle(b, b.scenario.choose(0))
 	assert_true(sm.final)
 	assert_false(sm.act_end)
@@ -173,6 +180,21 @@ func test_the_last_battle_so_far_ends_the_story() -> void:
 	assert_eq(int(c.data.ch), Campaign.CHAPTERS.size())
 	var back := Campaign.from_json(c.to_json())
 	assert_eq(int(back.data.ch), Campaign.CHAPTERS.size(), "nothing opens it again")
+
+## no town in Italy deals with somebody who killed his prisoners
+func test_the_towns_shut_their_gates() -> void:
+	for killed: bool in [false, true]:
+		var c := Campaign.create()
+		c.data.ch = 8
+		c.data.talents = 900
+		c.data.sup = {}
+		c.data.flags["forksKilled" if killed else "forksFreed"] = 1
+		c.data.roster[0].short = 9
+		assert_eq(c.shut_out(), killed)
+		assert_eq(c.fill_all_cost() == 0, killed)
+		assert_eq(c.can_buy_sup("wine"), not killed)
+		assert_eq(c.fill_all() > 0, not killed)
+		assert_eq(c.buy_sup("wine"), not killed)
 
 func test_camp_rules() -> void:
 	var c := Campaign.create()

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plays the real game with random real clicks for a while, four games at a time, each with its own saves.
 # Usage: tools/godot/play_by_hand.sh [first seed] [seconds] [chapter ...]
-# With chapters (beach eryxA eryxB halycus lily landing tunis byrsa forks) it plays the story from each of those, four at a time.
+# With chapters (beach eryxA eryxB halycus lily landing tunis byrsa forks luceria) it plays the story from each of those, four at a time.
 # With powers instead (mac car rom syr) it plays War as each of them, through the landing, the tablet, the pursuit and the table.
 # Fails if a button can't be reached, the game gets stuck or a script fails.
 # An "Aborted" after DONE is the open crash on closing in docs/plan.md, R18; it is shown but does not fail the run.

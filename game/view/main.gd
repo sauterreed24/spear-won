@@ -335,6 +335,7 @@ func _open_camp() -> void:
 		camp.save()
 		if i == 1: _open_camp(); return   # the storm road has its own field
 	if not camp.data.flags.has("int_" + id):
+		if id == "luceria": camp.data.flags.tablet = Tablet.record(camp)
 		var lines := _heard(Story.interlude(id, camp.data.flags, Tale.wake(camp)))
 		if lines.size():
 			await talk.say(lines)
@@ -524,10 +525,11 @@ func _on_finished(won: bool) -> void:
 	if i < 0:
 		var o := sc.outro()
 		await view.forks.evening()
+		view.after_view()
 		await hud.say(_heard(o.lines))
 		var ops := []
 		for x in o.options: ops.append([x.t, x.s])
-		i = await hud.choose("Victory", o.prompt, ops) if ops.size() else 0
+		i = await hud.choose(str(o.get("head", "Victory")), o.prompt, ops) if ops.size() else 0
 	var res := sc.choose(i)
 	if not after.has("choice"):
 		after.choice = i
@@ -576,12 +578,12 @@ func _on_finished(won: bool) -> void:
 	if sm.final: await _so_far(); return
 	_open_camp()
 
-## the last battle there is so far has been fought: what is waiting at Luceria, the men, and back to the title
+## the last battle there is so far has been fought: what is waiting on the road, the men, and back to the title
 func _so_far() -> void:
 	var lines := [_who_i_am()]
 	lines.append_array(Story.act_three_so_far(camp.data.flags))
 	lines.append("[color=#eabd45]That's the end of %s's story for now.[/color]" % camp.data.name)
-	await _modal("Act III · The Caudine Forks", lines, ["The men"])
+	await _modal("Act III · Luceria", lines, ["The men"])
 	var bye := MenScreen.new()
 	_root_ui().add_child(bye)
 	await bye.farewell(camp)
@@ -721,6 +723,7 @@ func _rear(b: Battle) -> bool:
 	if str(got.fleet) != "": await view.watch_fleet(str(got.fleet))
 	await view.hud.say(_heard(got.lines.slice(n)))
 	var paras := [str(got.log) + "."]
+	if Retreat.fell(b): paras.append("You went down in the last of it and they carried you off on a shield. You start the next battle at two thirds of your strength.")
 	if Retreat.stayed(camp) != "": paras.append(Retreat.stayed(camp))
 	paras.append("%s got the army away. He wears the wreath%s." % [Rivals.NAMES[got.who], "" if got.final else " and picks the next road"])
 	if got.unlock.size(): paras.append("You can now recruit %s." % " and ".join(got.unlock.map(func(x: String) -> String: return DB.unit(x).n)))
@@ -1556,7 +1559,7 @@ func _cavalry(out: String) -> void:
 
 ## every story battle (or the ones named) as it opens, then at fighting distance behind Menon
 func _tour(out: String, only: Array) -> void:
-	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+	var order := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
 	for key: String in order:
 		if not only.is_empty() and not only.has(key): continue
 		camp = Campaign.create()
@@ -1698,7 +1701,7 @@ func _opening_run(out: String, secs: Array, hour := false) -> void:
 
 func _look_shot(out: String, a: Array) -> void:
 	camp = Campaign.create()
-	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}[a[0]]
+	camp.data.ch = {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}[a[0]]
 	var bt := Chapters.make(a[0]).build(camp, 1.0, 11)
 	bt.take_events()
 	_clear()

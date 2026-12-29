@@ -2,7 +2,7 @@ extends GutTest
 ## The marshal on the wing as the player meets him on the battle screen: signs, lines, the count, his card, favours, the words before
 ## End turn, and the captains of the other side. Clicks are real ones, pressed in one picture and let go in a later one.
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
 
 var _was := []
 var _gut: CanvasLayer
@@ -415,6 +415,9 @@ func test_end_turn_asks_when_seleucus_is_let_down() -> void:
 	assert_false(v.hud.asking_end)
 	assert_eq(v.hud.end_btn.text, "End turn")
 	await _click(v, _mid(v.hud.end_btn))
+	await _click(v, _mid(v.hud.end_btn))
+	assert_eq(b.turn, turn, "a second click straight after the first isn't an answer")
+	await wait_seconds(0.8)
 	var was := Army.morale(b, "A")
 	await _click(v, _mid(v.hud.end_btn))
 	await _still(v)
@@ -503,7 +506,7 @@ func test_the_battle_opens_on_a_man_we_let_go_and_gives_everything_back() -> voi
 
 func test_it_all_fits_at_1366_by_768() -> void:
 	var screen := Rect2(0, 0, 1612, 906)
-	for key: String in ["eryxA", "halycus", "lily", "landing", "tunis", "byrsa", "forks"]:
+	for key: String in ["eryxA", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria"]:
 		var v: BattleView = await _view(key, {"perdiccas": 1, "craterus": 1})
 		var b := v.b
 		var hud := v.hud

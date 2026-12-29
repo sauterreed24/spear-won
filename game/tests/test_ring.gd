@@ -333,7 +333,7 @@ func test_that_night() -> void:
 		assert_true(o.options.all(func(x: Dictionary) -> bool: return x.t != "" and x.s != ""))
 		var had := int(c.data.talents)
 		var sm := c.win_battle(b, b.scenario.choose(i))
-		assert_true(sm.final)
+		assert_false(sm.final)
 		assert_eq(sm.id, "forks")
 		var f: Dictionary = c.data.flags
 		assert_eq([f.has("forksFreed"), f.has("forksKilled"), f.has("forksYoke")], [i == 0, i == 1, i == 2])
@@ -474,7 +474,7 @@ func test_lost_with_nobody_shut_in() -> void:
 		b._finish(false, "")
 		var price := " ".join(Retreat.page(b).price)
 		var got := Retreat.sound(c, b, "")
-		var said: String = price + " ".join(got.lines.map(func(l: Dictionary) -> String: return l.t)) + got.log + " ".join(Story.act_three_so_far(c.data.flags))
+		var said: String = price + " ".join(got.lines.map(func(l: Dictionary) -> String: return l.t)) + got.log + LuceriaTalk.news(c.data.flags)
 		for x: String in ["sat down", "shut in", "let the prisoners", "sent the ones who hadn't", "with their swords"]: assert_eq(x in said, some, "%s: %s" % [x, said])
 		assert_false("got out over the top" in said)
 
@@ -486,7 +486,7 @@ func test_the_retreat() -> void:
 	b._finish(false, "")
 	assert_true(Retreat.offered(b))
 	var got := Retreat.sound(c, b, "")
-	assert_true(got.final)
+	assert_false(got.final)
 	assert_gt(got.lines.size(), 2)
 	assert_true(c.data.flags.has("forksFreed") and c.data.flags.has("lost_forks"))
 	assert_eq(c.data.flags.caudine.sat, [])

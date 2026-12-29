@@ -284,7 +284,10 @@ const MEN := {
 const WING_AT := {
 	"forks": {"craterus": ["My old lads asked me what's over those hills. I said Apulia, then the sea, then Epirus, and then home. They'd like to get on with it, so tell me which path is ours.",
 		"We've been lying in the wet up here since before it was light. If one of them comes past us limping we're going down after him, lad. I'm telling you now.",
-		"I know, I know. Stay on the path. You try telling that to men who've been running after people for thirty years."]}}
+		"I know, I know. Stay on the path. You try telling that to men who've been running after people for thirty years."]},
+	"luceria": {"seleucus": ["That's a proper line over there, file leader. I'd like to have drilled it. I'll take the end you aren't making a noise at.",
+		"He has three ranks and each one knows what the other two are for. I've been telling people about that for years. Try not to let him turn round twice before I'm in place.",
+		"I read his tablet. He spells my name wrong and he has my drill right. I'll do something else today, and I won't enjoy it."]}}
 
 # ------------------------------------------------------------------ the secrets, and the bone from Opis
 
@@ -441,7 +444,16 @@ const JUDGE := {
 		"mine": [["I've never seen a battle won by lying down. {R} It's yours, {H}. Don't make a habit of it.",
 				"He'd have hated winning one by lying down. {R} It's yours, {H}, and I hated it too."],
 			["{W} wanted to run down that hill all day, and you sat on yours. {R} Shout your own name.",
-				"{W} wanted to be down that hill all day, and you sat still on yours. {R} It says {H}."]]}}
+				"{W} wanted to be down that hill all day, and you sat still on yours. {R} It says {H}."]]},
+	"luceria": {
+		"his": [["He'd written pages about you, {H}, and one line about {W}. {R} He should have asked more people. Shout {W}.",
+				"There were pages about you on that tablet and one line about {W}. {R} So it's {W}'s."],
+			["{W} fought that whole battle out of a drill book and it worked. {R} Don't let him tell you which page. It's his.",
+				"{W} fought it out of a drill book from end to end. {R} It's his, and I've heard which page."]],
+		"mine": [["A man sat up for a week working out what you'd do, and then you didn't do it. {R} It's yours, {H}. I enjoyed that.",
+				"A man sat up for a week working out what you'd do, and you didn't do it. {R} It's yours, {H}. He'd have enjoyed that."],
+			["{W} says you changed your mind four times out there. I told him that was the idea. {R} Shout your own name.",
+				"{W} says you kept changing your mind out there. I told him that was the idea. {R} It says {H}."]]}}
 ## when neither of them broke anybody
 const JUDGE_NONE := [["Well, we won, and neither of you broke anybody worth counting. Even goes to the marshal, so it's {W}. Tell them, {H}, and don't make a feast of it.",
 		"We won, and neither of them broke anybody worth counting. Even goes to the marshal, so it's {W}."],
@@ -635,7 +647,7 @@ const RULES := [
 
 # ------------------------------------------------------------------ finding a line
 
-const TURN := [0, 0, 1, 0, 1, 0, 2, 0]      ## where on his list each chapter stands: whoever has the wing twice gets two of them
+const TURN := [0, 0, 1, 0, 1, 0, 2, 0, 1]      ## where on his list each chapter stands: whoever has the wing twice gets two of them
 
 static func _seed(camp: Campaign) -> int:
 	return absi(hash(str(camp.data.roster[0].uid))) if camp and camp.data.get("roster", []).size() else 0

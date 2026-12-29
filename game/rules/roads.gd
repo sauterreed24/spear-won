@@ -12,7 +12,7 @@ const LATE := 3
 
 ## places on the campaign map: [lon, lat]
 const AT := {"beach": [12.47, 37.71], "eryx": [12.60, 38.04], "halycus": [13.44, 37.50], "lily": [12.45, 37.80],
-	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13]}
+	"landing": [10.98, 37.04], "tunis": [10.20, 36.72], "byrsa": [10.30, 36.862], "forks": [14.60, 41.13], "luceria": [15.27, 41.49]}
 
 ## where things stand when the map opens
 const NEWS := {
@@ -22,7 +22,8 @@ const NEWS := {
 	"landing": "The winter is over and Sicily is the king's. Two hundred ships are loaded at Lilybaeum. Africa is a day and a night to the southwest.",
 	"tunis": "The army is ashore at Cape Hermaeum. Hanno and Bomilcar are bringing the whole levy of Carthage out to the White Tunis to meet you.",
 	"byrsa": "Hanno's army broke at Tunis. From the camp you can see the roofs of Carthage across the lake, and at night you can count the lamps.",
-	"forks": "Carthage is yours. A Samnite named Gavius Pontius has crossed the sea to ask for the king who took it. He says both consuls of Rome will march into a pass near Caudium, and he hasn't the men to keep them there."}
+	"forks": "Carthage is yours. A Samnite named Gavius Pontius has crossed the sea to ask for the king who took it. He says both consuls of Rome will march into a pass near Caudium, and he hasn't the men to keep them there.",
+	"luceria": "Rome has sent Lucius Papirius Cursor to take Luceria back from the Samnites. He has the town shut in and he knows you're coming. He's been asking people who fought you what it was like."}
 
 const ALL := {
 	"eryx": [{"n": "", "by": "", "line": [[12.47, 37.71], [12.56, 37.78], [12.56, 37.90], [12.60, 38.04]]}],
@@ -80,6 +81,15 @@ const ALL := {
 			"say": ["scout", "We came up from the beach without a stop and the men are feeling it. Some of the consuls' horse and light troops are still on the road from Calatia."],
 			"late": ["equites", "velites"], "fat": 70, "sea": true, "ashore": 6,
 			"line": [[10.30, 36.862], [10.60, 37.12], [11.20, 37.80], [12.10, 38.75], [13.10, 39.72], [13.98, 40.56], [14.44, 40.71], [14.63, 40.88], [14.60, 41.13]]}],
+	"luceria": [
+		{"n": "Round by Arpi", "tag": 0.55, "by": "South through Venusia and up the plain. Arpi has been feeding the Romans outside Luceria, and its wagons are on the road without much of a guard. Papirius will wonder where his dinner has got to.",
+			"say": ["ptolemy", "Forty wagons of barley and a good deal of money to pay for it. Papirius noticed when supper didn't come. He's called in another company of Hastati."],
+			"gold": 120, "sup": {"kit": 1}, "foes": [["hastati", 9]],
+			"line": [[14.60, 41.13], [14.86, 41.06], [15.24, 40.98], [15.62, 41.00], [15.74, 41.22], [15.62, 41.46], [15.44, 41.44], [15.27, 41.49]]},
+		{"n": "Over the drove road", "tag": 0.5, "by": "The way the Samnites walk their sheep down in the autumn. It's steep, and there's nothing on it but sheep. Some of his men are still out looking for barley.",
+			"say": ["scout", "Nobody was watching the sheep road. We came down it in the dark, so the men are blown. Some of his horse and light troops are still out after barley."],
+			"late": ["equites", "velites"], "fat": 70,
+			"line": [[14.60, 41.13], [14.72, 41.26], [14.86, 41.36], [15.00, 41.40], [15.13, 41.47], [15.27, 41.49]]}],
 }
 
 static func of(id: String) -> Array: return ALL.get(id, [])

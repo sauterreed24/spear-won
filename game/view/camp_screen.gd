@@ -160,6 +160,9 @@ func _layout() -> void:
 func _process(_d: float) -> void:
 	if not _top.visible: return
 	_layout()
+	_frames += 1
+	if _frames < 4: _still_from = Time.get_ticks_msec()
+	_wake_answers()
 	var vs := get_viewport_rect().size
 	var y := _sheet.position.y
 	if _sheet.visible:
@@ -283,6 +286,8 @@ static func _dr(n: int) -> String:
 		s = s.substr(0, s.length() - 3)
 	return s + out
 
+const SHUT := "The towns of Italy have shut their gates to you, because of the men you killed at Caudium. Nobody here will find you new men or sell you supplies until Rome is beaten."
+
 func _note(text: String) -> void: _body.add_child(MenScreen.text(text, 16, UIKit.MUTED))
 
 func _heading(box: Control, text: String, col := UIKit.GOLD) -> void: box.add_child(UIKit.title(text, 19, col))
@@ -402,9 +407,21 @@ func _card(face: Control, head: String, words: Array, ways: Array, small := "") 
 		b.custom_minimum_size.x = 130
 		if o.size() > 2 and not o[2]: b.disabled = true
 		row.add_child(b)
+		if _running_on(): b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_answers = row
 
 var _answers: Control = null        ## the buttons 1 and 2 press
+
+## Whoever clicks his way through the evening's talk is still clicking when the camp opens, and the answers to a marshal lie
+## where the talk was. They take no notice of the mouse until it has been let alone for a moment
+var _still_from := Time.get_ticks_msec()
+var _frames := 0                    ## the first few take a while, and nothing can be read before they've been drawn
+func _running_on() -> bool: return Time.get_ticks_msec() - _still_from < UIKit.RUN_ON
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and _running_on(): _still_from = Time.get_ticks_msec()
+func _wake_answers() -> void:
+	if not is_instance_valid(_answers) or _running_on(): return
+	for b: Control in _answers.get_children(): b.mouse_filter = Control.MOUSE_FILTER_STOP
 
 func _ask() -> void:
 	if _envoy() or _favour(): return
@@ -472,6 +489,7 @@ func _army() -> void:
 	if sel != "" and _rec(sel).is_empty(): sel = ""
 	if sel == "" and not _slim() and camp.data.roster.size(): sel = camp.data.roster[0].uid
 	_heading(_body, "Marching, %d of %d" % [camp.deployed(), camp.slots()])
+	if camp.shut_out(): _note(SHUT)
 	var all := camp.fill_all_cost()
 	if all > 0:
 		var fb := UIKit.button("Fill the ranks for %s dr." % _dr(all), func():
@@ -548,7 +566,7 @@ func _company(r: Dictionary) -> void:
 	if sh > 0:
 		var x := Company.fill_xp(r)
 		box.add_child(MenScreen.text("Marches with %d of %d men." % [int(r.hp) - sh, int(r.hp)] if dep else "Everyone will be back after this battle.", 16, HURT if dep else UIKit.GREEN))
-		if dep:
+		if dep and not camp.shut_out():
 			var nb := UIKit.button("New men for %s dr.%s" % [_dr(Company.fill_cost(r)), " and %d xp" % x if x else ""], func():
 				var c := Company.fill_cost(r)
 				if c > int(camp.data.talents): return
@@ -619,6 +637,7 @@ func _for_hire(k: String) -> void:
 func _stores() -> void:
 	_heading(_body, "In the baggage, %d of %d" % [camp.sup_count(), Campaign.SUP_MAX])
 	_note("Any company can use one of these in battle after it moves, in place of its attack.")
+	if camp.shut_out(): _note(SHUT)
 	var S: Dictionary = DB.data().supplies
 	for k: String in S:
 		var d: Dictionary = S[k]

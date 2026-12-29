@@ -2,6 +2,7 @@ class_name UIKit
 ## Shared look for the interface: the web build's glazed-pottery palette, Marcellus SC for titles,
 ## Alegreya Sans for text. Everything is built in code so it stays diffable.
 
+const RUN_ON := 600              ## ms: a click this soon after the last is still that click going on, and not an answer to what has just come up
 const GLAZE := Color("#1b1411")
 const GLAZE2 := Color("#2a1f19")
 const TERRA := Color("#d47b3f")
@@ -38,6 +39,8 @@ const CHARS := {
 	"veturius": {"n": "Titus Veturius", "crest": "#c06a5a"},
 	"pontius": {"n": "Gavius Pontius", "crest": "#7fae6a"},
 	"herennius": {"n": "Herennius Pontius", "crest": "#7fae6a"},
+	"papirius": {"n": "Papirius Cursor", "crest": "#efe2c6"},
+	"fabius": {"n": "Quintus Fabius", "crest": "#8fc4ff"},
 	"hanno": {"n": "Hanno", "crest": "#e0475a"},
 	"bomilcar": {"n": "Bomilcar", "crest": "#c08a3a"},
 	"naravas": {"n": "Naravas", "crest": "#e8b858"},

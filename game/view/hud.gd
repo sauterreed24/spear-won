@@ -130,7 +130,7 @@ func _process(_d: float) -> void:
 	card.position = Vector2(_card_x(), foot - card.get_combined_minimum_size().y - pad)
 	card.size.y = 0
 	roll.visible = roll_shown and not narrow and not talk_only and not dlg.visible and roll.get_child_count() > 0
-	roll.position = Vector2(pad, maxf(roll_top, top.position.y + top.size.y + pad))
+	roll.position = Vector2(pad, maxf(maxf(roll_top, top.position.y + top.size.y + pad), corner.end.y + 8.0 if corner.has_area() else 0.0))
 	_place_roll(vs)
 	# the orders sit between the card and the corner
 	actp.size = Vector2.ZERO
@@ -385,6 +385,9 @@ var _ord_row: HBoxContainer
 var roll: VFlowContainer         ## one tile for each of our companies, down the left side
 var roll_shown := true
 var roll_top := 0.0
+var corner := Rect2()            ## what a battle of its own keeps at the top on the left, over the roll (Papirius' tablet)
+## how far in from the left the top of the screen is taken
+func side() -> float: return maxf(roll.get_global_rect().end.x if roll and roll.visible else 0.0, corner.end.x)
 
 ## the roll of companies: class, strength, and whether they still have orders to give. A click goes to them. In War it is one
 ## column with room for all of them, each in the place it had, and only what has changed about a tile is drawn again: one that
@@ -605,10 +608,19 @@ func _say_left() -> void:
 var asking_end := false
 func ask_end(n: int) -> void:
 	asking_end = true
+	_asked_at = Time.get_ticks_msec()
 	end_btn.text = "%d command%s left.\nEnd the turn?" % [n, "" if n == 1 else "s"]
 	end_btn.add_theme_font_size_override("font_size", 16)
 	_left_l.text = ""
 	for k: String in ["normal", "hover"]: end_btn.add_theme_stylebox_override(k, _end_box(Color("#8c2f1c"), false))
+
+## has he had time to read it? Presses that come right behind the one that raised the question are the same press going on
+func meant_it() -> bool:
+	var now := Time.get_ticks_msec()
+	var ok := now - _asked_at > UIKit.RUN_ON
+	if not ok: _asked_at = now
+	return ok
+var _asked_at := 0
 
 ## the same about something else: `t` on the button, and what there is to say about it over the field
 func ask_end_word(t: String, why: String) -> void:
@@ -1160,6 +1172,9 @@ func _fit_forecast(foot: float) -> void:
 func hide_forecast() -> void:
 	forecast.visible = false
 	army.threaten(0.0)
+	weighed.emit(null, null, {})
+
+signal weighed(a: Unit, d: Unit, f: Dictionary)      ## a blow is being weighed up, or none is any more
 
 ## what a blow would do to their army, and to the spear under the men who strike it. BattleView._stakes puts `heart` (how much comes
 ## off their army), `breaks`, `may` (how likely it is to break them when it isn't certain) and `leaves_spear` in the forecast
@@ -1296,6 +1311,7 @@ func show_forecast(a: Unit, d: Unit, f: Dictionary, go: Array, alts: Array, canc
 			"%d%% you're destroyed" % maxi(1, roundi(f.die_p * 100)) if f.die_p > 0.005 else "", Color("#ff7d6a")))
 	else: both.add_child(_fc_blow("0", "no blow back", Color("#8fcf6a"), "", UIKit.CREAM))
 	army.threaten(100.0 if f.get("breaks", false) else float(f.get("heart", 0.0)))
+	weighed.emit(a, d, f)
 	var why := reasons(f)
 	var r := UIKit.rich(16)
 	r.name = "Why"
@@ -1588,7 +1604,7 @@ func _place_bubble() -> void:
 func clear_of(r: Rect2) -> Vector2:
 	var vs := get_viewport_rect().size
 	var off: Array[Rect2] = []
-	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is PlanTablet or x.name in [&"Advice", &"Herald"]) + army.whys():
+	for c: Control in [roll, card, ord, actp, warn, forecast, army] + get_children().filter(func(x: Node) -> bool: return x is FieldPrompts or x is TabletCard or x is PlanTablet or x.name in [&"Advice", &"Herald"]) + army.whys():
 		if c.is_visible_in_tree() and c.modulate.a >= 0.1: off.append(c.get_global_rect())
 	for x: Node in get_children(): if x is WayPins and x.is_visible_in_tree(): off.append_array((x as WayPins).rects())
 	for o: Rect2 in off:

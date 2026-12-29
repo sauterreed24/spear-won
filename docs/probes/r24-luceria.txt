@@ -1,0 +1,15 @@
+Luceria by the bot, 24 armies out of whole stories on each difficulty, three sets of seeds, one try each.
+good: looks at the tablet. blind: plays as if there were none. stubborn: goes on with what he opened ready for.
+
+share of our blows that he was ready for, had just turned from, or neither, and the harm a blow of each did
+                   armies first try in the end  turns  lost  slain turned       ready  turned from     neither  Papirius fell
+good 1.0               72        63         63      7   4.5   12.9    2.7   25% at 36    16% at 59   60% at 42             28
+good 1.25              72        42         42      8   6.9    9.9    3.2   23% at 33    16% at 52   61% at 37             21
+blind 1.0              72        64         64      7   4.5   13.1    2.3   37% at 32    11% at 68   52% at 43             28
+blind 1.25             72        36         36      8   6.9    9.3    2.6   37% at 28    10% at 58   53% at 39             18
+stubborn 1.0           72        62         62      8   5.1   12.6    2.7   36% at 28    12% at 58   52% at 41             23
+stubborn 1.25          72        31         31      8   6.8    8.9    2.9   36% at 25    11% at 54   53% at 39             14
+
+Armies of one habit on Veteran, first tries out of 24, with the tablet off and on:
+all horse 20 and 11, all pikes 20 and 20, pikes and hypaspists 22 and 23, all shooters 12 and 9
+With up to six tries: Recruit 24 of 24 at the first, Veteran 24 of 24 within four, Companion 24 of 24 within six.

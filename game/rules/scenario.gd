@@ -39,6 +39,14 @@ func def_bonus(_h: Cell, _u: Unit) -> float: return 0.0
 func rests(_u: Unit) -> bool: return true
 func cell_heal(_u: Unit, h: Cell) -> int: return h.heal()
 func dmg_mult(_a: Unit, _d: Unit, _ranged: bool, _mods: Array) -> float: return 1.0
+## the same for the first blow of a fight alone, knowing where it comes from (Tablet). Not asked about the blow back
+func blow_mult(_a: Unit, _d: Unit, _ranged: bool, _flank: int, _mods: Array) -> float: return 1.0
+## and how hard they strike back at it: [how many times as hard, why], or []
+func answer(_a: Unit, _d: Unit, _ranged: bool, _flank: int) -> Array: return []
+## what breaking this company with this blow would cost his army besides the company
+func break_price(_a: Unit, _d: Unit, _ranged: bool, _flank: int) -> int: return 0
+## a company has run or been destroyed
+func on_broke(_d: Unit, _src: Unit) -> void: pass
 func on_attack(_a: Unit, _d: Unit) -> void: pass
 func meet_line(_boss: String) -> String: return ""
 ## what is said when the general leaves his place and comes on (the banner says the rest)

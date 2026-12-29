@@ -168,6 +168,13 @@ func _build_ring() -> void:
 	add_child(ring)
 
 var _ring_mat: ShaderMaterial
+var _by := false
+## he is on their side of the field and takes no part: a pale ring, neither army's
+func stand_by(on: bool) -> void:
+	if on == _by: return
+	_by = on
+	if on: set_meta("ring", _ring_mat.get_shader_parameter("army"))
+	_ring_mat.set_shader_parameter("army", Color(0.86, 0.84, 0.78) if on else get_meta("ring"))
 var _plate: ShaderMaterial
 var _half := Vector2(1.7, 1.7)      ## half the company's front and half its depth
 var _mid := 0.0                     ## how far behind the hex's centre the middle of it stands
@@ -407,7 +414,7 @@ func _idle_clip() -> String:
 ## and their points down, and the men behind keep theirs in the air
 func _rest(m: Dictionary) -> String:
 	if riders: return "ride"
-	if pose != "": return pose
+	if pose != "" and not (pose in ["kneel", "roof"] and int(m.role) in [Regalia.STANDARD, Regalia.TRUMPET]): return pose
 	if routed: return "idle_free"
 	if (_alert or _set) and int(m.role) != Regalia.STANDARD and int(m.role) != Regalia.TRUMPET and int(m.rank) < (3 if kit == "pikeman" else 2) and (m.kit in SPEARS or m.kit in SWORDS): return "ready"
 	return _idle_clip()
@@ -422,7 +429,9 @@ func strike(p: String) -> void:
 	for m in men:
 		if not m.alive: continue
 		var late := randf() * 0.22
-		if p == "lie": _do(m, "lie_down", late)
+		if p in ["kneel", "roof"] and int(m.role) in [Regalia.STANDARD, Regalia.TRUMPET]: continue
+		if p in ["kneel", "roof"]: _do(m, p + "_down", late); _do(m, p, late + 0.55, 0.0)
+		elif p == "lie": _do(m, "lie_down", late)
 		elif was == "lie": _do(m, "lie_up", late); _do(m, _rest(m), late + 0.55, 0.0)
 		else: _do(m, _rest(m), late)
 

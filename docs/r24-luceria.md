@@ -1,4 +1,6 @@
-# R24, LUCERIA. Build spec
+# R24, LUCERIA
+
+Written as a build spec and brought into line with what was built. The numbers are in `game/rules/tablet.gd`, and the reasons for the changes in `docs/decisions.md`.
 
 Act III's second battle, from the winning pitch ("The Way Out", part 4) with the judge's notes taken in. [I] marks our invention, (tune) a starting value.
 
@@ -25,28 +27,28 @@ The evening before, a rider is caught with a wax tablet. It's about you, and the
 **Four ways of doing harm.** Every blow of ours is one of them, in this order:
 
 - **shot**: arrows, stones, javelins, engines
-- **charge**: any blow by horse or elephants, and the king's wedge
+- **charge**: any blow by horse, elephants or chariots, and the king's wedge
 - **side**: foot striking from the side or behind
 - **front**: everything else
 
-The campaign keeps the harm done by each over the last four battles fought in the field, and at which end of their line the first company broke. (An old save has none. He then goes by who you bring: he has counted your horse, your slingers and your pikes.)
+The campaign keeps the harm done by each over the last four battles where enough of it was done to be worth reading about. (An old save has none. He then goes by who you bring: he has counted your horse, your slingers and your pikes.)
 
 **He's ready for one of the four.** It's on the tablet at the top of the screen, and you can see it in how they stand.
 
 - side: triarii stand at both ends and face outwards
-- shot: shields up over their heads, and nobody runs
-- charge: the triarii kneel in front with the spears out
-- front: the first line gives a step whenever it's pushed
+- shot: shields up over their heads, and his horse goes for your nearest shooters
+- charge: the triarii come forward and kneel with the spears out
+- front: the triarii stand close behind the line
 
-A blow he was ready for does 30% less (tune), and the forecast says "Papirius expected this". A company of his that breaks to anything else costs his army double.
+A blow he was ready for does half, and they strike back 1.4 times as hard. The forecast says "Papirius expected this". A company of his that breaks to anything else costs his army 3 more.
 
-**He goes by what hurt him.** When your turn ends he looks at which of the four did most harm over your last two turns (tune). If that isn't what he's ready for, the trumpet sounds and his army changes. While you're still giving orders the tablet shows what he'd do if you stopped now, and it never lies. Once changed he keeps to it for two turns at least (tune).
+**He goes by what hurt him.** When your turn ends he looks at which of the four did most harm over your last two turns. If that isn't what he's ready for, and it's a fifth worse, the trumpet sounds and his army changes. For the turn after that, a blow of the kind he has just turned from does half as much again, and they strike back half as hard. While you're still giving orders the tablet shows what he'd do if you stopped now, and it never lies. Once changed he keeps to it for two turns at least.
 
-*Decision:* go on with what you're good at for 30% less, or hurt him some other way long enough that he turns to face that, and then go back to it.
+*Decision:* go on with what you're good at for half, or hurt him some other way long enough that he turns to face that, and then go back to it.
 
 ## 4. The reserve
 
-Three companies stand behind his line at the end you like best, under Fabius, his master of horse. They go once, to whichever end of the line has been hurt more, and an arrow on the ground shows which end that is now. They set out when a company of his runs, or on turn 5 (tune), whichever is first. Until then they stand still and can be seen.
+Three companies stand behind his line under Fabius, his master of horse. They go once, to whichever end of the line has been hurt more, and a yellow line on the ground shows which end that is now. They set out when a company of his foot runs, or on turn 5, whichever is first. Until then they stand still and can be seen.
 
 *Decision:* where to be loud, and where to hit.
 
@@ -54,9 +56,9 @@ This is the live threat the judge asked for: it isn't decided before the battle,
 
 ## 5. What the Forks did
 
-- **Freed:** Rome is at full strength. Four of the companies that sat down in the valley are in his line by name. They stand and watch and do nothing until somebody strikes them. Then they fight like anybody.
-- **Killed:** four fewer companies, and the rest are raw. No town will mend or sell, so nothing is repaired between here and Rome.
-- **Yoke:** the same companies by name. They don't run. When one should, it stands where it is and has to be cut down.
+- **Freed:** three fewer companies want to fight you, and four of the companies that sat down in the valley are in his line by name. They stand and watch and do nothing until somebody strikes them. Then they fight like anybody.
+- **Killed:** two fewer companies, and the rest are a level lower. No town will mend or sell, so nothing is repaired between here and Rome.
+- **Yoke:** six companies who were there, by name. They don't run. Two companies of Samnites come with you. When one should, it stands where it is and has to be cut down.
 - **Lost, or got out over the top:** those companies are here at full strength, and they were there, so the first tree joke is theirs.
 
 ## 6. After
@@ -69,9 +71,16 @@ Fabius is brought in, having gone too soon or too late against orders. Papirius 
 
 (tune, and check against R25 and R26 when they're designed)
 
-## 7. Done means
+## 7. The town
 
-- Bot that never changes its ways ("stubborn") wins at least 25 points less on Companion than the one that plays the tablet ("quick").
-- 8 to 12 turns. On Veteran the good bot wins in four tries, on Companion once in six.
-- In 20 battles he changes at least twice in a typical one, and the reserve goes to each end in at least a quarter of them.
-- The forecast, the tablet and what happens agree in every test.
+Luceria is starving. From turn 12 every turn costs our army 5. When Papirius' army is down to 45 the gates open and two companies of the garrison come out behind him.
+
+## 8. What was measured
+
+The figures are in `docs/probes/r24-luceria.txt`.
+
+- **Looking at the tablet is worth less than the 25 points we wanted.** On Companion the bot that looks wins 42 first tries of 72, the one that takes no notice wins 36 and the one that goes on in the same way wins 31. On Veteran there's nothing in it. A story army has a bit of everything, so it never runs into the tablet as hard as it might.
+- **For an army with one habit it's worth a lot.** An army of nothing but horse wins 20 of 24 with the tablet switched off and 11 with it on.
+- **Each blow shows it plainly.** One he was ready for does 33 to 36, and one of the kind he has just turned from does 52 to 59.
+- Seven or eight turns. He turns two to three times in a battle, and the reserve goes to both ends.
+- With up to six tries every army got past him on every difficulty.

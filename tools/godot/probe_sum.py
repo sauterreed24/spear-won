@@ -1,4 +1,4 @@
-"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold|forks <file of lines>"""
+"""Adds up what war_probe.gd, story_probe.gd and untold_probe.gd print. Usage: probe_sum.py war|story|untold|forks|luceria <file of lines>"""
 import collections, json, statistics as st, sys
 
 kind, path = sys.argv[1], sys.argv[2]
@@ -24,6 +24,20 @@ if kind == "untold":
         B, F = [x for x in w if bad(x)], [x for x in w if x["fell"]]
         print(f"{k[0] + ' ' + str(k[1]):20}{len(w):6}{len(red):5}{sum(map(bad, red)):8}{sum(x['fell'] for x in red):8}{sum(x['lost'] < x['hp'] / 10 for x in red):19}{len(soft):7}{sum(map(bad, soft)):8}{len(B):10}"
               f"{sum(x['said'] == 'could' for x in B):11}{sum(x['said'] != '' for x in B):11}{len(F):16}{sum(x['said'] == 'could' for x in F):11}")
+    sys.exit()
+
+if kind == "luceria":
+    for r in sorted(rows, key=lambda r: (["good", "blind", "stubborn", "off"].index(r["how"]), r["diff"])):
+        by.setdefault((r["how"], r["diff"]), []).append(r)
+    print("share of our blows that he was ready for, had just turned from, or neither, and the harm a blow of each did")
+    print(f"{'':18}{'armies':>7}{'first try':>10}{'in the end':>11}{'turns':>7}{'lost':>6}{'slain':>7}{'turned':>7}{'ready':>12}{'turned from':>13}{'neither':>12}{'Papirius fell':>15}")
+    for k, v in by.items():
+        first = [r for r in v if r["try"] == 1]
+        camps = lambda q: {(r["camp"], r.get("shift", 0)) for r in q}
+        blows = max(1, sum(x[0] for r in v for x in r["fell"].values()))
+        part = lambda a: f"{100 * sum(r['fell'][a][0] for r in v) / blows:.0f}% at {sum(r['fell'][a][1] for r in v) / max(1, sum(r['fell'][a][0] for r in v)):.0f}"
+        print(f"{k[0] + ' ' + str(k[1]):18}{len(first):7}{sum(r['win'] for r in first):10}{sum(r['win'] for r in v):11}{med([r['turns'] for r in v]):7.0f}{sum(r['lost'] for r in v) / len(v):6.1f}{sum(r['slain'] for r in v) / len(v):7.1f}"
+              f"{sum(len(r['kinds']) - 1 for r in v) / len(v):7.1f}{part('ready'):>12}{part('bare'):>13}{part('else'):>12}{sum(r['boss'] > 0 for r in v):15}")
     sys.exit()
 
 if kind == "forks":

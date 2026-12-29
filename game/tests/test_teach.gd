@@ -193,7 +193,7 @@ func test_the_first_battle_explains_less() -> void:
 	v.prompts.ask("look")
 	for k in FieldPrompts.STORY: v.prompts.ask(k)
 	var up: Array = v.prompts.q + [v.prompts.cur]
-	var own := ["quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe"]      # each is only asked for in its own battle
+	var own := ["quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe", "tablet", "fresh"]      # each is only asked for in its own battle
 	assert_lt(up.filter(func(k: String) -> bool: return not k in own).size(), 12, "%s" % [up])
 	for k in ["ground", "ability", "chronicle", "flank"]: assert_false(k in up, k)
 	assert_true("quarters" in up, "a prompt with no chapter of its own is never held back")

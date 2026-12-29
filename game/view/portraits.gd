@@ -44,6 +44,8 @@ const LOOKS := {
 	"veturius": {"helm": "bald", "beard": 1, "age": 2, "crest": "#8f2f2a"},
 	"pontius": {"helm": "samnite", "beard": 1, "age": 0, "crest": "#efe2c6"},
 	"herennius": {"helm": "rug", "beard": 3, "age": 2, "crest": "#7c8f5a"},
+	"papirius": {"helm": "monte", "beard": 2, "age": 2, "crest": "#efe2c6"},
+	"fabius": {"helm": "monte", "beard": 0, "age": 0, "crest": "#8fc4ff"},
 	"diades": {"helm": "cap", "beard": 2, "age": 2, "crest": "#eabd45"},
 }
 

@@ -50,6 +50,7 @@ var wing: WingShow = null            ## the marshal on the wing, favours, and th
 var pieces: PieceA                   ## the boat, the drill, the wagon and the lanes
 var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var forks: PieceC                    ## the six ways out at the Caudine Forks
+var reader: PieceD                   ## Papirius and his tablet, at Luceria
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
 var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
@@ -72,6 +73,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(feats)
 	forks = PieceC.new(self)
 	add_child(forks)
+	reader = PieceD.new(self)
+	add_child(reader)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -91,6 +94,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		await field.build(b.map, tod, b.weather, func() -> void: done[0] += 0.05; await pace.call(done[0]))
 	else: field.build(b.map, tod, b.weather)
 	forks.plant()
+	reader.plant()
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
@@ -545,7 +549,7 @@ func _matters(n: UnitNode) -> bool:
 ## what lies over the field: nothing painted on the field is worth reading half hidden behind it
 func _under_panels() -> Array[Rect2]:
 	var out: Array[Rect2] = [Rect2(0, 0, get_viewport().get_visible_rect().size.x, hud.under() - 8.0)]
-	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, war_ui.side if war_ui else null, general.tablet if general else null]:
+	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, reader.tablet, war_ui.side if war_ui else null, general.tablet if general else null]:
 		if c and c.is_visible_in_tree() and c.modulate.a > 0.2: out.append(c.get_global_rect())
 	return out
 
@@ -993,7 +997,7 @@ func _sync() -> void:
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
 	if wing: wing.sync()
-	if not preview: forks.sync()
+	if not preview: forks.sync(); reader.sync()
 	if fields: fields.sync()
 
 ## the small signs over a company
@@ -1254,6 +1258,7 @@ func _words_at() -> Rect2:
 	if hud.narrow or hud.auto: return Rect2()
 	var x := 10.0
 	if b.turn_started: x += maxf(48.0, hud.roll.get_global_rect().size.x if hud.roll and hud.roll.visible else 0.0) + 10.0
+	x = maxf(x, hud.corner.end.x + 10.0)
 	var at := Vector2(x, hud.under())
 	if general and general.advising() and not drawing and not royal.throwing: return Rect2(at, Vector2(GeneralShow.NOTE + 20.0, 84.0).max(general._note.get_combined_minimum_size()))
 	if prompts == null: return Rect2()
@@ -1266,6 +1271,7 @@ func _panels() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	var w := _words_at()
 	if w.has_area(): out.append(w.grow(6.0))
+	if hud.corner.has_area(): out.append(hud.corner.grow(6.0))
 	if royal.throwing:
 		var vs := get_viewport().get_visible_rect().size
 		out.append(Rect2(vs.x - 270.0, vs.y - 196.0, 270.0, 196.0))       # the button, and what the hex is worth over it
@@ -1285,6 +1291,7 @@ func _rooms(foot := 100.0) -> Array[Rect2]:
 	var all := Rect2(vs.x * 0.09, top, vs.x * 0.86, vs.y - top - foot)
 	var out: Array[Rect2] = [all]
 	var w := _words_at()
+	if hud.corner.has_area(): w = w.merge(hud.corner) if w.has_area() else hud.corner
 	if w.has_area():
 		var y := w.end.y + 34.0
 		var x := w.end.x + 40.0
@@ -1346,8 +1353,47 @@ func show_all(pts: Array[Vector3], near := 34.0, foot := 150.0) -> void:
 		if cost < least: least = cost; best = [rig._goal_target, rig._goal_dist]
 	rig._goal_target = best[0]; rig._goal_dist = best[1]
 
-## one of our turns begins: look to Menon, and see that neither he nor the front of either army is under the words at the top
+## the thick of it: the company of ours with most of the fight round it, with everybody of both sides who is in that fight.
+## Menon is in it if he's near. Empty while the armies are still apart
+func _thick(hero: Vector3) -> Array[Vector3]:
+	var foes := b.side_units("B").filter(func(u: Unit) -> bool: return nodes.has(u.id) and not u.unseen and not u.routed and not (Tablet.on(b) and Tablet.idle(b, u)))
+	var ours := b.side_units("A").filter(func(u: Unit) -> bool: return nodes.has(u.id) and not u.routed and foes.any(func(o: Unit) -> bool: return HexMap.dist(u, o) <= CLASH))
+	var best: Unit = null
+	var most := 0.0
+	for u: Unit in ours:
+		var n: float = -nodes[u.id].position.distance_to(hero) / (HexMap.HW * 6.0)
+		for o: Unit in ours: if HexMap.dist(u, o) <= THICK: n += 1.0
+		if best == null or n > most: best = u; most = n
+	var out: Array[Vector3] = []
+	if best == null: return out
+	for u: Unit in ours: if HexMap.dist(best, u) <= THICK: out.append(nodes[u.id].position)
+	# one company skirmishing on its own, with the army and Menon somewhere else, isn't the fight
+	if out.size() < 2 and hero.distance_to(nodes[best.id].position) > HexMap.HW * 6.0: return [] as Array[Vector3]
+	for o: Unit in foes: if HexMap.dist(best, o) <= THICK and ours.any(func(u: Unit) -> bool: return HexMap.dist(u, o) <= CLASH): out.append(nodes[o.id].position)
+	if hero.distance_to(nodes[best.id].position) < HexMap.HW * 6.0: out.append(hero)
+	return out
+const CLASH := 2         ## hexes between two companies who are as good as fighting
+const THICK := 4         ## and how far one fight reaches
+
+## one of our turns begins. Once the armies have met it opens on the fight, as he had it if the fight is in the picture
+## already. Before that it looks to Menon
 func _turn_view(hero: Vector3) -> void:
+	if b.mode != "war" and not hud.narrow:
+		var thick := _thick(hero)
+		if thick.size():
+			if rig._goal_dist > OPEN_FAR or not _well_seen(thick): show_all(thick, clampf(rig._goal_dist, 34.0, 60.0))
+			return
+	_hero_view(hero)
+
+## where the view is going, is every one of these well inside it and clear of the panels?
+func _well_seen(pts: Array[Vector3]) -> bool:
+	var vs := get_viewport().get_visible_rect().size
+	var room := Rect2(vs.x * 0.09, hud.under() + 20.0, vs.x * 0.86, vs.y - hud.under() - 120.0)
+	var at := rig.seen_from_goal(pts)
+	return at.all(func(p: Vector2) -> bool: return room.has_point(p)) and _covered(at, _panels()) == 0
+
+## look to Menon, and see that neither he nor the front of either army is under the words at the top
+func _hero_view(hero: Vector3) -> void:
 	# where the view is going counts, and not where it is: it may still be on its way back from the last blow
 	var vs := get_viewport().get_visible_rect().size
 	# (in War the top of the picture is the far end of the steep view, where a general stands small among the names)
@@ -1362,6 +1408,15 @@ func _turn_view(hero: Vector3) -> void:
 	for u: Unit in foes.slice(0, FRONT): if nodes[u.id].position.distance_to(hero) < HexMap.HW * 9.0: near.append(nodes[u.id].position)
 	for u in b.side_units("A"): if nodes.has(u.id) and nodes[u.id].position.distance_to(hero) < HexMap.HW * 4.0: near.append(nodes[u.id].position)
 	if _covered(rig.seen_from_goal(near), [words.grow(6.0)]) > 0: show_all(near, clampf(rig._goal_dist, 34.0, 60.0))
+
+## the talk after a win: Menon and whoever is round him, over the panel with the words in it
+func after_view() -> void:
+	var h := b.hero_of("A")
+	if h == null or not nodes.has(h.id) or hud.auto or forks.here: return
+	var at: Vector3 = nodes[h.id].position
+	var near: Array[Vector3] = [at]
+	for u in b.side_units("A"): if nodes.has(u.id) and u != h and nodes[u.id].position.distance_to(at) < HexMap.HW * 3.5: near.append(nodes[u.id].position)
+	show_all(near, 24.0, 230.0)
 
 ## what it would cost to look at a company from there: trees in the next hex hide half of it, and a wall or a roof all of it
 func _hides(p: Vector3, yaw: float) -> float:
@@ -1815,7 +1870,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			hud.set_top(b, b.scenario.objective() if b.scenario else "")
 			if not preview:
 				Audio.sfx("turn")
-				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here else "war")
+				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here and not reader.here else "war")
 			# the dead of War are cleared twice as fast: a heap of them on the road would pass for a company
 			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
 			if b.mode == "war": Fx.of(self).gather()
@@ -1885,6 +1940,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			await PieceShow.play(self, e)
 		"boat", "drill", "wagon", "lanes": await pieces.show([e])
 		"ring": await forks.play(e)
+		"tablet", "reserve", "brace": await reader.play(e)
 		"end":
 			_end_event = e
 
@@ -2433,7 +2489,7 @@ func _hover_words(sp: Vector2) -> void:
 	if wing: t += wing.words(o)
 	if square: t += square.base_words(b.hex_of(o))
 	if fields and chase == "": t += FieldBars.about(b, o)
-	hud.hover_tip(t + forks.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
+	hud.hover_tip(t + forks.over(o) + reader.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -3264,6 +3320,7 @@ func _end_it() -> void:
 	if chasing:
 		if WarPursuit.running(b): await PursuitView.call_off(self)
 		return
+	if hud.asking_end and not hud.auto and not hud.meant_it(): return
 	if b.mode == "war" and not hud.auto and not hud.asking_end and _worth_asking():
 		hud.ask_end(b.cp)
 		return
@@ -4171,6 +4228,7 @@ func _teach() -> void:
 	else:
 		feats.teach()
 		forks.teach()
+		reader.teach()
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")

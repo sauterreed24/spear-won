@@ -28,6 +28,7 @@ const LIST := {
 	"hasdrubal": ["shut", "arm", "vow", "doors"],
 	"postumius": ["lock", "hold"],
 	"veturius": ["lock", "hold"],
+	"papirius": ["lock", "hold"],
 	"": ["lock", "beacon", "hold", "storm"]}
 const INFO := {
 	"lock": {"n": "Lock Shields", "cost": 1, "d": "Foot within 2 hexes of him stand in a shield wall."},

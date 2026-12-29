@@ -54,7 +54,7 @@ func _page(heading: String, width: float) -> VBoxContainer:
 ## how many pictures that takes, so this is worked out again in every one while the page is up
 func _process(_d: float) -> void:
 	if not is_instance_valid(_box) or _box.is_queued_for_deletion(): return
-	for c: Array in _cards: if is_instance_valid(c[0]): c[0].custom_minimum_size.y = c[1].get_combined_minimum_size().y
+	for c: Array in _cards: if is_instance_valid(c[0]): c[0].custom_minimum_size.y = ceilf(maxf(c[1].get_combined_minimum_size().y, _foot(c[1])))
 	var vs := get_viewport_rect().size
 	var sc: Control = _box.get_parent()
 	# everything but the body: the heading, the button and the frame
@@ -62,6 +62,12 @@ func _process(_d: float) -> void:
 	sc.custom_minimum_size.y = maxf(60.0, minf(_box.get_combined_minimum_size().y, vs.y - 24 - rest))
 	_panel.size = Vector2(_w, 0)
 	_panel.position = ((vs - _panel.get_combined_minimum_size()) * 0.5).max(Vector2(4, 4))
+
+## where the last line on a card ends, whatever the containers make of it
+func _foot(m: Control) -> float:
+	var end := 0.0
+	for l: Control in m.find_children("*", "Label", true, false): end = maxf(end, l.get_global_rect().end.y - m.get_global_rect().position.y)
+	return end + 14.0
 
 var _cards: Array = []       ## [[button, what's in it], ...]: a button doesn't grow with what's put inside it
 
