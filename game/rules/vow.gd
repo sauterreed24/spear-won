@@ -29,6 +29,8 @@ static func on(b: Battle) -> bool: return not of(b).is_empty()
 static func riding(b: Battle) -> bool: return str(of(b).get("stage", "")) == "riding"
 static func man(b: Battle) -> Unit: return b.unit_by_id(int(of(b).who)) if on(b) else null
 static func is_he(b: Battle, u: Unit) -> bool: return u != null and on(b) and u.id == int(of(b).who)
+## whether his head is covered yet, in what the screen knows of him
+static func man_veiled(info: Dictionary) -> bool: return bool(info.get("veiled", false))
 static func ended(b: Battle) -> String: return str(of(b).get("end", ""))
 static func spot(b: Battle) -> Cell: return b.map.cells[int(of(b).at)] if on(b) else null
 
@@ -54,6 +56,12 @@ static func wound(b: Battle, u: Unit) -> float: return u.maxhp / float(wounds(b)
 static func left(b: Battle) -> int:
 	var u := man(b)
 	return 0 if u == null or not u.alive() else maxi(1, ceili(u.hp / (u.maxhp / float(wounds(b))) - 0.01))
+
+## what a blow at him would mean, for the forecast
+static func words(b: Battle, d: Unit, f: Dictionary) -> String:
+	if not is_he(b, d) or str(of(b).stage) == "over": return ""
+	if f.kill_p > 0.0 and riding(b): return "This kills him, and then his army never runs."
+	return "One wound, and %d more kill%s him." % [left(b) - 1, "s" if left(b) == 2 else ""] if left(b) > 1 else ""
 
 # ------------------------------------------------------------------ who he rides at
 
@@ -177,7 +185,7 @@ static func caught(b: Battle, by: Unit = null) -> bool:
 	u.counted = true
 	b.remove_unit(u)
 	_loose(b)
-	Rivals.took(b, by, LEAVES, "Decius, alive")
+	Rivals.took(b, by, LEAVES, "Decius")
 	Army.hit(b, "B", TAKEN, "vow", u.id)
 	return true
 

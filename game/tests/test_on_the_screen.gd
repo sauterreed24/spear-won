@@ -40,7 +40,7 @@ func _at(v: BattleView, u: Unit) -> Vector2:
 	return v.rig.cam.unproject_position(v.nodes[u.id].position)
 
 func test_every_battle_opens_on_both_armies() -> void:
-	for key: String in ["beach", "eryxA", "eryxB", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria"]:
+	for key: String in ["beach", "eryxA", "eryxB", "halycus", "lily", "landing", "tunis", "byrsa", "forks", "luceria", "vesuvius"]:
 		var v: BattleView = await _view(key)
 		v._open_view(true)
 		var room := Rect2(20, v.hud.under(), W - 40, H - v.hud.under() - 40)

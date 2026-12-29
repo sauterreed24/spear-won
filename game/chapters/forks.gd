@@ -21,6 +21,7 @@ var posts := {}         ## where Craterus' men were when our turn ended
 var bot_how := "good"   ## how the bot plays it (Ring.bot)
 var looked := {}        ## where the consuls were looking when the screen was last told
 
+func squared_up() -> bool: return false
 func id() -> String: return "forks"
 func objective() -> String: return ForksTalk.objective(Ring.out(battle), Ring.LOSE) if Ring.out(battle) < Ring.LOSE else lose_text().trim_suffix(".")
 func enemy_name() -> String: return "The consuls move"

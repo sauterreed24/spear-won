@@ -74,6 +74,7 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	Rivals.join(battle)
 	Pursuit.arrive(self)
 	Retreat.arrive(self)
+	if squared_up(): square_up()
 	var n := 0
 	for u in battle.units: if u.side == "B" and not u.boss: n += 1
 	state.foes0 = n
@@ -81,6 +82,22 @@ func build(c: Campaign, diff: float, seed_value: int = 0) -> Battle:
 	Retreat.presses(battle)
 	Rivals.throws(battle)
 	return battle
+
+## do the two armies start out looking at each other? Not where one is all round the other
+func squared_up() -> bool: return true
+
+## every company that wasn't told which way to look turns to where the other army is
+func square_up() -> void:
+	var mid := {}
+	for s: String in ["A", "B"]:
+		var at := Vector2.ZERO
+		for u in battle.side_units(s): at += HexMap.axial_to_world(u.q, u.r)
+		mid[s] = at / maxi(1, battle.side_units(s).size())
+	var way: Vector2 = mid.B - mid.A
+	if way.length() < HexMap.HW * 3.0: return
+	for u in battle.units:
+		if u.facing != (2 if u.side == "A" else 5): continue
+		u.facing = HexMap.dir_along(way if u.side == "A" else -way)
 
 ## degrees to turn the opening view away from straight behind our line (a temple in the way, say)
 func view_turn() -> float: return 0.0

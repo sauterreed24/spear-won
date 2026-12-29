@@ -2,7 +2,7 @@ extends GutTest
 ## A worn company pulls out of the line, and one that nobody is near gets its breath. And what else R20's tuning
 ## changed: neighbours who run shake a line less in these battles than they do in War, and calling a plan pays.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
 
 func _battle(key := "beach", diff := 1.0, seed_v := 7) -> Battle:
 	var c := Campaign.create()

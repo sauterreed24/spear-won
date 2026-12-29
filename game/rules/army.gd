@@ -199,6 +199,7 @@ static func flanked(b: Battle, d: Unit) -> void:
 ## What breaking his plan would add is counted only when we have named the plan
 static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var out := {"n": 0, "most": 0, "p": 0.0, "breaks": false, "may": false, "ends": false}
+	if b.scenario and b.scenario.dies_well(d): return out      # his death costs them nothing
 	var fld := Fields.of(b, d)
 	if fld.is_empty() and (not on(b) or not b.army.has(d.side) or Pursuit.on(b)): return out
 	var s := _book(b, d.side, fld)

@@ -23,7 +23,7 @@ var _i := PackedInt32Array()
 
 static func seed_of(role: int, r: float) -> float: return role * 0.1 + 0.01 + r * 0.08
 
-## name: "std|<army>|<weapon bone>"; "king|" for what Alexander himself wears
+## name: "std|<army>|<weapon bone>"; "king|" for what Alexander himself wears, "veil|" for Decius
 static func build(name: String) -> ArrayMesh:
 	var r := Regalia.new()
 	if name.begins_with("stuck|"):
@@ -34,6 +34,9 @@ static func build(name: String) -> ArrayMesh:
 	if name.begins_with("king|"):
 		r._king()
 		if fac == "carried": Crowd.slump(r._p, r._n, r._b, r._w)
+		return r._mesh()
+	if name.begins_with("veil|"):
+		r._veil()
 		return r._mesh()
 	r._standard(fac, bone)
 	r._officer(fac)
@@ -215,6 +218,53 @@ func _king() -> void:
 				Color(0.8, 0.6, 0.24) if hem else Color(sh, sh, sh), 0.0 if hem else 1.0, 0.0, 0.92, 21.5, 0.75 * t)
 	for j in 8:
 		for i in 10: _quad(b0 + j * 11 + i, b0 + j * 11 + i + 1, b0 + (j + 1) * 11 + i + 1, b0 + (j + 1) * 11 + i)
+
+## a consul's white toga drawn up over the back of his head, as a Roman wore it to speak to the gods, with its purple edge
+func _veil() -> void:
+	var wool := Color(0.95, 0.93, 0.88)
+	var hem := Color(0.36, 0.08, 0.2)
+	# the hood: open at the face, round over the crown and in to the nape
+	var on := [["Head", 1.0]]
+	var c := Vector3(0, 1.69, 0.015)
+	var across := 14
+	var back := 7
+	var base := _p.size()
+	for j in back + 1:
+		var t := float(j) / back
+		var beta := lerpf(-0.42, PI * 0.5, t)
+		for i in across + 1:
+			var th := lerpf(-2.35, 2.35, float(i) / across)
+			var low := maxf(0.0, -cos(th))
+			var d := Vector3(sin(th) * cos(beta) * (0.2 + 0.05 * low), cos(th) * cos(beta) * (0.235 + 0.07 * low), sin(beta) * 0.225)
+			var fold := 0.93 + 0.07 * sin(th * 9.0 + t * 4.0)
+			_vert(c + d, d, Vector2(float(i) / across, t), on, hem if j == 0 else wool * fold, 0.0, 0.0, 0.95, 21.0)
+	for j in back:
+		for i in across: _quad(base + j * (across + 1) + i, base + j * (across + 1) + i + 1, base + (j + 1) * (across + 1) + i + 1, base + (j + 1) * (across + 1) + i)
+	# round the shoulders
+	base = _p.size()
+	for j in 5:
+		var t := j / 4.0
+		for i in 17:
+			var a := TAU * i / 16.0
+			var wide := lerpf(0.13, 0.33, sqrt(t))
+			var p := Vector3(sin(a) * wide, 1.56 - 0.3 * t * t - 0.05 * t, cos(a) * lerpf(0.12, 0.23, t) + 0.02)
+			var fold := 0.9 + 0.1 * sin(a * 7.0)
+			_vert(p, Vector3(sin(a), 0.5, cos(a)), Vector2(i / 16.0, t), [["spine_03", 1.0]], hem if j == 4 else wool * fold, 0.0, 0.0, 0.95, 21.0)
+	for j in 4:
+		for i in 16: _quad(base + j * 17 + i, base + j * 17 + i + 1, base + (j + 1) * 17 + i + 1, base + (j + 1) * 17 + i)
+	# and down behind him over the horse
+	base = _p.size()
+	for j in 9:
+		var t := j / 8.0
+		for i in 11:
+			var u := i / 10.0 - 0.5
+			var x := u * (0.5 + 0.55 * t)
+			var z := 0.17 + 0.5 * t + 0.05 * sin(u * 23.0) * t - 0.36 * u * u * (1.0 - 0.5 * t)
+			var sh := 0.88 + 0.12 * sin(u * 23.0) * t
+			_vert(Vector3(x, 1.52 - 1.0 * t, z), Vector3(u * 1.2, 0.35, 1.0), Vector2(u, t), [["spine_03", 1.0 - 0.5 * t], ["pelvis", 0.5 * t]],
+				hem if j >= 8 or i == 0 or i == 10 else wool * sh, 0.0, 0.0, 0.95, 21.0, 0.8 * t)
+	for j in 8:
+		for i in 10: _quad(base + j * 11 + i, base + j * 11 + i + 1, base + (j + 1) * 11 + i + 1, base + (j + 1) * 11 + i)
 
 ## the salpinx: a long straight tube of bronze with a bell at the end, carried upright
 func _trumpet(_fac: String, bone: String) -> void:

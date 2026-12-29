@@ -84,6 +84,7 @@ var spared := 0              ## so many men are left standing whatever its stren
 var royal := false           ## Alexander is at the head of it
 const IVORY := Color(0.97, 0.95, 0.88)
 const TYRIAN := Color("#6e1850")
+var lone := false             ## one man on one horse, by himself (Decius)
 var riders := false          ## men are mounted: each has a horse ("hh") and sits in its saddle
 var beasts := false          ## men are elephants, chariots or engines: each entry carries its BeastRig ("rig")
 
@@ -119,6 +120,7 @@ func setup(v: Dictionary) -> void:
 	info = v
 	id = v.id
 	royal = bool(v.get("king", false))
+	lone = str(v.get("boss", "")) == "decius"
 	hp = v.hp; maxhp = v.maxhp
 	side_col = fac_color(v.fac)
 	body = Node3D.new()
@@ -289,6 +291,7 @@ func _men_layout() -> Array:
 			var a := lerpf(-1.25, 1.25, float(k) / (n - 1))
 			out.append([Vector3(sin(a) * 1.5 + r.randf_range(-0.08, 0.08), 0, cos(a) * 1.15 - 0.05 + r.randf_range(-0.08, 0.08)), 1])
 		return out
+	if lone: return [[Vector3.ZERO, 0]]
 	if riders:
 		# the shock horse in a wedge behind its leader, everyone else in two loose lines; each rank rides in the gaps
 		var rows: Array = [[1, 2, 3], [1, 2, 3, 4], [1, 2, 3, 4, 3]][q]
@@ -365,7 +368,10 @@ func _build_men() -> void:
 		if info.cls == "hero": k = GUARD.get(info.fac, "hoplite")
 		_enlist(k, l[1], 0, l[0], tint, r)
 		lo = lo.min(Vector2(l[1].x, l[1].z))
-	if riders:
+	if lone:
+		men[0].scl = 1.1
+		if Vow.man_veiled(info): veil()
+	elif riders:
 		# the leader of the wedge, and the standard at his shoulder; the king's rides in the last rank, where it can't hide him
 		for part: Array in [[0, Regalia.OFFICER], [offs.size() - 1 if royal else 1 if men.size() < 8 else 2, Regalia.STANDARD]]:
 			if kit == "numidian": continue
@@ -379,6 +385,23 @@ func _build_men() -> void:
 	_mid = (hi.y + lo.y) * 0.5
 	if info.cls == "hero": _half = Vector2(1.75, 1.6); _mid = 0.0
 	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+
+## the horse goes up on its hind legs, whatever it's pulling or carrying
+func rear() -> void:
+	if beasts: anim("rear", 0.15); return
+	for m in men: if m.alive and m.has("hh"):
+		crowd.play(m.hh, "rear")
+		crowd.play(m.hh, "idle", Crowd.clip_len("rear", crowd.kit_of(m.hh)))
+
+## he pulls his cloak up over his head, and it stays there
+func veil() -> void:
+	if men.is_empty() or men[0].has("veiled"): return
+	men[0].veiled = true
+	var h: int = men[0].h
+	crowd.wear(h, "veil|rom|w_lance", Color.WHITE, Regalia.seed_of(Regalia.OFFICER, 0.5), int(info.id))
+	# he may be standing still, and then nobody else would put it on him
+	crowd.place(h, crowd.transform_of(h))
+	crowd._follow(crowd.worn[h], h)
 
 const GREY := 0.0886          ## the seed that gives a horse a grey coat (soldier.gdshader, coat())
 const GUARD := {"mac": "hoplite_mac", "syr": "hoplite", "car": "sacred", "rom": "triarius", "cam": "swordsman"}

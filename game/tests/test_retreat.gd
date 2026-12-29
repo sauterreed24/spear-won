@@ -1,7 +1,7 @@
 extends GutTest
 ## Sound the retreat (docs/r22-the-funeral-games.md, section 7, and 13's test 8)
 
-const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
+const AT := {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
 const TAKES := {"eryxA": ["elyAlly"], "eryxB": ["elySubject", "looted"], "halycus": ["agaBetrayed"], "lily": ["sacked"], "landing": ["fleetKept"], "tunis": ["bomilcarDeal"], "byrsa": ["carthBurned"]}
 
 func _camp(ch: int) -> Campaign:
@@ -336,7 +336,7 @@ func test_what_the_enemy_says_we_have_taken() -> void:
 	assert_false("a hill and" in Retreat.taken({"lost_eryx": true}))
 
 func test_nothing_is_promised_after_the_last_battle() -> void:
-	for id: String in ["byrsa", "forks", "luceria"]:
+	for id: String in ["byrsa", "forks", "luceria", "vesuvius"]:
 		var c := _camp(Campaign.CHAPTERS.find_custom(func(x: Dictionary) -> bool: return x.id == id))
 		var said := " ".join(Retreat.page(_lost(id, c)).price)
-		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "luceria", "%s: %s" % [id, said])
+		for x: String in ["next road", "next army"]: assert_eq(x in said, id != "vesuvius", "%s: %s" % [id, said])

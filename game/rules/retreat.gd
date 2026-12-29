@@ -12,7 +12,7 @@ extends RefCounted
 ## envoy is waiting for an answer), "waiting" (nobody knows), "back", "ransomed", "sold", "wing". due: the chapter it is told in
 
 const FIRST := 1                ## chapters, from Eryx
-const LAST := 8                 ## to Luceria
+const LAST := 9                 ## to Vesuvius
 const FROM := 4                 ## the first turn it can be sounded in battle
 const UNDER := 100.0 / 3.0      ## and what our bar must be below
 const SHOWN := 3

@@ -2,7 +2,7 @@ extends GutTest
 ## The story with the king alive and with him dead: who speaks, what is never left empty, and what is kept
 ## back until Lilybaeum. Every spoken line is put together as the player would see it and read for the house rules.
 
-const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}
+const KEYS := {"beach": 0, "eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "landing": 4, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}
 const FLAGS := [{}, {"bostarSpared": 1, "elyAlly": 1, "agaHired": 1, "mercy": 1, "numidAlly": 1, "burned": 1, "bomilcarDeal": 1, "carthSpared": 1, "road_landing": 1},
 	{"bostarExecuted": 1, "looted": 1, "agaBetrayed": 1, "sacked": 1, "numidAlly": 1, "fleetKept": 1, "bomilcarExposed": 1, "carthBurned": 1}]
 const DEAD := {"kingDead": true}
@@ -223,12 +223,22 @@ func test_what_is_said_at_luceria() -> void:
 			assert_between(LuceriaTalk.intro(f).size(), 6, 9)
 			assert_eq(LuceriaTalk.intro(f).any(func(l: Dictionary) -> bool: return l.c == "alexander"), not dead)
 
+## under Vesuvius (VesuviusTalk): the same, with whatever Luceria left
+func test_what_is_said_under_vesuvius() -> void:
+	for dead in [false, true]:
+		for k in ["", "forksFreed", "forksKilled", "forksYoke", "papiriusOwes", "papiriusHeld", "fabiusJoined", "lost_luceria"]:
+			var f := DEAD.duplicate() if dead else {}
+			if k != "": f[k] = 1
+			for x in VesuviusTalk.all(f): _read("vesuvius " + x[0], x[1], dead)
+			_read("vesuvius evening", Story.interlude("vesuvius", f), dead)
+			assert_between(VesuviusTalk.intro(f).size(), 4, 9)
+
 ## the page after it says how it was settled, and what's next
 func test_the_story_so_far() -> void:
 	var seen := {}
 	for dead in [false, true]:
-		for k in ["papiriusOwes", "papiriusHeld", "fabiusJoined", "lost_luceria"]:
-			var f := {k: 1}
+		for k in ["deciusHome", "deciusKept", "deciusCursed", "deciusBody", "deciusHidden", "lost_vesuvius"]:
+			var f := {k: 1, "papiriusOwes": 1}
 			if dead: f.kingDead = true
 			var l := Story.act_three_so_far(f)
 			seen[l[0]] = 1
@@ -238,7 +248,7 @@ func test_the_story_so_far() -> void:
 			assert_eq("The king asked" in t, not dead)
 			assert_null(_bad.search(t.replace("\n", " ")), t)
 			assert_null(_fourteen.search(t))
-	assert_eq(seen.size(), 4)
+	assert_eq(seen.size(), 6)
 
 func test_heard_swaps_and_drops() -> void:
 	var l := [{"c": "alexander", "t": "a"}, {"c": "alexander", "t": "b", "dead": {"c": "ptolemy", "t": "c"}}, {"c": "menon", "t": "d", "dead": {}}, {"c": "menon", "t": "e"}]

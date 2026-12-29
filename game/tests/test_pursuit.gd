@@ -47,7 +47,7 @@ func _beside(b: Battle, u: Unit, d: Unit) -> void:
 		if n.cost() < 99 and not b.unit_at(n): b.place_unit(u, n); return
 
 func _next(c: Campaign, key: String) -> Battle:
-	c.data.ch = {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8}[key]
+	c.data.ch = {"eryxA": 1, "eryxB": 1, "halycus": 2, "lily": 3, "tunis": 5, "byrsa": 6, "forks": 7, "luceria": 8, "vesuvius": 9}[key]
 	return Chapters.make(key).build(c, 1.0, 9)
 
 func test_it_waits_for_a_choice() -> void:

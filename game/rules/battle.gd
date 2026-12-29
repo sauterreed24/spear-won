@@ -224,7 +224,7 @@ static func default_order(d: Dictionary) -> String:
 ## what the view needs to draw a company
 func unit_view(u: Unit) -> Dictionary:
 	return {"id": u.id, "t": u.t, "side": u.side, "fac": u.fac, "name": u.name, "title": u.title, "cls": u.cls, "m": u.m,
-		"N": u.N, "q": u.q, "r": u.r, "facing": u.facing, "hp": u.hp, "maxhp": u.maxhp, "boss": u.boss, "hero": u.hero, "king": u.king,
+		"N": u.N, "q": u.q, "r": u.r, "facing": u.facing, "hp": u.hp, "maxhp": u.maxhp, "boss": u.boss, "hero": u.hero, "king": u.king, "veiled": Vow.is_he(self, u) and str(Vow.of(self).stage) != "before",
 		"ally": u.ally, "mounted": u.mounted, "lvl": u.lvl, "wr": u.rec.get("wr", []).size() if u.rec is Dictionary else 0}
 
 func place_unit(u: Unit, h: Cell) -> void:
@@ -751,7 +751,7 @@ func forecast(a: Unit, d: Unit, a_hex: Cell = null) -> Dictionary:
 func stakes(a: Unit, d: Unit, from: Cell, f: Dictionary) -> Dictionary:
 	var off := KingSpear.leaves(self, a, from)
 	# what it means to the captain in front of us comes first, and to the marshal beside us after it
-	var says := [WarCaptains.words(self, a, d, f, from) if mode == "war" else Captains.words(self, a, d, f, from), Rivals.words(self, a, d, f, from)].filter(func(t: String) -> bool: return t != "")
+	var says := [WarCaptains.words(self, a, d, f, from) if mode == "war" else Captains.words(self, a, d, f, from), Rivals.words(self, a, d, f, from), Vow.words(self, d, f)].filter(func(t: String) -> bool: return t != "")
 	return {"army": Army.toll(self, a, d, f), "says": says, "leaves_spear": off, "spear_risk": KingSpear.takers(self) if off else 0}
 
 const FLAGS := {"rush": "rush_now", "wedge": "wedge_now", "trample": "trample_now", "pin": "pin_now", "shove": "shove_now"}

@@ -51,6 +51,7 @@ var pieces: PieceA                   ## the boat, the drill, the wagon and the l
 var feats: PieceB                    ## the climbers, the ships, the elephants and the king over the wall
 var forks: PieceC                    ## the six ways out at the Caudine Forks
 var reader: PieceD                   ## Papirius and his tablet, at Luceria
+var vow: PieceE                      ## Decius under Vesuvius
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
 var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
@@ -75,6 +76,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	add_child(forks)
 	reader = PieceD.new(self)
 	add_child(reader)
+	vow = PieceE.new(self)
+	add_child(vow)
 	camp = campaign
 	preview = is_preview
 	var meta: Dictionary = Campaign.CHAPTERS[b.chapter]
@@ -95,6 +98,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	else: field.build(b.map, tod, b.weather)
 	forks.plant()
 	reader.plant()
+	vow.plant()
 	if b.mode == "war":
 		for t in b.scenario.state.towns: _war_dress(int(t.i))
 	if b.scenario:
@@ -139,7 +143,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
 	if b.mode == "war": hud.called = called
-	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), feats.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
+	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), feats.words(c), vow.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -549,7 +553,7 @@ func _matters(n: UnitNode) -> bool:
 ## what lies over the field: nothing painted on the field is worth reading half hidden behind it
 func _under_panels() -> Array[Rect2]:
 	var out: Array[Rect2] = [Rect2(0, 0, get_viewport().get_visible_rect().size.x, hud.under() - 8.0)]
-	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, reader.tablet, war_ui.side if war_ui else null, general.tablet if general else null]:
+	for c: Control in [hud.card, hud.actp, hud.ord, hud.roll, hud.forecast, reader.tablet, vow.card, war_ui.side if war_ui else null, general.tablet if general else null]:
 		if c and c.is_visible_in_tree() and c.modulate.a > 0.2: out.append(c.get_global_rect())
 	return out
 
@@ -997,7 +1001,7 @@ func _sync() -> void:
 	if not preview: royal.sync(); pieces.sync(); feats.sync()
 	if general: general.sync()
 	if wing: wing.sync()
-	if not preview: forks.sync(); reader.sync()
+	if not preview: forks.sync(); reader.sync(); vow.sync()
 	if fields: fields.sync()
 
 ## the small signs over a company
@@ -1870,7 +1874,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 			hud.set_top(b, b.scenario.objective() if b.scenario else "")
 			if not preview:
 				Audio.sfx("turn")
-				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here and not reader.here else "war")
+				Audio.music("orders" if e.side == "A" else "carthage" if not forks.here and not reader.here and not vow.here else "war")
 			# the dead of War are cleared twice as fast: a heap of them on the road would pass for a company
 			if crowd and (e.side == "A" or b.mode == "war"): crowd.thin_dead()
 			if b.mode == "war": Fx.of(self).gather()
@@ -1941,6 +1945,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 		"boat", "drill", "wagon", "lanes": await pieces.show([e])
 		"ring": await forks.play(e)
 		"tablet", "reserve", "brace": await reader.play(e)
+		"vow": await vow.play(e)
 		"end":
 			_end_event = e
 
@@ -2489,7 +2494,7 @@ func _hover_words(sp: Vector2) -> void:
 	if wing: t += wing.words(o)
 	if square: t += square.base_words(b.hex_of(o))
 	if fields and chase == "": t += FieldBars.about(b, o)
-	hud.hover_tip(t + forks.over(o) + reader.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
+	hud.hover_tip(t + forks.over(o) + reader.over(o) + vow.over(o) + pieces.about(o) + (more if more != "" else feats.over(o)))
 
 ## a hex the chosen company can march to: what the ground is, what it costs, and who can strike there
 func _hex_words(c: Cell) -> void:
@@ -4229,6 +4234,7 @@ func _teach() -> void:
 		feats.teach()
 		forks.teach()
 		reader.teach()
+		vow.teach()
 		if b.scenario and not b.scenario.quarters_held().is_empty(): prompts.ask("quarters")
 		if A.any(func(u): return not u.hero and u.paid > 0): prompts.ask("command")
 		if b.turn >= 2: prompts.ask("intent")

@@ -82,10 +82,11 @@ static func dist(a, b) -> int:
 	return dist_qr(a.q, a.r, b.q, b.r)
 
 ## which of the six directions points from a to b
-static func dir_to(a, b) -> int:
-	var aw := axial_to_world(a.q, a.r)
-	var bw := axial_to_world(b.q, b.r)
-	var ang := atan2(bw.x - aw.x, bw.y - aw.y)
+static func dir_to(a, b) -> int: return dir_along(axial_to_world(b.q, b.r) - axial_to_world(a.q, a.r))
+
+## and which of them points along a line on the ground
+static func dir_along(way: Vector2) -> int:
+	var ang := atan2(way.x, way.y)
 	var best := 0
 	var bd := 9.0
 	for i in 6:
