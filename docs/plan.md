@@ -13,7 +13,7 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
-## R26. Rome, and the Pillars of Heracles (in progress)
+## R26. Rome, and the Pillars of Heracles (done Dec 29)
 
 The last battle and the end of the story. Rome can't be broken, so somebody has to say stop. Full design: `docs/r26-rome.md`.
 
@@ -24,7 +24,9 @@ The last battle and the end of the story. Rome can't be broken, so somebody has 
 - **At the Pillars** the king leans over to give you the name of his heir, and he hasn't got one. You shout it anyway. The last page is made out of what you did.
 - **New decisions:** one more turn or enough, what Perdiccas is worth to you, and whose name.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r26-rome.txt`), [x] talk, portraits, Library, [x] the battle and the scene on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r26-rome.txt`), [x] talk, portraits, Library, [x] the battle and the scene on screen, [x] random clicks and an outsider, whose top five are fixed, [x] smoothness and the download, [x] captures and a clip, [x] merge.
+
+This is the end of Menon's story. Nothing after it is planned yet.
 
 ## R25. Decius Mus under Vesuvius (done Dec 29)
 

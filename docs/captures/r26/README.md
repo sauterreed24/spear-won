@@ -31,3 +31,16 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - After a defeat the last pages talked about the war going on, and never said what became of the men left behind. They agree with what happened now.
 
 A robot clicking at random found one more. If the last blow landed while the menu was open and you started the battle over, the old defeat could be written into the new battle. The battle waits for the menu to close now.
+
+**The download**
+
+The first visit fetches 15.92 MB before the menu shows, against 15.86 for R25, and the menu is up after seven or eight seconds on a 50 Mbit line.
+
+**Smoothness**
+
+Played by `tools/godot/websmooth.js` in the browser beside R25, taking turns on one machine without a graphics chip. The figures are the longest picture in milliseconds, the middle one of the runs.
+
+- **The Beach, four turns, three runs, on a small page:** level. Choosing a company is 33 against 41, a march 23 against 33, a blow 28 against 31 and the enemy's turn 33 against 35.
+- **War, four turns, two runs at 1366 by 768:** level. Choosing a company is 55 against 60, a march 35 against 31, a blow 30 in both and the enemy's turn 37 against 36.
+- **Rome, three turns, two runs on a small page:** the biggest crowd in the story, and the heaviest battle. Choosing a company is 77, weighing a blow 54, a march 58, a blow 41 and the enemy's turn 56, with one run of 94. Vesuvius took 41 to 58.
+- **Loading the first battle** takes about 90 seconds here in both versions, because the machine has to draw everything without a graphics chip.
