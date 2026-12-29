@@ -26,7 +26,7 @@ The last battle and the end of the story. Rome can't be broken, so somebody has 
 
 Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r26-rome.txt`), [x] talk, portraits, Library, [x] the battle and the scene on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
-## R25. Decius Mus under Vesuvius (in progress)
+## R25. Decius Mus under Vesuvius (done Dec 29)
 
 The consul gives himself to the gods of the dead and rides at you alone, trying to be killed. Full design: `docs/r25-vesuvius.md`.
 
@@ -38,7 +38,7 @@ The consul gives himself to the gods of the dead and rides at you alone, trying 
 - **Perdiccas wants him too,** and what happened at Luceria is here: Papirius' note about the spear, or his horsemen, or nobody who has read about you.
 - **New decision:** who gets hit without hitting back, and whether to catch the man or go through his army for the spear.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r25-vesuvius.txt`), [x] talk, portraits, Library, [x] the battle on screen, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r25-vesuvius.txt`), [x] talk, portraits, Library, [x] the battle on screen, [x] random clicks and an outsider, whose top five are fixed, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
 ## R24. Papirius at Luceria (done Dec 29)
 

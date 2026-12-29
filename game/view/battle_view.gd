@@ -248,6 +248,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	_stone_dust(at, 4, Color.WHITE, 0.16, 0.4, 1.0, -9.0, 1.0, 60.0)
 	_pop(at, "0123456789 -+!", Color.WHITE).reparent(stage)      # gone with the rest of it, however slow the machine
 	if not preview: for x: Variant in [royal, general, pieces, feats, forks]: x.warm(stage, at)
+	if not preview and (vow.here or reader.here): GroundLine.warm(field, stage, at)
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
 	if fields: fields.warm(stage, at)

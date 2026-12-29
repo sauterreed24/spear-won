@@ -72,6 +72,9 @@ func _think() -> void:
 	_asked += 1
 	var mine := _asked
 	if not Vow.riding(v.b) or v.b.phase != "player" or v.b.over or Standing.ready(v.b): return
+	# in a picture of its own, after the panels and whatever else was waiting
+	await v.own_picture()
+	if mine != _asked or not is_inside_tree() or v.busy or v.b.over or not Vow.riding(v.b) or v.b.phase != "player": return
 	if not await Standing.plan_slowly(v.b, func() -> bool: return mine != _asked or v.busy): return
 	if mine == _asked and is_inside_tree() and not v.busy: aim()
 
