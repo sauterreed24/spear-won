@@ -32,6 +32,7 @@ func _go() -> void:
 	w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	w.content_scale_size = Vector2i(roundi(s.x / k), roundi(s.y / k))
+	UIKit.init()
 	Quality.level = int(OS.get_environment("LEVEL")) if OS.has_environment("LEVEL") else 1
 	FieldPrompts.enabled = OS.get_environment("TEACH") != ""
 	FieldPrompts.path = "user://shots-prompts.json"
@@ -43,7 +44,7 @@ func _go() -> void:
 	for r in c.data.roster: r.lvl = 9; r.hp += 45; r.atk += 9; r.def += 7
 	if OS.has_environment("FATE"): c.data.flags[OS.get_environment("FATE")] = 1
 	want = OS.get_environment("WANT").split(" ", false)
-	for what: String in ["pillars", "dead", "ending"]: if what in want: await _pillars(c, what)
+	for what: String in ["pillars", "dead", "ending"]: if what in want: await _pillars(Campaign.from_json(c.to_json()), what)      # an army of its own: the battle comes after
 	if not Array(want).any(func(x: String) -> bool: return not x in ["pillars", "dead", "ending"]): print("DONE"); get_tree().quit(); return
 	b = Chapters.make("rome").build(c, 1.0, 7)
 	b.take_events()

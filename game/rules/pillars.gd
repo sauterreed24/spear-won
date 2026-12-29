@@ -80,6 +80,7 @@ static func _rome(f: Dictionary) -> String:
 
 static func _you(k: String, f: Dictionary) -> String:
 	if k == "menon": return "You still can't sleep past dawn. Most mornings you go down to the lines and walk along the files, and if there's a file with thirteen men in it you ask who's missing."
+	if f.get("lost_rome"): return "You went home to a farm above Pella with a bad knee. In Ptolemy's history the army leaves Rome because the weather turned. You've got a copy. You were there and it was a lovely morning."
 	if f.get("haltBoys"): return "You went home to a farm above Pella with a bad knee. A letter came from Rome once, in bad Greek, from somebody who'd had a helmet that didn't fit. He has two boys of his own now."
 	if f.get("haltHim"): return "You went home to a farm above Pella with a bad knee. People come up the road to ask if it's true that you told him to his face. You ask them which time."
 	return "You went home to a farm above Pella with a bad knee. In Ptolemy's history the army halts outside Rome because the king ordered it. You've got a copy. You've never marked the page, though it falls open there."

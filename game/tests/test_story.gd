@@ -266,6 +266,9 @@ func test_how_it_ends() -> void:
 				assert_eq("The king took one ship" in t, not dead)
 				assert_null(_bad.search(t.replace("\n", " ")), t)
 	assert_eq(seen.size(), 6, "four marshals, Menon with fewer wreaths, and nobody")
+	var beaten := Campaign.create()
+	beaten.data.flags = {"lost_rome": 1}
+	assert_false("halts outside Rome" in "\n".join(Pillars.ending(beaten, Pillars.NOBODY)), "nobody halted anything")
 
 func test_heard_swaps_and_drops() -> void:
 	var l := [{"c": "alexander", "t": "a"}, {"c": "alexander", "t": "b", "dead": {"c": "ptolemy", "t": "c"}}, {"c": "menon", "t": "d", "dead": {}}, {"c": "menon", "t": "e"}]

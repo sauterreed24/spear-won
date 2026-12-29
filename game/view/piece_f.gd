@@ -120,8 +120,9 @@ func _stopped(e: Dictionary) -> void:
 		Fx.burst(v, me.position, "command", HexMap.HW * 3.0)
 	Audio.sfx("horn")
 	await v.wait(1.3)
-	if not v.hud.auto: v.rig._goal_dist = 46.0
-	# one after another they take their weight off the front foot
+	# one after another they take their weight off the front foot, and those under the wall hear it last
+	if not v.hud.auto: v.rig.look_at_point(v.field.cell_pos(Halt.cell(v.b, "gate" if Halt.stands(v.b, "gate") == "A" or Halt.stands(v.b, "ford") != "A" else "ford")), 36.0)
+	await v.wait(0.7)
 	var list := v.b.side_units("A")
 	if me: list.sort_custom(func(x: Unit, y: Unit) -> bool: return v.nodes[x.id].position.distance_squared_to(me.position) < v.nodes[y.id].position.distance_squared_to(me.position) if v.nodes.has(x.id) and v.nodes.has(y.id) else x.id < y.id)
 	for u in list:

@@ -113,11 +113,11 @@ static func call_words(b: Battle) -> String:
 		"fetched": out += "\n[color=#8fcf6a]%s has one of yours beside him, so he'll come away too.[/color]" % Rivals.NAMES[Rivals.of(b).who]
 	return out
 
-const FORD_GOT := ["", "the toll at the ford", "the ford and the road north", "the ford, and Etruria asking for a treaty"]
-const GATE_GOT := ["", "the prisoners they had", "the prisoners, and the Samnites left in peace", "the gate open and hostages from the Senate"]
+const FORD_GOT := ["", "the toll at the ford", "the ford and the road north", "the ford and a treaty with Etruria"]
+const GATE_GOT := ["", "the prisoners they took", "your prisoners and peace for the Samnites", "the gate open and hostages from the Senate"]
 static func got_words(ford: int, gate: int) -> String:
 	var l := [FORD_GOT[ford], GATE_GOT[gate]].filter(func(x: String) -> bool: return x != "")
-	return " and ".join(l) if l.size() else "nothing"
+	return ", and ".join(l) if l.size() else "nothing"
 
 # ------------------------------------------------------------------ after it
 
