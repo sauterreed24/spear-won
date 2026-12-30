@@ -259,17 +259,32 @@ static func news(w: War) -> String:
 	return {"syr": "%s has shut its gates and hung your governor's cloak over them. %s says Sicily is for Sicilians.", "car": "%s let a fleet in by night. %s has come to get back what was his city's.",
 		"rom": "%s asked Rome for help, and Rome sent an army. %s says he's only visiting."}[foe] % [t.name, him]
 
-static func title(w: War) -> String: return ["The first war", "The second war", "The last war"][clampi(number(w) - 1, 0, WARS - 1)]
+const TITLES := ["The first war", "The second war", "The last war"]
+static func title(w: War) -> String: return TITLES[clampi(number(w) - 1, 0, WARS - 1)]
+
+## every war of the reign, this one too
+static func wars(w: War) -> Array: return of(w).get("wars", []) + [_note(w)]
 
 ## how it all came out, a line for each war
 static func told(w: War) -> Array:
-	return (of(w).get("wars", []) + [_note(w)]).map(func(x: Dictionary) -> String: return _line(x))
+	return wars(w).map(func(x: Dictionary) -> String: return _line(x))
 static func _line(x: Dictionary) -> String:
 	var foe: String = War.FAC[x.foe].n
-	if not x.won: return "%s took it from you in %d turns." % [foe, War._i(x.turns)]
+	if not x.won: return "%s took the island from you in %d turns." % [foe, War._i(x.turns)]
 	var big := ""
-	for y: Dictionary in x.battles: if y.won == "A": big = y.n
-	return "You beat %s in %d turns%s." % [foe, War._i(x.turns), ", and broke them at %s" % big.replace("The ", "the ") if big != "" else ""]
+	var lost := ""
+	for y: Dictionary in x.battles:
+		if y.won == "A": big = y.n
+		else: lost = y.n
+	var out := "It took %d turns to beat %s." % [War._i(x.turns), foe]
+	if big != "": out += " They broke at %s%s." % [_the(big), ", and you'd broken at %s" % _the(lost) if lost != "" else ""]
+	# the one thing people would still bring up
+	if x.took_him: out += " %s was led past you on foot." % x.him
+	elif x.sacked.size(): out += " Nobody at %s says your name." % x.sacked[-1]
+	elif x.freed.size(): out += " %s still pours you a cup on feast days." % x.freed[-1]
+	elif War._i(x.best_kills) > 1: out += " The %s destroyed %d companies." % [x.best, War._i(x.best_kills)]
+	return out
+static func _the(n: String) -> String: return n.trim_prefix("The ").insert(0, "the ") if n.begins_with("The ") else n
 
 # ------------------------------------------------------------------ the bot
 

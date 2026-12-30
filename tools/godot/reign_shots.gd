@@ -33,6 +33,18 @@ func _go() -> void:
 	root.theme = UIKit.theme
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(root)
+	if env("ONLY", "") == "film":
+		w.state.reign = {"n": 3, "beaten": ["car", "syr"], "wars": [Reign._note(w).merged({"foe": "car"}, true), Reign._note(w).merged({"foe": "syr"}, true)], "trophies": [], "kept": [], "did": []}
+		w.state.foe = "rom"
+		var film := Telling.new(ReignFilm.shots(w))
+		root.add_child(film)
+		ReignFilm.play(film, w)
+		await film.painted()
+		for i in 40:
+			await get_tree().create_timer(0.8).timeout
+			await shot("film-%02d" % i)
+			if not is_instance_valid(film) or film._now == 3 and film._st > 5.0: break
+		print("DONE"); get_tree().quit(); return
 	if env("SKIP", "") == "":
 		WarPage.show_over(root, w, [])
 		for i in 40: await get_tree().process_frame

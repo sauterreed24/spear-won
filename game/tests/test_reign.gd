@@ -93,3 +93,11 @@ func test_three_wars_can_be_played() -> void:
 	assert_true(Reign.complete(w))
 	assert_false(Reign.can_hold(w))
 	assert_eq(Reign.told(w).size(), 3)
+
+func test_what_is_told_at_the_end_is_what_happened() -> void:
+	var x := {"foe": "car", "him": "Hamilcar", "won": true, "turns": 18, "battles": [{"n": "The Battle of Gela", "won": "A"}], "took_him": false, "sacked": ["Henna"], "freed": [], "best": "Hypaspists", "best_kills": 4}
+	assert_eq(Reign._line(x), "It took 18 turns to beat Carthage. They broke at the Battle of Gela. Nobody at Henna says your name.")
+	x.sacked = []
+	assert_string_contains(Reign._line(x), "The Hypaspists destroyed 4 companies.")
+	x.won = false
+	assert_eq(Reign._line(x), "Carthage took the island from you in 18 turns.")

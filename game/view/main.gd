@@ -977,6 +977,13 @@ func _on_war_finished(won: bool) -> void:
 	DirAccess.remove_absolute(WAR_SAVE)
 	var S: Dictionary = w.state
 	var done := Deeds.war(b, won)
+	if Reign.complete(w):
+		var film := _raise_film(Telling.new(ReignFilm.shots(w))) as Telling
+		_asleep(true)
+		await ReignFilm.play(film, w)
+		_asleep(false)
+		Audio.music("theme")
+		await film.leave(0.7)
 	var again := false
 	var hold := false
 	var vs := get_viewport().get_visible_rect().size
