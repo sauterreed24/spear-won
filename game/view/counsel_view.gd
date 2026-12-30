@@ -12,6 +12,7 @@ var w: War
 var _lines := {}               ## who -> the nodes that draw his plan
 var _chip: Chip                ## the plan you took
 var _his: Chip                 ## and what you know of his
+var _held: Chip                ## and your general, while they have him
 
 func _init(view: BattleView) -> void:
 	v = view
@@ -23,18 +24,28 @@ func _ready() -> void:
 	_chip.pressed.connect(_show_it)
 	_his = Chip.new(Color("#c4503a"))
 	_his.pressed.connect(_show_his)
-	for c in [_his, _chip]: v.hud.add_child(c); v.hud.move_child(c, 0)
+	_held = Chip.new(Color("#c4503a"))
+	_held.pressed.connect(func() -> void: if not v.busy and v.war_ui: v.war_ui._general())
+	for c in [_his, _chip, _held]: v.hud.add_child(c); v.hud.move_child(c, 0)
 
-func _exit_tree() -> void: for c in [_chip, _his]: if is_instance_valid(c): c.queue_free()
+func _exit_tree() -> void: for c in [_chip, _his, _held]: if is_instance_valid(c): c.queue_free()
 
 ## yours, and his under it
 func _process(_d: float) -> void:
 	var at := Vector2(v.hud.top.position.x + 54.0, v.hud.top.position.y + v.hud.top.size.y + 6.0)
-	for c: Chip in [_chip, _his]:
+	for c: Chip in [_held, _chip, _his]:
 		if not c.visible: continue
 		c.modulate.a = v.hud.top.modulate.a
 		c.position = at
 		at.y += c.size.y + 4.0
+
+## where they are, for whatever else wants a place up there
+func rects() -> Array: return [_held, _chip, _his].filter(func(c: Chip) -> bool: return is_instance_valid(c) and c.visible).map(func(c: Chip) -> Rect2: return c.get_global_rect())
+
+## a hex beside the one who went by himself
+func hex_words(c: Cell) -> String:
+	var u := Counsel.his(w)
+	return "\n[color=#eabd45]%s falls in with you here[/color]" % Counsel.NAME[u.wing] if u and u.wing != "" and HexMap.dist(c, u) <= 1 else ""
 
 # ------------------------------------------------------------------ the table
 
@@ -44,6 +55,7 @@ func ask() -> void:
 	if not v.hud.auto:
 		await v._let_finish(3.0)
 		if v.war_ui: v.war_ui.close()
+		if is_instance_valid(v.hud._bub): v.hud._bub.queue_free()      # whoever was talking has sat down
 		if v._saved_view.is_empty(): v._saved_view = {"t": v.rig._goal_target, "d": v.rig._goal_dist, "y": v.rig._goal_yaw}
 		_evening()
 		_draw_all()
@@ -222,8 +234,10 @@ func _wipe() -> void:
 ## the towns it's about, for the signs on the ground (GeneralShow)
 func rings() -> Array:
 	var p := Counsel.plan(w)
-	if p.is_empty() or not p.k in ["road", "seat"]: return []
-	return p.targets.filter(func(i: int) -> bool: return not Counsel._holds(w, i)).map(func(i: int) -> Dictionary: return {"i": i, "r": 1, "what": "hinge"})
+	var u := Counsel.his(w)
+	var out: Array = [{"i": v.b.hex_of(u).i, "r": 1, "what": "hinge"}] if u else []
+	if p.is_empty() or not p.k in ["road", "seat"]: return out
+	return out + p.targets.filter(func(i: int) -> bool: return not Counsel._holds(w, i)).map(func(i: int) -> Dictionary: return {"i": i, "r": 1, "what": "hinge"})
 
 func sync() -> void:
 	var p := Counsel.plan(w)
@@ -232,8 +246,10 @@ func sync() -> void:
 	if _chip.visible:
 		var n := Counsel.left(w)
 		var far := Counsel.far(w)
-		_chip.say(CounselTalk.face(p.who), "%s%s, %s" % [Counsel.task(w, p), " (%s)" % far if far != "" else "", "%d turns" % n if n > 1 else "1 turn" if n == 1 else "the last turn"], UIKit.CREAM if n > 1 else Color("#ffb08a"),
+		_chip.say(CounselTalk.face(p.who), "%s%s, %s" % [Counsel.task(w, p), " (%s)" % far if far != "" else "", "%d turns" % n if n > 1 else "this turn and one more" if n == 1 else "the last turn"], UIKit.CREAM if n > 1 else Color("#ff9a6a"),
 			"%s plan. %s Your men hit %d%% harder at what it's about. If it runs out of days your side loses %d will." % [Counsel._whose(p.who), Counsel.gain(w, p), roundi((Counsel.HIT - 1.0) * 100), -Counsel.LATE])
+	_held.visible = OurMan.held(w) and on
+	if _held.visible: _held.say("menon" if w.state.lead == "" else w.state.lead, "They have %s. Break an army of theirs, or pay %s" % [v.b.hero_name, War.dr(OurMan.PRICE)], Color("#ffcbb8"), "He's with their baggage, so any army of theirs that breaks in the field gives him back. So does their capital. A click takes you to where you can pay for him.")
 	var t := his_words(w)
 	_his.visible = t.size() > 0 and on
 	if _his.visible: _his.say(t.c, t.t, Color("#ffcbb8"), t.tip)
@@ -273,6 +289,12 @@ func _show_his() -> void:
 	if War._i(on[0]) >= 0: v.rig.look_at_point(v.field.cell_pos(v.b.map.cells[War._i(on[0])]))
 
 func play(e: Dictionary) -> bool:
+	if e.e == "captive":
+		v.hud.banner("%s is free" % v.b.hero_name, "He was with their baggage. He'll be at your capital next turn" if e.what == "won" else "They've been paid. He'll be at your capital next turn", "gold")
+		Audio.sfx("drill_shout")
+		if not KingCharge.quick(v): await v.wait(1.2)
+		sync()
+		return true
 	if e.e != "counsel": return false
 	var quick := KingCharge.quick(v)
 	var who: String = e.get("who", "")
@@ -281,14 +303,18 @@ func play(e: Dictionary) -> bool:
 	match str(e.what):
 		"took": v.hud.banner("%s plan" % Counsel._whose(who), Counsel.task(w, Counsel.plan(w)) if Counsel.plan(w).size() else "", "gold"); Audio.sfx("order")
 		"got": v.hud.banner(str(e.n), "%s plan is %s done" % [Counsel._whose(who), "half" if Counsel.plan(w).size() else "all"], "gold")
-		"off": v.hud.banner("%s was right" % name_, "%s loses %d will" % [w.leader("B"), -Counsel.WILL[e.k]], "gold"); Audio.sfx("war_seal")
+		"off": v.hud.banner("%s was right" % name_, "%s loses %d will" % [w.leader("B"), int(e.will)], "gold"); Audio.sfx("war_seal")
 		"late": v.hud.banner("%s ran out of days" % name_, "Your side loses %d will" % -Counsel.LATE, "red")
 		"goes":
 			var n: UnitNode = v.nodes.get(int(e.id))
 			if n and not quick: await v._follow(n.position); n.anim_cheer()
 			v.hud.banner("%s has gone by himself" % name_, "He's taken the %s. Put a company beside him and they're yours again" % e.get("u", "men"), "red"); Audio.sfx("horn")
 		"falls_in": v.hud.banner("%s falls in with you" % name_, "The company takes your orders again", "gold"); Audio.sfx("drill_shout")
-		"his_off": v.hud.banner("%s did it without you" % name_, "%s loses %d will" % [w.leader("B"), -Battle.jround(Counsel.WILL[e.k] * 0.5)], "gold")
+		"his_off": v.hud.banner("%s did it without you" % name_, "%s loses %d will" % [w.leader("B"), int(e.will)], "gold")
+		"joined":
+			var m: UnitNode = v.nodes.get(int(e.id))
+			if m and not quick: await v._follow(m.position); m.anim_cheer()
+			v.hud.banner(str(e.n), "They've joined you", "gold")
 		"his_lost": v.hud.banner("%s lost his company" % name_, "Your side loses %d will" % -Counsel.HIS_LOST, "red")
 	var said := CounselTalk.after(who, e.what, str(e.get("n", "")))
 	var over: Unit = v.b.unit_by_id(int(e.id)) if e.has("id") else null

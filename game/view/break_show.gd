@@ -398,7 +398,7 @@ static func general(v: BattleView, e: Dictionary) -> void:
 	var say := fate(e)
 	var taker := "A"
 	var lost := v.b.mode == "war" and v.b.unit_by_id(int(e.id)) != null and v.b.unit_by_id(int(e.id)).side == "A"
-	if lost: say = ["%s is taken" % e.name, "They have him, and the war goes on without him"]; taker = "B"
+	if lost: say = ["%s is taken" % e.name, "Break an army of theirs to get him back, or pay for him"]; taker = "B"
 	var tone := "red" if lost else "gold"
 	if n == null or quick(v):
 		if n and e.fate == "fell": n.fall_all()

@@ -9,7 +9,7 @@ extends RefCounted
 ## War.state.counsel: {next: the turn the table is laid, table: [plans on it, or empty], plan: the one you took or {}, over: {who: times running
 ## he was passed over}, out: who isn't at the next one, own: {who, id, plan} he who has gone by himself, went: [those who have], done: [{t, who, k, how}]}
 ## A plan: {who, k, targets: [towns as cell indexes], ids: [companies], n: what it's about, begun, due, got: [towns already come over], held}
-## Event "counsel": {what: "table" / "took" / "off" / "late" / "goes" / "falls_in" / "his_off" / "his_lost" / "got", who, k, n}
+## Event "counsel": {what: "table" / "took" / "off" / "late" / "goes" / "falls_in" / "his_off" / "his_lost" / "got" / "joined" / "short", who, k, n}
 
 const KINDS := ["army", "man", "road", "gates", "seat"]
 const FROM := 4
@@ -18,10 +18,14 @@ const LAST := 24               ## nobody starts on anything after this
 const DAYS := {"army": 7, "man": 7, "road": 9, "gates": 7, "seat": 9}
 const WILL := {"army": -8, "man": -8, "road": -10, "gates": -6, "seat": -12}
 const LATE := -5
+const NEAR := 6                ## the road when it lies this close and nobody of his is on it pays less, and he gives you fewer days for it
+const NEAR_WILL := -5
+const NEAR_DAYS := 6
 const HIT := 1.1
 const PURSE := 100             ## what the gates bring, in tens of drachmae
 const TOWNS := 2               ## how many the road and the gates are about
 const PATIENCE := 2
+const SHORT := 1               ## with this many more after this one he says something
 const HIS_LOST := -3
 const PACE := 4                ## hexes a turn, for reckoning whether it can be done
 const PACK := 3                ## companies that make an army worth going for
@@ -65,7 +69,7 @@ static func lay(w: War, k: String) -> Dictionary:
 	var ours := Scheme.packs(w, "A")
 	var from: Cell = Scheme.middle(w, ours[0]) if ours.size() else w.cap_cell("A")
 	if from == null: return {}
-	var p := {"targets": [], "ids": [], "n": "", "got": [], "held": 0, "days": DAYS[k]}
+	var p := {"targets": [], "ids": [], "n": "", "got": [], "held": 0, "days": DAYS[k], "will": WILL[k]}
 	match k:
 		"army":
 			var L: Array = Scheme.packs(w, "B").filter(func(men: Array) -> bool: return men.size() >= PACK)
@@ -90,8 +94,11 @@ static func lay(w: War, k: String) -> Dictionary:
 					# (they're near each other, and one of them at least is somebody's loss)
 					var s := w.town_worth("A", L[i]) + w.town_worth("A", L[j]) - 6 * HexMap.dist(a, z) - 5 * mini(HexMap.dist(a, from), HexMap.dist(z, from)) + (45 if L[i].side == "B" else 0) + (45 if L[j].side == "B" else 0) \
 						+ (30 if w.state.links.any(func(x: Array) -> bool: return x.has(War._i(L[i].i)) and x.has(War._i(L[j].i))) else 0) + (40 if w.state.pfac == "car" and w.is_coast(a) and w.is_coast(z) else 0)
+					# (a town your men are standing in front of already is nobody's idea)
+					for c: Cell in [a, z]: if b.side_units("A").any(func(u: Unit) -> bool: return HexMap.dist(u, c) <= 2): s -= 60
 					if s > best: best = s; p.targets = [War._i(L[i].i), War._i(L[j].i)]; p.n = "%s and %s" % [L[i].name, L[j].name]
 			if p.targets.is_empty(): return {}
+			if p.targets.all(func(i: int) -> bool: return w.town_at(b.map.cells[i]).side == "N" and HexMap.dist(b.map.cells[i], from) <= NEAR): p.will = NEAR_WILL; p.days = NEAR_DAYS
 		"gates":
 			if w.towns_of("N").filter(func(t: Dictionary) -> bool: return not Fall.friend(t, "A")).size() < TOWNS + 1: return {}
 			p.n = "two towns that open their gates"
@@ -120,14 +127,25 @@ static func task(w: War, p: Dictionary) -> String:
 static func gain(w: War, p: Dictionary) -> String:
 	var him := w.leader("B")
 	return {"army": "%s loses %d will on top of the army. Your best company goes up a level.", "man": "%s loses %d will on top of it, and his next scheme waits two turns.", "road": "%s loses %d will. A company joins you from the towns along it.",
-		"gates": "%s loses %d will, and they've put " + War.dr(PURSE) + " drachmae together for you.", "seat": "%s loses %d will, and nobody in there is paid that turn."}[p.k] % [him, -WILL[p.k]]
+		"gates": "%s loses %d will, and they've put " + War.dr(PURSE) + " drachmae together for you.", "seat": "%s loses %d will, and nobody in there is paid that turn."}[p.k] % [him, -worth(p)] + (" %s is with their baggage." % w.battle.hero_name if p.k == "army" and OurMan.held(w) else "")
+static func worth(p: Dictionary) -> int: return War._i(p.get("will", WILL[p.k]))
 static func left(w: War) -> int: return maxi(0, War._i(plan(w).get("due", 0)) - w.battle.turn)
 ## how far it has got, "" while there's nothing to count
 static func far(w: War) -> String:
 	var p := plan(w)
 	if p.is_empty(): return ""
 	if p.k == "gates": return "%d of %d" % [p.got.size(), TOWNS]
-	if p.k == "road": return "%d of %d" % [p.targets.filter(func(i: int) -> bool: return _holds(w, i)).size(), TOWNS]
+	if p.k == "road":
+		var n: int = p.targets.filter(func(i: int) -> bool: return _holds(w, i)).size()
+		return "both, now keep them" if n >= TOWNS else "%d of %d" % [n, TOWNS]
+	if p.k == "army":
+		# the one that's nearest to it, of those he has in a fight
+		var best := {}
+		for f: Dictionary in Fields.open(w.battle): if best.is_empty() or f.shown[1] < best.shown[1]: best = f
+		return "" if best.is_empty() else "the nearest is at %d of 100" % best.shown[1]
+	if p.k == "man":
+		var u := w.battle.unit_by_id(War._i(p.ids[0]))
+		return "" if u == null or u.unseen else "he has %d of %d" % [ceili(u.hp), u.maxhp]
 	return ""
 
 # ------------------------------------------------------------------ taking one
@@ -135,7 +153,7 @@ static func far(w: War) -> String:
 static func can_lay(w: War) -> bool:
 	var b := w.battle
 	return not b.over and w.state.why == "" and w.state.landing.is_empty() and plan(w).is_empty() and not laid(w) and b.turn >= War._i(of(w).next) and b.turn <= LAST \
-		and not Peace.truce(w) and not Peace.offers(w) and not LastThrow.live(w, "A") and w.battle.hero_of("A") != null
+		and not Peace.truce(w) and not Peace.offers(w) and not LastThrow.live(w, "A") and (w.battle.hero_of("A") != null or OurMan.held(w))
 
 ## a turn of yours is starting (War.on_turn)
 static func turn(w: War, side: String) -> void:
@@ -192,6 +210,7 @@ static func _judge(w: War) -> void:
 			else: p.held = 0
 		"seat": if _at_the_wall(w, p): _comes_off(w); return
 	if w.battle.turn > War._i(p.due): _runs_out(w)
+	elif left(w) == SHORT: w.battle.emit("counsel", {"what": "short", "who": p.who, "k": p.k, "n": p.n})
 
 static func _at_the_wall(w: War, p: Dictionary) -> bool:
 	var t := w.town_at(w.battle.map.cells[p.targets[0]])
@@ -206,9 +225,9 @@ static func _end(w: War, how: String) -> void:
 static func _comes_off(w: War) -> void:
 	var p := plan(w)
 	_end(w, "off")
-	_pays(w, p, 1.0)
 	w.battle.log_chron("%s plan came off. %s." % [_whose(p.who), task(w, p)], "gold")
-	w.battle.emit("counsel", {"what": "off", "who": p.who, "k": p.k, "n": p.n})
+	w.battle.emit("counsel", {"what": "off", "who": p.who, "k": p.k, "n": p.n, "will": -worth(p)})
+	_pays(w, p, 1.0)
 
 static func _runs_out(w: War) -> void:
 	var p := plan(w)
@@ -221,7 +240,7 @@ static func _runs_out(w: War) -> void:
 ## what he promised. `share` of it for one that came off behind your back
 static func _pays(w: War, p: Dictionary, share: float) -> void:
 	var b := w.battle
-	Will.add(w, "B", Battle.jround(WILL[p.k] * share), "plan")
+	Will.add(w, "B", Battle.jround(worth(p) * share), "plan")
 	if share < 1.0: return
 	match str(p.k):
 		"army":
@@ -232,7 +251,9 @@ static func _pays(w: War, p: Dictionary, share: float) -> void:
 		"road":
 			for h in w._spots(b.map.cells[p.targets[0]], 1):
 				var kind: String = {"mac": "hoplite", "rom": "hastati", "car": "libyan", "syr": "hoplite"}[w.state.pfac]
-				b.mk_unit(kind, "A", h.q, h.r, {"fac": w.state.pfac, "lvl": w.levy_lvl(), "name": "Men of " + str(w.town_at(b.map.cells[p.targets[0]]).name)})
+				var u := b.mk_unit(kind, "A", h.q, h.r, {"fac": w.state.pfac, "lvl": w.levy_lvl(), "name": "Men of " + str(w.town_at(b.map.cells[p.targets[0]]).name)})
+				b.log_chron("The %s have joined you." % u.name, "good")
+				b.emit("counsel", {"what": "joined", "who": p.who, "k": p.k, "n": u.name, "id": u.id})
 				break
 		"gates": w.state.gold.A = w.gold("A") + PURSE; b.emit("treasury", {})
 		"seat":
@@ -290,7 +311,7 @@ static func about(w: War, p: Dictionary, d: Unit) -> bool:
 static func would_take(w: War, p: Dictionary) -> Unit:
 	var b := w.battle
 	if not TAKES.has(p.get("who", "")): return null
-	var L := _men(w).filter(func(u: Unit) -> bool: return not u.hero and not u.king and u.cls != "siege" and w.town_at(b.hex_of(u)).get("siege", {}).is_empty())
+	var L := _men(w).filter(func(u: Unit) -> bool: return not u.hero and not u.king and u.cls != "siege" and w.town_at(b.hex_of(u)).get("siege", {}).is_empty() and u.hp * 2 >= u.maxhp)
 	if L.size() <= LEAVES: return null
 	var want: Array = TAKES[p.who]
 	var to: Cell = null
@@ -356,6 +377,11 @@ static func _his(w: War) -> void:
 	if p.k == "road" and p.targets.all(func(i: int) -> bool: return _holds(w, i)) or p.k == "seat" and _at_the_wall(w, p): _his_off(w); return
 	if w.battle.side_units("A").any(func(o: Unit) -> bool: return o != u and not o.king and not o.routed and HexMap.dist(o, u) <= 1): _falls_in(w)
 
+## a company of yours has had its orders and stands next to him (Battle.finish_unit)
+static func beside(w: War, u: Unit) -> void:
+	var h := his(w)
+	if h and u != h and u.side == "A" and u.alive() and not u.routed and not u.king and w.battle.phase == "player" and HexMap.dist(u, h) <= 1: _falls_in(w)
+
 static func _falls_in(w: War, tell := true) -> void:
 	var u := his(w)
 	var who: String = of(w).own.who
@@ -372,7 +398,7 @@ static func _his_off(w: War) -> void:
 	_pays(w, o.plan, 0.5)
 	of(w).done.append({"t": w.battle.turn, "who": o.who, "k": o.plan.k, "n": o.plan.n, "how": "alone"})
 	w.battle.log_chron("%s did it without you. %s." % [NAME[o.who], task(w, o.plan)], "gold")
-	w.battle.emit("counsel", {"what": "his_off", "who": o.who, "k": o.plan.k, "n": o.plan.n})
+	w.battle.emit("counsel", {"what": "his_off", "who": o.who, "k": o.plan.k, "n": o.plan.n, "will": -Battle.jround(worth(o.plan) * 0.5)})
 
 # ------------------------------------------------------------------ what a bot would do, and the last page
 
@@ -384,7 +410,7 @@ static func bot_pick(w: War) -> String:
 	var from: Cell = Scheme.middle(w, ours[0]) if ours.size() else w.cap_cell("A")
 	for p: Dictionary in of(w).table:
 		var c: Cell = w.battle.hex_of(w.battle.unit_by_id(p.ids[0])) if p.ids.size() else w.battle.map.cells[p.targets[0]] if p.targets.size() else null
-		var s: float = -WILL[p.k] - (HexMap.dist(c, from) * 0.8 if c and from else 6.0) - 3.0 * War._i(of(w).done.filter(func(x: Dictionary) -> bool: return x.k == p.k and x.how == "late").size())
+		var s: float = -worth(p) - (HexMap.dist(c, from) * 0.8 if c and from else 6.0) - 3.0 * War._i(of(w).done.filter(func(x: Dictionary) -> bool: return x.k == p.k and x.how == "late").size())
 		if s > bs: bs = s; best = p.who
 	return best
 

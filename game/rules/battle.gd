@@ -2645,6 +2645,7 @@ func order_wait(u: Unit) -> void:
 
 func finish_unit(u: Unit) -> void:
 	u.acted = true
+	if mode == "war": Counsel.beside(scenario as War, u)
 	if u.alive() and not u.routed and not over and u.side == "A" and phase == "player":
 		if u.second:
 			# one more: they've paid for this turn already
