@@ -2,10 +2,12 @@ extends SceneTree
 ## Plays wars with the bot, headless, until there's something to look at of what a power can do once (Once), and saves them there. From game/:
 ## OUT=dir WARS="mac:car:7 car:mac:8" godot --headless --path . -s ../tools/godot/once_find.gd
 ## <fac>-<foe>-call.json: you could call yours, with his army near. <fac>-<foe>-his.json: his is on the field and it's your turn
+## FROM="a-call.json ..." instead of WARS: calls it there, ends the turn, and saves what comes after as a-ride.json
 func _initialize() -> void: _go()
 func _go() -> void:
 	await process_frame
 	var out := OS.get_environment("OUT")
+	if OS.has_environment("FROM"): await _after(OS.get_environment("FROM").split(" ")); quit(); return
 	for x: String in OS.get_environment("WARS").split(" "):
 		var q := x.split(":")
 		var b := War.create(q[0], q[1], "m", 1.0, int(q[2]), "Menon", {})
@@ -30,3 +32,13 @@ func _save(b: Battle, p: String) -> void:
 	var f := FileAccess.open(p, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"battle": b.to_dict()}))
 	f.close()
+func _after(from: PackedStringArray) -> void:
+	for p in from:
+		var b := Battle.from_dict(JSON.parse_string(FileAccess.get_file_as_string(p)).battle)
+		var w := b.scenario as War
+		w.state.pending = ""
+		Once.call_it(w, "A", Once._best_mark(w, "A") if Once.kind(w, "A") == "engines" else null)
+		await b.end_player_turn()
+		b.take_events()
+		_save(b, p.replace("-call", "-ride"))
+		print(p.get_file(), " ", Once.of(w, "A"))

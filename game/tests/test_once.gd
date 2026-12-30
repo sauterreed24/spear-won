@@ -278,3 +278,19 @@ func test_everybody_has_something_to_say() -> void:
 			var l := OnceTalk.lines(w, m)
 			assert_gte(l.size(), 2, "%s against %s: %s" % [me, foe, m])
 			for x: Dictionary in l: assert_false("{" in x.t, x.t)
+
+func test_a_consul_gets_a_horse_and_gives_it_back() -> void:
+	var w := _war("rom", "car")
+	var m := _meet(w, "A")
+	var b := w.battle
+	var walked: int = m.g.mv
+	b.take_events()
+	assert_true(Once.call_it(w, "A"))
+	assert_true(b.unit_view(m.g).vow)
+	assert_eq(int(m.g.mv), Once.RIDES)
+	var ev := b.take_events().filter(func(e: Dictionary) -> bool: return e.e == "once").map(func(e: Dictionary) -> String: return e.what)
+	assert_eq(ev, ["called", "arrived"], "the screen hears who came after it hears he was sent for")
+	Once._refused(w, "A")
+	assert_eq(Once.of(w, "A").end, "refused")
+	assert_eq(int(m.g.mv), walked)
+	assert_false(b.unit_view(m.g).vow)

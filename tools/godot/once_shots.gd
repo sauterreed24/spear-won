@@ -56,7 +56,9 @@ func _go() -> void:
 	await until(func() -> bool: return not v.busy)
 	hush()
 	print("ready after ", Time.get_ticks_msec() - t0, " quick ", KingCharge.quick(v))
-	if name_.ends_with("call"): await call_()
+	if OS.get_environment("ONLY") == "card": await card_()
+	elif name_.ends_with("call"): await call_()
+	elif name_.ends_with("ride"): await ride_()
 	else: await his()
 	print("DONE")
 	get_tree().quit()
@@ -87,6 +89,19 @@ func call_() -> void:
 	await w.battle.end_player_turn()
 	w.battle.take_events()
 	v._sync(); v._refresh()
+	await ride_()
+## two armies meet: the name of it
+func card_() -> void:
+	var f: Dictionary = w.state.fields[0]
+	var u := w.battle.unit_by_id(int(f.A.ids.keys()[0]))
+	var x := Battles.of(w, int(f.id))
+	if x.is_empty(): x = Battles.begin(w.battle, f, w.battle.hex_of(u))
+	print(x)
+	BattleCard.play(v, {"i": x.at, "n": x.n, "A": f.A.ids.keys(), "B": f.B.ids.keys()})
+	for i in 7: await get_tree().process_frame
+	await shot("card")
+## the turn after it was called
+func ride_() -> void:
 	hush()
 	if Once.kind(w, "A") == "engines": return
 	for u in Once.riders(w, "A"):
