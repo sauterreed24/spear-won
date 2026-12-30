@@ -60,6 +60,7 @@ func turn() -> void:
 	_statecraft()
 	if b.over: return
 	_stake()
+	_falls()
 	_enter()
 	if not b.over: _buy()
 	if reads and not blocks and not b.over: _grab()
@@ -589,6 +590,16 @@ func _fight() -> void:
 	if b.over: return
 	if b.mom >= 3 and b.cp < 2 and Commands.why_not(b, "press") == "": Commands.use(b, "press"); _blows()
 	if not b.over: _by_hand()
+	_falls()
+
+## what to do with the towns that have come to hand, and over the walls where it isn't worth the wait
+func _falls() -> void:
+	for t: Dictionary in w.state.towns:
+		if b.over: return
+		if t.siege.is_empty() or t.siege.side != "A" or War._i(t.siege.left) < 2: continue
+		var u := b.unit_at(w.cell(t))
+		if u and Fall.worth_it(w, u): Fall.carry(w, u)
+	while not b.over and not Fall.asking(w).is_empty(): Fall.answer(w, Fall.bot_pick(w, Fall.asking(w)))
 
 const FOES := 6                 ## with one of his this near the general minds himself
 

@@ -1,0 +1,180 @@
+extends "res://addons/gut/test.gd"
+## What is done with a town that has fallen, and the name a side gets for it (Fall)
+
+func _war(me := "car", foe := "rom") -> War:
+	var b := War.create(me, foe, "m", 1.0, 5, "Menon", {})
+	var w := b.scenario as War
+	if not w.state.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
+	b.phase = "player"
+	b.take_events()
+	return w
+
+## a free town with your company in it, taken for the asking
+func _taken(w: War, side := "A", was := "N", how := "streets", nm := "") -> Dictionary:
+	var b := w.battle
+	for t: Dictionary in w.state.towns:
+		if t.side != "N" or t.cap or nm != "" and t.name != nm: continue
+		var c := w.cell(t)
+		var m := b.unit_at(c)
+		if m: b.withdraw([m])
+		if was != "N": t.side = was; t.own = w.fac_of(was); t.of = was
+		var u := b.mk_unit("hoplite", side, c.q, c.r, {"fac": w.fac_of(side)})
+		w._capture(u, t, was, how in ["walls", "siege"], how)
+		return {"t": t, "u": u}
+	return {}
+
+func test_you_are_asked_once() -> void:
+	var w := _war()
+	var x := _taken(w)
+	assert_eq(int(Fall.asking(w).i), int(x.t.i))
+	assert_true(Fall.answer(w, "spare"))
+	assert_true(Fall.asking(w).is_empty())
+	assert_eq(Fall.name_of(w, "A"), 1)
+	assert_eq(x.t.side, "A")
+	_taken(w, "A", "N", "paid")
+	assert_true(Fall.asking(w).is_empty(), "a town that was bought came over by itself")
+
+func test_nobody_answered() -> void:
+	var w := _war()
+	_taken(w)
+	Fall.let_be(w)
+	assert_eq(int(Fall.of(w).n.spare), 1)
+
+func test_a_sack() -> void:
+	var w := _war()
+	var x := _taken(w, "A", "B")
+	var had := w.gold("A")
+	var will := Will.of(w, "B")
+	var n := Fall.loot(w, "A", x.t)
+	assert_gt(n, 0)
+	assert_true(Fall.answer(w, "sack"))
+	assert_eq(w.gold("A"), had + n)
+	assert_eq(Will.of(w, "B"), will + Fall.HORROR)
+	assert_eq(Fall.name_of(w, "A"), -2)
+	assert_true(Fall.burnt(w, x.t))
+	assert_eq(int(w.bld(x.t).walls), 0)
+	var poor := w.town_income(x.t)
+	assert_ne(Gifts.asleep(w, x.t), "", "its gift is gone")
+	w.battle.turn += 1
+	Fall.turn(w, "A")
+	assert_true(x.u.acted, "they're no use to anybody the day after")
+	w.battle.turn += Fall.BURNS
+	Fall.turn(w, "A")
+	assert_false(x.t.has("burnt"))
+	assert_gt(w.town_income(x.t), poor)
+
+func test_given_back() -> void:
+	var w := _war()
+	var x := _taken(w)
+	var had := w.income("A")
+	assert_true(Fall.answer(w, "free"))
+	assert_eq(x.t.side, "N")
+	assert_true(Fall.friend(x.t, "A"))
+	assert_ne(w.battle.unit_at(w.cell(x.t)), x.u, "they've marched out")
+	assert_eq(w.battle.unit_at(w.battle.hex_of(x.u)), x.u)
+	assert_eq(w.battle.unit_at(w.cell(x.t)).side, "N")
+	assert_eq(Fall.from_friends(w, "A"), Battle.jround(w.town_income(x.t, "A") * Fall.SHARE))
+	assert_gt(w.income("A"), 0)
+	assert_eq(Fall.name_of(w, "A"), 2)
+	assert_not_null(had)
+
+func test_a_friends_gift_works_for_you() -> void:
+	var w := _war()
+	var name_: String = w.towns_of("N").filter(func(y: Dictionary) -> bool: return Gifts.TOWNS.has(y.name))[0].name
+	var x := _taken(w, "A", "N", "streets", name_)
+	Fall.answer(w, "free")
+	assert_true(Gifts.has(w, "A", name_))
+	assert_false(Gifts.has(w, "B", name_))
+	Fall.broken(w, x.t, "A")
+	assert_false(Gifts.has(w, "A", name_), "not once you've struck it")
+	assert_eq(Fall.name_of(w, "A"), 0)
+
+func test_over_the_walls() -> void:
+	var w := _war()
+	var b := w.battle
+	var t: Dictionary = w.towns_of("B").filter(func(y: Dictionary) -> bool: return y.cap)[0]
+	w.bld(t).walls = 1
+	var c := w.cell(t)
+	if b.unit_at(c): b.withdraw([b.unit_at(c)])
+	var u := b.mk_unit("hoplite", "A", c.q, c.r, {"fac": "car"})
+	assert_ne(Fall.cant_carry(w, u), "")
+	t.siege = {"side": "A", "left": 3}
+	assert_eq(Fall.cant_carry(w, u), "")
+	var n := Fall.toll(w, u)
+	assert_gt(n, 0)
+	var hp := u.hp
+	b.cp = 4
+	assert_true(Fall.carry(w, u))
+	assert_eq(int(u.hp), int(hp - n))
+	assert_eq(t.side, "A")
+	assert_true(Fall.burnt(w, t), "nobody was there to stop them")
+
+func test_a_general_can_stop_them() -> void:
+	var w := _war()
+	var b := w.battle
+	var h := b.hero_of("A")
+	var t: Dictionary = w.towns_of("B")[0]
+	var c := w.cell(t)
+	if b.unit_at(c): b.withdraw([b.unit_at(c)])
+	var u := b.mk_unit("hoplite", "A", c.q, c.r, {"fac": "car"})
+	for q: Cell in b.map.within(c, 2):
+		if b.unit_at(q) == null and q.t != "sea": b.occ.erase(b.hex_of(h).i); h.q = q.q; h.r = q.r; b.occ[q.i] = h; break
+	t.siege = {"side": "A", "left": 3}
+	b.cp = 4
+	assert_true(Fall.carry(w, u))
+	assert_false(Fall.burnt(w, t))
+	assert_eq(int(Fall.asking(w).i), int(t.i), "so it's up to you")
+
+func test_a_name_goes_ahead() -> void:
+	var w := _war()
+	var b := w.battle
+	Fall._name(w, "A", -3)
+	Fall.of(w).first.A = "Gela"
+	assert_true(Fall.feared(w, "A"))
+	assert_eq(Fall.envoys_k(w, "A"), 0.5)
+	var t: Dictionary = w.towns_of("N").filter(func(y: Dictionary) -> bool: return b.map.neighbors(w.cell(y)).any(func(h: Cell) -> bool: return b.unit_at(h) == null and h.t != "sea"))[0]
+	w.bld(t).walls = 0
+	var h: Cell = b.map.neighbors(w.cell(t)).filter(func(q: Cell) -> bool: return b.unit_at(q) == null and q.t != "sea")[0]
+	b.mk_unit("hoplite", "A", h.q, h.r, {"fac": "car"})
+	for i in 12: if t.side == "N": Fall.turn(w, "A")
+	assert_eq(t.side, "A", "they'd heard")
+	assert_true(Fall.asking(w).is_empty())
+	Fall._name(w, "A", 6)
+	assert_true(Fall.trusted(w, "A"))
+	assert_eq(Fall.envoys_k(w, "A"), 2.0)
+
+func test_he_burns_one_of_yours_and_some_get_out() -> void:
+	var w := _war()
+	var t: Dictionary = w.towns_of("A").filter(func(y: Dictionary) -> bool: return y.cap)[0]
+	var o: Dictionary = w.towns_of("N").filter(func(y: Dictionary) -> bool: return not y.cap)[0]
+	o.side = "A"; o.own = "car"; w.bld(o).hall = 2
+	assert_not_null(t)
+	var c := w.cell(o)
+	if w.battle.unit_at(c): w.battle.withdraw([w.battle.unit_at(c)])
+	var u := w.battle.mk_unit("hastati", "B", c.q, c.r, {"fac": "rom"})
+	var was := w.battle.side_units("A").size()
+	o.side = "B"
+	Fall.do_it(w, {"i": o.i, "id": u.id, "was": "A", "how": "streets"}, "sack")
+	assert_eq(w.battle.side_units("A").size(), was + 1)
+
+func test_it_comes_through_a_save() -> void:
+	var w := _war()
+	var x := _taken(w)
+	Fall._name(w, "A", -2)
+	var again := (Battle.from_dict(JSON.parse_string(JSON.stringify(w.battle.to_dict()))).scenario as War)
+	assert_eq(int(Fall.asking(again).i), int(x.t.i))
+	assert_eq(Fall.name_of(again, "A"), -2)
+	assert_true(Fall.answer(again, "sack"))
+
+func test_whole_wars_use_all_three() -> void:
+	for foe: String in ["rom", "syr"]:
+		var b := War.create("car", foe, "s", 1.0, 11, "Menon", {})
+		var w := b.scenario as War
+		await b.start()
+		var bot := WarBot.new(b)
+		while not b.over and b.turn < 16:
+			await bot.turn()
+			assert_true(b.over or Fall.asking(w).is_empty())
+			if not b.over: await b.end_player_turn()
+			b.take_events()
+		assert_gt(int(Fall.of(w).n.spare) + int(Fall.of(w).n.sack) + int(Fall.of(w).n.free), 0)

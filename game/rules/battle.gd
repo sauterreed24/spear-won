@@ -1276,6 +1276,7 @@ func end_player_turn() -> void:
 	if phase != "player" or over: return
 	if scenario: scenario.turn_ending()
 	if mode == "war":
+		Fall.let_be(scenario as War)
 		# the free turn after a break in War ends with this one. Nobody chose: they are let go
 		while WarPursuit.asking(self) or WarPursuit.running(self):
 			if WarPursuit.asking(self): WarPursuit.choose(self, "go")
