@@ -28,3 +28,19 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - Rome's consul sat at home all war. He marches with his legions from turn 12, 10 or 7, by level.
 
 The last look before the merge found one more. When elephants charged, the film of it stopped with an error and the blow landed with nothing to see. Every one of the great rides is played to its end in a test now.
+
+**The download**
+
+The first visit fetches 16.01 MB before the menu shows, against 15.92 for R26, and the menu is up after about eight seconds on a 50 Mbit line.
+
+**Smoothness**
+
+Played by `tools/godot/websmooth.js` in the browser beside R26, taking turns on one machine without a graphics chip: a new War at 1366 by 768, four turns, four runs of each. The figures are the longest picture in milliseconds, halfway between the middle two runs, with R26 second.
+
+- **Choosing a company:** 65 against 59.
+- **A march:** 37 against 38.
+- **A blow:** 33 against 28.
+- **The enemy's turn:** 41 against 38. One run of R27 had a single picture of 136, nearly all of it spent waiting for the software that stands in for a graphics chip. It didn't come back in the other three. R26 had one of 63.
+- **The landing:** 57 against 50.
+
+So R27 comes out up to 7 milliseconds slower at its worst moments in most of these. The same build differs from itself by as much or more from one run to the next, and nothing new was found that works on every picture, so it may be chance. It isn't proved to be.
