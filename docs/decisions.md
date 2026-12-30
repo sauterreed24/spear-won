@@ -937,3 +937,16 @@ What you see:
 - **You're asked before you end a turn that could lose him.** Only when the army he's in is one company from breaking, so it isn't asked often.
 - **Two free towns next door are worth half what a road through enemy country is,** and get fewer days. The tester took that plan because they were doing it anyway.
 - **He won't ride off with a company that's more than half gone.** It could never have come to anything, so there was nothing to decide.
+
+## December 2026: R30, whoever holds Sicily
+
+- **The next war is on the same island.** A war ended with a treaty and then everything you'd done was thrown away. Burning Henna means something when you need its wall two years later.
+- **Three wars and then it's over.** An endless reign gets easier or duller. Three is long enough to know your companies by name and short enough to finish in a week of evenings.
+- **You keep five companies and no more.** If the whole army stayed there'd be nothing to choose, and the next man would have to be made absurd to be worth fighting.
+- **They take the name of a field they won.** It costs nothing, it does nothing in a fight, and it's how a player tells one company of pikes from another.
+- **Two winters, two things.** All seven works are wanted by somebody, so whatever you do there's something you'll wish you had done.
+- **Your men get tired of it.** You start the second war with 80 will and the third with 65, because a holder with a full heart and all his towns won nearly every time. Sending them home for the harvest buys some of it back.
+- **Trophies stand where armies broke, and yours stand there too when it was you.** The Greeks really did this, a post with the beaten side's arms on it, and it was impious to pull one down.
+- **Whoever fears you least comes first.** Syracuse, Carthage, Rome, Macedon, leaving out your own.
+- **Lose the second or third and you fight that war again.** Going back to the first would mean weeks thrown away over one bad battle.
+- **Syracuse has more money from home and Carthage and Rome less on Companion.** Against Syracuse the bot won 13 of 15 on Companion and against the other two 2 of 15, so what you'd picked mattered more than how you played.
