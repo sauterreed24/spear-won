@@ -20,7 +20,7 @@ Asked once, when a town you had to fight for or shut in is yours. Bought or cour
 |---|---|---|---|
 | **Spare it** | The town as it stands, restless for a few turns, as now | A company to watch it | One toward mercy if it fought you |
 | **Sack it** | Three turns of what it's worth at once, and the men who took it get their heart back. If it was his, he loses will for it | It burns. It pays a quarter and gives nothing for eight turns, and has no walls. The men are drunk for a turn | Two toward fear |
-| **Give it back** | It's free, armed, and on your side. It pays you half, its gift works for you, nobody has to watch it, and he has to storm it to have it | You don't own it, so it isn't one of your towns when the terms are drawn up | Two toward mercy |
+| **Give it back** | It's free, armed, and on your side. It pays you half, its gift works for you, nobody has to watch it, he has to storm it to have it, and a company of its men comes with you | You don't own it, so it isn't one of your towns when the terms are drawn up | Two toward mercy |
 
 ## Your name
 
@@ -35,7 +35,7 @@ He does it too, and each of them his own way. Hamilcar spares what will pay him.
 
 ## What you see
 
-- **The fall.** For a walled town: the gates from inside, the bar going, the light coming in and your men with it. Then the colours on the gate tower change.
+- **The fall.** For a town carried by storm: the ladders go up, one man falls, and the first one on top plants your standard on the wall.
 - **The question** is three paintings over the town, with one line and the numbers under each.
 - **A sacked town burns** for two turns, smokes for the rest of the eight, and is black afterwards. The smoke stands high enough to see from anywhere on the island. At night it's a red light on the hill.
 - **A town given back** keeps its own flag and hangs yours under it.

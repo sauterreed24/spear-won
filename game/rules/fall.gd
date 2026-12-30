@@ -28,6 +28,7 @@ const TRUST_TURNS := 1.0 / 3.0 ## odds that a restless town of his comes over to
 const WALL := 0.26             ## of a full company, for each level of wall it goes over
 const LADDERS := 0.65          ## what's left of that with another company beside the town, and again with an engine near
 const NEAR := 3                ## how near a general has to be to stop them
+const JOINS := ["peltast", "hoplite"]      ## who marches with the side that gave a town back: a small place, a bigger one
 const OUT := "hoplite"         ## what gets out of a town of yours he burned, if there are enough of them
 
 static func fresh() -> Dictionary: return {"name": {"A": 0, "B": 0}, "ask": [], "n": {"spare": 0, "sack": 0, "free": 0}, "drunk": {}, "first": {"A": "", "B": ""}, "did": {"A": {}, "B": {}}}
@@ -150,6 +151,7 @@ static func do_it(w: War, x: Dictionary, what: String) -> void:
 			b.log_chron("%s gave %s back to its own people. They'll fight for it." % [who, t.name], "good" if ours else "bad")
 			w._log("%s given back" % t.name)
 			w._changed(t)
+			_march(w, side, t)
 	if ours: WarTalk.say(w, "fall_" + what, {"town": t.name})
 	if what == "sack" and x.was in ["A", "B"]: WarTalk.say(w, "burned" if ours else "burns", {"town": t.name})
 
@@ -169,6 +171,19 @@ static func _step_out(w: War, u: Unit, c: Cell) -> void:
 	b.occ.erase(c.i)
 	u.q = to.q; u.r = to.r; b.occ[to.i] = u
 	b.emit("place", {"id": u.id, "i": to.i})
+
+## some of the men of a town you gave back come along. One company of them at a time
+static func _march(w: War, side: String, t: Dictionary) -> void:
+	var b := w.battle
+	var n := "Men of " + str(t.name)
+	if b.side_units(side).any(func(o: Unit) -> bool: return o.name == n): return
+	for h: Cell in b.map.within(w.cell(t), 1) + b.map.within(w.cell(t), 2):
+		if b.unit_at(h) or h.t in ["sea", "river", "mount", "town", "wall"]: continue
+		var m := b.mk_unit(JOINS[mini(1, War._i(w.bld(t).get("hall", 1)) - 1)], side, h.q, h.r, {"fac": w.fac_of(side), "lvl": 2, "name": n})
+		m.acted = true
+		b.emit("fall", {"what": "join", "i": War._i(t.i), "side": side, "id": m.id})
+		b.log_chron("Some of the men of %s are coming with %s." % [t.name, "you" if side == "A" else War.FAC[w.fac_of(side)].n], "good" if side == "A" else "bad")
+		return
 
 ## some of the people of a town he burned got away, and they come to you
 static func _get_out(w: War, side: String, t: Dictionary) -> void:
@@ -283,6 +298,15 @@ static func _beside(w: War, side: String, t: Dictionary) -> Unit:
 		if o != null and o.side == side and not o.routed: return o
 	return null
 
+## what has been done to this town, for the pointer over it and its own page. "" when nothing has
+static func about(w: War, t: Dictionary) -> String:
+	if burnt(w, t):
+		var by: String = "You" if t.burnt.by == "A" else War.FAC[w.fac_of(t.burnt.by)].n
+		return "%s burned it on turn %d. It pays a quarter and gives nothing until turn %d." % [by, War._i(t.burnt.turn), War._i(t.burnt.turn) + BURNS]
+	if friend(t, "A"): return "Free because you gave it back. It pays you %s a turn and works for you as if you held it. Strike it and nobody will take your word again soon." % War.dr(Battle.jround(w.town_income(t, "A") * SHARE))
+	if friend(t, "B"): return "%s gave it back to its people, and it pays them half." % War.FAC[w.fac_of("B")].n
+	return ""
+
 ## a town's share for a side: ashes, or a friend's half
 static func pays_k(w: War, t: Dictionary) -> float: return ASHES if burnt(w, t) else 1.0
 static func from_friends(w: War, side: String) -> int:
@@ -319,12 +343,15 @@ static func _pick(w: War, x: Dictionary) -> String:
 	return "sack" if ours and name_of(w, "B") > -2 and War._i(w.bld(t).get("hall", 1)) < 2 else "spare"
 
 ## the player's bot: keep what can be held, burn what can't, and let go what would only be taken back
+static var only := ""            ## for the probe: a bot that always gives the same answer, to see what the answer is worth
 static func bot_pick(w: War, x: Dictionary) -> String:
+	if only != "": return only if only != "free" or cant_free(w, x) == "" else "spare"
 	var b := w.battle
 	var t := w.town_at(b.map.cells[int(x.i)])
 	var c := w.cell(t)
 	var his := b.side_units("B").filter(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, c) <= 4).size()
 	var mine := b.side_units("A").filter(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, c) <= 4).size()
 	if his > mine: return "sack"
-	if cant_free(w, x) == "" and mine <= 2 and w.towns_of("A").size() > 3 and not feared(w, "A") and not t.name in Gifts.GREAT: return "free"
+	# with enough towns to live on, a company now is worth more than a small town to watch
+	if cant_free(w, x) == "" and w.towns_of("A").size() > 3 and friends(w, "A").size() * 2 < w.towns_of("A").size() and not feared(w, "A") and not t.name in Gifts.GREAT: return "free"
 	return "sack" if x.was == "B" and Will.of(w, "B") <= 45 else "spare"

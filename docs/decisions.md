@@ -917,3 +917,5 @@ What you see:
 - **A sacked town burns for two turns and smokes for six more,** high enough to see from anywhere on the island. The map should look like the war you fought.
 - **He burns towns as well, each of them for his own reasons.** When he burns one of yours the men who got out of it come to you as a company.
 - **The company that kills a garrison may step into the town it was holding.** Before, you'd emptied the place and had to wait a turn to walk in.
+- **Some of the men of a town you give back march with you.** Bots that always spared or always sacked won 16 wars of 30 and one that always gave towns back won 7. With a company to show for it, it wins 13.
+- **For the film a town's wall stands as high as a city's.** On the map it's low so that you can see over it, and nobody needs a ladder for a wall as high as his chin.

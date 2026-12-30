@@ -25,6 +25,13 @@ func watch(n: String, every: int) -> void:
 	var k := 0
 	var i := 0
 	while v.busy and i < 1600:
+		if OS.has_environment("CLIP"):        # every frame, for a film
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_jpg("%s/%s-clip-%04d.jpg" % [out, name_, i], 0.95)
+			await get_tree().process_frame
+			i += 1
+			if v.hud.dialogue_open() and i % 60 == 0: _click()
+			continue
 		await get_tree().process_frame
 		i += 1
 		if v.hud.dialogue_open() and i % 8 == 0:

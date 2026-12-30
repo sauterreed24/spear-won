@@ -18,7 +18,7 @@ static func said(w: War, x: Dictionary) -> Array:
 			"cost": "It's restless for %d turns and somebody has to watch it." % War._i(t.unrest) if War._i(t.unrest) > 0 else "It'll take no trouble to hold.", "foot": "They'll speak well of you in the next town" if fought else "Nobody will be surprised"},
 		{"k": "sack", "n": "Sack it", "ok": true, "gain": "%s drachmae now, and the men who took it get their heart back.%s" % [War.dr(Fall.loot(w, "A", t)), " He loses %d will." % -Fall.HORROR if x.was == "B" else ""],
 			"cost": "It burns. For %d turns it pays next to nothing, and its walls are gone. The men are drunk tomorrow." % Fall.BURNS, "foot": "Every town on the island will hear about it" if not great else "It's one of the great towns. All of Greece will hear about it"},
-		{"k": "free", "n": "Give it back", "ok": no == "", "gain": "It fights for itself, pays you %s a turn and works for you as if you held it." % War.dr(Battle.jround(pays * (2 if War._i(t.unrest) > 0 else 1) * Fall.SHARE)),
+		{"k": "free", "n": "Give it back", "ok": no == "", "gain": "It holds itself, pays you %s a turn, and some of its men march with you." % War.dr(Battle.jround(pays * (2 if War._i(t.unrest) > 0 else 1) * Fall.SHARE)),
 			"cost": "It isn't yours, and he can take it from them.", "foot": no if no != "" else "People will hear you keep your word"}]
 
 static func put(v: BattleView, x: Dictionary) -> String:

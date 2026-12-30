@@ -74,15 +74,9 @@ func play(e: Dictionary) -> bool:
 	match str(e.what):
 		"walls":
 			if quick: return true
-			if not ours: await v._follow(at)
+			if not ours and not v._on_screen(at): await v._follow(at)
+			await WallFilm.play(v, e)
 			v.hud.banner("Over the walls", str(t.name), "gold" if ours else "red")
-			Audio.sfx("horn")
-			var n: UnitNode = v.nodes.get(int(e.id))
-			if n: n.anim_cheer()
-			for i in 3:
-				Audio.sfx("clash%d" % (i + 1), at)
-				Fx.burst(v, at + Vector3(randf_range(-2.0, 2.0), 0.5, randf_range(-2.0, 2.0)), "dust", 2.0)
-				await v.wait(0.35)
 		"spare": if ours: v._pop(at + Vector3(0, 4, 0), "Spared", UIKit.GOLD, 1.2)
 		"sack":
 			point(-1, "")
@@ -105,6 +99,12 @@ func play(e: Dictionary) -> bool:
 			v._pop(at + Vector3(0, 4, 0), "Some of them got out", UIKit.CREAM, 1.1)
 			if v.nodes.has(int(e.id)): v._pop((v.nodes[int(e.id)] as UnitNode).position + Vector3(0, 4, 0), v.b.unit_by_id(int(e.id)).name, UIKit.GOLD, 1.3)
 			await v.wait(0.5)
+		"join":
+			if v.nodes.has(int(e.id)):
+				var m := v.nodes[int(e.id)] as UnitNode
+				m.anim_cheer()
+				v._pop(m.position + Vector3(0, 4, 0), "%s march with %s" % [v.b.unit_by_id(int(e.id)).name, "you" if ours else "them"], UIKit.GOLD if ours else UIKit.RED, 1.4)
+			await v.wait(0.8)
 		"again": _burn(int(e.i), false)
 		"drunk": if v.nodes.has(int(e.id)): v._pop((v.nodes[int(e.id)] as UnitNode).position + Vector3(0, 4.2, 0), "Still drunk", UIKit.CREAM, 1.0)
 		"feared":
@@ -159,17 +159,21 @@ func _freed(i: int) -> void:
 	if n == null: await v.wait(1.4); return
 	var to := n.position + Vector3(0, 1.8, 0)
 	var f := PieceFilm.open(v)
-	var eye := _find(f, to, [to] as Array[Vector3])
+	var eye := _find(f, to, [to] as Array[Vector3], n)
 	await f.go_in(eye, to, 0.9, 44.0)
 	if not f.on(): return
 	Audio.sfx("drill_shout", n.position)
 	n.anim_cheer()
+	# and whoever let them have it back, a moment later
+	for h in v.b.map.neighbors(c):
+		var o := v.b.unit_at(h)
+		if o and v.nodes.has(o.id): get_tree().create_timer(randf_range(0.5, 1.1)).timeout.connect((v.nodes[o.id] as UnitNode).anim_cheer)
 	f.move(f.ground(to + (eye - to) * Vector3(1.5, 0, 1.5), 7.0), to + Vector3(0, 1.5, 0), 2.6)
 	await f.rest(2.4)
 	await f.close(0.8)
 
 ## somewhere the houses can be seen from, with no tree across them. Men in front of them are welcome
-func _find(f: PieceFilm, to: Vector3, homes: Array[Vector3]) -> Vector3:
+func _find(f: PieceFilm, to: Vector3, homes: Array[Vector3], who: UnitNode = null) -> Vector3:
 	var stone := f._stone_near(to)
 	var best := f.ground(to + Vector3(0, 0, 12), 3.0)
 	var least := INF
@@ -182,6 +186,12 @@ func _find(f: PieceFilm, to: Vector3, homes: Array[Vector3]) -> Vector3:
 				var at := Geometry2D.get_closest_point_to_segment(Vector2(t.x, t.z), Vector2(p.x, p.z), Vector2(to.x, to.z))
 				var gap := at.distance_to(Vector2(t.x, t.z))
 				if gap < 2.6: s += 1.4 * (1.0 - gap / 3.4)
+			# it's about these men, so nobody else's backs are in the way
+			if who: for o: UnitNode in v.nodes.values():
+				if not is_instance_valid(o) or o == who: continue
+				var by := Vector2(o.position.x, o.position.z)
+				var gap := by.distance_to(Geometry2D.get_closest_point_to_segment(by, Vector2(p.x, p.z), Vector2(to.x, to.z)))
+				if gap < 3.6: s += 2.5 * (1.0 - gap / 5.0)
 			for h in homes: if KingCharge._shut(stone, h.lerp(p, 0.3) + Vector3(0, 1.0, 0), p): s += 0.8
 			if s < least: least = s; best = p
 	return best

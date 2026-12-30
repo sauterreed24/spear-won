@@ -1700,6 +1700,7 @@ var _du_tell: RichTextLabel
 var _du_habit: Label
 var _du_read: Button
 var _du_btns: Array[Button] = []
+var _du_new := false             ## it has just come up and nobody has seen it yet
 
 const DUEL_HELP := {"strike": "Beats a feint", "feint": "Beats a guard", "guard": "Beats a strike"}
 
@@ -1755,10 +1756,16 @@ func _duel_settle() -> void:
 	if not is_instance_valid(duel): return
 	duel.size.y = 0
 	duel.position.y = get_viewport_rect().size.y - duel.get_combined_minimum_size().y - 24
+	if not _du_new: return
+	# until then it's a tall empty box, and nobody should see that
+	_du_new = false
+	for i in 2: await get_tree().process_frame
+	if is_instance_valid(duel) and duel.is_inside_tree(): create_tween().tween_property(duel, "modulate:a", 1.0, 0.18)
 
 ## show the state of the duel; `pick` true waits for Menon's stance (or a read) and returns it
 func duel_show(names: String, round_text: String, tell: String, habit: String, read_text: String, pick: bool) -> String:
 	if not duel: _build_duel()
+	if not duel.visible: duel.modulate.a = 0.0; _du_new = true
 	duel.visible = true
 	_du_names.text = names
 	_du_round.text = round_text

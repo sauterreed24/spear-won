@@ -4133,12 +4133,13 @@ func _war_dress(i: int) -> void:
 	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
 	if t.get("friend", "") != "":       # free on your word, or his: that side's flag hangs beside the gate
 		var fp := field.cell_pos(c) + Vector3(1.5, 0, -1.4)
-		marks.append(Structures.flag(field, Vector3(fp.x, field.height_at(fp.x, fp.z), fp.z), w.fac_of(t.friend), 0.7))
+		marks.append(Structures.flag(field, Vector3(fp.x, field.height_at(fp.x, fp.z), fp.z), w.fac_of(t.friend), 1.0))
 	var p := field.cell_pos(c)
 	# a free town we have courted says how far along it is
 	var good := mini(100, War._i(t.fav.get("A", 0))) if t.side == "N" else 0
-	var l := _place_name(t.name.to_upper() if t.cap else t.name if good <= 0 else "%s  %d/100" % [t.name, good],
-		UIKit.GOLD if t.side == "A" else UIKit.CREAM if t.side == "N" else (UnitNode.sides.get("B", Color(DB.fac(flag_k).css)) as Color).lightened(0.25), 52 if t.cap or t.seat else 42)
+	var friend: String = t.get("friend", "") if t.side == "N" else ""
+	var l := _place_name(t.name.to_upper() if t.cap else ("%s, your friends" if friend == "A" else "%s, his friends") % t.name if friend != "" else t.name if good <= 0 else "%s  %d/100" % [t.name, good],
+		UIKit.GOLD if t.side == "A" else Color("#ffe3a0") if friend == "A" else Color("#ffc9b4") if friend == "B" else UIKit.CREAM if t.side == "N" else (UnitNode.sides.get("B", Color(DB.fac(flag_k).css)) as Color).lightened(0.25), 52 if t.cap or t.seat else 42)
 	l.position = p + Vector3(0, 6.2, 0)
 	marks.append(l)
 	_town_marks[i] = marks
