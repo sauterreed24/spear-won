@@ -3,7 +3,7 @@ extends PeaceView
 ## The last page of a War, painted like the peace table: whoever won it sits by the lamp, the island has the colours it was
 ## left in, and beside it the war is told in a few lines (WarTale.page). Under the table are the deeds done and the way out.
 ##
-##   var k := await WarPage.show_over(host, w, deeds)      # "again" or "title"
+##   var k := await WarPage.show_over(host, w, deeds)      # "again", "hold" (Reign) or "title"
 
 const ISLE := Rect2(330, 112, 400, 250)
 const COLUMN := Rect2(770, 104, 552, 380)
@@ -76,7 +76,8 @@ func _make_terms() -> void:
 	var names: Array = deeds.map(func(id: Variant) -> String: return Deeds.by_id(id).n)
 	if names.size(): under.call("%s   %s   %d of %d" % ["Deeds done" if names.size() > 1 else "Deed done", "   ".join(names.map(func(n: String) -> String: return "◆ " + n)), Deeds.count(), Deeds.LIST.size()], 584, 17, UIKit.GOLD)
 	_push("Back to the title", "title", false, "")
-	_push("Another war", "again", true, "")
+	_push("Another war", "again", not Reign.can_hold(w), "")
+	if Reign.can_hold(w): _push("Hold the island", "hold", true, "")
 	_row.move_to_front()
 
 func press(k: String) -> void:

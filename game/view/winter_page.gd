@@ -1,0 +1,141 @@
+class_name WinterPage
+extends MenScreen
+## Between two wars for the same island (Reign): who's coming and where, the five companies you keep, and the two things there's time for before he does.
+
+const WHO := {"syr": "Syracuse was yours for a year. Now there's a new man there with a loud voice, and he's found the old armour.",
+	"car": "Carthage counts everything, and it has counted what Sicily was worth. There's a fleet at Drepana's islands, waiting on the wind.",
+	"rom": "Some soldiers at Messana have written to Rome asking to be rescued. I don't know what from.",
+	"mac": "The merchants say there's a great fleet at sea, and a man at the front of it who was dead for an hour once."}
+const FACE := {"syr": "sosistratus", "car": "hamilcar", "rom": "postumius", "mac": "alexander"}
+
+var w: War
+var keep: Array = []           ## ids
+var works: Array = []
+var _men := {}                 ## id -> its row
+var _jobs := {}                ## key -> its row
+var _five: Label
+var _two: Label
+var _go: Button
+
+## {keep: [ids], works: [keys]}, or {} when you'd sooner leave it there
+func ask(war: War) -> Dictionary:
+	w = war
+	var foe := Reign.next_foe(w)
+	var box := _page("Two winters later", 1240.0)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	box.add_child(top)
+	top.add_child(medal(FACE[foe], 92))
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vb.add_theme_constant_override("separation", 3)
+	top.add_child(vb)
+	vb.add_child(text("%s: “%s”" % [w.battle.hero_name, WHO[foe]], 20, UIKit.CREAM))
+	vb.add_child(text(where(w), 17, UIKit.GOLD))
+	vb.add_child(text("Your towns, their walls and everything that was burned are as you left them. %s" % ("If you win this one the island is yours for good." if Reign.number(w) == Reign.WARS - 1 else "Win this one and there's one more to come."), 16, UIKit.MUTED))
+
+	var cols: BoxContainer = VBoxContainer.new() if _narrow() else HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 24)
+	box.add_child(cols)
+	var a := VBoxContainer.new()
+	var c := VBoxContainer.new()
+	for x: VBoxContainer in [a, c]:
+		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		x.size_flags_stretch_ratio = 1.0
+		x.add_theme_constant_override("separation", 5)
+		cols.add_child(x)
+	_five = UIKit.title("", 21)
+	a.add_child(_five)
+	var g := GridContainer.new()
+	g.columns = 1 if _narrow() or Reign.companies(w).size() <= 6 else 2
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 5)
+	a.add_child(g)
+	var all := Reign.companies(w)
+	for u: Unit in all.slice(0, 14): g.add_child(_man(u, g.columns == 2))
+	a.add_child(text("The rest take land here. Three companies of them will stand on the walls nearest to him.", 15, UIKit.MUTED))
+	_two = UIKit.title("", 21)
+	c.add_child(_two)
+	for k: String in Reign.WORKS: c.add_child(_job(k))
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	(_panel.get_child(-1) as VBoxContainer).add_child(row)
+	var no := UIKit.button("Leave it there", func() -> void: picked.emit(-1), 19)
+	no.custom_minimum_size = Vector2(180, 50)
+	row.add_child(no)
+	_go = UIKit.main_button("", func() -> void: if ready_(): Audio.sfx("order"); picked.emit(1), 20)
+	_go.custom_minimum_size = Vector2(320, 50)
+	row.add_child(_go)
+	keep = Reign.bot_keep(w)
+	_mark()
+	_fit()
+	var i: int = await picked
+	return {"keep": keep, "works": works} if i > 0 else {}
+
+static func where(war: War) -> String:
+	var foe := Reign.next_foe(war)
+	var t := Reign.seat(war, foe)
+	return "%s is coming. %s" % [War.FAC[foe].n, "He could land on any shore there is." if t.is_empty() else "He'll begin at %s, with the towns round it." % t.name]
+
+func most() -> int: return mini(Reign.KEEP, Reign.companies(w).size())
+func ready_() -> bool: return keep.size() == most() and works.size() == Reign.TIME_FOR
+
+func _man(u: Unit, small: bool) -> UIKit.PickRow:
+	var r := UIKit.PickRow.new()
+	r.hbox.add_child(Icons.rect("c_" + u.cls if Icons.has("c_" + u.cls) else "sword", 26, UIKit.GOLD))
+	var n := text(u.name, 17)
+	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	n.autowrap_mode = TextServer.AUTOWRAP_OFF
+	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.hbox.add_child(n)
+	var said := "level %d" % u.lvl + ("" if u.kills == 0 else ", %d destroyed" % u.kills if not small else ", %d" % u.kills)
+	var l := text(said, 15, UIKit.MUTED)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.hbox.add_child(l)
+	r.tooltip_text = "Level %d. They've destroyed %s." % [u.lvl, "nobody yet" if u.kills == 0 else "1 company" if u.kills == 1 else "%d companies" % u.kills]
+	r.pressed.connect(func() -> void: _toggle(keep, u.id, most()))
+	_men[u.id] = r
+	return r
+
+func _job(k: String) -> UIKit.PickRow:
+	var why := Reign.cant(w, k)
+	var r := UIKit.PickRow.new(false, why == "")
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 0)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.hbox.add_child(vb)
+	for x: Array in [[Reign.WORKS[k].n, 18, UIKit.CREAM if why == "" else UIKit.MUTED], [Reign.WORKS[k].d if why == "" else why + ".", 15, UIKit.MUTED]]:
+		var l := text(x[0], x[1], x[2])
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(l)
+	r.pressed.connect(func() -> void: _toggle(works, k, Reign.TIME_FOR))
+	_jobs[k] = r
+	return r
+
+## one more than there's room for puts the oldest choice back
+func _toggle(L: Array, x: Variant, n: int) -> void:
+	if x in L: L.erase(x)
+	else:
+		L.append(x)
+		if L.size() > n: L.pop_front()
+	_mark()
+
+func _mark() -> void:
+	for id: int in _men: _men[id].on = id in keep; _men[id]._dress()
+	for k: String in _jobs: _jobs[k].on = k in works; _jobs[k]._dress()
+	_five.text = "The %s you keep, %d of %d" % ["five" if most() == 5 else "companies", keep.size(), most()]
+	_two.text = "There's time for two of these" if works.is_empty() else "And one more" if works.size() == 1 else "That's the two winters"
+	_go.disabled = not ready_()
+	_go.text = "Let him come" if ready_() else "Pick %s" % ("your companies" if keep.size() < most() else "two things to do" if works.is_empty() else "one more thing to do")
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not e is InputEventKey or not e.is_pressed() or e.is_echo() or _go == null: return
+	get_viewport().set_input_as_handled()
+	match (e as InputEventKey).keycode:
+		KEY_ENTER, KEY_KP_ENTER: if ready_(): picked.emit(1)

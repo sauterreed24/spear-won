@@ -10,8 +10,10 @@ extends RefCounted
 const WARS := 3
 const KEEP := 5
 const TIME_FOR := 2            ## how many of the winter's works there's time for
+const CLEAR := 10              ## a court nearer to his seat than this packs up and goes to the town of yours farthest from him
 const SETTLED := 3             ## companies you didn't keep whose men took land, and stand on the wall of the town they live in
-const OPENS := 2               ## towns near his own that go over to him before he has struck a blow
+const OPENS := [0, 0, 2, 3]    ## towns near his own that go over to him before he has struck a blow, by which war it is
+const BRINGS := [0, 0, 4, 6]   ## companies he has past what he'd bring to a war for an island nobody holds
 const SMOKE := 5               ## turns of the next war that a town burned in this one stays black
 const SENT := 0.5              ## of what your towns pay as the war begins, sent to him from home every turn
 const MORE := 3                ## towns of yours past START_TOWNS for each company more he brings
@@ -177,16 +179,17 @@ static func _let_go(w: War, t: Dictionary) -> void:
 ## he turns up where his people have always been, and a town or two beside it goes over to him. Macedon comes by sea
 static func _he_comes(w: War, home: Dictionary, foe: String) -> void:
 	var b := w.battle
-	var more := clampi((w.towns_of("A").size() - START_TOWNS) / MORE, 0, MOST_MORE)
+	var more: int = BRINGS[Reign.number(w)] + clampi((w.towns_of("A").size() - START_TOWNS) / MORE, 0, MOST_MORE)
 	var army: Array = War.ARMY[foe].map(func(k: String) -> Array: return [k, 2])
 	for i in more: army.append([War.ARMY[foe][i % War.ARMY[foe].size()], 2])
+	if Reign.number(w) >= WARS: army = army.map(func(x: Array) -> Array: return [x[0], 3])
 	if "ships" in Reign.of(w).did: army = army.slice(0, maxi(2, army.size() - 2))
 	if home.is_empty():
 		w.state.landing = Landing.aboard("B")
 		w.state.landing.army = army
 		return
 	var t: Dictionary = w.town_at(b.map.cells[War._i(home.i)])
-	if War._i(t.i) == War._i(w.state.capA): w.move_court("A")
+	_court(w, t)
 	t.side = "B"; t.own = foe; t.of = "B"; t.cap = true
 	t.erase("friend"); t.erase("burnt")
 	w.cell(t).own = foe
@@ -196,11 +199,28 @@ static func _he_comes(w: War, home: Dictionary, foe: String) -> void:
 	w.bld(t).barracks = maxi(1, War._i(w.bld(t).get("barracks", 0)))
 	var near: Array = w.state.towns.filter(func(x: Dictionary) -> bool: return x != t and not x.cap and not Fall.friend(x, "A"))
 	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return HexMap.dist(w.cell(x), w.cell(t)) < HexMap.dist(w.cell(y), w.cell(t)))
-	for x: Dictionary in near.slice(0, OPENS):
+	for x: Dictionary in near.slice(0, OPENS[Reign.number(w)]):
 		x.side = "B"; x.own = foe; x.of = "B"
 		w.cell(x).own = foe
 	w.relink()
 	w.put_ashore("B", army)
+
+## your court doesn't sit under his walls. (It can only go to a town you hold, so with one town it stays, unless it's the very one)
+static func _court(w: War, seat_: Dictionary) -> void:
+	var from := w.cell(seat_)
+	var was := w.cap_town("A")
+	if was.size() and was != seat_ and HexMap.dist(w.cell(was), from) >= CLEAR: return
+	var best := {}
+	for t: Dictionary in w.towns_of("A"):
+		if t != seat_ and (best.is_empty() or HexMap.dist(w.cell(t), from) > HexMap.dist(w.cell(best), from)): best = t
+	if best.is_empty():      # everything you had is his now, so a free town takes you in
+		for t: Dictionary in w.state.towns:
+			if t.side == "N" and t != seat_ and (best.is_empty() or HexMap.dist(w.cell(t), from) > HexMap.dist(w.cell(best), from)): best = t
+		best.side = "A"; best.own = w.state.pfac; best.of = "A"
+		w.cell(best).own = w.state.pfac
+	if was.size(): was.cap = false
+	best.cap = true
+	w.state.capA = War._i(best.i)
 
 static func _winter(w: War, works: Array, quarrel: Array, home: Dictionary) -> void:
 	for k: String in works:

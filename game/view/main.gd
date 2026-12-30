@@ -978,16 +978,43 @@ func _on_war_finished(won: bool) -> void:
 	var S: Dictionary = w.state
 	var done := Deeds.war(b, won)
 	var again := false
+	var hold := false
 	var vs := get_viewport().get_visible_rect().size
 	if vs.x >= 900.0 and vs.y >= 480.0:
 		var c := _root_ui()
-		again = await WarPage.show_over(c, w, done) == "again"
+		var k := await WarPage.show_over(c, w, done)
+		again = k == "again"
+		hold = k == "hold"
 		c.queue_free()
 	else:
 		var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
-		again = await _modal(head, war_story(w, done), ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED) == 0
+		var ways: Array = (["Hold the island"] if Reign.can_hold(w) else []) + ["Another war", "Back to the title"]
+		var k: String = ways[await _modal(head, war_story(w, done), ways, UIKit.GOLD if won else UIKit.RED)]
+		again = k == "Another war"
+		hold = k == "Hold the island"
+	if hold and await _winter(w): return
 	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
 	else: _title()
+
+## two winters, and the next of them comes for the same island (Reign). False when he'd rather leave it there
+func _winter(w: War) -> bool:
+	var pg := WinterPage.new()
+	_root_ui().add_child(pg)
+	var said := await pg.ask(w)
+	pg.get_parent().queue_free()
+	if said.is_empty(): return false
+	camp = Campaign.create()
+	Landing.by_itself = false
+	WarTalk.another_war()
+	var bt := Reign.next(w, said.keep, said.works)
+	bt.take_events()
+	if not await _war_view(bt): return true
+	var n := bt.scenario as War
+	view.hud.banner(Reign.title(n), "%s against %s" % [War.FAC[n.state.pfac].n, War.FAC[n.state.foe].n], "gold")
+	if not await _still_here(1.6): return true
+	var lead: String = n.state.lead
+	view.begin([{"c": lead if lead != "" else "menon", "t": Reign.news(n)}])
+	return true
 
 ## the same page (WarPage) in plain words, for a screen too small to paint it on
 static func war_story(w: War, done := []) -> Array:
