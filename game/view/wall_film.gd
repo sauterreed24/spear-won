@@ -107,7 +107,10 @@ static func play(v: BattleView, e: Dictionary) -> void:
 		var at := wall.origin.y
 		var tw := f.create_tween()
 		tw.tween_method(func(q: float) -> void:
-			if is_instance_valid(set_): set_.scale.y = q; set_.position.y = at * (1.0 - q), 1.0, 0.4, 0.5)
+			if is_instance_valid(set_): set_.scale.y = q; set_.position.y = at * (1.0 - q), 1.0, 0.3, 0.4 / f.pace)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(set_): set_.visible = false
+			for x: Variant in low: if is_instance_valid(x): (x as Node3D).visible = true)
 		if is_instance_valid(flag.node): (flag.node as Node3D).visible = false
 		f.also = Callable()
 		for m: Dictionary in men + theirs: crowd.place(m.h, _nothing())

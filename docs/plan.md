@@ -31,7 +31,7 @@ Full design: `docs/r28-the-fall-of-a-city.md`.
 - **He does it too,** each of them for his own reasons.
 - **New decisions:** wait or climb, what to do with the people inside, and what name to have by the time you reach his capital.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [ ] tuning by the war probe, [x] on screen, films and sound, [x] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r28-war.txt`), [x] on screen, films and sound, [x] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
 ## R27. The Dead King rides (done Dec 30)
 
