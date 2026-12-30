@@ -1,0 +1,22 @@
+R27, the Dead King rides. 90 wars played by the bot against the computer on Medium, 30 December 2026, ten of each from seed 100.
+"His card" is the turn the computer's once-a-war was called in the middle war, out of the wars it was called in. "Companies hit" is for each stroke of it.
+
+                          level        won    his card   called in   companies hit   towns taken (middle war)
+  Carthage v Rome         Veteran       9 of 10   turn 15    8 of 10      1.67            17
+  Macedon v Carthage      Veteran       6 of 10   turn 8    10 of 10      1.32            16
+  Macedon v Carthage      Companion     3 of 10   turn 6    10 of 10      1.22            14
+  Macedon v Rome          Veteran       7 of 10   turn 12    9 of 10      1.62            13
+  Macedon v Rome          Companion     3 of 10   turn 11    9 of 10      1.88            13
+  Macedon v Syracuse      Veteran       8 of 10   turn 9    10 of 10      1.4             17
+  Macedon v Syracuse      Companion     6 of 10   turn 8    10 of 10      1.13            17
+  Rome v Syracuse         Veteran       9 of 10   turn 8    10 of 10      0.73            12
+  Syracuse v Macedon      Veteran       9 of 10   turn 9    10 of 10      1.83            17
+
+Macedon on Medium
+  Veteran: 21 of 30, against 60% to 75%.
+  Companion: 12 of 30, against 25% to 40%. Syracuse is the softest of the three at 6 of 10. Carthage and Rome are 3 of 10 each.
+Ten wars of a setup can land 15 points out either way, so only the totals say much.
+
+What it was before the last changes
+  Rome's consul stayed at home and vowed himself in 4 wars of 14 on Companion. He marches with the legions now, from turn 12, 10 or 7 by level.
+  Syracuse's stones fell on open ground and hit 0.95 companies a volley. The engines wait for men who are pinned, besieging or in a town, and hit 1.1 to 1.4.

@@ -28,6 +28,7 @@ const STOPS_AT := [
 
 var view: BattleView
 var _stops := STOPS
+var _big := 1.0                  ## an elephant wants more room in the picture than a horse
 var _dies := false                ## he won't be riding home from this one
 var king: UnitNode
 var cam: Camera3D
@@ -63,7 +64,9 @@ var _t := 0.0
 
 static var _held: KingCharge       ## the talk before the eighth, still on the screen until the charge takes over from it
 
+static var in_full := false        ## a test wants the film itself, with nobody watching
 static func quick(v: BattleView) -> bool:
+	if in_full: return false
 	return DisplayServer.get_name() == "headless" or v.preview or v._hurried or v.hud == null or v.hud.auto
 
 ## everything here that a battle doesn't draw from its first minute, drawn once behind the curtain: call it from the
@@ -291,6 +294,7 @@ func _stand(s: float) -> Transform3D:
 	var from: Vector3 = (a[0] as Vector3).cubic_interpolate(b[0], pre[0], post[0], f)
 	var to: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], pre[1], post[1], f)
 	from.x *= _side * _tight; to.x *= _side
+	from *= _big; to = Vector3(to.x, to.y * _big, to.z)
 	from.y += _over * clampf(s, 0.0, 1.0)
 	var late := smoothstep(2.0, 3.0, s)
 	from.x *= lerpf(1.0, _draw, late); from.z *= lerpf(1.0, _draw, late)
@@ -513,6 +517,7 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 	var cut := view != null
 	if not cut: _begin(v, n)
 	_own = false
+	_big = 1.75 if n.beasts else 1.0
 	var side := str(charge.get("side", "A"))
 	if side == "B": _stops = STOPS_AT
 	_dies = charge.get("kind", "") == "vow"
@@ -562,7 +567,9 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 			n.men[i].off = Vector3(o.x * lerpf(1.0, 0.84, k), 0, lerpf(o.z, spots[0].z + (o.z - spots[0].z) * 0.9, k))
 		n._last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO), 0.0, 1.0, 1.0 / pace).set_trans(Tween.TRANS_SINE)
 	for i in n.men.size():
-		if i > 0 and n.men[i].alive: n.crowd.play(n.men[i].hh, "walk", randf() * 0.3)
+		if not n.men[i].alive: continue
+		if n.beasts: (n.men[i].rig as BeastRig).play("rear", i * 0.25)
+		elif i > 0: n.crowd.play(n.men[i].hh, "walk", randf() * 0.3)
 	await _pause(0.75 / pace)
 	if view == null: return
 	n.couch(true, 0.5)
@@ -620,13 +627,15 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 		stopped.anim_cheer()
 		v._pop(stopped.position + Vector3(0, 4.2, 0), "They stopped him", UIKit.GOLD if stopped.info.side == "A" else UIKit.RED, 1.2)
 	if not stopped and not _dies: n.anim_cheer()
-	for m in n.men: if not stopped and not _dies and m.alive and m.role != Regalia.STANDARD: n.crowd.play(m.h, "ride_cheer", randf() * 0.4)
+	for m in n.men: if not stopped and not _dies and m.alive and not n.beasts and m.role != Regalia.STANDARD: n.crowd.play(m.h, "ride_cheer", randf() * 0.4)
 	for u: UnitNode in v.nodes.values(): if is_instance_valid(u) and u.info.side == side and u != n: u.close_lane()
 	if last:
 		await _eighth(n, ahead)
 		return
 	var h := _man()
-	if h.size():
+	if n.beasts:
+		for m in n.men: if m.alive: (m.rig as BeastRig).play("rear", randf() * 0.3)
+	elif h.size():
 		n.crowd.play(h.hh, "rear")
 		n.crowd.play(h.hh, "idle", Crowd.clip_len("rear", "horse"), 0.0)
 	Fx.of(view).dust(to, 14.0, 2.2, 1.9, 2.4, 0.0, ahead * 0.8, 0.45)
@@ -667,9 +676,9 @@ func _through(x: Dictionary, p: Vector3, ahead: Vector3, mps: float, nth: int) -
 		fx.dust(by, 9.0, 1.3, 1.9, 2.4, -0.42, ahead * 1.4 + Vector3(0, 0.9, 0), 0.5)
 		fx.clods(by, 6.0, 5.0, -0.16)
 	var h := _man()
-	if h.size(): king.crowd.play(h.h, "ride_strike", 0.0, 0.3, 1.1)
+	if h.size() and not king.beasts: king.crowd.play(h.h, "ride_strike", 0.0, 0.3, 1.1)
 	get_tree().create_timer(0.3).timeout.connect(func() -> void:
-		if view and is_instance_valid(king) and h.size(): king.crowd.play(h.h, "ride_strike", 0.0, 0.47, 0.05))
+		if view and is_instance_valid(king) and not king.beasts and h.size(): king.crowd.play(h.h, "ride_strike", 0.0, 0.47, 0.05))
 	if e.size(): _struck(v, e, true, had)
 	_blow((0.5 if nth == 0 else 0.3) / v.spd)
 	for q: Dictionary in x.evs: v._play_one(q)

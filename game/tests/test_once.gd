@@ -299,3 +299,38 @@ func test_a_consul_gets_a_horse_and_gives_it_back() -> void:
 	assert_eq(Once.of(w, "A").end, "refused")
 	assert_eq(int(m.g.mv), walked)
 	assert_false(b.unit_view(m.g).vow)
+
+## the film of a ride is skipped where there's no screen, so an elephant that has no horse under it stopped it dead and no test knew
+func test_every_ride_plays_to_its_end() -> void:
+	for x: Array in [["mac", "car"], ["rom", "car"], ["car", "rom"]]:
+		var w := _war(x[0], x[1])
+		var m := _meet(w, "A")
+		var b := w.battle
+		Once.call_it(w)
+		var e := _rider(w, "A")
+		b.place_unit(e, _at(b, m.c, 1, 0))
+		_next_turn(w)
+		b._look_again()
+		b.take_events()
+		var v := BattleView.new()
+		add_child(v)
+		v.setup(b, Campaign.create())
+		v.spd = 3.0
+		v.hud.auto = true          # nobody here to click through what they say
+		await wait_frames(2)
+		var way: Array = Once.lines(b, e).values()
+		assert_gt(way.size(), 0, x[0])
+		assert_true(Once.ride(b, e, way[0].key))
+		var n: UnitNode = v.nodes[e.id]
+		KingCharge.in_full = true
+		var done := [false]
+		var go := func() -> void: await v.play(b.take_events()); done[0] = true
+		go.call()
+		await wait_until(func() -> bool: return done[0], 25.0)
+		KingCharge.in_full = false
+		assert_true(done[0], "%s: the film came to an end" % x[0])
+		assert_false(v.get_children().any(func(c: Node) -> bool: return c is KingCharge), "and put everything away")
+		assert_eq(Engine.time_scale, 1.0)
+		if is_instance_valid(n) and e.alive(): assert_lt(n.position.distance_to(v.field.cell_pos(b.hex_of(e))), 0.5, x[0])
+		v.queue_free()
+		await wait_frames(2)
