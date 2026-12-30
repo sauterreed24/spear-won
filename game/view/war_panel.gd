@@ -368,6 +368,7 @@ func _town() -> void:
 	if not t.siege.is_empty(): bits.append(["fire", "Besieged by %s, %d turn%s left" % [War.FAC[w.fac_of(t.siege.side)].n, War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""], UIKit.RED])
 	_gift(t)
 	_facts(bits)
+	if Fall.about(w, t) != "": _note(Fall.about(w, t), Color("#ffb070") if Fall.burnt(w, t) else UIKit.GOLD if Fall.friend(t, "A") else UIKit.CREAM)
 	if t.side == "A" and War._i(t.unrest) > 0: _note(unrest_words(t), Color("#ffb070") if not _quiet(t) else UIKit.MUTED)
 	if t.side == "N":
 		_free_town(t)
@@ -730,7 +731,7 @@ func town_words(c: Cell) -> String:
 	var t: Dictionary = w.town_at(c) if c else {}
 	if t.is_empty(): return ""
 	var col := UIKit.GOLD if t.side == "A" else _foe_col() if t.side == "B" else UIKit.CREAM
-	var who: String = "Yours" if t.side == "A" else War.FAC[w.state.foe].n if t.side == "B" else "Free"
+	var who: String = "Yours" if t.side == "A" else War.FAC[w.state.foe].n if t.side == "B" else "Your friends" if Fall.friend(t, "A") else "Free"
 	var out := "[color=#%s][b]%s[/b][/color]   %s%s" % [col.to_html(false), t.name, who, ", the capital" if t.cap else ""]
 	var wl := War._i(w.bld(t).get("walls", 0))
 	var bits := ["Walls %d" % wl if wl else "No walls"]
@@ -741,6 +742,7 @@ func town_words(c: Cell) -> String:
 	if t.siege.size(): bits.append("[color=#e08a70]falls in %d turn%s[/color]" % [War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""])
 	out += "\n[color=#bfae92]%s[/color]" % ", ".join(bits)
 	if t.side == "N" and t.has("armed"): out += "\n[color=#ffb070]Gates shut. They've built a wall and called out more men[/color]"
+	if Fall.about(w, t) != "": out += "\n[color=#%s]%s[/color]" % ["ffb070" if Fall.burnt(w, t) else "eabd45", _fold(Fall.about(w, t), 52)]
 	var gift := Gifts.line(t.name)
 	if gift != "":
 		var shut := Gifts.asleep(w, t) if t.side != "N" else ""

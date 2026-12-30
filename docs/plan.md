@@ -21,6 +21,18 @@ Reed asked for the War for Sicily to be as immersive, fun and badass as it can b
 2. **R28, The fall of a city.** Taking a town is a banner today. It becomes a scene and a choice: spare it, sack it, or hand it back to its people. Your name goes ahead of you, and towns open their gates or fight to the last man because of it.
 3. **R29, The king's table.** Only the enemy has grand plans today. The marshals sit down in the evening, each with a plan of his own for your war, and you pick whose to follow. Full design: `docs/r29-the-kings-table.md`.
 
+## R28. The fall of a city (in progress)
+
+Full design: `docs/r28-the-fall-of-a-city.md`.
+
+- **Go over the walls** the same day instead of waiting outside them, and pay for it in men. Ladders, a man who doesn't get there, and your standard on top.
+- **Then it's yours to spare, sack or give back.** A sacked town pays at once and burns, and its smoke stands over the island for eight turns. A town given back holds itself, pays you half and sends a company of its men along with you.
+- **Your name goes ahead of you.** Feared, small towns open their gates and walled ones fight a third harder. Trusted, your envoys get twice as far and his towns may send for you.
+- **He does it too,** each of them for his own reasons.
+- **New decisions:** wait or climb, what to do with the people inside, and what name to have by the time you reach his capital.
+
+Steps: [x] design, [x] rules, tests, bots, saves, [ ] tuning by the war probe, [x] on screen, films and sound, [x] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+
 ## R27. The Dead King rides (done Dec 30)
 
 Full design: `docs/r27-the-dead-king-rides.md`.

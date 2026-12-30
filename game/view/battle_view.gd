@@ -4127,7 +4127,7 @@ func _war_dress(i: int) -> void:
 	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
 	if t.get("friend", "") != "":       # free on your word, or his: that side's flag hangs beside the gate
 		var fp := field.cell_pos(c) + Vector3(1.5, 0, -1.4)
-		marks.append(Structures.flag(field, Vector3(fp.x, field.height_at(fp.x, fp.z), fp.z), w.fac_of(t.friend), 1.35))
+		marks.append(Structures.flag(field, Vector3(fp.x, field.height_at(fp.x, fp.z), fp.z), w.fac_of(t.friend), 1.0))
 	var p := field.cell_pos(c)
 	# a free town we have courted says how far along it is
 	var good := mini(100, War._i(t.fav.get("A", 0))) if t.side == "N" else 0

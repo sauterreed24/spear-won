@@ -298,6 +298,15 @@ static func _beside(w: War, side: String, t: Dictionary) -> Unit:
 		if o != null and o.side == side and not o.routed: return o
 	return null
 
+## what has been done to this town, for the pointer over it and its own page. "" when nothing has
+static func about(w: War, t: Dictionary) -> String:
+	if burnt(w, t):
+		var by: String = "You" if t.burnt.by == "A" else War.FAC[w.fac_of(t.burnt.by)].n
+		return "%s burned it on turn %d. It pays a quarter and gives nothing until turn %d." % [by, War._i(t.burnt.turn), War._i(t.burnt.turn) + BURNS]
+	if friend(t, "A"): return "Free because you gave it back. It pays you %s a turn and works for you as if you held it. Strike it and nobody will take your word again soon." % War.dr(Battle.jround(w.town_income(t, "A") * SHARE))
+	if friend(t, "B"): return "%s gave it back to its people, and it pays them half." % War.FAC[w.fac_of("B")].n
+	return ""
+
 ## a town's share for a side: ashes, or a friend's half
 static func pays_k(w: War, t: Dictionary) -> float: return ASHES if burnt(w, t) else 1.0
 static func from_friends(w: War, side: String) -> int:
@@ -343,5 +352,6 @@ static func bot_pick(w: War, x: Dictionary) -> String:
 	var his := b.side_units("B").filter(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, c) <= 4).size()
 	var mine := b.side_units("A").filter(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, c) <= 4).size()
 	if his > mine: return "sack"
-	if cant_free(w, x) == "" and mine <= 2 and w.towns_of("A").size() > 3 and not feared(w, "A") and not t.name in Gifts.GREAT: return "free"
+	# with enough towns to live on, a company now is worth more than a small town to watch
+	if cant_free(w, x) == "" and w.towns_of("A").size() > 3 and friends(w, "A").size() * 2 < w.towns_of("A").size() and not feared(w, "A") and not t.name in Gifts.GREAT: return "free"
 	return "sack" if x.was == "B" and Will.of(w, "B") <= 45 else "spare"
