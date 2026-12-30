@@ -229,11 +229,18 @@ static func keeps_town(b: Battle, u: Unit) -> bool:
 	var t := (b.scenario as War).town_at(b.hex_of(u))
 	return not t.is_empty() and (t.side == u.side or _besieging(b, u))
 
+## has it somebody beside it that it means to fight. A free town's militia who are only standing at their gate aren't a fight, and it goes on past them
+static func _fighting(b: Battle, u: Unit) -> bool:
+	for n in b.map.neighbors(b.hex_of(u)):
+		var o := b.unit_at(n)
+		if o and o.alive() and o.side != u.side and not o.routed and not o.unseen and may_strike(b, of(u), o): return true
+	return false
+
 ## the hex it keeps to
 static func anchor(b: Battle, u: Unit) -> Cell:
 	var here := b.hex_of(u)
 	if not on(b): return _line(b, u)
-	if b.in_contact(u) or (Fields.of(b, u).size() and b.nearest_dist(u, b.side_units("B")) <= KEEP + 1): return here
+	if _fighting(b, u) or (Fields.of(b, u).size() and b.nearest_dist(u, b.side_units("B")) <= KEEP + 1): return here
 	var h := b.hero_of("A")
 	if h: return b.hex_of(h)
 	# with the general carried off they keep to the biggest body of our men
