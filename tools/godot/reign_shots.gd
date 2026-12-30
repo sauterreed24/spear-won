@@ -40,6 +40,13 @@ func _go() -> void:
 		root.add_child(film)
 		ReignFilm.play(film, w)
 		await film.painted()
+		if env("FILM", "") != "":      # with FPS=24, a picture of every other frame: the clip
+			for i in 900:
+				for j in 2: await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				if not is_instance_valid(film) or film._now == 3 and film._st > 7.0: break
+				get_tree().root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, i], 0.93)
+			print("DONE"); get_tree().quit(); return
 		for i in 40:
 			await get_tree().create_timer(0.8).timeout
 			await shot("film-%02d" % i)

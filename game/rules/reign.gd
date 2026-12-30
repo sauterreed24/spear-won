@@ -297,6 +297,11 @@ static func wars(w: War) -> Array: return of(w).get("wars", []) + [_note(w)]
 ## how it all came out, a line for each war
 static func told(w: War) -> Array:
 	return wars(w).map(func(x: Dictionary) -> String: return _line(x))
+## the last thing said: who got the land on the mountain. The men with a field for a name, if any of them lived to see it
+static func last_word(w: War) -> String:
+	var L := companies(w).filter(func(u: Unit) -> bool: return u.name != str(DB.unit(u.t).n) and u.name in of(w).get("kept", []) and u.name.ends_with(" " + str(DB.unit(u.t).n)))
+	if L.is_empty(): return "Nobody came the year after that. The vines on the mountain did well."
+	return "Nobody came the year after that. The %s have vines on the mountain now." % L[0].name
 static func _line(x: Dictionary) -> String:
 	var foe: String = War.FAC[x.foe].n
 	if not x.won: return "%s took the island from you in %d turns." % [foe, War._i(x.turns)]

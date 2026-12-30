@@ -12,7 +12,6 @@ const GROUND := {"syr": 1, "car": 3, "rom": 4, "mac": 0}
 const VINES := 9
 const HELM := {"syr": "cor", "car": "attic", "rom": "attic", "mac": "phryg"}
 const DYE := {"syr": "#1f5666", "car": "#8a4a3c", "rom": "#8a3524", "mac": "#6a2a4c"}
-const LAST := "Nobody came the year after that. The vines on the mountain did well."
 
 static func shots(w: War) -> Array[VaseShot]:
 	var mine: Dictionary = PeaceView.MEN.alexander if w.state.pfac == "mac" else PeaceView.MEN.get(w.state.lead, PeaceView.MEN.menon)
@@ -34,7 +33,7 @@ static func play(film: Telling, w: War) -> void:
 		await film.tell(i, [{"c": "", "n": Reign.TITLES[i], "t": says[i]}])
 	if film.skipping: return
 	await film.show_for(says.size(), 1.6)
-	await film.tell(says.size(), [{"c": "", "n": "Sicily", "t": LAST}])
+	await film.tell(says.size(), [{"c": "", "n": "Sicily", "t": Reign.last_word(w)}])
 	await film.rest(0.8)
 
 static func _clang(film: Telling) -> void:

@@ -160,3 +160,6 @@ func test_the_best_you_keep_take_the_name_of_a_field_they_won() -> void:
 	var again: Unit = n.battle.side_units("A").filter(func(u: Unit) -> bool: return u.name == "Henna " + L[0].name)[0]
 	n.state.battles = [{"id": 1, "n": "The Battle of Gela", "t": 5, "at": 0, "A": 5, "B": 5, "won": "A", "end": 8}]
 	assert_false(Reign.honours(n, [again]).has(again.id))
+	assert_string_contains(Reign.last_word(n), "The vines")
+	n.state.reign.kept = [again.name]
+	assert_string_contains(Reign.last_word(n), again.name)
