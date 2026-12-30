@@ -3,8 +3,8 @@ extends RefCounted
 ## The table. From turn FROM your own people sit down in the evening, each with a plan for your war, and you take one or none. A plan names
 ## something on this map and a day it has to be done by. While it runs the men hit harder at what it's about. When it comes off the other side loses
 ## heart and whoever it was hands you what he promised. When it runs out of days your side does, and he isn't at the next table.
-## Whoever is passed over twice running goes and does it himself, with a company he has paid for. It's on your side and takes no orders, until a
-## company of yours stands beside it.
+## Whoever is passed over twice running goes and does it himself, and takes one of your companies with him. It's on your side and takes no orders,
+## until another company of yours stands beside it.
 ##
 ## War.state.counsel: {next: the turn the table is laid, table: [plans on it, or empty], plan: the one you took or {}, over: {who: times running
 ## he was passed over}, out: who isn't at the next one, own: {who, id, plan} he who has gone by himself, went: [those who have], done: [{t, who, k, how}]}
@@ -33,8 +33,9 @@ const TABLE := {"mac": {"craterus": "army", "perdiccas": "man", "seleucus": "roa
 const NAME := {"craterus": "Craterus", "perdiccas": "Perdiccas", "seleucus": "Seleucus", "ptolemy": "Ptolemy", "cursor": "Papirius Cursor", "rullianus": "Fabius Rullianus", "philo": "Publilius Philo",
 	"hanno": "Hanno", "bomilcar": "Bomilcar", "gisco": "Gisco", "agathocles": "Agathocles", "heracleides": "Heracleides", "antandros": "Antandros"}
 ## who he takes with him when he goes by himself. A man who wanted the gates would only talk to them, so he never does
-const TAKES := {"craterus": "hypaspist", "perdiccas": "companion", "seleucus": "phalanx", "cursor": "principes", "rullianus": "hastati",
-	"hanno": "sacred", "bomilcar": "libyan", "agathocles": "hoplite", "heracleides": "hoplite", "antandros": "hoplite"}
+const TAKES := {"craterus": ["hypaspist", "phalanx"], "perdiccas": ["companion", "thessalian", "prodromoi"], "seleucus": ["phalanx", "hypaspist"], "cursor": ["principes", "hastati"], "rullianus": ["hastati", "principes"],
+	"hanno": ["sacred", "libyan"], "bomilcar": ["libyan", "sacred"], "agathocles": ["hoplite"], "heracleides": ["hoplite"], "antandros": ["hoplite"]}
+const LEAVES := 3              ## companies you're left with, or he stays
 
 static func fresh() -> Dictionary: return {"next": FROM, "table": [], "plan": {}, "over": {}, "out": "", "own": {}, "went": [], "done": []}
 static func of(w: War) -> Dictionary: return w.state.counsel
@@ -167,9 +168,10 @@ static func take(w: War, who := "") -> bool:
 		w.battle.emit("counsel", {"what": "took", "who": who, "k": p.k, "n": p.n})
 	for p: Dictionary in L:
 		if p.who == who: continue
-		S.over[p.who] = War._i(S.over.get(p.who, 0)) + 1
 		# (told no by somebody who took nobody's, they only grumble)
-		if who != "" and War._i(S.over[p.who]) >= PATIENCE and S.own.is_empty() and TAKES.has(p.who) and not p.who in S.went: _goes(w, p)
+		var goes := who != "" and will_go(w, p)
+		S.over[p.who] = War._i(S.over.get(p.who, 0)) + 1
+		if goes: _goes(w, p)
 	return true
 
 ## the turn is over and nobody has said anything
@@ -284,19 +286,39 @@ static func about(w: War, p: Dictionary, d: Unit) -> bool:
 
 # ------------------------------------------------------------------ the one who went by himself
 
+## the company that would go with him: of the sort he likes, the one that's nearest to where he's going. Null when you haven't one to lose
+static func would_take(w: War, p: Dictionary) -> Unit:
+	var b := w.battle
+	if not TAKES.has(p.get("who", "")): return null
+	var L := _men(w).filter(func(u: Unit) -> bool: return not u.hero and not u.king and u.cls != "siege" and w.town_at(b.hex_of(u)).get("siege", {}).is_empty())
+	if L.size() <= LEAVES: return null
+	var want: Array = TAKES[p.who]
+	var to: Cell = null
+	if p.ids.size() and b.unit_by_id(int(p.ids[0])): to = b.hex_of(b.unit_by_id(int(p.ids[0])))
+	elif p.targets.size(): to = b.map.cells[int(p.targets[0])]
+	var best: Unit = null
+	var bs := 1e9
+	for u: Unit in L:
+		var k := want.find(u.t)
+		var s := (k if k >= 0 else 6) * 8.0 + (HexMap.dist(u, to) if to else 0) + u.id * 0.001
+		if s < bs: bs = s; best = u
+	return best
+
+static func will_go(w: War, p: Dictionary) -> bool:
+	var S := of(w)
+	return War._i(S.over.get(p.who, 0)) >= PATIENCE - 1 and S.own.is_empty() and not p.who in S.went and would_take(w, p) != null
+
 static func _goes(w: War, p: Dictionary) -> void:
 	var b := w.battle
-	var home := w._muster_cell("A")
-	if home == null: return
-	var at := w._spots(home, 1)
-	if at.is_empty(): return
+	var u := would_take(w, p)
+	if u == null: return
 	var who: String = p.who
-	var u := b.mk_unit(TAKES[who], "A", at[0].q, at[0].r, {"fac": w.state.pfac, "lvl": 3, "name": "%s men" % _whose(who)})
 	u.wing = who
+	u.order = "with"
 	of(w).went.append(who)
 	of(w).own = {"who": who, "id": u.id, "plan": p}
-	b.log_chron("%s has gone by himself. He has a company he paid for, and he's after %s." % [NAME[who], p.n], "bad")
-	b.emit("counsel", {"what": "goes", "who": who, "k": p.k, "n": p.n, "id": u.id})
+	b.log_chron("%s has gone by himself and taken the %s with him. He's after %s." % [NAME[who], u.name, p.n], "bad")
+	b.emit("counsel", {"what": "goes", "who": who, "k": p.k, "n": p.n, "id": u.id, "u": u.name})
 
 static func his(w: War) -> Unit: return w.battle.unit_by_id(War._i(of(w).own.get("id", -1))) if of(w).own.size() else null
 
@@ -341,7 +363,7 @@ static func _falls_in(w: War, tell := true) -> void:
 	of(w).over[who] = 0
 	if u: u.wing = ""; u.order = "with"
 	if not tell: return
-	w.battle.log_chron("%s has fallen in with the army, and his company is yours." % NAME[who], "good")
+	w.battle.log_chron("%s has fallen in with the army, and the company is yours again." % NAME[who], "good")
 	w.battle.emit("counsel", {"what": "falls_in", "who": who, "id": u.id if u else -1})
 
 static func _his_off(w: War) -> void:

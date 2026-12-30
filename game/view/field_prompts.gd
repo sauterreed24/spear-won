@@ -114,6 +114,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 	match k:
 		"draw":
 			return "Before the first turn you choose who stands where. %s a company, then a blue hex to move it there or another company to change places. Look at their line first. Pikes want open ground in front of them and slingers want a hill behind. Danger shows what they can reach on turn 1. Press Begin battle when the line suits you." % click
+		"walls":
+			return "A company that has a town surrounded can wait for it to give up, or go over the walls with ladders and have it today. The card says how many men that costs. Once they're in there's no holding them, so they'll sack the place and burn it unless %s is within %d hexes. If he is, you decide what happens to the town: spare it, sack it, or give it back to its own people." % [H, Fall.NEAR]
 		"spear":
 			return "%s spear goes in ahead of the line before turn 1. The first of your companies to end its march on that hex gives every company %d morale, and brings you more momentum the farther it was thrown. If one of theirs ends its turn on it, your men lose %d and their general takes the momentum. A red dot marks a hex they could get to next turn. Rest the pointer on a hex to see what it's worth." % ["The king's" if not b or b.mode == "story" else "Your", KingSpear.LIFT, KingSpear.DROP]
 		"king":

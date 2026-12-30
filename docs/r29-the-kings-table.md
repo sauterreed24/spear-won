@@ -35,8 +35,8 @@ Only the enemy has grand plans today. You have standing orders and a list of tow
 
 ## The one you passed over
 
-- Pass the same one over twice running and he goes by himself. He raises a company with his own money and marches it at what he wanted. The company is on your side and it won't take an order from you.
-- If he gets there he's insufferable, and the plan is worth half to you. If his company is lost you lose 3 will. If you put a company of yours beside his he'll fall in with you and the company is yours.
+- Pass the same one over twice running and he goes by himself, and takes one of your companies with him: Perdiccas the horse, Craterus the Hypaspists. His card says which one before you say no. It's still on your side and it won't take an order from you.
+- If he gets there he's insufferable, and the plan is worth half to you. If his company is lost you lose 3 will. If you put another company beside it he'll fall in with you and it's yours again.
 - Agathocles wouldn't come back. In ten years' time he'll have Syracuse.
 
 ## The end of it

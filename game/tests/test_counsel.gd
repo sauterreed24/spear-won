@@ -97,6 +97,7 @@ func test_passed_over_twice_he_goes_by_himself() -> void:
 	var w := _war()
 	var b := w.battle
 	var gone := ""
+	var had := b.side_units("A").size()
 	for i in 2:
 		Counsel.turn(w, "A")
 		assert_true(Counsel.laid(w))
@@ -106,6 +107,7 @@ func test_passed_over_twice_he_goes_by_himself() -> void:
 	var u := Counsel.his(w)
 	assert_not_null(u)
 	if u == null: return
+	assert_eq(b.side_units("A").size(), had, "he takes one of yours and raises none")
 	gone = u.wing
 	assert_ne(gone, "ptolemy")
 	assert_false(b.can_order(u))
@@ -123,6 +125,19 @@ func test_passed_over_twice_he_goes_by_himself() -> void:
 	Counsel.turn(w, "A")
 	assert_eq(u.wing, "")
 	assert_true(b.can_order(u))
+
+func test_he_stays_when_you_have_nobody_to_spare() -> void:
+	var w := _war()
+	var b := w.battle
+	var p := {"who": "perdiccas", "k": "man", "targets": [], "ids": [], "n": "Hamilcar"}
+	assert_eq(Counsel.would_take(w, p).t, "prodromoi", "he likes a horse")
+	assert_false(Counsel.will_go(w, p), "not the first time")
+	Counsel.of(w).over.perdiccas = 1
+	assert_true(Counsel.will_go(w, p))
+	while Counsel._men(w).filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege").size() > Counsel.LEAVES:
+		b.remove_unit(b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and u.cls != "siege")[0])
+	assert_null(Counsel.would_take(w, p))
+	assert_false(Counsel.will_go(w, p))
 
 func test_his_company_lost_costs_you() -> void:
 	var w := _war()

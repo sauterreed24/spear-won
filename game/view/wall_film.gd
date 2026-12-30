@@ -22,6 +22,7 @@ static func play(v: BattleView, e: Dictionary) -> void:
 	var side: String = e.get("side", "A")
 	var f := PieceFilm.open(v)
 	var set_ := Node3D.new()
+	set_.name = "TheWall"
 	v.add_child(set_)
 	# the low wall steps aside for the high one
 	var low: Array = v._town_marks.get(c.i, []).filter(func(x: Variant) -> bool: return is_instance_valid(x) and x is Node3D and x.visible)

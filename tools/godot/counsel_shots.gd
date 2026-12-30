@@ -70,6 +70,22 @@ func _go() -> void:
 	for i in 3: await get_tree().process_frame
 	await shot("b-point")
 	c.picked.emit(int(env("PICK", "0")))
+	if env("GOES", "") != "":
+		# he was passed over last time as well (SORE), so he goes by himself: the going, and his first march
+		await watch("g", int(env("EVERY", "10")))
+		for i in 6: await get_tree().process_frame
+		await shot("h-gone")
+		var him := Counsel.his(w)
+		if him:
+			v.rig.look_at_point(v.field.cell_pos(b.hex_of(him)), 34.0)
+			await calm()
+			await shot("i-his-company")
+		v._end_turn()
+		await get_tree().process_frame
+		await watch("m", int(env("EVERY", "10")))
+		print("DONE")
+		get_tree().quit()
+		return
 	for i in 6: await get_tree().process_frame
 	await shot("c-took")
 	for i in 40:

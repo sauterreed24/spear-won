@@ -1788,7 +1788,7 @@ func _thought(u: Unit, beh: String, mv_ov: int) -> Dictionary:
 	# the player's standing orders don't start a fight with a company that is only watching
 	if u.side == "A":
 		var keep: Array[Unit] = []
-		for f in foes: if f.ai != "watch" and not (scenario and scenario.spares(f)) and (not going_alone or Standing.may_strike(self, "advance", f)): keep.append(f)
+		for f in foes: if f.ai != "watch" and not (scenario and scenario.spares(f)) and (not going_alone or Standing.may_strike(self, "advance" if u.wing == "" else "his", f)): keep.append(f)
 		foes = keep
 	if _only: foes = [_only] as Array[Unit]
 	if foes.is_empty(): return {}

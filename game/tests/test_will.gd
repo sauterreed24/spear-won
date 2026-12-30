@@ -2,6 +2,9 @@ extends GutTest
 ## The will of the two powers in War (rules/will.gd): what takes it and gives it, the second wind, weariness, the court that
 ## moves, generals carried off or taken, and the war ending at 0.
 
+func before_all() -> void: Fall.only = "spare"      # nobody burns a town here or gives it back
+func after_all() -> void: Fall.only = ""
+
 func _war(pfac := "car", foe := "rom", seed_value := 21, size := "m") -> War:
 	var b := War.create(pfac, foe, size, 1.0, seed_value)
 	b.auto = true

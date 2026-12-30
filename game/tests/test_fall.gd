@@ -211,3 +211,37 @@ func test_the_last_page_says_what_was_done_to_the_towns() -> void:
 	Fall.of(w).did = {"A": {"Henna": {"w": "sack"}, "Akragas": {"w": "free"}}, "B": {"Himera": {"w": "sack"}, "Gela": {"w": "sack"}}}
 	assert_true(Fall.told(w).begins_with("You burned Henna and gave Akragas back to its own people."), Fall.told(w))
 	assert_true(Fall.told(w).ends_with("burned Himera and Gela."), Fall.told(w))
+
+## with no screen the films are skipped, so nobody would know if one of them stopped halfway and left its wall standing on the map
+func test_every_film_plays_to_its_end() -> void:
+	var w := _war()
+	var b := w.battle
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(b, Campaign.create())
+	v.spd = 3.0
+	v.hud.auto = true          # nobody here to click through what they say
+	await wait_process_frames(2)
+	KingCharge.in_full = true
+	var towns: Array = w.state.towns.filter(func(t: Dictionary) -> bool: return not t.cap).slice(0, 2)
+	for i in 2:
+		var t: Dictionary = towns[i]
+		var c := w.cell(t)
+		if b.unit_at(c): b.withdraw([b.unit_at(c)])
+		var u := b.mk_unit("hoplite", "A", c.q, c.r, {"fac": "car"})
+		t.siege = {"side": "A", "left": 3}
+		b.cp = 4
+		b._look_again()
+		b.take_events()
+		v._sync()
+		assert_true(Fall.carry(w, u), str(t.name))
+		if Fall.asking(w).size(): Fall.answer(w, ["sack", "spare"][i])
+		else: Fall.do_it(w, {"i": t.i, "id": u.id, "was": "N", "how": "walls"}, "free")
+		var done := [false]
+		var go := func() -> void: await v.play(b.take_events()); done[0] = true
+		go.call()
+		await wait_until(func() -> bool: return done[0], 40.0)
+		assert_true(done[0], "%s: the film came to an end" % t.name)
+		assert_false(v.get_children().any(func(x: Node) -> bool: return x is KingCharge or x.name == &"TheWall" and not x.is_queued_for_deletion()), "and put everything away")
+		assert_eq(Engine.time_scale, 1.0)
+	KingCharge.in_full = false

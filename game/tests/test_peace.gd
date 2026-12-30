@@ -3,10 +3,12 @@ extends GutTest
 ## the treaty that waits for the next war between the same two powers.
 
 func before_each() -> void:
+	Fall.only = "spare"      # these are about what is signed for, so nobody burns a town or gives it back first
 	Peace.path = "user://test_treaties.json"
 	DirAccess.remove_absolute(Peace.path)
 
 func after_all() -> void:
+	Fall.only = ""
 	DirAccess.remove_absolute(Peace.path)
 	Peace.path = "user://treaties.json"
 

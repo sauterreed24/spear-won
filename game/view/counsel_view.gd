@@ -238,8 +238,8 @@ func play(e: Dictionary) -> bool:
 		"goes":
 			var n: UnitNode = v.nodes.get(int(e.id))
 			if n and not quick: await v._follow(n.position); n.anim_cheer()
-			v.hud.banner("%s has gone by himself" % name_, "Put a company beside him and he'll fall in with you", "red"); Audio.sfx("horn")
-		"falls_in": v.hud.banner("%s falls in with you" % name_, "His company takes your orders now", "gold"); Audio.sfx("drill_shout")
+			v.hud.banner("%s has gone by himself" % name_, "He's taken the %s. Put a company beside him and they're yours again" % e.get("u", "men"), "red"); Audio.sfx("horn")
+		"falls_in": v.hud.banner("%s falls in with you" % name_, "The company takes your orders again", "gold"); Audio.sfx("drill_shout")
 		"his_off": v.hud.banner("%s did it without you" % name_, "%s loses %d will" % [w.leader("B"), -Battle.jround(Counsel.WILL[e.k] * 0.5)], "gold")
 		"his_lost": v.hud.banner("%s lost his company" % name_, "Your side loses %d will" % -Counsel.HIS_LOST, "red")
 	var said := CounselTalk.after(who, e.what, str(e.get("n", "")))

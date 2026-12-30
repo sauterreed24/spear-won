@@ -7,9 +7,9 @@ static func said(w: War) -> Array:
 	return Counsel.of(w).table.map(func(p: Dictionary) -> Dictionary: return {"k": p.who, "n": Counsel.NAME[p.who], "ok": true, "say": "“%s”" % CounselTalk.say(w, p), "cost": _sore(w, p),
 		"gain": "%s." % Counsel.task(w, p), "foot": "%s You have %d turns." % [Counsel.gain(w, p), War._i(p.days)]})
 
-## he won't sit there a third time
+## he won't sit there a third time, and he won't go alone
 static func _sore(w: War, p: Dictionary) -> String:
-	return "If you say no again he'll go by himself." if War._i(Counsel.of(w).over.get(p.who, 0)) >= Counsel.PATIENCE - 1 and Counsel.TAKES.has(p.who) and not p.who in Counsel.of(w).went and Counsel.of(w).own.is_empty() else ""
+	return "Say no again and he goes anyway, with your %s." % Counsel.would_take(w, p).name if Counsel.will_go(w, p) else ""
 
 static func put(v: BattleView) -> String:
 	var w := v.b.scenario as War
