@@ -12,7 +12,7 @@ extends RefCounted
 ## War.state.once: {A: {stage: "" / "here" / "spent", turn: when it was called, ids: the king or the beasts, or the consul, left: [ids that can
 ## still ride], salvos, mark: cell index or -1, at: where the consul fell, -1, until: the last turn that lasts, end}, B: ...}
 ## end: "" / "left" / "killed" / "carried" / "given" / "refused" / "fired" / "loosed"
-## Event "once": {what: "called" / "goes" / "killed" / "carried" / "given" / "refused" / "mark" / "fall" / "over", side, k, ...}. A ride is
+## Event "once": {what: "called" / "arrived" / "goes" / "killed" / "carried" / "given" / "refused" / "mark" / "fall" / "over", side, k, ...}. A ride is
 ## king_charge, king_hit and king_done, as Alexander's is in the story, with `kind`, and `held`: who stopped it.
 
 const KIND := {"mac": "king", "rom": "vow", "car": "beasts", "syr": "engines"}
@@ -36,6 +36,7 @@ const GIVEN := 4               ## how near to where the consul fell his men won'
 const GIVEN_FOR := 3
 const HARDER := 1.25
 const REFUSED := -15           ## will, when the gods don't take him
+const RIDES := 10             ## how far a consul on a horse goes in a turn
 const BEASTS := 3
 const BEAST_LVL := 4
 const SALVOS := 3
@@ -64,6 +65,7 @@ static func ready(w: War, side: String) -> bool: return here(w, side) and w.batt
 static func can_ride(w: War, u: Unit) -> bool: return u != null and u.side in ["A", "B"] and u.id in of(w, u.side).left and here(w, u.side)
 ## is this the consul with his head covered
 static func veiled(w: War, u: Unit) -> bool: return u != null and u.side in ["A", "B"] and kind(w, u.side) == "vow" and can_ride(w, u)
+static func vowed(b: Battle, u: Unit) -> bool: return (u.hero or u.boss != "") and b.scenario is War and b.scenario.state.has("once") and veiled(b.scenario as War, u)
 ## the king, and the beasts that came off the ships: nobody pays them and no plan of campaign counts on them
 static func guest(w: War, u: Unit) -> bool: return u.side in ["A", "B"] and kind(w, u.side) != "vow" and u.id in of(w, u.side).ids
 
@@ -145,6 +147,9 @@ static func call_it(w: War, side := "A", at: Cell = null) -> bool:
 			b.log_chron("Alexander has come up to %s's army himself." % him, "gold" if side == "A" else "bad")
 		"vow":
 			x.ids = [g.id]
+			# he does it from the saddle
+			x.mv = g.mv
+			g.mv = maxi(g.mv, RIDES); g.mounted = true
 			b.log_chron("%s covered his head and gave himself and the other army to the gods of the dead." % him, "gold" if side == "A" else "bad")
 		"beasts":
 			for c in _beside(w, g, BEASTS):
@@ -156,7 +161,10 @@ static func call_it(w: War, side := "A", at: Cell = null) -> bool:
 			x.salvos = SALVOS
 			b.log_chron("%s has brought up the engines of Dionysius." % him, "gold" if side == "A" else "bad")
 	x.left = x.ids.duplicate()
-	OnceTalk.say(w, "call_" + k + ("" if side == "A" else "_his"))
+	# a consul says his piece before he does it
+	if k == "vow": OnceTalk.say(w, "call_vow" + ("" if side == "A" else "_his"))
+	b.emit("once", {"what": "arrived", "side": side, "k": k, "id": g.id, "i": b.hex_of(g).i, "ids": x.ids.duplicate()})
+	if k != "vow": OnceTalk.say(w, "call_" + k + ("" if side == "A" else "_his"))
 	if at: mark(w, side, at)
 	b._look_again()
 	return true
@@ -329,6 +337,8 @@ static func _refused(w: War, side: String) -> void:
 	var b := w.battle
 	var x := of(w, side)
 	x.stage = "spent"; x.end = "refused"; x.left = []
+	var u := b.unit_by_id(x.ids[0])
+	if u: u.mounted = false; u.mv = War._i(x.get("mv", u.mv))
 	b.emit("once", {"what": "refused", "side": side, "k": "vow", "id": x.ids[0], "i": -1})
 	b.log_chron("%s found nobody to ride at. The gods haven't taken him, and his men know it." % w.leader(side), "bad" if side == "A" else "good")
 	OnceTalk.say(w, "refused" + ("" if side == "A" else "_his"))
@@ -431,6 +441,7 @@ static func _fall(w: War, side: String) -> void:
 
 const WORTH := 60.0            ## strength a ride has to be worth before anybody spends it
 const SEES := 6                ## how near his general the other army has to be
+const HIS_FROM := 8            ## he keeps it back till the war has got going
 const LATE := 14               ## from this turn on he isn't so particular
 
 ## what a ride is worth to the side that makes it
@@ -471,7 +482,7 @@ static func opens(w: War) -> void:
 static func thinks(w: War) -> void:
 	var b := w.battle
 	if here(w, "B") and kind(w, "B") == "engines": _aim(w, "B"); return
-	if can_call(w, "B") != "": return
+	if b.turn < HIS_FROM or can_call(w, "B") != "": return
 	var g := host(w, "B")
 	var ours := _facing(w, g, "B")
 	var late := b.turn >= LATE
@@ -526,6 +537,9 @@ static func own_turn(w: War, u: Unit) -> void:
 			var s: float = (worth(b, u, L) if L.size() else 0.0) - (0.0 if kind(w, "B") == "vow" else b.threat_at(u, c) * 9.0) - b.nearest_dist(c, foes) * 2.0
 			if s > bs: bs = s; to = c
 		if to != b.hex_of(u): b.move_unit(u, to, rg)
+		# he looks down the road he means to take
+		var L := next(w, u, null, 0.0)
+		if L.size() and u.alive(): u.facing = int(L.dir); b.emit("face", {"id": u.id, "facing": u.facing})
 		return
 	var best: Unit = null
 	var most := 0.0

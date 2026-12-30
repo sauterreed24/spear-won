@@ -239,10 +239,15 @@ func test_he_thinks_of_it_himself() -> void:
 	for foe: String in ["mac", "car", "syr"]:
 		var w := _war("rom", foe)
 		_meet(w, "B")
+		w.battle.turn = 5
+		Once.thinks(w)
+		assert_eq(w.state.once.B.stage, "", "%s keeps it back till the war has got going" % foe)
+		w.battle.turn = Once.HIS_FROM
 		Once.thinks(w)
 		assert_eq(w.state.once.B.stage, "here", foe)
 	var w2 := _war("car", "rom")
 	_meet(w2, "B")
+	w2.battle.turn = Once.HIS_FROM
 	Once.thinks(w2)
 	assert_eq(w2.state.once.B.stage, "", "a consul waits until it's going badly")
 	w2.state.will.B = 40

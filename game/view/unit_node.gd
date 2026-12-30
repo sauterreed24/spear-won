@@ -50,6 +50,7 @@ static func kit_for(v: Dictionary) -> String:
 	var cls: String = v.cls
 	var a: int = DB.unit(v.t).a
 	var mac: bool = v.fac == "mac"
+	if v.get("vow", false) and Crowd.has_kit("horse"): return "cav"
 	var own: String = DRESS.get(str(v.t), "")
 	if own != "" and Crowd.has_kit(own): return own
 	match cls:
@@ -283,7 +284,7 @@ func _men_layout() -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = int(info.id) * 131 + 7
 	var q := Quality.get_level()
-	if info.cls == "hero":
+	if info.cls == "hero" and not riders:
 		# the general, and his guard in an arc behind him
 		out.append([Vector3(0, 0, -0.85), 0])
 		var n: int = [4, 6, 8][q]
@@ -320,7 +321,7 @@ func _men_layout() -> Array:
 
 ## the men who lead: their part, and where they stand in front of the ranks
 func _leaders(front: float) -> Array:
-	if info.cls == "hero": return [[Regalia.STANDARD, Vector3(0.95, 0, -0.45)]]
+	if info.cls == "hero" and not riders: return [[Regalia.STANDARD, Vector3(0.95, 0, -0.45)]]
 	if riders: return []
 	var loose := _order() == "loose"
 	var out := [[Regalia.STANDARD, Vector3(0.05, 0, front - 0.62)], [Regalia.OFFICER, Vector3(0.85 if not loose else -0.8, 0, front - 0.74)]]
@@ -359,7 +360,7 @@ func _build_men() -> void:
 	var lo := Vector2(99, 99); var hi := Vector2(-99, -99)
 	for o: Array in offs:
 		var k := kit
-		if info.cls == "hero" and int(o[1]) > 0: k = GUARD.get(info.fac, "hoplite")
+		if info.cls == "hero" and not riders and int(o[1]) > 0: k = GUARD.get(info.fac, "hoplite")
 		if royal and men.is_empty(): k = "cav_king"
 		_enlist(k, o[0], int(o[1]), -1, TYRIAN if k == "cav_king" else tint, r)
 		lo = lo.min(Vector2(o[0].x, o[0].z)); hi = hi.max(Vector2(o[0].x, o[0].z))
@@ -374,16 +375,17 @@ func _build_men() -> void:
 	elif riders:
 		# the leader of the wedge, and the standard at his shoulder; the king's rides in the last rank, where it can't hide him
 		for part: Array in [[0, Regalia.OFFICER], [offs.size() - 1 if royal else 1 if men.size() < 8 else 2, Regalia.STANDARD]]:
-			if kit == "numidian": continue
+			if kit == "numidian" or part[0] == 0 and info.get("vow", false): continue
 			men[part[0]].role = part[1]
 			if royal:
 				crowd.wear(men[part[0]].h, "king|mac|w_lance" if part[0] == 0 else "std|royal|w_lance", TYRIAN, Regalia.seed_of(part[1], r.randf()), int(info.id))
 				continue
 			crowd.wear(men[part[0]].h, "std|%s|w_lance" % info.fac, tint, Regalia.seed_of(part[1], r.randf()), int(info.id))
+		if info.get("vow", false) and not info.get("bare", false): veil()
 	shown = men.size()
 	_half = Vector2(maxf(hi.x, -lo.x) + (0.5 if riders else 0.42), (hi.y - lo.y) * 0.5 + (0.95 if riders else 0.42))
 	_mid = (hi.y + lo.y) * 0.5
-	if info.cls == "hero": _half = Vector2(1.75, 1.6); _mid = 0.0
+	if info.cls == "hero" and not riders: _half = Vector2(1.75, 1.6); _mid = 0.0
 	_last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 
 ## the horse goes up on its hind legs, whatever it's pulling or carrying

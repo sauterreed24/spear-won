@@ -225,7 +225,7 @@ static func default_order(d: Dictionary) -> String:
 func unit_view(u: Unit) -> Dictionary:
 	return {"id": u.id, "t": u.t, "side": u.side, "fac": u.fac, "name": u.name, "title": u.title, "cls": u.cls, "m": u.m,
 		"N": u.N, "q": u.q, "r": u.r, "facing": u.facing, "hp": u.hp, "maxhp": u.maxhp, "boss": u.boss, "hero": u.hero, "king": u.king, "veiled": Vow.is_he(self, u) and str(Vow.of(self).stage) != "before",
-		"ally": u.ally, "mounted": u.mounted, "lvl": u.lvl, "wr": u.rec.get("wr", []).size() if u.rec is Dictionary else 0}
+		"ally": u.ally, "mounted": u.mounted, "vow": mode == "war" and Once.vowed(self, u), "lvl": u.lvl, "wr": u.rec.get("wr", []).size() if u.rec is Dictionary else 0}
 
 func place_unit(u: Unit, h: Cell) -> void:
 	occ.erase(hex_of(u).i)
