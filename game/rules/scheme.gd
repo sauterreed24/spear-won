@@ -1187,6 +1187,8 @@ static func robbers(w: War) -> int:
 ## an army has broken in a field. Fields calls it
 static func broke(w: War, f: Dictionary, side: String) -> void:
 	LastThrow.broke(w, f, side)
+	Counsel.broke(w, side)
+	if side == "B": OurMan.freed(w)
 	var S := _s(w)
 	if not S.stage in ["prepare", "march", "hold"]: return
 	var in_it := 0

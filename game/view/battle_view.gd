@@ -55,6 +55,7 @@ var reader: PieceD                   ## Papirius and his tablet, at Luceria
 var vow: PieceE                      ## Decius under Vesuvius
 var halt: PieceF                     ## the ford and the gate, and stopping, outside Rome
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
+var counsel: CounselView = null   ## War mode: your own people's plans, and the table they argue at
 var falls: FallView = null           ## War mode: towns that fall, what is done with them, and the smoke
 var once: OnceView = null            ## War mode: what each power can do once (the king, the vow, the elephants, the engines)
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
@@ -199,6 +200,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		add_child(once)
 		falls = FallView.new(self)
 		add_child(falls)
+		counsel = CounselView.new(self)
+		add_child(counsel)
 
 func _add_landing() -> void:
 	landing = LandingView.new(self)
@@ -258,6 +261,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
 	if fields: fields.warm(stage, at)
+	if counsel: counsel.warm(stage, at)
 	if once: once.warm(stage, at)
 	if not preview and b.mode == "war":
 		var st := SurfaceTool.new()
@@ -1021,6 +1025,7 @@ func _sync() -> void:
 	if fields: fields.sync()
 	if once: once.sync()
 	if falls: falls.sync()
+	if counsel: counsel.sync()
 
 ## the men of a town you gave back to its people
 func _friendly(u: Unit) -> bool:
@@ -1538,6 +1543,7 @@ func _pull_back() -> void:
 func _play_one(e: Dictionary, follow := true) -> void:
 	if once and await once.play(e): return
 	if falls and await falls.play(e): return
+	if counsel and await counsel.play(e): return
 	if fields and await fields.play(e): return
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look", "leaf", "bone"]):
 		_pull_back()
@@ -2547,6 +2553,7 @@ func _hex_words(c: Cell) -> void:
 	elif _hot.has(c.i): t += "\n[color=#e08a70]The enemy can strike you here next turn[/color]"
 	if war_ui and war_ui.w.leaving_word(sel, c) != "": t += "\n[color=#e08a70]%s[/color]" % war_ui.w.leaving_word(sel, c)
 	if b.mode == "war": for x in FreeTowns.beware(b.scenario as War, sel, c): t += "\n[color=#e08a70]%s[/color]" % x
+	if counsel: t += counsel.hex_words(c)
 	if sel.king and _runs.has(c.i): t += "\n[color=#eabd45]He could charge from here%s[/color]" % ("" if int(_runs[c.i].hits) < 2 else ", through %d companies" % int(_runs[c.i].hits))
 	if general.breaks_from(c): t += "\n[color=#eabd45]This is where his plan can be broken[/color]"
 	hud.hover_tip(t)
@@ -2992,6 +2999,7 @@ func _commit_move(u: Unit, h: Cell) -> void:
 	hud.hide_forecast()
 	field.clear_marks()
 	undo_ok = b.order_move(u, h)
+	if hud.hint_l.text == TAKEN_BACK: hud.say_hint("")
 	_did(["select"] + (["command"] if u.paid > 0 else []))
 	await play(b.take_events())
 	busy = false
@@ -3192,6 +3200,7 @@ func _after() -> void:
 		PursuitView.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
 	if falls and not b.over and b.phase == "player": await falls.ask()
+	if counsel and not b.over and b.phase == "player": await counsel.ask()
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
 		if not pe.is_empty():
@@ -3346,7 +3355,7 @@ func _undo() -> void:
 	await play(b.take_events())
 	busy = false
 	await _select(u)
-	if sel == u: hud.say_hint("The march is taken back")
+	if sel == u: hud.say_hint(TAKEN_BACK)
 
 func _end_turn() -> void:
 	aim_stop()
@@ -3390,6 +3399,11 @@ func _end_it() -> void:
 		if WarPursuit.running(b): await PursuitView.call_off(self)
 		return
 	if hud.asking_end and not hud.auto and not hud.meant_it(): return
+	if b.mode == "war" and not hud.auto and not hud.asking_end and OurMan.edge(b).get("him", false):
+		hud.ask_end_word("%s could be taken.\nEnd the turn?" % b.hero_name, "One more company lost and this army breaks, and %s would run with it. Get him out of the fight, or put somebody fresh in it." % b.hero_name)
+		var h := b.hero_of("A")
+		if nodes.has(h.id): _bring_in(nodes[h.id].position)
+		return
 	if b.mode == "war" and not hud.auto and not hud.asking_end and _worth_asking():
 		hud.ask_end(b.cp)
 		return
@@ -3726,15 +3740,22 @@ func _in_danger(u: Unit) -> bool:
 		sum += maxf(b.calc(e, u, from, false).dmg, b.calc(e, u, from, true).dmg if e.rng.y > 1 else 0.0) * 1.6
 	return sum >= u.hp
 
+## an army of yours that's a company from running, said before anything else when your general is in it
+func _edge(other: String) -> String:
+	var x := OurMan.edge(b) if b.phase == "player" else {}
+	if x.is_empty() or other != "" and not x.him: return other
+	return "One more company lost and this army breaks%s" % (". %s is in it, and they could take him" % b.hero_name if x.him else "")
+
 func _show_intent() -> void:
 	_weigh()
-	var red := feats.warning(royal.warning()) if not Pursuit.on(b) else ""
+	var red := feats.warning(_edge(royal.warning())) if not Pursuit.on(b) else ""
 	hud.set_warning(red if red != "" or Pursuit.on(b) else royal.softer, red == "")
 	_intent_badges()
 	_intent_arcs()
 
 ## the rules think for at most this long before the next picture is drawn
 const THINK_US := 5000
+const TAKEN_BACK := "The march is taken back"
 var _drew_at := 0
 
 func _breathe() -> void:

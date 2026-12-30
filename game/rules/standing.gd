@@ -204,6 +204,7 @@ static func may_strike(b: Battle, order: String, d: Unit) -> bool:
 	if d.side != "N": return true
 	var w := b.scenario as War
 	var t := town_of(w, d)
+	if order == "his": return t.size() > 0 and War._i(t.i) in Counsel.of(w).own.get("plan", {}).get("targets", [])      # he's after one thing, and starts no other war on the way (Counsel)
 	if t.is_empty(): return order == "advance"
 	if courted(w, t): return false
 	return order == "advance" or (t.has("hit") and b.turn - War._i(t.hit) <= FRESH)

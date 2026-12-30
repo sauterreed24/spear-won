@@ -49,6 +49,8 @@ const LOOKS := {
 	"decius": {"helm": "veil", "beard": 1, "age": 1, "crest": "#f4efe4"},
 	"publilius": {"helm": "bald", "beard": 2, "age": 2, "crest": "#c9675a"},
 	"pontiff": {"helm": "veil", "beard": 3, "age": 2, "crest": "#d9cdb4", "hem": "#d9cdb4"},
+	"heracleides": {"helm": "band", "beard": 3, "age": 1, "crest": "#45c0e0"},
+	"antandros": {"helm": "wreath", "beard": 1, "age": 0, "crest": "#8fc4ff"},
 	"diades": {"helm": "cap", "beard": 2, "age": 2, "crest": "#eabd45"},
 }
 

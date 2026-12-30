@@ -143,6 +143,7 @@ func _ready() -> void:
 func _over() -> String: return "The pursuit"
 func _heads() -> Array: return [["Their army is broken", 32, UIKit.GOLD], [use_it(view.b), 18, UIKit.CREAM]]
 func _icon(k: String) -> String: return ICON[k]
+func _face(x: Dictionary) -> Control: return Icons.rect(_icon(x.k), 42, UIKit.GOLD if x.ok else UIKit.MUTED)
 func _about(k: String) -> void: PursuitView.point_out(view, k)
 
 var _log_was := false
@@ -174,14 +175,20 @@ func _card(i: int) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", 12)
 	v.add_child(top)
-	top.add_child(Icons.rect(_icon(x.k), 42, UIKit.GOLD if x.ok else UIKit.MUTED))
+	top.add_child(_face(x))
 	var t := UIKit.title(x.n, 25, UIKit.CREAM if x.ok else UIKit.MUTED)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
 	var no := UIKit.label(str(i + 1), 15, UIKit.MUTED)
 	no.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(no)
+	if x.get("say", "") != "":
+		var q := UIKit.label(x.say, 17, UIKit.CREAM)
+		q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(q)
 	for line: Array in [[x.gain, 17, GAIN], [x.cost, 17, COST], [x.foot, 15, UIKit.CREAM]]:
+		if line[0] == "" and x.has("say"): continue
 		var l := UIKit.label(line[0], line[1], line[2] if x.ok or line[0] == x.foot else Color(UIKit.MUTED, 0.7))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -253,7 +260,7 @@ func _place() -> void:
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if not (ev is InputEventKey and ev.is_pressed() and not ev.is_echo()): return
-	var i: int = {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_KP_1: 0, KEY_KP_2: 1, KEY_KP_3: 2}.get((ev as InputEventKey).keycode, -1)
+	var i: int = {KEY_1: 0, KEY_2: 1, KEY_3: 2, KEY_4: 3, KEY_KP_4: 3, KEY_KP_1: 0, KEY_KP_2: 1, KEY_KP_3: 2}.get((ev as InputEventKey).keycode, -1)
 	if i < 0: return
 	_guard.pressed()
 	get_viewport().set_input_as_handled()

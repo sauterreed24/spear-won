@@ -1277,6 +1277,7 @@ func end_player_turn() -> void:
 	if scenario: scenario.turn_ending()
 	if mode == "war":
 		Fall.let_be(scenario as War)
+		Counsel.let_be(scenario as War)
 		# the free turn after a break in War ends with this one. Nobody chose: they are let go
 		while WarPursuit.asking(self) or WarPursuit.running(self):
 			if WarPursuit.asking(self): WarPursuit.choose(self, "go")
@@ -1284,6 +1285,9 @@ func end_player_turn() -> void:
 			if check_end(): return
 	# the marshal on the wing goes first, as his lines said he would
 	if Rivals.on(self) and await Rivals.move(self): return
+	if mode == "war":
+		await Counsel.marches(scenario as War, breathe.is_valid())
+		if check_end(): return
 	await compute_intent_slowly(func() -> bool: return false)
 	var pend: Array[Unit] = []
 	for u in side_units("A"):
@@ -1784,7 +1788,7 @@ func _thought(u: Unit, beh: String, mv_ov: int) -> Dictionary:
 	# the player's standing orders don't start a fight with a company that is only watching
 	if u.side == "A":
 		var keep: Array[Unit] = []
-		for f in foes: if f.ai != "watch" and not (scenario and scenario.spares(f)) and (not going_alone or Standing.may_strike(self, "advance", f)): keep.append(f)
+		for f in foes: if f.ai != "watch" and not (scenario and scenario.spares(f)) and (not going_alone or Standing.may_strike(self, "advance" if u.wing == "" else "his", f)): keep.append(f)
 		foes = keep
 	if _only: foes = [_only] as Array[Unit]
 	if foes.is_empty(): return {}
@@ -2641,6 +2645,7 @@ func order_wait(u: Unit) -> void:
 
 func finish_unit(u: Unit) -> void:
 	u.acted = true
+	if mode == "war": Counsel.beside(scenario as War, u)
 	if u.alive() and not u.routed and not over and u.side == "A" and phase == "player":
 		if u.second:
 			# one more: they've paid for this turn already

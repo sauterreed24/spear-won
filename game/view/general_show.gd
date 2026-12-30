@@ -121,7 +121,7 @@ func sync() -> void:
 	bar.visible = bar.visible and not v.drawing and not v.royal.throwing
 	if v.square:
 		v.square.sync()
-		signs.ring(Scheme.rings(v.square.w).map(func(i: int) -> Dictionary: return {"i": i, "r": 1, "what": "wants"}) + v.square.throw_rings())
+		signs.ring(Scheme.rings(v.square.w).map(func(i: int) -> Dictionary: return {"i": i, "r": 1, "what": "wants"}) + v.square.throw_rings() + (v.counsel.rings() if v.counsel else []))
 	if not Plan.on(b): return
 	var c := Plan.look(b)
 	_look_at(c.i if c else -1)

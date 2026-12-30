@@ -923,3 +923,17 @@ What you see:
 - **A company raised this turn can be sent home for what it cost.** Asking twice before some purchases and not others was worse than asking about none, so nothing asks now and a mistake can be undone.
 - **The card says what each answer does to your name.** It used to be left for the player to guess.
 - **For the film a town's wall stands as high as a city's.** On the map it's low so that you can see over it, and nobody needs a ladder for a wall as high as his chin.
+
+## December 2026: R29, the king's table
+
+- **Three or four people argue in front of you and only one of them can be right.** The enemy has had grand plans since R21 and you had a list of towns. A plan with a face on it is something to agree with.
+- **It's laid on turn 4 and not at the start.** By then you've landed and seen the island, so you've an opinion before anybody gives you his.
+- **Each plan runs out,** in six to nine turns, and if it does your side loses 5 will. If a plan could never fail, taking one wouldn't be a choice.
+- **The plans come off the map you're playing,** and one that can't be done in the days there are isn't offered.
+- **Pass a man over twice and he goes by himself, with one of your companies.** The marshals want the credit, and it's the only way they'd let you know it. Put a company beside him and he comes back.
+- **Every power has its own people.** Philo really did talk Naples into opening its gates, Antandros really did write his brother's history, and nobody at Carthage's table trusts anybody else there.
+- **Your general can be won back, and theirs can't.** Somebody who knew nothing of the game lost Menon on turn 10 and was bored until 16. He's with the baggage of the army that has him, so any army of theirs broken in the field gives him back. That makes the worst day of the war the start of something to do. Taking theirs is the prize for riding him down, so that stays as it was.
+- **Paying for him costs 2,500 drachmae and gives them 4 will.** It's about a turn and a half of a good income, so it hurts and it can be done.
+- **You're asked before you end a turn that could lose him.** Only when the army he's in is one company from breaking, so it isn't asked often.
+- **Two free towns next door are worth half what a road through enemy country is,** and get fewer days. The tester took that plan because they were doing it anyway.
+- **He won't ride off with a company that's more than half gone.** It could never have come to anything, so there was nothing to decide.

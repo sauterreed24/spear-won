@@ -422,6 +422,7 @@ static func yours(u: Unit) -> bool: return u != null and u.side == "A" and not u
 
 ## does this company of ours do what Menon tells it just now
 static func obeys(b: Battle, u: Unit) -> bool:
+	if b.mode == "war": return u.wing == ""
 	return u.wing == "" or Pursuit.on(b) or not on(b) or (int(of(b).borrowed) == b.turn and u.id in of(b).ids)
 
 static func men(b: Battle) -> Array[Unit]:

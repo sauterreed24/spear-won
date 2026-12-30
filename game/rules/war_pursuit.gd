@@ -180,9 +180,10 @@ static func caught(b: Battle, a: Unit, d: Unit) -> void:
 static func _taken(b: Battle, a: Unit, d: Unit) -> void:
 	var w := _w(b)
 	b.remove_unit(d)
+	if d.side == "A": w.state.hero = w.hero_now(d)
 	w.state.generalDown[d.side] = -1
 	b.emit("general", {"id": d.id, "name": d.name, "fate": "taken"})
-	b.log_chron("%s took %s alive. He's out of the war." % [b.chron_name(a), d.name], "gold" if a.side == "A" else "bad")
+	b.log_chron(("%s took %s alive. He's out of the war." if d.side == "B" else "%s took %s alive. Break an army of theirs and you'll have him back.") % [b.chron_name(a), d.name], "gold" if a.side == "A" else "bad")
 	WarTalk.say(w, "their_general_taken" if d.side == "B" else "our_general_taken")
 	Will.add(w, d.side, Will.GENERAL, "general")
 

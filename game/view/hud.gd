@@ -426,7 +426,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 		var number := int(num.call(u)) if num.is_valid() else 0
 		var its_name: String = u.name + (" " + str(BattleView.ROMAN[number]) if number > 0 else "")
 		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Drunk after the sack, no use today" if _drunk(b, u) else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
-		if not Rivals.obeys(b, u) and not u.routed: how = "They go by %s orders" % Rivals.whose(u.wing)
+		if not Rivals.obeys(b, u) and not u.routed: how = "They go by %s orders" % (Counsel._whose(u.wing) if war else Rivals.whose(u.wing))
 		var words := UIKit.tip("%s\nStrength %d of %d. %s" % [its_name, roundi(u.hp), u.maxhp, how])
 		if war: words = "[b]%s[/b]\n%s" % [words.get_slice("\n", 0), words.substr(words.find("\n") + 1)]
 		t.show_as(ground, Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35), 3 if u == sel else 2 if can else 1, can or u == sel,
@@ -909,9 +909,11 @@ func show_unit(u: Unit, b: Battle) -> void:
 	elif u.acted and u.side == "A": tags.append("Orders given")
 	if b.concealed(u): tags.append("Hidden in the woods")
 	if u.king:
-		var left := maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))
+		var war_ := b.scenario as War if b.mode == "war" else null
+		var left := (1 if Once.can_ride(war_, u) else 0) if war_ else King.now_left(b)
 		tags.append("Costs no command")
-		tags.append("No charges left in him" if left == 0 else "1 charge left in him" if left == 1 else "%d charges left in him" % left)
+		if war_: tags.append("One charge in him" if left else "He has made his charge")
+		else: tags.append("No charges left in him" if left == 0 else "1 charge left in him" if left == 1 else "%d charges left in him" % left)
 	elif u.side == "A" and not u.hero and u.alive() and b.cost(u) > 0 and Rivals.obeys(b, u): tags.append("Costs %d command" % b.cost(u))
 	if tags.size():
 		var t := UIKit.label(" · ".join(tags), 14, UIKit.MUTED)
@@ -991,6 +993,8 @@ func _fit_actions(room: float) -> void:
 ## everyday ones, which stand on every company and are known by their pictures. Says no when even that is too long
 const EVERYDAY := ["Surgeon", "Wine and bread", "Hold", "Brace", "Face", "Hold here", "Shield wall", "Undo march"]
 const SMALL_W := 50.0
+const COST_W := 60.0            ## and with a price under it
+func _small(b: Button) -> float: return SMALL_W if str(b.get_meta("cost")).length() < 4 else COST_W
 func _some_bare(l: Array[Button], room: float) -> bool:
 	var px: int = ORDER_PX[-1]
 	var known := func(b: Button) -> int: return EVERYDAY.find(str(b.get_meta("name")).get_slice(" (", 0))
@@ -999,7 +1003,7 @@ func _some_bare(l: Array[Button], room: float) -> bool:
 	var bare := {}
 	var long := func() -> float:
 		var sum := float(-ORDER_GAP)
-		for b in l: sum += (SMALL_W if bare.has(b) else _wide(b, ORDER_W, px)) + ORDER_GAP
+		for b in l: sum += (_small(b) if bare.has(b) else _wide(b, ORDER_W, px)) + ORDER_GAP
 		return sum
 	for b: Button in turn:
 		if long.call() <= room: break
@@ -1007,7 +1011,7 @@ func _some_bare(l: Array[Button], room: float) -> bool:
 	if long.call() > room: return false
 	for b in l:
 		var small := bare.has(b)
-		var wide := SMALL_W if small else _wide(b, ORDER_W, px)
+		var wide := _small(b) if small else _wide(b, ORDER_W, px)
 		b.text = str(b.get_meta("cost" if small else "says"))
 		b.set_meta("bare", small)
 		b.tooltip_text = "" if small else str(b.get_meta("why"))
@@ -1417,6 +1421,11 @@ func _build_chron() -> void:
 	chron_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(chron_text)
 	chron.visible = false
+	# it opens on the latest news. What was added while it was shut couldn't scroll it
+	chron.visibility_changed.connect(func() -> void:
+		if not chron.visible: return
+		for i in 2: await get_tree().process_frame
+		sc.scroll_vertical = int(chron_text.size.y))
 	add_child(chron)
 
 func chron_add(turn: int, txt: String, cls: String) -> void:

@@ -146,6 +146,7 @@ func _init() -> void:
 		for i in free0:
 			if was[i] == "N": left += 1
 			if ever.has(i): fought += 1
+		o.plans = Counsel.of(w).done.map(func(x: Dictionary) -> Array: return [x.k, x.how, x.t])
 		o.falls = Fall.of(w).get("did", {})
 		o.spared = Fall.of(w).n.duplicate()
 		o.caps_twice = w.state.captains.filter(func(c: Dictionary) -> bool: return int(c.met) > 1).size()

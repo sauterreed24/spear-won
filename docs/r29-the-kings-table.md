@@ -16,10 +16,10 @@ Only the enemy has grand plans today. You have standing orders and a list of tow
 
 | | What has to be done | Turns | Worth |
 |---|---|---|---|
-| **The army** | Break one army of his in the field | 6 | He loses 8 will on top. Your best company there goes up a level |
+| **The army** | Break one army of his in the field | 7 | He loses 8 will on top. Your best company there goes up a level |
 | **The man** | Bring his general down, or beat him man to man | 7 | He loses 8 will on top. His next scheme starts two turns late |
-| **The road** | Hold two named towns together for a full turn | 7 | He loses 10 will. A company comes to you from the people who live along it |
-| **The gates** | Two more towns yours or your friends without a blow struck at either | 7 | He loses 6 will. 600 drachmae |
+| **The road** | Hold two named towns together for a full turn | 9 | He loses 10 will. A company comes to you from the people who live along it |
+| **The gates** | Two more towns come over with no blow struck at either, bought, starved or talked round | 7 | He loses 6 will. 600 drachmae |
 | **The seat** | Besiege his capital, or have it | 9 | He loses 12 will, and his men get no pay that turn |
 
 - The towns, the army and the days come off the map you're playing, the way his do, and a plan that can't be done isn't offered.
@@ -35,8 +35,8 @@ Only the enemy has grand plans today. You have standing orders and a list of tow
 
 ## The one you passed over
 
-- Pass the same one over twice running and he goes by himself. He raises a company with his own money and marches it at what he wanted. The company is on your side and it won't take an order from you.
-- If he gets there he's insufferable, and the plan is worth half to you. If his company is lost you lose 3 will. If you put a company of yours beside his he'll fall in with you and the company is yours.
+- Pass the same one over twice running and he goes by himself, and takes one of your companies with him: Perdiccas the horse, Craterus the Hypaspists. His card says which one before you say no. It's still on your side and it won't take an order from you.
+- If he gets there he's insufferable, and the plan is worth half to you. If his company is lost you lose 3 will. If you put another company beside it he'll fall in with you and it's yours again.
 - Agathocles wouldn't come back. In ten years' time he'll have Syracuse.
 
 ## The end of it
@@ -46,3 +46,13 @@ The last page of the war says whose plan won it.
 ## Measured
 
 Macedon on Medium keeps its targets. The bot takes a plan as a person would, by what's near. Every kind is taken, comes off at least one time in three and fails at least one time in four.
+
+## Your general in their hands (added after the first outsider played it)
+
+An army that breaks with your general in it can have him ridden down and taken. That used to be the end of him for the war, and it was the dullest thing in it: 2 command a turn and nothing to be done.
+
+- **They keep him with their baggage.** Break any army of theirs in the field, or take their capital, and he's at your capital the turn after.
+- **Or pay:** 2,500 drachmae on the General page, and they gain 4 will.
+- **The table is laid without him,** and whoever has the plan to break an army makes it about fetching him.
+- **Before it happens** a red line says the army is one company from breaking and that he's in it, and End turn asks once.
+- Rules in `rules/our_man.gd`, tests in `tests/test_counsel.gd`.

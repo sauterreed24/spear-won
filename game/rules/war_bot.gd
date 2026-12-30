@@ -577,6 +577,8 @@ const IDLE := 200               ## silver it keeps back for wages and men before
 ## the best blows for the command there is, then the general, then whoever has to be marched somewhere
 func _fight() -> void:
 	var h := b.hero_of("A")
+	if w.gold("A") >= OurMan.PRICE + IDLE: OurMan.pay(w)
+	if Counsel.laid(w): Counsel.take(w, Counsel.bot_pick(w))
 	Once.bot(w)
 	if b.over: return
 	tactics._commands(h)

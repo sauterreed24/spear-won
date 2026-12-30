@@ -13,7 +13,7 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe", "tablet", "fresh", "vow", "beside", "places", "halt"]
-const WAR := ["walls", "canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin", "once", "ride", "hisride", "hisstones"]
+const WAR := ["walls", "canvas", "armybreak", "captive", "table", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin", "once", "ride", "hisride", "hisstones"]
 ## in War most prompts are the long version, since there is time to read. These come in the middle of things
 const SHORT := ["walls", "canvas", "armybreak", "herald", "allin", "once", "ride", "hisride", "hisstones"]
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
@@ -33,7 +33,7 @@ const TITLES := {
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
 	"walls": "Over the walls", "canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald", "allin": "The last throw",
 	"once": "Once in a war", "ride": "One ride", "hisride": "The red road", "hisstones": "The stones",
-	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
+	"table": "The table", "captive": "Your general taken", "money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
 }
 
@@ -226,6 +226,10 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			return "A company in or beside one of your coastal towns can take ship. Choose Take ship on its card, then the shore you want. Enemy towns send out boats against ships that pass within two hexes, so a longer way round can be the better one."
 		"sails":
 			return "The enemy has companies at sea. The red shore is where they're making for, and the words over each ship say when they land. Put a company beside that beach and they'll come ashore shaken, with no orders that turn."
+		"table":
+			return "Some evenings your own people sit down with a plan each. Take one and your men hit %d%% harder at whatever it's about. Get it done in time and the enemy loses will, and you get what he promised. Run out of days and your side loses %d will, and he stays away from the next table. Say no to the same man twice running and he goes by himself with one of your companies. End an order beside him and he falls in with you." % [roundi((Counsel.HIT - 1.0) * 100), -Counsel.LATE]
+		"captive":
+			return "The army whose bar runs out breaks. If %s is in it he can be ridden down and taken, so get him clear before it does. While they have him you've 2 command a turn. Break any army of theirs in the field, or take their capital, and he's back the turn after. You can also pay %s drachmae for him on the General page." % [H, War.dr(OurMan.PRICE)]
 		"found":
 			return "Stand %s on open ground at least 3 hexes from any town and choose Found a city on his card. A new city pays and raises companies like any other town, and it carries your supply line forward." % H
 		"skills":
