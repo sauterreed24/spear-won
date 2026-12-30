@@ -16,7 +16,7 @@ A war for Sicily ended with a treaty and then the island was thrown away. The ne
 - **The winters** have seven things in them and you've time for two: build walls, drill the five, keep ships at sea so two of his companies never cross, settle a quarrel and have two free towns as friends, rebuild what was burned, send the men home for the harvest, or collect what you're owed.
 - **The three others come one at a time,** the one a holder of Sicily fears least first: Syracuse, Carthage, Rome, Macedon. Each starts where his people have always been (Syracuse, Lilybaeum, Messana), with towns beside it that go over to him. Macedon comes by sea and lands where it likes. If your court is near his, it moves to the town of yours farthest away.
 - Each war is harder than the last, his city sends him money by how much of the island you hold, and in the third his companies come trained.
-- **Your men get tired of it.** You start the second war with 80 will and the third with 65. Sending them home for the harvest gives 15 of it back, and that's one of your two things gone.
+- **Your men get tired of it.** You start the second war with 85 will and the third with 75. Sending them home for the harvest gives 15 of it back, and that's one of your two things gone.
 - Lose the second or third and you can fight that war again from its first day.
 
 ## The end of it

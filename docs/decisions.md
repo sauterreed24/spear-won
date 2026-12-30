@@ -945,8 +945,8 @@ What you see:
 - **You keep five companies and no more.** If the whole army stayed there'd be nothing to choose, and the next man would have to be made absurd to be worth fighting.
 - **They take the name of a field they won.** It costs nothing, it does nothing in a fight, and it's how a player tells one company of pikes from another.
 - **Two winters, two things.** All seven works are wanted by somebody, so whatever you do there's something you'll wish you had done.
-- **Your men get tired of it.** You start the second war with 80 will and the third with 65, because a holder with a full heart and all his towns won nearly every time. Sending them home for the harvest buys some of it back.
+- **Your men get tired of it.** You start the second war with 85 will and the third with 75, because a holder with a full heart and all his towns won nearly every time. Sending them home for the harvest buys some of it back.
 - **Trophies stand where armies broke, and yours stand there too when it was you.** The Greeks really did this, a post with the beaten side's arms on it, and it was impious to pull one down.
 - **Whoever fears you least comes first.** Syracuse, Carthage, Rome, Macedon, leaving out your own.
 - **Lose the second or third and you fight that war again.** Going back to the first would mean weeks thrown away over one bad battle.
-- **Syracuse has more money from home and Carthage and Rome less on Companion.** Against Syracuse the bot won 13 of 15 on Companion and against the other two 2 of 15, so what you'd picked mattered more than how you played.
+- **Syracuse has more money and more companies, and Carthage and Rome less money on Companion.** Against Syracuse the bot won 13 of 15 on Companion and against the other two 2 of 15, so who you'd picked mattered more than how you played. It wins 30% to 43% against each of them now.
