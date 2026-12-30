@@ -126,6 +126,11 @@ func blow(hard: bool) -> void:
 	f.move(_eye.lerp(_mid(), 0.22), _look() + UP * 0.3, 0.3)
 	if hard: f.jolt(0.9)
 	else: f.jolt(0.4)
+## it's between the two of them, so nobody else falls down for it. When one of them dies his men are the rules' business again
+func guards() -> void:
+	for n: UnitNode in [h, g]:
+		var u := v.b.unit_by_id(n.id)
+		n.spared = n.men.size() if u and u.alive() else 0
 func after() -> void: if on(): f.move(_eye, _look(), 1.1)
 
 ## who came off best: he gets the last of the picture, with his men behind him
@@ -143,5 +148,6 @@ func end(won: bool, lost: bool) -> void:
 
 func close() -> void:
 	v.hud.duel_lift(null)
+	for n: UnitNode in [h, g]: if is_instance_valid(n): n.spared = 5 if n.info.get("king", false) else 0
 	_walk_back()
 	if on(): await f.close(0.8)

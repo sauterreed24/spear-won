@@ -94,3 +94,22 @@ func test_beating_a_general_in_a_duel_shakes_his_whole_army() -> void:
 	assert_true(out.broke, "Menon won the duel")
 	for u in b.units:
 		if before.has(u.id) and u.alive(): assert_lt(u.mor, before[u.id], "%s lost heart" % u.name)
+
+func test_in_a_war_the_loser_loses_heart_and_has_something_to_say() -> void:
+	var w := War.create("mac", "car", "m", 1.0, 7, "Menon", {}).scenario as War
+	var b := w.battle
+	if not w.state.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
+	b.phase = "player"
+	var h := b.hero_of("A")
+	var g := Once.general(w, "B")
+	for beat: bool in [true, false]:
+		var D := Duel.new(b, h, g)
+		var was := {"A": Will.of(w, "A"), "B": Will.of(w, "B")}
+		if beat: g.hp = D.boss_hp0 - g.maxhp * 0.3
+		else: g.hp = D.boss_hp0; h.hp = D.hero_hp0 - h.maxhp * 0.4
+		assert_eq(D.won(), beat)
+		assert_eq(D.lost(), not beat)
+		D.finish()
+		var side := "B" if beat else "A"
+		assert_eq(Will.of(w, side), was[side] - Duel.SHAME)
+		h.hp = h.maxhp; g.hp = g.maxhp

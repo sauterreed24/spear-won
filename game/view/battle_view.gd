@@ -2917,8 +2917,14 @@ func _from_roll(id: int) -> void:
 	var u := b.unit_by_id(id)
 	if not u or busy or hud.dialogue_open() or hud.modal or not nodes.has(id): return
 	if aim_k != "": aim_stop()
-	_bring_in(nodes[id].position)
-	if b.can_order(u): await _select(u)
+	# lining up a blow, and wondering whether somebody else should strike it: the man under it stays where he is, and so does the picture if it can
+	var foe: Unit = plan.get("t")
+	if foe and (not foe.alive() or not nodes.has(foe.id) or not b.can_order(u) or HexMap.dist(u, foe) > 9): foe = null
+	if foe == null: _bring_in(nodes[id].position)
+	elif not _on_screen(nodes[id].position): rig.look_at_point(nodes[id].position.lerp(nodes[foe.id].position, 0.5))
+	if b.can_order(u):
+		await _select(u)
+		if foe and sel == u and foe.alive() and atk_set.has(b.hex_of(foe).i): _plan_attack(u, foe)
 	elif sel == null:
 		info_unit = u
 		_refresh()
@@ -3956,6 +3962,7 @@ func _duel(h: Unit, g: Unit) -> void:
 			hn.anim_hurt()
 			_pop(hn.position + Vector3(0, 3.2, 0), "-%d" % r.hero_dmg, UIKit.RED)
 		if r.kind == "hit": _slowmo(0.25, 0.5)
+		if film: film.guards()
 		hn.set_hp(h.hp)
 		gn.set_hp(g.hp)
 		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
