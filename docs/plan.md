@@ -13,6 +13,25 @@ Claude Code updates this file at the start of each milestone.
 - **Not ported yet, moved to R5:** the other six chapters, duels, the camp between battles, War mode, the Library. They reuse the same rules core, so each is content work, not engine work.
 - **R3a is done** (real soldiers, horses, ground, sea, sound, close-ups). **Now: R3b and R3c** (below), built side by side, then the Beach goes to Reed as the quality gate. Terrain materials (CC0 photoscans), light, weather, camera, effects, HUD and the web build's music and sound can all start now. The soldiers, horses and elephants get built in Blender from MakeHuman's free bodies, starting in R3.
 
+## The war you're in (from Dec 30)
+
+Reed asked for the War for Sicily to be as immersive, fun and badass as it can be, and not only mended. Three milestones, each bringing something great from the story into War, for both sides.
+
+1. **R27, The Dead King rides.** Once a war, each power's great stroke.
+2. **R28, The fall of a city.** Taking a town is a banner today. It becomes a scene and a choice: spare it, sack it, or hand it back to its people. Your name goes ahead of you, and towns open their gates or fight to the last man because of it.
+3. **R29, The king's table.** Only the enemy has grand plans today. The marshals sit down in the evening, each with a plan of his own for your war, and you pick whose to follow.
+
+## R27. The Dead King rides (in progress)
+
+Full design: `docs/r27-the-dead-king-rides.md`.
+
+- **Macedon sends for the king, a Roman consul vows himself, Carthage lands its elephants and Syracuse brings up the engines of Dionysius.** Once each in a war, and the computer has his too.
+- **The other side sees it a turn ahead** and can answer it by where he stands: get off the line, or close ranks behind the pikes.
+- **Battles get their names** when two armies meet.
+- **New decisions:** which battle is worth the one time, and what you give up to get out of the way of his.
+
+Steps: [x] design, [ ] rules, tests, bots, saves, [ ] tuning by the war probe, [ ] on screen, films and sound, [ ] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+
 ## R26. Rome, and the Pillars of Heracles (done Dec 29)
 
 The last battle and the end of the story. Rome can't be broken, so somebody has to say stop. Full design: `docs/r26-rome.md`.
@@ -26,7 +45,7 @@ The last battle and the end of the story. Rome can't be broken, so somebody has 
 
 Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the probe (`docs/probes/r26-rome.txt`), [x] talk, portraits, Library, [x] the battle and the scene on screen, [x] random clicks and an outsider, whose top five are fixed, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
-This is the end of Menon's story. Nothing after it is planned yet.
+This is the end of Menon's story.
 
 ## R25. Decius Mus under Vesuvius (done Dec 29)
 
