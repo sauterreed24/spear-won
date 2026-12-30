@@ -21,7 +21,7 @@ Reed asked for the War for Sicily to be as immersive, fun and badass as it can b
 2. **R28, The fall of a city.** Taking a town is a banner today. It becomes a scene and a choice: spare it, sack it, or hand it back to its people. Your name goes ahead of you, and towns open their gates or fight to the last man because of it.
 3. **R29, The king's table.** Only the enemy has grand plans today. The marshals sit down in the evening, each with a plan of his own for your war, and you pick whose to follow. Full design: `docs/r29-the-kings-table.md`.
 
-## R27. The Dead King rides (in progress)
+## R27. The Dead King rides (done Dec 30)
 
 Full design: `docs/r27-the-dead-king-rides.md`.
 
@@ -30,7 +30,7 @@ Full design: `docs/r27-the-dead-king-rides.md`.
 - **Battles get their names** when two armies meet.
 - **New decisions:** which battle is worth the one time, and what you give up to get out of the way of his.
 
-Steps: [x] design, [ ] rules, tests, bots, saves, [ ] tuning by the war probe, [ ] on screen, films and sound, [ ] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r27-war.txt`), [x] on screen, films and sound, [x] talk and Library, [x] random clicks and an outsider, whose top five are fixed, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
 ## R26. Rome, and the Pillars of Heracles (done Dec 29)
 

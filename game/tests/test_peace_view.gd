@@ -33,7 +33,7 @@ func test_the_pile_runs_down_and_comes_back() -> void:
 	w.state.will.B = 40
 	Peace.turn(w)
 	var v := _table(w, "herald")
-	await wait_frames(12)
+	await wait_process_frames(12)
 	var n := Peace.budget(w, "A") / Peace.STONE
 	assert_eq(v.purse(), n, "a pebble for every five")
 	assert_eq(v._pile.where.size(), n)
@@ -71,7 +71,7 @@ func test_his_terms_cannot_be_touched() -> void:
 	var w := _war()
 	w.state.will.A = 30
 	var v := _table(w, "ask")
-	await wait_frames(12)
+	await wait_process_frames(12)
 	var was := str(v.terms)
 	v.pick("tribute"); v.pick("oath")
 	for t: Dictionary in w.state.towns: v.pick_town(War._i(t.i))
@@ -81,9 +81,9 @@ func test_a_window_of_another_size() -> void:
 	var w := _war()
 	w.state.will.B = 20
 	var v := _table(w, "win")
-	await wait_frames(12)
+	await wait_process_frames(12)
 	(v.get_parent() as SubViewport).size = Vector2i(1366, 640)
-	await wait_frames(14)
+	await wait_process_frames(14)
 	for b: Button in v._row.get_children(): assert_lte(b.get_global_rect().end.y, 640.0, "the button is on the screen")
 	assert_eq(v._men.size(), 2)
 	assert_not_null(v._map)

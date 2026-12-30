@@ -29,6 +29,7 @@ const STOPS_AT := [
 var view: BattleView
 var _stops := STOPS
 var _big := 1.0                  ## an elephant wants more room in the picture than a horse
+var _rise := -1.0                ## how far it has gone up to see him over a hillside
 var _dies := false                ## he won't be riding home from this one
 var king: UnitNode
 var cam: Camera3D
@@ -254,9 +255,29 @@ func _process(_d: float) -> void:
 			under = float(view._height.call(q.x, q.z)) + 0.85 - q.y
 			break
 	x.origin.y += maxf(0.0, under)
+	if not _own and _w > 0.6: x = _over_the_hill(x, real)
 	cam.global_transform = x
 	view.field.set_focus(view.rig.dist)
 	RenderingServer.global_shader_parameter_set("focus_pt", _at.origin if view.rig.dist < 42.0 else Vector3(0, -9999, 0))
+
+## how much stands on the bare ground there: boulders lie all over a mountain
+func _stones(q: Vector3) -> float:
+	var c := view.field.cell_at_world(q.x, q.z)
+	return 2.2 if c and c.t == "mount" else 0.5
+
+## a hillside between us and him: up until he can be seen over it, and still looking at him
+func _over_the_hill(x: Transform3D, real: float) -> Transform3D:
+	var him := _at.origin + Vector3(0, 1.9 * _big, 0)
+	var up := 0.0
+	for i in 9:
+		var f := i * 0.1
+		var q := x.origin.lerp(him, f)
+		up = maxf(up, (float(view._height.call(q.x, q.z)) + _stones(q) - q.y) / (1.0 - f))
+	up = minf(up, 12.0)
+	_rise = up if _rise < 0.0 else lerpf(_rise, up, 1.0 - exp(-real * 7.0))
+	if _rise < 0.05: return x
+	var from := x.origin + Vector3(0, _rise, 0)
+	return Transform3D(x.basis.slerp(Basis.looking_at(him - from, Vector3.UP), clampf(_rise * 0.7, 0.0, 1.0)), from)
 
 ## from the player's view to ours and back, looking at the king most of the way so that he is never out of the picture
 func _between(home: Transform3D, pose: Transform3D, w: float) -> Transform3D:
@@ -373,6 +394,9 @@ func _bad(eye: Vector3, him: Vector3, walls := true) -> float:
 	out += clampf(float(view._height.call(eye.x, eye.z)) + 0.4 - eye.y, 0.0, 2.0)
 	var mid := eye.lerp(him + Vector3(0, 2.0, 0), 0.5)
 	out += clampf(float(view._height.call(mid.x, mid.z)) + 0.3 - mid.y, 0.0, 1.5)
+	for k: float in [0.25, 0.75]:
+		var q := eye.lerp(him + Vector3(0, 2.0, 0), k)
+		out += clampf(float(view._height.call(q.x, q.z)) + _stones(q) - q.y, 0.0, 2.0) * 0.5
 	for t in _trees:
 		var d := Vector2(t.x - eye.x, t.z - eye.z).length()
 		if d < 3.0 and eye.y < t.y + 7.0: out += 1.0 if d < 1.6 else 0.35
