@@ -52,7 +52,9 @@ func _go() -> void:
 	t.side = "B"; t.own = w.fac_of("B"); t.of = "B"
 	var u := b.mk_unit("hoplite", "A", c.q, c.r, {"fac": w.fac_of("A")})
 	for d: Cell in b.map.neighbors(c): if d.t not in ["sea", "mount", "river"] and b.unit_at(d) == null: b.mk_unit("hoplite", "A", d.q, d.r, {"fac": w.fac_of("A")}); break
-	w._capture(u, t, "B", true, env("HOW", "streets"))
+	var storm := env("DO", "sack") == "storm"
+	if storm: t.siege = {"side": "A", "left": 4}; w.bld(t).walls = 2; u.acted = false
+	else: w._capture(u, t, "B", true, env("HOW", "streets"))
 	b.take_events()
 	v = BattleView.new()
 	get_tree().root.add_child(v)
@@ -61,6 +63,16 @@ func _go() -> void:
 	get_viewport().scaling_3d_scale = float(env("SCALE", "0.7"))
 	var at := v.field.cell_pos(c)
 	v.resume()
+	if storm:
+		for i in 60: await get_tree().process_frame
+		v.rig.look_at_point(at, 22.0)
+		await calm()
+		v.busy = false
+		v.sel = u
+		v.falls._carry()
+		await watch("s", int(env("EVERY", "6")))
+		await shot("z")
+		print("DONE"); get_tree().quit(); return
 	print("asking ", Fall.asking(w), " ", b.phase)
 	for i in 150:
 		if i % 20 == 0: print("frame ", i, " busy ", v.busy)

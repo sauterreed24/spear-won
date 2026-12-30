@@ -77,6 +77,10 @@ func test_given_back() -> void:
 	assert_gt(w.income("A"), 0)
 	assert_eq(Fall.name_of(w, "A"), 2)
 	assert_not_null(had)
+	var men := w.battle.side_units("A").filter(func(u: Unit) -> bool: return u.name == "Men of " + str(x.t.name))
+	assert_eq(men.size(), 1, "and some of its men come along")
+	Fall._march(w, "A", x.t)
+	assert_eq(w.battle.side_units("A").filter(func(u: Unit) -> bool: return u.name == "Men of " + str(x.t.name)).size(), 1, "one company of them at a time")
 
 func test_a_friends_gift_works_for_you() -> void:
 	var w := _war()

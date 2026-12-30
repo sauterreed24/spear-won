@@ -27,6 +27,7 @@ func _init() -> void:
 	var tell := "tell" in words
 	var said := {}      # shore:selinus, first:Henna, raise:riders
 	for x: String in words: if ":" in x: said[x.get_slice(":", 0)] = x.get_slice(":", 1).replace("_", " ")
+	Fall.only = said.get("fall", "")
 	for k in int(a[5]):
 		var t0 := Time.get_ticks_msec()
 		var s := int(a[4]) + k
