@@ -21,6 +21,18 @@ Reed asked for the War for Sicily to be as immersive, fun and badass as it can b
 2. **R28, The fall of a city.** Taking a town is a banner today. It becomes a scene and a choice: spare it, sack it, or hand it back to its people. Your name goes ahead of you, and towns open their gates or fight to the last man because of it.
 3. **R29, The king's table.** Only the enemy has grand plans today. The marshals sit down in the evening, each with a plan of his own for your war, and you pick whose to follow. Full design: `docs/r29-the-kings-table.md`.
 
+## R29. The king's table (in progress)
+
+Full design: `docs/r29-the-kings-table.md`.
+
+- **The table** is laid on turn 4 and again after each plan has ended. Up to four of your people put their plans on the map and you follow one, or none.
+- **A plan is a promise with a date.** It pays if it comes off and costs will if it doesn't, and the line at the top says how it stands and how long there is.
+- **Whoever you pass over twice goes by himself** and takes one of your companies with him, until you put another beside him.
+- **A general who's taken isn't gone.** Break an army of theirs and he's back, or pay for him. You're told when your army is a company from breaking with him in it.
+- **New decisions:** whose war you're fighting, what you leave alone meanwhile, what to do about the one you didn't listen to, and whether to fight for your general or pay.
+
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [x] an outsider, [ ] random clicks, [ ] smoothness and the download, [x] captures and a clip, [ ] merge.
+
 ## R28. The fall of a city (done Dec 30)
 
 Full design: `docs/r28-the-fall-of-a-city.md`.

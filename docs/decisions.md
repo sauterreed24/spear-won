@@ -932,3 +932,8 @@ What you see:
 - **The plans come off the map you're playing,** and one that can't be done in the days there are isn't offered.
 - **Pass a man over twice and he goes by himself, with one of your companies.** The marshals want the credit, and it's the only way they'd let you know it. Put a company beside him and he comes back.
 - **Every power has its own people.** Philo really did talk Naples into opening its gates, Antandros really did write his brother's history, and nobody at Carthage's table trusts anybody else there.
+- **Your general can be won back, and theirs can't.** Somebody who knew nothing of the game lost Menon on turn 10 and was bored until 16. He's with the baggage of the army that has him, so any army of theirs broken in the field gives him back. That makes the worst day of the war the start of something to do. Taking theirs is the prize for riding him down, so that stays as it was.
+- **Paying for him costs 2,500 drachmae and gives them 4 will.** It's about a turn and a half of a good income, so it hurts and it can be done.
+- **You're asked before you end a turn that could lose him.** Only when the army he's in is one company from breaking, so it isn't asked often.
+- **Two free towns next door are worth half what a road through enemy country is,** and get fewer days. The tester took that plan because they were doing it anyway.
+- **He won't ride off with a company that's more than half gone.** It could never have come to anything, so there was nothing to decide.
