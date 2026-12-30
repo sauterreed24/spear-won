@@ -76,9 +76,12 @@ func _make_terms() -> void:
 	var names: Array = deeds.map(func(id: Variant) -> String: return Deeds.by_id(id).n)
 	if names.size(): under.call("%s   %s   %d of %d" % ["Deeds done" if names.size() > 1 else "Deed done", "   ".join(names.map(func(n: String) -> String: return "◆ " + n)), Deeds.count(), Deeds.LIST.size()], 584, 17, UIKit.GOLD)
 	_push("Back to the title", "title", false, "")
-	_push("Another war", "again", not Reign.can_hold(w), "")
+	_push("Fight it again" if redo(w) else "Another war", "again", not Reign.can_hold(w), "")
 	if Reign.can_hold(w): _push("Hold the island", "hold", true, "")
 	_row.move_to_front()
+
+## the island was yours and was taken from you: the same war can be fought from its first day
+static func redo(war: War) -> bool: return Reign.on(war) and war.state.peace.by != "A"
 
 func press(k: String) -> void:
 	if _done: return
@@ -91,4 +94,4 @@ func tell_town(_i: int) -> void: pass
 ## what it came to in numbers
 static func count(war: War) -> String:
 	var b := war.battle
-	return "%d turns. You held %d of %d towns at the end. You destroyed %d of their companies and lost %d." % [b.turn, war.held("A"), war.state.towns.size(), b.slain, b.lost]
+	return ("%s for the island. " % Reign.title(war) if Reign.on(war) else "") + "%d turns. You held %d of %d towns at the end. You destroyed %d of their companies and lost %d." % [b.turn, war.held("A"), war.state.towns.size(), b.slain, b.lost]

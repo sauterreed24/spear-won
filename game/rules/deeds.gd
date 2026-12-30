@@ -35,6 +35,8 @@ const LIST := [
 	{"id": "w_fast", "g": "War", "n": "A short war", "d": "Win a war in 15 turns or fewer."},
 	{"id": "w_large", "g": "War", "n": "The whole island", "d": "Win a war on a large island."},
 	{"id": "w_comp", "g": "War", "n": "Against the odds", "d": "Win a war on Companion."},
+	{"id": "w_hold", "g": "War", "n": "Still here", "d": "Win a second war for an island you already held."},
+	{"id": "w_reign", "g": "War", "n": "Whoever holds Sicily", "d": "Hold the island against all three of the others, one after another."},
 	{"id": "w_found", "g": "War", "n": "Founder of cities", "d": "Found two cities in one war."},
 	{"id": "w_gen", "g": "War", "n": "Old soldier", "d": "Get your commander to level 10 in a war."},
 ]
@@ -125,7 +127,9 @@ static func war(b: Battle, won: bool) -> Array:
 		if str(S.why) == "army": ids.append("w_army")
 		if b.turn <= 15: ids.append("w_fast")
 		if str(S.size) == "l": ids.append("w_large")
-		if b.diff > 1.1: ids.append("w_comp")
+		if Reign.level(w) > 1.1: ids.append("w_comp")
+		if Reign.on(w): ids.append("w_hold")
+		if Reign.complete(w): ids.append("w_reign")
 		var d := data()
 		d.best[pfac] = mini(int(d.best.get(pfac, 999)), b.turn)
 		save(d)

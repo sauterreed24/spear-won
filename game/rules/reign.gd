@@ -13,7 +13,8 @@ const TIME_FOR := 2            ## how many of the winter's works there's time fo
 const CLEAR := 10              ## a court nearer to his seat than this packs up and goes to the town of yours farthest from him
 const SETTLED := 3             ## companies you didn't keep whose men took land, and stand on the wall of the town they live in
 const OPENS := [0, 0, 2, 3]    ## towns near his own that go over to him before he has struck a blow, by which war it is
-const BRINGS := [0, 0, 6, 9]   ## companies he has past what he'd bring to a war for an island nobody holds
+const HARDER := [0.0, 0.0, 0.1, 0.2]   ## and how much harder than the war it began with. He has heard how you fight
+const BRINGS := [0, 0, 3, 4]   ## companies he has past what he'd bring to a war for an island nobody holds
 const SMOKE := 5               ## turns of the next war that a town burned in this one stays black
 const SENT := 0.8              ## of what your towns pay as the war begins, sent to him from home every turn
 const MORE := 3                ## towns of yours past START_TOWNS for each company more he brings
@@ -36,6 +37,7 @@ const WORKS := {
 
 static func of(w: War) -> Dictionary: return w.state.reign
 static func on(w: War) -> bool: return of(w).size() > 0
+static func level(w: War) -> float: return float(of(w).get("level", w.battle.diff))
 static func number(w: War) -> int: return War._i(of(w).get("n", 1))
 
 # ------------------------------------------------------------------ after a war
@@ -105,7 +107,7 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 	var o := old.to_dict()
 	for k: String in ["units", "chron", "duel_used"]: o[k] = [] if o[k] is Array else {}
 	o.merge({"turn": 1, "turn_side": "A", "phase": "player", "cp": old.cp_max, "mom": 0, "weather": "clear", "next_uid": 1, "lost": 0, "lost_own": 0, "slain": 0, "first_blow": false, "cmd_used": {}, "flank_mom": 0,
-		"spear": {}, "king": {}, "foe_mom": 0, "plan": {}, "foe": {}, "army": {}, "pursuit": {}, "sp": old.sp + 1,
+		"spear": {}, "king": {}, "foe_mom": 0, "plan": {}, "foe": {}, "army": {}, "pursuit": {}, "sp": old.sp + 1, "diff": level(w) + HARDER[number(w) + 1],
 		"rng_seed": str(seed_value if seed_value else randi()), "scenario": "", "scenario_state": {}}, true)
 	o.rng_state = o.rng_seed
 	for c: Dictionary in o.cells: c.fire = 0
@@ -125,7 +127,7 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 	T.links = S.links.duplicate(true)
 	T.fall.name.A = clampi(Fall.name_of(w, "A"), -Fall.KNOWN - 1, Fall.KNOWN + 1)
 	T.fall.first.A = Fall.of(w).first.A
-	T.reign = {"n": number(w) + 1, "beaten": beaten(w), "wars": of(w).get("wars", []) + [note], "kept": kept.map(func(u: Unit) -> String: return u.name), "did": works.duplicate(),
+	T.reign = {"n": number(w) + 1, "level": level(w), "beaten": beaten(w), "wars": of(w).get("wars", []) + [note], "kept": kept.map(func(u: Unit) -> String: return u.name), "did": works.duplicate(),
 		"trophies": of(w).get("trophies", []) + Battles.all(w).filter(func(x: Dictionary) -> bool: return x.won in ["A", "B"]).map(func(x: Dictionary) -> Dictionary: return {"i": War._i(x.at), "n": x.n, "won": x.won, "war": number(w)})}
 	n.state = T
 	# whoever gave himself to the gods stays given

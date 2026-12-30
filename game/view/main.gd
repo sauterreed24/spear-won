@@ -4,6 +4,7 @@ extends Node
 
 const BATTLE_SAVE := "user://battle-in-progress.json"
 const WAR_SAVE := "user://war-in-progress.json"
+const REIGN_SAVE := "user://war-for-the-island.json"      ## how the war for an island you hold began, to fight it over (Reign)
 const FIELD_SAVE := "user://field-in-progress.json"
 
 var view: BattleView
@@ -974,7 +975,9 @@ func _on_war_finished(won: bool) -> void:
 		await v.play(b.take_events())
 	elif not won and w.state.why != "asked": await PeaceView._over(v, "lost")
 	if not is_instance_valid(v) or v != view: return
-	DirAccess.remove_absolute(WAR_SAVE)
+	# an island you can still hold is there the next time you sit down, at this same page
+	if Reign.can_hold(w): _keep(WAR_SAVE, b)
+	else: DirAccess.remove_absolute(WAR_SAVE)
 	var S: Dictionary = w.state
 	var done := Deeds.war(b, won)
 	if Reign.complete(w):
@@ -995,12 +998,13 @@ func _on_war_finished(won: bool) -> void:
 		c.queue_free()
 	else:
 		var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
-		var ways: Array = (["Hold the island"] if Reign.can_hold(w) else []) + ["Another war", "Back to the title"]
+		var ways: Array = (["Hold the island"] if Reign.can_hold(w) else []) + ["Fight it again" if WarPage.redo(w) else "Another war", "Back to the title"]
 		var k: String = ways[await _modal(head, war_story(w, done), ways, UIKit.GOLD if won else UIKit.RED)]
-		again = k == "Another war"
+		again = k in ["Another war", "Fight it again"]
 		hold = k == "Hold the island"
 	if hold and await _winter(w): return
-	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
+	if again and WarPage.redo(w): _again_from_the_start(); return
+	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": Reign.level(w)})
 	else: _title()
 
 ## two winters, and the next of them comes for the same island (Reign). False when he'd rather leave it there
@@ -1015,13 +1019,34 @@ func _winter(w: War) -> bool:
 	WarTalk.another_war()
 	var bt := Reign.next(w, said.keep, said.works)
 	bt.take_events()
-	if not await _war_view(bt): return true
+	_keep(REIGN_SAVE, bt)
+	await _reign_begins(bt)
+	return true
+
+static func _keep(path: String, bt: Battle) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"battle": bt.to_dict()}))
+
+## the war for the island you hold, from its first day
+func _again_from_the_start() -> void:
+	var f := FileAccess.open(REIGN_SAVE, FileAccess.READ)
+	var o: Variant = JSON.parse_string(f.get_as_text()) if f else null
+	if not o is Dictionary or not o.has("battle"): _title(); return
+	camp = Campaign.create()
+	Landing.by_itself = false
+	WarTalk.another_war()
+	var bt := Battle.from_dict(o.battle)
+	bt.rng.randomize()
+	await _reign_begins(bt)
+
+func _reign_begins(bt: Battle) -> void:
+	diff = bt.diff
+	if not await _war_view(bt): return
 	var n := bt.scenario as War
 	view.hud.banner(Reign.title(n), "%s against %s" % [War.FAC[n.state.pfac].n, War.FAC[n.state.foe].n], "gold")
-	if not await _still_here(1.6): return true
+	if not await _still_here(1.6): return
 	var lead: String = n.state.lead
 	view.begin([{"c": lead if lead != "" else "menon", "t": Reign.news(n)}])
-	return true
 
 ## the same page (WarPage) in plain words, for a screen too small to paint it on
 static func war_story(w: War, done := []) -> Array:
@@ -2260,6 +2285,7 @@ func _pause_menu() -> void:
 			"restart":
 				var S: Dictionary = view.b.scenario.state
 				DirAccess.remove_absolute(WAR_SAVE)
+				if Reign.on(view.b.scenario as War): _again_from_the_start(); return
 				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1, "treaty": S.treaty, "captains": S.old_captains})
 			"quit": _title()
 		return
