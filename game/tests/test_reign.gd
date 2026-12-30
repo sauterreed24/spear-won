@@ -101,3 +101,46 @@ func test_what_is_told_at_the_end_is_what_happened() -> void:
 	assert_string_contains(Reign._line(x), "The Hypaspists destroyed 4 companies.")
 	x.won = false
 	assert_eq(Reign._line(x), "Carthage took the island from you in 18 turns.")
+
+func test_the_winter_is_chosen_with_a_mouse() -> void:
+	var w := _won()
+	var pg := WinterPage.new()
+	add_child_autofree(pg)
+	pg.ask(w)
+	await wait_process_frames(3)
+	assert_eq(pg.keep.size(), pg.most())
+	assert_true(pg._go.disabled)
+	pg._jobs.walls.pressed.emit()
+	pg._jobs.train.pressed.emit()
+	assert_false(pg._go.disabled)
+	# a third puts the first one back
+	pg._jobs.chest.pressed.emit()
+	assert_eq(pg.works, ["train", "chest"])
+	# and nothing on the island is burned, so that one can't be picked
+	assert_false(pg._jobs.rebuild.live)
+	for x: Control in [pg._go]: assert_lt(x.get_global_rect().end.y, pg.get_viewport_rect().size.y + 1.0)
+
+func test_the_painted_band_plays_to_its_end() -> void:
+	var w := _won()
+	for foe in ["syr", "rom"]:
+		var n := Reign.next(w, Reign.bot_keep(w), ["walls", "train"], 9).scenario as War
+		assert_eq(n.state.foe, foe)
+		Peace.close(n, "A", "will")
+		Peace.sign(n, "A", {"towns": [], "tribute": false, "hostages": false, "oath": false})
+		w = n
+	assert_true(Reign.complete(w))
+	var film := Telling.new(ReignFilm.shots(w))
+	add_child_autofree(film)
+	assert_eq(film._mine.size(), 4)
+	for s: VaseShot in film._mine:
+		s.make()
+		for t in [0.0, 1.0, 1.5, 2.0, 5.0, 9.0]: s.at(t)
+	assert_true(true)
+
+func test_every_trophy_wears_the_losers_armour() -> void:
+	for k: String in TrophyNode.WEARS:
+		var t := TrophyNode.make(k)
+		add_child_autofree(t)
+		var m := (t.get_child(0) as MeshInstance3D).mesh
+		assert_eq(m.get_surface_count(), 2, k)
+		assert_gt(m.get_aabb().size.y, 1.8, k)

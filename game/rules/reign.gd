@@ -223,6 +223,7 @@ static func _court(w: War, seat_: Dictionary) -> void:
 	if was.size(): was.cap = false
 	best.cap = true
 	w.state.capA = War._i(best.i)
+	of(w).court = best.name
 
 static func _winter(w: War, works: Array, quarrel: Array, home: Dictionary) -> void:
 	for k: String in works:
@@ -258,8 +259,9 @@ static func news(w: War) -> String:
 	var him: String = DB.boss(War.FAC[foe].boss).n
 	if foe == "mac": return "There are sails off the coast, and the man at the front of them was dead once already."
 	var t := w.cap_town("B")
+	var off := " We've moved the court to %s, out of his way." % of(w).court if of(w).has("court") else ""
 	return {"syr": "%s has shut its gates and hung your governor's cloak over them. %s says Sicily is for Sicilians.", "car": "%s let a fleet in by night. %s has come to get back what was his city's.",
-		"rom": "%s asked Rome for help, and Rome sent an army. %s says he's only visiting."}[foe] % [t.name, him]
+		"rom": "%s asked Rome for help, and Rome sent an army. %s says he's only visiting."}[foe] % [t.name, him] + off
 
 const TITLES := ["The first war", "The second war", "The last war"]
 static func title(w: War) -> String: return TITLES[clampi(number(w) - 1, 0, WARS - 1)]
