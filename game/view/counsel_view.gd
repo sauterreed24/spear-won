@@ -10,10 +10,8 @@ const HIGH := 2.2              ## metres over the ground, so that a wood doesn't
 var v: BattleView
 var w: War
 var _lines := {}               ## who -> the nodes that draw his plan
-var _chip: Button
-var _pic: TextureRect
-var _text: Label
-var _seen := ""
+var _chip: Chip                ## the plan you took
+var _his: Chip                 ## and what you know of his
 
 func _init(view: BattleView) -> void:
 	v = view
@@ -21,34 +19,22 @@ func _init(view: BattleView) -> void:
 	name = "CounselView"
 
 func _ready() -> void:
-	_chip = Button.new()
-	_chip.focus_mode = Control.FOCUS_NONE
-	_chip.visible = false
-	for st: Array in [["normal", Color(UIKit.GLAZE, 0.78), Color(UIKit.TERRA, 0.45)], ["hover", Color(UIKit.GLAZE, 0.92), UIKit.GOLD], ["pressed", Color(UIKit.GLAZE, 0.95), Color.WHITE]]:
-		_chip.add_theme_stylebox_override(st[0], UIKit.box(st[1], st[2], 1, 9, 6))
-	var hb := HBoxContainer.new()
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_theme_constant_override("separation", 7)
-	hb.position = Vector2(7, 4)
-	_chip.add_child(hb)
-	_pic = TextureRect.new()
-	_pic.custom_minimum_size = Vector2(26, 26)
-	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(_pic)
-	_text = UIKit.label("", 15, UIKit.CREAM)
-	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(_text)
+	_chip = Chip.new(UIKit.TERRA)
 	_chip.pressed.connect(_show_it)
-	v.hud.add_child(_chip)
-	v.hud.move_child(_chip, 0)
+	_his = Chip.new(Color("#c4503a"))
+	_his.pressed.connect(_show_his)
+	for c in [_his, _chip]: v.hud.add_child(c); v.hud.move_child(c, 0)
 
-func _exit_tree() -> void: if is_instance_valid(_chip): _chip.queue_free()
+func _exit_tree() -> void: for c in [_chip, _his]: if is_instance_valid(c): c.queue_free()
 
+## yours, and his under it
 func _process(_d: float) -> void:
-	if not _chip.visible: return
-	_chip.modulate.a = v.hud.top.modulate.a
-	_chip.position = Vector2(v.hud.top.position.x + (0.0 if v.hud.roll.position.x > 60.0 else 54.0), v.hud.top.position.y + v.hud.top.size.y + 6.0)
+	var at := Vector2(v.hud.top.position.x + 54.0, v.hud.top.position.y + v.hud.top.size.y + 6.0)
+	for c: Chip in [_chip, _his]:
+		if not c.visible: continue
+		c.modulate.a = v.hud.top.modulate.a
+		c.position = at
+		at.y += c.size.y + 4.0
 
 # ------------------------------------------------------------------ the table
 
@@ -193,25 +179,50 @@ func rings() -> Array:
 
 func sync() -> void:
 	var p := Counsel.plan(w)
-	_chip.visible = p.size() > 0 and not v.b.over
-	if not _chip.visible: _seen = ""; return
-	var n := Counsel.left(w)
-	var far := Counsel.far(w)
-	var t := "%s%s · %s" % [Counsel.task(w, p), " (%s)" % far if far != "" else "", "%d turns" % n if n > 1 else "1 turn" if n == 1 else "last turn"]
-	if t == _seen: return
-	_seen = t
-	_pic.texture = Portraits.texture(CounselTalk.face(p.who), 64)
-	_text.text = t
-	_text.add_theme_color_override("font_color", UIKit.CREAM if n > 1 else Color("#ffb08a"))
-	_chip.tooltip_text = "%s plan. %s Your men hit %d%% harder at what it's about. If it runs out of days your side loses %d will." % [Counsel._whose(p.who), Counsel.gain(w, p), roundi((Counsel.HIT - 1.0) * 100), -Counsel.LATE]
-	_chip.custom_minimum_size = Vector2(_text.get_theme_font("font").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 50.0, 34)
-	_chip.size = _chip.custom_minimum_size
+	var on: bool = not v.b.over and w.state.landing.is_empty() and not v.preview
+	_chip.visible = p.size() > 0 and on
+	if _chip.visible:
+		var n := Counsel.left(w)
+		var far := Counsel.far(w)
+		_chip.say(CounselTalk.face(p.who), "%s%s, %s" % [Counsel.task(w, p), " (%s)" % far if far != "" else "", "%d turns" % n if n > 1 else "1 turn" if n == 1 else "the last turn"], UIKit.CREAM if n > 1 else Color("#ffb08a"),
+			"%s plan. %s Your men hit %d%% harder at what it's about. If it runs out of days your side loses %d will." % [Counsel._whose(p.who), Counsel.gain(w, p), roundi((Counsel.HIT - 1.0) * 100), -Counsel.LATE])
+	var t := his_words(w)
+	_his.visible = t.size() > 0 and on
+	if _his.visible: _his.say(t.c, t.t, Color("#ffcbb8"), t.tip)
+
+## what you know about his plan, in one line. {} while he has none
+static func his_words(war: War) -> Dictionary:
+	if not Scheme.live(war): return {}
+	var S: Dictionary = war.state.scheme
+	var him := war.leader("B")
+	var at: Dictionary = war.town_at(war.battle.map.cells[War._i(S.base)]) if War._i(S.base) >= 0 else {}
+	var where: String = " at %s" % at.name if at.size() else ""
+	var o := {"c": WarTalk.foe(war), "t": "", "tip": ""}
+	if Scheme.known(war):
+		var days := War._i(S.march) - war.battle.turn
+		o.t = "%s means to %s%s" % [him, Scheme._means(S.kind), "" if S.kind == "bleed" else ", and he's on his way" if Scheme.out(war) else ", and marches %s" % ("next" if days <= 1 else "in %d turns" % days)]
+		o.tip = "Keep him from it and his side loses heart. A click takes you there."
+	elif S.called == "wrong":
+		o.t = "%s is up to something%s, and you guessed wrong" % [him, where]
+		o.tip = "Send a company close to his stores and you'll see what he's packing."
+	else:
+		o.t = "%s is on the march. What's he after?" % him if Scheme.out(war) else "%s is getting ready%s. What for?" % [him, where]
+		o.tip = "Say what it is and it costs him twice as much when you spoil it. Send a company close to his stores to see what he's packing first."
+	return o
 
 func _show_it() -> void:
 	var p := Counsel.plan(w)
 	if p.is_empty() or v.busy: return
 	var L := _goals(p)
 	if L.size(): v.rig.look_at_point(L[0] if L.size() == 1 else (L[0] + L[1]) * 0.5)
+
+## say what he's up to, or go and look at it once that has been said
+func _show_his() -> void:
+	if v.busy: return
+	if Scheme.can_name(w) and v.general and not Scheme.known(w): v.general.offer_war(); return
+	var S: Dictionary = w.state.scheme
+	var on: Array = S.targets if Scheme.known(w) and S.targets.size() else [S.base]
+	if War._i(on[0]) >= 0: v.rig.look_at_point(v.field.cell_pos(v.b.map.cells[War._i(on[0])]))
 
 func play(e: Dictionary) -> bool:
 	if e.e != "counsel": return false
@@ -238,3 +249,33 @@ func play(e: Dictionary) -> bool:
 	if not quick: await v.wait(1.2)
 	sync()
 	return true
+
+## a face and one line, to be clicked
+class Chip extends Button:
+	var _pic := TextureRect.new()
+	var _text: Label
+	var _was := ""
+	func _init(rim: Color) -> void:
+		focus_mode = Control.FOCUS_NONE
+		visible = false
+		for st: Array in [["normal", Color(UIKit.GLAZE, 0.78), Color(rim, 0.55)], ["hover", Color(UIKit.GLAZE, 0.92), UIKit.GOLD], ["pressed", Color(UIKit.GLAZE, 0.95), Color.WHITE]]:
+			add_theme_stylebox_override(st[0], UIKit.box(st[1], st[2], 1, 9, 6))
+		_pic.custom_minimum_size = Vector2(26, 26)
+		_pic.size = Vector2(26, 26)
+		_pic.position = Vector2(6, 4)
+		_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_pic)
+		_text = UIKit.label("", 15, UIKit.CREAM)
+		_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_text.position = Vector2(39, 6)
+		add_child(_text)
+	func say(face: String, t: String, col: Color, tip: String) -> void:
+		tooltip_text = tip
+		_text.add_theme_color_override("font_color", col)
+		if t == _was: return
+		_was = t
+		_pic.texture = Portraits.texture(face, 64)
+		_text.text = t
+		custom_minimum_size = Vector2(_text.get_theme_font("font").get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 50.0, 34)
+		size = custom_minimum_size

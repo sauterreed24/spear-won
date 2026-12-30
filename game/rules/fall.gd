@@ -311,7 +311,7 @@ static func _pick(w: War, x: Dictionary) -> String:
 	var t := w.town_at(w.battle.map.cells[int(x.i)])
 	var ours: bool = x.was == "A"
 	match w.fac_of("B"):
-		"rom": return "sack" if x.how in ["walls", "siege", "streets"] and ours and War._i(w.bld(t).get("hall", 1)) < 3 else "spare"
+		"rom": return "sack" if x.how in ["walls", "siege"] and ours and War._i(w.bld(t).get("hall", 1)) < 3 else "spare"
 		"syr": return "sack" if w.gold("B") < 90 or feared(w, "B") else "spare"
 		"mac":
 			if of(w).first.B == "" and ours and x.how != "bread" and t.name in Gifts.GREAT: return "sack"
@@ -326,5 +326,5 @@ static func bot_pick(w: War, x: Dictionary) -> String:
 	var his := b.side_units("B").filter(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, c) <= 4).size()
 	var mine := b.side_units("A").filter(func(o: Unit) -> bool: return not o.routed and HexMap.dist(o, c) <= 4).size()
 	if his > mine: return "sack"
-	if cant_free(w, x) == "" and mine <= 1 and w.towns_of("A").size() > 5 and not feared(w, "A"): return "free"
-	return "sack" if x.was == "B" and Will.of(w, "B") <= 30 else "spare"
+	if cant_free(w, x) == "" and mine <= 2 and w.towns_of("A").size() > 3 and not feared(w, "A") and not t.name in Gifts.GREAT: return "free"
+	return "sack" if x.was == "B" and Will.of(w, "B") <= 45 else "spare"

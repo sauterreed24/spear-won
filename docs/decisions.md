@@ -905,3 +905,15 @@ What you see:
 - **A duel is a scene, and somebody loses it.** The player who tried this said you can walk up to the enemy's wall and call him out, and that's what they'd tell a friend. The camera finds a side nobody is standing in, both armies watch, and the loser's side loses 5 will.
 - **A fight with a general in it, or one that ends a company, is seen close at any speed.** Before, setting the game to 2x switched all of it off.
 - **A company told to stay with the army walks past a free town's militia.** It used to stop beside them for good, because it called that a fight and wasn't allowed to fight it.
+
+## December 2026: R28, the fall of a city
+
+- **A town that had to be fought for asks you one question.** Bought and starved towns were the common way to win one and they aren't scenes. Storming one is.
+- **You can go over the walls the same day and pay in men.** Sitting outside a town for three turns was the only way in, and nobody tells a story about it.
+- **Men who have been over a wall sack the place unless your general is near.** It makes where you stand with him matter, and it's what happened.
+- **Your name is one number with a word for it.** It works at three either way and never as a list of modifiers.
+- **Fear and trust each cost something.** A feared side finds gates open and walls that fight a third harder. A trusted one has half the towns it could have and nobody to watch them.
+- **A town given back isn't one of yours when terms are drawn up.** Otherwise it would be the right answer every time.
+- **A sacked town burns for two turns and smokes for six more,** high enough to see from anywhere on the island. The map should look like the war you fought.
+- **He burns towns as well, each of them for his own reasons.** When he burns one of yours the men who got out of it come to you as a company.
+- **The company that kills a garrison may step into the town it was holding.** Before, you'd emptied the place and had to wait a turn to walk in.
