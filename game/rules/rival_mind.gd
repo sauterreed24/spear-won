@@ -309,12 +309,19 @@ static func _ptolemy(b: Battle, u: Unit) -> Dictionary:
 	if best.is_empty() and _tired_of_it(b, u): best = _any(b, u, l)
 	if best.size():
 		var here := b.hex_of(u)
+		# the way out is the one there'll be after the blow: a man it's certain to drive back may be standing in it by then
+		var t: Unit = best[1]
+		var stood := b.hex_of(t)
+		var f := b.forecast(u, t, best[0])
+		var to: Cell = Ground.way_out(b, t, best[0]) if f.ground == "back" and not sure(b, u, t, f) else null
 		b.place_unit(u, best[0])
+		if to: b.place_unit(t, to); b._threat_key = ""
 		var was := [u.away, u.moved_now]
 		u.away = true
 		var back := _step_back(b, u)
 		u.away = was[0]
 		b.place_unit(u, here)
+		if to: b.place_unit(t, stood); b._threat_key = ""
 		return _does(best[0], best[1].id, -1, back if back != best[0] else null)
 	if foes.is_empty(): return _does(b.hex_of(u))
 	# nobody's side is open: he works round toward the back of the nearest of them, where he can't be got at
