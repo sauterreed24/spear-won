@@ -931,5 +931,4 @@ What you see:
 - **Each plan runs out,** in six to nine turns, and if it does your side loses 5 will. If a plan could never fail, taking one wouldn't be a choice.
 - **The plans come off the map you're playing,** and one that can't be done in the days there are isn't offered.
 - **Pass a man over twice and he goes by himself, with one of your companies.** The marshals want the credit, and it's the only way they'd let you know it. Put a company beside him and he comes back.
-- **The gates count towns you've given back.** It makes Ptolemy's way of winning a war out of the choice R28 brought in.
 - **Every power has its own people.** Philo really did talk Naples into opening its gates, Antandros really did write his brother's history, and nobody at Carthage's table trusts anybody else there.
