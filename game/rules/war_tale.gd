@@ -166,7 +166,7 @@ static func page(w: War) -> Array:
 	var b := best(w)
 	if b.size(): out.append({"h": "Best", "x": "The %s, level %d. They destroyed %s of his companies%s." % [b.n, b.lvl, _num(b.kills), "" if b.alive else " before they were lost themselves"], "k": ""})
 	var f: Dictionary = _of(w).get("fell", {})
-	if Once.of(w, "A").end == "given": out.append({"h": "Lost", "x": "%s, who gave himself to the dead on turn %d and took their line with him." % [w.battle.hero_name, War._i(Once.of(w, "A").until) - Once.GIVEN_FOR], "k": ""})
+	if Once.given(w, "A"): out.append({"h": "Lost", "x": "%s, who gave himself to the dead on turn %d and took their line with him." % [w.battle.hero_name, War._i(Once.of(w, "A").until) - Once.GIVEN_FOR], "k": ""})
 	elif War._i(w.state.generalDown.A) < 0 and Peace.due(w, "oath") != "B": out.append({"h": "Lost", "x": "%s was taken alive and is still their prisoner." % w.battle.hero_name, "k": ""})
 	elif f.size(): out.append({"h": "Lost", "x": "%s, captain of the %s, killed with his men%s on turn %d." % [f.cap, f.n, " near " + f.at if f.at != "" else "", War._i(f.t)], "k": ""})
 	if WarCaptains.told(w) != "" and out.size() < 6: out.append({"h": "Captain", "x": WarCaptains.told(w), "k": ""})

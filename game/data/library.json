@@ -437,7 +437,7 @@
    "b": "Son of Philip II and Olympias of Epirus, taught by Aristotle, king at twenty. Plutarch says he slept with a copy of the Iliad and a dagger under his pillow. He modelled himself on Achilles, from whom his mother’s family claimed descent. His father’s line claimed Heracles.\n\nHe led from the front and was wounded again and again. At the Granicus a Persian axe split his helmet. In India he jumped down alone into a town of the Malli and took an arrow through the lung. His soldiers worshipped him for it. He was generous with money and honours and quick to forgive, and he had a terrible temper. In 328, in a drunken quarrel, he killed his friend Cleitus, who had saved his life at the Granicus. Afterwards he lay in his tent for three days and wouldn’t eat.\n\nArrian keeps using the Greek word [i]pothos[/i], longing, for what drove him. Usually he means the urge to see what was on the other side of the next river.",
    "h": "",
    "a": "He was dead for about an hour, Ptolemy says. He comes out of it thinner, with no voice to speak of, and more impatient than ever. In this story he is thirty-four. He has never lost a battle. Carthage and Rome call him the Dead King, and some of their soldiers won’t stand in front of him. He still rides with the Companions, and the doctor who looks after him thinks he has seven charges left in him.",
-   "pl": "",
+   "pl": "[b]In War mode.[/b] Playing Macedon you can send for him once in a war. He comes up beside your general with the Companions, stays three turns and can ride once, straight through whoever is in front of him. If he’s cut down he’s dead, and it costs you 30 will. Playing anybody else, you’re the one he’s riding at. His road is drawn on the ground a turn before. Spears that face him with another company right behind them can stop him.",
    "rel": [
     "fork",
     "eleventh",
@@ -692,7 +692,7 @@
    "b": "There were two consuls called Publius Decius Mus, and Livy tells the same story about both of them.\n\nThe father was consul in 340 BC, in the war with the Latins. Livy says that he and the other consul, Titus Manlius, both dreamed on the same night of a man bigger than any man. He told them that the gods of the dead were owed the army of one side and the general of the other. They agreed that whichever of them saw his wing give way first would be the general. Under Vesuvius it was Decius. He called the pontiff to tell him the words, rode into the Latins alone and was killed. They found his body the next day under a heap of theirs.\n\nThe son was consul four times. In 295, at Sentinum, his wing broke in front of the Gauls and their chariots. He sent for a pontiff, said that this was what his family was for, and did as his father had done.",
    "h": "Some historians think the son’s death is the real one and that the father’s story was made up out of it later. A third Decius Mus fought Pyrrhus in 279, and Cicero says he did it as well. Hardly anybody believes that one.",
    "a": "The man you meet is the son, twenty-five years early. He was first consul in 312, so his command in 320 is invented, and so is everything that happens to him here.",
-   "pl": "He makes the vow as his second turn ends and then rides first, every turn, at whichever of your companies would hurt him most. Three blows kill him, and after that his army never runs. Three companies beside him take him alive.",
+   "pl": "[b]In the story.[/b] He makes the vow as his second turn ends and then rides first, every turn, at whichever of your companies would hurt him most. Three blows kill him, and after that his army never runs. Three companies beside him take him alive.\n\n[b]In War mode.[/b] The consul you play, or play against, can do the same once in a war. It’s the last thing he does in it. For three turns no Roman within four hexes of where he fell runs, and they hit a quarter harder. If there’s nobody in front of him for three turns he rides back to his men and Rome loses 15 will.",
    "rel": [
     "devotio",
     "veseris",
@@ -1460,7 +1460,7 @@
    "b": "Carthage still used four-horse war chariots in the fourth century. Plutarch puts them at the front of its army at the Crimissus in 339, and Diodorus says two hundred were captured there. They faced Agathocles in Africa in 310. On flat, open ground they were deadly. Against men who kept their heads they did much less. Alexander’s phalanx opened its ranks at Gaugamela and let Darius’ scythed chariots run through.\n\nWar elephants came later. Carthage first used them in Sicily in 262 BC, against the Romans at Acragas, almost certainly after seeing them in the armies of Pyrrhus and the Hellenistic kings. In this game Carthage fields them sixty years early. Alexander, who captured Porus’ elephants in India, has a few of his own.",
    "h": "",
    "a": "",
-   "pl": "",
+   "pl": "[b]In War mode.[/b] Once in a war Carthage can land three companies of elephants beside its general. Each can be loosed once down a line four hexes long, over friend and enemy alike, for a quarter of the strength of everybody it goes over. They stay till the end of the war, and hurt enough they turn round and go back over their own side.",
    "rel": [
     "carthage",
     "halycus",
@@ -1540,10 +1540,10 @@
    "cat": "war",
    "t": "Siege Craft",
    "sub": "Catapults, towers and rams",
-   "b": "Dionysius of Syracuse’s engineers built the first arrow-firing catapults in 399 BC. They were crossbows on stands, drawn back with a winch. Around 340 Philip’s engineers made them far more powerful with torsion, using springs of twisted sinew or hair, and built stone-throwers that could knock down battlements.\n\nAlexander’s engineers took Tyre, Gaza and the hill fortresses of Bactria. They used towers that rolled up to the walls, rams with roofs against stones and fire, and borers that picked the walls apart. Defenders fought back with fire, boiling sand, hooks to snatch the rams, and new walls built behind the breach.\n\nIn 329 Alexander shot his way across the Jaxartes, the river that ended his empire in the north, with nomads riding up and down the far bank. Arrian puts the engines on the bank behind him. Curtius puts them on the rafts with the men.",
+   "b": "Dionysius of Syracuse’s engineers built the first arrow-firing catapults in 399 BC. They were crossbows on stands, drawn back with a winch. Around 340 Philip’s engineers made them far more powerful with torsion, using springs of twisted sinew or hair, and built stone-throwers that could knock down battlements.\n\nDionysius had them on the shore at Motya in 397 when a Carthaginian fleet came to relieve the town. Diodorus says they killed a great many men on the ships, who had never seen anything like them, and the fleet went home.\n\nAlexander’s engineers took Tyre, Gaza and the hill fortresses of Bactria. They used towers that rolled up to the walls, rams with roofs against stones and fire, and borers that picked the walls apart. Defenders fought back with fire, boiling sand, hooks to snatch the rams, and new walls built behind the breach.\n\nIn 329 Alexander shot his way across the Jaxartes, the river that ended his empire in the north, with nomads riding up and down the far bank. Arrian puts the engines on the bank behind him. Curtius puts them on the rafts with the men.",
    "h": "",
-   "a": "",
-   "pl": "[b]In the game.[/b] In War mode a walled town does not fall the moment you march in. A company has to hold it for as many turns as its walls have levels, plus one for a capital. An engine within two hexes takes a turn off the siege every turn. If the besiegers leave or die, the siege is lifted. A town just taken is restless for a few turns. It pays half, and with none of your companies in it or beside it, it may throw you out.\n\n[b]Cape Hermaeum.[/b] The ships carry six volleys, one a turn. You choose a hex up to six from the water, and the stones come down as your next turn begins. They cost 40 strength there and 20 on the hexes round it, your own men included. The enemy sees the mark too and keeps off it if he can.",
+   "a": "The engines Syracuse brings out in War mode throw stones. The ones Dionysius had at Motya shot arrows, as far as anybody can tell, and nobody knows if any of them were still in the sheds in 322.",
+   "pl": "[b]In the game.[/b] In War mode a walled town does not fall the moment you march in. A company has to hold it for as many turns as its walls have levels, plus one for a capital. An engine within two hexes takes a turn off the siege every turn. If the besiegers leave or die, the siege is lifted. A town just taken is restless for a few turns. It pays half, and with none of your companies in it or beside it, it may throw you out.\n\n[b]Cape Hermaeum.[/b] The ships carry six volleys, one a turn. You choose a hex up to six from the water, and the stones come down as your next turn begins. They cost 40 strength there and 20 on the hexes round it, your own men included. The enemy sees the mark too and keeps off it if he can.\n\n[b]The engines of Dionysius.[/b] In War mode Syracuse can bring out the old man’s catapults once. They shoot three times, a turn apart, at a hex within seven of its general and the six round it, and a stone on a town knocks a level off its walls. The mark is on the ground a turn before the stones are.",
    "rel": [
     "diades",
     "motya",
@@ -1804,7 +1804,24 @@
     "pursuit",
     "longfight",
     "phalanx",
-    "peaceterms"
+    "peaceterms",
+    "battlenames"
+   ],
+   "por": ""
+  },
+  {
+   "id": "battlenames",
+   "cat": "plans",
+   "t": "What a Battle Is Called",
+   "sub": "Gaugamela, which was nearly Arbela",
+   "b": "A battle gets its name afterwards, from whatever the people telling it have heard of. Alexander beat Darius for the last time in 331 at a village called Gaugamela. Arrian had it from Ptolemy and Aristobulus, who were there. By his time most people called it the battle of Arbela, after a town nearly sixty miles off by the shortest reckoning he knew, and he was annoyed about it. Gaugamela was only a big village, he says, and the name didn’t sound nice. Arbela was a real city, so Arbela got the credit.\n\nRivers do better than villages. The Granicus, the Hydaspes, the Crimissus and the Himera are all remembered for a fight on the bank.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] When two armies meet, with three companies or more a side, the fight is named after the ground it’s on: a river, a town, the walls if you’re under them. If you fight there again it’s the second. The last page of the war tells you how many there were, and who won the biggest.",
+   "rel": [
+    "gaugamela",
+    "armybreaks",
+    "ptolemy"
    ],
    "por": ""
   },

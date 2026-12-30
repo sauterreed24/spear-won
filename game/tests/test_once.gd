@@ -163,6 +163,14 @@ func test_the_consul_dies_of_it_and_his_men_stand() -> void:
 		assert_false(m.g.alive())
 		assert_eq(w.state.once[side].end, "given")
 		assert_true(w.taken_general(side), "somebody else leads now")
+		assert_true(Once.given(w, side))
+		assert_eq(Peace.price(w, Once._foe(side), "oath"), Peace.OATH, "nobody is holding him to anything")
+		if side == "A":
+			for x: Dictionary in WarTale.page(w): assert_false("prisoner" in str(x.x), str(x.x))
+		else:
+			for i in 3:
+				w.battle.turn += 1
+				assert_false("You have " in WarTalk.line(w, "herald").t)
 		assert_eq(int(w.state.will[side]), 100, "it costs his side no heart")
 		var man := _put(w, "hastati", side, b.map.neighbors(b.map.cells[w.state.once[side].at])[0])
 		assert_true(Once.fast(b, man))

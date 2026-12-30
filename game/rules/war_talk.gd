@@ -435,6 +435,8 @@ const DEPUTY := {
 
 ## and when he isn't your prisoner but swore after the last war to stay at home
 const AT_HOME := ["{him} kept his oath and stayed at home, so you'll have to make do with me. We want peace.", "The men want to go home. {him} is there already and they've noticed."]
+## and when he gave himself to the dead, and they took him (Once)
+const AT_REST := ["We buried {him} where he fell. I've come to ask what you want for peace.", "{him} did his part. The rest of us have had enough of doing ours."]
 
 ## the officer from the baggage, answering
 const OFFICER := {
@@ -511,6 +513,7 @@ static func _choices(w: War, moment: String, args: Dictionary) -> Array:
 	if moment in WAR_ONLY_MAC and not mac: return []
 	if WORD.hamilcar.has(moment): return WORD[foe(w)][moment]
 	if DEPUTY.has(moment) and away(w):
+		if Once.given(w, "B"): return AT_REST if moment == "herald" else DEPUTY[moment].filter(func(t: String) -> bool: return not "{him}" in t)
 		if Peace.due(w, "oath") != "A": return DEPUTY[moment]
 		return AT_HOME if moment == "herald" else DEPUTY[moment].filter(func(t: String) -> bool: return not "{him}" in t)
 	if moment in ENEMY:
@@ -555,6 +558,7 @@ static func line(w: War, moment: String, args := {}) -> Dictionary:
 	# two at a time from one war to the next, since most moments come up twice in a war
 	var t: String = L[(War._i(w.state.talk.get("from", 0)) * 2 + _count(w, moment)) % L.size()]
 	var c := _who(w, moment)
+	if c == lead(w) and Once.given(w, "A"): return {"c": "captain", "n": w.leader("A"), "t": t.format({"H": w.leader("A"), "me": w.leader("A"), "him": w.leader("B"), "towns": _list(args.get("towns", [])), "means": MEANS.get(args.get("kind", ""), "")}.merged(args, true))}
 	var more := {"H": w.battle.hero_name, "me": w.battle.hero_name, "him": DB.boss(foe(w)).n, "towns": _list(args.get("towns", [])), "means": MEANS.get(args.get("kind", ""), "")}
 	return {"c": "captain" if c == foe(w) and w.taken_general("B") else c, "n": _name(w, c), "t": t.format(args.merged(more, true))}
 

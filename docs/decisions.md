@@ -887,3 +887,16 @@ What you see:
 - **The question before the halt says what one more turn would add and what it takes.** That's the whole choice, so it's on the page and not in a hover.
 - **After Rome you hear about the rearguard at once,** because there's no camp left to hear it in. Losing there finishes the story, and counts as finishing it.
 - **A battle never ends while the menu is open.** The last blow waits for you to close it, so "Start this battle over" can't be answered by the defeat you were starting over from.
+
+## December 2026: R27, the Dead King rides
+
+- **The king leaves his table once in a war.** R21 kept him off the field and called king's charges a story thing. One ride a war, seen coming a turn ahead, is the biggest thing a war can have in it, so both of those calls are overturned.
+- **Every power has one, and they aren't alike.** A ride, a death, three animals that stay and three volleys of stone are four different questions about when.
+- **It can only be called where your general has three companies round him.** Otherwise the best use of the king is to ride down a lone garrison.
+- **His road is on the ground a whole turn before.** Being hit by something you couldn't have seen isn't a decision, and getting off the road costs you your line.
+- **Closed ranks stop a rider.** It gives the slow pikes and hoplites something only they can do.
+- **The computer doesn't think of his before turn 8.** In the first trials he had it out by turn 7, before there was a war to swing.
+- **A consul gets a horse when he says the words.** On foot he rarely found anybody to ride at, and the gods refused him nearly every time.
+- **A consul who died of his vow is nobody's prisoner.** The officer after him does the talking, and an oath costs what a free man's does.
+- **Battles are named for the ground,** river first, then town, then what the ground is. A second fight on it is the Second Battle, because that's what people would call it.
+- **The name comes up as two armies meet and a click puts it away.** It's two seconds, and it's when a player looks up from the pieces and sees there's a battle.

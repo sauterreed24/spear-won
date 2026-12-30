@@ -49,6 +49,8 @@ static func _none() -> Dictionary: return {"stage": "", "turn": 0, "ids": [], "l
 
 static func of(w: War, side: String) -> Dictionary: return w.state.once[side]
 static func kind(w: War, side: String) -> String: return KIND[w.fac_of(side)]
+## he gave himself to the dead and they took him: gone from the war, and nobody's prisoner
+static func given(w: War, side: String) -> bool: return w.state.get("once", {}).get(side, {}).get("end", "") == "given"
 static func here(w: War, side: String) -> bool: return of(w, side).stage == "here"
 static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func _war(b: Battle) -> War: return b.scenario as War if b.mode == "war" else null
