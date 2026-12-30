@@ -492,7 +492,7 @@ static func thinks(w: War) -> void:
 	match kind(w, "B"):
 		"vow":
 			var f := Fields.of(b, g)
-			var low := War._i(w.state.will.B) < 55 or (f.size() and Fields.morale(b, f, "B") < 60.0)
+			var low := War._i(w.state.will.B) < 80 or (f.size() and Fields.morale(b, f, "B") < 80.0)
 			if (low or late) and lines(b, g, null, true).size(): call_it(w, "B")
 		"engines":
 			var c := _best_mark(w, "B")
@@ -507,7 +507,7 @@ static func _aim(w: War, side: String) -> void:
 static func _best_mark(w: War, side: String) -> Cell:
 	var b := w.battle
 	var best: Cell = null
-	var bs := 30.0
+	var bs := 30.0 if side == "A" else 40.0       # he keeps the stones till they'll hit something: anybody can see where they're aimed
 	if host(w, side) == null: return null
 	for i: int in zone(w, side):
 		var c: Cell = b.map.cells[i]
@@ -516,7 +516,7 @@ static func _best_mark(w: War, side: String) -> Cell:
 			var u := b.unit_by_id(f.id)
 			if u.side == "N": continue
 			if u.side == side: s -= f.dmg * (2.5 if u.hero or u.boss != "" else 1.4)
-			else: s += minf(f.dmg, u.hp) * (1.0 if b.in_contact(u) or u.cls == "siege" else 0.6) + (12.0 if f.dies else 0.0)
+			else: s += minf(f.dmg, u.hp) * (1.0 if b.in_contact(u) or u.cls == "siege" or w.town_at(b.hex_of(u)).size() else 0.4) + (12.0 if f.dies else 0.0)
 		if s > bs: bs = s; best = c
 	return best
 

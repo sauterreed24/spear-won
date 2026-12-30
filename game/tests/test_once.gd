@@ -246,11 +246,16 @@ func test_the_stones_fall_a_turn_later_on_whoever_is_there() -> void:
 func test_he_thinks_of_it_himself() -> void:
 	for foe: String in ["mac", "car", "syr"]:
 		var w := _war("rom", foe)
-		_meet(w, "B")
+		var m := _meet(w, "B")
 		w.battle.turn = 5
 		Once.thinks(w)
 		assert_eq(w.state.once.B.stage, "", "%s keeps it back till the war has got going" % foe)
 		w.battle.turn = Once.HIS_FROM[1]
+		if foe == "syr":
+			Once.thinks(w)
+			assert_eq(w.state.once.B.stage, "", "men who can walk away from it aren't worth a stone")
+			_put(w, "hoplite", "B", _at(w.battle, m.c, 2, -1))
+			w.battle._look_again()
 		Once.thinks(w)
 		assert_eq(w.state.once.B.stage, "here", foe)
 	var w2 := _war("car", "rom")

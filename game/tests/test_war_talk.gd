@@ -4,7 +4,7 @@ extends GutTest
 
 const FIELD := ["canvas", "cut", "starve", "coast", "bleed", "their_army", "our_army", "their_general", "their_general_taken", "our_general", "our_general_taken",
 	"wind_ours", "wind_his", "weary", "give", "seat", "court"]
-const HIS := ["met", "held", "robbed", "untaken", "off", "off_trap"]
+const HIS := ["beaten", "beat", "met", "held", "robbed", "untaken", "off", "off_trap"]
 const TABLE := ["herald", "sign", "signed", "refuse", "ask", "his_terms", "officer", "where", "next"]
 const ARGS := {"town": "Henna", "towns": ["Henna", "Gela"], "kind": "cut"}
 

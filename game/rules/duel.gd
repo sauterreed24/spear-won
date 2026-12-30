@@ -16,6 +16,8 @@ const READS := [1.0, 0.8, 0.65]     ## how likely a read is to be right, the fir
 const WARY := 0.22                  ## how much less a tell can be trusted for each time he has been read
 const HURT := 0.5                   ## what is left of the blow of a man on his last legs
 const MOST := 0.3                   ## the share of his full strength a general can lose in one duel
+const SHOWN := 0.15                 ## in War, what a general has to lose of his full strength before anybody calls him beaten
+const SHAME := 5                    ## and the will his side loses with it
 const SAVE := "user://duels.json"
 
 const HABIT := {
@@ -255,6 +257,11 @@ func finish() -> Dictionary:
 			b.emit("move", {"id": hero.id, "path": [[from.q, from.r], [back.q, back.r]], "facing": hero.facing})
 			b.text(hero, "Falls back", "warn")
 	hero.acted = true
+	if war and b.scenario is War and hero.alive() and boss.alive():
+		# both armies were watching
+		var w := b.scenario as War
+		if broke: Will.add(w, "B", -SHAME, "duel"); WarTalk.say(w, "beaten")
+		elif lost(): Will.add(w, "A", -SHAME, "duel"); WarTalk.say(w, "beat")
 	b.check_boss_phases()
 	b.after_action()
 	return {"learned": learned, "fell_back": back != null, "broke": broke}
@@ -263,7 +270,10 @@ func finish() -> Dictionary:
 func won() -> bool:
 	if not boss.alive() or not hero.alive(): return false
 	var his := (boss_hp0 - boss.hp) / boss.maxhp
-	return his >= 0.25 and his > (hero_hp0 - hero.hp) / hero.maxhp
+	return his >= (SHOWN if war else 0.25) and his > (hero_hp0 - hero.hp) / hero.maxhp
+func lost() -> bool:
+	var mine := (hero_hp0 - hero.hp) / hero.maxhp
+	return mine >= SHOWN and mine > (boss_hp0 - boss.hp) / boss.maxhp
 
 ## Beaten in front of his army: every company of his loses heart, most of all those around him
 func _waver() -> void:

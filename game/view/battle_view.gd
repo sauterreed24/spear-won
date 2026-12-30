@@ -1473,6 +1473,11 @@ func _follow(p: Vector3, tall := 0.0) -> void:
 ## melee is shown close, from the side, low over the ground; the view returns once the blows are done
 var _saved_view := {}
 
+## a fight that is gone down to even when he has set things to go faster: a general or a king in it, or somebody who won't get up again
+func _worth_a_look(a: Unit, d: Unit) -> bool:
+	for u: Unit in [a, d]: if u == null or u.hero or u.king or u.boss != "" or not u.alive(): return true
+	return false
+
 func _close_in(pa: Vector3, pd: Vector3) -> void:
 	if _saved_view.is_empty():
 		_saved_view = {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
@@ -1641,13 +1646,13 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					# they run together while the camera comes down to them
 					a.pace = spd; d.pace = spd
 					_turn_late = Melee.meet(a, d, 0.5)
-				if not e.ranged and spd < 1.5 and not preview and not _hurried and not _from_the_walls(u):
+				if not e.ranged and (spd < 1.5 or spd < 3.5 and _worth_a_look(u, b.unit_by_id(int(e.d)))) and not preview and not _hurried and not _from_the_walls(u):
 					await _close_in(a.position, d.position)
 				elif not e.ranged:
-					if u and u.side != "A": await _follow(d.position)
+					await _follow(d.position)
 					await wait(0.45)
 				else:
-					if u and u.side != "A": await _follow(d.position)
+					await _follow(d.position)
 					await wait(0.15)
 		"strike":
 			var a: UnitNode = nodes.get(int(e.a))
@@ -3920,6 +3925,10 @@ func _duel(h: Unit, g: Unit) -> void:
 	var challenge: String = Duel.CHALLENGE[randi() % Duel.CHALLENGE.size()]
 	await say([{"c": "menon", "t": challenge}, {"c": g.boss, "t": "\"%s\"" % D.meet_line()}])
 	var names := func() -> String: return "%s  %d          %s  %d" % [b.hero_name, ceili(h.hp), g.name, ceili(g.hp)]
+	var film: DuelFilm = null
+	if crowd and not preview and not hud.auto:
+		film = DuelFilm.open(self, hn, gn)
+		await film.begin()
 	while D.next_round():
 		var pick := ""
 		while true:
@@ -3935,6 +3944,7 @@ func _duel(h: Unit, g: Unit) -> void:
 		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
 		hn.anim_attack(false)
 		gn.anim_attack(false)
+		if film: film.blow(r.kind == "hit")
 		await wait(0.32)
 		var mid := (hn.position + gn.position) * 0.5 + Vector3(0, 1.6, 0)
 		_impact(mid, 1.4)
@@ -3949,12 +3959,16 @@ func _duel(h: Unit, g: Unit) -> void:
 		hn.set_hp(h.hp)
 		gn.set_hp(g.hp)
 		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
+		if film: film.after()
 		await wait(1.0)
+	var beat := D.won()
+	var beaten := not beat and D.lost()
 	var fin := D.finish()
 	if fin.learned:
 		hud.duel_show(names.call(), "You know %s now" % g.name, "", Duel.HABIT[g.boss][1], "", false)
 		await wait(2.4)
 	hud.duel_hide()
+	if film: await film.end(beat, beaten)
 	rig._goal_target = saved.t; rig._goal_dist = saved.d; rig._goal_yaw = saved.y
 	await play(b.take_events())
 	busy = false

@@ -903,12 +903,14 @@ static func _to_guard(w: War, base: int) -> Array:
 
 # ------------------------------------------------------------------ where they stand
 
+const CONSUL := [12, 10, 7]     ## (Recruit, Veteran, Companion) from this turn on a consul marches with his legions. The others leave that to their officers
+
 static func _post(w: War) -> void:
 	var b := w.battle
 	var S := _s(w)
 	var men := with_role(w, "strike")
 	var g := general(w)
-	var rides := g != null and (War._i(w.state.will.B) < RIDES or w.cap_cell("B") == null or LastThrow.live(w, "B"))
+	var rides: bool = g != null and (War._i(w.state.will.B) < RIDES or w.cap_cell("B") == null or LastThrow.live(w, "B") or w.state.foe == "rom" and b.turn >= CONSUL[w._hard()] and men.size() >= LEAST)
 	if g and not rides: S.posts[g.id] = War._i(w.state.capB)
 	var at: Cell = _c(w, War._i(S.base)) if War._i(S.base) >= 0 and _held(w, War._i(S.base)) else w.cap_cell("B")
 	if men.size():

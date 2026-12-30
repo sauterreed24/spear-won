@@ -1773,5 +1773,11 @@ func duel_show(names: String, round_text: String, tell: String, habit: String, r
 	if auto: return "auto"
 	return await duel_pick
 
+## in a film the panel stands by itself over the picture, and `null` puts it back
+func duel_lift(to: Node) -> void:
+	if not duel: _build_duel()
+	duel.reparent(to if to else self, false)
+	duel.theme = UIKit.theme if to else null
+
 func duel_hide() -> void:
 	if duel: duel.visible = false
