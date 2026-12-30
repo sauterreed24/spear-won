@@ -30,7 +30,7 @@ Full design: `docs/r27-the-dead-king-rides.md`.
 - **Battles get their names** when two armies meet.
 - **New decisions:** which battle is worth the one time, and what you give up to get out of the way of his.
 
-Steps: [x] design, [ ] rules, tests, bots, saves, [ ] tuning by the war probe, [ ] on screen, films and sound, [ ] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r27-war.txt`), [x] on screen, films and sound, [x] talk and Library, [x] random clicks and an outsider, whose top five are fixed, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
 ## R26. Rome, and the Pillars of Heracles (done Dec 29)
 
