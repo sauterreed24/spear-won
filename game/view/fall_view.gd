@@ -91,7 +91,7 @@ func play(e: Dictionary) -> bool:
 			v.hud.banner("%s is burning" % t.name, ("%s drachmae" % War.dr(int(e.gold))) if ours else "%s sacked it" % War.FAC[w.fac_of(e.side)].n, "gold" if ours else "red")
 			if not quick: await v.wait(2.2)
 		"free":
-			v.hud.banner("%s is free" % t.name, "They'll fight for it, and for you" if ours else "%s gave it back to its people" % War.FAC[w.fac_of(e.side)].n, "gold" if ours else "red")
+			v.hud.banner("%s is free" % t.name, "Their own men are back on the wall" if ours else "%s gave it back to its people" % War.FAC[w.fac_of(e.side)].n, "gold" if ours else "red")
 			Audio.sfx("spear_won", at, -4.0)
 			if not quick and (ours or v._on_screen(at)): await _freed(int(e.i))
 			elif not quick: await v.wait(1.0)
@@ -106,7 +106,12 @@ func play(e: Dictionary) -> bool:
 				v._pop(m.position + Vector3(0, 4, 0), "%s march with %s" % [v.b.unit_by_id(int(e.id)).name, "you" if ours else "them"], UIKit.GOLD if ours else UIKit.RED, 1.4)
 			await v.wait(0.8)
 		"again": _burn(int(e.i), false)
-		"drunk": if v.nodes.has(int(e.id)): v._pop((v.nodes[int(e.id)] as UnitNode).position + Vector3(0, 4.2, 0), "Still drunk", UIKit.CREAM, 1.0)
+		"drunk":
+			if v.nodes.has(int(e.id)): v._pop((v.nodes[int(e.id)] as UnitNode).position + Vector3(0, 4.2, 0), "Still drunk", UIKit.CREAM, 1.6)
+			if ours: v.hud.say_hint("%s are still drunk and won't take an order until tomorrow" % v.b.unit_by_id(int(e.id)).name); v._hint_until = Time.get_ticks_msec() + 9000
+		"name":
+			v.hud.say_hint("You were %s on this island. Now you're %s" % [str(e.was).to_lower(), str(e.now).to_lower()])
+			v._hint_until = Time.get_ticks_msec() + 12000
 		"feared":
 			v.hud.banner("They're afraid of you" if ours else "The island is afraid of %s" % w.leader("B"), "Small towns will open their gates. Walled ones won't, and they'll fight harder" if ours else "Small towns will open to them", "gold" if ours else "red")
 			await v.wait(1.8)

@@ -370,11 +370,12 @@ func _town() -> void:
 	_facts(bits)
 	if Fall.about(w, t) != "": _note(Fall.about(w, t), Color("#ffb070") if Fall.burnt(w, t) else UIKit.GOLD if Fall.friend(t, "A") else UIKit.CREAM)
 	if t.side == "A" and War._i(t.unrest) > 0: _note(unrest_words(t), Color("#ffb070") if not _quiet(t) else UIKit.MUTED)
+	if Fall.friend(t, "A"): return
 	if t.side == "N":
 		_free_town(t)
 		return
 	if t.side == "B":
-		_note("Held by %s. Take it by marching a company in. A walled town has to be besieged first: one turn for each level of wall, one more for a capital. Stone-throwers nearby shorten it." % War.FAC[fac].n)
+		_note("Held by %s. Take it by marching a company in. If it has walls they can sit it out, a turn for each level and one more for a capital, or a company on foot can go over the walls that day and lose men doing it. Stone-throwers nearby help with both." % War.FAC[fac].n)
 		var built := []
 		for k in bb:
 			if War.BLD.has(k) and War._i(bb[k]) > 0 and k != "hall": built.append("%s %d" % [w.bld_name(k, fac), War._i(bb[k])])
@@ -570,8 +571,10 @@ func _back(row: UIKit.PickRow, t: Dictionary, k: String) -> void:
 	if no == "-": return
 	var v: Node = row.hbox.get_child(1)
 	if no != "": v.add_child(MenScreen.text("Ordered this turn. %s." % no, 15, UIKit.MUTED)); return
-	var b := UIKit.button("Take back %s" % War.dr(War._i(WarWorks.last(w, "A", t, k).cost)), func() -> void:
-		view.war_do(func() -> void: WarWorks.take_back(w, "A", t, k), "buy"), 14)
+	_undo(v, "Take back %s" % War.dr(War._i(WarWorks.last(w, "A", t, k).cost)), func() -> void: WarWorks.take_back(w, "A", t, k))
+
+func _undo(v: Node, says: String, does: Callable) -> void:
+	var b := UIKit.button(says, func() -> void: view.war_do(does, "buy"), 14)
 	b.name = "Back"
 	b.icon = Icons.tex("undo", 32)
 	b.add_theme_constant_override("icon_max_width", 16)
@@ -586,11 +589,15 @@ func _raise_tab(t: Dictionary, bb: Dictionary, fac: String) -> void:
 		var desc := "%s. Strength %d, attack %d, defence %d, move %d%s." % [CampScreen.CLS_ICON.get(d.cls, d.cls), int(d.hp), int(d.atk), int(d.def), int(d.mv) / 2, ", range %d" % int(d.r[1]) if int(d.r[1]) > 1 else ""]
 		var cost := w.unit_cost(k, fac, bb, "A", t)
 		var why := w.can_recruit(t, k)
-		var row := _row(str(d.n), War.dr(cost), desc, _short(cost) if why == "Not enough drachmae" else why, _twice("raise " + k, cost, func(): view.war_do(func(): w.recruit("A", t, k), "raise")), "c_" + str(d.cls))
+		var row := _row(str(d.n), War.dr(cost), desc, _short(cost) if why == "Not enough drachmae" else why, func(): view.war_do(func(): w.recruit("A", t, k), "raise"), "c_" + str(d.cls))
 		var v: Node = row.hbox.get_child(1)
 		var beats := FieldSetup._beats(d.cls)
 		if beats != "": v.add_child(MenScreen.text(beats, 15, UIKit.GREEN))
 		v.add_child(MenScreen.text("Draws %s a turn in wages." % War.dr(w.wage_of(k, fac, "A")), 15, UIKit.MUTED))
+		var new_ := WarWorks.levy(w, "A", t, k)
+		if new_.size():
+			v.add_child(MenScreen.text("%d raised here this turn." % new_.size(), 15, UIKit.GOLD))
+			_undo(v, "Send one home, %s back" % War.dr(War._i(new_.back().cost)), func() -> void: WarWorks.send_home(w, "A", t, k))
 	var lk := w.locked(fac, bb).filter(func(x: Array) -> bool: return not x[0] in w.recruitable(fac, bb, t, "A"))      # some towns hire them anyway
 	if lk.size():
 		_body.add_child(UIKit.title("Not yet", 18, UIKit.MUTED))
@@ -644,9 +651,11 @@ func _list() -> void:
 		for t in ts:
 			var bits := []
 			if t.cap: bits.append("capital")
-			if sd == "N": bits.append("goodwill %d" % mini(100, War._i(t.fav.get("A", 0))))
+			if sd == "N" and not Fall.friend(t, "A"): bits.append("goodwill %d" % mini(100, War._i(t.fav.get("A", 0))))
 			if War._i(t.unrest) > 0 and sd == "A": bits.append("restless" if _quiet(t) else "may revolt, nobody there")
 			if not t.siege.is_empty(): bits.append("besieged")
+			if Fall.burnt(w, t): bits.append("burned, back on turn %d" % (War._i(t.burnt.turn) + Fall.BURNS))
+			if Fall.friend(t, "A"): bits.append("free because of you, pays %s" % War.dr(Battle.jround(w.town_income(t, "A") * Fall.SHARE)))
 			var tt: Dictionary = t
 			if not t.cap and Gifts.line(t.name) != "": bits.push_front(Gifts.line(t.name).get_slice(". ", 0))
 			_row(t.name, War.dr(w.town_income(t)) if sd == "A" else "", _cap(", ".join(bits)), "", func(): open_town(tt), "crown" if t.cap else Icons.of_town(t.name) if Gifts.line(t.name) != "" else "city")
@@ -741,7 +750,7 @@ func town_words(c: Cell) -> String:
 	if t.side == "A" and War._i(t.unrest) > 0 and not _quiet(t): bits.append("[color=#ffb070]may revolt with nobody there[/color]")
 	if t.siege.size(): bits.append("[color=#e08a70]falls in %d turn%s[/color]" % [War._i(t.siege.left), "s" if War._i(t.siege.left) > 1 else ""])
 	out += "\n[color=#bfae92]%s[/color]" % ", ".join(bits)
-	if t.side == "N" and t.has("armed"): out += "\n[color=#ffb070]Gates shut. They've built a wall and called out more men[/color]"
+	if t.side == "N" and t.has("armed"): out += "\n[color=#ffb070]Gates shut. A town near them fell, so they've built a wall and called out more men[/color]"
 	if Fall.about(w, t) != "": out += "\n[color=#%s]%s[/color]" % ["ffb070" if Fall.burnt(w, t) else "eabd45", _fold(Fall.about(w, t), 52)]
 	var gift := Gifts.line(t.name)
 	if gift != "":

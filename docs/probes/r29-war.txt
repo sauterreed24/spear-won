@@ -1,0 +1,67 @@
+war                     n  won seats  met turns taken busy% free left schemes ruined  off we broke he broke leads  how it ended
+mac v car m 1.0        15   11    15    6    23    13    46       14%       2      1    0        0        1     2  won signed 8, lost signed 3, won peace 3, lost asked 1
+mac v rom m 1.0        15    8    21    7    26    16    45        9%       2      1    0        0        1     2  lost signed 7, won signed 4, won peace 4
+mac v syr m 1.0        15   12    19    8    25    16    48       11%       2      1    0        0        1     1  won signed 8, won peace 4, lost signed 3
+mac v car m 1.25       15    1    15    5    17    15    53       17%       2      1    1        1        0     1  lost signed 9, lost asked 5, won peace 1
+mac v rom m 1.25       15    8    21    7    25    14    47        5%       2      1    0        1        0     1  won peace 6, lost asked 4, lost signed 3, won signed 2
+mac v syr m 1.25       15   10    19    7    27    17    46       11%       2      1    0        0        1     1  won signed 7, lost signed 5, won peace 3
+
+90 wars, 50 won, by killing the last company 0, still going 0, stalled 0, median 9 s a war
+how a war ended: lost signed 30 (33%), won signed 29 (32%), won peace 21 (23%), lost asked 10 (11%)
+schemes begun 193: coast 70 (36%), starve 53 (27%), bleed 41 (21%), cut 29 (15%)
+ruined, by which way: met 45 (45%), held 43 (43%), robbed 12 (12%)
+come off: coast 24 (12%), bleed 6 (3%), starve 4 (2%), cut 3 (2%)  let go: 21  named: 127
+  bleed    held 17 (41%), unfinished 7 (17%), off 6 (15%), dropped 6 (15%), met 5 (12%)
+  coast    off 24 (34%), held 16 (23%), met 13 (19%), dropped 8 (11%), unfinished 6 (9%), robbed 3 (4%)
+  cut      unfinished 11 (38%), met 6 (21%), robbed 4 (14%), dropped 4 (14%), off 3 (10%), held 1 (3%)
+  starve   met 21 (40%), unfinished 11 (21%), held 9 (17%), robbed 5 (9%), off 4 (8%), dropped 3 (6%)
+armies broken: ours 54, his 73, 1.4 a war. Second winds called: 137
+an army broken after turn 10 in 79 wars of 90. Turns with no blow struck between the two: 7 of 24 in a median war
+turns he was shut in round his seat, from turn 4 on: 0 in a median war, 5 or more in 0 of 90, 10 or more in 0
+
+targets
+  ok   median captures on Medium, 10 or more: 15
+  ok   wins by the last company, under a third: 0%
+  ok   still going at the limit, none: 0
+  ok   Macedon on Medium, Veteran, 60% to 75% won: 69% of 45
+  MISS Macedon on Medium, Companion, 25% to 40% won: 42% of 45
+  MISS schemes ruined in a median war, 2: 1
+  ok   of them met, at least 20%: 45%
+  MISS of them robbed, at least 20%: 12%
+  ok   of them held, at least 20%: 43%
+  his captains: 1.6 new and 0.3 back in a war, 0.7 got away and 0.3 taken (29% of those beaten, 30% to 60% wanted). One beaten twice in 10 wars of 90
+  once a war, yours: called in 81 wars of 90 (won 49), turn 12; 80 strokes on 1.9 companies, 1 stopped; killed 23, given 0, refused 0, goes 57
+  once a war, his: called in 85 wars of 90 (won 47), turn 9; 175 strokes on 1.2 companies, 2 stopped; killed 0, given 22, refused 1, goes 0
+  last throws, his: called in 44 wars of 90 (capital 33, general 9, town 2), marched 43, won 7, lost 12, late 7, called off 1. We won 25 of those wars
+  last throws, ours: called in 46 wars of 90 (capital 17, general 15, town 14), marched 42, won 6, lost 12, late 3, called off 2. We won 21 of those wars
+  the lead in will changed hands in 71% of wars, twice or more in 42%
+  whoever won had been behind in will by 10 in 57% of them, and in towns by 2 in 57%
+  different aims he tried in a war: 1 in 13 wars, 2 in 59 wars, 3 in 17 wars, 4 in 1 wars
+  what moved the will to fight, ours, a war: dead -27, lost -13, weary -12, broken -8, king -8, capital -7, plan_late -5, off -5, sacked -2, general -2, plan_his -1, throw_won +2, taken +12
+  what moved the will to fight, his, a war: dead -27, named -12, lost -12, broken -10, weary -9, plan -7, sacked -7, ruined -1, general -1, throw_won +2, off +2, taken +12
+
+town, wars it was fought over in, times it was taken in a war, wars won by whoever held it longer
+  Kentoripa               20   2.2    50%
+  Himera                  84   2.1    65%
+  Henna                   89   1.9    47%
+  Leontini                16   1.9    31%
+  Kamarina                28   1.8    46%
+  Akragas                 80   1.8    58%
+  Kale Akte               19   1.6    53%
+  Gela                    36   1.6    53%
+  Hippana                 21   1.6    62%
+  Katane                  24   1.5    46%
+  Panormus                76   1.4    62%
+  Makella                 30   1.4    63%
+  Solus                   13   1.3    62%
+  Segesta                 80   1.2    61%
+  Tauromenion             31   1.1    23%
+  Selinus                 16   1.1    56%
+  Syracuse                79   0.9    41%
+  Messana                 71   0.7    38%
+  Lilybaeum               84   0.6    60%
+  Qart-Hadasht Sikelit    10   0.5    80%
+  Alexandreia Sikelike    90   0.3    58%
+  Philippoi               12   0.2    42%
+  Colonia Fregellana      14   0.0    43%
+shores, wars won of those landed there: eknomos 5/14, kale 5/12, leontini 2/4, selinus 38/60

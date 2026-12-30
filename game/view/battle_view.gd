@@ -1012,6 +1012,7 @@ func _sync() -> void:
 		# the plate goes dim over the companies that have had their orders. The men and their outline keep their colours
 		var done := u.side == "A" and (u.acted or u.routed) and b.phase == "player"
 		n.done = done
+		if u.side == "N" and b.mode == "war": n.befriend(_friendly(u))
 		n.ring.transparency = 0.0
 		n.set_morale(u.mor / maxf(u.mor_max, 1.0))
 		if n.has_method("set_status"): n.call("set_status", _status(u, done))
@@ -1024,6 +1025,13 @@ func _sync() -> void:
 	if once: once.sync()
 	if falls: falls.sync()
 	if counsel: counsel.sync()
+
+## the men of a town you gave back to its people
+func _friendly(u: Unit) -> bool:
+	var t := (b.scenario as War).town_at(b.hex_of(u))
+	return not t.is_empty() and Fall.friend(t, "A")
+
+func _town_men(o: Unit, h: Cell) -> bool: return b.mode == "war" and o.side == "N" and h != null and not (b.scenario as War).town_at(h).is_empty()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -2779,7 +2787,10 @@ func _on_tap(sp: Vector2) -> void:
 		if o and o.wing != "": _clear_sel()       # his card can't be read under ours
 		if o:
 			if o.side != "A": _too_far(u, o)
-			info_unit = o; _refresh(); return
+			if _town_men(o, h): _clear_sel()
+			info_unit = o; _refresh()
+			if _town_men(o, h): _war_tap(h)
+			return
 		if b.mode == "war" and h and not (b.scenario as War).town_at(h).is_empty(): _deselect(); hud.show_tip(h); _war_tap(h); return
 		# a miss says so, and whoever was picked stays picked
 		hud.show_tip(h)
@@ -2797,7 +2808,10 @@ func _on_tap(sp: Vector2) -> void:
 		return
 	if o:
 		if b.can_order(o): await _select(o)
-		else: _deselect(); info_unit = o; _refresh()
+		else:
+			_deselect(); info_unit = o; _refresh()
+			# the men in a free town and the town itself are one thing to whoever clicks on them
+			if _town_men(o, h): _war_tap(h)
 		return
 	_deselect()
 	hud.show_tip(h)
@@ -3235,7 +3249,7 @@ func _offer_ground() -> void:
 	if gain: t += "[color=%s]Defence there is %d%% %s.[/color]\n" % ["#8fcf6a" if gain > 0 else "#e0a080", absi(gain), "better" if gain > 0 else "worse"]
 	var into := (b.scenario as War).town_at(to) if b.mode == "war" else {}
 	if into.get("side", "A") == "A": into = {}
-	if into.size(): t += "[color=#8fcf6a]%s[/color]\n" % ("%s has walls, so it's a siege from there." % into.name if War._i((b.scenario as War).bld(into).get("walls", 0)) > 0 else "There's nobody left to keep %s out of %s." % [them, into.name])
+	if into.size(): t += "[color=#8fcf6a]%s[/color]\n" % ("%s has walls. They can go in and wait for it to give up." % into.name if War._i((b.scenario as War).bld(into).get("walls", 0)) > 0 else "There's nobody left to keep %s out of %s." % [them, into.name])
 	var on := []
 	var next := Ground.beyond(b)
 	if next.size():
@@ -3243,17 +3257,26 @@ func _offer_ground() -> void:
 		var ok := b.mom >= Ground.ON_MOM
 		t += "[color=#8fc8ff]Or charge on through the gap and strike %s this turn. It costs %d momentum and tires them, and they'll stand out ahead of your line.%s[/color]\n" % [names[0] if names.size() == 1 else "one of %d companies" % names.size(), Ground.ON_MOM, "" if ok else " You have %d." % b.mom]
 		on = ["Charge on · %d momentum" % Ground.ON_MOM, _charge_on, ok]
-	hud.show_order("Into %s?" % into.name if into.size() else "The gap is open" if on.size() else "Step forward?", t, ["Go in" if into.size() else "Step forward", func():
-		if busy: return
-		busy = true
-		hud.hide_forecast()
-		field.clear_marks()
-		Ground.step_up(b)
-		b.after_action()
-		await play(b.take_events())
-		busy = false
-		await _after()], _hold_line, "Hold the line", on)
+	if into.size() and War._i((b.scenario as War).bld(into).get("walls", 0)) > 0:
+		var war := b.scenario as War
+		var no := Fall.cant_carry(war, u, into)
+		var men := Fall.toll(war, u, into)
+		t += "[color=#8fc8ff]%s[/color]\n" % ("Or go over the walls with ladders and have the town today. It costs about %d of their %d. %s" % [men, roundi(u.hp), "The general is near enough to hold them afterwards." if Fall.held_back(war, u) else "They'll sack it, because the general isn't within %d hexes to stop them." % Fall.NEAR] if no == "" else "Nobody's going over the walls today. %s." % no)
+		on = ["Over the walls · lose %d" % men, _step_in.bind(u, true), no == ""]
+	hud.show_order("Into %s?" % into.name if into.size() else "The gap is open" if on.size() else "Step forward?", t, ["Go in" if into.size() else "Step forward", _step_in.bind(u, false)], _hold_line, "Hold the line", on)
 	_clear_ground([to, b.hex_of(u)])
+
+func _step_in(u: Unit, walls: bool) -> void:
+	if busy: return
+	busy = true
+	hud.hide_forecast()
+	field.clear_marks()
+	Ground.step_up(b)
+	if walls: Fall.carry(b.scenario as War, u, true)
+	b.after_action()
+	await play(b.take_events())
+	busy = false
+	await _after()
 
 func _hold_line() -> void:
 	b.follow = {}
@@ -3389,7 +3412,7 @@ func _end_it() -> void:
 	_wishes(false)
 	_over = -1
 	hud.show_tip(null)
-	if info_unit: info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
+	info_unit = null; hud.show_unit(null, b)          # nobody reads one enemy's card while the armies move
 	busy = true
 	hud.end_heard(true)          # the enemy's turn is thought out before any of it is shown
 	field.clear_marks()
