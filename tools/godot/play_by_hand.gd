@@ -242,11 +242,27 @@ func _go() -> void:
 		if v and not v.hud: v = null
 		if v and not v.preview and v.b.mode == "war" and not get_tree().paused and not is_instance_valid(m._curtain):
 			if v.landing and (v.landing.film or v.landing.choosing): busy0 = 0; none0 = 0
+			# WIN=1: every war is won after a few turns, to see more of what comes after one
+			if OS.get_environment("WIN") != "" and v.b.turn > 3 and not v.busy and not v.b.over and v.b.phase == "player" and not v.hud.modal and rng.randf() < 0.02:
+				Will.add(v.b.scenario as War, "B", -200, "quarters")
+				if Reign.on(v.b.scenario as War): note(heads, "won war %d of the reign" % Reign.number(v.b.scenario as War))
 			if await war_step(v, heads): continue
 		var page: Array = m.find_children("*", "WarPage", true, false)
 		if page.size() and not page[0].has_meta("met"):
 			page[0].set_meta("met", true); note(heads, "read the last page"); await get_tree().create_timer(0.8).timeout
 			continue
+		if page.size() and rng.randf() < 0.7:
+			# an island that's won is kept, three times out of four
+			var B := []
+			buttons(page[0], B)
+			var keep_it: Array = B.filter(func(x: Control) -> bool: return x is Button and (x as Button).text == "Hold the island" and reach(x))
+			if keep_it.size(): note(heads, "held the island"); last = "Hold the island"; click(keep_it[0].get_global_rect().get_center()); await fr(6); continue
+		var cold: Array = m.find_children("*", "WinterPage", true, false)
+		if cold.size() and not cold[0].is_queued_for_deletion() and rng.randf() < 0.85:
+			var pg: WinterPage = cold[0]
+			var want: Control = pg._go if pg.ready_() else pg._jobs.values()[rng.randi() % pg._jobs.size()] if pg.works.size() < Reign.TIME_FOR else pg._men.values()[rng.randi() % pg._men.size()]
+			if pg.ready_(): note(heads, "a winter chosen")
+			last = "winter"; click(want.get_global_rect().get_center()); await fr(3); continue
 		var L := []
 		buttons(m, L)
 		var ok := []

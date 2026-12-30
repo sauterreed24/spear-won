@@ -88,7 +88,7 @@ const PERS := {
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
 	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
-	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "silver": [1.0, 2.0, 1.7], "found_every": 6, "inc": 1.05, "court": 0.35},
+	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "silver": [1.0, 2.0, 2.5], "found_every": 6, "inc": 1.05, "court": 0.35},
 }
 
 ## the war throws up choices between turns. WarEvents has the words that go with each, resolve_event what comes of them
