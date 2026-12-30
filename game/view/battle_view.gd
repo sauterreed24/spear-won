@@ -262,6 +262,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
 	if fields: fields.warm(stage, at)
+	if counsel: counsel.warm(stage, at)
 	if once: once.warm(stage, at)
 	if not preview and b.mode == "war":
 		var st := SurfaceTool.new()

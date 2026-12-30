@@ -164,6 +164,23 @@ func _draw_all() -> void:
 	var far := clampf(maxf(box.size.x * 1.15, box.size.z * 2.1) + 44.0, 72.0, 130.0)
 	v.rig.look_at_point(mid + Vector3(0, 0, far * 0.10), far)
 
+## what the evening is made of, drawn once behind the loading card: the pebbles, a ring and a fire
+func warm(stage: Node3D, at: Vector3) -> void:
+	for col: Color in DYES:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _pebble(col)
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * 0.05), at))
+		var a := MultiMeshInstance3D.new()
+		a.multimesh = mm
+		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage.add_child(a)
+	var r := _ring(at, DYES[0])
+	r.reparent(stage)
+	r.scale = Vector3.ONE * 0.05
+	stage.add_child(Field.flame_mesh([[at, 0.05]], 1.1))
+
 func _height(x: float, z: float) -> float: return float(v._height.call(x, z)) + HIGH
 
 ## pebbles laid out one after another from the army to what he wants
@@ -189,7 +206,7 @@ func _road(pts: Array[Vector3], col: Color, big: float) -> Node3D:
 	create_tween().tween_property(mm, "visible_instance_count", n, 1.1)
 	return a
 
-static func _pebble(col: Color) -> Mesh:
+func _pebble(col: Color) -> Mesh:
 	var m := SphereMesh.new()
 	m.radius = 1.0
 	m.height = 2.0
@@ -198,8 +215,12 @@ static func _pebble(col: Color) -> Mesh:
 	m.material = _paint(col)
 	return m
 
-static func _paint(col: Color) -> StandardMaterial3D:
+## one to a colour, and kept: the engine puts its shader together again if the last of them goes
+var _paints := {}
+func _paint(col: Color) -> StandardMaterial3D:
+	if _paints.has(col): return _paints[col]
 	var mat := StandardMaterial3D.new()
+	_paints[col] = mat
 	mat.albedo_color = col
 	mat.emission_enabled = true
 	mat.emission = col

@@ -28,7 +28,7 @@ Full design: `docs/r30-whoever-holds-sicily.md`. A won war isn't the end of the 
 
 Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by whole reigns (`docs/probes/r30-reign.txt`), [x] the winter, the trophies and the painted ending, [x] Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
-## R29. The king's table (in progress)
+## R29. The king's table (done Dec 31)
 
 Full design: `docs/r29-the-kings-table.md`.
 
@@ -38,7 +38,7 @@ Full design: `docs/r29-the-kings-table.md`.
 - **A general who's taken isn't gone.** Break an army of theirs and he's back, or pay for him. You're told when your army is a company from breaking with him in it.
 - **New decisions:** whose war you're fighting, what you leave alone meanwhile, what to do about the one you didn't listen to, and whether to fight for your general or pay.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [x] an outsider, [ ] random clicks, [ ] smoothness and the download, [x] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [x] an outsider, [x] random clicks, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
 ## R28. The fall of a city (done Dec 30)
 
