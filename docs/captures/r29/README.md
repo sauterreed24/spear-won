@@ -27,3 +27,17 @@ Filmed at 1366x768 by software on a machine with no graphics chip, so these show
 - The first table wasn't a real choice, because one plan was two free towns next door for the biggest reward. Those pay half and give you fewer days.
 - Talk no longer covers the table, a company that joins you is announced where it stands, the log opens on the latest news, prices under small buttons aren't cut off, and the field manual has a page on the table and one on losing your general.
 
+**The download**
+
+The first visit fetches 16.11 MB before the menu shows, against 16.06 for R28, and the menu is up after about eight seconds on a 50 Mbit line.
+
+**Smoothness**
+
+Played by `tools/godot/websmooth.js` in the browser beside R28, taking turns on one machine without a graphics chip: a new War at 1366 by 768, four turns with the table laid on the fourth, three runs of each. The figures are the longest picture in milliseconds in the middle one of the three runs, with R28 second.
+
+- **Choosing a company:** 54 against 61.
+- **A march:** 38 against 40.
+- **A blow:** 31 against 33.
+- **The enemy's turn, and the table after it:** 46 against 40. One run of the three had a picture of 83 here, in a stretch when the machine was slow for both builds.
+
+The first time it was timed there was a hitch of 63 as the table was laid, because the fires and the pebbles were met there for the first time. They're drawn once behind the loading card now.
