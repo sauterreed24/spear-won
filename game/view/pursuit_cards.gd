@@ -121,7 +121,7 @@ func _ready() -> void:
 	h.obj_l.text = ""
 	_head = VBoxContainer.new()
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_head.add_theme_constant_override("separation", 0)
+	_head.add_theme_constant_override("separation", 3)
 	add_child(_head)
 	for x: Array in _heads():
 		var l := UIKit.title(x[0], x[1], x[2]) if x[1] > 20 else UIKit.label(x[0], x[1], x[2])

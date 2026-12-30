@@ -425,7 +425,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 		if not can and u != sel: ground = Color(UIKit.GLAZE, 0.85)
 		var number := int(num.call(u)) if num.is_valid() else 0
 		var its_name: String = u.name + (" " + str(BattleView.ROMAN[number]) if number > 0 else "")
-		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
+		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Drunk after the sack, no use today" if _drunk(b, u) else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
 		if not Rivals.obeys(b, u) and not u.routed: how = "They go by %s orders" % Rivals.whose(u.wing)
 		var words := UIKit.tip("%s\nStrength %d of %d. %s" % [its_name, roundi(u.hp), u.maxhp, how])
 		if war: words = "[b]%s[/b]\n%s" % [words.get_slice("\n", 0), words.substr(words.find("\n") + 1)]
@@ -711,6 +711,8 @@ func _beside(c: Control, y: float) -> Vector2:
 	return at
 
 ## one line over the field while something is being picked; "" hides it
+static func _drunk(b: Battle, u: Unit) -> bool: return b.mode == "war" and Fall.is_drunk(b.scenario as War, u)
+
 func say_hint(t: String) -> void:
 	hint.visible = t != ""
 	hint_l.text = t
@@ -903,7 +905,8 @@ func show_unit(u: Unit, b: Battle) -> void:
 	if u.duped: tags.append("Following false orders")
 	if u.taunt: tags.append("Challenged by %s" % b.hero_name)
 	if u.away: tags.append("Has struck, can still fall back")
-	if u.acted and u.side == "A": tags.append("Orders given")
+	if _drunk(b, u): tags.append("Drunk after the sack, no use to anybody today")
+	elif u.acted and u.side == "A": tags.append("Orders given")
 	if b.concealed(u): tags.append("Hidden in the woods")
 	if u.king:
 		var left := maxi(0, int(b.king.get("left", 0)) - (1 if b.king.get("used", false) else 0))

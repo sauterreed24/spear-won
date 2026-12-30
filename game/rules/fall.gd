@@ -40,8 +40,16 @@ static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func name_of(w: War, side: String) -> int: return War._i(of(w).name.get(side, 0)) if side in ["A", "B"] else 0
 static func feared(w: War, side: String) -> bool: return name_of(w, side) <= -KNOWN
 static func trusted(w: War, side: String) -> bool: return name_of(w, side) >= KNOWN
-static func word(w: War, side: String) -> String:
-	var n := name_of(w, side)
+## your name in a line, and how far it is to the one people act on
+static func standing(w: War) -> String:
+	var n := name_of(w, "A")
+	var out := "You're %s on this island" % word(w, "A").to_lower()
+	if n >= KNOWN or n <= -KNOWN: return out
+	if n == 0: return out + ". Be kind and they'll come to trust you, or cruel and they'll fear you"
+	return out + ". Your name is %d of %d on the way to being %s" % [absi(n), KNOWN, "trusted" if n > 0 else "feared"]
+
+static func word(w: War, side: String) -> String: return _word(name_of(w, side))
+static func _word(n: int) -> String:
 	return "Hated" if n <= -5 else "Feared" if n <= -KNOWN else "Spoken of" if n < 0 else "Unknown" if n == 0 else "Well spoken of" if n < KNOWN else "Trusted" if n < 5 else "Loved"
 ## what the name does, in one sentence, "" while it does nothing
 static func does(w: War, side: String) -> String:
@@ -54,11 +62,14 @@ static func _name(w: War, side: String, n: int) -> void:
 	of(w).name[side] = clampi(was + n, -MOST, MOST)
 	if feared(w, side) and was > -KNOWN: w.battle.emit("fall", {"what": "feared", "side": side})
 	elif trusted(w, side) and was < KNOWN: w.battle.emit("fall", {"what": "trusted", "side": side})
+	elif side == "A" and _word(was) != word(w, side): w.battle.emit("fall", {"what": "name", "side": side, "was": _word(was), "now": word(w, side)})
 
 # ------------------------------------------------------------------ a town has fallen
 
 static func burnt(w: War, t: Dictionary) -> bool: return t.has("burnt") and w.battle.turn < War._i(t.burnt.turn) + BURNS
 static func friend(t: Dictionary, side: String) -> bool: return t.side == "N" and t.get("friend", "") == side
+## men still drunk from the night before
+static func is_drunk(w: War, u: Unit) -> bool: return War._i(of(w).drunk.get(u.id, of(w).drunk.get(str(u.id), -1))) == w.battle.turn
 static func friends(w: War, side: String) -> Array: return w.state.towns.filter(func(t: Dictionary) -> bool: return friend(t, side))
 
 ## War._capture, last thing: this company has just taken this town
@@ -219,25 +230,27 @@ static func _names(L: Array) -> String:
 # ------------------------------------------------------------------ over the walls
 
 ## what it would cost this company to go over the walls now
-static func toll(w: War, u: Unit) -> int:
-	var t := w.town_at(w.battle.hex_of(u))
+static func toll(w: War, u: Unit, into := {}) -> int:
+	var t: Dictionary = into if into.size() else w.town_at(w.battle.hex_of(u))
 	if t.is_empty(): return 0
 	var k := WALL * War._i(w.bld(t).get("walls", 0))
 	var c := w.cell(t)
-	if w.battle.map.neighbors(c).any(func(h: Cell) -> bool: var o := w.battle.unit_at(h); return o != null and o.side == u.side and not o.routed): k *= LADDERS
+	if w.battle.map.neighbors(c).any(func(h: Cell) -> bool: var o := w.battle.unit_at(h); return o != null and o != u and o.side == u.side and not o.routed): k *= LADDERS
 	if Gifts.engines_count(w, t) and w.battle.side_units(u.side).any(func(o: Unit) -> bool: return o.cls == "siege" and HexMap.dist(o, c) <= 2): k *= LADDERS
 	return Battle.jround(u.maxhp * k)
 
-static func cant_carry(w: War, u: Unit) -> String:
+## `into`: a town they're about to step into, with nobody left on its wall
+static func cant_carry(w: War, u: Unit, into := {}) -> String:
 	if u == null: return "Nobody there"
-	var t := w.town_at(w.battle.hex_of(u))
-	if t.is_empty() or t.siege.is_empty() or t.siege.side != u.side: return "They aren't besieging anything"
+	var t: Dictionary = into if into.size() else w.town_at(w.battle.hex_of(u))
+	if into.is_empty() and (t.is_empty() or t.siege.is_empty() or t.siege.side != u.side): return "They aren't besieging anything"
 	if u.cls in Gifts.NOT_ON_FOOT: return "Only men on foot can go up a ladder"
-	if u.hp <= toll(w, u) + u.maxhp * 0.1: return "There aren't enough of them left to do it"
+	if u.hp <= toll(w, u, into) + u.maxhp * 0.1: return "There aren't enough of them left to do it"
 	return ""
 
-static func carry(w: War, u: Unit) -> bool:
-	if cant_carry(w, u) != "" or u.side == "A" and not w.battle.can_order(u): return false
+## `rush`: they broke the men outside it a moment ago and go straight on, on the same order
+static func carry(w: War, u: Unit, rush := false) -> bool:
+	if cant_carry(w, u) != "" or u.side == "A" and not rush and not w.battle.can_order(u): return false
 	var t := w.town_at(w.battle.hex_of(u))
 	var n := toll(w, u)
 	var was: String = t.side
@@ -248,7 +261,8 @@ static func carry(w: War, u: Unit) -> bool:
 	t.siege = {}
 	w._capture(u, t, was, true, "walls")
 	if u.side == "A":
-		if not w.battle.over: w.battle.finish_unit(u)
+		if rush: u.acted = true
+		elif not w.battle.over: w.battle.finish_unit(u)
 	else: u.acted = true
 	return true
 
@@ -303,7 +317,7 @@ static func about(w: War, t: Dictionary) -> String:
 	if burnt(w, t):
 		var by: String = "You" if t.burnt.by == "A" else War.FAC[w.fac_of(t.burnt.by)].n
 		return "%s burned it on turn %d. It pays a quarter and gives nothing until turn %d." % [by, War._i(t.burnt.turn), War._i(t.burnt.turn) + BURNS]
-	if friend(t, "A"): return "Free because you gave it back. It pays you %s a turn and works for you as if you held it. Strike it and nobody will take your word again soon." % War.dr(Battle.jround(w.town_income(t, "A") * SHARE))
+	if friend(t, "A"): return "Free because you gave it back. It pays you %s a turn and works for you as if you held it. You gave your word, so your envoys have nothing to ask for there. Strike it and nobody will take your word again soon." % War.dr(Battle.jround(w.town_income(t, "A") * SHARE))
 	if friend(t, "B"): return "%s gave it back to its people, and it pays them half." % War.FAC[w.fac_of("B")].n
 	return ""
 

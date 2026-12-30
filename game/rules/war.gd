@@ -1126,7 +1126,7 @@ func pay_cost(side: String, t: Dictionary) -> int:
 ## the free town this company could buy the gates of, {} when it's beside none
 func pay_town(u: Unit) -> Dictionary:
 	if u == null or u.routed or u.side == "N": return {}
-	for t: Dictionary in state.towns: if t.side == "N" and HexMap.dist(u, cell(t)) <= 1: return t
+	for t: Dictionary in state.towns: if t.side == "N" and not Fall.friend(t, u.side) and HexMap.dist(u, cell(t)) <= 1: return t
 	return {}
 
 ## "" or why the gates can't be bought
@@ -1159,7 +1159,7 @@ func ways_in(t: Dictionary) -> Array:
 		out.append({"k": "storm", "n": "Storm it", "d": "Use foot. Horse hits half as hard in the streets, and shots a third less"})
 		var n := _i(t.ring.n) if t.has("ring") and t.ring.side == "A" else 0
 		out.append({"k": "starve", "n": "Starve it", "d": "Food for %d more turn%s. Keep two companies beside it" % [STARVE - n, "s" if STARVE - n > 1 else ""] if n else "Two companies beside it for %d turns and it opens its gates" % STARVE})
-	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s" % [walls, "s" if walls > 1 else ""]})
+	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s, or a company on foot can go over them the same day and lose men doing it" % [walls, "s" if walls > 1 else ""]})
 	else: out.append({"k": "walk", "n": "March in", "d": "Nobody guards it and it has no walls"})
 	out.append({"k": "court", "n": "Court it", "d": "Envoys cost %s from within 3 hexes. At 100 goodwill it joins you, militia and all" % dr(envoy_cost(t))})
 	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it%s. Every town after it asks %s more" % [dr(pay_cost("A", t)), ", its walls counted in" if walls else "", dr(PAY_MORE)]})
@@ -1274,7 +1274,7 @@ func on_move(u: Unit, h: Cell) -> void:
 		t.siege = {"side": u.side, "left": walls + (1 if t.cap else 0) + Gifts.siege_more(self, t)}
 		t.siege.left = maxi(1, _i(t.siege.left) - Fall.siege_less(self, u.side, t))
 		var n := _i(t.siege.left)
-		battle.emit("banner", {"text": "Siege of %s" % t.name, "sub": "%d turn%s to go" % [n, "s" if n > 1 else ""], "kind": "gold" if u.side == "A" else "red"})
+		battle.emit("banner", {"text": "Siege of %s" % t.name, "sub": "They can hold out %d turn%s" % [n, "s" if n > 1 else ""] + ("" if u.side == "B" or Fall.cant_carry(self, u) != "" else ", or you can go over the walls"), "kind": "gold" if u.side == "A" else "red"})
 		battle.log_chron("%s laid siege to %s. The town falls in %d turn%s unless the besiegers are driven off." % [battle.chron_name(u), t.name, n, "s" if n > 1 else ""], "gold" if u.side == "A" else "bad")
 		_changed(t)
 		return
@@ -1445,6 +1445,7 @@ func recruit(side: String, t: Dictionary, k: String) -> Unit:
 	var u := b.mk_unit(k, side, h.q, h.r, o)
 	u.acted = true
 	WarWorks.used(self, t, "raise")
+	WarWorks.raised(self, side, t, k, cost, u)
 	if side == "A": b.log_chron("%s raised %s." % [t.name, u.name], "gold")
 	return u
 
@@ -1453,12 +1454,12 @@ func envoy_cost(t: Dictionary, side := "A") -> int: return Battle.jround((50 + 2
 
 func envoy_towns(u: Unit) -> Array:
 	if not u or not u.hero or u.side != "A": return []
-	return state.towns.filter(func(t): return t.side == "N" and HexMap.dist(u, cell(t)) <= 3)
+	return state.towns.filter(func(t): return t.side == "N" and not Fall.friend(t, "A") and HexMap.dist(u, cell(t)) <= 3)
 
 func send_envoys(u: Unit, t: Dictionary) -> bool:
 	var b := battle
 	var c := envoy_cost(t)
-	if not b.can_order(u) or gold("A") < c or t.side != "N" or HexMap.dist(u, cell(t)) > 3: return false
+	if not b.can_order(u) or gold("A") < c or t.side != "N" or Fall.friend(t, "A") or HexMap.dist(u, cell(t)) > 3: return false
 	state.gold.A = gold("A") - c
 	Gifts.visited(self, "A", t)
 	var gain := Gifts.goodwill(self, "A", t, 34 + (8 if HexMap.dist(u, cell(t)) <= 1 else 0) + Battle.jround(maxf(0, u.lvl - 4) * 1.5))
