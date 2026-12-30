@@ -56,6 +56,7 @@ func _go() -> void:
 	v.setup(nb, Campaign.create())
 	get_viewport().scaling_3d_scale = float(env("SCALE", "0.7"))
 	var n := nb.scenario as War
+	v.hud.modal = null
 	v.begin([{"c": "menon", "t": Reign.news(n)}])
 	for i in 30: await get_tree().process_frame
 	await shot("d-news")
@@ -67,10 +68,11 @@ func _go() -> void:
 	await shot("e-home")
 	var T: Array = n.state.reign.trophies
 	if T.size():
-		v.rig.look_at_point(v.field.cell_pos(nb.map.cells[int(T[0].i)]), 26.0)
+		v.rig.look_at_point(v.field.cell_pos(nb.map.cells[int(T[0].i)]), float(env("NEAR", "26")))
 		v.rig.snap()
 		for i in 6: await get_tree().process_frame
 		await shot("f-trophy")
+	if env("ONLY", "") == "trophy": print("DONE"); get_tree().quit(); return
 	v.rig.look_at_point(v.field.cell_pos(nb.map.at(nb.map.cols / 2, nb.map.rows / 2)), 90.0)
 	v.rig.snap()
 	for i in 6: await get_tree().process_frame

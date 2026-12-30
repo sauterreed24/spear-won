@@ -202,6 +202,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		add_child(falls)
 		counsel = CounselView.new(self)
 		add_child(counsel)
+		if Reign.on(b.scenario as War): add_child(ReignView.new(self))
 
 func _add_landing() -> void:
 	landing = LandingView.new(self)
@@ -2495,6 +2496,7 @@ func _hover_words(sp: Vector2) -> void:
 		if about == "" and war_ui and (sel == null or not rg.has(c.i if c else -1)):
 			about = war_ui.town_words(c)
 			if square: about += square.base_words(c, about != "")
+			if about == "" and c: about = ReignView.about(war_ui.w, c)
 		if about != "": hud.hover_tip(about); _hov_key = ""
 		else: _hex_words(c if sel and mode == "move" and not moved else null)
 		return
