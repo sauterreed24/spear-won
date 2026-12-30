@@ -232,7 +232,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			var sp: int = b.sp if b else 3
 			return "%s has %d skill point%s to spend. Press General on the treasury bar to choose. Statecraft skills bring in more money." % [H, sp, "" if sp == 1 else "s"]
 		"siege":
-			return "A town without walls falls the moment you march in. A walled town has to be besieged. Keep a company in it for 1 turn per level of wall, plus 1 for a capital. A stone-thrower within 2 hexes makes it quicker."
+			return "A town without walls falls the moment you march in. A walled town has to be besieged. Keep a company in it for 1 turn per level of wall, plus 1 for a capital. A stone-thrower within 2 hexes makes it quicker. Men on foot who are in it can also go over the walls the same day. That costs them men, and fewer with another company beside the town."
 		"supply":
 			return "A company more than 6 hexes from your nearest town goes hungry. It loses strength and morale every turn until it comes back."
 		"envoys":

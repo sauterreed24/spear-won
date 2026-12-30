@@ -918,4 +918,8 @@ What you see:
 - **He burns towns as well, each of them for his own reasons.** When he burns one of yours the men who got out of it come to you as a company.
 - **The company that kills a garrison may step into the town it was holding.** Before, you'd emptied the place and had to wait a turn to walk in.
 - **Some of the men of a town you give back march with you.** Bots that always spared or always sacked won 16 wars of 30 and one that always gave towns back won 7. With a company to show for it, it wins 13.
+- **A town you gave back takes no envoys from you.** The player gave Kamarina back, got a company, 170 a turn and 60 goodwill, and one embassy the next morning made it theirs again. You gave your word, so that way is shut.
+- **The ladders are offered on the panel that opens when you break the men outside,** with what they cost. It was the best thing in the update and the player who tried it never found it.
+- **A company raised this turn can be sent home for what it cost.** Asking twice before some purchases and not others was worse than asking about none, so nothing asks now and a mistake can be undone.
+- **The card says what each answer does to your name.** It used to be left for the player to guess.
 - **For the film a town's wall stands as high as a city's.** On the map it's low so that you can see over it, and nobody needs a ladder for a wall as high as his chin.

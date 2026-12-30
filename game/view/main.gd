@@ -2222,7 +2222,7 @@ func _pause_menu() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	vb.custom_minimum_size.x = 360
 	p.add_child(vb)
-	var t := UIKit.title("Battle paused", 32, UIKit.GOLD)
+	var t := UIKit.title("War paused" if view and view.b.mode == "war" else "Battle paused", 32, UIKit.GOLD)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
 	var sub := UIKit.label("%s, turn %d" % ["War for Sicily" if view.b.mode == "war" else FieldBattle.FIELDS[view.b.scenario.state.cfg.field].n if view.b.mode == "field" else camp.chapter_meta().n, view.b.turn], 16, UIKit.MUTED)

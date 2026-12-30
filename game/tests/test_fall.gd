@@ -245,3 +245,60 @@ func test_every_film_plays_to_its_end() -> void:
 		assert_false(v.get_children().any(func(x: Node) -> bool: return x is KingCharge or x.name == &"TheWall" and not x.is_queued_for_deletion()), "and put everything away")
 		assert_eq(Engine.time_scale, 1.0)
 	KingCharge.in_full = false
+
+## what a player who broke the men outside is offered on the spot (BattleView._offer_ground)
+func test_straight_over_the_walls_after_breaking_the_men_outside() -> void:
+	var w := _war()
+	var b := w.battle
+	for t: Dictionary in w.state.towns:
+		if t.side != "N" or t.cap: continue
+		var c := w.cell(t)
+		if b.unit_at(c): b.withdraw([b.unit_at(c)])
+		var by: Array = b.map.neighbors(c).filter(func(h: Cell) -> bool: return b.unit_at(h) == null and h.cost() < 99)
+		if by.is_empty(): continue
+		w.bld(t).walls = 1
+		var u := b.mk_unit("hoplite", "A", by[0].q, by[0].r, {"fac": w.fac_of("A")})
+		assert_eq(Fall.cant_carry(w, u, t), "")
+		var says := Fall.toll(w, u, t)
+		assert_gt(says, 0)
+		u.acted = true
+		b.place_unit(u, c)
+		w.on_move(u, c)
+		assert_false(t.siege.is_empty())
+		assert_false(Fall.carry(w, u), "their orders are spent")
+		var hp := u.hp
+		assert_true(Fall.carry(w, u, true))
+		assert_eq(roundi(hp - u.hp), says, "it costs what was said")
+		assert_eq(t.side, "A")
+		assert_true(u.acted)
+		return
+
+func test_a_town_you_gave_back_isnt_bought_back() -> void:
+	var w := _war()
+	var x := _taken(w)
+	Fall.answer(w, "free")
+	var h := w.battle.hero_of("A")
+	var c := w.cell(x.t)
+	var by: Array = w.battle.map.within(c, 2).filter(func(o: Cell) -> bool: return w.battle.unit_at(o) == null and o.cost() < 99)
+	w.battle.place_unit(h, by[0])
+	w.state.gold.A = 5000
+	assert_false(w.envoy_towns(h).has(x.t))
+	assert_false(w.send_envoys(h, x.t))
+	assert_true(w.pay_town(h).get("name", "") != x.t.name)
+
+func test_a_new_company_can_be_sent_home() -> void:
+	var w := _war()
+	var t := w.cap_town("A")
+	w.state.gold.A = 3000
+	var k: String = w.recruitable(w.fac_of("A"), w.bld(t), t, "A")[0]
+	var n := w.battle.side_units("A").size()
+	var u := w.recruit("A", t, k)
+	assert_eq(WarWorks.levy(w, "A", t, k).size(), 1)
+	assert_true(WarWorks.send_home(w, "A", t, k))
+	assert_eq(w.gold("A"), 3000)
+	assert_eq(w.battle.side_units("A").size(), n)
+	assert_false(u.alive() and w.battle.units.has(u))
+	assert_false(WarWorks.send_home(w, "A", t, k))
+	w.recruit("A", t, k)
+	w.battle.turn += 1
+	assert_true(WarWorks.levy(w, "A", t, k).is_empty())

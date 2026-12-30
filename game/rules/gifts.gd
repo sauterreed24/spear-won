@@ -182,7 +182,7 @@ static func _wine(w: War, side: String) -> void:
 static func _sicels(w: War, side: String) -> void:
 	if not has(w, side, "Kale Akte"): return
 	for t: Dictionary in w.towns_of("N"):
-		if w.is_coast(w.cell(t)): continue
+		if w.is_coast(w.cell(t)) or Fall.friend(t, side): continue
 		t.fav[side] = War._i(t.fav.get(side, 0)) + SICELS
 		if t.fav[side] >= 100: w.join_town(t, side)
 		else: w.emit_town(t)
