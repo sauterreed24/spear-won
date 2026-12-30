@@ -45,6 +45,7 @@ func ask() -> void:
 		await v._let_finish(3.0)
 		if v.war_ui: v.war_ui.close()
 		if v._saved_view.is_empty(): v._saved_view = {"t": v.rig._goal_target, "d": v.rig._goal_dist, "y": v.rig._goal_yaw}
+		_evening()
 		_draw_all()
 		Audio.sfx("war_canvas")
 		Audio.sfx("op_lamp")
@@ -52,10 +53,57 @@ func ask() -> void:
 	var who := await CounselCards.put(v)
 	Counsel.take(w, who)
 	_wipe()
+	_morning()
 	v._refresh()
 	await v.play(v.b.take_events())
 	v._sync()
 	v._pull_back()
+
+# ------------------------------------------------------------------ the evening
+
+const MOON := Color("#8fa6ff")
+var _day := {}                 ## the light as it was, while it's evening
+var _fires: Node3D
+var _sky_tw: Tween
+
+## the sun goes down over the island and the fires are lit: three to a company, yours and any of his you can see, and a lamp in every town
+func _evening() -> void:
+	var f := v.field
+	if not is_instance_valid(f.sun) or not is_instance_valid(f.env) or _day.size(): return
+	var e: Environment = f.env.environment
+	_day = {"sun": f.sun.light_energy, "col": f.sun.light_color, "amb": e.ambient_light_energy, "exp": e.tonemap_exposure}
+	if _sky_tw: _sky_tw.kill()
+	_sky_tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	_sky_tw.tween_property(f.sun, "light_color", Color("#ff8a4a"), 0.7)
+	_sky_tw.tween_property(f.sun, "light_energy", float(_day.sun) * 0.6, 0.7)
+	_sky_tw.tween_property(e, "ambient_light_energy", float(_day.amb) * 0.42, 1.6)
+	_sky_tw.chain().tween_property(f.sun, "light_color", MOON, 0.9)
+	_sky_tw.parallel().tween_property(f.sun, "light_energy", float(_day.sun) * 0.24, 0.9)
+	var list := []
+	for u in v.b.units:
+		if not u.alive() or u.unseen or u.routed or u.side == "N": continue
+		var at := v.field.cell_pos(v.b.hex_of(u))
+		for k in 3:
+			var a := (k * 2.1 + u.id) * 1.0
+			list.append([at + Vector3(cos(a) * 2.6, 2.0, sin(a) * 2.6), 2.3 + 0.4 * sin(u.id * 1.7 + k)])
+	for t: Dictionary in w.state.towns:
+		var at := v.field.cell_pos(w.cell(t))
+		for k in 2: list.append([at + Vector3(1.7 - k * 3.1, 2.6, 0.9 + k * 0.7), 1.5])
+	_fires = Field.flame_mesh(list, 1.1)
+	add_child(_fires)
+
+func _morning() -> void:
+	if _day.is_empty(): return
+	var f := v.field
+	if _sky_tw: _sky_tw.kill()
+	if is_instance_valid(f.sun) and is_instance_valid(f.env):
+		var e: Environment = f.env.environment
+		_sky_tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		_sky_tw.tween_property(f.sun, "light_color", _day.col, 0.8)
+		_sky_tw.tween_property(f.sun, "light_energy", _day.sun, 0.8)
+		_sky_tw.tween_property(e, "ambient_light_energy", _day.amb, 0.8)
+	_day = {}
+	if is_instance_valid(_fires): _fires.queue_free()
 
 func _from() -> Vector3:
 	var L := Scheme.packs(w, "A")
