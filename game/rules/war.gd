@@ -1364,6 +1364,7 @@ func join_town(t: Dictionary, side: String, how := "") -> void:
 	_changed(t)
 	Gifts.taken(self, null, t, "N")
 	Scheme.took(self, t, side)
+	Counsel.took(self, t, side, "paid")
 
 ## a general cut down in a fight is carried off for three turns of his own side. One caught while his army is being ridden
 ## down is taken, which is WarPursuit's business, and that is the last of him in this war (generalDown -1)

@@ -39,7 +39,7 @@ Full design: `docs/r29-the-kings-table.md`.
 
 Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
-## R28. The fall of a city (in progress)
+## R28. The fall of a city (done Dec 30)
 
 Full design: `docs/r28-the-fall-of-a-city.md`.
 
@@ -49,7 +49,7 @@ Full design: `docs/r28-the-fall-of-a-city.md`.
 - **He does it too,** each of them for his own reasons.
 - **New decisions:** wait or climb, what to do with the people inside, and what name to have by the time you reach his capital.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r28-war.txt`), [x] on screen, films and sound, [x] talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r28-war.txt`), [x] on screen, films and sound, [x] talk and Library, [x] random clicks and an outsider, whose top five are fixed, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
 ## R27. The Dead King rides (done Dec 30)
 

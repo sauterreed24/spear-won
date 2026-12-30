@@ -3428,8 +3428,17 @@ func _end_it() -> void:
 	_apply_hurry()
 	busy = false
 	if b.over: return
+	_not_the_sea()
 	await _after()
 	_autosave()
+
+## in War a turn that would open on empty sea or on nobody of yours opens on the general
+func _not_the_sea() -> void:
+	if b.mode != "war": return
+	var ours := b.side_units("A").filter(func(u: Unit) -> bool: return nodes.has(u.id))
+	if ours.is_empty() or ours.any(func(u: Unit) -> bool: return nodes[u.id].position.distance_to(rig._goal_target) < rig._goal_dist * 0.6): return
+	var h := b.hero_of("A")
+	rig.look_at_point(nodes[(h if h and nodes.has(h.id) else ours[0]).id].position)
 
 ## has he command left that somebody without an order could use on an enemy within reach?
 func _worth_asking() -> bool:

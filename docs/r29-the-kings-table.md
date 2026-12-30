@@ -19,7 +19,7 @@ Only the enemy has grand plans today. You have standing orders and a list of tow
 | **The army** | Break one army of his in the field | 7 | He loses 8 will on top. Your best company there goes up a level |
 | **The man** | Bring his general down, or beat him man to man | 7 | He loses 8 will on top. His next scheme starts two turns late |
 | **The road** | Hold two named towns together for a full turn | 9 | He loses 10 will. A company comes to you from the people who live along it |
-| **The gates** | Two more towns yours or your friends without a blow struck at either | 7 | He loses 6 will. 600 drachmae |
+| **The gates** | Two more towns come over with no blow struck at either, bought, starved or talked round | 7 | He loses 6 will. 600 drachmae |
 | **The seat** | Besiege his capital, or have it | 9 | He loses 12 will, and his men get no pay that turn |
 
 - The towns, the army and the days come off the map you're playing, the way his do, and a plan that can't be done isn't offered.

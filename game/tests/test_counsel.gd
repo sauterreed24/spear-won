@@ -80,6 +80,15 @@ func test_two_gates_without_a_blow() -> void:
 	assert_true(Counsel.plan(w).is_empty())
 	assert_eq(w.gold("A"), g + Counsel.PURSE)
 
+func test_a_town_talked_round_counts_as_much_as_one_that_was_paid() -> void:
+	var w := _war()
+	_plan(w, "gates", "ptolemy")
+	var L: Array = w.towns_of("N").slice(0, 2)
+	w.join_town(L[0], "A")
+	assert_eq(Counsel.plan(w).got, [int(L[0].i)])
+	w.join_town(L[1], "A")
+	assert_true(Counsel.plan(w).is_empty(), "both of them, so it has come off")
+
 func test_out_of_days() -> void:
 	var w := _war()
 	_plan(w, "man", "perdiccas")
