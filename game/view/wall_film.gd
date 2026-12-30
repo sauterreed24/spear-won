@@ -104,17 +104,19 @@ static func play(v: BattleView, e: Dictionary) -> void:
 		f.move(top + out * 3.7 + along * hand * 1.7 + UP * 1.0, top + UP * 0.95, 1.7)
 		await f.rest(1.7)
 	if f.on():
-		# and it goes down to what it is on the map while the view goes home
+		# and it goes down to what it is on the map while the view goes home, once that is far enough off for nobody to see them step away
 		var at := wall.origin.y
 		var tw := f.create_tween()
+		tw.tween_interval(0.52 / f.pace)
+		tw.tween_callback(func() -> void:
+			f.also = Callable()
+			if is_instance_valid(flag.node): (flag.node as Node3D).visible = false
+			for m: Dictionary in men + theirs: crowd.place(m.h, _nothing()))
 		tw.tween_method(func(q: float) -> void:
-			if is_instance_valid(set_): set_.scale.y = q; set_.position.y = at * (1.0 - q), 1.0, 0.3, 0.4 / f.pace)
+			if is_instance_valid(set_): set_.scale.y = q; set_.position.y = at * (1.0 - q), 1.0, 0.3, 0.25 / f.pace)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(set_): set_.visible = false
 			for x: Variant in low: if is_instance_valid(x): (x as Node3D).visible = true)
-		if is_instance_valid(flag.node): (flag.node as Node3D).visible = false
-		f.also = Callable()
-		for m: Dictionary in men + theirs: crowd.place(m.h, _nothing())
 		await f.close(0.9)
 	for m: Dictionary in men + theirs: crowd.remove(m.h)
 	men.clear(); theirs.clear()
