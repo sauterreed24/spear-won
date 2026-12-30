@@ -170,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh()}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh(), "counsel": Counsel.fresh()}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none, and `captains` the men that power still has from it (WarCaptains.recall)
@@ -334,7 +334,7 @@ func relink() -> void:
 	Gifts.refresh(self)
 	Once.settle(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall", "counsel"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -358,7 +358,7 @@ func _bring_up_to_date() -> void:
 
 ## what of all this could change what he means to do (Battle.world_hash). Asked all the time, so it stays short
 func fingerprint() -> int:
-	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"]), Battle._whole(state.captains), Battle._whole(state.once), Battle._whole(state.fall)])
+	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"]), Battle._whole(state.captains), Battle._whole(state.once), Battle._whole(state.fall), Battle._whole(state.counsel)])
 	for t: Dictionary in state.towns: h = h * 31 + hash(t.side) + (0 if t.siege.is_empty() else 7 + _i(t.siege.left) * 2 + int(t.siege.side == "A"))
 	return h
 
@@ -948,7 +948,7 @@ func cell_heal(u: Unit, h: Cell) -> int:
 
 ## the scutum: Roman levies take 15% less from missiles
 func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
-	var k := Scheme.hit(self, a, mods) * Once.hit(self, a, mods) * Fall.desperate(self, a, d)
+	var k := Scheme.hit(self, a, mods) * Once.hit(self, a, mods) * Fall.desperate(self, a, d) * Counsel.hit(self, a, d, mods)
 	var soft := streets(a, d, ranged)
 	if soft < 1.0:
 		mods.append(["In the streets", soft])
@@ -1221,7 +1221,7 @@ func _turn_start(side: String) -> void:
 	Fall.turn(self, side)
 	Will.turn(self, side)
 	Will.rise(self, side)
-	if side == "A": Peace.turn(self); WarTalk.morning(self)
+	if side == "A": Peace.turn(self); WarTalk.morning(self); Counsel.turn(self, side)
 	if side == "B": await ai_turn()
 	if side == "A": _maybe_event()
 
@@ -1307,6 +1307,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool, how := "stree
 	Gifts.taken(self, u, t, prev)
 	Scheme.took(self, t, u.side)
 	Fall.took(self, u, t, prev, how)
+	Counsel.took(self, t, u.side, how)
 
 ## a town has gone from one side to the other: what it costs the side that had it. Its capital costs most, and the court moves
 func _lost(t: Dictionary, was: String) -> void:
@@ -1381,6 +1382,7 @@ func on_death(d: Unit) -> void:
 	WarCaptains.caught(self, d)
 	WarTale.fell(self, d)
 	Scheme.fell(self, d)
+	Counsel.fell(self, d)
 	if d.side == "N":
 		var t := town_at(battle.hex_of(d))
 		if not t.is_empty(): emit_town(t)

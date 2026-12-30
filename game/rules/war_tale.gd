@@ -164,6 +164,7 @@ static func page(w: War) -> Array:
 	elif got.size(): out.append({"h": "Towns", "x": "You took %s, %s first on turn %d and %s last on turn %d." % [_num(got.size()), got[0][1], got[0][0], got[-1][1], got[-1][0]], "k": ""})
 	if Battles.told(w) != "": out.append({"h": "Battles", "x": Battles.told(w), "k": ""})
 	if Fall.told(w) != "": out.append({"h": "Cities", "x": Fall.told(w), "k": ""})
+	if Counsel.told(w) != "": out.append({"h": "Plan", "x": Counsel.told(w), "k": ""})
 	var b := best(w)
 	if b.size(): out.append({"h": "Best", "x": "The %s, level %d. They destroyed %s of his companies%s." % [b.n, b.lvl, _num(b.kills), "" if b.alive else " before they were lost themselves"], "k": ""})
 	var f: Dictionary = _of(w).get("fell", {})
