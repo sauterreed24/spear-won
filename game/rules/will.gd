@@ -37,7 +37,7 @@ const WIND_FROM := {"car": "Africa", "rom": "Italy", "syr": "Corinth", "mac": "M
 const WHY := {"lost": "Town lost", "taken": "Town taken", "capital": "Capital lost", "general": "General down", "broken": "Army broken", "dead": "Company lost", "quarters": "Three quarters lost",
 	"weary": "Tired of the war", "refused": "Peace refused", "given": "Town given up", "truce": "Truce broken", "ruined": "Scheme ruined", "named": "Scheme named and ruined",
 	"late": "Scheme ran out of days", "throw_won": "Last throw won", "throw_theirs": "Lost to a last throw", "throw_lost": "Last throw lost", "throw_late": "Last throw ran out of days",
-	"off": "Scheme came off", "nobody": "Nobody left", "nowhere": "No town left"}
+	"off": "Scheme came off", "king": "The king is dead", "refused_vow": "The gods refused him", "nobody": "Nobody left", "nowhere": "No town left"}
 
 static func fresh() -> Dictionary: return {"A": START, "B": START}
 static func fresh_wind() -> Dictionary: return {"A": {"used": false, "turn": -1, "port": -1, "ids": []}, "B": {"used": false, "turn": -1, "port": -1, "ids": []}}

@@ -230,8 +230,8 @@ static func settle(b: Battle) -> void:
 static func _verdict(b: Battle, f: Dictionary) -> String:
 	var who := "A" if b.turn_side != "B" else "B"
 	var they := Army.other(who)
-	if Army.broken(b, they, f) and not (Army.broken(b, who, f) and Army._spent(b, who, f)): return they
-	return who if Army.broken(b, who, f) else ""
+	if Army.broken(b, they, f) and not Once.stands(b, f, they) and not (Army.broken(b, who, f) and Army._spent(b, who, f)): return they
+	return who if Army.broken(b, who, f) and not Once.stands(b, f, who) else ""
 
 static func _break(b: Battle, f: Dictionary, side: String) -> void:
 	f.broke = side
@@ -261,7 +261,7 @@ static func _break(b: Battle, f: Dictionary, side: String) -> void:
 	# on his turn they run one at a time, with room for the screen to draw (Battle.run_ai). On ours it can't wait
 	if b.phase != "enemy": run_off(b, false)
 
-static func _lord(u: Unit) -> bool: return u.boss != "" or u.hero
+static func _lord(u: Unit) -> bool: return u.boss != "" or u.hero or u.king
 
 static func _near(w: War, i: int) -> String:
 	return " near %s" % Sea.near_town(w, w.battle.map.cells[i]) if i >= 0 else ""
@@ -290,6 +290,7 @@ static func run_off(b: Battle, slow := true) -> void:
 			gone.append(u)
 		_clear(b, f)
 		Will.add(b.scenario, side, Will.BROKEN, "broken")
+		Once.broke(b.scenario, f, side)
 		Scheme.broke(b.scenario, f, side)
 
 ## nobody who is running stops by the wagons

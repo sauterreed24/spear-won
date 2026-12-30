@@ -210,7 +210,7 @@ static func toll(b: Battle, a: Unit, d: Unit, f: Dictionary) -> Dictionary:
 	var many := fielded(b, d.side, fld)
 	var side := FLANK if f.a.flank and (int(s.ft) != b.turn or int(s.fn) * FLANK < flank_most(fld)) else 0
 	var part := _loss(fld) * (float(fld[d.side].ids[d.id]) if fld.size() else float(d.maxhp)) / maxf(1.0, _whole(b, d.side, fld)) if _in(d, fld) else 0.0
-	var runs: bool = not d.routed and not d.firm and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank, f.a.press) <= 0.0
+	var runs: bool = not d.routed and not d.firm and not Once.fast(b, d) and d.boss == "" and not d.hero and not d.king and d.mor - b.dread(d, f.a.dmg, a, f.a.flank, f.a.press) <= 0.0
 	# [what it costs, are they out of the fight] if the blow destroys them, and if it doesn't
 	var dead := side + part * (1.0 - ROUTED if d.routed else 1.0) + Plan.would_cost(b, d, true, f.a.flank > 0)
 	if d.boss != "" or (d.hero and fld.size()): dead += clampf(was - dead - LORD_FLOOR, 0.0, LORD)

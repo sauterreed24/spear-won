@@ -127,7 +127,7 @@ func _spend() -> void:
 		var opts := w.recruitable(fac, bb, t, "A").filter(func(k): return DB.unit(k).cls != "siege")
 		for made in 2:
 			if b.side_units("A").size() >= 16 or w.net_income("A") < -10: break
-			var army := b.side_units("A").filter(func(u): return not u.hero)
+			var army := b.side_units("A").filter(func(u): return not u.hero and not u.king)
 			var nl := army.filter(func(u): return u.cls in ["skirm", "missile"]).size()
 			var best := ""
 			var bv := -1e9
@@ -173,7 +173,7 @@ func _campaign() -> void:
 	tactics.with = [] as Array[Unit]
 	lead = null
 	towns = {}
-	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and not w.state.broken.has(u.id))
+	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.king and not u.routed and not w.state.broken.has(u.id))
 	var stay: Array[Unit] = []
 	for u in free: u.order = "with"
 	for u in b.side_units("A"): u.goal_q = -9999; u.goal_r = -9999
@@ -275,7 +275,7 @@ func _shut_him_in() -> void:
 	if wall.is_empty(): wall = _pass()
 	var h := b.hero_of("A")
 	var stay: Array[Unit] = []
-	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and not w.state.broken.has(u.id) and u.cls != "siege")
+	var free: Array[Unit] = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.king and not u.routed and not w.state.broken.has(u.id) and u.cls != "siege")
 	for u in b.side_units("A"): u.goal_q = -9999; u.goal_r = -9999
 	for u in free.duplicate():
 		var t := w.town_at(b.hex_of(u))
@@ -552,7 +552,7 @@ func _enter() -> void:
 		if b.unit_at(c) != null or off.has(c.i) or (t.side == "N" and not towns.has(c.i) and w.town_worth("A", t) <= 0): continue
 		var best: Unit = null
 		for u in b.side_units("A"):
-			if u.hero or not b.can_order(u) or b.cp < b.cost(u) or u.cls == "siege" or HexMap.dist(u, c) > u.mv or not Gifts.besieges(w, u, t) or b.in_contact(u): continue
+			if u.hero or u.king or not b.can_order(u) or b.cp < b.cost(u) or u.cls == "siege" or HexMap.dist(u, c) > u.mv or not Gifts.besieges(w, u, t) or b.in_contact(u): continue
 			if Standing.keeps_town(b, u) and w.town_at(b.hex_of(u)).cap: continue
 			if not b.move_range(u).has(c.i): continue
 			if best == null or b.cost(u) * 100 - u.hp < b.cost(best) * 100 - best.hp: best = u
@@ -567,7 +567,7 @@ func _buy() -> void:
 		var c := w.cell(t)
 		if not towns.has(c.i) or b.unit_at(c) == null or w.gold("A") < w.pay_cost("A", t) + IDLE or Standing.courted(w, t): continue
 		for u in b.side_units("A"):
-			if u.hero or not b.can_order(u) or b.cp < b.cost(u) or w.pay_town(u) != t or w.can_pay(u) != "": continue
+			if u.hero or u.king or not b.can_order(u) or b.cp < b.cost(u) or w.pay_town(u) != t or w.can_pay(u) != "": continue
 			b.pay(u)
 			if w.pay_gates(u): return
 
@@ -576,6 +576,8 @@ const IDLE := 200               ## silver it keeps back for wages and men before
 ## the best blows for the command there is, then the general, then whoever has to be marched somewhere
 func _fight() -> void:
 	var h := b.hero_of("A")
+	Once.bot(w)
+	if b.over: return
 	tactics._commands(h)
 	# he leads the way when there's nobody about to stop him, so that the rest can close up on him as the turn ends
 	var alone := h == null or b.nearest_dist(h, b.side_units("B").filter(func(e: Unit) -> bool: return not e.routed)) > FOES
@@ -613,7 +615,7 @@ func _ride(h: Unit) -> void:
 ## whom a company could strike this turn and what that is worth: {u, d, h, s}, {} when nothing is
 func _best_blow(u: Unit) -> Dictionary:
 	var out := {}
-	if u.hero or not b.can_order(u) or b.cp < b.cost(u) or u.cls == "siege" and u.moved_now: return out
+	if u.hero or u.king or not b.can_order(u) or b.cp < b.cost(u) or u.cls == "siege" and u.moved_now: return out
 	var rg: Dictionary = {b.hex_of(u).i: {"h": b.hex_of(u)}} if u.cls == "siege" or Standing.keeps_town(b, u) else b.move_range(u)
 	var foes := b._foes_of("A").filter(func(d: Unit) -> bool:
 		if d.ai == "watch" or HexMap.dist(u, d) > u.mv + u.rng.y + 1: return false
@@ -651,7 +653,7 @@ func _blows() -> void:
 
 ## whoever has somewhere to be and has to be told: the capital first, then the longest way
 func _by_hand() -> void:
-	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and u.goal_q != -9999 and b.can_order(u) and not Standing._besieging(b, u))
+	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.king and u.goal_q != -9999 and b.can_order(u) and not Standing._besieging(b, u))
 	var cap := w.cap_cell("A")
 	var rank := func(u: Unit) -> int: return (0 if cap and u.goal_q == cap.q and u.goal_r == cap.r else 100 if u.order == "with" else 50) * 10 - HexMap.dist(u, b.map.hex_at(u.goal_q, u.goal_r)) + b.cost(u) * 20
 	men.sort_custom(func(x: Unit, y: Unit) -> bool: return rank.call(x) < rank.call(y) or (rank.call(x) == rank.call(y) and x.id < y.id))
@@ -677,7 +679,7 @@ func _grab() -> void:
 	if not Scheme.out(w) or w.state.scheme.kind == "bleed" or Peace.truce(w): return
 	var base: Cell = b.map.cells[War._i(w.state.scheme.base)]
 	var need := Scheme.robbers(w)
-	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.routed and u.cls != "siege" and not w.state.broken.has(u.id))
+	var men := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and not u.king and not u.routed and u.cls != "siege" and not w.state.broken.has(u.id))
 	var there := men.filter(func(u: Unit) -> bool: return HexMap.dist(u, base) <= Scheme.ROB_NEAR)
 	var stay := there.slice(0, need)
 	var go := []

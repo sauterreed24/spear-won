@@ -43,7 +43,7 @@ func _init() -> void:
 		bot.taste = said.get("raise", "")
 		var o := {"p": a[0], "f": a[1], "size": a[2], "diff": float(a[3]), "seed": s, "caps": HexMap.dist(w.cap_cell("A"), w.cap_cell("B")) if w.cap_cell("A") and w.cap_cell("B") else 0, "takes": 0, "take_turns": 0, "met": 0, "stall": false, "blind": blind,
 			"begun": {}, "ruined": {}, "off": {}, "dropped": 0, "named": 0, "broke": {"A": 0, "B": 0}, "leads": 0, "wind": 0, "ways": [], "line": [], "why_will": {}, "town_takes": {}, "town_turns": {}, "first": "", "raised": {}, "said": said,
-			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": [], "throws": [], "caps_new": 0, "caps_back": 0, "caps_away": 0, "caps_taken": 0, "caps_twice": 0}
+			"block": bot.blocks, "quiet": 0, "big": 0, "pent": 0, "pent_line": [], "throws": [], "once": [], "caps_new": 0, "caps_back": 0, "caps_away": 0, "caps_taken": 0, "caps_twice": 0}
 		var free0 := {}
 		var ever := {}
 		var was := {}
@@ -79,6 +79,9 @@ func _init() -> void:
 			var blow := false
 			for e in b.events:
 				if e.e == "throw": o.throws.append([e.side, e.what, e.k, t1])
+				if e.e == "once" and e.what in ["called", "goes", "killed", "given", "refused"]: o.once.append([e.side, e.what, e.k, t1])
+				if e.e == "king_charge" and e.has("kind"): o.once.append([e.side, "ride", e.kind, t1, e.hits.size(), int(e.held) > 0])
+				if e.e == "once" and e.what == "fall": o.once.append([e.side, "ride", "engines", t1, e.ids.size(), false])
 				if e.e != "clash": continue
 				var x := b.unit_by_id(int(e.a))
 				var y := b.unit_by_id(int(e.d))

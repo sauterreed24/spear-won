@@ -130,7 +130,7 @@ static func _held(w: War, i: int) -> bool: return w.town_at(_c(w, i)).get("side"
 static func _all_held(w: War) -> bool: return _s(w).targets.size() > 0 and _s(w).targets.all(func(i: int) -> bool: return _held(w, i))
 
 ## can this company be sent anywhere: a town's own militia can't, nor men who have broken
-static func _able(w: War, u: Unit) -> bool: return u.boss == "" and not u.hero and u.guard == 0 and not u.routed and not w.state.broken.has(u.id)
+static func _able(w: War, u: Unit) -> bool: return u.boss == "" and not u.hero and not u.king and u.guard == 0 and not u.routed and not w.state.broken.has(u.id)
 static func _field(w: War) -> Array[Unit]: return w.battle.side_units("B").filter(func(u: Unit) -> bool: return _able(w, u) and u.cls != "siege")
 static func general(w: War) -> Unit:
 	for u in w.battle.side_units("B"): if u.boss != "": return u

@@ -38,7 +38,7 @@ static func of(w: War, side: String) -> Dictionary: return w.state["throw"][side
 static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 static func live(w: War, side: String) -> bool: return of(w, side).stage in ["called", "out"]
 static func _men(w: War, side: String) -> Array:
-	return w.battle.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and u.boss == "" and u.guard == 0 and not u.routed and not w.state.broken.has(u.id) and u.t != "militia")
+	return w.battle.side_units(side).filter(func(u: Unit) -> bool: return not u.hero and not u.king and u.boss == "" and u.guard == 0 and not u.routed and not w.state.broken.has(u.id) and u.t != "militia")
 
 ## what the lost towns cost this side as its turn starts, 0 or Will.QUARTERS. The screen asks too
 static func wears(w: War, side: String) -> int:

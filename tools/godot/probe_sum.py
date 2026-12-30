@@ -129,6 +129,15 @@ if kind == "war":
     if any("caps_new" in r for r in rows):
         n = max(1, len(rows)); add = lambda k: sum(r.get(k, 0) for r in rows); gone, got = add("caps_away"), add("caps_taken")
         print(f"  his captains: {add('caps_new') / n:.1f} new and {add('caps_back') / n:.1f} back in a war, {gone / n:.1f} got away and {got / n:.1f} taken ({100 * got / max(1, gone + got):.0f}% of those beaten, 30% to 60% wanted). One beaten twice in {sum(r.get('caps_twice', 0) > 0 for r in rows)} wars of {n}")
+    if any(r.get("once") for r in rows):
+        for x, name in (("A", "yours"), ("B", "his")):
+            T = [t for r in rows for t in r.get("once", []) if t[0] == x]
+            c = [t for t in T if t[1] == "called"]
+            rides = [t for t in T if t[1] == "ride"]
+            won = sum(r["win"] for r in rows if any(t[0] == x and t[1] == "called" for t in r.get("once", [])))
+            print(f"  once a war, {name}: called in {len(c)} wars of {len(rows)} (won {won}), turn {st.median([t[3] for t in c]) if c else '-'}; "
+                  f"{len(rides)} strokes on {st.mean([t[4] for t in rides]) if rides else 0:.1f} companies, {sum(t[5] for t in rides)} stopped; "
+                  + ", ".join(f"{k} {sum(t[1] == k for t in T)}" for k in ("killed", "given", "refused", "goes")))
     if any("throws" in r for r in rows):
         for x, name in (("B", "his"), ("A", "ours")):
             T = [t for r in rows for t in r.get("throws", []) if t[0] == x]
