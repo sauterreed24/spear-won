@@ -144,3 +144,19 @@ func test_every_trophy_wears_the_losers_armour() -> void:
 		var m := (t.get_child(0) as MeshInstance3D).mesh
 		assert_eq(m.get_surface_count(), 2, k)
 		assert_gt(m.get_aabb().size.y, 1.8, k)
+
+func test_the_best_you_keep_take_the_name_of_a_field_they_won() -> void:
+	var w := _won()
+	var L := Reign.companies(w)
+	L[1].kills = 3
+	L[2].kills = 0
+	w.state.battles = [{"id": 1, "n": "The Battle under the Walls of Henna", "t": 5, "at": 0, "A": 5, "B": 5, "won": "A", "end": 8}, {"id": 2, "n": "The Second Battle of Henna", "t": 9, "at": 0, "A": 5, "B": 5, "won": "A", "end": 9},
+		{"id": 3, "n": "The Battle on the Halycus", "t": 9, "at": 0, "A": 5, "B": 5, "won": "B", "end": 9}, {"id": 4, "n": "The Battle on the Simeto", "t": 9, "at": 0, "A": 5, "B": 5, "won": "A", "end": 9}]
+	var H := Reign.honours(w, L)
+	assert_eq(H, {L[0].id: "Henna " + L[0].name, L[1].id: "Simeto " + L[1].name})
+	var n := Reign.next(w, [L[0].id, L[1].id], ["walls", "chest"], 9).scenario as War
+	assert_true(n.battle.side_units("A").any(func(u: Unit) -> bool: return u.name == "Henna " + L[0].name and u.kills == 7))
+	# and they've got it for good
+	var again: Unit = n.battle.side_units("A").filter(func(u: Unit) -> bool: return u.name == "Henna " + L[0].name)[0]
+	n.state.battles = [{"id": 1, "n": "The Battle of Gela", "t": 5, "at": 0, "A": 5, "B": 5, "won": "A", "end": 8}]
+	assert_false(Reign.honours(n, [again]).has(again.id))

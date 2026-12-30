@@ -62,6 +62,26 @@ static func companies(w: War) -> Array:
 	L.sort_custom(func(x: Unit, y: Unit) -> bool: return [x.kills * 3 + x.lvl, x.lvl, -x.id] > [y.kills * 3 + y.lvl, y.lvl, -y.id])
 	return L
 
+## a company takes the name of a field it helped to win and carries it from then on. There's one name for each battle won, the best of those you keep
+## come first, and whoever has a name already keeps the one they've got: {id: the new name}
+static func honours(w: War, kept: Array) -> Dictionary:
+	var out := {}
+	var had: Array = w.battle.units.map(func(u: Unit) -> String: return u.name)
+	var men := kept.filter(func(u: Unit) -> bool: return u.kills > 0 and u.name == str(DB.unit(u.t).n))
+	men.sort_custom(func(a: Unit, b: Unit) -> bool: return [a.kills, a.lvl, -a.id] > [b.kills, b.lvl, -b.id])
+	for x: Dictionary in Battles.all(w):
+		if x.won != "A" or men.is_empty(): continue
+		var at := field_of(w, str(x.n))
+		if at == "" or had.any(func(n: String) -> bool: return n.begins_with(at + " ")): continue
+		var u: Unit = men.pop_front()
+		out[u.id] = "%s %s" % [at, u.name]
+		had.append(out[u.id])
+	return out
+## "The Second Battle under the Walls of Henna" is Henna
+static func field_of(w: War, n: String) -> String:
+	for t: Dictionary in w.state.towns: if n.contains(t.name): return t.name if str(t.name).length() < 13 else str(t.name).get_slice(" ", 0)
+	return n.get_slice(" on the ", 1) if n.contains(" on the ") else ""
+
 ## where the next one will turn up. Macedon can come ashore anywhere
 static func seat(w: War, foe: String) -> Dictionary:
 	if foe == "mac": return {}
@@ -152,9 +172,10 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 	var cap := n.cap_cell("A")
 	n._general_at("A", cap)
 	var at := n._spots(cap, kept.size())
+	var called := honours(w, kept)
 	for i in mini(at.size(), kept.size()):
 		var u: Unit = kept[i]
-		var m := b.mk_unit(u.t, "A", at[i].q, at[i].r, {"fac": u.fac, "lvl": u.lvl + (1 if "train" in works else 0), "name": u.name})
+		var m := b.mk_unit(u.t, "A", at[i].q, at[i].r, {"fac": u.fac, "lvl": u.lvl + (1 if "train" in works else 0), "name": called.get(u.id, u.name)})
 		m.kills = u.kills
 		m.doct = u.doct.duplicate()
 	var walls: Array = T.towns.filter(func(t: Dictionary) -> bool: return t.side == "A" and not t.cap)

@@ -13,6 +13,7 @@ var keep: Array = []           ## ids
 var works: Array = []
 var _men := {}                 ## id -> its row
 var _jobs := {}                ## key -> its row
+var _named: Label
 var _five: Label
 var _two: Label
 var _go: Button
@@ -55,6 +56,8 @@ func ask(war: War) -> Dictionary:
 	a.add_child(g)
 	var all := Reign.companies(w)
 	for u: Unit in all.slice(0, 14): g.add_child(_man(u, g.columns == 2))
+	_named = text("", 16, UIKit.GOLD)
+	a.add_child(_named)
 	a.add_child(text("The rest take land here. Three companies of them will stand on the walls nearest to him.", 15, UIKit.MUTED))
 	_two = UIKit.title("", 21)
 	c.add_child(_two)
@@ -132,6 +135,13 @@ func _mark() -> void:
 	for k: String in _jobs: _jobs[k].on = k in works; _jobs[k]._dress()
 	_five.text = "The %s you keep, %d of %d" % ["five" if most() == 5 else "companies", keep.size(), most()]
 	_two.text = "There's time for two of these" if works.is_empty() else "And one more" if works.size() == 1 else "That's the two winters"
+	var H := Reign.honours(w, Reign.companies(w).filter(func(u: Unit) -> bool: return u.id in keep))
+	for id: int in _men:
+		var l := _men[id].hbox.get_child(1) as Label
+		l.text = H.get(id, w.battle.unit_by_id(id).name)
+		l.add_theme_color_override("font_color", UIKit.GOLD if H.has(id) else UIKit.CREAM)
+	_named.text = "" if H.is_empty() else "%s the name of the field where %s broke his army." % ["One company takes" if H.size() == 1 else "%s companies take" % ["", "", "Two", "Three", "Four", "Five"][H.size()], "it" if H.size() == 1 else "they"]
+	_named.visible = _named.text != ""
 	_go.disabled = not ready_()
 	_go.text = "Let him come" if ready_() else "Pick %s" % ("your companies" if keep.size() < most() else "two things to do" if works.is_empty() else "one more thing to do")
 
