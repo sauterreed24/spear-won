@@ -1017,10 +1017,11 @@ func _winter(w: War) -> bool:
 	camp = Campaign.create()
 	Landing.by_itself = false
 	WarTalk.another_war()
+	Peace.take(w.state.pfac, w.state.foe)      # what he signed is kept in this one
 	var bt := Reign.next(w, said.keep, said.works)
 	bt.take_events()
 	_keep(REIGN_SAVE, bt)
-	await _reign_begins(bt)
+	await _reign_begins(bt, true)
 	return true
 
 static func _keep(path: String, bt: Battle) -> void:
@@ -1039,14 +1040,15 @@ func _again_from_the_start() -> void:
 	bt.rng.randomize()
 	await _reign_begins(bt)
 
-func _reign_begins(bt: Battle) -> void:
+func _reign_begins(bt: Battle, first := false) -> void:
 	diff = bt.diff
 	if not await _war_view(bt): return
 	var n := bt.scenario as War
 	view.hud.banner(Reign.title(n), "%s against %s" % [War.FAC[n.state.pfac].n, War.FAC[n.state.foe].n], "gold")
 	if not await _still_here(1.6): return
-	var lead: String = n.state.lead
-	view.begin([{"c": lead if lead != "" else "menon", "t": Reign.news(n)}])
+	if first and view.reign: await view.reign.round()
+	if not await _still_here(0.1): return
+	view.begin([{"c": WarTalk.lead(n), "t": Reign.news(n)}])
 
 ## the same page (WarPage) in plain words, for a screen too small to paint it on
 static func war_story(w: War, done := []) -> Array:
@@ -2243,7 +2245,8 @@ func _pause_menu() -> void:
 	vb.add_child(HSeparator.new())
 	add.call("Field manual", "manual")
 	add.call("The Library", "library")
-	if can_start_over(): add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
+	var over: Button = add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart") if can_start_over() else null
+	var sure := false
 	add.call("Save and leave to the title", "quit")
 	while true:
 		picked[0] = ""
@@ -2276,6 +2279,13 @@ func _pause_menu() -> void:
 				await _field_manual()
 				c.visible = true
 				continue
+			"restart":
+				# a second press, once there are turns to lose
+				if view.b.mode == "war" and view.b.turn > 1 and not sure:
+					sure = true
+					over.text = "Give up %s and begin again?" % ("1 turn" if view.b.turn == 2 else "%d turns" % (view.b.turn - 1))
+					over.add_theme_color_override("font_color", UIKit.RED)
+					continue
 		break
 	c.queue_free()
 	get_tree().paused = false

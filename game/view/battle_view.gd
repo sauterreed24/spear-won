@@ -202,12 +202,13 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		add_child(falls)
 		counsel = CounselView.new(self)
 		add_child(counsel)
-		if Reign.on(b.scenario as War): add_child(ReignView.new(self))
+		if Reign.on(b.scenario as War): reign = ReignView.new(self); add_child(reign)
 
 func _add_landing() -> void:
 	landing = LandingView.new(self)
 	add_child(landing)
 
+var reign: ReignView             ## the trophies of the wars before this one, null in the first
 var fields: FieldBars            ## in War: the bars over the fights and the wagons broken armies leave, null in the story
 var camps: CampView               ## the banners over the two camps, or null where there are none
 
@@ -948,6 +949,8 @@ func _spawn(v: Dictionary, animate: bool) -> UnitNode:
 var _nums := {}
 func _number() -> void:
 	if b.mode != "war": return
+	var S: Dictionary = b.scenario.state
+	if _nums.is_empty(): for id: String in S.get("nums", {}): _nums[int(id)] = War._i(S.nums[id])
 	var kinds := {}
 	for u in b.units: if u.side == "A" and u.alive() and not u.hero: kinds.get_or_add(u.name, []).append(u)
 	var now := {}
@@ -960,6 +963,8 @@ func _number() -> void:
 			while taken.has(n): n += 1
 			now[u.id] = n; taken[n] = true
 	_nums = now
+	S.nums = {}       # they keep them when the war is put away and taken out again
+	for id: int in now: S.nums[str(id)] = now[id]
 	_many = {}
 	for k: String in kinds: if kinds[k].size() > 1: for u: Unit in kinds[k]: _many[u.id] = true
 	for id: int in nodes: (nodes[id] as UnitNode).set_number(number_of(id))
@@ -1545,6 +1550,7 @@ func _play_one(e: Dictionary, follow := true) -> void:
 	if once and await once.play(e): return
 	if falls and await falls.play(e): return
 	if counsel and await counsel.play(e): return
+	if reign and await reign.play(e): return
 	if fields and await fields.play(e): return
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look", "leaf", "bone"]):
 		_pull_back()
@@ -3102,6 +3108,7 @@ func _plan_attack(u: Unit, t: Unit) -> void:
 	if b.mode == "war":
 		var town := Standing.town_of(b.scenario as War, t)
 		if town.size() and f.kill_p < 0.95: f.town = FreeTowns.beware(b.scenario as War, u, best, u.hp - (float(f.c.dmg) if f.c else 0.0), town, float(f.a.dmg))
+	if b.mode == "war" and best != cur and b.garrison(u): f.town = f.get("town", []) + ["They'll leave %s with nobody in it" % (b.scenario as War).town_at(cur).name]
 	if u.paid < 0 and b.cost(u) > 1: label += " · %d command" % b.cost(u)
 	hud.show_forecast(u, t, f, [label, func(): _do_attack(u, t, best), cant_pay(u)], alts, _drop_plan)
 	_clear_ground([best, b.hex_of(t), cur])
@@ -3131,7 +3138,7 @@ func _safe_spot(u: Unit, t: Unit) -> Cell:
 		var c: Cell = rg[i].h
 		if b.unit_at(c) != null and c != b.hex_of(u) or not t in b.targets_from(u, c): continue
 		var f := b.forecast(u, t, c)
-		l.append([f.a.dmg + f.kill_p * 50.0 - (f.c.dmg * 0.8 if f.c else 0.0) + b.terr_def(c, u) * 15.0 - float(rg[i].c) * 0.3, c])
+		l.append([(30.0 if c == b.hex_of(u) and b.garrison(u) else 0.0) + f.a.dmg + f.kill_p * 50.0 - (f.c.dmg * 0.8 if f.c else 0.0) + b.terr_def(c, u) * 15.0 - float(rg[i].c) * 0.3, c])
 	if l.is_empty(): return b.attack_spot(u, t, moved)
 	l.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] or x[0] == y[0] and (x[1] as Cell).i < (y[1] as Cell).i)
 	for x: Array in l.slice(0, 24): x[0] -= float(b.danger_at(u, x[1]).get("dmg", 0))

@@ -72,12 +72,42 @@ func _go() -> void:
 	Landing.by_itself = false
 	var nb := Reign.next(w, Reign.bot_keep(w), ["walls", "train"], 9)
 	nb.take_events()
+	var field := env("ONLY", "") == "field"
+	var on: Cell = null
+	if field:      # the company with a field for a name comes back to it, and finds one of his there
+		var all: Array = (nb.scenario as War).state.reign.trophies
+		all.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return p.won == "A" and q.won != "A")
+		all.resize(1)
+		var x: Dictionary = all[0]
+		var men := nb.side_units("A").filter(func(q: Unit) -> bool: return OldField.named(nb.scenario as War, q, x))
+		on = nb.map.cells[int(x.i)]
+		var spots: Array = (nb.scenario as War)._spots(on, 4).filter(func(c: Cell) -> bool: return HexMap.dist(c, on) <= 2)
+		var him: Unit = nb.side_units("B").filter(func(q: Unit) -> bool: return not q.hero and q.t != "militia")[0]
+		if men.size() and spots.size() > 1:
+			var own: Unit = men[0]
+			own.q = spots[0].q; own.r = spots[0].r
+			spots.sort_custom(func(p: Cell, q: Cell) -> bool: return HexMap.dist(p, spots[0]) == 1 and HexMap.dist(q, spots[0]) != 1)
+			var near := spots.filter(func(c: Cell) -> bool: return HexMap.dist(c, nb.map.at(own.q, own.r)) == 1)
+			var c2: Cell = near[0] if near.size() else on
+			him.q = c2.q; him.r = c2.r
+			set_meta("own", own.id); set_meta("him", him.id)
 	var v := BattleView.new()
 	get_tree().root.add_child(v)
 	v.setup(nb, Campaign.create())
 	get_viewport().scaling_3d_scale = float(env("SCALE", "0.7"))
 	var n := nb.scenario as War
 	v.hud.modal = null
+	if env("ONLY", "") != "field":
+		var went := [false]
+		var go := func() -> void: await v.reign.round(); went[0] = true
+		go.call()
+		for i in 5:
+			while not went[0] and not v.hud.dialogue_open(): await get_tree().process_frame
+			if went[0]: break
+			for j in 40: await get_tree().process_frame
+			await shot("d-round-%d" % i)
+			v.hud._lines = []; v.hud.dlg.visible = false; v.hud.dlg_catch.visible = false; v.hud.dialogue_done.emit()
+			for j in 3: await get_tree().process_frame
 	v.begin([{"c": "menon", "t": Reign.news(n)}])
 	for i in 30: await get_tree().process_frame
 	await shot("d-news")
@@ -93,6 +123,28 @@ func _go() -> void:
 		v.rig.snap()
 		for i in 6: await get_tree().process_frame
 		await shot("f-trophy")
+	if field and has_meta("own"):
+		var own := nb.unit_by_id(int(get_meta("own")))
+		var him := nb.unit_by_id(int(get_meta("him")))
+		v.rig.look_at_point(v.field.cell_pos(on), 30.0); v.rig.snap()
+		nb.turn += 1
+		OldField.came(n, own)
+		await v.play(nb.take_events())
+		await shot("h-words")
+		await v._select(own)
+		v._plan_attack(own, him)
+		for i in 12: await get_tree().process_frame
+		await shot("i-forecast")
+		v._clear_sel()
+		T[0].won = "B"
+		v.reign._at[on.i].queue_free(); v.reign._at[on.i] = v.reign._put(T[0])
+		await shot("j-lost")
+		OldField.broke(n, on.i)
+		v.play(nb.take_events())
+		for i in 5:
+			for j in 3: await get_tree().process_frame
+			await shot("k-back-%d" % i)
+		print("DONE"); get_tree().quit(); return
 	if env("ONLY", "") == "trophy": print("DONE"); get_tree().quit(); return
 	v.rig.look_at_point(v.field.cell_pos(nb.map.at(nb.map.cols / 2, nb.map.rows / 2)), 90.0)
 	v.rig.snap()

@@ -38,7 +38,7 @@ func test_the_last_page_counts_them() -> void:
 	Battles.begin(w.battle, _field(w, 2), w.cell(w.state.towns[2]))
 	Battles.ended(w.battle, 2, "B")
 	Battles.ended(w.battle, 2, "A")
-	assert_true("Two battles" in Battles.told(w) and "one of them" in Battles.told(w), Battles.told(w))
+	assert_string_contains(Battles.told(w), "Armies broke in two battles. One was yours.")
 	Battles.begin(w.battle, _field(w, 3), w.cell(w.state.towns[2]))
 	Battles.joined(w.battle, 3, 2)
 	assert_eq(Battles.all(w).size(), 2)

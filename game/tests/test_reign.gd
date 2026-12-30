@@ -160,6 +160,100 @@ func test_the_best_you_keep_take_the_name_of_a_field_they_won() -> void:
 	var again: Unit = n.battle.side_units("A").filter(func(u: Unit) -> bool: return u.name == "Henna " + L[0].name)[0]
 	n.state.battles = [{"id": 1, "n": "The Battle of Gela", "t": 5, "at": 0, "A": 5, "B": 5, "won": "A", "end": 8}]
 	assert_false(Reign.honours(n, [again]).has(again.id))
-	assert_string_contains(Reign.last_word(n), "The vines")
-	n.state.reign.kept = [again.name]
 	assert_string_contains(Reign.last_word(n), again.name)
+	n.state.reign.kept = []
+	assert_string_contains(Reign.last_word(n), "The vines")
+
+func _next_with(kind: String, at: Cell) -> War:
+	var w := _won()
+	w.state.battles = [{"id": 1, "n": "The Battle of Henna", "t": 5, "at": at.i, "A": 5, "B": 5, "won": kind, "end": 8}]
+	var L := Reign.companies(w)
+	L[0].kills = 5
+	return Reign.next(w, [L[0].id, L[1].id], ["train", "chest"], 9).scenario as War
+
+func _clear_cell(w: War) -> Cell:
+	for c: Cell in w.battle.map.cells:
+		if DB.is_open(c.t) and w.town_at(c).is_empty() and w.battle.unit_at(c) == null and w.state.towns.all(func(t: Dictionary) -> bool: return HexMap.dist(c, w.cell(t)) > 2): return c
+	return null
+
+func test_men_fight_better_where_theyve_won_and_worse_where_they_ran() -> void:
+	var c := _clear_cell(_won())
+	var n := _next_with("A", c)
+	var at: Cell = n.battle.map.cells[c.i]
+	var ours: Unit = n.battle.side_units("A").filter(func(u: Unit) -> bool: return u.name.begins_with("Henna "))[0]
+	var other: Unit = n.battle.side_units("A").filter(func(u: Unit) -> bool: return not u.name.begins_with("Henna "))[0]
+	var mods := []
+	assert_eq(OldField.hits(n, ours, at, mods), OldField.OURS)
+	assert_eq(OldField.hits(n, other, at, mods), OldField.WON)
+	assert_eq(OldField.hits(n, n.battle.side_units("B")[0], at, mods), 1.0)
+	assert_eq(mods.size(), 2)
+	var lost := _next_with("B", c)
+	assert_eq(OldField.hits(lost, lost.battle.side_units("A")[0], at, []), OldField.LOST)
+	# and the first war of all has no fields in it
+	assert_eq(OldField.hits(_won(), other, at, []), 1.0)
+
+func test_break_him_where_you_broke_and_the_armour_on_the_post_is_his() -> void:
+	var c := _clear_cell(_won())
+	var n := _next_with("B", c)
+	assert_eq(ReignView.loser(n, Reign.of(n).trophies[0]), n.state.pfac)
+	var was := Will.of(n, "A")
+	OldField.broke(n, c.i)
+	assert_eq(Will.of(n, "A"), was + OldField.BACK)
+	assert_eq(ReignView.loser(n, Reign.of(n).trophies[0]), n.state.foe)
+	assert_eq(OldField.hits(n, n.battle.side_units("A")[1], n.battle.map.cells[c.i], []), OldField.WON)
+	# once
+	OldField.broke(n, c.i)
+	assert_eq(Will.of(n, "A"), was + OldField.BACK)
+	assert_true(JSON.parse_string(JSON.stringify(n.battle.to_dict())).scenario_state.reign.trophies[0].back)
+
+func test_they_have_something_to_say_where_it_happened_and_say_it_once() -> void:
+	var c := _clear_cell(_won())
+	var n := _next_with("A", c)
+	var u: Unit = n.battle.side_units("A").filter(func(x: Unit) -> bool: return x.name.begins_with("Henna "))[0]
+	u.q = c.q; u.r = c.r
+	n.battle.take_events()
+	var said := func() -> int: return n.battle.take_events().filter(func(e: Dictionary) -> bool: return e.e == "word").size()
+	OldField.came(n, u)
+	assert_eq(said.call(), 1)
+	n.battle.turn += 1
+	OldField.came(n, u)
+	assert_eq(said.call(), 0)
+
+func test_what_he_signed_holds_for_whoever_comes_next() -> void:
+	var w := _won()
+	var keep := Reign.bot_keep(w)
+	var plain := Reign.next(w, keep, ["train", "home"], 9).scenario as War
+	w.state.peace.terms.merge({"tribute": true, "hostages": true, "oath": true}, true)
+	var n := Reign.next(w, keep, ["train", "home"], 9).scenario as War
+	assert_eq(n.gold("A"), plain.gold("A") + Peace.CHEST)
+	assert_eq(Scheme._hostages(n), "A")
+	assert_eq(n.battle.side_units("B").filter(func(u: Unit) -> bool: return u.t != "militia").size(), plain.battle.side_units("B").filter(func(u: Unit) -> bool: return u.t != "militia").size() - 1)
+
+func test_his_capital_stays_yours_if_you_took_it() -> void:
+	var w := _won()
+	var his: Dictionary = w.cap_town("B")
+	his.side = "A"; his.own = "mac"
+	w.cell(his).own = "mac"
+	var n := Reign.next(w, Reign.bot_keep(w), ["train", "home"], 9).scenario as War
+	var t: Dictionary = n.state.towns.filter(func(x: Dictionary) -> bool: return x.name == his.name)[0]
+	assert_eq(t.side, "A")
+	assert_eq(n.state.towns.filter(func(x: Dictionary) -> bool: return x.cap and x.side == "A").size(), 1)
+
+func test_the_page_says_what_youll_have() -> void:
+	var w := _won()
+	var pg := WinterPage.new()
+	add_child_autofree(pg)
+	pg.ask(w)
+	await wait_process_frames(3)
+	var n := Reign.next(w, pg.keep, ["walls", "friends"], 9).scenario as War
+	for t: Dictionary in n.towns_of("A"): assert_string_contains(pg.begins(), t.name)
+	for x: String in Reign.of(n).walled: assert_string_contains(pg.job("walls"), x)
+	for x: String in Reign.of(n).get("quarrel", []): assert_string_contains(pg.job("friends"), x)
+	# and there's something to show him on the way round it
+	var L := OldField.stops(n)
+	assert_between(L.size(), 2, 4)
+	for s: Dictionary in L: assert_false("{" in s.t, s.t)
+	n.battle.take_events()
+	n.battle.turn = 2
+	assert_true(OldField.grudge(n))
+	assert_string_contains(str(n.battle.take_events().filter(func(e: Dictionary) -> bool: return e.e == "word")[0].text), "sends word")

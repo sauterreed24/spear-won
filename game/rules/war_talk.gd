@@ -724,6 +724,7 @@ static func _news(w: War) -> Array:
 ## nothing else in it
 static func _early(w: War) -> void:
 	var b := w.battle
+	if b.turn == 2 and Reign.on(w) and OldField.grudge(w): return
 	if b.turn < 2 or b.turn > EARLY_DAYS or w.state.why != "" or Peace.offers(w): return
 	var T: Dictionary = w.state.talk
 	if War._i(T.get("sent", 0)) == b.turn or War._i(T.get("turn", 0)) == b.turn and War._i(T.A) > 0: return

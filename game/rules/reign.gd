@@ -92,13 +92,20 @@ static func seat(w: War, foe: String) -> Dictionary:
 		if far.is_empty() or HexMap.dist(w.cell(t), w.cap_cell("A")) > HexMap.dist(w.cell(far), w.cap_cell("A")): far = t
 	return far
 
+## what the man you've just beaten signed, which holds for whoever comes next: the money, somebody of his who hears things, and nobody of his
+## in the next one's army
+static func won_terms(w: War) -> Dictionary:
+	var T: Dictionary = w.state.peace.terms if w.state.peace.by == "A" else {}
+	return {"tribute": T.get("tribute", false), "hostages": T.get("hostages", false), "oath": T.get("oath", false)}
+
 ## "" or why there's no point in it this winter
 static func cant(w: War, k: String) -> String:
 	match k:
 		"friends": if _quarrel(w).is_empty(): return "There's no free town that isn't a friend already"
 		"rebuild": if not w.state.towns.any(func(t: Dictionary) -> bool: return Fall.burnt(w, t)): return "Nothing on the island is burned"
 	return ""
-static func _quarrel(w: War) -> Array: return w.state.towns.filter(func(t: Dictionary) -> bool: return t.side != "A" and not Fall.friend(t, "A") and t.name != SEAT.get(next_foe(w), "")).slice(0, FRIENDS)
+## two free towns that could be your friends. Of the war that is coming, once he has taken what is his
+static func _quarrel(w: War) -> Array: return w.state.towns.filter(func(t: Dictionary) -> bool: return t.side == "N" and not Fall.friend(t, "A")).slice(0, FRIENDS)
 
 ## what is remembered of a war that is over
 static func _note(w: War) -> Dictionary:
@@ -124,8 +131,8 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 	var burned: Array = S.towns.filter(func(t: Dictionary) -> bool: return Fall.burnt(w, t)).map(func(t: Dictionary) -> int: return War._i(t.i))
 	var hero := old.hero_of("A")
 	var note := _note(w)
+	var called := honours(w, kept)
 	var home := seat(w, foe)
-	var quarrel := _quarrel(w).map(func(t: Dictionary) -> int: return War._i(t.i))
 
 	# the ground, and nobody on it
 	var o := old.to_dict()
@@ -151,7 +158,7 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 	T.links = S.links.duplicate(true)
 	T.fall.name.A = clampi(Fall.name_of(w, "A"), -Fall.KNOWN - 1, Fall.KNOWN + 1)
 	T.fall.first.A = Fall.of(w).first.A
-	T.reign = {"n": number(w) + 1, "level": level(w), "beaten": beaten(w), "wars": of(w).get("wars", []) + [note], "kept": kept.map(func(u: Unit) -> String: return u.name), "did": works.duplicate(),
+	T.reign = {"n": number(w) + 1, "level": level(w), "beaten": beaten(w), "wars": of(w).get("wars", []) + [note], "kept": kept.map(func(u: Unit) -> String: return called.get(u.id, u.name)), "did": works.duplicate(),
 		"trophies": of(w).get("trophies", []) + Battles.all(w).filter(func(x: Dictionary) -> bool: return x.won in ["A", "B"]).map(func(x: Dictionary) -> Dictionary: return {"i": War._i(x.at), "n": x.n, "won": x.won, "war": number(w)})}
 	n.state = T
 	# whoever gave himself to the gods stays given
@@ -160,19 +167,21 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 	for t: Dictionary in T.towns:
 		t.siege = {}; t.unrest = 0; t.fav = {"A": 0, "B": 0}
 		t.erase("hit"); t.erase("armed"); t.erase("bare")
-		if War._i(t.i) in burned: t.burnt = {"turn": 1 - Fall.BURNS + SMOKE, "by": t.burnt.by}
+		if War._i(t.i) in burned: t.burnt = {"turn": 1 - Fall.BURNS + SMOKE, "by": t.burnt.by, "n": t.burnt.get("n", "You" if t.burnt.by == "A" else War.FAC[S.foe].n)}
 		else: t.erase("burnt")
-		if t.side == "B" or t.cap and War._i(t.i) != War._i(T.capA): _let_go(n, t)
+		if t.side == "B": _let_go(n, t)
+		elif t.cap and War._i(t.i) != War._i(T.capA): t.cap = false      # his capital is one more town of yours now
 		t.of = t.side
 	n.relink()
-	_he_comes(n, home, foe)
-	_winter(n, works, quarrel, home)
+	var got := won_terms(w)
+	if got.hostages: T.treaty = {"by": S.pfac, "of": S.foe, "hostages": true}
+	_he_comes(n, home, foe, 1 if got.oath else 0)
+	_winter(n, works, home)
 
 	# your general, the five and the men who settled
 	var cap := n.cap_cell("A")
 	n._general_at("A", cap)
 	var at := n._spots(cap, kept.size())
-	var called := honours(w, kept)
 	for i in mini(at.size(), kept.size()):
 		var u: Unit = kept[i]
 		var m := b.mk_unit(u.t, "A", at[i].q, at[i].r, {"fac": u.fac, "lvl": u.lvl + (1 if "train" in works else 0), "name": called.get(u.id, u.name)})
@@ -191,7 +200,7 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 			if Fall.friend(t, "A"): Fall._guard(n, c)
 			else: b.mk_unit("militia", "N", c.q, c.r, {"fac": "neu", "guard": 1, "ai": "hold", "lvl": 3 if t.seat else 2})
 	T.will.A = mini(Will.START, TIRED[Reign.number(n)] + (REST if "home" in works else 0))
-	T.gold.A = Battle.jround(maxf(120.0, w.gold("A") * 0.4)) + (CHEST if "chest" in works else 0)
+	T.gold.A = Battle.jround(maxf(120.0, w.gold("A") * 0.4)) + (CHEST if "chest" in works else 0) + (Peace.CHEST if got.tribute else 0)
 	T.gold.B = Battle.jround(330 * b.diff * float(War.FAC[foe].get("chest", 1.0)))
 	T.reign.sent = Battle.jround(n.income("A") * SENT)
 	n.relink()
@@ -205,12 +214,13 @@ static func _let_go(w: War, t: Dictionary) -> void:
 	w.cell(t).own = ""
 
 ## he turns up where his people have always been, and a town or two beside it goes over to him. Macedon comes by sea
-static func _he_comes(w: War, home: Dictionary, foe: String) -> void:
+static func _he_comes(w: War, home: Dictionary, foe: String, short := 0) -> void:
 	var b := w.battle
 	var more: int = BRINGS[Reign.number(w)] + clampi((w.towns_of("A").size() - START_TOWNS) / MORE, 0, MOST_MORE)
 	var army: Array = War.ARMY[foe].map(func(k: String) -> Array: return [k, LVL[Reign.number(w)]])
 	for i in more: army.append([War.ARMY[foe][i % War.ARMY[foe].size()], LVL[Reign.number(w)]])
-	if "ships" in Reign.of(w).did: army = army.slice(0, maxi(2, army.size() - 2))
+	if "ships" in Reign.of(w).did: short += 2
+	army = army.slice(0, maxi(2, army.size() - short))
 	if home.is_empty():
 		w.state.landing = Landing.aboard("B")
 		w.state.landing.army = army
@@ -250,7 +260,7 @@ static func _court(w: War, seat_: Dictionary) -> void:
 	w.state.capA = War._i(best.i)
 	of(w).court = best.name
 
-static func _winter(w: War, works: Array, quarrel: Array, home: Dictionary) -> void:
+static func _winter(w: War, works: Array, home: Dictionary) -> void:
 	for k: String in works:
 		match k:
 			"walls":
@@ -258,10 +268,9 @@ static func _winter(w: War, works: Array, quarrel: Array, home: Dictionary) -> v
 				var L := w.towns_of("A")
 				L.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return HexMap.dist(w.cell(x), from) < HexMap.dist(w.cell(y), from))
 				for t: Dictionary in L.slice(0, WALLED): w.bld(t).walls = mini(2, War._i(w.bld(t).get("walls", 0)) + 1)
+				of(w).walled = L.slice(0, WALLED).map(func(t: Dictionary) -> String: return t.name)
 			"friends":
-				for i: int in quarrel:
-					var t := w.town_at(w.battle.map.cells[i])
-					if t.side == "N": t.friend = "A"; t.fav = {"A": 60, "B": 0}
+				for t: Dictionary in _quarrel(w): t.friend = "A"; t.fav = {"A": 60, "B": 0}; of(w).get_or_add("quarrel", []).append(t.name)
 			"rebuild":
 				for t: Dictionary in w.state.towns: t.erase("burnt")
 				w.state.fall.name.A = mini(Fall.KNOWN + 1, War._i(w.state.fall.name.A) + 2)
@@ -285,7 +294,7 @@ static func news(w: War) -> String:
 	if foe == "mac": return "There are sails off the coast, and the man at the front of them was dead once already."
 	var t := w.cap_town("B")
 	var off := " We've moved the court to %s, out of his way." % of(w).court if of(w).has("court") else ""
-	return {"syr": "%s has shut its gates and hung your governor's cloak over them. %s says Sicily is for Sicilians.", "car": "%s let a fleet in by night. %s has come to get back what was his city's.",
+	return {"syr": "%s has shut its gates and hung our governor's cloak over them. %s says Sicily is for Sicilians.", "car": "%s let a fleet in by night. %s has come to get back what was his city's.",
 		"rom": "%s asked Rome for help, and Rome sent an army. %s says he's only visiting."}[foe] % [t.name, him] + off
 
 const TITLES := ["The first war", "The second war", "The last war"]

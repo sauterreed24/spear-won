@@ -315,6 +315,7 @@ static func _beside(w: War, side: String, t: Dictionary) -> Unit:
 ## what has been done to this town, for the pointer over it and its own page. "" when nothing has
 static func about(w: War, t: Dictionary) -> String:
 	if burnt(w, t):
+		if t.burnt.has("n"): return "%s burned it in the last war. It pays a quarter and gives nothing until turn %d." % [t.burnt.n, War._i(t.burnt.turn) + BURNS]
 		var by: String = "You" if t.burnt.by == "A" else War.FAC[w.fac_of(t.burnt.by)].n
 		return "%s burned it on turn %d. It pays a quarter and gives nothing until turn %d." % [by, War._i(t.burnt.turn), War._i(t.burnt.turn) + BURNS]
 	if friend(t, "A"): return "Free because you gave it back. It pays you %s a turn and works for you as if you held it. You gave your word, so your envoys have nothing to ask for there. Strike it and nobody will take your word again soon." % War.dr(Battle.jround(w.town_income(t, "A") * SHARE))

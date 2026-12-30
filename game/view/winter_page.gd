@@ -2,13 +2,14 @@ class_name WinterPage
 extends MenScreen
 ## Between two wars for the same island (Reign): who's coming and where, the five companies you keep, and the two things there's time for before he does.
 
-const WHO := {"syr": "Syracuse was yours for a year. Now there's a new man there with a loud voice, and he's found the old armour.",
+const WHO := {"syr": "Syracuse was ours for a year. Now there's a new man there with a loud voice, and he's found the old armour.",
 	"car": "Carthage counts everything, and it has counted what Sicily was worth. There's a fleet at Drepana's islands, waiting on the wind.",
 	"rom": "Some soldiers at Messana have written to Rome asking to be rescued. I don't know what from.",
 	"mac": "The merchants say there's a great fleet at sea, and a man at the front of it who was dead for an hour once."}
 const FACE := {"syr": "sosistratus", "car": "hamilcar", "rom": "postumius", "mac": "alexander"}
 
 var w: War
+var _then: War                 ## the next war as it would begin, to say what you will have
 var keep: Array = []           ## ids
 var works: Array = []
 var _men := {}                 ## id -> its row
@@ -22,6 +23,7 @@ var _go: Button
 func ask(war: War) -> Dictionary:
 	w = war
 	var foe := Reign.next_foe(w)
+	_then = Reign.next(w, Reign.bot_keep(w), [], 1).scenario as War
 	var box := _page("Two winters later", 1500.0)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 18)
@@ -34,7 +36,8 @@ func ask(war: War) -> Dictionary:
 	top.add_child(vb)
 	vb.add_child(text("%s: “%s”" % [w.battle.hero_name, WHO[foe]], 20, UIKit.CREAM))
 	vb.add_child(text(where(w), 17, UIKit.GOLD))
-	vb.add_child(text("Your towns, their walls and everything that was burned are as you left them. %s" % ("If you win this one the island is yours for good." if Reign.number(w) == Reign.WARS - 1 else "Win this one and there's one more to come."), 16, UIKit.MUTED))
+	vb.add_child(text("%s %s" % [begins(), "If you win this one the island is yours for good." if Reign.number(w) == Reign.WARS - 1 else "Win this one and there's one more to come."], 16, UIKit.CREAM))
+	if signed() != "": vb.add_child(text(signed(), 16, UIKit.MUTED))
 	vb.add_child(text("Your men are tired of fighting for this island. You'll start with %d of %d will." % [Reign.TIRED[Reign.number(w) + 1], Will.START], 16, Color("#e0a080")))
 
 	var cols: BoxContainer = VBoxContainer.new() if _narrow() else HBoxContainer.new()
@@ -84,6 +87,36 @@ static func where(war: War) -> String:
 	var t := Reign.seat(war, foe)
 	return "%s is coming. %s" % [War.FAC[foe].n, "He could land on any shore there is." if t.is_empty() else "He'll begin at %s, with the towns round it." % t.name]
 
+## what you'll have, and what goes over to him. The next war is made once to find out, so it can't say anything that isn't so
+func begins() -> String:
+	var court: String = _then.cap_town("A").get("name", "")
+	var L := _then.towns_of("A").map(func(t: Dictionary) -> String: return t.name).filter(func(n: String) -> bool: return n != court)
+	var gone := w.towns_of("A").map(func(t: Dictionary) -> String: return t.name).filter(func(n: String) -> bool: return n != court and not n in L)
+	return "You'll begin at %s%s.%s" % [court, " with %s" % _and(L) if L.size() else "", " %s to him." % (gone[0] + " goes over" if gone.size() == 1 else _and(gone) + " go over") if gone.size() else ""]
+
+static func _and(L: Array) -> String: return L[0] if L.size() == 1 else ", ".join(L.slice(0, -1)) + " and " + str(L[-1])
+
+func signed() -> String:
+	var T := Reign.won_terms(w)
+	var L := []
+	if T.tribute: L.append("pays you 1,500 drachmae")
+	if T.hostages: L.append("has sent hostages, and they'll tell you his first scheme")
+	if T.oath: L.append("has kept a company of its men out of his army")
+	return "" if L.is_empty() else "%s %s." % [War.FAC[w.state.foe].n, _and(L)]
+
+## a job, with the towns it's about
+func job(k: String) -> String:
+	match k:
+		"walls":
+			var from := _then.cell(_then.cap_town("B")) if _then.cap_town("B").size() else _then.cap_cell("A")
+			var L := _then.towns_of("A")
+			L.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return HexMap.dist(_then.cell(x), from) < HexMap.dist(_then.cell(y), from))
+			return "%s get%s another level of wall." % [_and(L.slice(0, Reign.WALLED).map(func(t: Dictionary) -> String: return t.name)), "s" if L.size() == 1 else ""] if L.size() else Reign.WORKS[k].d
+		"friends":
+			var L := Reign._quarrel(_then).map(func(t: Dictionary) -> String: return t.name)
+			return "%s stop fighting over a field, and both of them are your friends." % _and(L) if L.size() > 1 else Reign.WORKS[k].d
+	return Reign.WORKS[k].d
+
 func most() -> int: return mini(Reign.KEEP, Reign.companies(w).size())
 func ready_() -> bool: return keep.size() == most() and works.size() == Reign.TIME_FOR
 
@@ -107,14 +140,14 @@ func _man(u: Unit) -> UIKit.PickRow:
 	return r
 
 func _job(k: String) -> UIKit.PickRow:
-	var why := Reign.cant(w, k)
+	var why := Reign.cant(_then, k)
 	var r := UIKit.PickRow.new(false, why == "")
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 0)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.hbox.add_child(vb)
-	for x: Array in [[Reign.WORKS[k].n, 18, UIKit.CREAM if why == "" else UIKit.MUTED], [Reign.WORKS[k].d if why == "" else why + ".", 15, UIKit.MUTED]]:
+	for x: Array in [[Reign.WORKS[k].n, 18, UIKit.CREAM if why == "" else UIKit.MUTED], [job(k) if why == "" else why + ".", 15, UIKit.MUTED]]:
 		var l := text(x[0], x[1], x[2])
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(l)
