@@ -4,12 +4,12 @@ extends PursuitCards
 ## them with every plan drawn on it, and pointing at one leaves only his (CounselView)
 
 static func said(w: War) -> Array:
-	return Counsel.of(w).table.map(func(p: Dictionary) -> Dictionary: return {"k": p.who, "n": Counsel.NAME[p.who], "ok": true, "say": "“%s”" % CounselTalk.say(w, p), "cost": "",
-		"gain": "%s." % Counsel.task(w, p), "foot": "%s You have %d turns. Run out of them and your side loses %d will." % [Counsel.gain(w, p), War._i(p.days), -Counsel.LATE] + _sore(w, p)})
+	return Counsel.of(w).table.map(func(p: Dictionary) -> Dictionary: return {"k": p.who, "n": Counsel.NAME[p.who], "ok": true, "say": "“%s”" % CounselTalk.say(w, p), "cost": _sore(w, p),
+		"gain": "%s." % Counsel.task(w, p), "foot": "%s You have %d turns." % [Counsel.gain(w, p), War._i(p.days)]})
 
 ## he won't sit there a third time
 static func _sore(w: War, p: Dictionary) -> String:
-	return " If you say no again he'll go by himself." if War._i(Counsel.of(w).over.get(p.who, 0)) >= Counsel.PATIENCE - 1 and Counsel.TAKES.has(p.who) and not p.who in Counsel.of(w).went and Counsel.of(w).own.is_empty() else ""
+	return "If you say no again he'll go by himself." if War._i(Counsel.of(w).over.get(p.who, 0)) >= Counsel.PATIENCE - 1 and Counsel.TAKES.has(p.who) and not p.who in Counsel.of(w).went and Counsel.of(w).own.is_empty() else ""
 
 static func put(v: BattleView) -> String:
 	var w := v.b.scenario as War
@@ -37,13 +37,20 @@ func _ready() -> void:
 	bed.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	bed.add_theme_font_size_override("font_size", 15)
 	bed.pressed.connect(func() -> void: if _guard.meant() and (_moved or view.touch) and not is_queued_for_deletion(): picked.emit(list.size()))
+	_head.add_theme_constant_override("separation", 3)
 	_head.add_child(bed)
+	for i in cards.size():
+		var row := cards[i].get_node("In").get_child(0).get_child(0) as HBoxContainer
+		var d := Dye.new(CounselView.DYES[i % CounselView.DYES.size()])
+		row.add_child(d)
+		row.move_child(d, row.get_child_count() - 2)
 
 func _over() -> String: return "The table"
 func _heads() -> Array:
 	var w := view.b.scenario as War
 	var k := CounselTalk.king(w)
-	return [["Whose war is it?", 32, UIKit.GOLD], ["Alexander: “%s”" % k if k != "" else "Your people each have a plan. You can have one", 18, UIKit.CREAM]]
+	return [["Whose war is it?", 32, UIKit.GOLD], ["Alexander: “%s”" % k if k != "" else "Your people each have a plan. You can have one", 18, UIKit.CREAM],
+		["Whoever you pick, run out of days and your side loses %d will" % -Counsel.LATE, 16, PursuitCards.COST]]
 func _face(x: Dictionary) -> Control:
 	var t := TextureRect.new()
 	t.texture = Portraits.texture(CounselTalk.face(x.k), 128)
@@ -53,3 +60,16 @@ func _face(x: Dictionary) -> Control:
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
 func _about(k: String) -> void: if view.counsel: view.counsel.point(k)
+
+## three of the pebbles his plan is laid out in
+class Dye extends Control:
+	var col: Color
+	func _init(c: Color) -> void:
+		col = c
+		custom_minimum_size = Vector2(54, 20)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		for i in 3:
+			draw_circle(Vector2(8 + i * 18, 11 - (i % 2) * 3), 7.0, Color(0, 0, 0, 0.6))
+			draw_circle(Vector2(8 + i * 18, 10 - (i % 2) * 3), 6.0, col)
