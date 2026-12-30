@@ -35,13 +35,54 @@ extends RefCounted
 ## remarked on], due: {m, town, aim, turn} the word on its way to you, every moment used: [how many times, the turn it was last asked for]}
 
 const MOST := 2                  ## lines a turn from either side. A town's gift isn't worth a second one
-const ENEMY := ["throw_win", "throw_fail", "met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
+const ENEMY := ["burned", "burns", "throw_win", "throw_fail", "met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
 const KINGS := ["spear", "officer", "had", "sign", "refuse", "ask"]      ## the king's to say, when he's the one you serve
 const WAR_ONLY_MAC := ["spear", "heads", "had"]
 
 # ------------------------------------------------------------------ ours. "menon" is Menon's own, "any" is for the other three
 
 const OURS := {
+	"fall_spare": {"menon": [
+			"Shut the wine shops and put a man on every corner. Nobody touches anything in {town}.",
+			"An old woman spat at me and then she brought us bread. I think that's {town} settled.",
+			"The men wanted {town}. I told them they could have it at the usual wages.",
+			"They'd hidden their daughters down the wells at {town}. You can tell them to come up."],
+		"hamilcar": [
+			"{town} pays taxes. Ashes don't.",
+			"Leave them their gods and their shops. By autumn they'll have forgotten we ever climbed in."],
+		"postumius": [
+			"Post the prices in the market at {town} and flog the first man who pays less.",
+			"They fought well enough. Rome can use people like that."],
+		"sosistratus": [
+			"I know half of {town} by name. I'd never hear the end of it.",
+			"We'll want somebody to vote for us here one day."]},
+	"fall_sack": {"menon": [
+			"I gave them till dark. It's past midnight and nobody's coming back when I call.",
+			"There was a school in {town}. I didn't know that until it was on fire.",
+			"The money's in the carts. I'd sooner not talk about {town}.",
+			"The king did this at Thebes. He still gives money to anyone who says he's from there."],
+		"hamilcar": [
+			"The Council will like the figure. I'll leave out how we came by it.",
+			"{town} was told what would happen. I'm sorry they thought I was bargaining."],
+		"postumius": [
+			"They shut their gates on a consul. Write down what it cost {town} and send it to the next place.",
+			"Sell what can be sold and burn the rest. Then I want everybody sober."],
+		"sosistratus": [
+			"There goes {town}. My grandfather used to buy his horses there.",
+			"The mercenaries wanted paying, and {town} had money. That's all there is to it."]},
+	"fall_free": {"menon": [
+			"I gave them the keys to {town} and they counted them twice.",
+			"They've put a man on the wall at {town} to watch the road. He's waving at us, I think.",
+			"I said {town} was theirs. They asked what I wanted for it, and they didn't believe me."],
+		"hamilcar": [
+			"{town} can feed its own garrison now. I wish they'd all take that offer.",
+			"A town that owes you something will stand longer than one you own."],
+		"postumius": [
+			"{town} is an ally of the Roman people. They'll find out what that means by degrees.",
+			"Give them back their gates and their gods, and take the names of their young men."],
+		"sosistratus": [
+			"Timoleon used to do this. People still put flowers on his grave.",
+			"{town} is a free city again. I'd like to see one of them do as much for me."]},
 	"begin": {
 		"hamilcar": [
 			"The Council wants the rest of the island, and doesn't want to hear what it costs.",
@@ -285,6 +326,8 @@ const KING := {
 
 const HIS := {
 	"hamilcar": {
+		"burned": ["You burned {town}. I had the grain tax from that place for eleven years.", "I've got people from {town} sleeping in my stables. They'd like a word with you.", "So {town} is gone. I'll have to find the bread somewhere else, and I'll find it at your end."],
+		"burns": ["{town} would have cost me a garrison. It won't now.", "I asked {town} politely first.", "The Council wanted an example made. I let them choose the town."],
 		"met": ["That was the Council's money lying out there.", "I paid those men in advance. I won't do that again.", "Get the wounded in. Nobody writes home about this yet."],
 		"held": ["They wouldn't open the gate, and I ran out of days.", "You have to know when to stop paying for a thing. Bring them back.", "I needed two more days. Write that down, the Council will ask."],
 		"robbed": ["He went to the shop while I was at his door.", "Who signed for those stores? No, don't tell me.", "He has my stores and my clerk. I liked the clerk."],
@@ -298,6 +341,8 @@ const HIS := {
 		"signed": ["It's a fair price. I've paid worse.", "I'll read it out to them myself. Somebody ought to.", "You'll have it on time. We always pay on time."],
 		"his_terms": ["You'll find it's all written down, with the sums.", "I could have asked for more. I'd like to trade with you again.", "Nobody has to kneel. Just sign at the bottom."]},
 	"postumius": {
+		"burned": ["{town} was under the protection of Rome. People will remember the two of us there.", "I've had {town} written down with the date. We keep that kind of list.", "You'll have to do that everywhere now. {town} was the easy one."],
+		"burns": ["{town} held out for a day longer than it should have.", "Tell the next place what happened to {town}. Take your time over it.", "It's done. I walked round {town} afterwards and there wasn't a dog left."],
 		"met": ["Count who's left. We go again.", "Send to Rome for men. Tell them I'm staying.", "They held as long as they could. Get them fed."],
 		"held": ["Next time we bring something for the wall.", "Out of days. Whoever had that gate did his job.", "Pull them back in order. No running."],
 		"robbed": ["Who was watching the stores? Bring him here.", "I looked at the road in front of me and never behind. That's my fault.", "Then we eat what we're carrying."],
@@ -310,6 +355,8 @@ const HIS := {
 		"signed": ["It's written. Rome keeps what it writes.", "Give me the pen. I won't have a clerk do it.", "I'll carry it home myself. If they want to shout at somebody I'll be there."],
 		"his_terms": ["You came yourself. I'll remember that while I write it.", "Read it before you sign. I would.", "It's the same as I'd have offered you in the spring."]},
 	"ptolemy": {
+		"burned": ["The king did that to Thebes when he was twenty one. You'll think of {town} more than you expect to.", "They sang very well in {town}. I'd written that down before you came.", "I'll put {town} in the book, with your name next to it."],
+		"burns": ["{town} gave us its word and then it gave it to you. The king doesn't like that.", "We left one house standing in {town}. They say a poet lived in it.", "I don't enjoy it, {me}. I'm told that isn't an excuse."],
 		"met": ["I've had better mornings.", "Well. That wasn't how I drew it.", "You may put me down as disappointed."],
 		"held": ["He sat still. I didn't think he had it in him.", "Somebody over there can count days as well as I can.", "We asked them nicely for nearly a week."],
 		"robbed": ["That's how I'd have done it.", "I did wonder where he'd got to.", "I left somebody in charge of that. I'd like a word with him."],
@@ -323,6 +370,8 @@ const HIS := {
 		"signed": ["By tomorrow he'll be saying it was my idea.", "I've signed worse. I was younger.", "Good. I was running out of ways to tell him."],
 		"his_terms": ["The king would have let you off lighter. That's why he sent me.", "It's not a long list. He wanted a longer one.", "I left out the part where you say you're sorry."]},
 	"sosistratus": {
+		"burned": ["I had cousins in {town}. I'll find out tonight how many.", "You burned a Greek town. I didn't think I'd be the one to have to point that out.", "Leave some of the island standing. I have to live here when you've gone."],
+		"burns": ["{town} is paying my mercenaries this month.", "I'll say it was the Celts. People always believe that.", "{town} never liked me. It's quiet there now."],
 		"met": ["Get them inside the walls. Any walls.", "Don't tell the city today. Tell them tomorrow, after the market.", "The Six Hundred gave me those men. I'd better think what to say."],
 		"held": ["He won't come out. I wouldn't either.", "He sat behind a wall and waited. That's how we do it.", "I promised the assembly those towns. Let's go home slowly."],
 		"robbed": ["They let him in? They let me in too, once.", "Somebody left a gate unlocked. Find out who his friends are.", "If anyone in the city asks, it was mostly onions."],

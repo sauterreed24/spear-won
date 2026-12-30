@@ -117,13 +117,13 @@ func _ready() -> void:
 	_log_was = h.log_btn.disabled
 	h.log_btn.disabled = true
 	h.hover_tip("")
-	h.turn_l.text = "The pursuit" if war else "The battle is won"
+	h.turn_l.text = _over() if war else "The battle is won"
 	h.obj_l.text = ""
 	_head = VBoxContainer.new()
 	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_head.add_theme_constant_override("separation", 0)
 	add_child(_head)
-	for x: Array in [["Their army is broken", 32, UIKit.GOLD], [use_it(view.b), 18, UIKit.CREAM]]:
+	for x: Array in _heads():
 		var l := UIKit.title(x[0], x[1], x[2]) if x[1] > 20 else UIKit.label(x[0], x[1], x[2])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -139,6 +139,11 @@ func _ready() -> void:
 	_guard = PressGuard.new()
 	add_child(_guard)
 	_guard.begin()
+
+func _over() -> String: return "The pursuit"
+func _heads() -> Array: return [["Their army is broken", 32, UIKit.GOLD], [use_it(view.b), 18, UIKit.CREAM]]
+func _icon(k: String) -> String: return ICON[k]
+func _about(k: String) -> void: PursuitView.point_out(view, k)
 
 var _log_was := false
 var _quiet: Array = []           ## [panel or button, how it took the pointer before]
@@ -169,7 +174,7 @@ func _card(i: int) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", 12)
 	v.add_child(top)
-	top.add_child(Icons.rect(ICON[x.k], 42, UIKit.GOLD if x.ok else UIKit.MUTED))
+	top.add_child(Icons.rect(_icon(x.k), 42, UIKit.GOLD if x.ok else UIKit.MUTED))
 	var t := UIKit.title(x.n, 25, UIKit.CREAM if x.ok else UIKit.MUTED)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
@@ -186,8 +191,8 @@ func _card(i: int) -> Button:
 			gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(gap)
-	b.mouse_entered.connect(func() -> void: if x.ok: PursuitView.point_out(view, str(x.k)))
-	b.mouse_exited.connect(func() -> void: PursuitView.point_out(view, ""))
+	b.mouse_entered.connect(func() -> void: if x.ok: _about(str(x.k)))
+	b.mouse_exited.connect(func() -> void: _about(""))
 	b.pressed.connect(func() -> void: if _guard.meant() and (_moved or view.touch): pick(i))
 	cards.append(b)
 	return b
@@ -210,7 +215,7 @@ func pick(i: int) -> void:
 	picked.emit(i)
 
 func close() -> void:
-	PursuitView.point_out(view, "")
+	_about("")
 	for x: Array in _bare: if is_instance_valid(x[0]): (x[0] as Control).modulate.a = x[1]
 	_bare.clear()
 	for x: Array in _quiet: if is_instance_valid(x[0]): (x[0] as Control).mouse_filter = x[1]

@@ -148,6 +148,7 @@ static func do_it(w: War, x: Dictionary, what: String) -> void:
 			w._log("%s given back" % t.name)
 			w._changed(t)
 	if ours: WarTalk.say(w, "fall_" + what, {"town": t.name})
+	if what == "sack" and x.was in ["A", "B"]: WarTalk.say(w, "burned" if ours else "burns", {"town": t.name})
 
 static func _guard(w: War, c: Cell) -> void:
 	var m := w.battle.mk_unit("militia", "N", c.q, c.r, {"fac": "neu", "guard": 1, "ai": "hold", "lvl": 3})

@@ -55,6 +55,7 @@ var reader: PieceD                   ## Papirius and his tablet, at Luceria
 var vow: PieceE                      ## Decius under Vesuvius
 var halt: PieceF                     ## the ford and the gate, and stopping, outside Rome
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
+var falls: FallView = null           ## War mode: towns that fall, what is done with them, and the smoke
 var once: OnceView = null            ## War mode: what each power can do once (the king, the vow, the elephants, the engines)
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
 var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
@@ -196,6 +197,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		add_child(square)
 		once = OnceView.new(self)
 		add_child(once)
+		falls = FallView.new(self)
+		add_child(falls)
 
 func _add_landing() -> void:
 	landing = LandingView.new(self)
@@ -912,7 +915,7 @@ func resume() -> void:
 	if not PursuitView.resume(self): hud.banner("Turn %d" % b.turn, "The battle goes on")
 	_refresh()
 	# a choice that was waiting when the battle was saved is asked again
-	if b.phase == "player" and b.mode == "war" and (not (b.scenario as War).pending_event().is_empty() or PeaceView.waiting(b)): await _after()
+	if b.phase == "player" and b.mode == "war" and (not (b.scenario as War).pending_event().is_empty() or not Fall.asking(b.scenario as War).is_empty() or PeaceView.waiting(b)): await _after()
 	if PursuitView.asking(b): await _after()
 
 # ------------------------------------------------------------------ companies on the field
@@ -1016,6 +1019,7 @@ func _sync() -> void:
 	if not preview: forks.sync(); reader.sync(); vow.sync(); halt.sync()
 	if fields: fields.sync()
 	if once: once.sync()
+	if falls: falls.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -1520,6 +1524,7 @@ func _pull_back() -> void:
 
 func _play_one(e: Dictionary, follow := true) -> void:
 	if once and await once.play(e): return
+	if falls and await falls.play(e): return
 	if fields and await fields.play(e): return
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look", "leaf", "bone"]):
 		_pull_back()
@@ -3161,6 +3166,7 @@ func _after() -> void:
 		if b.mode == "war": await _let_finish(5.0)
 		PursuitView.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
+	if falls and not b.over and b.phase == "player": await falls.ask()
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
 		if not pe.is_empty():
@@ -3842,6 +3848,7 @@ func _actions() -> Array:
 	if Pursuit.on(b): return out          # nobody braces against men who are running
 	var pays := b.cp >= b.cost(u) or u.paid >= 0
 	out.append_array(once.actions(u) if once else royal.actions(u))
+	if falls: out.append_array(falls.actions(u))
 	out.append_array(pieces.actions(u))
 	out.append_array(feats.actions(u))
 	if not u.away:
@@ -4094,6 +4101,9 @@ func _war_dress(i: int) -> void:
 	var walls := War._i(w.bld(t).get("walls", 0))
 	var flag_k: String = t.own if t.side != "N" else ""
 	marks.append(Structures.town_ring(field, c, walls, flag_k, t.cap))
+	if t.get("friend", "") != "":       # free on your word, or his: that side's flag hangs beside the gate
+		var fp := field.cell_pos(c) + Vector3(1.5, 0, -1.4)
+		marks.append(Structures.flag(field, Vector3(fp.x, field.height_at(fp.x, fp.z), fp.z), w.fac_of(t.friend), 0.7))
 	var p := field.cell_pos(c)
 	# a free town we have courted says how far along it is
 	var good := mini(100, War._i(t.fav.get("A", 0))) if t.side == "N" else 0
