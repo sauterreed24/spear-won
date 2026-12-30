@@ -178,3 +178,25 @@ func test_whole_wars_use_all_three() -> void:
 			if not b.over: await b.end_player_turn()
 			b.take_events()
 		assert_gt(int(Fall.of(w).n.spare) + int(Fall.of(w).n.sack) + int(Fall.of(w).n.free), 0)
+
+func test_the_company_that_beat_the_garrison_may_go_in() -> void:
+	var w := _war()
+	var b := w.battle
+	for t: Dictionary in w.state.towns:
+		if t.side != "N" or War._i(w.bld(t).get("walls", 0)) > 0: continue
+		var c := w.cell(t)
+		var from: Cell = null
+		for n in b.map.neighbors(c): if n.cost() < 99 and not n.water() and b.unit_at(n) == null: from = n
+		if from == null: continue
+		var m := b.unit_at(c)
+		if m: b.withdraw([m])
+		var a := b.mk_unit("hoplite", "A", from.q, from.r, {"fac": w.fac_of("A")})
+		var d := b.mk_unit("slinger", "N", c.q, c.r, {"fac": "neu"})
+		d.hp = 0
+		b.occ.erase(c.i)
+		Ground.settle(b, a, d, "")
+		assert_eq(Ground.who(b), a)
+		Ground.step_up(b)
+		assert_eq(t.side, "A")
+		assert_eq(int(Fall.asking(w).i), int(t.i))
+		return

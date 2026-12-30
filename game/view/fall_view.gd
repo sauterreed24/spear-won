@@ -210,7 +210,7 @@ func _burning(i: int, hot: bool) -> Node3D:
 				list.append([p + Vector3(0, r.randf_range(1.0, 4.4), 0), r.randf_range(0.9, 2.3)])
 		if list.size():
 			var fl := Field.flame_mesh(list, 0.1)
-			(fl.material_override as ShaderMaterial).set_shader_parameter("intensity", 1.7)
+			(fl.material_override as ShaderMaterial).set_shader_parameter("intensity", 1.25)
 			root.add_child(fl)
 		if Field.quality > 0:
 			var li := OmniLight3D.new()

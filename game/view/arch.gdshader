@@ -219,7 +219,7 @@ void fragment() {
 		float burn = smoothstep(mn.r * 0.8, mn.r * 0.8 + 0.25, ashen * 1.1);
 		float ember = smoothstep(0.62, 0.8, texture(macro_noise, tpos.xz * 0.35 + tpos.y * 0.2).g) * burn;
 		col = mix(col, vec3(0.022, 0.019, 0.017), burn * 0.94);
-		lamp += vec3(1.0, 0.24, 0.04) * ember * (0.5 + 0.3 * sin(TIME * 5.0 + tpos.x * 3.0));
+		lamp += vec3(1.0, 0.24, 0.04) * ember * (charred > 0.0 ? 1.0 : 0.35) * (0.5 + 0.3 * sin(TIME * 5.0 + tpos.x * 3.0));
 	}
 	ALBEDO = col * (1.0 - 0.55 * raw);
 	if (debug_view == 1) ALBEDO = COLOR.rgb;

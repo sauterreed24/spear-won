@@ -3216,6 +3216,9 @@ func _offer_ground() -> void:
 	t += "[color=#e0a080]%s would be next to %s there.[/color]\n" % ["One enemy company" if foes == 1 else "%d enemy companies" % foes, them] if foes else "No enemy would be next to %s there.\n" % them
 	var gain := roundi((b.terr_def(to, u) - b.terr_def(b.hex_of(u), u)) * 100)
 	if gain: t += "[color=%s]Defence there is %d%% %s.[/color]\n" % ["#8fcf6a" if gain > 0 else "#e0a080", absi(gain), "better" if gain > 0 else "worse"]
+	var into := (b.scenario as War).town_at(to) if b.mode == "war" else {}
+	if into.get("side", "A") == "A": into = {}
+	if into.size(): t += "[color=#8fcf6a]%s[/color]\n" % ("%s has walls, so it's a siege from there." % into.name if War._i((b.scenario as War).bld(into).get("walls", 0)) > 0 else "There's nobody left to keep %s out of %s." % [them, into.name])
 	var on := []
 	var next := Ground.beyond(b)
 	if next.size():
@@ -3223,7 +3226,7 @@ func _offer_ground() -> void:
 		var ok := b.mom >= Ground.ON_MOM
 		t += "[color=#8fc8ff]Or charge on through the gap and strike %s this turn. It costs %d momentum and tires them, and they'll stand out ahead of your line.%s[/color]\n" % [names[0] if names.size() == 1 else "one of %d companies" % names.size(), Ground.ON_MOM, "" if ok else " You have %d." % b.mom]
 		on = ["Charge on · %d momentum" % Ground.ON_MOM, _charge_on, ok]
-	hud.show_order("The gap is open" if on.size() else "Step forward?", t, ["Step forward", func():
+	hud.show_order("Into %s?" % into.name if into.size() else "The gap is open" if on.size() else "Step forward?", t, ["Go in" if into.size() else "Step forward", func():
 		if busy: return
 		busy = true
 		hud.hide_forecast()

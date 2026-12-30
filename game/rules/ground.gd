@@ -42,10 +42,11 @@ static func way_out(b: Battle, d: Unit, from: Cell) -> Cell:
 		if c and open_to(b, d, c): return c
 	return null
 
-static func open_to(b: Battle, u: Unit, c: Cell) -> bool:
+## `won`: the company that stood there is dead, and then even a town that isn't his is open to him
+static func open_to(b: Battle, u: Unit, c: Cell, won := false) -> bool:
 	if b.unit_at(c) or c.fire > 0 or b.step_cost(u, c) >= 99: return false
 	if c.has_gate() and c.gate_side != u.side: return false
-	return c.t != "town" or b.scenario == null or not b.scenario is War or (b.scenario as War).town_at(c).get("side", "") == u.side
+	return won or c.t != "town" or b.scenario == null or not b.scenario is War or (b.scenario as War).town_at(c).get("side", "") == u.side
 
 ## carry it out after the blows; `was` is the hex the beaten company stood on
 static func settle(b: Battle, a: Unit, d: Unit, what: String) -> void:
@@ -67,13 +68,13 @@ static func settle(b: Battle, a: Unit, d: Unit, what: String) -> void:
 		b.arrived(d, false)
 	elif d.alive(): return
 	if b.scenario and b.scenario.bars(a).has(was.i): return      # there are places he can't go, won or not
-	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was): b.follow = {"id": a.id, "i": was.i, "gap": not d.alive()}
+	if a.cls not in ["siege", "missile", "skirm"] and not a.routed and HexMap.dist(a, was) == 1 and open_to(b, a, was, not d.alive()): b.follow = {"id": a.id, "i": was.i, "gap": not d.alive()}
 
 ## the company that may step forward now, if there is one
 static func who(b: Battle) -> Unit:
 	if b.follow.is_empty() or b.over: return null
 	var u := b.unit_by_id(int(b.follow.id))
-	if u == null or not u.alive() or not open_to(b, u, b.map.cells[int(b.follow.i)]): return null
+	if u == null or not u.alive() or not open_to(b, u, b.map.cells[int(b.follow.i)], b.follow.get("gap", false)): return null
 	return u
 
 static func step_up(b: Battle) -> bool:
