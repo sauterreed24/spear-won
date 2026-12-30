@@ -22,7 +22,7 @@ var _go: Button
 func ask(war: War) -> Dictionary:
 	w = war
 	var foe := Reign.next_foe(w)
-	var box := _page("Two winters later", 1240.0)
+	var box := _page("Two winters later", 1500.0)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 18)
 	box.add_child(top)
@@ -44,7 +44,7 @@ func ask(war: War) -> Dictionary:
 	var c := VBoxContainer.new()
 	for x: VBoxContainer in [a, c]:
 		x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		x.size_flags_stretch_ratio = 1.0
+		x.size_flags_stretch_ratio = 1.35 if x == a else 1.0      # a company with a field for a name has a long one
 		x.add_theme_constant_override("separation", 5)
 		cols.add_child(x)
 	_five = UIKit.title("", 21)
@@ -55,7 +55,7 @@ func ask(war: War) -> Dictionary:
 	g.add_theme_constant_override("v_separation", 5)
 	a.add_child(g)
 	var all := Reign.companies(w)
-	for u: Unit in all.slice(0, 14): g.add_child(_man(u, g.columns == 2))
+	for u: Unit in all.slice(0, 14): g.add_child(_man(u))
 	_named = text("", 16, UIKit.GOLD)
 	a.add_child(_named)
 	a.add_child(text("The rest take land here. Three companies of them will stand on the walls nearest to him.", 15, UIKit.MUTED))
@@ -87,7 +87,7 @@ static func where(war: War) -> String:
 func most() -> int: return mini(Reign.KEEP, Reign.companies(w).size())
 func ready_() -> bool: return keep.size() == most() and works.size() == Reign.TIME_FOR
 
-func _man(u: Unit, small: bool) -> UIKit.PickRow:
+func _man(u: Unit) -> UIKit.PickRow:
 	var r := UIKit.PickRow.new()
 	r.hbox.add_child(Icons.rect("c_" + u.cls if Icons.has("c_" + u.cls) else "sword", 26, UIKit.GOLD))
 	var n := text(u.name, 17)
@@ -96,7 +96,7 @@ func _man(u: Unit, small: bool) -> UIKit.PickRow:
 	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.hbox.add_child(n)
-	var said := "level %d" % u.lvl + ("" if u.kills == 0 else ", %d destroyed" % u.kills if not small else ", %d" % u.kills)
+	var said := "level %d" % u.lvl + ("" if u.kills == 0 else ", %d destroyed" % u.kills)
 	var l := text(said, 15, UIKit.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE

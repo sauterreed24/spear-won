@@ -34,7 +34,7 @@ func _go() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(root)
 	if env("ONLY", "") == "film":
-		w.state.reign = {"n": 3, "beaten": ["car", "syr"], "wars": [Reign._note(w).merged({"foe": "car", "turns": 23, "sacked": ["Henna"], "battles": [{"n": "Henna", "won": "A", "A": 4, "B": 5}]}, true), Reign._note(w).merged({"foe": "syr", "turns": 17, "him": "Agathocles", "took_him": true, "battles": [{"n": "The Halycus", "won": "B", "A": 4, "B": 4}, {"n": "Akragas", "won": "A", "A": 5, "B": 4}]}, true)], "trophies": [], "kept": ["Henna Pezhetairoi"], "did": []}
+		w.state.reign = {"n": 3, "beaten": ["car", "syr"], "wars": [Reign._note(w).merged({"foe": "car", "turns": 23, "sacked": ["Henna"], "battles": [{"n": "Henna", "won": "A", "A": 4, "B": 5}]}, true), Reign._note(w).merged({"foe": "syr", "turns": 17, "him": "Sosistratus", "took_him": true, "battles": [{"n": "The Halycus", "won": "B", "A": 4, "B": 4}, {"n": "Akragas", "won": "A", "A": 5, "B": 4}]}, true)], "trophies": [], "kept": ["Henna Pezhetairoi"], "did": []}
 		w.state.foe = "rom"
 		for u: Unit in Reign.companies(w):
 			if u.t == "peze" or str(DB.unit(u.t).n) == "Pezhetairoi": u.name = "Henna Pezhetairoi"; break
