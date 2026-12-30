@@ -3,7 +3,8 @@ extends Node3D
 ## Your own plans in War on the screen (Counsel): the table with every plan drawn over the island, the plan you took kept in one line at the top on the
 ## left, and what whoever it was has to say when it's over.
 
-const DYES := [Color("#eabd45"), Color("#ef7fa0"), Color("#7fdcb4"), Color("#8fb8ff")]
+const DYES := [Color("#ffb400"), Color("#ff3f7a"), Color("#12c98a"), Color("#3f8cff")]
+const PEBBLE := 0.95
 const HIGH := 2.2              ## metres over the ground, so that a wood doesn't hide it
 
 var v: BattleView
@@ -47,7 +48,7 @@ func _exit_tree() -> void: if is_instance_valid(_chip): _chip.queue_free()
 func _process(_d: float) -> void:
 	if not _chip.visible: return
 	_chip.modulate.a = v.hud.top.modulate.a
-	_chip.position = Vector2(v.hud.top.position.x + (0.0 if v.hud.roll.position.x > 60.0 else 40.0), v.hud.top.position.y + v.hud.top.size.y + 6.0)
+	_chip.position = Vector2(v.hud.top.position.x + (0.0 if v.hud.roll.position.x > 60.0 else 54.0), v.hud.top.position.y + v.hud.top.size.y + 6.0)
 
 # ------------------------------------------------------------------ the table
 
@@ -102,19 +103,62 @@ func _draw_all() -> void:
 		for g in _goals(p):
 			box = box.expand(g)
 			L.append(_ring(g, col))
-			if p.k == "gates": L.append(_road([at, g] as Array[Vector3], col, 0.7))
-			else: pts.append(g)
-		if pts.size() > 1: L.append(_road(pts, col, 1.3))
+			if p.k == "gates": L.append(_road([at, g] as Array[Vector3], col, 0.65))
+			else:
+				# two of them may want to go the same way, so each has his own side of it
+				if pts.size() == 1: pts.append(at.lerp(g, 0.5) + (g - at).cross(Vector3.UP).normalized() * (i - 1.0) * 3.5)
+				pts.append(g)
+		if pts.size() > 1: L.append(_road(pts, col, 1.0))
 		_lines[p.who] = L
 	var mid := box.get_center()
-	v.rig.look_at_point(mid + Vector3(0, 0, maxf(10.0, box.size.z * 0.45)), clampf(maxf(box.size.x * 0.95, box.size.z * 1.5) + 24.0, 52.0, 104.0))
+	# all of it in the upper half, over the cards
+	var far := clampf(maxf(box.size.x * 1.15, box.size.z * 2.1) + 44.0, 72.0, 130.0)
+	v.rig.look_at_point(mid + Vector3(0, 0, far * 0.10), far)
 
 func _height(x: float, z: float) -> float: return float(v._height.call(x, z)) + HIGH
 
-func _road(pts: Array[Vector3], col: Color, wide: float) -> Node3D:
-	var a := GroundArrow.make(pts, _height, Color(col, 1.0), wide)
+## pebbles laid out one after another from the army to what he wants
+func _road(pts: Array[Vector3], col: Color, big: float) -> Node3D:
+	var road := Curve3D.new()
+	road.bake_interval = 0.5
+	road.up_vector_enabled = false
+	for p in pts: road.add_point(Vector3(p.x, 0, p.z))
+	var whole := road.get_baked_length()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _pebble(col)
+	var n := maxi(2, int(whole / (PEBBLE * big * 2.7)))
+	mm.instance_count = n
+	for k in n:
+		var at := road.sample_baked(whole * (k + 1.0) / (n + 0.6))
+		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, k * 1.9).scaled(Vector3(1.0, 0.45, 0.86 + 0.14 * sin(k * 2.3)) * PEBBLE * big), Vector3(at.x, _height(at.x, at.z), at.z)))
+	var a := MultiMeshInstance3D.new()
+	a.multimesh = mm
+	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(a)
+	mm.visible_instance_count = 0
+	create_tween().tween_property(mm, "visible_instance_count", n, 1.1)
 	return a
+
+static func _pebble(col: Color) -> Mesh:
+	var m := SphereMesh.new()
+	m.radius = 1.0
+	m.height = 2.0
+	m.radial_segments = 10
+	m.rings = 5
+	m.material = _paint(col)
+	return m
+
+static func _paint(col: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 0.3
+	mat.roughness = 0.5
+	mat.no_depth_test = true
+	mat.render_priority = 6
+	return mat
 
 func _ring(at: Vector3, col: Color) -> Node3D:
 	var m := MeshInstance3D.new()
@@ -124,12 +168,7 @@ func _ring(at: Vector3, col: Color) -> Node3D:
 	t.rings = 40
 	t.ring_segments = 6
 	m.mesh = t
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = col
-	mat.no_depth_test = true
-	mat.render_priority = 6
-	m.material_override = mat
+	m.material_override = _paint(col)
 	m.scale.y = 0.15
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)

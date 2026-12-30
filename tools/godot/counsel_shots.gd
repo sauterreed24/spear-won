@@ -44,7 +44,7 @@ func _go() -> void:
 	b.phase = "player"
 	b.turn = Counsel.FROM
 	b.cp = 5; b.mom = 5
-	if env("SORE", "") != "": Counsel.of(w).over[env("SORE")] = 1
+	if env("SORE", "") != "": Counsel.of(w).over[env("SORE", "")] = 1
 	Counsel.turn(w, "A")
 	b._look_again()
 	b.take_events()

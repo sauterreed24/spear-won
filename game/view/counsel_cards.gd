@@ -26,7 +26,7 @@ static func put(v: BattleView) -> String:
 func _ready() -> void:
 	# it's evening: the island goes dim and the table has the light
 	var dusk := ColorRect.new()
-	dusk.color = Color(0.035, 0.03, 0.10, 0.42)
+	dusk.color = Color(0.035, 0.03, 0.10, 0.36)
 	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dusk.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dusk)
