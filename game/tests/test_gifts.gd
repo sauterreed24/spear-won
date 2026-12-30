@@ -2,6 +2,8 @@ extends GutTest
 ## The one thing each town has: it works for whoever holds the town, him included, and sleeps while the town is besieged,
 ## restless, cut off or free. And what each shore gives Macedon.
 
+func before_all() -> void: Fall.only = "spare"      # nobody burns a town here or gives it back
+func after_all() -> void: Fall.only = ""
 func after_each() -> void: Landing.by_itself = true
 
 func _war(pfac := "syr", foe := "car", size := "m", seed_value := 21) -> Battle:

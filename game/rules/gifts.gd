@@ -100,7 +100,8 @@ static func deal(w: War) -> void:
 
 ## why a town's gift helps nobody now, or "" when it's awake
 static func asleep(w: War, t: Dictionary) -> String:
-	if t.side == "N": return "A free town's gift helps nobody"
+	if t.side == "N": return "" if t.has("friend") else "A free town's gift helps nobody"
+	if Fall.burnt(w, t): return "Nothing left of it till the town is rebuilt"
 	if not t.siege.is_empty(): return "Asleep while the town is besieged"
 	if War._i(t.unrest) > 0: return "Asleep while the town is restless"
 	if w.cut_off(t): return "Asleep while the town is cut off from the capital"
@@ -136,7 +137,7 @@ static func count(w: War) -> String:
 static func refresh(w: War) -> void:
 	var on := {"A": {}, "B": {}}
 	for t: Dictionary in w.state.towns:
-		if TOWNS.has(t.name) and asleep(w, t) == "": on[t.side][t.name] = War._i(t.i)
+		if TOWNS.has(t.name) and asleep(w, t) == "": on[t.friend if t.side == "N" else t.side][t.name] = War._i(t.i)
 	var stop := {"A": {}, "B": {}}
 	for side: String in on:
 		if on[side].has("Tauromenion"):
@@ -181,7 +182,7 @@ static func _wine(w: War, side: String) -> void:
 static func _sicels(w: War, side: String) -> void:
 	if not has(w, side, "Kale Akte"): return
 	for t: Dictionary in w.towns_of("N"):
-		if w.is_coast(w.cell(t)): continue
+		if w.is_coast(w.cell(t)) or Fall.friend(t, side): continue
 		t.fav[side] = War._i(t.fav.get(side, 0)) + SICELS
 		if t.fav[side] >= 100: w.join_town(t, side)
 		else: w.emit_town(t)
@@ -312,6 +313,7 @@ static func build_k(w: War, side: String, t: Dictionary, _bld: String) -> float:
 ## what an embassy costs this side, and what it brings
 static func envoy_k(w: War, side: String) -> float: return ENVOYS_K if has(w, side, "Leontini") else 1.0
 static func goodwill(w: War, side: String, t: Dictionary, n: int) -> int:
+	n = Battle.jround(n * Fall.envoys_k(w, side))
 	return n * DION if War._i(t.env.get(side, 0)) == 0 and has(w, side, "Heraclea") else n
 
 ## what a new city costs, and who may found one besides the general

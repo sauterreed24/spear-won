@@ -34,7 +34,7 @@ const WIND := {"car": ["libyan", "libyan", "punicCav"], "rom": ["hastati", "hast
 const WIND_FROM := {"car": "Africa", "rom": "Italy", "syr": "Corinth", "mac": "Macedonia"}
 
 ## what the bar says about a change. Any other word that Will.add is given is shown as it stands
-const WHY := {"lost": "Town lost", "taken": "Town taken", "capital": "Capital lost", "general": "General down", "broken": "Army broken", "dead": "Company lost", "quarters": "Three quarters lost",
+const WHY := {"sacked": "Town burned", "lost": "Town lost", "taken": "Town taken", "capital": "Capital lost", "general": "General down", "broken": "Army broken", "dead": "Company lost", "quarters": "Three quarters lost",
 	"weary": "Tired of the war", "refused": "Peace refused", "given": "Town given up", "truce": "Truce broken", "ruined": "Scheme ruined", "named": "Scheme named and ruined",
 	"late": "Scheme ran out of days", "throw_won": "Last throw won", "throw_theirs": "Lost to a last throw", "throw_lost": "Last throw lost", "throw_late": "Last throw ran out of days",
 	"off": "Scheme came off", "king": "The king is dead", "duel": "Beaten man to man", "refused_vow": "The gods refused him", "nobody": "Nobody left", "nowhere": "No town left"}

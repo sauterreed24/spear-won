@@ -13,16 +13,16 @@ static var path := "user://field-prompts.json"
 static var enabled := true        ## captures switch them off
 
 const STORY := ["draw", "spear", "king", "throwon", "select", "command", "forecast", "look", "call", "bar", "breath", "press", "flank", "push", "standing", "momentum", "facing", "ability", "woods", "intent", "ground", "fatigue", "supplies", "weather", "chronicle", "quarters", "boat", "drill", "wagon", "lanes", "climbers", "volley", "bolting", "overwall", "ways", "eyes", "axe", "tablet", "fresh", "vow", "beside", "places", "halt"]
-const WAR := ["canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin", "once", "ride", "hisride", "hisstones"]
+const WAR := ["walls", "canvas", "armybreak", "herald", "money", "towns", "found", "skills", "siege", "supply", "envoys", "spend", "unrest", "ships", "sails", "maniples", "allin", "once", "ride", "hisride", "hisstones"]
 ## in War most prompts are the long version, since there is time to read. These come in the middle of things
-const SHORT := ["canvas", "armybreak", "herald", "allin", "once", "ride", "hisride", "hisstones"]
+const SHORT := ["walls", "canvas", "armybreak", "herald", "allin", "once", "ride", "hisride", "hisstones"]
 ## the chapter from which a prompt may come up, so the first battle isn't a lecture. Anything not here can come any time
 const FIRST := {"flank": 1, "facing": 1, "push": 1, "momentum": 1, "intent": 1, "breath": 1,
 	"ground": 2, "ability": 2, "woods": 2, "weather": 2, "standing": 2, "throwon": 2, "fatigue": 3, "supplies": 3, "chronicle": 99}
 ## the last turn on which these are still news
 const LATEST := {"select": 2, "command": 3, "king": 4, "forecast": 4, "look": 4, "bar": 4, "weather": 3, "facing": 5, "intent": 5, "standing": 5}
 ## which of the ones waiting goes first: how to play at all, then what only this battle has, then him, then the rest
-const RANK := ["places", "halt", "vow", "beside", "ways", "axe", "tablet", "fresh", "draw", "herald", "hisride", "hisstones", "ride", "armybreak", "allin", "once", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
+const RANK := ["places", "halt", "vow", "beside", "ways", "axe", "tablet", "fresh", "draw", "herald", "hisride", "hisstones", "ride", "armybreak", "allin", "once", "walls", "canvas", "climbers", "spear", "select", "quarters", "wagon", "drill", "boat", "lanes", "press", "volley", "bolting", "overwall", "look", "call", "forecast", "command", "standing", "king", "throwon", "flank", "push", "momentum", "intent"]
 const ORDERS := 3                ## paid orders after which nobody needs to be told what command is
 const TITLES := {
 	"look": "What he's looking at", "call": "Saying what he's up to", "bar": "The two armies", "breath": "Getting their breath",
@@ -31,7 +31,7 @@ const TITLES := {
 	"supplies": "Supplies", "weather": "Weather", "chronicle": "The Chronicle", "quarters": "Quarters of Carthage", "boat": "The boat", "drill": "The silent drill", "wagon": "The wagon", "lanes": "Opening lanes",
 	"places": "The ford and the gate", "halt": "Stopping", "vow": "Decius", "beside": "Taking him alive", "tablet": "The tablet", "fresh": "His reserve", "ways": "The six ways", "eyes": "Where they're going", "axe": "The axe",
 	"climbers": "Up the wall", "volley": "The ships", "bolting": "Wounded elephants", "overwall": "Over the wall",
-	"canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald", "allin": "The last throw",
+	"walls": "Over the walls", "canvas": "Under the canvas", "armybreak": "Two armies meet", "herald": "The herald", "allin": "The last throw",
 	"once": "Once in a war", "ride": "One ride", "hisride": "The red road", "hisstones": "The stones",
 	"money": "Money", "towns": "Towns", "found": "New cities", "skills": "Skills", "siege": "Walls and sieges",
 	"maniples": "The maniples", "ships": "Ships", "sails": "Sails off the coast", "supply": "Supply", "envoys": "Envoys", "spend": "Spend the chest", "unrest": "Captured towns",
@@ -46,6 +46,7 @@ static func brief(k: String, b: Battle, touch := false) -> String:
 	match k:
 		"canvas": return "\"He's buying something at %s and keeping it under canvas. Click the town and we'll guess what it's for, or get a company within %d hexes and see. Spoil it and it costs him more than a lost battle.\"" % [_canvas(b), _sight(b)]
 		"armybreak": return "When two armies meet each of them has a bar, and the one that runs out breaks and runs. Hit it from two sides, or from behind, to get there sooner."
+		"walls": return "You can wait for this town to give up, or this company can go over the walls today. It costs men, and they'll sack the place if %s isn't within %d hexes." % [H, Fall.NEAR]
 		"allin": return "You can still win this. Call in every company and go for one thing he can't do without. %s his face at the top and choose Make your last throw." % click
 		"once": return "There's one thing your power can do once in a war, and %s has the companies round him to do it now. %s him and you'll see it among his orders." % [H, click]
 		"ride": return "They're ready to go. Pick them, and every line they could ride down is marked, with what it would do to whoever is on it."
@@ -113,6 +114,8 @@ static func text(k: String, b: Battle, touch := false) -> String:
 	match k:
 		"draw":
 			return "Before the first turn you choose who stands where. %s a company, then a blue hex to move it there or another company to change places. Look at their line first. Pikes want open ground in front of them and slingers want a hill behind. Danger shows what they can reach on turn 1. Press Begin battle when the line suits you." % click
+		"walls":
+			return "A company that has a town surrounded can wait for it to give up, or go over the walls with ladders and have it today. The card says how many men that costs. Once they're in there's no holding them, so they'll sack the place and burn it unless %s is within %d hexes. If he is, you decide what happens to the town: spare it, sack it, or give it back to its own people." % [H, Fall.NEAR]
 		"spear":
 			return "%s spear goes in ahead of the line before turn 1. The first of your companies to end its march on that hex gives every company %d morale, and brings you more momentum the farther it was thrown. If one of theirs ends its turn on it, your men lose %d and their general takes the momentum. A red dot marks a hex they could get to next turn. Rest the pointer on a hex to see what it's worth." % ["The king's" if not b or b.mode == "story" else "Your", KingSpear.LIFT, KingSpear.DROP]
 		"king":
@@ -229,7 +232,7 @@ static func text(k: String, b: Battle, touch := false) -> String:
 			var sp: int = b.sp if b else 3
 			return "%s has %d skill point%s to spend. Press General on the treasury bar to choose. Statecraft skills bring in more money." % [H, sp, "" if sp == 1 else "s"]
 		"siege":
-			return "A town without walls falls the moment you march in. A walled town has to be besieged. Keep a company in it for 1 turn per level of wall, plus 1 for a capital. A stone-thrower within 2 hexes makes it quicker."
+			return "A town without walls falls the moment you march in. A walled town has to be besieged. Keep a company in it for 1 turn per level of wall, plus 1 for a capital. A stone-thrower within 2 hexes makes it quicker. Men on foot who are in it can also go over the walls the same day. That costs them men, and fewer with another company beside the town."
 		"supply":
 			return "A company more than 6 hexes from your nearest town goes hungry. It loses strength and morale every turn until it comes back."
 		"envoys":

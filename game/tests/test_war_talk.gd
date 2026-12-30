@@ -3,8 +3,8 @@ extends GutTest
 ## talks only at his own table, and it all reads like the rest of the game.
 
 const FIELD := ["canvas", "cut", "starve", "coast", "bleed", "their_army", "our_army", "their_general", "their_general_taken", "our_general", "our_general_taken",
-	"wind_ours", "wind_his", "weary", "give", "seat", "court"]
-const HIS := ["beaten", "beat", "met", "held", "robbed", "untaken", "off", "off_trap"]
+	"wind_ours", "wind_his", "weary", "give", "seat", "court", "fall_spare", "fall_sack", "fall_free"]
+const HIS := ["beaten", "beat", "burned", "burns", "met", "held", "robbed", "untaken", "off", "off_trap"]
 const TABLE := ["herald", "sign", "signed", "refuse", "ask", "his_terms", "officer", "where", "next"]
 const ARGS := {"town": "Henna", "towns": ["Henna", "Gela"], "kind": "cut"}
 

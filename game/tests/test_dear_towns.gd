@@ -285,6 +285,7 @@ func test_a_building_says_what_the_town_then_pays() -> void:
 
 func test_every_free_town_pays_what_its_page_said() -> void:
 	var seen := {}
+	Fall.only = "spare"      # a burned town wouldn't
 	for side: String in ["A", "B"]:
 		var w := _war()
 		for t: Dictionary in w.towns_of("N"):
@@ -295,6 +296,7 @@ func test_every_free_town_pays_what_its_page_said() -> void:
 			Gifts.refresh(w)
 			seen[t.name] = true
 			assert_eq(w.town_income(t), says, "%s, %s" % [t.name, side])
+	Fall.only = ""
 	assert_true(seen.has("Messana"), "the strait's silver is in it")
 
 # ------------------------------------------------------------------ the free towns fight back

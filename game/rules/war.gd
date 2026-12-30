@@ -170,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": []}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh()}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none, and `captains` the men that power still has from it (WarCaptains.recall)
@@ -334,7 +334,7 @@ func relink() -> void:
 	Gifts.refresh(self)
 	Once.settle(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -358,7 +358,7 @@ func _bring_up_to_date() -> void:
 
 ## what of all this could change what he means to do (Battle.world_hash). Asked all the time, so it stays short
 func fingerprint() -> int:
-	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"]), Battle._whole(state.captains), Battle._whole(state.once)])
+	var h := hash([Battle._whole(state.scheme), Battle._whole(state.fields), Battle._whole(state.chase), Battle._whole(state.gifts), _i(state.peace.truce), Battle._whole(state["throw"]), Battle._whole(state.captains), Battle._whole(state.once), Battle._whole(state.fall)])
 	for t: Dictionary in state.towns: h = h * 31 + hash(t.side) + (0 if t.siege.is_empty() else 7 + _i(t.siege.left) * 2 + int(t.siege.side == "A"))
 	return h
 
@@ -369,7 +369,7 @@ func going() -> int: return hash([memo.get("on", {}), Peace.truce(self)])
 func told(u: Unit) -> Dictionary: return Scheme.order(self, u)
 func goes_alone(u: Unit) -> bool: return Once.alone(self, u)
 func own_turn(u: Unit) -> void: Once.own_turn(self, u)
-func his_done() -> void: Once.thinks(self)
+func his_done() -> void: Once.thinks(self); Fall.thinks(self)
 ## a consul who has given himself to the gods doesn't dishearten anybody by dying
 func dies_well(u: Unit) -> bool: return Once.well(self, u)
 
@@ -855,7 +855,7 @@ func town_income(t: Dictionary, side := "") -> int:
 	g *= float(FAC[fac].inc)
 	if has_skill(side, "t1"): g *= 1.15
 	if has_skill(side, "t5"): g += 10
-	g = (Battle.jround(g) + Gifts.pays(self, side, t) + Scheme.pays(self, side, t)) * Scheme.income_k(self, t)
+	g = (Battle.jround(g) + Gifts.pays(self, side, t) + Scheme.pays(self, side, t)) * Scheme.income_k(self, t) * Fall.pays_k(self, t)
 	# a restless or besieged town pays half
 	if _i(t.unrest) > 0: g *= 0.5
 	if not t.siege.is_empty(): g *= 0.5
@@ -864,7 +864,7 @@ func town_income(t: Dictionary, side := "") -> int:
 func income(side: String) -> int:
 	var g := 0
 	for t in towns_of(side): g += town_income(t)
-	return g
+	return g + Fall.from_friends(self, side)
 
 ## what his people at home send him each turn on Recruit, Veteran and Companion, in tens of drachmae. It's the same however
 ## many towns he has, so a war that goes his way doesn't run away with you. Set by playing whole wars (war_probe.sh)
@@ -948,7 +948,7 @@ func cell_heal(u: Unit, h: Cell) -> int:
 
 ## the scutum: Roman levies take 15% less from missiles
 func dmg_mult(a: Unit, d: Unit, ranged: bool, mods: Array) -> float:
-	var k := Scheme.hit(self, a, mods) * Once.hit(self, a, mods)
+	var k := Scheme.hit(self, a, mods) * Once.hit(self, a, mods) * Fall.desperate(self, a, d)
 	var soft := streets(a, d, ranged)
 	if soft < 1.0:
 		mods.append(["In the streets", soft])
@@ -972,7 +972,7 @@ func on_attack(a: Unit, d: Unit) -> void:
 	Gifts.struck(self, a, d)
 	if d.side != "N" or a.side == "N": return
 	var at := Standing.town_of(self, d)
-	if at.size(): FreeTowns.struck(self, at, a.side)
+	if at.size(): FreeTowns.struck(self, at, a.side); Fall.broken(self, at, a.side)
 	# your own blow at a town's militia is what lets the rest of your men join in (Standing)
 	if a.side == "A" and battle.phase == "player": var x := Standing.town_of(self, d); if x.size(): x.hit = battle.turn
 	for t in state.towns:
@@ -1021,7 +1021,7 @@ func on_turn(_t: int, side: String) -> void:
 		if _i(t.siege.left) <= 0:
 			var prev: String = t.side
 			t.siege = {}
-			_capture(u, t, prev, true)
+			_capture(u, t, prev, true, "siege")
 		else:
 			b.emit("cell_text", {"i": _i(t.i), "text": "Siege: %d more turn%s" % [_i(t.siege.left), "s" if _i(t.siege.left) > 1 else ""]})
 			emit_town(t)
@@ -1109,16 +1109,16 @@ func _starving(side: String) -> void:
 			battle.emit("cell_text", {"i": _i(t.i), "text": "Food for %d more turn%s" % [left, "s" if left > 1 else ""]})
 			if left == STARVE - 1 and side == "A": battle.log_chron("%s is shut in. It has food for %d more turns." % [t.name, left], "gold")
 			continue
-		_open_up(men[0], t, "%s ran out of bread and opened its gates." % t.name)
+		_open_up(men[0], t, "%s ran out of bread and opened its gates." % t.name, "bread")
 
 ## the militia goes home and the town is `u`'s side's, taken without a blow
-func _open_up(u: Unit, t: Dictionary, why: String) -> void:
+func _open_up(u: Unit, t: Dictionary, why: String, how := "paid") -> void:
 	var men := battle.unit_at(cell(t))
 	if men and men.side == "N":
 		battle.withdraw([men])
 	t.erase("ring")
 	battle.log_chron(why, "good" if u.side == "A" else "bad")
-	_capture(u, t, "N", false)
+	_capture(u, t, "N", false, how)
 
 func pay_cost(side: String, t: Dictionary) -> int:
 	return PAY + PAY_TURNS * would_pay(t, side) + PAY_WALL * _i(bld(t).get("walls", 0)) + (PAY_GREAT if t.name in Gifts.GREAT else PAY_GIFT if Gifts.line(t.name) != "" else 0) + PAY_MORE * _i(state.paid.get(side, 0))
@@ -1126,7 +1126,7 @@ func pay_cost(side: String, t: Dictionary) -> int:
 ## the free town this company could buy the gates of, {} when it's beside none
 func pay_town(u: Unit) -> Dictionary:
 	if u == null or u.routed or u.side == "N": return {}
-	for t: Dictionary in state.towns: if t.side == "N" and HexMap.dist(u, cell(t)) <= 1: return t
+	for t: Dictionary in state.towns: if t.side == "N" and not Fall.friend(t, u.side) and HexMap.dist(u, cell(t)) <= 1: return t
 	return {}
 
 ## "" or why the gates can't be bought
@@ -1159,7 +1159,7 @@ func ways_in(t: Dictionary) -> Array:
 		out.append({"k": "storm", "n": "Storm it", "d": "Use foot. Horse hits half as hard in the streets, and shots a third less"})
 		var n := _i(t.ring.n) if t.has("ring") and t.ring.side == "A" else 0
 		out.append({"k": "starve", "n": "Starve it", "d": "Food for %d more turn%s. Keep two companies beside it" % [STARVE - n, "s" if STARVE - n > 1 else ""] if n else "Two companies beside it for %d turns and it opens its gates" % STARVE})
-	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s" % [walls, "s" if walls > 1 else ""]})
+	elif walls: out.append({"k": "siege", "n": "Besiege it", "d": "Nobody guards it. Its walls hold for %d turn%s, or a company on foot can go over them the same day and lose men doing it" % [walls, "s" if walls > 1 else ""]})
 	else: out.append({"k": "walk", "n": "March in", "d": "Nobody guards it and it has no walls"})
 	out.append({"k": "court", "n": "Court it", "d": "Envoys cost %s from within 3 hexes. At 100 goodwill it joins you, militia and all" % dr(envoy_cost(t))})
 	out.append({"k": "pay", "n": "Buy the gates", "d": "%s from a company beside it%s. Every town after it asks %s more" % [dr(pay_cost("A", t)), ", its walls counted in" if walls else "", dr(PAY_MORE)]})
@@ -1218,6 +1218,7 @@ func _turn_start(side: String) -> void:
 			_revolt(t, "%s throws out its oligarchs" % t.name, "%s threw out the oligarchs of the Six Hundred." % t.name)
 	Gifts.turn(self, side)
 	Once.turn(self, side)
+	Fall.turn(self, side)
 	Will.turn(self, side)
 	Will.rise(self, side)
 	if side == "A": Peace.turn(self); WarTalk.morning(self)
@@ -1271,14 +1272,15 @@ func on_move(u: Unit, h: Cell) -> void:
 	if walls > 0:
 		if not t.siege.is_empty() and t.siege.side == u.side: return
 		t.siege = {"side": u.side, "left": walls + (1 if t.cap else 0) + Gifts.siege_more(self, t)}
+		t.siege.left = maxi(1, _i(t.siege.left) - Fall.siege_less(self, u.side, t))
 		var n := _i(t.siege.left)
-		battle.emit("banner", {"text": "Siege of %s" % t.name, "sub": "%d turn%s to go" % [n, "s" if n > 1 else ""], "kind": "gold" if u.side == "A" else "red"})
+		battle.emit("banner", {"text": "Siege of %s" % t.name, "sub": "They can hold out %d turn%s" % [n, "s" if n > 1 else ""] + ("" if u.side == "B" or Fall.cant_carry(self, u) != "" else ", or you can go over the walls"), "kind": "gold" if u.side == "A" else "red"})
 		battle.log_chron("%s laid siege to %s. The town falls in %d turn%s unless the besiegers are driven off." % [battle.chron_name(u), t.name, n, "s" if n > 1 else ""], "gold" if u.side == "A" else "bad")
 		_changed(t)
 		return
 	_capture(u, t, t.side, false)
 
-func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
+func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool, how := "streets") -> void:
 	var b := battle
 	t.side = u.side
 	t.own = fac_of(u.side)
@@ -1304,6 +1306,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool) -> void:
 	_changed(t)
 	Gifts.taken(self, u, t, prev)
 	Scheme.took(self, t, u.side)
+	Fall.took(self, u, t, prev, how)
 
 ## a town has gone from one side to the other: what it costs the side that had it. Its capital costs most, and the court moves
 func _lost(t: Dictionary, was: String) -> void:
@@ -1442,6 +1445,7 @@ func recruit(side: String, t: Dictionary, k: String) -> Unit:
 	var u := b.mk_unit(k, side, h.q, h.r, o)
 	u.acted = true
 	WarWorks.used(self, t, "raise")
+	WarWorks.raised(self, side, t, k, cost, u)
 	if side == "A": b.log_chron("%s raised %s." % [t.name, u.name], "gold")
 	return u
 
@@ -1450,12 +1454,12 @@ func envoy_cost(t: Dictionary, side := "A") -> int: return Battle.jround((50 + 2
 
 func envoy_towns(u: Unit) -> Array:
 	if not u or not u.hero or u.side != "A": return []
-	return state.towns.filter(func(t): return t.side == "N" and HexMap.dist(u, cell(t)) <= 3)
+	return state.towns.filter(func(t): return t.side == "N" and not Fall.friend(t, "A") and HexMap.dist(u, cell(t)) <= 3)
 
 func send_envoys(u: Unit, t: Dictionary) -> bool:
 	var b := battle
 	var c := envoy_cost(t)
-	if not b.can_order(u) or gold("A") < c or t.side != "N" or HexMap.dist(u, cell(t)) > 3: return false
+	if not b.can_order(u) or gold("A") < c or t.side != "N" or Fall.friend(t, "A") or HexMap.dist(u, cell(t)) > 3: return false
 	state.gold.A = gold("A") - c
 	Gifts.visited(self, "A", t)
 	var gain := Gifts.goodwill(self, "A", t, 34 + (8 if HexMap.dist(u, cell(t)) <= 1 else 0) + Battle.jround(maxf(0, u.lvl - 4) * 1.5))

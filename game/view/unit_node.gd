@@ -1317,6 +1317,10 @@ func _build_bar() -> void:
 		add_child(wreath)
 	for b in [bar_bg, bar_fill]: b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+## the men of a town that's free because of you have a bar like one of yours, and not a red one
+func befriend(yes: bool) -> void:
+	if _plate: _plate.set_shader_parameter("strong", Color(0.52, 0.76, 0.36) if yes or info.side == "A" else Color(0.86, 0.3, 0.2))
+
 func _bar_mat(c: Color, prio := 0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
