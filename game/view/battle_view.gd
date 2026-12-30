@@ -55,6 +55,7 @@ var reader: PieceD                   ## Papirius and his tablet, at Luceria
 var vow: PieceE                      ## Decius under Vesuvius
 var halt: PieceF                     ## the ford and the gate, and stopping, outside Rome
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
+var counsel: CounselView = null   ## War mode: your own people's plans, and the table they argue at
 var falls: FallView = null           ## War mode: towns that fall, what is done with them, and the smoke
 var once: OnceView = null            ## War mode: what each power can do once (the king, the vow, the elephants, the engines)
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
@@ -199,6 +200,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		add_child(once)
 		falls = FallView.new(self)
 		add_child(falls)
+		counsel = CounselView.new(self)
+		add_child(counsel)
 
 func _add_landing() -> void:
 	landing = LandingView.new(self)
@@ -1020,6 +1023,7 @@ func _sync() -> void:
 	if fields: fields.sync()
 	if once: once.sync()
 	if falls: falls.sync()
+	if counsel: counsel.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -1530,6 +1534,7 @@ func _pull_back() -> void:
 func _play_one(e: Dictionary, follow := true) -> void:
 	if once and await once.play(e): return
 	if falls and await falls.play(e): return
+	if counsel and await counsel.play(e): return
 	if fields and await fields.play(e): return
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look", "leaf", "bone"]):
 		_pull_back()
@@ -3178,6 +3183,7 @@ func _after() -> void:
 		PursuitView.choose(b, await PursuitCards.ask(self))
 		await play(b.take_events())
 	if falls and not b.over and b.phase == "player": await falls.ask()
+	if counsel and not b.over and b.phase == "player": await counsel.ask()
 	if b.mode == "war" and not b.over and b.phase == "player":
 		var pe: Dictionary = (b.scenario as War).pending_event()
 		if not pe.is_empty():

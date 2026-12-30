@@ -207,7 +207,6 @@ static func _comes_off(w: War) -> void:
 	_pays(w, p, 1.0)
 	w.battle.log_chron("%s plan came off. %s." % [_whose(p.who), task(w, p)], "gold")
 	w.battle.emit("counsel", {"what": "off", "who": p.who, "k": p.k, "n": p.n})
-	WarTalk.say(w, "plan_off", {"who": NAME[p.who]})
 
 static func _runs_out(w: War) -> void:
 	var p := plan(w)

@@ -153,3 +153,14 @@ func test_it_comes_back_from_a_save() -> void:
 	var d: Dictionary = JSON.parse_string(JSON.stringify(w.battle.to_dict()))
 	var w2 := Battle.from_dict(d).scenario as War
 	assert_eq(JSON.stringify(Counsel.of(w2), "", true), JSON.stringify(Counsel.of(w), "", true))
+
+func test_everybody_has_a_face_and_something_to_say() -> void:
+	var w := _war()
+	for fac: String in Counsel.TABLE:
+		for who: String in Counsel.TABLE[fac]:
+			assert_true(Portraits.LOOKS.has(CounselTalk.face(who)), who)
+			var p := {"who": who, "k": Counsel.TABLE[fac][who], "n": "his army near Gela"}
+			for s: String in CounselTalk.SAY[who]: assert_false("{" in CounselTalk._in(s, p.n), s)
+			assert_true(CounselTalk._in("{n}. Go.", p.n).begins_with("His army"))
+			for what: String in ["off", "late"] + (["goes", "falls_in", "his_off", "his_lost"] if Counsel.TAKES.has(who) else []): assert_ne(CounselTalk.after(who, what, "Gela"), "", who + what)
+			assert_ne(CounselTalk.say(w, p), "")
