@@ -443,7 +443,7 @@ static func _fall(w: War, side: String) -> void:
 
 const WORTH := 60.0            ## strength a ride has to be worth before anybody spends it
 const SEES := 6                ## how near his general the other army has to be
-const HIS_FROM := 8            ## he keeps it back till the war has got going
+const HIS_FROM := [10, 8, 5]    ## and the first turn he thinks of it, on Recruit, Veteran and Companion
 const LATE := 14               ## from this turn on he isn't so particular
 
 ## what a ride is worth to the side that makes it
@@ -484,7 +484,7 @@ static func opens(w: War) -> void:
 static func thinks(w: War) -> void:
 	var b := w.battle
 	if here(w, "B") and kind(w, "B") == "engines": _aim(w, "B"); return
-	if b.turn < HIS_FROM or can_call(w, "B") != "": return
+	if b.turn < HIS_FROM[w._hard()] or can_call(w, "B") != "": return
 	var g := host(w, "B")
 	var ours := _facing(w, g, "B")
 	var late := b.turn >= LATE
