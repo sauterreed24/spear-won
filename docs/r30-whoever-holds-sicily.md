@@ -1,32 +1,26 @@
-# R30. Whoever holds Sicily (draft)
+# R30. Whoever holds Sicily
 
-"I'd had the island for two years when I saw the sails. They landed at Gela, where I'd burned everything in the first war, so there wasn't a wall between them and me."
+"I'd had the island for two years when I heard. He was at Messana, and between him and me was Henna, which I'd burned, so there wasn't a wall in his way."
 
-A war for Sicily ends with a treaty and then the island is thrown away. The next one starts on a new map with new people. This keeps it. You win Sicily, you have a winter to get ready, and somebody else comes to take it off you. Three wars, one island, and everything you did in the last one is still standing or still black.
+A war for Sicily ended with a treaty and then the island was thrown away. The next one started on a new map with new people. This keeps it. You win Sicily, you have two winters to get ready, and somebody else comes to take it off you. Three wars, one island, and everything you did in the last one is still standing or still black.
 
-**New decisions:** which five companies you keep, what you do with the peace, and how you hold twelve towns with an army that can only be in one place.
+**New decisions:** which five companies you keep, what you do with the peace, and how you hold an island with an army that can only be in one place.
 
-## The reign
+## The reign (`game/rules/reign.gd`)
 
-- Winning a war puts **Hold the island** beside the other buttons on the last page. Two years go by.
-- The map is the same one: your towns and their walls, the city you founded, towns that are free on your account, and the ones that were burned. Every battle you won has a trophy standing where it was fought, a post with a dead man's armour on it, and pointing at it says which battle and when.
-- **You keep five companies.** You choose them on one page, with their names, their levels and what they did. The rest take their land and go. A company you don't keep can be settled in a town instead, and then that town has a garrison of old soldiers who don't run.
-- **The winter** has six things in it and you've time for two: build walls, settle a dispute between two free towns and have them both as friends, put ships on the coast so you see him coming two turns sooner, train the five you kept, pay for a burned town to be rebuilt, or send for a captain you let go.
-- Then the next of them comes. He lands where you're weakest, a level harder than the last, and he's heard about you: your name carries over, and so do his captains who got away.
-- The third war is the last. Hold it and the reign is over.
+- Winning a war puts **Hold the island** beside the other buttons on the last page. It's kept there, so you can come back to it another day.
+- The map is the same one: your towns and their walls, the city you founded, the towns that are your friends, and the ones that were burned, which smoke for five turns more. Your name goes with you.
+- **A trophy stands on every field where an army broke:** a post with a bar across it, wearing the beaten side's own helmet, breastplate and shield. Point at it and it says whose. If it was you who broke, it's your armour.
+- **You keep five companies,** with their names, their levels and what they've done. The rest take land, and three of those companies stand on the walls nearest to him as old soldiers of the third level.
+- **The winters** have six things in them and you've time for two: build walls, drill the five, keep ships at sea so two of his companies never cross, settle a quarrel and have two free towns as friends, rebuild what was burned, or collect what you're owed.
+- **The three others come one at a time,** the one a holder of Sicily fears least first: Syracuse, Carthage, Rome, Macedon. Each starts where his people have always been (Syracuse, Lilybaeum, Messana), with towns beside it that go over to him. Macedon comes by sea and lands where it likes. If your court is near his, it moves to the town of yours farthest away.
+- Each war is harder than the last, his city sends him money by how much of the island you hold, and in the third his companies come trained.
+- Lose the second or third and you can fight that war again from its first day.
 
 ## The end of it
 
-One long red-figure frieze, painted out of what you did: the landing, the battles by name, who you beat man to man, the towns on fire, the towns you gave back, the king riding, the table at the end of each war. You can walk along it, and save it as a picture.
-
-Lose any of the three and the frieze stops there, with whoever has the island now in the last panel.
-
-## Rules
-
-- A reign is a list of wars and one island. `War.create` already takes a treaty and the captains who got away. It would take the island too: towns, buildings, burnt and friendly towns, trophies, the names, and the five.
-- You start ashore with the whole island and three will less for every town more than you can hold, so giving some back in the winter is worth something.
-- He starts at sea, as Macedon does today, and the landing is his.
+Hold it three times and it's told as a painted band: each war as one picture, with the man you beat walking off while his shield goes up on the post, and a line of what happened. After them comes the mountain with the three posts in front of it, and nobody on the road.
 
 ## Measured
 
-The bot holds on through all three about one time in four on Veteran. The second war is no longer than the first.
+`game/tools/reign_probe.gd` plays whole reigns with the bot. The figures are in `docs/probes/r30-reign.txt`.
