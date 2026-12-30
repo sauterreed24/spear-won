@@ -145,6 +145,9 @@ func _init() -> void:
 		for i in free0:
 			if was[i] == "N": left += 1
 			if ever.has(i): fought += 1
+		o.plans = Counsel.of(w).done.map(func(x: Dictionary) -> Array: return [x.k, x.how, x.t])
+		o.falls = Fall.of(w).get("did", {})
+		o.spared = Fall.of(w).n.duplicate()
 		o.caps_twice = w.state.captains.filter(func(c: Dictionary) -> bool: return int(c.met) > 1).size()
 		o.merge({"turns": b.turn, "over": b.over, "win": b.won, "why": str(w.state.why) if b.over else "limit", "free": free0.size(), "free_left": left, "free_taken": fought, "towns": w.state.towns.size(), "answers": bot.answers, "will": w.state.will, "shore": w.state.shore.get("key", ""), "lost": b.lost, "slain": b.slain, "ms": Time.get_ticks_msec() - t0})
 		print("WAR ", JSON.stringify(o))

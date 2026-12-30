@@ -1,0 +1,155 @@
+extends "res://addons/gut/test.gd"
+## The table: plans of your own in War, what they're worth, and the one who goes by himself (Counsel)
+
+func _war(me := "mac", foe := "car", seed_v := 5) -> War:
+	var b := War.create(me, foe, "m", 1.0, seed_v, "Menon", {})
+	var w := b.scenario as War
+	if not w.state.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
+	b.phase = "player"
+	b.turn = Counsel.FROM
+	b.take_events()
+	return w
+
+func _plan(w: War, k: String, who := "craterus", more := {}) -> Dictionary:
+	var p := {"who": who, "k": k, "targets": [], "ids": [], "n": "it", "got": [], "held": 0, "days": 6, "begun": w.battle.turn, "due": w.battle.turn + 6}.merged(more, true)
+	Counsel.of(w).plan = p
+	return p
+
+func test_the_table_is_laid_and_they_dont_all_want_the_same() -> void:
+	for me: String in ["mac", "rom", "car", "syr"]:
+		var w := _war(me, "car" if me != "car" else "rom")
+		Counsel.turn(w, "A")
+		assert_true(Counsel.laid(w), me)
+		var L: Array = Counsel.of(w).table
+		assert_between(L.size(), 2, 4)
+		var kinds := {}
+		for p: Dictionary in L:
+			kinds[p.k] = true
+			assert_ne(p.n, "")
+			assert_ne(Counsel.task(w, p), "")
+			assert_ne(Counsel.gain(w, p), "")
+		assert_eq(kinds.size(), L.size())
+		assert_ne(Counsel.bot_pick(w), "")
+
+func test_not_before_its_turn_and_not_while_one_runs() -> void:
+	var w := _war()
+	w.battle.turn = Counsel.FROM - 1
+	Counsel.turn(w, "A")
+	assert_false(Counsel.laid(w))
+	w.battle.turn = Counsel.FROM
+	Counsel.turn(w, "A")
+	assert_true(Counsel.take(w, Counsel.of(w).table[0].who))
+	assert_false(Counsel.laid(w))
+	w.battle.turn += 3
+	Counsel.turn(w, "A")
+	assert_false(Counsel.laid(w), "he has one running")
+
+func test_an_army_broken_is_craterus_right() -> void:
+	var w := _war()
+	_plan(w, "army")
+	Counsel.broke(w, "A")
+	assert_eq(Counsel.plan(w).k, "army")
+	var was := Will.of(w, "B")
+	Counsel.broke(w, "B")
+	assert_true(Counsel.plan(w).is_empty())
+	assert_eq(Will.of(w, "B"), was + Counsel.WILL.army)
+	assert_eq(Counsel.of(w).done[0].how, "off")
+	assert_ne(Counsel.told(w), "")
+
+func test_the_road_has_to_be_held_for_a_turn() -> void:
+	var w := _war()
+	var L: Array = w.towns_of("N").slice(0, 2)
+	_plan(w, "road", "seleucus", {"targets": L.map(func(t: Dictionary) -> int: return int(t.i))})
+	for t: Dictionary in L: t.side = "A"
+	var n := w.battle.side_units("A").size()
+	Counsel.turn(w, "A")
+	assert_eq(Counsel.plan(w).get("k", ""), "road")
+	Counsel.turn(w, "A")
+	assert_true(Counsel.plan(w).is_empty())
+	assert_eq(w.battle.side_units("A").size(), n + 1, "somebody from along it has joined")
+
+func test_two_gates_without_a_blow() -> void:
+	var w := _war()
+	_plan(w, "gates", "ptolemy")
+	var L := w.towns_of("N")
+	var g := w.gold("A")
+	Counsel.took(w, L[0], "A", "streets")
+	assert_eq(Counsel.plan(w).got.size(), 0)
+	Counsel.took(w, L[0], "A", "paid")
+	Counsel.took(w, L[1], "A", "paid")
+	assert_true(Counsel.plan(w).is_empty())
+	assert_eq(w.gold("A"), g + Counsel.PURSE)
+
+func test_out_of_days() -> void:
+	var w := _war()
+	_plan(w, "man", "perdiccas")
+	w.battle.turn += 7
+	var was := Will.of(w, "A")
+	Counsel.turn(w, "A")
+	assert_eq(Will.of(w, "A"), was + Counsel.LATE)
+	assert_eq(Counsel.of(w).out, "perdiccas")
+	w.battle.turn += Counsel.AGAIN
+	Counsel.turn(w, "A")
+	assert_true(Counsel.laid(w))
+	assert_false(Counsel.of(w).table.any(func(p: Dictionary) -> bool: return p.who == "perdiccas"))
+
+func test_passed_over_twice_he_goes_by_himself() -> void:
+	var w := _war()
+	var b := w.battle
+	var gone := ""
+	for i in 2:
+		Counsel.turn(w, "A")
+		assert_true(Counsel.laid(w))
+		Counsel.take(w, "ptolemy")
+		Counsel.of(w).plan = {}
+		b.turn = int(Counsel.of(w).next)
+	var u := Counsel.his(w)
+	assert_not_null(u)
+	if u == null: return
+	gone = u.wing
+	assert_ne(gone, "ptolemy")
+	assert_false(b.can_order(u))
+	assert_false(u in Standing.pending(b))
+	var far := HexMap.dist(u, Counsel._his_goal(w))
+	Counsel.marches(w)
+	assert_true(u.acted)
+	assert_lt(HexMap.dist(u, Counsel._his_goal(w)), far, "he goes where he wanted to")
+	# a company of yours comes up beside him
+	u.acted = false
+	for n in b.map.neighbors(b.hex_of(u)):
+		if b.unit_at(n) or n.cost() >= 99: continue
+		b.mk_unit("hoplite", "A", n.q, n.r, {"fac": "mac"})
+		break
+	Counsel.turn(w, "A")
+	assert_eq(u.wing, "")
+	assert_true(b.can_order(u))
+
+func test_his_company_lost_costs_you() -> void:
+	var w := _war()
+	Counsel._goes(w, {"who": "perdiccas", "k": "man", "targets": [], "ids": [], "n": "Hamilcar"})
+	var u := Counsel.his(w)
+	var was := Will.of(w, "A")
+	w.battle.remove_unit(u)
+	Counsel.fell(w, u)
+	assert_eq(Will.of(w, "A"), was + Counsel.HIS_LOST)
+	assert_true(Counsel.of(w).own.is_empty())
+
+func test_the_blow_is_harder_and_says_whose_plan() -> void:
+	var w := _war()
+	var b := w.battle
+	var a := b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero)[0] as Unit
+	var g := Scheme.general(w)
+	var mods := []
+	assert_eq(Counsel.hit(w, a, g, mods), 1.0)
+	_plan(w, "man", "perdiccas", {"ids": [g.id]})
+	assert_eq(Counsel.hit(w, a, g, mods), Counsel.HIT)
+	assert_eq(mods[0][0], "Perdiccas' plan")
+	assert_eq(Counsel.hit(w, g, a, mods), 1.0)
+
+func test_it_comes_back_from_a_save() -> void:
+	var w := _war()
+	Counsel.turn(w, "A")
+	Counsel.take(w, Counsel.of(w).table[0].who)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(w.battle.to_dict()))
+	var w2 := Battle.from_dict(d).scenario as War
+	assert_eq(JSON.stringify(Counsel.of(w2), "", true), JSON.stringify(Counsel.of(w), "", true))
