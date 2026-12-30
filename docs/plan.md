@@ -32,17 +32,6 @@ Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by whole reigns (`d
 
 Full design: `docs/r29-the-kings-table.md`.
 
-- **The table** is laid on turn 4 and again after each plan has ended. Three of your people put their plans on the map and you follow one, or none.
-- **A plan is a promise with a date.** It pays if it comes off and costs will if it doesn't, and the forecast says when a blow is part of it.
-- **Whoever you pass over twice goes by himself** and takes one of your companies with him.
-- **New decisions:** whose war you're fighting, what you leave alone meanwhile, and what to do about the one you didn't listen to.
-
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
-
-## R29. The king's table (in progress)
-
-Full design: `docs/r29-the-kings-table.md`.
-
 - **The table** is laid on turn 4 and again after each plan has ended. Up to four of your people put their plans on the map and you follow one, or none.
 - **A plan is a promise with a date.** It pays if it comes off and costs will if it doesn't, and the line at the top says how it stands and how long there is.
 - **Whoever you pass over twice goes by himself** and takes one of your companies with him, until you put another beside him.
