@@ -18,7 +18,19 @@ const STOPS := [
 	[Vector3(2.0, 0.95, 6.6), Vector3(0.0, 1.85, -1.0)],
 	[Vector3(3.1, 1.15, 5.6), Vector3(0.0, 2.0, -0.2)]]
 
+## and where it stands when he's coming at us: out in front of him, giving ground
+const STOPS_AT := [
+	[Vector3(-1.5, 1.25, 10.5), Vector3(0.1, 2.0, 0.0)],
+	[Vector3(1.2, 1.0, 8.2), Vector3(0.0, 2.05, 0.0)],
+	[Vector3(2.6, 1.3, 6.4), Vector3(0.0, 1.95, -0.2)],
+	[Vector3(2.0, 0.95, 6.6), Vector3(0.0, 1.85, -1.0)],
+	[Vector3(3.1, 1.15, 5.6), Vector3(0.0, 2.0, -0.2)]]
+
 var view: BattleView
+var _stops := STOPS
+var _big := 1.0                  ## an elephant wants more room in the picture than a horse
+var _rise := -1.0                ## how far it has gone up to see him over a hillside
+var _dies := false                ## he won't be riding home from this one
 var king: UnitNode
 var cam: Camera3D
 var _was := {}                    ## the rig as it was
@@ -53,7 +65,9 @@ var _t := 0.0
 
 static var _held: KingCharge       ## the talk before the eighth, still on the screen until the charge takes over from it
 
+static var in_full := false        ## a test wants the film itself, with nobody watching
 static func quick(v: BattleView) -> bool:
+	if in_full: return false
 	return DisplayServer.get_name() == "headless" or v.preview or v._hurried or v.hud == null or v.hud.auto
 
 ## everything here that a battle doesn't draw from its first minute, drawn once behind the curtain: call it from the
@@ -73,8 +87,15 @@ static func warm(stage: Node3D, at: Vector3) -> void:
 static func play(v: BattleView, charge: Dictionary, after: Array) -> void:
 	var n: UnitNode = v.nodes.get(int(charge.id))
 	var way := _road(v, charge)
+	var ends: Vector3 = way[-1] if way.size() else Vector3.ZERO
+	# in War there may be nobody's ground to come out on. He goes through them all the same and wheels round to where he pulls up
+	var last_: UnitNode = v.nodes.get(int(charge.hits[-1])) if charge.has("kind") and charge.hits.size() and way.size() else null
+	if last_:
+		if int(charge.held): way.append(ends.lerp(last_.position, 0.3))
+		elif way[0].distance_to(last_.position) > way[0].distance_to(ends): way.append(last_.position + (last_.position - way[0]).normalized() * 1.5)
+	var over := way.size() > 0 and way[-1] != ends
 	if n == null or way.size() < 2 or quick(v):
-		if n: n.position = way[-1]; n.set_facing(int(charge.facing), true)
+		if n: n.position = ends; n.set_facing(int(charge.facing), true)
 		for e: Dictionary in after:
 			if e.e == "king_hit": _struck(v, e, false)
 			elif e.e != "king_done": await v._play_one(e)
@@ -86,6 +107,9 @@ static func play(v: BattleView, charge: Dictionary, after: Array) -> void:
 		v.add_child(show)
 	await show._run(v, n, charge, after, way)
 	if is_instance_valid(show): show.queue_free()
+	if over and is_instance_valid(n) and v.is_inside_tree():
+		await BreakShow._go(v, n, ends, 6.5 * v.spd)
+		if is_instance_valid(n): n.position = ends; n.set_facing(int(charge.facing))
 
 static func _road(v: BattleView, charge: Dictionary) -> Array[Vector3]:
 	var out: Array[Vector3] = []
@@ -98,7 +122,7 @@ static func _road(v: BattleView, charge: Dictionary) -> Array[Vector3]:
 static func _struck(v: BattleView, e: Dictionary, shown := true, had := 9999) -> void:
 	var d: UnitNode = v.nodes.get(int(e.id))
 	if not d: return
-	v._pop(d.position + Vector3(0, 2.3 if shown else 3.4, 0), "-%d" % mini(int(e.dmg), had if shown else maxi(1, roundi(d.hp))), UIKit.GOLD, 1.9 if shown else 1.3)
+	v._pop(d.position + Vector3(0, 2.3 if shown else 3.4, 0), "-%d" % mini(int(e.dmg), had if shown else maxi(1, roundi(d.hp))), UIKit.GOLD if d.info.side == "B" else Color("#ff9060"), 1.9 if shown else 1.3)
 	if not shown: d.set_hp(float(e.hp))
 
 # ------------------------------------------------------------------ setting up and putting back
@@ -140,6 +164,8 @@ func _begin(v: BattleView, n: UnitNode) -> void:
 	tw.tween_method(_letterbox, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(_clear_plates, 0.0, 1.0, 0.35)
 	tw.tween_property(v.hud, "modulate:a", 0.0, 0.3)
+	if v.war_ui: tw.tween_property(v.war_ui, "modulate:a", 0.0, 0.3)
+	v.field.clear_marks()
 	_hush(true)
 
 func _letterbox(k: float) -> void:
@@ -172,6 +198,7 @@ func _put_back() -> void:
 	v.rig.set_process(true)
 	cam.fov = _was.fov; cam.near = _was.near; cam.v_offset = _was.v; cam.h_offset = _was.h
 	v.hud.modulate.a = 1.0
+	if v.war_ui: v.war_ui.modulate.a = 1.0
 	_bare_hud(v, false)
 	for x: Array in _unseen: if is_instance_valid(x[0]): (x[0] as UnitNode)._last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
 	_unseen.clear()
@@ -228,9 +255,29 @@ func _process(_d: float) -> void:
 			under = float(view._height.call(q.x, q.z)) + 0.85 - q.y
 			break
 	x.origin.y += maxf(0.0, under)
+	if not _own and _w > 0.6: x = _over_the_hill(x, real)
 	cam.global_transform = x
 	view.field.set_focus(view.rig.dist)
 	RenderingServer.global_shader_parameter_set("focus_pt", _at.origin if view.rig.dist < 42.0 else Vector3(0, -9999, 0))
+
+## how much stands on the bare ground there: boulders lie all over a mountain
+func _stones(q: Vector3) -> float:
+	var c := view.field.cell_at_world(q.x, q.z)
+	return 2.2 if c and c.t == "mount" else 0.5
+
+## a hillside between us and him: up until he can be seen over it, and still looking at him
+func _over_the_hill(x: Transform3D, real: float) -> Transform3D:
+	var him := _at.origin + Vector3(0, 1.9 * _big, 0)
+	var up := 0.0
+	for i in 9:
+		var f := i * 0.1
+		var q := x.origin.lerp(him, f)
+		up = maxf(up, (float(view._height.call(q.x, q.z)) + _stones(q) - q.y) / (1.0 - f))
+	up = minf(up, 12.0)
+	_rise = up if _rise < 0.0 else lerpf(_rise, up, 1.0 - exp(-real * 7.0))
+	if _rise < 0.05: return x
+	var from := x.origin + Vector3(0, _rise, 0)
+	return Transform3D(x.basis.slerp(Basis.looking_at(him - from, Vector3.UP), clampf(_rise * 0.7, 0.0, 1.0)), from)
 
 ## from the player's view to ours and back, looking at the king most of the way so that he is never out of the picture
 func _between(home: Transform3D, pose: Transform3D, w: float) -> Transform3D:
@@ -260,14 +307,15 @@ func _follow_king(k := 1.0) -> void:
 	_at.origin = _at.origin.lerp(p, k)
 
 func _stand(s: float) -> Transform3D:
-	var i := clampi(int(s), 0, STOPS.size() - 1)
+	var i := clampi(int(s), 0, _stops.size() - 1)
 	var f := clampf(s - i, 0.0, 1.0)
-	var get_stop := func(j: int) -> Array: return STOPS[clampi(j, 0, STOPS.size() - 1)]
+	var get_stop := func(j: int) -> Array: return _stops[clampi(j, 0, _stops.size() - 1)]
 	var a: Array = get_stop.call(i); var b: Array = get_stop.call(i + 1)
 	var pre: Array = get_stop.call(i - 1); var post: Array = get_stop.call(i + 2)
 	var from: Vector3 = (a[0] as Vector3).cubic_interpolate(b[0], pre[0], post[0], f)
 	var to: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], pre[1], post[1], f)
 	from.x *= _side * _tight; to.x *= _side
+	from *= _big; to = Vector3(to.x, to.y * _big, to.z)
 	from.y += _over * clampf(s, 0.0, 1.0)
 	var late := smoothstep(2.0, 3.0, s)
 	from.x *= lerpf(1.0, _draw, late); from.z *= lerpf(1.0, _draw, late)
@@ -346,6 +394,9 @@ func _bad(eye: Vector3, him: Vector3, walls := true) -> float:
 	out += clampf(float(view._height.call(eye.x, eye.z)) + 0.4 - eye.y, 0.0, 2.0)
 	var mid := eye.lerp(him + Vector3(0, 2.0, 0), 0.5)
 	out += clampf(float(view._height.call(mid.x, mid.z)) + 0.3 - mid.y, 0.0, 1.5)
+	for k: float in [0.25, 0.75]:
+		var q := eye.lerp(him + Vector3(0, 2.0, 0), k)
+		out += clampf(float(view._height.call(q.x, q.z)) + _stones(q) - q.y, 0.0, 2.0) * 0.5
 	for t in _trees:
 		var d := Vector2(t.x - eye.x, t.z - eye.z).length()
 		if d < 3.0 and eye.y < t.y + 7.0: out += 1.0 if d < 1.6 else 0.35
@@ -490,6 +541,10 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 	var cut := view != null
 	if not cut: _begin(v, n)
 	_own = false
+	_big = 1.75 if n.beasts else 1.0
+	var side := str(charge.get("side", "A"))
+	if side == "B": _stops = STOPS_AT
+	_dies = charge.get("kind", "") == "vow"
 	var last: bool = charge.get("last", false)
 	var from := way[0]
 	var to := way[-1]
@@ -536,7 +591,9 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 			n.men[i].off = Vector3(o.x * lerpf(1.0, 0.84, k), 0, lerpf(o.z, spots[0].z + (o.z - spots[0].z) * 0.9, k))
 		n._last_xf = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO), 0.0, 1.0, 1.0 / pace).set_trans(Tween.TRANS_SINE)
 	for i in n.men.size():
-		if i > 0 and n.men[i].alive: n.crowd.play(n.men[i].hh, "walk", randf() * 0.3)
+		if not n.men[i].alive: continue
+		if n.beasts: (n.men[i].rig as BeastRig).play("rear", i * 0.25)
+		elif i > 0: n.crowd.play(n.men[i].hh, "walk", randf() * 0.3)
 	await _pause(0.75 / pace)
 	if view == null: return
 	n.couch(true, 0.5)
@@ -547,7 +604,7 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 	# ---- through them
 	for id: int in v.nodes:
 		var u: UnitNode = v.nodes[id]
-		if u == n or not is_instance_valid(u) or u.info.side != "A": continue
+		if u == n or not is_instance_valid(u) or u.info.side != side: continue
 		var q := u.position - from
 		if absf(q.dot(ahead.cross(Vector3.UP))) < 2.6 and q.dot(ahead) > 1.0 and q.dot(ahead) < whole: u.open_lane(from + ahead.cross(Vector3.UP) * _side * 0.95, ahead, 2.75)
 	n.march(9.0)
@@ -589,14 +646,20 @@ func _run(v: BattleView, n: UnitNode, charge: Dictionary, after: Array, way: Arr
 	n.position = from + ahead * whole
 	n.position.y = _ground(n.position)
 	n.march(0.0)
-	n.anim_cheer()
-	for m in n.men: if m.alive and m.role != Regalia.STANDARD: n.crowd.play(m.h, "ride_cheer", randf() * 0.4)
-	for u: UnitNode in v.nodes.values(): if is_instance_valid(u) and u.info.side == "A" and u != n: u.close_lane()
+	var stopped: UnitNode = v.nodes.get(int(charge.get("held", 0)))
+	if stopped and stopped.hp > 0.0:
+		stopped.anim_cheer()
+		v._pop(stopped.position + Vector3(0, 4.2, 0), "They stopped him", UIKit.GOLD if stopped.info.side == "A" else UIKit.RED, 1.2)
+	if not stopped and not _dies: n.anim_cheer()
+	for m in n.men: if not stopped and not _dies and m.alive and not n.beasts and m.role != Regalia.STANDARD: n.crowd.play(m.h, "ride_cheer", randf() * 0.4)
+	for u: UnitNode in v.nodes.values(): if is_instance_valid(u) and u.info.side == side and u != n: u.close_lane()
 	if last:
 		await _eighth(n, ahead)
 		return
 	var h := _man()
-	if h.size():
+	if n.beasts:
+		for m in n.men: if m.alive: (m.rig as BeastRig).play("rear", randf() * 0.3)
+	elif h.size():
 		n.crowd.play(h.hh, "rear")
 		n.crowd.play(h.hh, "idle", Crowd.clip_len("rear", "horse"), 0.0)
 	Fx.of(view).dust(to, 14.0, 2.2, 1.9, 2.4, 0.0, ahead * 0.8, 0.45)
@@ -637,9 +700,9 @@ func _through(x: Dictionary, p: Vector3, ahead: Vector3, mps: float, nth: int) -
 		fx.dust(by, 9.0, 1.3, 1.9, 2.4, -0.42, ahead * 1.4 + Vector3(0, 0.9, 0), 0.5)
 		fx.clods(by, 6.0, 5.0, -0.16)
 	var h := _man()
-	if h.size(): king.crowd.play(h.h, "ride_strike", 0.0, 0.3, 1.1)
+	if h.size() and not king.beasts: king.crowd.play(h.h, "ride_strike", 0.0, 0.3, 1.1)
 	get_tree().create_timer(0.3).timeout.connect(func() -> void:
-		if view and is_instance_valid(king) and h.size(): king.crowd.play(h.h, "ride_strike", 0.0, 0.47, 0.05))
+		if view and is_instance_valid(king) and not king.beasts and h.size(): king.crowd.play(h.h, "ride_strike", 0.0, 0.47, 0.05))
 	if e.size(): _struck(v, e, true, had)
 	_blow((0.5 if nth == 0 else 0.3) / v.spd)
 	for q: Dictionary in x.evs: v._play_one(q)
@@ -663,6 +726,7 @@ func _go_home(t: float) -> void:
 	tw.tween_method(_letterbox, 1.0, 0.0, t)
 	tw.tween_method(_clear_plates, 1.0, 0.0, t).set_delay(t * 0.4)
 	tw.tween_property(view.hud, "modulate:a", 1.0, t * 0.5).set_delay(t * 0.6)
+	if view.war_ui: tw.tween_property(view.war_ui, "modulate:a", 1.0, t * 0.5).set_delay(t * 0.6)
 	await tw.finished
 
 # ------------------------------------------------------------------ the eighth
@@ -919,22 +983,25 @@ func _eighth(n: UnitNode, ahead: Vector3) -> void:
 
 ## nobody is on the king's horse: it comes out of the press and runs the whole length of our front, and every company
 ## it passes sees it. `ev` is the king_dead event
-static func fallen(v: BattleView, _ev: Dictionary) -> void:
+static func fallen(v: BattleView, ev: Dictionary) -> void:
 	if quick(v) or v.crowd == null: return
 	var show := KingCharge.new()
 	v.add_child(show)
-	await show._riderless(v)
+	await show._riderless(v, str(ev.get("side", "A")))
 	if is_instance_valid(show): show.queue_free()
 
 func _hull_near(v: BattleView, p: Vector3) -> bool:
 	return v.fleet.ships.any(func(s: Node3D) -> bool: return Vector2(s.global_position.x - p.x, s.global_position.z - p.z).length() < 7.0)
 
-func _riderless(v: BattleView) -> void:
+func _riderless(v: BattleView, side: String) -> void:
 	var dead: Unit = null
 	for u in v.b.units: if u.king: dead = u
-	var ours: Array = v.b.side_units("A").filter(func(u: Unit) -> bool: return v.nodes.has(u.id) and not u.king)
-	var foes: Array = v.b.side_units("B")
-	if dead == null or ours.is_empty(): return
+	if dead == null: return
+	# in War there are other armies than this one
+	var near := func(u: Unit) -> bool: return v.b.mode != "war" or HexMap.dist(u, dead) <= 6
+	var ours: Array = v.b.side_units(side).filter(func(u: Unit) -> bool: return v.nodes.has(u.id) and not u.king and near.call(u))
+	var foes: Array = v.b.side_units("A" if side == "B" else "B").filter(near)
+	if ours.is_empty(): return
 	var from := v.field.cell_pos(v.b.hex_of(dead))
 	var mine := Vector3.ZERO; var theirs := Vector3.ZERO
 	for u: Unit in ours: mine += v.nodes[u.id].position
@@ -964,7 +1031,7 @@ func _riderless(v: BattleView) -> void:
 		var p := zero + along * at + front * out
 		for k in 4:
 			var c := v.field.cell_at_world(p.x, p.z)
-			if c and not c.water() and c.cost() < 90 and not (v.b.unit_at(c) and v.b.unit_at(c).side == "B"): break
+			if c and not c.water() and c.cost() < 90 and not (v.b.unit_at(c) and v.b.unit_at(c).side != side): break
 			p -= front * 1.5
 		p.y = v.field.height_at(p.x, p.z)
 		spots.append(p)

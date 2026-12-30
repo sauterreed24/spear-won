@@ -156,7 +156,7 @@ func _light(x: Bar) -> void:
 static func words(b: Battle, id: int, now: Array) -> String:
 	var f := Fields.by_id(b, id)
 	if f.is_empty(): return ""
-	var out := "[b]The armies here[/b]"
+	var out := "[b]%s[/b]" % Battles.of(b.scenario as War, id).get("n", "The armies here")
 	for s in 2:
 		var side := "A" if s == 0 else "B"
 		var n := Fields.standing(b, f, side)
@@ -270,7 +270,7 @@ func play(e: Dictionary) -> bool:
 	match str(e.e):
 		"will": v.hud.army.willed(e)
 		"ledger": if not e.has("field"): return false
-		"field": _field(e)
+		"field": await _field(e)
 		"chase": await PursuitView.war_event(v, e)
 		_: return false
 	return true
@@ -282,6 +282,7 @@ func _field(e: Dictionary) -> void:
 			var x := _bar(id)
 			x.ids = [_as_set(e.A), _as_set(e.B)]
 			_make_ready()
+			await BattleCard.play(v, e)
 		"bar": if bars.has(id): bars[id].to([e.A, e.B])
 		"close": _close(id)
 

@@ -225,7 +225,7 @@ static func default_order(d: Dictionary) -> String:
 func unit_view(u: Unit) -> Dictionary:
 	return {"id": u.id, "t": u.t, "side": u.side, "fac": u.fac, "name": u.name, "title": u.title, "cls": u.cls, "m": u.m,
 		"N": u.N, "q": u.q, "r": u.r, "facing": u.facing, "hp": u.hp, "maxhp": u.maxhp, "boss": u.boss, "hero": u.hero, "king": u.king, "veiled": Vow.is_he(self, u) and str(Vow.of(self).stage) != "before",
-		"ally": u.ally, "mounted": u.mounted, "lvl": u.lvl, "wr": u.rec.get("wr", []).size() if u.rec is Dictionary else 0}
+		"ally": u.ally, "mounted": u.mounted, "vow": mode == "war" and Once.vowed(self, u), "lvl": u.lvl, "wr": u.rec.get("wr", []).size() if u.rec is Dictionary else 0}
 
 func place_unit(u: Unit, h: Cell) -> void:
 	occ.erase(hex_of(u).i)
@@ -794,7 +794,7 @@ func apply_damage(d: Unit, dmg: float, src: Unit, flank: int = 0, press: int = 0
 		return
 	if src and d.hp < d.maxhp * 0.4 and not d.feats.has("thin_said"): shout(d, "thin")
 	elif d.mor < 30 and d.mor > 0 and not d.feats.has("waver_said"): shout(d, "waver")
-	if d.mor <= 0 and (d.firm or shielded(d) or KingSpear.stands_by(self, d)): d.mor = 1
+	if d.mor <= 0 and (d.firm or Once.fast(self, d) or shielded(d) or KingSpear.stands_by(self, d)): d.mor = 1
 	if d.mor <= 0 and not d.routed and not d.boss and not d.hero and not d.king:
 		d.routed = true; d.mor = 0
 		emit("rout", {"id": d.id})
@@ -817,7 +817,7 @@ func die(d: Unit, src: Unit) -> void:
 	elif d.boss: log_chron("%s fell." % d.name, "gold")
 	remove_unit(d)
 	emit("die", {"id": d.id, "boss": d.boss != "", "by": src.id if src else 0})
-	if d.king: King.fell(self, src)
+	if d.king and mode != "war": King.fell(self, src)
 	if d.nature() != "" and d.side == "A":
 		d.cap_fell = rng.randf() < Company.CAP_DIES
 		var who := Company.title(d.rec)
@@ -2188,6 +2188,7 @@ func _try_blow(x: Array, with: Dictionary) -> void:
 ## his turn: the plan and the command he opens with, each in its own time
 func _open_his_turn() -> void:
 	await _breath()
+	if mode == "war": Once.opens(scenario as War); await _breath()
 	Plan.turn(self)
 	await _breath()
 	blows = {}

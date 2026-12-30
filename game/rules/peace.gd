@@ -99,7 +99,7 @@ static func price(w: War, winner: String, term: String, town := {}) -> int:
 		"town": return SEAT if is_seat(w, _foe(winner), town) else TOWN
 		"tribute": return TRIBUTE
 		"hostages": return HOSTAGES
-		"oath": return OATH_HELD if War._i(w.state.generalDown[_foe(winner)]) < 0 else OATH
+		"oath": return OATH_HELD if War._i(w.state.generalDown[_foe(winner)]) < 0 and not Once.given(w, _foe(winner)) else OATH
 	return 0
 
 ## the towns the winner can put on the list: the ones the loser holds, and the ones that were the loser's and have been

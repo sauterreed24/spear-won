@@ -135,7 +135,8 @@ static func opened(b: Battle, a: Unit, d: Unit) -> void:
 			f = {"id": b.scenario.state.fought, "opened": b.turn, "last": b.turn, "A": _side(), "B": _side(), "broke": "", "at": -1, "shown": [100, 100]}
 			b.scenario.state.fields.append(f)
 			for u in near: _enlist(b, f, u)
-			b.emit("field", {"id": f.id, "what": "open", "i": b.hex_of(d).i, "A": f.A.ids.keys(), "B": f.B.ids.keys()})
+			var x := Battles.begin(b, f, b.hex_of(d))
+			b.emit("field", {"id": f.id, "what": "open", "i": b.hex_of(d).i, "n": x.n, "A": f.A.ids.keys(), "B": f.B.ids.keys()})
 		else: for u in near: _enlist(b, f, u)
 	for u: Unit in [a, d]: if may_join(b, u): _enlist(b, f, u)
 	f.last = b.turn
@@ -166,6 +167,8 @@ static func _of_two(b: Battle, f: Dictionary, g: Dictionary) -> Dictionary:
 
 static func _close(b: Battle, f: Dictionary, how: String, more := {}) -> void:
 	b.scenario.state.fields.erase(f)
+	if how == "merged": Battles.joined(b, f.id, more.into)
+	else: Battles.ended(b, f.id, "none")
 	b.emit("field", {"id": f.id, "what": "close", "how": how}.merged(more))
 
 ## whoever has taken ship or marched off unhurt is out of it and hasn't been lost
@@ -230,11 +233,12 @@ static func settle(b: Battle) -> void:
 static func _verdict(b: Battle, f: Dictionary) -> String:
 	var who := "A" if b.turn_side != "B" else "B"
 	var they := Army.other(who)
-	if Army.broken(b, they, f) and not (Army.broken(b, who, f) and Army._spent(b, who, f)): return they
-	return who if Army.broken(b, who, f) else ""
+	if Army.broken(b, they, f) and not Once.stands(b, f, they) and not (Army.broken(b, who, f) and Army._spent(b, who, f)): return they
+	return who if Army.broken(b, who, f) and not Once.stands(b, f, who) else ""
 
 static func _break(b: Battle, f: Dictionary, side: String) -> void:
 	f.broke = side
+	Battles.ended(b, f.id, Army.other(side))
 	var w := b.scenario as War
 	var run := men(b, f, side)
 	var g := Army.general(b, side, f)
@@ -261,7 +265,7 @@ static func _break(b: Battle, f: Dictionary, side: String) -> void:
 	# on his turn they run one at a time, with room for the screen to draw (Battle.run_ai). On ours it can't wait
 	if b.phase != "enemy": run_off(b, false)
 
-static func _lord(u: Unit) -> bool: return u.boss != "" or u.hero
+static func _lord(u: Unit) -> bool: return u.boss != "" or u.hero or u.king
 
 static func _near(w: War, i: int) -> String:
 	return " near %s" % Sea.near_town(w, w.battle.map.cells[i]) if i >= 0 else ""
@@ -290,6 +294,7 @@ static func run_off(b: Battle, slow := true) -> void:
 			gone.append(u)
 		_clear(b, f)
 		Will.add(b.scenario, side, Will.BROKEN, "broken")
+		Once.broke(b.scenario, f, side)
 		Scheme.broke(b.scenario, f, side)
 
 ## nobody who is running stops by the wagons

@@ -55,6 +55,7 @@ var reader: PieceD                   ## Papirius and his tablet, at Luceria
 var vow: PieceE                      ## Decius under Vesuvius
 var halt: PieceF                     ## the ford and the gate, and stopping, outside Rome
 var war_ui: WarPanel = null          ## War mode: the treasury bar and the town panel
+var once: OnceView = null            ## War mode: what each power can do once (the king, the vow, the elephants, the engines)
 var landing: LandingView = null      ## War mode with Macedon in it: the ships off the shore, the run in and the camp
 var square: SquareView = null        ## War mode: what stands about in the square of the town he's preparing in
 var kept: Array[Rect2] = []          ## parts of the screen no plate or town name may lie over
@@ -147,7 +148,7 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 	hud = Hud.new()
 	hud.hero_name = b.hero_name
 	if b.mode == "war": hud.called = called
-	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), feats.words(c), vow.words(c), Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
+	hud.note_fn = func(c: Cell) -> String: return "\n".join([b.scenario.cell_note(c) if b.scenario else "", royal.words(c), pieces.words(c), feats.words(c), vow.words(c), once.words(c) if once else "", Army.cell_note(b, c)].filter(func(t: String) -> bool: return t != ""))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	layer.add_child(hud)
@@ -193,6 +194,8 @@ func setup(battle: Battle, campaign: Campaign, is_preview := false, pace := Call
 		if LandingView.wanted(b): _add_landing()
 		square = SquareView.new(self)
 		add_child(square)
+		once = OnceView.new(self)
+		add_child(once)
 
 func _add_landing() -> void:
 	landing = LandingView.new(self)
@@ -252,6 +255,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 	if square: square.warm(stage, at)
 	if landing: landing.warm(stage, at)
 	if fields: fields.warm(stage, at)
+	if once: once.warm(stage, at)
 	if not preview and b.mode == "war":
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -292,6 +296,7 @@ func warm_up(c: Curtain = null, pause := Callable()) -> void:
 		tell.call(0.86 + 0.12 * (1.0 - float(left) / most))
 	for l: Variant in lamps: if is_instance_valid(l): l.visible = true
 	stage.queue_free()
+	if once: once.warmed()
 	if not preview: royal.warmed(); general.warmed(); feats.warmed(); forks.warmed()
 	field.clear_marks("warm")
 	if hud and not preview and not drawing: hud.show_unit(null, b)
@@ -1010,6 +1015,7 @@ func _sync() -> void:
 	if wing: wing.sync()
 	if not preview: forks.sync(); reader.sync(); vow.sync(); halt.sync()
 	if fields: fields.sync()
+	if once: once.sync()
 
 ## the small signs over a company
 func _status(u: Unit, done: bool) -> Array[String]:
@@ -1467,6 +1473,11 @@ func _follow(p: Vector3, tall := 0.0) -> void:
 ## melee is shown close, from the side, low over the ground; the view returns once the blows are done
 var _saved_view := {}
 
+## a fight that is gone down to even when he has set things to go faster: a general or a king in it, or somebody who won't get up again
+func _worth_a_look(a: Unit, d: Unit) -> bool:
+	for u: Unit in [a, d]: if u == null or u.hero or u.king or u.boss != "" or not u.alive(): return true
+	return false
+
 func _close_in(pa: Vector3, pd: Vector3) -> void:
 	if _saved_view.is_empty():
 		_saved_view = {"t": rig._goal_target, "d": rig._goal_dist, "y": rig._goal_yaw}
@@ -1513,6 +1524,7 @@ func _pull_back() -> void:
 	_saved_view = {}
 
 func _play_one(e: Dictionary, follow := true) -> void:
+	if once and await once.play(e): return
 	if fields and await fields.play(e): return
 	if not _saved_view.is_empty() and not (e.e in ["strike", "hurt", "die", "rout", "level", "rank", "chron", "text", "cell_text", "face", "heal", "ground", "army", "ledger", "foe_mom", "word", "look", "leaf", "bone"]):
 		_pull_back()
@@ -1634,13 +1646,13 @@ func _play_one(e: Dictionary, follow := true) -> void:
 					# they run together while the camera comes down to them
 					a.pace = spd; d.pace = spd
 					_turn_late = Melee.meet(a, d, 0.5)
-				if not e.ranged and spd < 1.5 and not preview and not _hurried and not _from_the_walls(u):
+				if not e.ranged and (spd < 1.5 or spd < 3.5 and _worth_a_look(u, b.unit_by_id(int(e.d)))) and not preview and not _hurried and not _from_the_walls(u):
 					await _close_in(a.position, d.position)
 				elif not e.ranged:
-					if u and u.side != "A": await _follow(d.position)
+					await _follow(d.position)
 					await wait(0.45)
 				else:
-					if u and u.side != "A": await _follow(d.position)
+					await _follow(d.position)
 					await wait(0.15)
 		"strike":
 			var a: UnitNode = nodes.get(int(e.a))
@@ -2416,13 +2428,14 @@ func _on_hover(sp: Vector2) -> void:
 	if forks.hover(sp): _hov_key = ""; return
 	var on := _pick_unit(sp) if not touch and get_viewport().gui_get_hovered_control() == null else null
 	_over = on.id if on else -1
-	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS or aim_k == "favour") and not hud.dialogue_open():
+	if not busy and (royal.throwing or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS or aim_k in OnceView.AIMS or aim_k == "favour") and not hud.dialogue_open():
 		var o := _pick_unit(sp)
 		var at := b.hex_of(o) if o else _pick_cell(sp)
 		if royal.throwing: royal.hover(at)
 		elif at != hover_cell:
 			hover_cell = at
 			if aim_k in PieceB.AIMS: feats.aim_hover(at)
+			elif aim_k in OnceView.AIMS: once.aim_hover(at)
 			elif aim_k == "favour": wing.aim_hover(at)
 			else: royal.aim_hover(at)
 		return
@@ -2466,7 +2479,7 @@ func _hover_words(sp: Vector2) -> void:
 	if o == null:
 		feats.hover_off()
 		var c := _pick_cell(sp) if over == null and aim_k == "" else null
-		var about := royal.words(c) + feats.words(c) + (wing.hex_words(c) if wing else "") + (fields.hex_words(c) if fields else "")
+		var about := royal.words(c) + feats.words(c) + (wing.hex_words(c) if wing else "") + (fields.hex_words(c) if fields else "") + (once.words(c) if once else "")
 		if about == "" and over == null and pieces.at_boat(sp): about = pieces.boat_words()
 		if about == "": about = pieces.words(c)
 		if about == "" and war_ui and (sel == null or not rg.has(c.i if c else -1)):
@@ -2602,6 +2615,7 @@ func aim_stop() -> void:
 	if aim_k == "": return
 	if aim_k in KingOrders.AIMS: royal.drop()
 	if aim_k in PieceB.AIMS: feats.drop()
+	if aim_k in OnceView.AIMS: once.drop()
 	if aim_k == "favour": wing.drop()
 	aim_k = ""
 	aim_first = null
@@ -2714,6 +2728,7 @@ func _on_tap(sp: Vector2) -> void:
 	hud.hover_tip("")
 	if aim_k in KingOrders.AIMS: await royal.aim_tap(h); return
 	if aim_k in PieceB.AIMS: await feats.aim_tap(h); return
+	if aim_k in OnceView.AIMS: await once.aim_tap(h); return
 	if aim_k == "favour": await wing.aim_tap(h); return
 	if aim_k != "": await _aim_tap(o, h); return
 	hud.show_tip(null)
@@ -2878,8 +2893,9 @@ func _find_reach(u: Unit) -> void:
 func _clear_sel() -> void:
 	if aim_k in KingOrders.AIMS: royal.drop()
 	if aim_k in PieceB.AIMS: feats.drop()
+	if aim_k in OnceView.AIMS: once.drop()
 	if aim_k == "favour": wing.drop()
-	if aim_k in ["face", "favour"] or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS: aim_k = ""
+	if aim_k in ["face", "favour"] or aim_k in KingOrders.AIMS or aim_k in PieceB.AIMS or aim_k in OnceView.AIMS: aim_k = ""
 	if hud: hud.say_hint("")
 	if sel and nodes.has(sel.id): nodes[sel.id].set_selected(false)
 	sel = null; mode = "idle"; rg = {}; atk_set = {}; plan = {}; opts = {}; moved = false; undo_ok = false; origin = null
@@ -2901,8 +2917,14 @@ func _from_roll(id: int) -> void:
 	var u := b.unit_by_id(id)
 	if not u or busy or hud.dialogue_open() or hud.modal or not nodes.has(id): return
 	if aim_k != "": aim_stop()
-	_bring_in(nodes[id].position)
-	if b.can_order(u): await _select(u)
+	# lining up a blow, and wondering whether somebody else should strike it: the man under it stays where he is, and so does the picture if it can
+	var foe: Unit = plan.get("t")
+	if foe and (not foe.alive() or not nodes.has(foe.id) or not b.can_order(u) or HexMap.dist(u, foe) > 9): foe = null
+	if foe == null: _bring_in(nodes[id].position)
+	elif not _on_screen(nodes[id].position): rig.look_at_point(nodes[id].position.lerp(nodes[foe.id].position, 0.5))
+	if b.can_order(u):
+		await _select(u)
+		if foe and sel == u and foe.alive() and atk_set.has(b.hex_of(foe).i): _plan_attack(u, foe)
 	elif sel == null:
 		info_unit = u
 		_refresh()
@@ -3576,8 +3598,10 @@ func _marks() -> void:
 	royal.marks()
 	pieces.marks()
 	feats.marks()
+	if once: once.marks()
 	if aim_k in KingOrders.AIMS: royal.aim_marks(); return
 	if aim_k in PieceB.AIMS: feats.aim_marks(); return
+	if aim_k in OnceView.AIMS: once.aim_marks(); return
 	if aim_k == "favour": wing.aim_marks(); return
 	if aim_k != "" and aim_k != "face":
 		var h := b.hero_of("A")
@@ -3828,7 +3852,7 @@ func _actions() -> Array:
 	if b.mode == "war" and not u.hero and not moved and not WarPursuit.running(b): out.append(_standing_action(u))
 	if Pursuit.on(b): return out          # nobody braces against men who are running
 	var pays := b.cp >= b.cost(u) or u.paid >= 0
-	out.append_array(royal.actions(u))
+	out.append_array(once.actions(u) if once else royal.actions(u))
 	out.append_array(pieces.actions(u))
 	out.append_array(feats.actions(u))
 	if not u.away:
@@ -3907,6 +3931,10 @@ func _duel(h: Unit, g: Unit) -> void:
 	var challenge: String = Duel.CHALLENGE[randi() % Duel.CHALLENGE.size()]
 	await say([{"c": "menon", "t": challenge}, {"c": g.boss, "t": "\"%s\"" % D.meet_line()}])
 	var names := func() -> String: return "%s  %d          %s  %d" % [b.hero_name, ceili(h.hp), g.name, ceili(g.hp)]
+	var film: DuelFilm = null
+	if crowd and not preview and not hud.auto:
+		film = DuelFilm.open(self, hn, gn)
+		await film.begin()
 	while D.next_round():
 		var pick := ""
 		while true:
@@ -3922,6 +3950,7 @@ func _duel(h: Unit, g: Unit) -> void:
 		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
 		hn.anim_attack(false)
 		gn.anim_attack(false)
+		if film: film.blow(r.kind == "hit")
 		await wait(0.32)
 		var mid := (hn.position + gn.position) * 0.5 + Vector3(0, 1.6, 0)
 		_impact(mid, 1.4)
@@ -3933,15 +3962,20 @@ func _duel(h: Unit, g: Unit) -> void:
 			hn.anim_hurt()
 			_pop(hn.position + Vector3(0, 3.2, 0), "-%d" % r.hero_dmg, UIKit.RED)
 		if r.kind == "hit": _slowmo(0.25, 0.5)
+		if film: film.guards()
 		hn.set_hp(h.hp)
 		gn.set_hp(g.hp)
 		hud.duel_show(names.call(), r.text, "You: %s.  %s: %s." % [str(r.you).capitalize(), g.name, str(r.him).capitalize()], "", "", false)
+		if film: film.after()
 		await wait(1.0)
+	var beat := D.won()
+	var beaten := not beat and D.lost()
 	var fin := D.finish()
 	if fin.learned:
 		hud.duel_show(names.call(), "You know %s now" % g.name, "", Duel.HABIT[g.boss][1], "", false)
 		await wait(2.4)
 	hud.duel_hide()
+	if film: await film.end(beat, beaten)
 	rig._goal_target = saved.t; rig._goal_dist = saved.d; rig._goal_yaw = saved.y
 	await play(b.take_events())
 	busy = false
@@ -4128,6 +4162,9 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		elif kc in [KEY_ENTER, KEY_KP_ENTER] and not busy and not hud.modal and royal.plan.size() and not King.fatal(b):
 			get_viewport().set_input_as_handled()
 			royal.ride(royal.plan.to)
+		elif kc in [KEY_ENTER, KEY_KP_ENTER] and not busy and not hud.modal and once and once.plan.size():
+			get_viewport().set_input_as_handled()
+			once.ride(int(once.plan.key))
 		elif kc in [KEY_ENTER, KEY_KP_ENTER] and not busy and not hud.modal and not hud.dialogue_open() and plan.has("t") and sel:
 			get_viewport().set_input_as_handled()
 			_do_attack(sel, plan.t, plan.dest)
@@ -4232,6 +4269,7 @@ func _teach() -> void:
 		if Peace.offers(w): prompts.ask("herald")
 		if LastThrow.can_call(w) == "": prompts.ask("allin")
 		if Fields.any(b): prompts.ask("armybreak")
+		once.teach()
 		if Scheme.goods(w).kind == "canvas" and Scheme.can_name(w): prompts.ask("canvas")
 		prompts.ask("money")
 		if b.turn >= 2: prompts.ask("towns")

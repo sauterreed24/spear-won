@@ -35,7 +35,7 @@ extends RefCounted
 ## remarked on], due: {m, town, aim, turn} the word on its way to you, every moment used: [how many times, the turn it was last asked for]}
 
 const MOST := 2                  ## lines a turn from either side. A town's gift isn't worth a second one
-const ENEMY := ["throw_win", "throw_fail", "met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
+const ENEMY := ["beaten", "beat", "throw_win", "throw_fail", "met", "held", "robbed", "untaken", "off", "off_trap", "ashore", "herald", "signed", "his_terms"]
 const KINGS := ["spear", "officer", "had", "sign", "refuse", "ask"]      ## the king's to say, when he's the one you serve
 const WAR_ONLY_MAC := ["spear", "heads", "had"]
 
@@ -285,6 +285,8 @@ const KING := {
 
 const HIS := {
 	"hamilcar": {
+		"beaten": ["You're quick. I'd heard that, and I thought they were being kind about you.", "My men saw all of that. I'll have to pay them on time this month.", "I'm past forty and you're very annoying."],
+		"beat": ["Go and sit down. You're bleeding on my road.", "You fight the way you write letters. I could see the end coming.", "I asked my surgeon to send you something for that arm."],
 		"met": ["That was the Council's money lying out there.", "I paid those men in advance. I won't do that again.", "Get the wounded in. Nobody writes home about this yet."],
 		"held": ["They wouldn't open the gate, and I ran out of days.", "You have to know when to stop paying for a thing. Bring them back.", "I needed two more days. Write that down, the Council will ask."],
 		"robbed": ["He went to the shop while I was at his door.", "Who signed for those stores? No, don't tell me.", "He has my stores and my clerk. I liked the clerk."],
@@ -298,6 +300,8 @@ const HIS := {
 		"signed": ["It's a fair price. I've paid worse.", "I'll read it out to them myself. Somebody ought to.", "You'll have it on time. We always pay on time."],
 		"his_terms": ["You'll find it's all written down, with the sums.", "I could have asked for more. I'd like to trade with you again.", "Nobody has to kneel. Just sign at the bottom."]},
 	"postumius": {
+		"beaten": ["My father would have told me to stay on my horse. He'd have been right.", "Rome has another consul. I'd still like to be the one who finishes this.", "They'll have that in the Forum by the new moon."],
+		"beat": ["You're a brave man and you drop your shoulder.", "I've let you walk home. Tell them a Roman did that.", "Get that seen to. I don't want it said I beat a sick man."],
 		"met": ["Count who's left. We go again.", "Send to Rome for men. Tell them I'm staying.", "They held as long as they could. Get them fed."],
 		"held": ["Next time we bring something for the wall.", "Out of days. Whoever had that gate did his job.", "Pull them back in order. No running."],
 		"robbed": ["Who was watching the stores? Bring him here.", "I looked at the road in front of me and never behind. That's my fault.", "Then we eat what we're carrying."],
@@ -310,6 +314,8 @@ const HIS := {
 		"signed": ["It's written. Rome keeps what it writes.", "Give me the pen. I won't have a clerk do it.", "I'll carry it home myself. If they want to shout at somebody I'll be there."],
 		"his_terms": ["You came yourself. I'll remember that while I write it.", "Read it before you sign. I would.", "It's the same as I'd have offered you in the spring."]},
 	"ptolemy": {
+		"beaten": ["I'll have to write that down. I'll leave out the part where I fell over.", "The king watched it. He asked if you were looking for work.", "That was a good one. My ear's still ringing."],
+		"beat": ["You'd have had me ten years ago. So would most people.", "I was at Tyre, and at the Hydaspes. You mustn't take it to heart.", "Go home and lie down. I'll put in the book that it was close."],
 		"met": ["I've had better mornings.", "Well. That wasn't how I drew it.", "You may put me down as disappointed."],
 		"held": ["He sat still. I didn't think he had it in him.", "Somebody over there can count days as well as I can.", "We asked them nicely for nearly a week."],
 		"robbed": ["That's how I'd have done it.", "I did wonder where he'd got to.", "I left somebody in charge of that. I'd like a word with him."],
@@ -323,6 +329,8 @@ const HIS := {
 		"signed": ["By tomorrow he'll be saying it was my idea.", "I've signed worse. I was younger.", "Good. I was running out of ways to tell him."],
 		"his_terms": ["The king would have let you off lighter. That's why he sent me.", "It's not a long list. He wanted a longer one.", "I left out the part where you say you're sorry."]},
 	"sosistratus": {
+		"beaten": ["Half the Six Hundred were watching. They looked pleased.", "I had a better sword arm before I went into politics.", "Enjoy it. I've been thrown out of this city by better men and I came back."],
+		"beat": ["That one's going up on a vase.", "Were you looking for the sun? It was behind me.", "I haven't enjoyed a morning so much since they made me a general."],
 		"met": ["Get them inside the walls. Any walls.", "Don't tell the city today. Tell them tomorrow, after the market.", "The Six Hundred gave me those men. I'd better think what to say."],
 		"held": ["He won't come out. I wouldn't either.", "He sat behind a wall and waited. That's how we do it.", "I promised the assembly those towns. Let's go home slowly."],
 		"robbed": ["They let him in? They let me in too, once.", "Somebody left a gate unlocked. Find out who his friends are.", "If anyone in the city asks, it was mostly onions."],
@@ -435,6 +443,8 @@ const DEPUTY := {
 
 ## and when he isn't your prisoner but swore after the last war to stay at home
 const AT_HOME := ["{him} kept his oath and stayed at home, so you'll have to make do with me. We want peace.", "The men want to go home. {him} is there already and they've noticed."]
+## and when he gave himself to the dead, and they took him (Once)
+const AT_REST := ["We buried {him} where he fell. I've come to ask what you want for peace.", "{him} did his part. The rest of us have had enough of doing ours."]
 
 ## the officer from the baggage, answering
 const OFFICER := {
@@ -511,6 +521,7 @@ static func _choices(w: War, moment: String, args: Dictionary) -> Array:
 	if moment in WAR_ONLY_MAC and not mac: return []
 	if WORD.hamilcar.has(moment): return WORD[foe(w)][moment]
 	if DEPUTY.has(moment) and away(w):
+		if Once.given(w, "B"): return AT_REST if moment == "herald" else DEPUTY[moment].filter(func(t: String) -> bool: return not "{him}" in t)
 		if Peace.due(w, "oath") != "A": return DEPUTY[moment]
 		return AT_HOME if moment == "herald" else DEPUTY[moment].filter(func(t: String) -> bool: return not "{him}" in t)
 	if moment in ENEMY:
@@ -555,6 +566,7 @@ static func line(w: War, moment: String, args := {}) -> Dictionary:
 	# two at a time from one war to the next, since most moments come up twice in a war
 	var t: String = L[(War._i(w.state.talk.get("from", 0)) * 2 + _count(w, moment)) % L.size()]
 	var c := _who(w, moment)
+	if c == lead(w) and Once.given(w, "A"): return {"c": "captain", "n": w.leader("A"), "t": t.format({"H": w.leader("A"), "me": w.leader("A"), "him": w.leader("B"), "towns": _list(args.get("towns", [])), "means": MEANS.get(args.get("kind", ""), "")}.merged(args, true))}
 	var more := {"H": w.battle.hero_name, "me": w.battle.hero_name, "him": DB.boss(foe(w)).n, "towns": _list(args.get("towns", [])), "means": MEANS.get(args.get("kind", ""), "")}
 	return {"c": "captain" if c == foe(w) and w.taken_general("B") else c, "n": _name(w, c), "t": t.format(args.merged(more, true))}
 

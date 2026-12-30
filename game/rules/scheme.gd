@@ -130,7 +130,7 @@ static func _held(w: War, i: int) -> bool: return w.town_at(_c(w, i)).get("side"
 static func _all_held(w: War) -> bool: return _s(w).targets.size() > 0 and _s(w).targets.all(func(i: int) -> bool: return _held(w, i))
 
 ## can this company be sent anywhere: a town's own militia can't, nor men who have broken
-static func _able(w: War, u: Unit) -> bool: return u.boss == "" and not u.hero and u.guard == 0 and not u.routed and not w.state.broken.has(u.id)
+static func _able(w: War, u: Unit) -> bool: return u.boss == "" and not u.hero and not u.king and u.guard == 0 and not u.routed and not w.state.broken.has(u.id)
 static func _field(w: War) -> Array[Unit]: return w.battle.side_units("B").filter(func(u: Unit) -> bool: return _able(w, u) and u.cls != "siege")
 static func general(w: War) -> Unit:
 	for u in w.battle.side_units("B"): if u.boss != "": return u
@@ -903,12 +903,14 @@ static func _to_guard(w: War, base: int) -> Array:
 
 # ------------------------------------------------------------------ where they stand
 
+const CONSUL := [12, 10, 7]     ## (Recruit, Veteran, Companion) from this turn on a consul marches with his legions. The others leave that to their officers
+
 static func _post(w: War) -> void:
 	var b := w.battle
 	var S := _s(w)
 	var men := with_role(w, "strike")
 	var g := general(w)
-	var rides := g != null and (War._i(w.state.will.B) < RIDES or w.cap_cell("B") == null or LastThrow.live(w, "B"))
+	var rides: bool = g != null and (War._i(w.state.will.B) < RIDES or w.cap_cell("B") == null or LastThrow.live(w, "B") or w.state.foe == "rom" and b.turn >= CONSUL[w._hard()] and men.size() >= LEAST)
 	if g and not rides: S.posts[g.id] = War._i(w.state.capB)
 	var at: Cell = _c(w, War._i(S.base)) if War._i(S.base) >= 0 and _held(w, War._i(S.base)) else w.cap_cell("B")
 	if men.size():

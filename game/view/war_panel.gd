@@ -444,7 +444,7 @@ static func heart(n: int) -> Array:
 	return ["Wants to go home", UIKit.GREEN]
 
 ## he's in your camp, and his captains are running the war. (One who swore to stay at home was never here)
-func _caught() -> bool: return War._i(w.state.generalDown.B) < 0 and Peace.due(w, "oath") != "A"
+func _caught() -> bool: return War._i(w.state.generalDown.B) < 0 and Peace.due(w, "oath") != "A" and not Once.given(w, "B")
 
 func _him() -> void:
 	_head.text = him()
@@ -452,7 +452,7 @@ func _him() -> void:
 	var gone := War._i(w.state.generalDown.B)
 	var they := gone < 0
 	var power: String = War.FAC[w.state.foe].n
-	_sub.text = "Your prisoner. %s leads %s's army now" % [w.leader("B"), power] if _caught() else "He swore to stay out of this war. %s leads %s's army" % [w.leader("B"), power] if they else "%s. Fights for %s" % [DB.boss(War.FAC[w.state.foe].boss).title, power]
+	_sub.text = "Your prisoner. %s leads %s's army now" % [w.leader("B"), power] if _caught() else "Dead by his own vow. %s leads %s's army now" % [w.leader("B"), power] if Once.given(w, "B") else "He swore to stay out of this war. %s leads %s's army" % [w.leader("B"), power] if they else "%s. Fights for %s" % [DB.boss(War.FAC[w.state.foe].boss).title, power]
 	var S: Dictionary = w.state.scheme
 	var will := Will.of(w, "B")
 	var hb := HBoxContainer.new()
@@ -661,6 +661,7 @@ func _general() -> void:
 	var st := "Level %d" % (h.lvl if h else War._i(w.state.hero.lvl))
 	if lead != "": st = "%s, %s" % [DB.boss(lead).title, st.to_lower()]
 	if down > 0: st += ". Back in %d turn%s" % [down, "s" if down > 1 else ""]
+	elif Once.given(w, "A"): st += ". Dead by his own vow"
 	elif down < 0: st += ". Taken, and out of this war"
 	var vs := get_viewport_rect().size
 	hall = ColorRect.new()

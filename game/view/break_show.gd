@@ -286,7 +286,8 @@ func _run(v: BattleView, e: Dictionary, after: Array) -> void:
 	for ring: Array in e.rings:
 		for id: Variant in ring: if v.nodes.has(int(id)): all.append(v.nodes[int(id)])
 	var chief: UnitNode = v.nodes.get(int(e.general))
-	v.hud.banner(title(side), "They're throwing down their shields", "gold" if side == "B" else "red")
+	var fight: String = Battles.of(v.b.scenario as War, int(e.field)).get("n", "") if war else ""
+	v.hud.banner(title(side), "They're throwing down their shields" if fight == "" else fight + (" is won" if side == "B" else " is lost"), "gold" if side == "B" else "red")
 	Audio.sfx("wind_gust", Vector3.INF, -2.0)
 	_draw_up(all, chief)
 	await _pause(0.6 if war else 0.9)

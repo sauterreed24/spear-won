@@ -304,3 +304,17 @@ func test_a_company_cut_to_pieces_falls_back_and_does_what_it_said() -> void:
 	if what.strike < 0: assert_eq(what.go, Standing.will_do(b, u).go)
 	Standing.act(b, u, what)
 	assert_eq(b.hex_of(u), what.go)
+
+func test_a_free_towns_militia_is_not_the_fight_he_is_in() -> void:
+	var b := _war()
+	var w := b.scenario as War
+	for u in b.side_units("A"): if not u.hero: b.remove_unit(u)
+	var t: Dictionary = w.towns_of("N").filter(func(x: Dictionary) -> bool: return b.unit_at(w.cell(x)) != null)[0]
+	var u := _put(b, "phalanx", _round(b, w.cell(t), 1).filter(func(h: Cell) -> bool: return b.unit_at(h) == null and h.cost() < 99)[0])
+	assert_false(Standing._fighting(b, u))
+	var foe := b.side_units("B")[0]
+	for h: Cell in _round(b, b.hex_of(u), 1):
+		if b.unit_at(h) or h.cost() >= 99: continue
+		b.place_unit(foe, h)
+		break
+	assert_true(Standing._fighting(b, u))

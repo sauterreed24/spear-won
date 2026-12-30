@@ -887,3 +887,21 @@ What you see:
 - **The question before the halt says what one more turn would add and what it takes.** That's the whole choice, so it's on the page and not in a hover.
 - **After Rome you hear about the rearguard at once,** because there's no camp left to hear it in. Losing there finishes the story, and counts as finishing it.
 - **A battle never ends while the menu is open.** The last blow waits for you to close it, so "Start this battle over" can't be answered by the defeat you were starting over from.
+
+## December 2026: R27, the Dead King rides
+
+- **The king leaves his table once in a war.** R21 kept him off the field and called king's charges a story thing. One ride a war, seen coming a turn ahead, is the biggest thing a war can have in it, so both of those calls are overturned.
+- **Every power has one, and they aren't alike.** A ride, a death, three animals that stay and three volleys of stone are four different questions about when.
+- **It can only be called where your general has three companies round him.** Otherwise the best use of the king is to ride down a lone garrison.
+- **His road is on the ground a whole turn before.** Being hit by something you couldn't have seen isn't a decision, and getting off the road costs you your line.
+- **Closed ranks stop a rider.** It gives the slow pikes and hoplites something only they can do.
+- **The computer thinks of his from turn 10, 8 or 5, by level.** In the first trials he had it out by turn 7 on every level, before there was a war to swing. On Companion that's what he should do.
+- **Rome's consul marches with his legions** from turn 12, 10 or 7. Consuls did, and one who sits at home never gets the chance to vow himself.
+- **The old engines wait for men who can't get away.** Everybody can see where they're aimed, so stones at an open field hit nothing.
+- **A consul gets a horse when he says the words.** On foot he rarely found anybody to ride at, and the gods refused him nearly every time.
+- **A consul who died of his vow is nobody's prisoner.** The officer after him does the talking, and an oath costs what a free man's does.
+- **Battles are named for the ground,** river first, then town, then what the ground is. A second fight on it is the Second Battle, because that's what people would call it.
+- **The name comes up as two armies meet and a click puts it away.** It's two seconds, and it's when a player looks up from the pieces and sees there's a battle.
+- **A duel is a scene, and somebody loses it.** The player who tried this said you can walk up to the enemy's wall and call him out, and that's what they'd tell a friend. The camera finds a side nobody is standing in, both armies watch, and the loser's side loses 5 will.
+- **A fight with a general in it, or one that ends a company, is seen close at any speed.** Before, setting the game to 2x switched all of it off.
+- **A company told to stay with the army walks past a free town's militia.** It used to stop beside them for good, because it called that a fight and wasn't allowed to fight it.
