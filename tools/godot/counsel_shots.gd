@@ -34,6 +34,37 @@ func _click() -> void:
 	for down: bool in [true, false]:
 		var e := InputEventKey.new(); e.keycode = KEY_SPACE; e.pressed = down
 		Input.parse_input_event(e)
+## FILM=1, with FPS=36: the whole evening as pictures twelve to the second, each man's plan pointed at in turn and PICK taken
+var _rolling := false
+func _roll() -> void:
+	var k := 0
+	while _rolling:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_tree().root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, k], 0.93)
+		k += 1
+func frames(n: int) -> void: for i in n: await get_tree().process_frame
+func _filmed() -> void:
+	await frames(30)
+	_rolling = true
+	_roll()
+	await frames(30)
+	v.counsel.ask()
+	var c: CounselCards = null
+	while c == null:
+		await get_tree().process_frame
+		for x in v.hud.get_children(): if x is CounselCards: c = x
+	await frames(70)
+	for x: Dictionary in c.list:
+		v.counsel.point(x.k)
+		await frames(48)
+	v.counsel.point("")
+	await frames(24)
+	c.picked.emit(int(env("PICK", "0")))
+	await frames(170)
+	_rolling = false
+	print("DONE"); get_tree().quit()
 func _go() -> void:
 	await get_tree().process_frame
 	FieldPrompts.enabled = false
@@ -56,6 +87,7 @@ func _go() -> void:
 	v.resume()
 	for i in 6: await get_tree().process_frame
 	hush()
+	if env("FILM", "") != "": await _filmed(); return
 	v.counsel.ask()
 	var c: CounselCards = null
 	for i in 60:
