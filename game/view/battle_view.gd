@@ -2998,6 +2998,7 @@ func _commit_move(u: Unit, h: Cell) -> void:
 	hud.hide_forecast()
 	field.clear_marks()
 	undo_ok = b.order_move(u, h)
+	if hud.hint_l.text == TAKEN_BACK: hud.say_hint("")
 	_did(["select"] + (["command"] if u.paid > 0 else []))
 	await play(b.take_events())
 	busy = false
@@ -3353,7 +3354,7 @@ func _undo() -> void:
 	await play(b.take_events())
 	busy = false
 	await _select(u)
-	if sel == u: hud.say_hint("The march is taken back")
+	if sel == u: hud.say_hint(TAKEN_BACK)
 
 func _end_turn() -> void:
 	aim_stop()
@@ -3397,6 +3398,11 @@ func _end_it() -> void:
 		if WarPursuit.running(b): await PursuitView.call_off(self)
 		return
 	if hud.asking_end and not hud.auto and not hud.meant_it(): return
+	if b.mode == "war" and not hud.auto and not hud.asking_end and OurMan.edge(b).get("him", false):
+		hud.ask_end_word("%s could be taken.\nEnd the turn?" % b.hero_name, "One more company lost and this army breaks, and %s would run with it. Get him out of the fight, or put somebody fresh in it." % b.hero_name)
+		var h := b.hero_of("A")
+		if nodes.has(h.id): _bring_in(nodes[h.id].position)
+		return
 	if b.mode == "war" and not hud.auto and not hud.asking_end and _worth_asking():
 		hud.ask_end(b.cp)
 		return
@@ -3406,11 +3412,6 @@ func _end_it() -> void:
 		hud.ask_end_word("You'd lose %d morale.\nEnd the turn?" % Rivals.COST, Rivals.loose_words(b))
 		if nodes.has(far.id): _bring_in(nodes[far.id].position)
 		wing.marks()
-		return
-	if b.mode == "war" and not hud.auto and not hud.asking_end and OurMan.edge(b).get("him", false):
-		hud.ask_end_word("%s could be taken.\nEnd the turn?" % b.hero_name, "One more company lost and this army breaks, and %s would run with it. Get him out of the fight, or put somebody fresh in it." % b.hero_name)
-		var h := b.hero_of("A")
-		if nodes.has(h.id): _bring_in(nodes[h.id].position)
 		return
 	hud.calm_end()
 	_clear_sel()
@@ -3753,6 +3754,7 @@ func _show_intent() -> void:
 
 ## the rules think for at most this long before the next picture is drawn
 const THINK_US := 5000
+const TAKEN_BACK := "The march is taken back"
 var _drew_at := 0
 
 func _breathe() -> void:

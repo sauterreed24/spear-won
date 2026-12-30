@@ -36,6 +36,9 @@ func _process(_d: float) -> void:
 	for c: Chip in [_held, _chip, _his]:
 		if not c.visible: continue
 		c.modulate.a = v.hud.top.modulate.a
+		# under the red line, if it's a long one
+		var red := v.hud.warn.get_global_rect()
+		if v.hud.warn.is_visible_in_tree() and v.hud.warn.modulate.a > 0.1 and Rect2(at, c.size).grow(3.0).intersects(red): at.y = red.end.y + 5.0
 		c.position = at
 		at.y += c.size.y + 4.0
 

@@ -1421,6 +1421,11 @@ func _build_chron() -> void:
 	chron_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(chron_text)
 	chron.visible = false
+	# it opens on the latest news. What was added while it was shut couldn't scroll it
+	chron.visibility_changed.connect(func() -> void:
+		if not chron.visible: return
+		for i in 2: await get_tree().process_frame
+		sc.scroll_vertical = int(chron_text.size.y))
 	add_child(chron)
 
 func chron_add(turn: int, txt: String, cls: String) -> void:
