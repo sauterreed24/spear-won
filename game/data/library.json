@@ -1554,6 +1554,21 @@
    "por": ""
   },
   {
+   "id": "eveningtable",
+   "cat": "war",
+   "t": "The Evening Table",
+   "sub": "How a Macedonian king asked for advice",
+   "b": "Alexander took his officers’ advice at supper and didn’t always take it well. Parmenion gave him most of it. He told him to camp at the Granicus and cross in the morning, and to accept Darius’ offer of half an empire. “I would, if I were Alexander,” said Parmenion. “So would I,” said Alexander, “if I were Parmenion.” Plutarch likes the story too much for it to be quite safe.\n\nThe arguments were real enough. At the Beas in 326 he put it to his officers to go on into India. Nobody spoke for a long time, and then Coenus stood up and said the men had had enough. Alexander sulked in his tent for two days and turned round.\n\nThe others did it their own ways. Rome’s consuls took the opinion of a council and then did as they liked. Carthage crucified generals who guessed wrong, which kept advice careful.",
+   "h": "",
+   "a": "Craterus, Perdiccas, Seleucus and Ptolemy never fought in Sicily. In this war they’re alive, in the same tent, and each of them is certain.",
+   "pl": "[b]In War mode.[/b] Every few turns your own people sit down in the evening and each says what he would do next. Take one plan and it’s yours for as many days as he asked for, and your men hit a tenth harder at what it’s about. When it comes off the enemy loses heart and whoever thought of it brings you what he promised. When the days run out you lose heart instead, and he’s not at the next table. Turn the same man down twice and he may go and do it alone with a company of his own. Put one of yours beside him and he falls in with you.",
+   "rel": [
+    "fallencity",
+    "customs"
+   ],
+   "por": ""
+  },
+  {
    "id": "fallencity",
    "cat": "war",
    "t": "When a City Falls",

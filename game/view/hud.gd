@@ -426,7 +426,7 @@ func set_roll(b: Battle, sel: Unit, ready: Callable, which: Callable, num := Cal
 		var number := int(num.call(u)) if num.is_valid() else 0
 		var its_name: String = u.name + (" " + str(BattleView.ROMAN[number]) if number > 0 else "")
 		var how: String = FieldBars.rallies(b, u) if Fields.is_broken(b, u) else "Routed" if u.routed else "Orders given" if u.acted else "Ready for orders" if can else "Not enough command"
-		if not Rivals.obeys(b, u) and not u.routed: how = "They go by %s orders" % Rivals.whose(u.wing)
+		if not Rivals.obeys(b, u) and not u.routed: how = "They go by %s orders" % (Counsel._whose(u.wing) if war else Rivals.whose(u.wing))
 		var words := UIKit.tip("%s\nStrength %d of %d. %s" % [its_name, roundi(u.hp), u.maxhp, how])
 		if war: words = "[b]%s[/b]\n%s" % [words.get_slice("\n", 0), words.substr(words.find("\n") + 1)]
 		t.show_as(ground, Color.WHITE if u == sel else UIKit.GOLD if can else Color(UIKit.MUTED, 0.35), 3 if u == sel else 2 if can else 1, can or u == sel,
