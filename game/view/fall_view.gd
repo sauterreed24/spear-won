@@ -32,6 +32,10 @@ func _carry() -> void:
 	if u == null or v.busy: return
 	v._simple(func() -> void: Fall.carry(w, u))
 
+func teach() -> void:
+	if v.prompts == null: return
+	if v.b.side_units("A").any(func(u: Unit) -> bool: return Fall.cant_carry(w, u) == "" and w.town_at(v.b.hex_of(u)).size() and w.town_at(v.b.hex_of(u)).siege.size()): v.prompts.ask("walls")
+
 # ------------------------------------------------------------------ the question
 
 func ask() -> void:
@@ -48,6 +52,7 @@ func ask() -> void:
 			if v.nodes.has(int(x.id)): (v.nodes[int(x.id)] as UnitNode).anim_cheer()
 			await v.wait(0.7)
 		Fall.answer(w, await FallCards.put(v, x))
+		v._refresh()
 		await v.play(v.b.take_events())
 		v._sync()
 
@@ -82,9 +87,11 @@ func play(e: Dictionary) -> bool:
 		"sack":
 			point(-1, "")
 			if not ours and not quick: await v._follow(at)
-			_burn(int(e.i), true)
-			Audio.sfx("collapse", at)
-			Audio.sfx("fear_cry", at, -4.0)
+			if quick or not ours:
+				_burn(int(e.i), true)
+				Audio.sfx("town_burns", at)
+				Audio.sfx("fear_cry", at, -6.0)
+			if not quick and ours: await _film(int(e.i), int(e.id))
 			v.hud.banner("%s is burning" % t.name, ("%s drachmae" % War.dr(int(e.gold))) if ours else "%s sacked it" % War.FAC[w.fac_of(e.side)].n, "gold" if ours else "red")
 			if not quick: await v.wait(2.2)
 		"free":
@@ -112,6 +119,52 @@ func sync() -> void:
 		var on := Fall.burnt(w, t)
 		if on != _black.has(i): _burn(i, on)
 		elif on and _fires.has(i) and _fires[i].hot and v.b.turn - War._i(t.burnt.turn) >= HOT: _burn(i, true)
+
+## the street outside, then the roofs, and then the smoke from high up where the rest of the island can see it
+func _film(i: int, id: int) -> void:
+	var at := v.field.cell_pos(v.b.map.cells[i])
+	var homes := Structures.house_spots(v.field, v.b.map.cells[i])
+	var to := at + Vector3(0, 2.6, 0)
+	if homes.size():
+		to = Vector3.ZERO
+		for h in homes: to += h / homes.size()
+		to = to.lerp(at, 0.4) + Vector3(0, 2.6, 0)
+	var f := PieceFilm.open(v)
+	var eye := _find(f, to, homes)
+	await f.go_in(eye, to, 0.9, 46.0)
+	if not f.on(): return
+	Audio.sfx("town_burns")
+	Audio.sfx("fear_cry", at, -4.0)
+	_burn(i, true)
+	if v.nodes.has(id): (v.nodes[id] as UnitNode).anim_cheer()
+	f.move(eye.lerp(to, 0.18), to + Vector3(0, 0.8, 0), 2.9)
+	await f.rest(2.0)
+	if not f.on(): return
+	f.jolt(0.3)
+	await f.rest(0.9)
+	if not f.on(): return
+	var back := (eye - to) * Vector3(1, 0, 1)
+	f.move(f.ground(to + back * 2.4, 15.0), to + Vector3(0, 6.0, 0), 2.6)
+	await f.rest(2.7)
+	await f.close(0.9)
+
+## somewhere the houses can be seen from, with no tree across them. Men in front of them are welcome
+func _find(f: PieceFilm, to: Vector3, homes: Array[Vector3]) -> Vector3:
+	var stone := f._stone_near(to)
+	var best := f.ground(to + Vector3(0, 0, 12), 3.0)
+	var least := INF
+	for i in 24:
+		var out := Vector3(sin(i * TAU / 24.0), 0, cos(i * TAU / 24.0))
+		for r: float in [11.0, 14.0]: for high: float in [2.2, 3.6, 5.2]:
+			var p := f.ground(to + out * r, high)
+			var s := (high - 2.2) * 0.15 + f._bad(p, to, false) * 0.4
+			for t in f._trees:
+				var at := Geometry2D.get_closest_point_to_segment(Vector2(t.x, t.z), Vector2(p.x, p.z), Vector2(to.x, to.z))
+				var gap := at.distance_to(Vector2(t.x, t.z))
+				if gap < 2.6: s += 1.4 * (1.0 - gap / 3.4)
+			for h in homes: if KingCharge._shut(stone, h.lerp(p, 0.3) + Vector3(0, 1.0, 0), p): s += 0.8
+			if s < least: least = s; best = p
+	return best
 
 # ------------------------------------------------------------------ fire
 
@@ -148,13 +201,17 @@ func _burning(i: int, hot: bool) -> Node3D:
 	root.position = at
 	var r := RandomNumberGenerator.new()
 	r.seed = i * 31
+	var homes := Structures.house_spots(v.field, c)
 	if hot:
 		var list := []
-		for k in 18 if Field.quality > 0 else 11:
-			var a := deg_to_rad(60 * (k % 6) - 30) + r.randf_range(-0.22, 0.22)
-			var p := Vector2(cos(a), sin(a)) * HexMap.HR * r.randf_range(0.68, 0.95)
-			list.append([Vector3(p.x, v.field.height_at(at.x + p.x, at.z + p.y) - at.y + r.randf_range(0.5, 2.3), p.y), r.randf_range(1.2, 2.7)])
-		root.add_child(Field.flame_mesh(list, 0.14))
+		for h in homes:
+			for k in 8 if Field.quality > 0 else 6:
+				var p := h - at + Vector3(r.randf_range(-1.3, 1.3), 0, r.randf_range(-1.1, 1.1))
+				list.append([p + Vector3(0, r.randf_range(1.0, 4.4), 0), r.randf_range(0.9, 2.3)])
+		if list.size():
+			var fl := Field.flame_mesh(list, 0.1)
+			(fl.material_override as ShaderMaterial).set_shader_parameter("intensity", 1.7)
+			root.add_child(fl)
 		if Field.quality > 0:
 			var li := OmniLight3D.new()
 			li.light_color = Color(1.0, 0.52, 0.2)
@@ -162,14 +219,23 @@ func _burning(i: int, hot: bool) -> Node3D:
 			li.omni_range = HexMap.HW * 1.6
 			li.position.y = 4.0
 			root.add_child(li)
-	var s := Fleet._smoke(HexMap.HR * 0.8)
-	s.lifetime = 11.0 if hot else 8.0
+	var s := Fleet._smoke(HexMap.HR * 0.75)
+	# it goes nearly straight up, black at the foot, and spreads out where the wind has it
+	s.lifetime = 14.0 if hot else 9.0
 	s.preprocess = 0.0 if v.busy else s.lifetime
-	s.amount = (40 if hot else 14) if Field.quality > 0 else (22 if hot else 9)
-	s.position.y = 2.4
-	s.gravity = Vector3(0.22, 0.12, 0.0)
-	s.initial_velocity_min = 2.2; s.initial_velocity_max = 3.2
-	s.scale_amount_min = 3.6 if hot else 2.0
-	s.scale_amount_max = 7.5 if hot else 4.0
+	s.amount = (70 if hot else 18) if Field.quality > 0 else (38 if hot else 12)
+	s.position.y = 3.0
+	s.direction = Vector3(0.12, 1, 0.04)
+	s.spread = 7.0
+	s.gravity = Vector3(0.2, 0.05, 0.0)
+	s.initial_velocity_min = 2.6 if hot else 1.8
+	s.initial_velocity_max = 3.8 if hot else 2.4
+	s.scale_amount_min = 6.0 if hot else 2.6
+	s.scale_amount_max = 11.0 if hot else 5.0
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.06, 0.45, 1.0])
+	var k := 0.85 if hot else 0.5
+	g.colors = PackedColorArray([Color(0.3, 0.13, 0.05, 0.0), Color(0.085, 0.07, 0.06, k), Color(0.16, 0.145, 0.135, k * 0.75), Color(0.3, 0.29, 0.28, 0.0)])
+	s.color_ramp = g
 	root.add_child(s)
 	return root

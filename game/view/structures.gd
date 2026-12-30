@@ -774,6 +774,23 @@ static func _town(f: Field, batch: Batch, lms: Array) -> void:
 				tint = Color(r.randf_range(0.95, 1.03), r.randf_range(0.93, 1.0), r.randf_range(0.88, 0.97), 0)
 			batch.add("house_%s%d" % [style, variant], _xf(Vector3(p.x, y - 0.05, p.y), yaw, sc), tint)
 
+## where the houses of a lone town in War stand: _town's corners, near enough for a fire
+static func house_spots(f: Field, c: Cell) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var ctr := f.map.world(c)
+	for k in 6:
+		var a := deg_to_rad(60 * k - 30)
+		var v := ctr + Vector2(cos(a), sin(a)) * HexMap.HR
+		var ok := true
+		for j in 3:
+			var aj := a + PI + deg_to_rad(120 * j)
+			var cc := f.cell_at_world(v.x + cos(aj) * 1.2, v.y + sin(aj) * 1.2)
+			if cc and cc.t in ["wall", "gate", "sea", "river", "mount", "fort"]: ok = false
+		if not ok: continue
+		var p := v.lerp(ctr, 0.22)
+		out.append(Vector3(p.x, f.height_at(p.x, p.y), p.y))
+	return out
+
 # ------------------------------------------------------------------ forts, camps, temples, ruins
 
 ## yaw (snapped to hex edges) that turns a piece's front, at local angle front_deg (atan2(z, x)), toward

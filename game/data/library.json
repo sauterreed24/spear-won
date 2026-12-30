@@ -1554,6 +1554,39 @@
    "por": ""
   },
   {
+   "id": "fallencity",
+   "cat": "war",
+   "t": "When a City Falls",
+   "sub": "Thebes, and the house that was left standing",
+   "b": "A city that opened its gates could bargain. One that had to be stormed had nothing left to bargain with, and everybody on both sides knew it. Thebes rose against Alexander in 335 on a rumour that he was dead. He was under its walls in two weeks. Arrian says six thousand Thebans were killed. The rest, thirty thousand of them, were sold, and the town was pulled down. He left the temples, and he left the house where the poet Pindar had lived. Plutarch says it troubled him for years, and that any Theban who came to him afterwards for something got it.\n\nSicily had seen worse. In 409 Hannibal, the son of Gisco, took Selinus in nine days and then Himera, and Himera was never rebuilt. Twelve years later Dionysius did the same to Motya. People were still telling those stories in 323, and it made them quicker to open a gate, or slower.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] When you take a town by force you say what happens to it. Spare it, sack it for the money and leave it burning, or give it back to the people who live there. Every town on the island hears what you did. A company besieging a town can also go over the walls the same day and pay for it in men, and men who have been over a wall sack the place unless your general is within three hexes.",
+   "rel": [
+    "customs",
+    "timoleonbars",
+    "himera",
+    "selinus",
+    "motya"
+   ],
+   "por": ""
+  },
+  {
+   "id": "timoleonbars",
+   "cat": "war",
+   "t": "Bring a Crowbar",
+   "sub": "Timoleon at Syracuse",
+   "b": "The tyrants of Syracuse lived in a fortress on the island of Ortygia, with walls between them and their own people. When Timoleon of Corinth got the last of them out of it in the 340s he didn’t move in. He had a herald invite everybody in Syracuse to come with an iron bar and help knock it down. They did the fortress, and then the tyrants’ houses, and then their tombs. He had law courts built on the spot.\n\nHe went round the island doing the same for other towns and he asked for nothing much in return. When he was old and blind the Syracusans used to bring visitors to his farm to look at him. They buried him in the marketplace.",
+   "h": "",
+   "a": "",
+   "pl": "[b]In War mode.[/b] A town you give back fights for itself, pays you half of what it would and lends you what it’s known for. If people come to trust you, your envoys get twice as far and his restless towns may come over to you. He can still take it from them.",
+   "rel": [
+    "fallencity",
+    "syracusecity"
+   ],
+   "por": ""
+  },
+  {
    "id": "weather",
    "cat": "war",
    "t": "Weather and War",
@@ -2048,6 +2081,7 @@
    "a": "",
    "pl": "",
    "rel": [
+    "fallencity",
     "eryx",
     "pursuit"
    ],

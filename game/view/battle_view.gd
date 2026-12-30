@@ -4259,6 +4259,7 @@ func _teach() -> void:
 		if LastThrow.can_call(w) == "": prompts.ask("allin")
 		if Fields.any(b): prompts.ask("armybreak")
 		once.teach()
+		falls.teach()
 		if Scheme.goods(w).kind == "canvas" and Scheme.can_name(w): prompts.ask("canvas")
 		prompts.ask("money")
 		if b.turn >= 2: prompts.ask("towns")

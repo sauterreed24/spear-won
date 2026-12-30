@@ -697,6 +697,10 @@ func _general() -> void:
 	var l := UIKit.label(words, 16, UIKit.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(l)
+	if Fall.name_of(w, "A") != 0:
+		var fl := UIKit.label("%s on this island. %s" % [Fall.word(w, "A"), Fall.does(w, "A")], 16, UIKit.GOLD)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(fl)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	sc.custom_minimum_size = Vector2(minf(1280.0, vs.x - 90), minf(570.0, vs.y - roof - 156.0))
