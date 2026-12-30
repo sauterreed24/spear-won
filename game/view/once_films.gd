@@ -330,6 +330,7 @@ static func _given(o: OnceView, e: Dictionary, quick: bool) -> void:
 	var at := v.field.cell_pos(v.b.map.cells[int(e.i)])
 	var who := v.b.unit_by_id(int(e.id)).name
 	var ours: bool = e.side == "A"
+	if o._names.has(int(e.id)) and is_instance_valid(o._names[int(e.id)]): o._names[int(e.id)].visible = false
 	if not quick:
 		v._no_marks()
 		var n: UnitNode = v.nodes.get(int(e.id))
