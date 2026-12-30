@@ -260,6 +260,7 @@ func finish() -> Dictionary:
 	if war and b.scenario is War and hero.alive() and boss.alive():
 		# both armies were watching
 		var w := b.scenario as War
+		if broke: Will.add(w, "B", -SHAME, "duel"); WarTalk.say(w, "beaten")
 		elif lost(): Will.add(w, "A", -SHAME, "duel"); WarTalk.say(w, "beat")
 	b.check_boss_phases()
 	b.after_action()
