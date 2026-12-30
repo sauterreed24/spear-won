@@ -1313,7 +1313,7 @@ func _capture(u: Unit, t: Dictionary, prev: String, stormed: bool, how := "stree
 func _lost(t: Dictionary, was: String) -> void:
 	if was == "N": t.of = t.side; return
 	if not t.cap: Will.add(self, was, Will.LOST, "lost"); return
-	if was == "B": state.took = true
+	if was == "B": state.took = true; OurMan.freed(self)
 	Will.add(self, was, Will.CAPITAL, "capital")
 	move_court(was)
 	WarTalk.say(self, "seat" if was == "B" else "court", {"town": t.name})
@@ -1368,11 +1368,12 @@ func join_town(t: Dictionary, side: String, how := "") -> void:
 
 ## a general cut down in a fight is carried off for three turns of his own side. One caught while his army is being ridden
 ## down is taken, which is WarPursuit's business, and that is the last of him in this war (generalDown -1)
+func hero_now(d: Unit) -> Dictionary: return {"lvl": d.lvl, "xp": d.xp, "hp": d.maxhp, "atk": d.atk, "def": d.def - (3 if battle.has_skill("v1") else 0)}
 func on_death(d: Unit) -> void:
 	if Once.fell(self, d): pass
 	elif d.hero or d.boss != "":
 		var mine := d.side == "A"
-		if mine: state.hero = {"lvl": d.lvl, "xp": d.xp, "hp": d.maxhp, "atk": d.atk, "def": d.def - (3 if battle.has_skill("v1") else 0)}
+		if mine: state.hero = hero_now(d)
 		# struck down on the other side's turn, the first of his own is about to begin
 		state.generalDown[d.side] = DOWN + (0 if battle.turn_side == d.side else 1)
 		battle.emit("banner", {"text": "%s is carried from the field" % d.name, "sub": "He comes back in %d turns" % DOWN, "kind": "red" if mine else "gold"})

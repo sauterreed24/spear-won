@@ -34,6 +34,77 @@ func _click() -> void:
 	for down: bool in [true, false]:
 		var e := InputEventKey.new(); e.keycode = KEY_SPACE; e.pressed = down
 		Input.parse_input_event(e)
+## FILM=1, with FPS=36: the whole evening as pictures twelve to the second, each man's plan pointed at in turn and PICK taken
+var _rolling := false
+func _roll() -> void:
+	var k := 0
+	while _rolling:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_tree().root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [out, k], 0.93)
+		k += 1
+func frames(n: int) -> void: for i in n: await get_tree().process_frame
+## LOST=1: an army of yours a company from running, the general taken, and what there is to do about it
+func _lost() -> void:
+	var b := v.b
+	var h := b.hero_of("A")
+	var g := Scheme.general(w)
+	var mine := b.side_units("A").filter(func(u: Unit) -> bool: return u != h and Fields.counts(u))
+	var his := b.side_units("B").filter(func(u: Unit) -> bool: return u != g and Fields.counts(u))
+	var spots := w._spots(b.hex_of(h), 9)
+	for i in 3: b.place_unit(his[i], spots[6 + i]); his[i].unseen = false
+	var f := {"id": 1, "broke": "", "A": Fields._side(), "B": Fields._side(), "shown": [16, 61], "at": -1, "since": b.turn, "last": b.turn}
+	for u: Unit in [h] + mine.slice(0, 4): f.A.ids[u.id] = 10.0
+	for u: Unit in his.slice(0, 3): f.B.ids[u.id] = 10.0
+	f.A.ledger = 84.0; f.B.ledger = 39.0
+	w.state.fields = [f]
+	Counsel.of(w).plan = {"who": "craterus", "k": "army", "targets": [], "ids": [], "n": "it", "got": [], "held": 0, "days": 7, "begun": 4, "due": b.turn + 1, "will": -8}
+	Counsel._goes(w, {"who": "perdiccas", "k": "man", "targets": [], "ids": [], "n": "Hamilcar"})
+	b.take_events()
+	v._sync(); v._refresh(); v._show_intent()
+	v.rig.look_at_point(v.field.cell_pos(b.hex_of(h)), 34.0)
+	await calm()
+	await shot("w1-edge")
+	v._end_turn()
+	await frames(12)
+	await calm()
+	await shot("w2-asked")
+	v.hud.calm_end()
+	w.state.fields = []
+	WarPursuit._taken(b, his[0], h)
+	w.state.gold.A = 420
+	b.take_events()
+	v._sync(); v._refresh(); v._show_intent()
+	var u := Counsel.his(w)
+	v.rig.look_at_point(v.field.cell_pos(b.hex_of(u)), 34.0)
+	await calm()
+	await shot("w3-taken")
+	v.war_ui._general()
+	await frames(6)
+	await shot("w4-page")
+	v.war_ui.close()
+	print("DONE"); get_tree().quit()
+func _filmed() -> void:
+	await frames(30)
+	_rolling = true
+	_roll()
+	await frames(30)
+	v.counsel.ask()
+	var c: CounselCards = null
+	while c == null:
+		await get_tree().process_frame
+		for x in v.hud.get_children(): if x is CounselCards: c = x
+	await frames(70)
+	for x: Dictionary in c.list:
+		v.counsel.point(x.k)
+		await frames(48)
+	v.counsel.point("")
+	await frames(24)
+	c.picked.emit(int(env("PICK", "0")))
+	await frames(170)
+	_rolling = false
+	print("DONE"); get_tree().quit()
 func _go() -> void:
 	await get_tree().process_frame
 	FieldPrompts.enabled = false
@@ -56,6 +127,8 @@ func _go() -> void:
 	v.resume()
 	for i in 6: await get_tree().process_frame
 	hush()
+	if env("FILM", "") != "": await _filmed(); return
+	if env("LOST", "") != "": await _lost(); return
 	v.counsel.ask()
 	var c: CounselCards = null
 	for i in 60:

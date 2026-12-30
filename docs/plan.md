@@ -39,6 +39,18 @@ Full design: `docs/r29-the-kings-table.md`.
 
 Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
 
+## R29. The king's table (in progress)
+
+Full design: `docs/r29-the-kings-table.md`.
+
+- **The table** is laid on turn 4 and again after each plan has ended. Up to four of your people put their plans on the map and you follow one, or none.
+- **A plan is a promise with a date.** It pays if it comes off and costs will if it doesn't, and the line at the top says how it stands and how long there is.
+- **Whoever you pass over twice goes by himself** and takes one of your companies with him, until you put another beside him.
+- **A general who's taken isn't gone.** Break an army of theirs and he's back, or pay for him. You're told when your army is a company from breaking with him in it.
+- **New decisions:** whose war you're fighting, what you leave alone meanwhile, what to do about the one you didn't listen to, and whether to fight for your general or pay.
+
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by the war probe (`docs/probes/r29-war.txt`), [x] on screen, talk and Library, [x] an outsider, [ ] random clicks, [ ] smoothness and the download, [x] captures and a clip, [ ] merge.
+
 ## R28. The fall of a city (done Dec 30)
 
 Full design: `docs/r28-the-fall-of-a-city.md`.

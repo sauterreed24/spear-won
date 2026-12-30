@@ -46,3 +46,13 @@ The last page of the war says whose plan won it.
 ## Measured
 
 Macedon on Medium keeps its targets. The bot takes a plan as a person would, by what's near. Every kind is taken, comes off at least one time in three and fails at least one time in four.
+
+## Your general in their hands (added after the first outsider played it)
+
+An army that breaks with your general in it can have him ridden down and taken. That used to be the end of him for the war, and it was the dullest thing in it: 2 command a turn and nothing to be done.
+
+- **They keep him with their baggage.** Break any army of theirs in the field, or take their capital, and he's at your capital the turn after.
+- **Or pay:** 2,500 drachmae on the General page, and they gain 4 will.
+- **The table is laid without him,** and whoever has the plan to break an army makes it about fetching him.
+- **Before it happens** a red line says the army is one company from breaking and that he's in it, and End turn asks once.
+- Rules in `rules/our_man.gd`, tests in `tests/test_counsel.gd`.

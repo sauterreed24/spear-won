@@ -672,7 +672,7 @@ func _general() -> void:
 	if lead != "": st = "%s, %s" % [DB.boss(lead).title, st.to_lower()]
 	if down > 0: st += ". Back in %d turn%s" % [down, "s" if down > 1 else ""]
 	elif Once.given(w, "A"): st += ". Dead by his own vow"
-	elif down < 0: st += ". Taken, and out of this war"
+	elif down < 0: st += ". Their prisoner"
 	var vs := get_viewport_rect().size
 	hall = ColorRect.new()
 	(hall as ColorRect).color = Color(0, 0, 0, 0.6)
@@ -707,6 +707,18 @@ func _general() -> void:
 	var l := UIKit.label(words, 16, UIKit.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(l)
+	if OurMan.held(w):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		vb.add_child(row)
+		var why := UIKit.label("They keep him with their baggage. Break an army of theirs in the field, or take their capital, and he's free. Or pay, and %s gains %d will." % [War.FAC[w.state.foe].n, OurMan.SEEN], 16, UIKit.GOLD)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		why.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(why)
+		var short := _short(OurMan.PRICE)
+		var pay := UIKit.button("Pay %s for him" % War.dr(OurMan.PRICE) if short == "" else short, func() -> void: close(); view.war_do(func() -> void: OurMan.pay(w), "ransom"), 17)
+		pay.disabled = not OurMan.can_pay(w)
+		row.add_child(pay)
 	if Fall.name_of(w, "A") != 0:
 		var fl := UIKit.label("%s on this island. %s" % [Fall.word(w, "A"), Fall.does(w, "A")], 16, UIKit.GOLD)
 		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -188,3 +188,99 @@ func test_everybody_has_a_face_and_something_to_say() -> void:
 			assert_true(CounselTalk._in("{n}. Go.", p.n).begins_with("His army"))
 			for what: String in ["off", "late"] + (["goes", "falls_in", "his_off", "his_lost"] if Counsel.TAKES.has(who) else []): assert_ne(CounselTalk.after(who, what, "Gela"), "", who + what)
 			assert_ne(CounselTalk.say(w, p), "")
+
+func test_a_company_that_comes_up_beside_him_stops_him_there_and_then() -> void:
+	var w := _war()
+	var b := w.battle
+	Counsel._goes(w, {"who": "perdiccas", "k": "man", "targets": [], "ids": [], "n": "Hamilcar"})
+	var u := Counsel.his(w)
+	var o := b.side_units("A").filter(func(x: Unit) -> bool: return x != u and not x.hero and x.t != "militia" and HexMap.dist(x, u) > 1)
+	assert_gt(u.hp * 2, u.maxhp)
+	var far: Unit = b.mk_unit("hoplite", "A", b.hex_of(w.battle.hero_of("A")).q, b.hex_of(w.battle.hero_of("A")).r, {"fac": "mac"}) if o.is_empty() else o[0]
+	b.finish_unit(far)
+	assert_ne(u.wing, "", "nobody near him yet")
+	for n in b.map.neighbors(b.hex_of(u)):
+		if b.unit_at(n) or n.cost() >= 99: continue
+		b.place_unit(far, n)
+		break
+	b.finish_unit(far)
+	assert_eq(u.wing, "")
+	assert_true(b.take_events().any(func(e: Dictionary) -> bool: return e.e == "counsel" and e.what == "falls_in"))
+
+func test_he_doesnt_ride_off_with_men_who_are_nearly_done() -> void:
+	var w := _war()
+	var p := {"who": "perdiccas", "k": "man", "targets": [], "ids": [], "n": "Hamilcar"}
+	var u := Counsel.would_take(w, p)
+	u.hp = u.maxhp * 0.3
+	assert_ne(Counsel.would_take(w, p), u)
+
+func test_two_free_towns_next_door_are_worth_less() -> void:
+	var w := _war()
+	for t: Dictionary in w.state.towns: if t.side == "N" and HexMap.dist(w.cell(t), w.cap_cell("A")) > Counsel.NEAR: t.side = "A"
+	var p := Counsel.lay(w, "road")
+	if p.is_empty(): pass_test("nothing near"); return
+	p.k = "road"
+	var near: bool = p.targets.all(func(i: int) -> bool: return w.town_at(w.battle.map.cells[i]).side == "N")
+	assert_eq(Counsel.worth(p), Counsel.NEAR_WILL if near else Counsel.WILL.road)
+	assert_eq(Counsel.worth({"k": "road"}), Counsel.WILL.road, "and one from an older save is what it was")
+
+func test_he_says_so_when_theres_a_turn_left_after_this() -> void:
+	var w := _war()
+	_plan(w, "man", "perdiccas")
+	w.battle.turn += 5
+	Counsel.turn(w, "A")
+	assert_true(w.battle.take_events().any(func(e: Dictionary) -> bool: return e.e == "counsel" and e.what == "short"))
+	assert_ne(CounselTalk.after("perdiccas", "short"), "")
+
+# ------------------------------------------------------------------ your general in their hands
+
+func _lost_him(w: War) -> Unit:
+	var h := w.battle.hero_of("A")
+	h.lvl = 6
+	WarPursuit._taken(w.battle, Scheme.general(w), h)
+	return h
+
+func test_he_comes_back_when_an_army_of_theirs_breaks() -> void:
+	var w := _war()
+	_lost_him(w)
+	assert_true(OurMan.held(w))
+	assert_eq(int(w.state.hero.lvl), 6, "at the level he had")
+	OurMan.freed(w)
+	assert_false(OurMan.held(w))
+	w._general_back("A")
+	assert_eq(w.battle.hero_of("A").lvl, 6)
+
+func test_he_can_be_paid_for() -> void:
+	var w := _war()
+	_lost_him(w)
+	w.state.gold.A = OurMan.PRICE - 1
+	assert_false(OurMan.pay(w))
+	w.state.gold.A = OurMan.PRICE + 5
+	assert_true(OurMan.pay(w))
+	assert_eq(w.gold("A"), 5)
+	assert_false(OurMan.pay(w), "once is enough")
+
+func test_the_table_is_laid_without_him_and_craterus_wants_him_back() -> void:
+	var w := _war()
+	_lost_him(w)
+	assert_true(Counsel.can_lay(w))
+	var p := {"who": "craterus", "k": "army", "n": "his army near Gela"}
+	assert_string_contains(CounselTalk.say(w, p), "Menon")
+	assert_string_contains(Counsel.gain(w, p), "Menon")
+
+func test_an_army_a_company_from_running_says_so() -> void:
+	var w := _war()
+	var b := w.battle
+	assert_true(OurMan.edge(b).is_empty(), "nobody's fighting")
+	var h := b.hero_of("A")
+	var g := Scheme.general(w)
+	var mine := b.side_units("A").filter(func(u: Unit) -> bool: return u != h and Fields.counts(u))
+	var his := b.side_units("B").filter(func(u: Unit) -> bool: return u != g and Fields.counts(u))
+	var f := {"id": 1, "broke": "", "A": Fields._side(), "B": Fields._side(), "shown": [100, 100], "at": -1}
+	for u: Unit in [h] + mine.slice(0, 4): f.A.ids[u.id] = 10.0
+	for u: Unit in [g] + his.slice(0, 3): f.B.ids[u.id] = 10.0
+	w.state.fields = [f]
+	assert_true(OurMan.edge(b).is_empty(), "all of them fresh")
+	f.A.ledger = 80.0
+	assert_true(OurMan.edge(b).him)
+	assert_true(Fields.raw(b, f, "A") > 0.0, "and it hasn't broken yet")
