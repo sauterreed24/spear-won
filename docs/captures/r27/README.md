@@ -44,3 +44,5 @@ Played by `tools/godot/websmooth.js` in the browser beside R26, taking turns on 
 - **The landing:** 57 against 50.
 
 So R27 comes out up to 7 milliseconds slower at its worst moments in most of these. The same build differs from itself by as much or more from one run to the next, and nothing new was found that works on every picture, so it may be chance. It isn't proved to be.
+
+The enemy's great strokes were timed as well, two runs each, by carrying on two saved wars in both versions. The longest picture of the enemy's turns where Alexander rides at you was 56 to 58, against 49 to 58 in R26, which has no ride. Where Syracuse drops its stones there is one picture of 64 to 70, and R26's longest in the same war was 42 to 46.
