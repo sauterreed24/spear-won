@@ -86,18 +86,21 @@ func play(e: Dictionary) -> bool:
 		"spare": if ours: v._pop(at + Vector3(0, 4, 0), "Spared", UIKit.GOLD, 1.2)
 		"sack":
 			point(-1, "")
-			if not ours and not quick: await v._follow(at)
-			if quick or not ours:
+			# one of yours gone up in smoke is seen as close as one of his
+			var close: bool = not quick and (ours or e.get("was", "") == "A")
+			if not close and not quick: await v._follow(at)
+			if not close:
 				_burn(int(e.i), true)
 				Audio.sfx("town_burns", at)
 				Audio.sfx("fear_cry", at, -6.0)
-			if not quick and ours: await _film(int(e.i), int(e.id))
+			if close: await _film(int(e.i), int(e.id))
 			v.hud.banner("%s is burning" % t.name, ("%s drachmae" % War.dr(int(e.gold))) if ours else "%s sacked it" % War.FAC[w.fac_of(e.side)].n, "gold" if ours else "red")
 			if not quick: await v.wait(2.2)
 		"free":
 			v.hud.banner("%s is free" % t.name, "They'll fight for it, and for you" if ours else "%s gave it back to its people" % War.FAC[w.fac_of(e.side)].n, "gold" if ours else "red")
 			Audio.sfx("spear_won", at, -4.0)
-			if not quick: await v.wait(1.4)
+			if not quick and (ours or v._on_screen(at)): await _freed(int(e.i))
+			elif not quick: await v.wait(1.0)
 		"out":
 			v._pop(at + Vector3(0, 4, 0), "Some of them got out", UIKit.CREAM, 1.1)
 			if v.nodes.has(int(e.id)): v._pop((v.nodes[int(e.id)] as UnitNode).position + Vector3(0, 4, 0), v.b.unit_by_id(int(e.id)).name, UIKit.GOLD, 1.3)
@@ -147,6 +150,23 @@ func _film(i: int, id: int) -> void:
 	f.move(f.ground(to + back * 2.4, 15.0), to + Vector3(0, 6.0, 0), 2.6)
 	await f.rest(2.7)
 	await f.close(0.9)
+
+## his flag comes down and the men of the place stand in their own street again
+func _freed(i: int) -> void:
+	var c: Cell = v.b.map.cells[i]
+	var u := v.b.unit_at(c)
+	var n: UnitNode = v.nodes.get(u.id) if u else null
+	if n == null: await v.wait(1.4); return
+	var to := n.position + Vector3(0, 1.8, 0)
+	var f := PieceFilm.open(v)
+	var eye := _find(f, to, [to] as Array[Vector3])
+	await f.go_in(eye, to, 0.9, 44.0)
+	if not f.on(): return
+	Audio.sfx("drill_shout", n.position)
+	n.anim_cheer()
+	f.move(f.ground(to + (eye - to) * Vector3(1.5, 0, 1.5), 7.0), to + Vector3(0, 1.5, 0), 2.6)
+	await f.rest(2.4)
+	await f.close(0.8)
 
 ## somewhere the houses can be seen from, with no tree across them. Men in front of them are welcome
 func _find(f: PieceFilm, to: Vector3, homes: Array[Vector3]) -> Vector3:

@@ -30,7 +30,7 @@ const LADDERS := 0.65          ## what's left of that with another company besid
 const NEAR := 3                ## how near a general has to be to stop them
 const OUT := "hoplite"         ## what gets out of a town of yours he burned, if there are enough of them
 
-static func fresh() -> Dictionary: return {"name": {"A": 0, "B": 0}, "ask": [], "n": {"spare": 0, "sack": 0, "free": 0}, "drunk": {}, "first": {"A": "", "B": ""}}
+static func fresh() -> Dictionary: return {"name": {"A": 0, "B": 0}, "ask": [], "n": {"spare": 0, "sack": 0, "free": 0}, "drunk": {}, "first": {"A": "", "B": ""}, "did": {"A": {}, "B": {}}}
 static func of(w: War) -> Dictionary: return w.state.fall
 static func _foe(side: String) -> String: return "B" if side == "A" else "A"
 
@@ -108,6 +108,9 @@ static func do_it(w: War, x: Dictionary, what: String) -> void:
 	var side: String = u.side if u else t.side
 	if t.side != side: return
 	if side == "A": of(w).n[what] += 1
+	if what != "spare":
+		var did: Dictionary = of(w).get_or_add("did", {}).get_or_add(side, {}).get_or_add(t.name, {})
+		did.w = what
 	var ours := side == "A"
 	var who: String = "You" if ours else War.FAC[w.fac_of(side)].n
 	match what:
@@ -127,7 +130,7 @@ static func do_it(w: War, x: Dictionary, what: String) -> void:
 				of(w).drunk[u.id] = b.turn + 1
 			_name(w, side, -2)
 			if of(w).first[side] == "": of(w).first[side] = t.name
-			b.emit("fall", {"what": what, "i": x.i, "side": side, "gold": n, "id": x.id, "how": x.how})
+			b.emit("fall", {"what": what, "i": x.i, "side": side, "gold": n, "id": x.id, "how": x.how, "was": x.was})
 			if ours: b.emit("treasury", {})
 			b.log_chron("%s sacked %s for %s drachmae and burned it." % [who, t.name, War.dr(n)], "gold" if ours else "bad")
 			w._log("%s sacked" % t.name)
@@ -179,6 +182,24 @@ static func _get_out(w: War, side: String, t: Dictionary) -> void:
 		b.emit("fall", {"what": "out", "i": War._i(t.i), "side": side, "id": m.id})
 		b.log_chron("Some of the men of %s got out. They've come to %s and they'd like to go back." % [t.name, w.town_at(home[0]).name], "good" if side == "A" else "bad")
 		return
+
+## for the last page of the war: whose towns went up in smoke, and who was let go. "" when nobody did either
+static func told(w: War) -> String:
+	var out := []
+	for side: String in ["A", "B"]:
+		var did: Dictionary = of(w).get("did", {}).get(side, {})
+		var burned: Array = did.keys().filter(func(n: String) -> bool: return did[n].w == "sack")
+		var freed: Array = did.keys().filter(func(n: String) -> bool: return did[n].w == "free")
+		var say := []
+		if burned.size(): say.append("burned " + _names(burned))
+		if freed.size(): say.append("gave %s back to %s own people" % [_names(freed), "its" if freed.size() == 1 else "their"])
+		if say.size(): out.append("%s %s." % ["You" if side == "A" else War.FAC[w.fac_of(side)].n, " and ".join(say)])
+	return " ".join(out)
+
+static func _names(L: Array) -> String:
+	if L.size() == 1: return L[0]
+	if L.size() == 2: return "%s and %s" % L
+	return "%s towns, %s first" % [WarTale._num(L.size()), L[0]]
 
 # ------------------------------------------------------------------ over the walls
 

@@ -200,3 +200,10 @@ func test_the_company_that_beat_the_garrison_may_go_in() -> void:
 		assert_eq(t.side, "A")
 		assert_eq(int(Fall.asking(w).i), int(t.i))
 		return
+
+func test_the_last_page_says_what_was_done_to_the_towns() -> void:
+	var w := _war()
+	assert_eq(Fall.told(w), "")
+	Fall.of(w).did = {"A": {"Henna": {"w": "sack"}, "Akragas": {"w": "free"}}, "B": {"Himera": {"w": "sack"}, "Gela": {"w": "sack"}}}
+	assert_true(Fall.told(w).begins_with("You burned Henna and gave Akragas back to its own people."), Fall.told(w))
+	assert_true(Fall.told(w).ends_with("burned Himera and Gela."), Fall.told(w))
