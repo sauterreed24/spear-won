@@ -12,11 +12,14 @@ const KEEP := 5
 const TIME_FOR := 2            ## how many of the winter's works there's time for
 const CLEAR := 10              ## a court nearer to his seat than this packs up and goes to the town of yours farthest from him
 const SETTLED := 3             ## companies you didn't keep whose men took land, and stand on the wall of the town they live in
-const OPENS := [0, 0, 2, 3]    ## towns near his own that go over to him before he has struck a blow, by which war it is
-const HARDER := [0.0, 0.0, 0.1, 0.2]   ## and how much harder than the war it began with. He has heard how you fight
-const BRINGS := [0, 0, 3, 4]   ## companies he has past what he'd bring to a war for an island nobody holds
+const OPENS := [0, 0, 2, 4]    ## towns near his own that go over to him before he has struck a blow, by which war it is
+const HARDER := [0.0, 0.0, 0.2, 0.4]   ## and how much harder than the war it began with. He has heard how you fight
+const LVL := [2, 2, 3, 5]       ## the level of the companies he brings. Nobody sends boys to take an island off somebody who has it
+const BRINGS := [0, 0, 3, 5]   ## companies he has past what he'd bring to a war for an island nobody holds
+const TIRED := [100, 100, 80, 65]   ## the will your side starts with. Nobody who has held an island for years is as keen as the man who wants it
+const REST := 15
 const SMOKE := 5               ## turns of the next war that a town burned in this one stays black
-const SENT := 0.8              ## of what your towns pay as the war begins, sent to him from home every turn
+const SENT := 1.2              ## of what your towns pay as the war begins, sent to him from home every turn
 const MORE := 3                ## towns of yours past START_TOWNS for each company more he brings
 const START_TOWNS := 3
 const MOST_MORE := 4
@@ -33,6 +36,7 @@ const WORKS := {
 	"ships": {"n": "Keep ships at sea", "d": "Two of his companies never get across."},
 	"friends": {"n": "Settle a quarrel", "d": "Two free towns stop fighting over a field, and both of them are your friends."},
 	"rebuild": {"n": "Rebuild what was burned", "d": "Every town that was sacked has its roofs on again, and people say so."},
+	"home": {"n": "Send them home for the harvest", "d": "They've been at this for years. They come back rested, and you start with 15 more will."},
 	"chest": {"n": "Collect what you're owed", "d": "1,500 drachmae more to begin with."}}
 
 static func of(w: War) -> Dictionary: return w.state.reign
@@ -165,6 +169,7 @@ static func next(w: War, keep: Array, works: Array, seed_value := 0) -> Battle:
 		if t.side == "N" and b.unit_at(c) == null:
 			if Fall.friend(t, "A"): Fall._guard(n, c)
 			else: b.mk_unit("militia", "N", c.q, c.r, {"fac": "neu", "guard": 1, "ai": "hold", "lvl": 3 if t.seat else 2})
+	T.will.A = mini(Will.START, TIRED[Reign.number(n)] + (REST if "home" in works else 0))
 	T.gold.A = Battle.jround(maxf(120.0, w.gold("A") * 0.4)) + (CHEST if "chest" in works else 0)
 	T.gold.B = Battle.jround(330 * b.diff * float(War.FAC[foe].get("chest", 1.0)))
 	T.reign.sent = Battle.jround(n.income("A") * SENT)
@@ -182,9 +187,8 @@ static func _let_go(w: War, t: Dictionary) -> void:
 static func _he_comes(w: War, home: Dictionary, foe: String) -> void:
 	var b := w.battle
 	var more: int = BRINGS[Reign.number(w)] + clampi((w.towns_of("A").size() - START_TOWNS) / MORE, 0, MOST_MORE)
-	var army: Array = War.ARMY[foe].map(func(k: String) -> Array: return [k, 2])
-	for i in more: army.append([War.ARMY[foe][i % War.ARMY[foe].size()], 2])
-	if Reign.number(w) >= WARS: army = army.map(func(x: Array) -> Array: return [x[0], 3])
+	var army: Array = War.ARMY[foe].map(func(k: String) -> Array: return [k, LVL[Reign.number(w)]])
+	for i in more: army.append([War.ARMY[foe][i % War.ARMY[foe].size()], LVL[Reign.number(w)]])
 	if "ships" in Reign.of(w).did: army = army.slice(0, maxi(2, army.size() - 2))
 	if home.is_empty():
 		w.state.landing = Landing.aboard("B")
@@ -293,4 +297,4 @@ static func _the(n: String) -> String: return n.trim_prefix("The ").insert(0, "t
 # ------------------------------------------------------------------ the bot
 
 static func bot_keep(w: War) -> Array: return companies(w).slice(0, KEEP).map(func(u: Unit) -> int: return u.id)
-static func bot_works(w: War) -> Array: return ["walls", "train", "ships", "chest"].filter(func(k: String) -> bool: return cant(w, k) == "").slice(0, TIME_FOR)
+static func bot_works(w: War) -> Array: return ["home", "ships", "walls", "train"].filter(func(k: String) -> bool: return cant(w, k) == "").slice(0, TIME_FOR)

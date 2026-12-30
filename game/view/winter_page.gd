@@ -34,6 +34,7 @@ func ask(war: War) -> Dictionary:
 	vb.add_child(text("%s: “%s”" % [w.battle.hero_name, WHO[foe]], 20, UIKit.CREAM))
 	vb.add_child(text(where(w), 17, UIKit.GOLD))
 	vb.add_child(text("Your towns, their walls and everything that was burned are as you left them. %s" % ("If you win this one the island is yours for good." if Reign.number(w) == Reign.WARS - 1 else "Win this one and there's one more to come."), 16, UIKit.MUTED))
+	vb.add_child(text("Your men are tired of fighting for this island. You'll start with %d of %d will." % [Reign.TIRED[Reign.number(w) + 1], Will.START], 16, Color("#e0a080")))
 
 	var cols: BoxContainer = VBoxContainer.new() if _narrow() else HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 24)
