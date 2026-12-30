@@ -170,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh(), "counsel": Counsel.fresh()}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh(), "counsel": Counsel.fresh(), "reign": {}}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none, and `captains` the men that power still has from it (WarCaptains.recall)
@@ -334,7 +334,7 @@ func relink() -> void:
 	Gifts.refresh(self)
 	Once.settle(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall", "counsel"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall", "counsel", "reign"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -888,7 +888,7 @@ func his_silver() -> int:
 	var k := _hard()
 	return Battle.jround(HIS_SILVER[k] * float(PERS[state.foe].get("silver", [1.0, 1.0, 1.0])[k]))
 
-func income_paid(side: String) -> int: return Battle.jround(income(side) * ai_inc_k()) + his_silver() if side == "B" else income(side)
+func income_paid(side: String) -> int: return Battle.jround(income(side) * ai_inc_k()) + his_silver() + Reign.sent(self) if side == "B" else income(side)
 func net_income(side: String) -> int: return income_paid(side) - Battle.jround(upkeep(side))
 
 func req_met(reqs: Array, b: Dictionary) -> bool:

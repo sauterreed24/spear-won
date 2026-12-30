@@ -1,0 +1,94 @@
+extends "res://addons/gut/test.gd"
+## Holding the island after a war is won: what stays, what goes and who comes next (Reign)
+
+func before_all() -> void: Fall.only = "spare"
+func after_all() -> void: Fall.only = ""
+
+func _won(me := "mac", foe := "car") -> War:
+	var b := War.create(me, foe, "m", 1.0, 5, "Menon", {})
+	var w := b.scenario as War
+	if not w.state.landing.is_empty(): Landing.land(w, Landing.bot_pick(w))
+	b.phase = "player"
+	var L: Array = w.towns_of("N")
+	for i in 5: w.join_town(L[i], "A")
+	var big: Unit = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and u.t != "militia")[0]
+	big.kills = 7
+	Will.add(w, "B", -200, "quarters")
+	b.check_end()
+	if w.state.why == "": Peace.close(w, "A", "will")
+	if Peace.owed(w): Peace.sign(w, "A", {"towns": [], "tribute": false, "hostages": false, "oath": false})
+	b.take_events()
+	return w
+
+func test_the_next_one_comes_to_the_same_island() -> void:
+	var w := _won()
+	assert_true(Reign.can_hold(w))
+	assert_eq(Reign.next_foe(w), "syr")
+	var mine: Array = w.towns_of("A").map(func(t: Dictionary) -> String: return t.name)
+	var best: Unit = Reign.companies(w)[0]
+	assert_eq(best.kills, 7)
+	var b := Reign.next(w, Reign.bot_keep(w), ["walls", "train"], 9)
+	var n := b.scenario as War
+	assert_eq(b.map.cells.size(), w.battle.map.cells.size())
+	assert_eq(n.state.towns.map(func(t: Dictionary) -> String: return t.name), w.state.towns.map(func(t: Dictionary) -> String: return t.name))
+	assert_eq(n.cap_town("B").name, "Syracuse")
+	assert_eq(n.cap_town("A").name, w.cap_town("A").name)
+	assert_gt(n.towns_of("A").size(), mine.size() - 4)
+	assert_eq(b.turn, 1)
+	assert_eq(n.state.why, "")
+	assert_eq(Will.of(n, "B"), Will.fresh().B)
+	var five: Array = b.side_units("A").filter(func(u: Unit) -> bool: return not u.hero and u.t != "militia")
+	assert_eq(five.size(), mini(Reign.KEEP, Reign.companies(w).size()))
+	var same: Array = five.filter(func(u: Unit) -> bool: return u.name == best.name and u.kills == 7)
+	assert_eq(same.size(), 1)
+	assert_eq(same[0].lvl, best.lvl + 1)
+	assert_not_null(b.hero_of("A"))
+	for t: Dictionary in n.towns_of("N"): assert_not_null(b.unit_at(n.cell(t)), t.name)
+	assert_eq(n.state.reign.n, 2)
+
+func test_a_burned_town_is_still_black_and_a_friend_is_still_a_friend() -> void:
+	var w := _won()
+	var a: Dictionary = w.towns_of("A").filter(func(t: Dictionary) -> bool: return not t.cap and t.name != "Syracuse")[0]
+	a.burnt = {"turn": w.battle.turn, "by": "A"}
+	var n := Reign.next(w, [], ["walls", "ships"], 9).scenario as War
+	var x: Dictionary = n.state.towns.filter(func(t: Dictionary) -> bool: return t.name == a.name)[0]
+	assert_true(Fall.burnt(n, x))
+	n.battle.turn = Reign.SMOKE + 1
+	assert_false(Fall.burnt(n, x))
+	n = Reign.next(w, [], ["rebuild", "ships"], 9).scenario as War
+	assert_false(n.state.towns.any(func(t: Dictionary) -> bool: return t.has("burnt")))
+
+func test_it_comes_through_a_save() -> void:
+	var w := _won()
+	var b := Reign.next(w, Reign.bot_keep(w), ["walls", "chest"], 9)
+	var again := Battle.from_dict(JSON.parse_string(JSON.stringify(b.to_dict())))
+	var n := again.scenario as War
+	assert_eq(n.state.reign, (b.scenario as War).state.reign)
+	assert_eq(Reign.number(n), 2)
+	assert_true(Reign.on(n))
+
+## the bot holds the island through all three, or loses it, and nothing stalls either way
+func test_three_wars_can_be_played() -> void:
+	var w := _won("mac", "car")
+	var foes := []
+	for i in 2:
+		assert_true(Reign.can_hold(w))
+		var b := Reign.next(w, Reign.bot_keep(w), Reign.bot_works(w), 30 + i)
+		var n := b.scenario as War
+		foes.append(n.state.foe)
+		b.auto = true
+		await b.start()
+		var bot := WarBot.new(b)
+		for k in 6:
+			if b.over: break
+			bot.turn()
+			if not b.over: await b.end_player_turn()
+		assert_gt(b.turn, 5 if not b.over else 0)
+		Will.add(n, "B", -200, "quarters")
+		if n.state.why == "": Peace.close(n, "A", "will")
+		if Peace.owed(n): Peace.sign(n, "A", {"towns": [], "tribute": false, "hostages": false, "oath": false})
+		w = n
+	assert_eq(foes, ["syr", "rom"])
+	assert_true(Reign.complete(w))
+	assert_false(Reign.can_hold(w))
+	assert_eq(Reign.told(w).size(), 3)
