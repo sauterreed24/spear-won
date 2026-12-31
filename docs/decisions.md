@@ -957,3 +957,5 @@ What you see:
 - **Starting a war over asks twice.** One click lost the tester eight turns.
 - **Men in a town don't walk out of it to strike** unless it's a good deal better, and the forecast says so when they do.
 - **The red line at the top is for likely deaths.** It used to go by the worst case, came up most turns and stopped being read.
+- **A war ends where it was decided.** The view goes to the last blow, the men there lay their arms down and yours cheer, before anybody sits at a table. The tester's war ended off the screen and they had to read that they'd won.
+- **Leaving from the menu leaves the last page too.** It used to turn up later over the next war.

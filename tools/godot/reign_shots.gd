@@ -54,6 +54,28 @@ func _go() -> void:
 			await shot("film-%02d" % i)
 			if not is_instance_valid(film) or film._now == 3 and film._st > 5.0: break
 		print("DONE"); get_tree().quit(); return
+	if env("ONLY", "") == "last":      # the last thing seen of the war, before the peace
+		var lv := BattleView.new()
+		add_child(lv)
+		lv.setup(w.battle, Campaign.create())
+		for i in 30: await get_tree().process_frame
+		BreakShow.whole = true
+		# where two of them stand nearest to each other
+		var near := INF
+		for p: Unit in w.battle.side_units("A"):
+			for q: Unit in w.battle.side_units("B"):
+				if not lv.nodes.has(p.id) or not lv.nodes.has(q.id): continue
+				var d: float = lv.nodes[p.id].position.distance_to(lv.nodes[q.id].position)
+				if d < near and q.t != "militia": near = d; lv.last_at = lv.nodes[q.id].position
+		print("LAST due ", LastDay.due(lv), " at ", lv.last_at, " near ", near)
+		var over := [false]
+		var go := func() -> void: await LastDay.play(lv); over[0] = true
+		go.call()
+		for i in 60:
+			if over[0]: break
+			for j in 8: await get_tree().process_frame
+			await shot("l-last-%02d" % i)
+		print("DONE"); get_tree().quit(); return
 	if env("SKIP", "") == "":
 		WarPage.show_over(root, w, [])
 		for i in 40: await get_tree().process_frame

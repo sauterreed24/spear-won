@@ -1176,6 +1176,9 @@ func play(evs: Array) -> void:
 		_end_event = {}
 		await wait(0.6)
 		while get_tree().paused: await get_tree().process_frame          # not underneath the menu, where he may be leaving
+		if LastDay.due(self): await LastDay.play(self)
+		if not is_inside_tree(): return
+		while get_tree().paused: await get_tree().process_frame
 		hud.all_over(won, b.mode == "war")
 		finished.emit(won)
 
@@ -1546,7 +1549,11 @@ func _pull_back() -> void:
 	rig._goal_yaw = _saved_view.y
 	_saved_view = {}
 
+var last_at := Vector3.INF       ## where the last blow fell or the last town changed hands (LastDay)
+
 func _play_one(e: Dictionary, follow := true) -> void:
+	if e.e == "strike" and nodes.has(int(e.d)): last_at = nodes[int(e.d)].position
+	elif e.e in ["town", "break"] and int(e.get("i", e.get("at", -1))) >= 0: last_at = field.cell_pos(b.map.cells[int(e.get("i", e.get("at", -1)))])
 	if once and await once.play(e): return
 	if falls and await falls.play(e): return
 	if counsel and await counsel.play(e): return

@@ -295,3 +295,24 @@ func test_the_last_page_stays_with_its_war() -> void:
 	win.size = was[0]
 	win.content_scale_mode = was[1]
 	win.content_scale_size = was[2]
+
+## what's left of them near the last blow lays its arms down, and ours don't
+func test_the_last_day() -> void:
+	var w := _won()
+	var v := BattleView.new()
+	add_child_autofree(v)
+	v.setup(w.battle, Campaign.create())
+	v.spd = 40.0
+	assert_false(LastDay.due(v), "not for a bot")
+	BreakShow.whole = true
+	assert_true(LastDay.due(v))
+	var him: Unit = w.battle.side_units("B").filter(func(u: Unit) -> bool: return v.nodes.has(u.id) and Crowd.emptied(v.nodes[u.id].kit) != "" and u.cls != "hero")[0]
+	v.last_at = v.nodes[him.id].position
+	await LastDay.play(v)
+	BreakShow.whole = false
+	assert_true(v.nodes[him.id].men.any(func(m: Dictionary) -> bool: return m.has("had")))
+	for u: Unit in w.battle.side_units("A"): if v.nodes.has(u.id): assert_false(v.nodes[u.id].men.any(func(m: Dictionary) -> bool: return m.has("had")))
+	w.state.why = "asked"
+	BreakShow.whole = true
+	assert_false(LastDay.due(v), "a peace that was asked for is signed at the table")
+	BreakShow.whole = false
