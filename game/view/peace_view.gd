@@ -125,6 +125,11 @@ static func _supper(v: BattleView, war: War) -> void:
 	var k: String = await t.answered
 	# his name goes from the table's list of guests once he has answered, so what he says is asked for first
 	var got := Scheme.ask(war, k)
+	if got.is_empty():      # nothing left to ask him about
+		war.state.officer = ""
+		if is_instance_valid(v) and v.hud.modal == t: v.hud.modal = null
+		if is_instance_valid(t): t.queue_free()
+		return
 	if k == "where": t.told(WarTalk.line(war, "where", {"towns": got.names}).t, got.targets)
 	else: t.told(WarTalk.line(war, "next", {"kind": got.kind}).t, [])
 	await t.answered

@@ -1046,8 +1046,9 @@ func _reign_begins(bt: Battle, first := false) -> void:
 	var n := bt.scenario as War
 	view.hud.banner(Reign.title(n), "%s against %s" % [War.FAC[n.state.pfac].n, War.FAC[n.state.foe].n], "gold")
 	if not await _still_here(1.6): return
-	if first and view.reign: await view.reign.round()
-	if not await _still_here(0.1): return
+	var v := view
+	if first and v.reign: await v.reign.round()
+	if not is_instance_valid(v) or view != v or not await _still_here(0.1): return      # he may have left on the way round, and be in some other war
 	view.begin([{"c": WarTalk.lead(n), "t": Reign.news(n)}])
 
 ## the same page (WarPage) in plain words, for a screen too small to paint it on

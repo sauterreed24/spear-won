@@ -85,6 +85,13 @@ func open_at(p: Vector2, on: Control) -> bool:
 	var h := get_viewport().gui_get_hovered_control()
 	return h == on or h != null and on.is_ancestor_of(h)
 
+## what the pointer is on, and whose it is
+func over() -> String:
+	var n: Node = get_viewport().gui_get_hovered_control()
+	var L := []
+	while n and L.size() < 5: L.append("%s %s" % [n.name, (n.get_script() as Script).resource_path if n.get_script() else n.get_class()]); n = n.get_parent()
+	return " in ".join(L)
+
 ## a player's hands in a War: the landing, the tablet, the pursuit, and the table. True when that was this moment's click
 func war_step(v: BattleView, heads: Dictionary) -> bool:
 	var w := v.b.scenario as War
@@ -100,7 +107,7 @@ func war_step(v: BattleView, heads: Dictionary) -> bool:
 		var tag: Control = v.landing.tags[k].tag
 		var p := tag.get_global_rect().get_center()
 		if not get_viewport().get_visible_rect().encloses(tag.get_global_rect()): bad("the shore %s has its name off the screen: %s" % [k, tag.get_global_rect()])
-		if not open_at(p, tag): bad("the shore %s can't be reached, %s is in the way" % [k, get_viewport().gui_get_hovered_control()]); return true
+		if not open_at(p, tag): bad("the shore %s can't be reached, %s is in the way" % [k, over()]); return true
 		await fr(2)
 		if not is_instance_valid(v): return true
 		if v.landing.looked != k: bad("pointing at %s showed %s" % [k, v.landing.looked])
