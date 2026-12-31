@@ -285,3 +285,20 @@ func test_the_report_says_how_it_ended() -> void:
 
 func test_a_battle_that_didnt_break_says_nothing() -> void:
 	assert_eq(AfterBreak.how(_battle()), "")
+
+## their officer and their standard are two men more than the ranks have places for, once they carry nothing
+func test_men_without_arms_close_up_after_being_ridden_down() -> void:
+	var b := _battle()
+	var v := _view(b)
+	await wait_process_frames(2)
+	var n: UnitNode = null
+	for u: Unit in b.side_units("B"):
+		var x: UnitNode = v.nodes.get(u.id)
+		if x and not x.riders and not x.beasts and Crowd.emptied(x.kit) != "" and u.cls != "hero": n = x; break
+	assert_not_null(n)
+	for m: Dictionary in n.men: BreakShow.strip(n, m)
+	assert_gt(n.men.filter(func(m: Dictionary) -> bool: return m.alive and int(m.role) < 0).size(), n._spots.size())
+	n._step_out()
+	n._dress()
+	assert_true(n._home, "it got to the end of it")
+	assert_eq(n.men.size(), n._spots.size() + n.men.filter(func(m: Dictionary) -> bool: return m.has("had") and int(m.had[1]) >= 0).size())

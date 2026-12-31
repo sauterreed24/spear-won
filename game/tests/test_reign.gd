@@ -257,3 +257,41 @@ func test_the_page_says_what_youll_have() -> void:
 	n.battle.turn = 2
 	assert_true(OldField.grudge(n))
 	assert_string_contains(str(n.battle.take_events().filter(func(e: Dictionary) -> bool: return e.e == "word")[0].text), "sends word")
+
+## the war's over and the menu is open. Leaving from there leaves its last page behind as well
+func test_the_last_page_stays_with_its_war() -> void:
+	# (as wide as a laptop's, or the page is a few plain words instead)
+	var win := get_window()
+	var was := [win.size, win.content_scale_mode, win.content_scale_size]
+	win.size = Vector2i(1366, 768)
+	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	win.content_scale_size = Vector2i(1366, 768)
+	var m: Main = load("res://view/main.tscn").instantiate()
+	add_child(m)
+	await get_tree().process_frame
+	for how: String in ["menu", "page"]:
+		m._clear()
+		m.camp = Campaign.create()
+		m.view = BattleView.new()
+		m.add_child(m.view)
+		m.view.setup(_won().battle, m.camp)
+		if how == "menu": m._pause_menu()
+		m._on_war_finished(true)
+		if how == "menu":
+			assert_true(get_tree().paused)
+			await get_tree().create_timer(1.0).timeout
+			assert_eq(m.find_children("*", "WarPage", true, false).size(), 0, "not while the menu is up")
+			get_tree().paused = false
+			m._paused = false
+		else:
+			var t0 := Time.get_ticks_msec()
+			while m.find_children("*", "WarPage", true, false).is_empty() and Time.get_ticks_msec() - t0 < 15000: await get_tree().process_frame
+			assert_eq(m.find_children("*", "WarPage", true, false).size(), 1)
+		m._title()
+		await wait_process_frames(20)
+		assert_eq(m.find_children("*", "WarPage", true, false).size(), 0, how)
+	m.queue_free()
+	await get_tree().process_frame
+	win.size = was[0]
+	win.content_scale_mode = was[1]
+	win.content_scale_size = was[2]

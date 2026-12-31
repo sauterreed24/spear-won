@@ -57,6 +57,7 @@ func _clear() -> void:
 	_left()
 	if view: view.queue_free(); view = null
 	if ui: ui.queue_free(); ui = null
+	for page: Node in get_tree().get_nodes_in_group("last_pages"): page.queue_free()      # the war they were about has been left
 
 func _root_ui() -> Control:
 	var c := Control.new()
@@ -959,22 +960,27 @@ func _continue_war() -> void:
 	if view.landing and view.landing.due(): _ashore()
 	else: view.resume()
 
+## true once the menu is shut, if this is still the field he's on. He may have left from the menu
+func _still_his(v: Variant) -> bool:
+	while get_tree().paused: await get_tree().process_frame
+	return is_instance_valid(v) and v == view
+
 func _on_war_finished(won: bool) -> void:
 	var v := view
 	var b := v.b
 	var w := b.scenario as War
 	Audio.sting("victory" if won else "defeat")
 	await v._let_finish(5.0)
-	if not is_instance_valid(v) or v != view: return
+	if not await _still_his(v): return
 	# the terms, unless they were agreed before it ended. The save stays until yours are signed
 	if won and Peace.owed(w):
 		v._autosave()
 		var said := await PeaceView._over(v, "win")
-		if not is_instance_valid(v) or v != view: return
+		if not await _still_his(v): return
 		Peace.sign(w, "A", said.terms)
 		await v.play(b.take_events())
 	elif not won and w.state.why != "asked": await PeaceView._over(v, "lost")
-	if not is_instance_valid(v) or v != view: return
+	if not await _still_his(v): return
 	# an island you can still hold is there the next time you sit down, at this same page
 	if Reign.can_hold(w): _keep(WAR_SAVE, b)
 	else: DirAccess.remove_absolute(WAR_SAVE)
@@ -987,11 +993,13 @@ func _on_war_finished(won: bool) -> void:
 		_asleep(false)
 		Audio.music("theme")
 		await film.leave(0.7)
+		if not await _still_his(v): return
 	var again := false
 	var hold := false
 	var vs := get_viewport().get_visible_rect().size
 	if vs.x >= 900.0 and vs.y >= 480.0:
 		var c := _root_ui()
+		c.add_to_group("last_pages")
 		var k := await WarPage.show_over(c, w, done)
 		again = k == "again"
 		hold = k == "hold"
@@ -1011,6 +1019,7 @@ func _on_war_finished(won: bool) -> void:
 func _winter(w: War) -> bool:
 	var pg := WinterPage.new()
 	_root_ui().add_child(pg)
+	pg.get_parent().add_to_group("last_pages")
 	var said := await pg.ask(w)
 	pg.get_parent().queue_free()
 	if said.is_empty(): return false
@@ -2206,7 +2215,7 @@ func can_start_over() -> bool: return view.b.mode in ["war", "field"] or int(cam
 ## Escape or the Menu button in a battle: the field freezes, and the player can change settings,
 ## start the battle over, or save and leave
 func _pause_menu() -> void:
-	if _paused or not view or view.preview: return
+	if _paused or not view or view.preview or _film and _film.get_ref(): return      # a film has its own Skip, and the war under it is over
 	_paused = true
 	get_tree().paused = true
 	var c := _root_ui()

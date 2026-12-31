@@ -922,6 +922,8 @@ func _dress() -> void:
 	# the leaders keep their own places
 	var order := live.filter(func(m: Dictionary) -> bool: return int(m.role) >= 0 and not riders)
 	live = live.filter(func(m: Dictionary) -> bool: return int(m.role) < 0 or riders)
+	# a leader who has thrown his standard down is one more man than the ranks have places for (BreakShow.strip): he stays put
+	while live.size() > _spots.size(): order.append(live.pop_back())
 	var spots: Array = _spots.slice(0, live.size())
 	var xf := _stand_xf()
 	# rank by rank: the nearest men step up, and nobody walks across the company to do it
