@@ -77,5 +77,5 @@ func test_the_one_exception_is_the_quotation() -> void:
 func test_what_is_said_in_war() -> void:
 	var out := []
 	var names := {"town": "Gela", "towns": "Gela and Henna", "him": "Hamilcar", "me": "Menon", "H": "Menon", "means": "take the coast"}
-	for x: Array in WarTalk.all(): _check("war_talk %s %s" % [x[0], x[1]], str(x[2]).format(names), out, true)
+	for x: Array in WarTalk.all() + OldField.all(): _check("war_talk %s %s" % [x[0], x[1]], str(x[2]).format(names), out, true)
 	assert_eq(out, [])

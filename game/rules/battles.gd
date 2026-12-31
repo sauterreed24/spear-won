@@ -80,5 +80,5 @@ static func told(w: War) -> String:
 	for x: Dictionary in done: if War._i(x.A) + War._i(x.B) > War._i(big.A) + War._i(big.B): big = x
 	var what := "with %s companies against %s" % [WarTale._num(War._i(big.A)), WarTale._num(War._i(big.B))]
 	if done.size() == 1: return "%s, turn %d. You %s it, %s." % [big.n, War._i(big.t), "won" if ours else "lost", what]
-	return "%s battles broke an army. You won %s. The biggest was %s, which you %s %s." % [WarTale._num(done.size()).capitalize(),
-		"every one of them" if ours == done.size() else "none of them" if ours == 0 else WarTale._num(ours) + " of them", str(big.n).replace("The ", "the "), "won" if big.won == "A" else "lost", what]
+	return "Armies broke in %s battles. %s. The biggest was %s, which you %s %s." % [WarTale._num(done.size()),
+		"It was his every time" if ours == done.size() else "It was yours every time" if ours == 0 else "%s was yours" % WarTale._num(done.size() - ours).capitalize() if done.size() - ours == 1 else "%s were yours" % WarTale._num(done.size() - ours).capitalize(), str(big.n).replace("The ", "the "), "won" if big.won == "A" else "lost", what]

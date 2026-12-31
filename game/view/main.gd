@@ -4,6 +4,7 @@ extends Node
 
 const BATTLE_SAVE := "user://battle-in-progress.json"
 const WAR_SAVE := "user://war-in-progress.json"
+const REIGN_SAVE := "user://war-for-the-island.json"      ## how the war for an island you hold began, to fight it over (Reign)
 const FIELD_SAVE := "user://field-in-progress.json"
 
 var view: BattleView
@@ -56,6 +57,7 @@ func _clear() -> void:
 	_left()
 	if view: view.queue_free(); view = null
 	if ui: ui.queue_free(); ui = null
+	for page: Node in get_tree().get_nodes_in_group("last_pages"): page.queue_free()      # the war they were about has been left
 
 func _root_ui() -> Control:
 	var c := Control.new()
@@ -958,36 +960,105 @@ func _continue_war() -> void:
 	if view.landing and view.landing.due(): _ashore()
 	else: view.resume()
 
+## true once the menu is shut, if this is still the field he's on. He may have left from the menu
+func _still_his(v: Variant) -> bool:
+	while get_tree().paused: await get_tree().process_frame
+	return is_instance_valid(v) and v == view
+
 func _on_war_finished(won: bool) -> void:
 	var v := view
 	var b := v.b
 	var w := b.scenario as War
 	Audio.sting("victory" if won else "defeat")
 	await v._let_finish(5.0)
-	if not is_instance_valid(v) or v != view: return
+	if not await _still_his(v): return
 	# the terms, unless they were agreed before it ended. The save stays until yours are signed
 	if won and Peace.owed(w):
 		v._autosave()
 		var said := await PeaceView._over(v, "win")
-		if not is_instance_valid(v) or v != view: return
+		if not await _still_his(v): return
 		Peace.sign(w, "A", said.terms)
 		await v.play(b.take_events())
 	elif not won and w.state.why != "asked": await PeaceView._over(v, "lost")
-	if not is_instance_valid(v) or v != view: return
-	DirAccess.remove_absolute(WAR_SAVE)
+	if not await _still_his(v): return
+	# an island you can still hold is there the next time you sit down, at this same page
+	if Reign.can_hold(w): _keep(WAR_SAVE, b)
+	else: DirAccess.remove_absolute(WAR_SAVE)
 	var S: Dictionary = w.state
 	var done := Deeds.war(b, won)
+	if Reign.complete(w):
+		var film := _raise_film(Telling.new(ReignFilm.shots(w))) as Telling
+		_asleep(true)
+		await ReignFilm.play(film, w)
+		_asleep(false)
+		Audio.music("theme")
+		await film.leave(0.7)
+		if not await _still_his(v): return
 	var again := false
+	var hold := false
 	var vs := get_viewport().get_visible_rect().size
 	if vs.x >= 900.0 and vs.y >= 480.0:
 		var c := _root_ui()
-		again = await WarPage.show_over(c, w, done) == "again"
+		c.add_to_group("last_pages")
+		var k := await WarPage.show_over(c, w, done)
+		again = k == "again"
+		hold = k == "hold"
 		c.queue_free()
 	else:
 		var head := "Sicily is %s's" % War.FAC[S.pfac].n if won else "Sicily is lost"
-		again = await _modal(head, war_story(w, done), ["Another war", "Back to the title"], UIKit.GOLD if won else UIKit.RED) == 0
-	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": b.diff})
+		var ways: Array = (["Hold the island"] if Reign.can_hold(w) else []) + ["Fight it again" if WarPage.redo(w) else "Another war", "Back to the title"]
+		var k: String = ways[await _modal(head, war_story(w, done), ways, UIKit.GOLD if won else UIKit.RED)]
+		again = k in ["Another war", "Fight it again"]
+		hold = k == "Hold the island"
+	if hold and await _winter(w): return
+	if again and WarPage.redo(w): _again_from_the_start(); return
+	if again: _war_setup({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": Reign.level(w)})
 	else: _title()
+
+## two winters, and the next of them comes for the same island (Reign). False when he'd rather leave it there
+func _winter(w: War) -> bool:
+	var pg := WinterPage.new()
+	_root_ui().add_child(pg)
+	pg.get_parent().add_to_group("last_pages")
+	var said := await pg.ask(w)
+	pg.get_parent().queue_free()
+	if said.is_empty(): return false
+	camp = Campaign.create()
+	Landing.by_itself = false
+	WarTalk.another_war()
+	Peace.take(w.state.pfac, w.state.foe)      # what he signed is kept in this one
+	var bt := Reign.next(w, said.keep, said.works)
+	bt.take_events()
+	_keep(REIGN_SAVE, bt)
+	await _reign_begins(bt, true)
+	return true
+
+static func _keep(path: String, bt: Battle) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"battle": bt.to_dict()}))
+
+## the war for the island you hold, from its first day
+func _again_from_the_start() -> void:
+	var f := FileAccess.open(REIGN_SAVE, FileAccess.READ)
+	var o: Variant = JSON.parse_string(f.get_as_text()) if f else null
+	if not o is Dictionary or not o.has("battle"): _title(); return
+	camp = Campaign.create()
+	Landing.by_itself = false
+	WarTalk.another_war()
+	var bt := Battle.from_dict(o.battle)
+	bt.rng.randomize()
+	await _reign_begins(bt)
+
+func _reign_begins(bt: Battle, first := false) -> void:
+	diff = bt.diff
+	if not await _war_view(bt): return
+	var n := bt.scenario as War
+	view.hud.banner(Reign.title(n), "%s against %s" % [War.FAC[n.state.pfac].n, War.FAC[n.state.foe].n], "gold")
+	if not await _still_here(1.6): return
+	var v := view
+	if first and v.reign: await v.reign.round()
+	if not is_instance_valid(v) or view != v or not await _still_here(0.1): return      # he may have left on the way round, and be in some other war
+	view.begin([{"c": WarTalk.lead(n), "t": Reign.news(n)}])
 
 ## the same page (WarPage) in plain words, for a screen too small to paint it on
 static func war_story(w: War, done := []) -> Array:
@@ -2144,7 +2215,7 @@ func can_start_over() -> bool: return view.b.mode in ["war", "field"] or int(cam
 ## Escape or the Menu button in a battle: the field freezes, and the player can change settings,
 ## start the battle over, or save and leave
 func _pause_menu() -> void:
-	if _paused or not view or view.preview: return
+	if _paused or not view or view.preview or _film and _film.get_ref(): return      # a film has its own Skip, and the war under it is over
 	_paused = true
 	get_tree().paused = true
 	var c := _root_ui()
@@ -2184,7 +2255,8 @@ func _pause_menu() -> void:
 	vb.add_child(HSeparator.new())
 	add.call("Field manual", "manual")
 	add.call("The Library", "library")
-	if can_start_over(): add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart")
+	var over: Button = add.call("Start this war over" if view.b.mode == "war" else "Start this battle over", "restart") if can_start_over() else null
+	var sure := false
 	add.call("Save and leave to the title", "quit")
 	while true:
 		picked[0] = ""
@@ -2217,6 +2289,13 @@ func _pause_menu() -> void:
 				await _field_manual()
 				c.visible = true
 				continue
+			"restart":
+				# a second press, once there are turns to lose
+				if view.b.mode == "war" and view.b.turn > 1 and not sure:
+					sure = true
+					over.text = "Give up %s and begin again?" % ("1 turn" if view.b.turn == 2 else "%d turns" % (view.b.turn - 1))
+					over.add_theme_color_override("font_color", UIKit.RED)
+					continue
 		break
 	c.queue_free()
 	get_tree().paused = false
@@ -2226,6 +2305,7 @@ func _pause_menu() -> void:
 			"restart":
 				var S: Dictionary = view.b.scenario.state
 				DirAccess.remove_absolute(WAR_SAVE)
+				if Reign.on(view.b.scenario as War): _again_from_the_start(); return
 				_start_war({"pfac": S.pfac, "foe": S.foe, "size": S.size, "diff": view.b.diff, "seed": randi() % 1000000 + 1, "treaty": S.treaty, "captains": S.old_captains})
 			"quit": _title()
 		return

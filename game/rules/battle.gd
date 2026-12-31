@@ -451,7 +451,7 @@ func move_unit(u: Unit, h: Cell, rg = null) -> void:
 func arrived(u: Unit, chose := true) -> void:
 	if u.side != "B" and lair.has(hex_of(u).i): Plan.found(self)
 	if not chose: return
-	if mode == "war": WarPursuit.reached(self, u)
+	if mode == "war": WarPursuit.reached(self, u); OldField.came(scenario as War, u)
 	KingSpear.on_move(self, u)
 	Army.on_move(self, u)
 
@@ -578,6 +578,7 @@ func calc(a: Unit, d: Unit, a_hex: Cell, ranged: bool, counter: bool = false) ->
 	if scenario: mult *= scenario.dmg_mult(a, d, ranged, mods)
 	if scenario and not counter: mult *= scenario.blow_mult(a, d, ranged, flank, mods)
 	if mode == "war" and not counter: mult *= Gifts.hit(scenario, a, d, a_hex, mods)
+	if mode == "war": mult *= OldField.hits(scenario as War, a, a_hex, mods)
 	if ranged and d.hero and d.side == "A": mult *= 0.75; mods.append(["Shield-bearers", 0.75])
 	if a.king and not counter: mult *= King.EASY; mods.append(["The Companions keep him back", King.EASY])
 	if ranged and d.king: mult *= King.SCREEN; mods.append(["The Companions cover him", King.SCREEN])
@@ -2500,7 +2501,11 @@ func order_undo(u: Unit, origin: Cell) -> void:
 	cp += maxi(0, u.paid); u.paid = -1; u.moved_now = false; u.charged = false
 	emit("move", {"id": u.id, "path": [[origin.q, origin.r]], "facing": u.facing, "snap": true})
 
-## the best hex to strike a target from: as close to src/80-input.js planAttack as possible
+## standing in a town of its own side, in War
+func garrison(u: Unit) -> bool: return mode == "war" and (scenario as War).town_at(hex_of(u)).get("side", "") == u.side
+
+## the best hex to strike a target from: as close to src/80-input.js planAttack as possible. Men in a town of ours don't walk out
+## of it for a slightly better blow
 func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
 	var cur := hex_of(u)
 	var spots: Array[Cell] = []
@@ -2519,6 +2524,7 @@ func attack_spot(u: Unit, t: Unit, moved: bool) -> Cell:
 		var s: float = f.a.dmg - (f.c.dmg * 0.8 if f.c else 0.0) + f.a.flank * 6 + terr_def(p, u) * 15 + (4 if p == cur else 0) + f.kill_p * 50
 		# men who are guarding the spear don't walk off it for a better blow, not even one from behind. You can still send them
 		if KingSpear.leaves(self, u, p): s -= 30.0
+		if p != cur and not auto and garrison(u): s -= 30.0
 		if s > bs: bs = s; best = p
 	return best
 

@@ -937,3 +937,25 @@ What you see:
 - **You're asked before you end a turn that could lose him.** Only when the army he's in is one company from breaking, so it isn't asked often.
 - **Two free towns next door are worth half what a road through enemy country is,** and get fewer days. The tester took that plan because they were doing it anyway.
 - **He won't ride off with a company that's more than half gone.** It could never have come to anything, so there was nothing to decide.
+
+## December 2026: R30, whoever holds Sicily
+
+- **The next war is on the same island.** A war ended with a treaty and then everything you'd done was thrown away. Burning Henna means something when you need its wall two years later.
+- **Three wars and then it's over.** An endless reign gets easier or duller. Three is long enough to know your companies by name and short enough to finish in a week of evenings.
+- **You keep five companies and no more.** If the whole army stayed there'd be nothing to choose, and the next man would have to be made absurd to be worth fighting.
+- **They take the name of a field they won.** It's how a player tells one company of pikes from another, and back on that field they do 20% more damage.
+- **Old fields count.** Everybody of yours does 10% more damage near a field you won and 8% less near one you lost, so it matters where you make him fight. Break him where he broke you and the armour on the post is his, for 6 will.
+- **People remember.** Whoever marches past a trophy, a burned town or an old friend says something about it once. Without that the second war was the first war with different walls.
+- **Two winters, two things.** All seven works are wanted by somebody, so whatever you do there's something you'll wish you had done.
+- **Your men get tired of it.** You start the second war with 85 will and the third with 75, because a holder with a full heart and all his towns won nearly every time. Sending them home for the harvest buys some of it back.
+- **Trophies stand where armies broke, and yours stand there too when it was you.** The Greeks really did this, a post with the beaten side's arms on it, and it was impious to pull one down.
+- **Whoever fears you least comes first.** Syracuse, Carthage, Rome, Macedon, leaving out your own.
+- **Lose the second or third and you fight that war again.** Going back to the first would mean weeks thrown away over one bad battle.
+- **Syracuse has more money and more companies, and Carthage and Rome less money on Companion.** Against Syracuse the bot won 13 of 15 on Companion and against the other two 2 of 15, so who you'd picked mattered more than how you played. It wins 30% to 43% against each of them now.
+- **The winter page says what you'll have.** An outside player ended a war with seven towns and began the next with four, after being told they were as they'd left them. The page makes the next war once, looks at it and says which towns you begin with and which go over to him.
+- **His old capital stays yours if you took it.** It used to go free between the wars, which was a mistake and felt like theft.
+- **Starting a war over asks twice.** One click lost the tester eight turns.
+- **Men in a town don't walk out of it to strike** unless it's a good deal better, and the forecast says so when they do.
+- **The red line at the top is for likely deaths.** It used to go by the worst case, came up most turns and stopped being read.
+- **A war ends where it was decided.** The view goes to the last blow, the men there lay their arms down and yours cheer, before anybody sits at a table. The tester's war ended off the screen and they had to read that they'd won.
+- **Leaving from the menu leaves the last page too.** It used to turn up later over the next war.

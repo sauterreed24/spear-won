@@ -542,7 +542,8 @@ func base_words(c: Cell, more := true) -> String:
 	if is_base(c):
 		var kind := _what.get_slice("/", 1)
 		t = "[color=#ff9d86]%s[/color]" % (LIES[kind] % Scheme.sight(w) if kind == "canvas" else LIES[kind])
-		if Scheme.out(w): t += "\n%d of your companies within %d hexes of the town would carry off his stores" % [Scheme.robbers(w), Scheme.ROB_NEAR]
+		if kind == "bleed": t += "\n" + Scheme.trap_words(w)
+		elif Scheme.out(w): t += "\n%d of your companies within %d hexes of the town would carry off his stores" % [Scheme.robbers(w), Scheme.ROB_NEAR]
 	if asks(c): t += ("\n" if t != "" else "") + "[color=#eabd45]%s to say what he's after[/color]" % ("Tap" if v.touch else "Click")
 	return ("\n" if more else "") + t
 

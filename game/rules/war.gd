@@ -82,13 +82,13 @@ const NEWCITY := {"mac": ["Alexandreia Sikelike", "Philippoi", "Nikaia", "Eurydi
 ## Each enemy commander plays to his own character and his city's habits.
 const PERS := {
 	# Hamilcar, a merchant-politician: builds wealth first, buys mercenaries and horse, gathers a big army before he strikes
-	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 1.0], "more": [0, 1, 2], "court": 0.55},
+	"car": {"sail": 4, "first": ["market", "harbour", "mercs"], "pref": {"lcav": 1.6, "cav": 1.3, "ele": 1.8, "missile": 1.0, "chariot": 1.1}, "resK": 1.1, "mass": 5, "guards": 2, "found_every": 5, "inc": 0.6, "silver": [0.85, 0.95, 0.75], "more": [0, 1, 1], "court": 0.55},
 	# Postumius, a stubborn consul: barracks first, floods the field with levies and never stops coming
-	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "silver": [1.1, 0.9, 0.35], "more": [2, 2, 2], "court": 0.3},
+	"rom": {"first": ["barracks", "forum"], "pref": {"heavy": 0.9, "spear": 0.9, "skirm": 0.6}, "resK": 0.95, "mass": 4, "guards": 1, "found_every": 4, "inc": 1.15, "silver": [1.1, 0.9, 0.1], "more": [2, 2, 1], "court": 0.3},
 	# Ptolemy, a careful Macedonian: barracks and market first, a phalanx with horse on the wings, new cities as he goes
 	"mac": {"first": ["barracks", "market"], "pref": {"cav": 1.4, "pike": 1.2, "heavy": 1.0}, "resK": 1.0, "mass": 4, "guards": 1, "found_every": 4, "inc": 0.7, "court": 0.4},
 	# Sosistratus, an oligarch with enemies at home: a citizen army first, then walls and engines
-	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "silver": [1.0, 1.4, 1.0], "found_every": 6, "inc": 1.05, "court": 0.35},
+	"syr": {"first": ["barracks", "market", "walls"], "pref": {"cav": 1.3, "spear": 1.1, "siege": 0.6}, "resK": 0.9, "mass": 4, "guards": 1, "silver": [1.0, 2.0, 2.5], "more": [0, 2, 3], "found_every": 6, "inc": 1.05, "court": 0.35},
 }
 
 ## the war throws up choices between turns. WarEvents has the words that go with each, resolve_event what comes of them
@@ -170,7 +170,7 @@ static func _i(v) -> int: return int(v) if v != null else 0
 static func fresh() -> Dictionary:
 	return {"v": VERSION, "capA": -1, "capB": -1, "links": [], "landing": {}, "shore": {}, "gifts": Gifts.fresh(), "scheme": Scheme.fresh(), "fields": [], "chase": {},
 		"broken": {}, "officer": "", "will": Will.fresh(), "will_log": [], "wind": Will.fresh_wind(), "peace": Peace.fresh(), "generalDown": {"A": 0, "B": 0}, "treaty": {}, "why": "",
-		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh(), "counsel": Counsel.fresh()}
+		"took": false, "end": {}, "talk": WarTalk.fresh(), "orders": 1, "paid": {"A": 0, "B": 0}, "throw": LastThrow.fresh(), "once": Once.fresh(), "arms": FreeTowns.fresh(), "last": Will.fresh_last(), "bought": [], "captains": [], "old_captains": [], "fall": Fall.fresh(), "counsel": Counsel.fresh(), "reign": {}}
 
 ## a new war: you play `pfac` against `foe` on an island of size s, m or l. `treaty` is what the last war between the two
 ## was settled on (Peace.treaty), {} for none, and `captains` the men that power still has from it (WarCaptains.recall)
@@ -334,7 +334,7 @@ func relink() -> void:
 	Gifts.refresh(self)
 	Once.settle(self)
 
-const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall", "counsel"]
+const TIDY := ["links", "landing", "shore", "gifts", "scheme", "fields", "chase", "broken", "will", "will_log", "wind", "peace", "generalDown", "treaty", "end", "talk", "paid", "last", "bought", "throw", "arms", "captains", "old_captains", "once", "fall", "counsel", "reign"]
 
 ## whole numbers whole again, and the names of things that are numbers back to numbers, all the way down
 static func tidy(v: Variant) -> Variant:
@@ -888,7 +888,7 @@ func his_silver() -> int:
 	var k := _hard()
 	return Battle.jround(HIS_SILVER[k] * float(PERS[state.foe].get("silver", [1.0, 1.0, 1.0])[k]))
 
-func income_paid(side: String) -> int: return Battle.jround(income(side) * ai_inc_k()) + his_silver() if side == "B" else income(side)
+func income_paid(side: String) -> int: return Battle.jround(income(side) * ai_inc_k()) + his_silver() + Reign.sent(self) if side == "B" else income(side)
 func net_income(side: String) -> int: return income_paid(side) - Battle.jround(upkeep(side))
 
 func req_met(reqs: Array, b: Dictionary) -> bool:

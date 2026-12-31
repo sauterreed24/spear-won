@@ -85,6 +85,13 @@ func open_at(p: Vector2, on: Control) -> bool:
 	var h := get_viewport().gui_get_hovered_control()
 	return h == on or h != null and on.is_ancestor_of(h)
 
+## what the pointer is on, and whose it is
+func over() -> String:
+	var n: Node = get_viewport().gui_get_hovered_control()
+	var L := []
+	while n and L.size() < 5: L.append("%s %s" % [n.name, (n.get_script() as Script).resource_path if n.get_script() else n.get_class()]); n = n.get_parent()
+	return " in ".join(L)
+
 ## a player's hands in a War: the landing, the tablet, the pursuit, and the table. True when that was this moment's click
 func war_step(v: BattleView, heads: Dictionary) -> bool:
 	var w := v.b.scenario as War
@@ -100,7 +107,7 @@ func war_step(v: BattleView, heads: Dictionary) -> bool:
 		var tag: Control = v.landing.tags[k].tag
 		var p := tag.get_global_rect().get_center()
 		if not get_viewport().get_visible_rect().encloses(tag.get_global_rect()): bad("the shore %s has its name off the screen: %s" % [k, tag.get_global_rect()])
-		if not open_at(p, tag): bad("the shore %s can't be reached, %s is in the way" % [k, get_viewport().gui_get_hovered_control()]); return true
+		if not open_at(p, tag): bad("the shore %s can't be reached, %s is in the way" % [k, over()]); return true
 		await fr(2)
 		if not is_instance_valid(v): return true
 		if v.landing.looked != k: bad("pointing at %s showed %s" % [k, v.landing.looked])
@@ -242,11 +249,27 @@ func _go() -> void:
 		if v and not v.hud: v = null
 		if v and not v.preview and v.b.mode == "war" and not get_tree().paused and not is_instance_valid(m._curtain):
 			if v.landing and (v.landing.film or v.landing.choosing): busy0 = 0; none0 = 0
+			# WIN=1: every war is won after a few turns, to see more of what comes after one
+			if OS.get_environment("WIN") != "" and v.b.turn > 3 and not v.busy and not v.b.over and v.b.phase == "player" and not v.hud.modal and rng.randf() < 0.02:
+				Will.add(v.b.scenario as War, "B", -200, "quarters")
+				if Reign.on(v.b.scenario as War): note(heads, "won war %d of the reign" % Reign.number(v.b.scenario as War))
 			if await war_step(v, heads): continue
 		var page: Array = m.find_children("*", "WarPage", true, false)
 		if page.size() and not page[0].has_meta("met"):
 			page[0].set_meta("met", true); note(heads, "read the last page"); await get_tree().create_timer(0.8).timeout
 			continue
+		if page.size() and rng.randf() < 0.7:
+			# an island that's won is kept, three times out of four
+			var B := []
+			buttons(page[0], B)
+			var keep_it: Array = B.filter(func(x: Control) -> bool: return x is Button and (x as Button).text == "Hold the island" and reach(x))
+			if keep_it.size(): note(heads, "held the island"); last = "Hold the island"; click(keep_it[0].get_global_rect().get_center()); await fr(6); continue
+		var cold: Array = m.find_children("*", "WinterPage", true, false)
+		if cold.size() and not cold[0].is_queued_for_deletion() and rng.randf() < 0.85:
+			var pg: WinterPage = cold[0]
+			var want: Control = pg._go if pg.ready_() else pg._jobs.values()[rng.randi() % pg._jobs.size()] if pg.works.size() < Reign.TIME_FOR else pg._men.values()[rng.randi() % pg._men.size()]
+			if pg.ready_(): note(heads, "a winter chosen")
+			last = "winter"; click(want.get_global_rect().get_center()); await fr(3); continue
 		var L := []
 		buttons(m, L)
 		var ok := []

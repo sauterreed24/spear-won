@@ -309,8 +309,10 @@ static func _comes_off(w: War) -> void:
 	S.stage = "done"; S.since = b.turn; S.until = b.turn + 1
 	_tell(w, "off")
 	WarTale.scheme(w, S.kind, "off")
-	b.emit("banner", {"text": "His scheme has come off", "sub": OFF[S.kind], "kind": "red"})
-	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), OFF[S.kind]], "bad")
+	var sub: String = OFF[S.kind]
+	if S.kind == "bleed": sub = "He destroyed two of your companies near %s" % w.town_at(_c(w, War._i(S.base))).name if War._i(S.lost) >= TRAP_LOST else "He broke your army near %s" % w.town_at(_c(w, War._i(S.base))).name
+	b.emit("banner", {"text": "His scheme has come off", "sub": sub, "kind": "red"})
+	b.log_chron("%s meant to %s, and did. %s." % [War.FAC[w.state.foe].n, _means(S.kind), sub], "bad")
 	WarTalk.say(w, "off_trap" if S.kind == "bleed" else "off")
 	Will.add(w, "A", Will.HURT_NAMED if S.called == "right" else OFF_YOU, "off")
 	Will.add(w, "B", OFF_HIM, "off")
@@ -1171,6 +1173,13 @@ static func scout(w: War) -> void:
 		_tell(w, "sprung")
 		b.emit("banner", {"text": "It was a trap", "sub": "They were waiting behind %s" % w.town_at(base).name, "kind": "red"})
 		b.log_chron("You came up to %s and his army was behind it. His men hit 25%% harder this turn." % w.town_at(base).name, "bad")
+
+## what he needs from his trap, and by when. For whoever has seen what it is
+static func trap_words(w: War) -> String:
+	var S := _s(w)
+	if War._i(S.sprung) == 0: return "End a turn beside the town and his army is on you. He wants two of your companies dead within %d hexes of it" % TRAP_NEAR
+	var need := TRAP_LOST - War._i(S.lost)
+	return "It works if he destroys %s of your companies within %d hexes of the town by turn %d. Beat his army or keep your men alive, and it has failed" % ["one more" if need == 1 else "two", TRAP_NEAR, War._i(S.sprung) + TRAP]
 
 ## he's out, and as many of your companies are at the town he left as he has there to stop them, two at the least. They needn't take the town.
 ## The stores are lying in the open

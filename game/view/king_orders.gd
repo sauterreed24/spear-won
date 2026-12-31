@@ -504,6 +504,7 @@ func show_out(e: Dictionary) -> void:
 ## safe because they have others to strike. warning() leaves it here, so that nobody works the figures out twice
 var softer := ""
 
+const RED := 0.3
 ## the red line at the top when the king, or Menon, or both may well be dead by the next turn
 func warning() -> String:
 	var b := v.b
@@ -513,14 +514,15 @@ func warning() -> String:
 	var h := b.hero_of("A")
 	# the same figure as over the hex he stands on (BattleView.most_on)
 	var at_him := v.most_on(k, false) if k else {}
-	var king_low: bool = k != null and at_him.fall
+	# (it has to be likely enough to be worth red. A worst that never comes teaches people not to read it)
+	var king_low: bool = k != null and at_him.fall and int(at_him.likely) >= k.hp * RED
 	var at_h := v.most_on(h, false) if h else {}
-	var low: bool = h != null and at_h.fall
+	var low: bool = h != null and at_h.fall and int(at_h.likely) >= h.hp * RED
 	if low and king_low: return "%s and the king could both fall this turn" % b.hero_name
 	if low: return "%s could fall this turn. %s" % [b.hero_name, _figures(at_h)]
 	if king_low: return "The king could %s this turn. %s" % ["be struck down" if King.now_left(b) >= King.HURT else "be killed", _figures(at_him)]
-	if h and at_h.hurt: softer = "They can reach %s this turn. %s" % [b.hero_name, _figures(at_h)]
-	elif k and at_him.hurt and int(at_him.dmg) >= k.hp: softer = "They can reach the king this turn. %s" % _figures(at_him)
+	if h and (at_h.hurt or at_h.fall): softer = "They can reach %s this turn. %s" % [b.hero_name, _figures(at_h)]
+	elif k and (at_him.hurt or at_him.fall) and int(at_him.dmg) >= k.hp: softer = "They can reach the king this turn. %s" % _figures(at_him)
 	return ""
 
 static func _figures(d: Dictionary) -> String: return "About %d damage is likely, and %d at worst" % [int(d.likely), int(d.dmg)]
