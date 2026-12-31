@@ -22,11 +22,17 @@ Reed asked for the War for Sicily to be as immersive, fun and badass as it can b
 3. **R29, The king's table.** Only the enemy has grand plans today. The marshals sit down in the evening, each with a plan of his own for your war, and you pick whose to follow. Full design: `docs/r29-the-kings-table.md`.
 4. **R30, Whoever holds Sicily.** The war you won is the first of three, and the island stays as you left it.
 
-## R30. Whoever holds Sicily (in progress)
+## R30. Whoever holds Sicily (done Dec 31)
 
-Full design: `docs/r30-whoever-holds-sicily.md`. A won war isn't the end of the island: keep it through two more, each worse than the last, on the ground as you left it.
+Full design: `docs/r30-whoever-holds-sicily.md`.
 
-Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by whole reigns (`docs/probes/r30-reign.txt`), [x] the winter, the trophies and the painted ending, [x] Library, [ ] random clicks and an outsider, [ ] smoothness and the download, [ ] captures and a clip, [ ] merge.
+- **A won war isn't the end of the island.** Press Hold the island and two winters later somebody else comes for it, twice, each worse than the last, on the ground as you left it.
+- **Five companies come with you** and the best are named after the field where they broke an army. They fight harder when they're back on it.
+- **It all remembers.** Trophies stand where armies broke, burned towns are black, freed ones are your friends, and the new man has heard what you did.
+- **A war ends where it was decided,** with the beaten side laying down its arms, before anybody sits down to write a peace.
+- **New decisions:** who you keep, which two of seven things you do with the peace, and how to hold an island with an army that can only be in one place.
+
+Steps: [x] design, [x] rules, tests, bots, saves, [x] tuning by whole reigns and the war probe (`docs/probes/r30-reign.txt`, `docs/probes/r30-war.txt`), [x] the winter, the trophies and the painted ending, [x] Library, [x] random clicks and an outsider, [x] smoothness and the download, [x] captures and a clip, [x] merge.
 
 ## R29. The king's table (done Dec 31)
 
